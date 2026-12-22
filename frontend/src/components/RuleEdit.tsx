@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { type Interval } from '../api/bars.ts';
-import { errorText } from '../api/client.ts';
+import type { Interval } from '../api/bars.ts';
 import { writtenOut } from '../api/expressions.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { carryLook } from '../store/laneLooks.ts';
@@ -45,15 +44,10 @@ export function RuleEdit({
   if (own === undefined) return null;
   const text = String(own.params['expression'] ?? '');
   const apply = async (typed: string) => {
+    const full = await writtenOut(typed, interval, true);
+    carryLook(text, full);
+    setParams(own.uid, { ...own.params, expression: full });
     setEditing(false);
-    if (typed.trim() === '') return;
-    try {
-      const full = await writtenOut(typed, interval, true);
-      carryLook(text, full);
-      setParams(own.uid, { ...own.params, expression: full });
-    } catch (e) {
-      useUiStore.getState().showError(`The expression is as it was: ${errorText(e)}`);
-    }
   };
   return (
     <>
@@ -71,7 +65,7 @@ export function RuleEdit({
             interval={interval}
             reads={{ interval: own.interval ?? interval, ...clockOf(own.params) }}
             want="any"
-            onApply={(typed) => void apply(typed)}
+            onApply={apply}
             onClose={() => {
               setEditing(false);
             }}

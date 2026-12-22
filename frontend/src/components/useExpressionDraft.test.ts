@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { jsonResponse, stubApi } from '../test/render.tsx';
-import { useExpressionDraft } from './useExpressionDraft.ts';
+import { caretAfter, useExpressionDraft } from './useExpressionDraft.ts';
 
 const remove = { do: 'remove', block: 1 } as const;
 
@@ -62,18 +62,25 @@ describe('useExpressionDraft (LK13)', () => {
     expect(result.current.redo).toBeNull();
   });
 
-  it('drops the answer to a change that was overtaken, and says why one is refused', async () => {
+  it('takes nothing else while a change is on its way, and says why one is refused', async () => {
     stubApi({
       '/api/schematic/edit': { body: { text: 'x', draft: [], whole: true, block: 0 } },
     });
     const { result } = renderHook(() => useExpressionDraft(''));
     expect(result.current).toMatchObject({ drawn: '_truth', ahead: false });
-    await act(async () => {
-      const waiting = result.current.edit(remove);
-      result.current.type('close');
-      await waiting;
+    let waiting: Promise<unknown> = Promise.resolve();
+    act(() => {
+      waiting = result.current.edit(remove);
     });
-    expect(result.current.text).toBe('close');
+    expect(result.current.busy).toBe(true);
+    act(() => {
+      result.current.type('close');
+    });
+    await act(() => waiting);
+    expect(result.current).toMatchObject({ text: 'x', busy: false });
+    act(() => {
+      result.current.type('close');
+    });
     stubApi({
       '/api/schematic/edit': { status: 422, body: { title: 'No', detail: 'It has no such pin' } },
     });
@@ -84,5 +91,13 @@ describe('useExpressionDraft (LK13)', () => {
     await waitFor(() => {
       expect(result.current.error).toContain('It has no such pin');
     });
+  });
+
+  it('keeps the caret where it is in what did not change', () => {
+    const [from, to] = ['rsi(14) < 30 and close > open', 'rsi(7) < 30 and close > open'];
+    expect(caretAfter(3, from, to)).toBe(3);
+    expect(caretAfter(from.indexOf('close'), from, to)).toBe(to.indexOf('close'));
+    expect(caretAfter(from.length, from, to)).toBe(to.length);
+    expect(caretAfter(6, from, 'rsi(')).toBe(4);
   });
 });

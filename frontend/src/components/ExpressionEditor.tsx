@@ -21,7 +21,7 @@ import { redoes, undoes } from './keyTarget.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { ModalShell } from './ModalShell.tsx';
 import type { ExpressionReads } from './ruleTarget.ts';
-import { useExpressionDraft } from './useExpressionDraft.ts';
+import { caretAfter, useExpressionDraft } from './useExpressionDraft.ts';
 
 /** The word being typed before the caret (a name, or a saved one's `$name`). */
 const WORD = /[$A-Za-z_][A-Za-z0-9_]*$/;
@@ -49,7 +49,8 @@ export function ExpressionEditor({
   /** The bars its drawing is read on, where they are not the chart's (null: none, LK12). */
   reads: ExpressionReads | null;
   want: 'bool' | 'any';
-  onApply: (text: string) => void;
+  /** A promise that fails keeps the editor open, with the reason. */
+  onApply: (text: string) => void | Promise<void>;
   onClose: () => void;
 }) {
   const client = useQueryClient();
@@ -63,9 +64,15 @@ export function ExpressionEditor({
     area.current?.focus();
     area.current?.setSelectionRange(at, at);
   });
-  const drawing = useExpressionDraft(text);
-  const draft = drawing.text;
   const [[caret, end], setSpan] = useState<readonly [number, number]>([text.length, text.length]);
+  const drawing = useExpressionDraft(text, (from, to) => {
+    const typing = area.current;
+    if (typing === null || document.activeElement !== typing) return;
+    const at = caretAfter(typing.selectionStart, from, to);
+    setSpan([at, at]);
+    placed.current = at;
+  });
+  const draft = drawing.text;
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +105,17 @@ export function ExpressionEditor({
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: EXPRESSIONS_KEY });
     await client.invalidateQueries({ queryKey: ['/schematic'] }); // a $name's text is not in its key
+  };
+  const use = async () => {
+    // A parameter that was left by this very click is on its way.
+    const last = drawing.sent();
+    const got = last === null ? { text: draft } : await last;
+    if (got === null) return; // refused, and the drawing says why
+    try {
+      await onApply(got.text);
+    } catch (e) {
+      setError(errorText(e));
+    }
   };
   const save = async () => {
     const key = name.trim();
@@ -133,6 +151,9 @@ export function ExpressionEditor({
       <div
         className={styles.body}
         onKeyDown={(e) => {
+          // A letter on a block is not the app's symbol search under the editor.
+          const bare = !e.ctrlKey && !e.metaKey && !e.altKey;
+          if (bare && e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation();
           const run = undoes(e) ? drawing.undo : redoes(e) ? drawing.redo : undefined;
           // A one-line field (a parameter, the name) has its own undo.
           if (run === undefined || (e.target as Element).tagName === 'INPUT') return;
@@ -148,6 +169,7 @@ export function ExpressionEditor({
             className={styles.text}
             aria-label="Expression text"
             value={draft}
+            readOnly={drawing.busy}
             maxLength={MAX_EXPRESSION}
             spellCheck={false}
             onChange={(e) => {
@@ -272,13 +294,7 @@ export function ExpressionEditor({
         )}
         <div className={styles.actions}>
           <Button onClick={onClose}>Cancel</Button>
-          <Button
-            variant="primary"
-            disabled={drawing.busy}
-            onClick={() => {
-              onApply(draft);
-            }}
-          >
+          <Button variant="primary" onClick={() => void use()}>
             Use expression
           </Button>
         </div>

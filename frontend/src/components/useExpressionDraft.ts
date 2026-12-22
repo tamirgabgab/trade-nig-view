@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { editSchematic, NOTHING, type SchematicEdit } from '../api/schematic.ts';
@@ -13,6 +13,14 @@ export interface Step {
   loose: readonly string[];
   /** The text was typed since: the drawing waits for its check. */
   ahead: boolean;
+}
+
+/** What a change of the drawing made: the text (the one before it while it is unfinished), and the
+ *  block to mark in the drawing of `lines`. */
+interface Change {
+  text: string;
+  lines: string[];
+  block: number | null;
 }
 
 interface History {
@@ -31,8 +39,16 @@ const typedStep = (text: string, now: Step): Step =>
     ? { ...now, text, drawn: NOTHING, ahead: false }
     : { ...now, text, ahead: true };
 
-/** The text and the drawing of an expression with one undo for both. */
-export function useExpressionDraft(text: string) {
+/** Where the caret at `at` is once `from` is `to`: before what changed, or as far from the end. */
+export function caretAfter(at: number, from: string, to: string): number {
+  let same = 0;
+  while (same < at && from[same] === to[same]) same += 1;
+  return same === at ? at : Math.max(at + to.length - from.length, same);
+}
+
+/** The text and the drawing of an expression with one undo for both. `onText`: a change of the
+ *  drawing is about to rewrite the text. While one is on its way (`busy`) nothing else changes. */
+export function useExpressionDraft(text: string, onText?: (from: string, to: string) => void) {
   const [history, setHistory] = useState<History>(() => ({
     past: [],
     now: typedStep(text, { text, drawn: null, loose: [], ahead: true }),
@@ -40,6 +56,7 @@ export function useExpressionDraft(text: string) {
     typed: 0,
   }));
   const [busy, setBusy] = useState(false);
+  const going = useRef<Promise<Change | null> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { now, past, future } = history;
 
@@ -51,6 +68,7 @@ export function useExpressionDraft(text: string) {
   });
   /** The text as it is typed (`whole`: a step of its own, an inserted name). */
   const type = (next: string, whole = false) => {
+    if (busy) return;
     const at = Date.now();
     setError(null);
     setHistory((h) => {
@@ -89,19 +107,18 @@ export function useExpressionDraft(text: string) {
     setError(null);
     setHistory((h) => push(h, { ...h.now, loose: [] }));
   };
-  /** Make a change of the drawing: the block to mark in the new one, or null when it is refused. */
-  const edit = async (change: SchematicEdit) => {
-    if (busy || now.ahead || now.drawn === null) return null;
+  const send = async (drawn: string, change: SchematicEdit): Promise<Change | null> => {
     setBusy(true);
     try {
-      const got = await editSchematic(now.drawn, now.loose, change);
+      const got = await editSchematic(drawn, now.loose, change);
       const step: Step = {
         text: got.whole ? got.text : now.text,
         drawn: got.text,
         loose: got.draft,
         ahead: false,
       };
-      setHistory((h) => (h.now === now ? push(h, step) : h));
+      onText?.(now.text, step.text);
+      setHistory((h) => push(h, step));
       setError(null);
       return { text: step.text, lines: [got.text, ...got.draft], block: got.block };
     } catch (e) {
@@ -109,7 +126,14 @@ export function useExpressionDraft(text: string) {
       return null;
     } finally {
       setBusy(false);
+      going.current = null;
     }
+  };
+  /** Make a change of the drawing (null: it is refused, or the drawing waits for something). */
+  const edit = async (change: SchematicEdit) => {
+    if (busy || now.ahead || now.drawn === null) return null;
+    going.current = send(now.drawn, change);
+    return going.current;
   };
   return {
     ...now,
@@ -117,10 +141,12 @@ export function useExpressionDraft(text: string) {
     unfinished: !now.ahead && now.drawn !== now.text,
     type,
     accept,
-    undo: past.length > 0 ? undo : null,
-    redo: future.length > 0 ? redo : null,
+    undo: past.length > 0 && !busy ? undo : null,
+    redo: future.length > 0 && !busy ? redo : null,
     forget,
     edit,
+    /** The change on its way, or null. */
+    sent: () => going.current,
     busy,
     error,
     clearError: () => {

@@ -125,6 +125,7 @@ export function ExpressionSchematic({
     const got = await draft.edit(change);
     if (got === null) return;
     setOpened(null);
+    if (document.activeElement instanceof HTMLTextAreaElement) return; // on to the text already
     refocus.current = true;
     const end: Span = [got.text.length, got.text.length];
     if (got.block !== null)

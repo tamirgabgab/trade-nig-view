@@ -247,7 +247,7 @@ class _Expression:
     def block(self, node: Node, scope: tuple[str, ...] = (), opened: int = 0) -> int:
         """``node``'s block; ``scope``: the saved expressions around it, the last ``opened`` of
         them being the whole of it."""
-        start, end, names = self.places[id(node)]
+        start, end, names, _ = self.places[id(node)]
         part, series = self.probes.parts[id(node)], self.seen.get(id(node))
         place = Place(line=self.line, start=self.offset + start, end=self.offset + end)
         edit, empty = None, ()
@@ -277,15 +277,22 @@ class _Expression:
     ) -> Pin:
         names = self.places[id(node)].names
         if id(node) not in self.probes.parts:
-            # A saved length keeps its name in a draft, which is written again.
-            text = f"${names[0]}" if self.draft and names else text_of(node)
-            return Pin(text=text, read=False, key=key)
+            return Pin(text=self.value(node), read=False, key=key)
         takes = self.probes.parts[id(node)].kind if self.draft else None
         if takes is not None and hole(node) is not None:
             return Pin(read=True, key=key, takes=takes)
         if isinstance(node, Num | Bool) and len(names) == opened:
-            return Pin(text=text_of(node), read=True, key=key, takes=takes)
+            return Pin(text=self.value(node, opened), read=True, key=key, takes=takes)
         return Pin(block=self.block(node, scope, opened), read=True, key=key, takes=takes)
+
+    def value(self, node: Node, opened: int = 0) -> str:
+        """A value as it is shown; a draft, which is written again, keeps a saved one's name."""
+        place = self.places[id(node)]
+        if self.draft and place.names[opened:]:
+            return f"${place.names[opened]}"
+        if self.draft and place.minus:
+            return f"-${place.minus[0]}"
+        return text_of(node)
 
     def editing(self, node: Node, op: str, pins: Sequence[Pin]) -> Editing:
         """What can be changed in ``node``'s block; its parameters get their names."""
@@ -321,7 +328,8 @@ class _Expression:
         """The pins' roles; a condition of a score has its weight for one."""
         if op == "score":
             for condition, weight in zip(pins[::2], pins[1::2], strict=True):
-                condition.role = f"[{fmt(float(weight.text or 0), 'number')}]"
+                w = weight.text or "0"
+                condition.role = f"[{w if '$' in w else fmt(float(w), 'number')}]"
             return
         for pin, role in zip([p for p in pins if p.read], ROLES.get(op, ()), strict=False):
             pin.role = role

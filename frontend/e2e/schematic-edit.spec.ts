@@ -117,9 +117,16 @@ test('LK13: a rule drawn from nothing: the lists, a wire, the block’s line, un
   await expect(editor).toContainText('Correct the text to change the drawing');
   await page.keyboard.press('Control+z');
   await expect(text).toHaveValue('rsi(14) <= 30 and close > sma(20)');
+
+  // A letter on a block opens nothing, and a parameter left by the click on Use is in the text.
+  await block(drawing, 'rsi(14)').click();
+  await page.keyboard.press('r');
+  await expect(page.getByRole('dialog')).toHaveCount(2); // the settings and the editor
+  const line14 = editor.getByRole('group', { name: 'Block rsi(14)', exact: true });
+  await line14.getByRole('textbox').first().fill('7');
   await use.click();
   await expect(page.getByRole('textbox', { name: 'Expression', exact: true })).toHaveValue(
-    'rsi(14) <= 30 and close > sma(20)',
+    'rsi(7) <= 30 and close > sma(20)',
   );
 });
 
@@ -133,7 +140,7 @@ test('LK13: the Schematic tab changes the chart’s expression, and Cancel chang
   const pane = page.getByRole('list', { name: /^Expr/ });
   await pane.getByRole('button', { name: /^Schematic: Expr/ }).click();
   const side = page.locator('#side-panel');
-  const { editor, drawing } = partsOf(page);
+  const { editor, text, drawing } = partsOf(page);
   const shown = side.getByRole('group', { name: 'Schematic on AAPL' });
   const swap = async () => {
     await side.getByRole('button', { name: 'Edit rule' }).click();
@@ -146,6 +153,10 @@ test('LK13: the Schematic tab changes the chart’s expression, and Cancel chang
   await expect(editor).toBeHidden();
   await expect(block(shown, 'close > sma(20)')).toBeVisible();
   await swap();
+  await text.fill('close > ema(9) and'); // not an expression: nothing is thrown away
+  await use.click();
+  await expect(editor.getByRole('alert').first()).toContainText('close > ema(9) and');
+  await text.fill('close > ema(9)');
   await use.click();
   await expect(block(shown, 'close > ema(9)')).toBeVisible();
 });

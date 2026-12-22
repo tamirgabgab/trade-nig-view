@@ -13,6 +13,7 @@ longer read by anything stays in the drawing as a loose part.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from http import HTTPStatus
 from typing import Annotated, Literal, NamedTuple
@@ -46,6 +47,7 @@ from app.models.bars import Interval
 
 #: The most loose parts a drawing keeps.
 MAX_LOOSE = 30
+_SAVED = re.compile(r"-?\$[A-Za-z_][A-Za-z0-9_]*")
 _EMPTY: dict[Kind, str] = {kind: name for name, kind in HOLES.items()}
 _KINDS: dict[Kind, str] = {"number": "a number", "bool": "a true/false"}
 
@@ -229,7 +231,8 @@ class _Drawing:
         reader = next(reads, None)
         self.replace(e.block, Pin(read=True))
         self.loose = [x for x in self.loose if x != e.block]
-        self.keep(p.block for p in b.pins)
+        if not b.op.startswith("$"):  # the parts of a saved one are not the drawing's
+            self.keep(p.block for p in b.pins)
         return reader
 
     def replace(self, block: int, by: Pin) -> None:
@@ -320,7 +323,7 @@ class _Drawing:
         if p.block is not None:
             return self.node(p.block)
         if p.text is not None:
-            return Name(p.text, 0) if p.text.startswith("$") else parse(p.text)
+            return _read(p.text)
         self.holes.setdefault((block, at), len(self.holes) + 1)
         return Name(f"{_EMPTY[p.takes or 'bool']}{self.holes[block, at]}", 0)
 
@@ -369,10 +372,17 @@ class _Drawing:
         return None if block is None else ways.get(block)
 
 
+def _read(text: str) -> Node:
+    """A value at a pin; a saved one stays its name."""
+    if text.startswith("-$"):
+        return Unary("-", Name(text[1:], 0), 0)
+    return Name(text, 0) if text.startswith("$") else parse(text)
+
+
 def _value(text: str) -> Node:
     """A parameter as it is typed."""
-    if text.startswith("$"):
-        return Name(text, 0)
+    if _SAVED.fullmatch(text):
+        return _read(text)
     node = parse(text)
     if isinstance(node, Num | Bool | Str) or (
         isinstance(node, Name) and node.name in (*PRICES, *SOURCES)
@@ -391,6 +401,8 @@ def edited(texts: Sequence[str], edit: Edit, saved: Saved | None) -> Edited:
             raise SchematicEditError(f"At most {MAX_LOOSE} loose parts: remove some of them first")
         written = d.texts()
         new = _Drawing(written, saved)
+        if len(new.loose) < len(d.loose):
+            raise SchematicEditError("This makes a loose part a number: type it where it goes into")
         whole = HOLE.search(written[0]) is None
         if whole:
             compile_expression(written[0], Interval.MIN1, saved)
@@ -401,5 +413,8 @@ def edited(texts: Sequence[str], edit: Edit, saved: Saved | None) -> Edited:
         return Edited(written, whole, None)
     block = [new.root, *new.loose][way[0]]
     for i in way[1:]:
-        block = new.blocks[block].pins[i].block or 0
+        inner = new.blocks[block].pins[i].block
+        if inner is None:  # it is a number now, at this pin: - of 5
+            break
+        block = inner
     return Edited(written, whole, block)

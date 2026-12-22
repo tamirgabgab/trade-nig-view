@@ -132,7 +132,7 @@ def test_the_parameters() -> None:
     assert do(["rsi(14) < 30"], "give", "rsi(14)", pin=0, text="$n").texts == ["rsi($n) < 30"]
     macd = "macd(12, 26, 9)"
     assert do([f"{macd} > 0"], "change", macd, op="macd.hist").texts == [f"{macd}.hist > 0"]
-    for bad in ("14) or (true", "close > open", "14, 2", ""):
+    for bad in ("14) or (true", "$n) or (true", "close > open", "14, 2", ""):
         with pytest.raises(SchematicEditError):
             do(["rsi(14) < 30"], "give", "rsi(14)", pin=0, text=bad)
 
@@ -151,6 +151,29 @@ def test_a_saved_expression_is_one_block_until_it_is_written_out() -> None:
     assert do(got.texts, "give", "rsi(14)", pin=0, text="7").texts == [
         "(rsi(7) < 30 and close > open) and high > low"
     ]
+
+
+def test_a_saved_number_stays_its_name() -> None:
+    """In a parameter, a weight, under a minus and under two; what is under it is no loose part."""
+    for text in (
+        "change(close, 5) < -$n and volume > 0",
+        "change(close, 5) < --$n",
+        "change(close, 5) > 0 and score(close > open, $n, rsi(14) < 30, -$n) >= 2",
+    ):
+        got = do([text], "give", "change(close, 5)", pin=1, text="6")
+        assert got.texts == [text.replace("5", "6").replace("--", "")]
+    assert do(["score(close > open, 1, high > low, 1) >= 2"], "give",
+              "score(close > open, 1, high > low, 1)", pin=1, text="-$n"
+              ).texts == ["score(close > open, -$n, high > low, 1) >= 2"]  # fmt: skip
+    got = do(["$dip and high > low"], "remove", "$dip")
+    assert got.texts == ["_truth1 and high > low"]
+
+
+def test_a_minus_of_a_number_is_a_number() -> None:
+    got = do(["-_number < rsi(14)"], "wire", "-_", pin=0, text="5")
+    assert (got.texts, shown(got)) == (["-5 < rsi(14)"], "-5 < rsi(14)")
+    with pytest.raises(SchematicEditError, match="a number"):
+        do(["close > open", "-_number"], "wire", "-_", pin=0, text="5")
 
 
 def test_what_cannot_be_changes_nothing_and_says_why() -> None:
