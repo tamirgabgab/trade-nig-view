@@ -1433,7 +1433,8 @@ def _schematic(api: Api) -> str:
         out = api.post("/schematic", {**rule, "to": to, "start": start})
         whole = out["blocks"][out["root"]]
         if whole["op"] == "held" and len(whole["pins"]) == 1:
-            # The watcher's own "held for k bars": the board and the lane are of the rule under it.
+            # The watcher's own "held for k bars" (an expression's `held(c, k)` has two pins): the
+            # board and the lane are of the rule under it.
             whole = out["blocks"][whole["pins"][0]["block"]]
         states = whole["states"]
         need((states[-1] == "1") == (r["needed"] == 0), f"{at}: the drawing is not the board's")

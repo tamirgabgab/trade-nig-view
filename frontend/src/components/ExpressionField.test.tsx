@@ -173,7 +173,11 @@ describe('ExpressionField (NT3)', () => {
       name: 'Expression text',
     });
     await user.type(area, text);
-    const drawing = await screen.findByRole('group', { name: 'Schematic of the expression' });
+    const drawing = await screen.findByRole(
+      'group',
+      { name: 'Schematic of the expression' },
+      { timeout: 10_000 }, // a refused one is asked for again after a second
+    );
     await waitFor(() => {
       expect(drawn.at(-1)?.of).toMatchObject({ text });
     });
@@ -223,7 +227,7 @@ describe('ExpressionField (NT3)', () => {
       'No 1m bars of AAPL',
     );
     expect(await block(/^rsi\(14\) > 60$/)).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('marks a part of an opened $name, whose text is only the name; a save draws again', async () => {
     const { user, area, block } = await editorWith(SAVED);

@@ -103,6 +103,40 @@ def test_the_answer_ends_at_the_bar_asked_for(e2e_client: TestClient, clock: lis
     assert after["time"] == []
 
 
+@pytest.mark.usefixtures("at")
+def test_a_watchers_own_held_stands_over_the_rule_the_board_shows(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, 3060)
+    start = int(result.frame.time[2900])
+
+    def read(text_of: str, **rule: Any) -> tuple[dict[str, Any], list[dict[str, Any]], bool, str]:
+        rows = [{"left": {"expr": text_of}}]
+        made = _watch(
+            e2e_client, filters={"indicators": [], "groups": [{"op": "and", "rows": rows}]}, **rule
+        )
+        _check(service)
+        got = drawn(e2e_client, watcher(made), start=start)
+        (row,) = [
+            r for r in e2e_client.get("/api/board").json()["rows"] if r["alert_id"] == made["id"]
+        ]
+        lane = lanes(e2e_client, watcher(made))["lanes"][0]["states"]
+        return got["blocks"][got["root"]], got["blocks"], row["needed"] == 0, lane
+
+    # "Held for 2 bars" is of the watcher, not of its rule: one wire, from what the board shows.
+    whole, blocks, met, lane = read("held(close > open, 3)", hold_bars=2)
+    assert (whole["op"], len(whole["pins"])) == ("held", 1)
+    under: str = blocks[whole["pins"][0]["block"]]["states"]
+    assert under == lane[-len(under) :]
+    assert (met, under[-1], whole["states"][-1]) == (True, "1", "0")
+    # An expression's own `held` is the rule: its number is a pin too (the demo day tells them so).
+    whole, _, met, lane = read("held(close > open, 3)")
+    assert (whole["op"], len(whole["pins"])) == ("held", 2)
+    assert whole["states"] == lane[-len(whole["states"]) :]
+    assert (met, whole["states"][-1]) == (True, "1")
+
+
 @pytest.mark.usefixtures("at", "service")
 def test_a_replays_clock_is_the_rules(e2e_client: TestClient, clock: list[float]) -> None:
     result = _daily(e2e_client)

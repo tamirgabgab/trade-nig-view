@@ -28,11 +28,11 @@ export function SchematicPanel() {
   const zone = useDisplayTimeZone();
   const data = useChartDataStore((s) => s.data);
   const hoverIndex = useChartDataStore((s) => s.hoverIndex);
-  const replay = useReplayStore((s) => s.mode === 'on');
   const picked = useSchematicStore((s) => s.target);
   const show = useSchematicStore((s) => s.show);
   const rules = useRules();
   const series = data?.series ?? null;
+  const replay = useReplayStore((s) => s.mode === 'on' && s.symbol === series?.symbol);
   const bars = data?.bars ?? [];
   const decimals = data?.decimals ?? 2;
 
