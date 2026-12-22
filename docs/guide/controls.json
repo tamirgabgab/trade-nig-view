@@ -14,7 +14,6 @@
     "^App toolbar › Chart grid: [^›]+$": "guide-chart#several-charts",
     "^App toolbar › Layout: [^›]+$": "guide-chart#layouts",
     "^App toolbar › Page: [^›]+$": "guide-chart#views",
-    "^Today › (?:What fired|Paper accounts|Journal|Calendar|Proposals|Data problems|Movers|Portfolio)$": "guide-chart#today",
     "^App toolbar › Notifications(?:, [\\d,]+ unread)?$": "guide-chart#the-notification-centre",
     "^App toolbar › Notifications › [^›]+$": "guide-chart#the-notification-centre",
     "^Open layout › ": "guide-chart#layouts",
