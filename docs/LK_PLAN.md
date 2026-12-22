@@ -80,6 +80,20 @@ All four as recommended.
    `score` and the memory functions are boxes with a name and pins (S, R, Q).
 4. **One indicator read twice:** one block whose wire splits; a click on it marks all its places in the text.
 
+## Answers (2026-12-22, before LK13)
+All five as recommended.
+
+1. **Where:** in the full expression editor, where the text and the drawing stand together. The Schematic tab gets an
+   Edit button that opens it on the same expression. The chart changes at Use expression only; Cancel undoes everything.
+2. **A watcher that exists:** a copy. **Edit a copy** opens the watcher's form filled with its whole rule and settings, and
+   saves a new watcher; the first keeps its log and its follow-ups' results, with a check box to pause it.
+3. **What of a watcher's rule is edited in the drawing:** its expressions. Its rows and groups are edited in the form, as
+   today, and the drawing of the whole rule stays a view.
+4. **A block taken out** leaves an empty pin where it was read, and what went into it stays in the drawing as a loose part.
+   The text does not change until the drawing is whole.
+5. **How a block is added:** from the pin. A click on an empty pin or a wire opens a searched list of what fits its kind; on a
+   wire the block goes in between. A wire is also dragged from a block to a pin, and everything works from the keyboard.
+
 ## Design (LK12)
 - **The server cuts, the page draws.** `analysis/schematic.py` turns a rule into blocks and pins, `POST /api/schematic`
   answers them with their values on a window of bars, and the page lays them out. The parser is not written twice.
