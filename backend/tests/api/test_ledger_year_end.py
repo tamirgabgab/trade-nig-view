@@ -15,8 +15,24 @@ from app.errors import DataUnavailableError
 from app.ledger.year_end import days_left, safe_day
 from app.planner.data import FxSeries
 
+NOW = datetime.now(UTC)
 TODAY = israel_today()
 OLD = "2025-03-03"
+
+
+def _clock(monkeypatch: pytest.MonkeyPatch, utc: datetime) -> None:
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> datetime:
+            return utc.astimezone(tz)
+
+    monkeypatch.setattr("app.api.ledger_allocation.datetime", Clock)
+
+
+@pytest.fixture(autouse=True)
+def _same_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The app's day is ``TODAY``, also when a long run passes Israel's midnight on its way here."""
+    _clock(monkeypatch, NOW)
 
 
 def _account(client: TestClient, kind: str = "brokerage", name: str = "A") -> int:
@@ -450,12 +466,7 @@ def test_the_tax_year_is_israels_date_whatever_is_typed_ahead(
     left: int,
     late: bool,
 ) -> None:
-    class Clock(datetime):
-        @classmethod
-        def now(cls, tz: tzinfo | None = None) -> datetime:
-            return utc.astimezone(tz)
-
-    monkeypatch.setattr("app.api.ledger_allocation.datetime", Clock)
+    _clock(monkeypatch, utc)
     a = _account(client)
     _add(client, a, "2027-03-01", kind="deposit", amount=1000)  # typed ahead
     got = _list(client)
