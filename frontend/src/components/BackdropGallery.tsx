@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import { useBackdropImageStore } from '../store/backdropImageStore.ts';
 import { useSettingsStore, type Backdrop } from '../store/settingsStore.ts';
 import { PATTERNS, topoPaths } from './backdrop.ts';
@@ -94,34 +96,79 @@ function Tile({ kind }: { kind: Backdrop }) {
   );
 }
 
+/** One tile of the gallery: the background's picture and its name. */
+function Choice({
+  name,
+  kind,
+  label,
+  checked,
+  onPick,
+}: {
+  name: string;
+  kind: Backdrop;
+  label: string;
+  checked: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <label className={styles.choice}>
+      <input type="radio" name={name} checked={checked} onChange={onPick} />
+      <Tile kind={kind} />
+      <span className={styles.name}>{label}</span>
+    </label>
+  );
+}
+
 /**
- * Settings › Appearance › Chart background as tiles by kind (ER2): each tile is the background's
- * own picture, and a click applies it at once, as every setting here does (no preview to undo:
- * the dialog covers most of the chart).
+ * The chart backgrounds as tiles by kind (ER2): each tile is the background's own picture, and a
+ * click applies it at once, as every setting here does (no preview to undo: the dialog covers
+ * most of the chart). Settings › Appearance's, and one chart's (ER5), which starts with an
+ * "As in Settings" tile (`inherited`, Settings' background; null is that tile).
  */
-export function BackdropGallery() {
-  const backdrop = useSettingsStore((s) => s.backdrop);
-  const set = useSettingsStore((s) => s.set);
+export function BackdropGallery({
+  value,
+  onChange,
+  inherited,
+}: {
+  value: Backdrop | null;
+  onChange: (backdrop: Backdrop | null) => void;
+  inherited?: Backdrop;
+}) {
+  const name = useId();
   return (
     <fieldset className={`${dialog.group} ${styles.gallery}`}>
       <legend className={panel.label}>Chart background</legend>
+      {inherited !== undefined && (
+        <div>
+          <div className={styles.title}>Default</div>
+          <div className={styles.tiles}>
+            <Choice
+              name={name}
+              kind={inherited}
+              label="As in Settings"
+              checked={value === null}
+              onPick={() => {
+                onChange(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
       {BACKDROP_GROUPS.map(([title, kinds]) => (
         <div key={title}>
           <div className={styles.title}>{title}</div>
           <div className={styles.tiles}>
             {kinds.map((kind) => (
-              <label key={kind} className={styles.choice}>
-                <input
-                  type="radio"
-                  name="backdrop"
-                  checked={backdrop === kind}
-                  onChange={() => {
-                    set({ backdrop: kind });
-                  }}
-                />
-                <Tile kind={kind} />
-                <span className={styles.name}>{BACKDROP_NAMES[kind]}</span>
-              </label>
+              <Choice
+                key={kind}
+                name={name}
+                kind={kind}
+                label={BACKDROP_NAMES[kind]}
+                checked={value === kind}
+                onPick={() => {
+                  onChange(kind);
+                }}
+              />
             ))}
           </div>
         </div>

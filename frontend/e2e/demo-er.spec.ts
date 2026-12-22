@@ -7,6 +7,7 @@ import {
   BAND,
   expectTapeInBand,
   geometry,
+  snapshotOverBackground,
   ticker,
   toTrend,
   topTint,
@@ -226,6 +227,88 @@ test('where am I: the page chip, the pages empty, Today folded (ER4)', async ({ 
       await expect(today.getByRole('group', { name: /· 0$/ })).toHaveCount(0);
       await quiet.getByRole('button').first().click();
       await expect(today).toBeHidden();
+    },
+  );
+});
+
+test("the chart's extras: its own background, the snapshot with it, the replay's date (ER5)", async ({
+  page,
+}) => {
+  await freshStart(page);
+  // The camera button is in the bar from 1440 px; a still background for the pixels.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await backdrop(page, 'topo', 'reduced');
+  const chart = (n: number) =>
+    page.getByRole('group', { name: new RegExp(`^Chart ${String(n)}: `) });
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+
+  await demoStep(
+    page,
+    '1858',
+    'Right-click the chart › Background of this chart… › Dots: this chart only, kept in its layout',
+    async () => {
+      await page
+        .getByTestId('chart-canvas')
+        .click({ button: 'right', position: { x: 300, y: 200 } });
+      await page.getByRole('menuitem', { name: 'Background of this chart…' }).click();
+      const dialog = page.getByRole('dialog', { name: /^Background · AAPL/ });
+      await expect(dialog.getByRole('radio', { name: 'As in Settings' })).toBeChecked();
+      await dialog.getByRole('radio', { name: 'Dots' }).check();
+      await expect(page.getByTestId('chart-backdrop')).toHaveAttribute('data-backdrop', 'dots');
+      await page.keyboard.press('Escape');
+      await expect
+        .poll(async () => {
+          const saved = await page.request.get('/api/layouts/Unnamed');
+          return saved.ok() ? ((await saved.json()) as { charts: { backdrop?: string }[] }) : null;
+        })
+        .toMatchObject({ charts: [{ backdrop: 'dots' }] });
+    },
+  );
+
+  await demoStep(
+    page,
+    '1859',
+    'Two charts side by side: the new one keeps Settings › Appearance’s background (Topo lines)',
+    async () => {
+      await page.getByRole('button', { name: /^Chart grid: / }).click();
+      await page.getByRole('menuitemradio', { name: 'Two charts side by side' }).click();
+      await expect(chart(1).getByTestId('chart-backdrop')).toHaveAttribute('data-backdrop', 'dots');
+      await expect(chart(2).getByTestId('chart-backdrop')).toHaveAttribute('data-backdrop', 'topo');
+      await page.getByRole('button', { name: /^Chart grid: / }).click();
+      await page.getByRole('menuitemradio', { name: 'One chart' }).click();
+    },
+  );
+
+  await demoStep(
+    page,
+    '1860',
+    'Camera › With the background: the PNG has the dots under the bars, as on the screen',
+    async () => {
+      const match = await snapshotOverBackground(page);
+      expect(match.markPixels).toBeGreaterThan(2000);
+      expect(match.same).toBeGreaterThan(0.99);
+      expect(match.marks).toBeGreaterThan(0.95);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1861',
+    'Two charts, Bar replay from 02/01/2024: both watermarks read REPLAY and the date they stand at',
+    async () => {
+      await page.getByRole('button', { name: /^Chart grid: / }).click();
+      await page.getByRole('menuitemradio', { name: 'Two charts side by side' }).click();
+      await chart(1)
+        .getByTestId('chart-canvas')
+        .click({ position: { x: 300, y: 200 } });
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+      await bar.getByRole('button', { name: /^Start date/ }).click();
+      const calendar = page.getByRole('dialog', { name: 'Start date' });
+      await calendar.getByRole('combobox', { name: 'Year' }).selectOption('2024');
+      await calendar.getByRole('combobox', { name: 'Month' }).selectOption('Jan');
+      await calendar.getByRole('button', { name: '02/01/2024' }).click();
+      await expect(bar.getByText('02/01/2024', { exact: true }).first()).toBeVisible();
     },
   );
 });

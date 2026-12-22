@@ -31,7 +31,7 @@ and the layout (the chart only); then the theme, the keyboard shortcuts, **Notif
 which holds exactly what the width leaves out:
 
 - below 1,440 px: **Undo**, **Redo**, the theme, **Show keyboard shortcuts** and the snapshot (**Copy image**,
-  **Download PNG**); **Indicators** and **Replay** show their icons only;
+  **Download PNG**, **With the background**); **Indicators** and **Replay** show their icons only;
 - below 1,120 px: **Create alert** and fullscreen;
 - below 1,000 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
   **Rename…**, **Make a copy…**, **Open layout…**).
@@ -473,6 +473,8 @@ nothing in the rule, its log or its messages changes.
   - **Exit replay** (or **Replay** again) ends it.
 - Once started: Play and Pause, **Next bar** (`Shift+→`), the speed (0.5 to 10 bars a second), the date at the
   cursor, and the Practice controls (the Strategies chapter).
+- Every chart's watermark reads **REPLAY** and the date of the last bar it shows, in place of the symbol: with the
+  watermark setting off and on a grid's small charts too, sized to fit the chart.
 - Indicators are computed only on the bars shown, so nothing leaks from the future. The other charts of the grid
   show only the bars that closed by then.
 - While replaying, the intervals, the minute menu, the range buttons and the grid are locked; changing the symbol
@@ -504,7 +506,8 @@ nothing in the rule, its log or its messages changes.
   Settings › Chart's split (half at first). The split is remembered.
 - **A small chart** of a grid (narrower than 600 px or lower than 420 px, or Settings › Chart's sizes) has a one-line legend: the symbol,
   interval, market dot, close and change (its tooltip names the symbol in full), the bar's open, high, low and
-  close while the pointer is on the chart, and no watermark. The lines over the price fold into one button
+  close while the pointer is on the chart, and no symbol watermark (a replay's date stays). The lines over the
+  price fold into one button
   (**1 indicator**, **2 indicators, 1 compared**) that opens them. One chart alone always has the full legend.
 
 ### Layouts
@@ -546,8 +549,11 @@ nothing in the rule, its log or its messages changes.
 - **Settings:** the Settings dialog (below): the app's settings, not only the chart's.
 - **Enter fullscreen:** the whole page fullscreen (like `F11`); the button then exits.
 - **Take a snapshot** (the chart only): **Copy image** (`Alt+S`) or **Download PNG** of the active chart: its
-  panes, axes and drawings, without the crosshair or a background picture, under a title band with the symbol,
-  name, interval, exchange and the last bar's prices. The file is named `SYMBOL_interval_YYYY-MM-DD.png`.
+  panes, axes and drawings, without the crosshair, under a title band with the symbol, name, interval, exchange
+  and the last bar's prices. The file is named `SYMBOL_interval_YYYY-MM-DD.png`. **With the background** (off at
+  first, then as you left it, in this browser) puts the chart's background under the image as the screen shows it
+  (also for `Alt+S` and the chart's **Copy chart image**); off, the image is on the theme's plain colour (a
+  **Regime** tint is in it either way: it is drawn with the bars).
 - **More** (`⋯`, the chart only, under 1,440 px): what the window's width leaves out of the bar (Narrow windows,
   in [The top toolbar](#the-top-toolbar)).
 
@@ -672,10 +678,17 @@ background: see [Settings](learn:guide-settings#chart).
   the drawing when it can have one): **Simulate a sale of** the symbol while a real account holds it ([Simulating a
   sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
-  (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
+  (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Background of this
+  chart…** (below), **Copy chart image**,
   **Download CSV: bars** (every loaded bar, up to a replay's bar, with each visible indicator's values: a [CSV
   file](#csv-files); also in the command palette), the logarithmic, percent and **Indexed to 100** scales, **Save as default chart** and **Reset default chart** (see
   [Layouts](#layouts)), and **Remove all indicators…**.
+- **Background of this chart…** (in the right-click menu) gives one chart a background of its own, also with one
+  chart alone: the tiles of Settings › Appearance › **Chart background**, with **As in Settings** first (the
+  chart follows Settings' background, as it does at first). It is kept in the layout, so a saved layout opens
+  with each chart's background; a new chart of a grid starts with **As in Settings**, and **Save as default chart**
+  does not carry it. **Dim**, **Blur**, the picture of **My image** and **Market pulse** stay Settings' for every
+  chart, and the **Ticker tape** stays on the active chart only.
 - **The notes under the legend** on intraday bars: how far back the bars go and where older ones come from (a
   click opens the Data quality tab); and, for the last bars, that they are **provisional** (drawn faded): Yahoo's
   bars and the live price fill the time until the SIP's bars arrive 15 minutes later, a coin's until Alpaca's

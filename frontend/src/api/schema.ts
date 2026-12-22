@@ -17004,6 +17004,11 @@ export interface components {
              */
             compare?: string[];
             equity_compare?: components["schemas"]["EquityCompareSettings"] | null;
+            /**
+             * Backdrop
+             * @description This chart's own background (ER5); None: Settings > Appearance's
+             */
+            backdrop?: ("solid" | "gradient" | "topo" | "ghost" | "image" | "candles" | "ticker" | "aurora" | "dots" | "blueprint" | "grain" | "hatch" | "regime") | null;
         };
         /** LayoutDocument */
         LayoutDocument: {

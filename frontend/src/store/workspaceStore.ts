@@ -16,7 +16,7 @@ import {
 } from './indicatorStore.ts';
 import { newChart } from './chartDefaults.ts';
 import { useReplayStore } from './replayStore.ts';
-import { useSettingsStore } from './settingsStore.ts';
+import { useSettingsStore, type Backdrop } from './settingsStore.ts';
 import { useUiStore } from './uiStore.ts';
 
 /**
@@ -124,7 +124,8 @@ export function chartAt(slot: number): ChartSlot | null {
     : (charts[slot] ?? null);
 }
 
-/** A setting of the chart at `slot` (the chart store's for the active chart). */
+/** A setting of the chart at `slot` (the chart store's for the active chart). A null of another
+ *  chart is its own (no background of its own, ER5), not the active chart's. */
 export function useChartSetting<K extends keyof ChartSettings>(
   slot: number,
   key: K,
@@ -133,7 +134,7 @@ export function useChartSetting<K extends keyof ChartSettings>(
     s.active === slot ? undefined : s.charts[slot]?.chart[key],
   );
   const current = useChartStore((s): ChartSettings[K] => s[key]);
-  return own ?? current;
+  return own === undefined ? current : own;
 }
 
 /** The indicators of the chart at `slot` (the indicator store's for the active chart). */
@@ -219,6 +220,12 @@ export function updateChart(slot: number, patch: Partial<ChartSettings>): void {
     charts[slot] = { ...current, chart: { ...current.chart, ...patch } };
     return { charts };
   });
+}
+
+/** The chart at `slot` gets its own background, or Settings' again with null (ER5). */
+export function setChartBackdrop(slot: number, backdrop: Backdrop | null): void {
+  if (useWorkspaceStore.getState().active === slot) useChartStore.setState({ backdrop });
+  else updateChart(slot, { backdrop });
 }
 
 /** The other shown charts take the active one's symbol or interval. */

@@ -271,6 +271,8 @@ const WATERMARK_SIZE = 96;
  *  market one. */
 const SYNTHETIC_ALPHA = 0.14;
 const SYNTHETIC_SIZE = 40;
+/** A watermark line never wider than this share of the chart (the replay's date is long, ER5). */
+const WATERMARK_ROOM = 0.85;
 
 /** Top of each own-pane indicator's pane (by group), in px from the top of the chart. */
 export type PaneLayout = Readonly<Record<string, number>>;
@@ -361,6 +363,9 @@ export class ChartEngine {
   private baseTheme: ChartTheme;
   private display: ChartDisplay = DEFAULT_DISPLAY;
   private watermark: ITextWatermarkPluginApi<Time> | null = null;
+  /** The chart's width the watermark was sized for, and the context that measures its text. */
+  private watermarkWidth = 0;
+  private measure: CanvasRenderingContext2D | null | undefined;
   private readonly listeners = new Set<CrosshairListener>();
   private readonly rangeListeners = new Set<VisibleRangeListener>();
   private readonly hover: RafLatest<number | null>;
@@ -959,6 +964,9 @@ export class ChartEngine {
   private emitPaneLayout(): void {
     this.fitLanes(); // the chart's height may have changed
     this.applyMargins(); // the Ticker's band keeps its px
+    if (this.watermark !== null && this.container.clientWidth !== this.watermarkWidth) {
+      this.renderWatermark(); // its width too: the watermark fits it
+    }
     const origin = this.container.getBoundingClientRect().top;
     const layout: Record<string, number> = {};
     for (const entry of this.lines.values()) {
@@ -1222,13 +1230,27 @@ export class ChartEngine {
       this.watermark = null;
       return;
     }
-    const line = (value: string, alpha: number, fontSize: number) => ({
-      text: value,
-      color: withAlpha(this.theme.text, alpha),
-      fontSize,
-      fontStyle: '600',
-      fontFamily: this.theme.fontFamily,
-    });
+    this.watermarkWidth = this.container.clientWidth;
+    const room = this.watermarkWidth * WATERMARK_ROOM;
+    const line = (value: string, alpha: number, size: number) => {
+      // A line wider than the room shrinks to it (no width yet: as it is).
+      let fontSize = size;
+      if (room > 0) {
+        this.measure ??= document.createElement('canvas').getContext('2d');
+        if (this.measure !== null) {
+          this.measure.font = `600 ${String(size)}px ${this.theme.fontFamily}`;
+          const width = this.measure.measureText(value).width;
+          if (width > room) fontSize = Math.floor((size * room) / width);
+        }
+      }
+      return {
+        text: value,
+        color: withAlpha(this.theme.text, alpha),
+        fontSize,
+        fontStyle: '600',
+        fontFamily: this.theme.fontFamily,
+      };
+    };
     const options = {
       horzAlign: 'center' as const,
       vertAlign: 'center' as const,
@@ -1301,8 +1323,9 @@ export class ChartEngine {
   }
 
   /** The chart as an image (panes, axes, drawings; no crosshair) on the theme's background (the
-   *  canvas is transparent; the backdrop is not part of the image). */
-  snapshot(): HTMLCanvasElement {
+   *  canvas is transparent), over `under` when given: the chart's background as an image (ER5;
+   *  the backdrop is DOM beneath the canvas, so it is made outside the engine). */
+  snapshot(under?: CanvasImageSource): HTMLCanvasElement {
     // The top layer holds the drawings; the editing marks on it (a selection, a hover, the drawing
     // being made, the replay pick) are left out. The library repaints before it copies.
     const { drawingView, replayPick } = this;
@@ -1322,6 +1345,7 @@ export class ChartEngine {
     if (context === null) return shot;
     context.fillStyle = this.theme.background;
     context.fillRect(0, 0, out.width, out.height);
+    if (under !== undefined) context.drawImage(under, 0, 0, out.width, out.height);
     context.drawImage(shot, 0, 0);
     return out;
   }

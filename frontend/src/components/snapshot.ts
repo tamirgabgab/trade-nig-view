@@ -51,9 +51,11 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-/** Put the image on the clipboard (PNG). */
-export async function copyImage(canvas: HTMLCanvasElement): Promise<void> {
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': toBlob(canvas) })]);
+/** Put the image on the clipboard (PNG). The clipboard is asked at once, with the image to come
+ *  (a snapshot with its background is painted first, ER5): the browser allows a write only soon
+ *  after the click. */
+export async function copyImage(canvas: Promise<HTMLCanvasElement>): Promise<void> {
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvas.then(toBlob) })]);
 }
 
 /** Save the image as a PNG file in the browser's downloads. */

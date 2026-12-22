@@ -1103,6 +1103,7 @@ describe('several charts (G9)', () => {
   });
 
   it('a replay on the active chart: the other one shows only the bars closed by its cursor', async () => {
+    useSettingsStore.getState().set({ watermark: false });
     const { first, second } = await renderTwo();
     act(() => {
       useReplayStore.getState().start('AAPL');
@@ -1112,6 +1113,9 @@ describe('several charts (G9)', () => {
       expect(second.calls.at(-1)?.bars).toHaveLength(2);
     });
     expect(first.calls.at(-1)?.bars).toHaveLength(2);
+    // Both say the past they show, whatever the watermark setting (ER5).
+    expect(first.display?.watermark).toBe('REPLAY · 19/11/2026');
+    expect(second.display?.watermark).toBe('REPLAY · 19/11/2026');
 
     act(() => {
       useReplayStore.getState().exit();
@@ -1119,5 +1123,6 @@ describe('several charts (G9)', () => {
     await waitFor(() => {
       expect(second.calls.at(-1)?.bars).toHaveLength(3);
     });
+    expect(first.display?.watermark).toBeNull();
   });
 });

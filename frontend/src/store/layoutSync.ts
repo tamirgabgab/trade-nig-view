@@ -95,6 +95,7 @@ function saved(
     adjusted: c.adjusted,
     compare: c.compare,
     equityCompare: c.equityCompare,
+    backdrop: c.backdrop,
   };
 }
 

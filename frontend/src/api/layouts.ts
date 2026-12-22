@@ -13,7 +13,8 @@ import {
   stylesOf,
   type IndicatorInstance,
 } from '../store/indicatorStore.ts';
-import { sanitizeCompare } from '../store/chartStore.ts';
+import { backdropOf, sanitizeCompare } from '../store/chartStore.ts';
+import type { Backdrop } from '../store/settingsStore.ts';
 import {
   GRID_CHARTS,
   isGrid,
@@ -44,6 +45,8 @@ export interface ChartLayout {
   compare: string[];
   /** The Equity compare panel (ES3a); null: not used. */
   equityCompare: EquityCompare | null;
+  /** This chart's own background (ER5); null: Settings' background. */
+  backdrop: Backdrop | null;
 }
 
 /** A layout (schema v2, G9): its charts (the hidden ones too), how they are shown, which is
@@ -96,6 +99,7 @@ function chartBody(state: ChartLayout): Record<string, unknown> {
     adjusted: state.adjusted,
     compare: state.compare,
     equity_compare: state.equityCompare,
+    backdrop: state.backdrop,
     indicators: state.indicators.map((i) => ({
       uid: i.uid,
       id: i.id,
@@ -165,6 +169,7 @@ function parseChart(body: Record<string, unknown>): ChartLayout {
     visibleRange: from === null || to === null ? null : { from, to },
     compare: sanitizeCompare(body['compare']),
     equityCompare: sanitizeEquityCompare(body['equity_compare']),
+    backdrop: backdropOf(body['backdrop']),
   };
 }
 

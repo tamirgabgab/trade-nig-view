@@ -91,6 +91,7 @@ describe('Add alert on a drawing', () => {
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
         onResetView={() => undefined}
+        slot={0}
       />,
     );
     const items = screen.getAllByRole('menuitem');
