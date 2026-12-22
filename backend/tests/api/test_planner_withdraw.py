@@ -232,5 +232,5 @@ def test_the_withdrawals_follow_the_loss_rules_and_say_so(client: TestClient) ->
     year, said = drawn(carry=False)
     assert "of its own year only" in said
     none, said = drawn(set_off=False)
-    assert "does not lower a later month's tax" in said
+    assert "never lowers a later month's tax" in said
     assert law < year <= none
