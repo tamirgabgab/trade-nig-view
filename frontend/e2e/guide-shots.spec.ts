@@ -500,10 +500,18 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Warning rules' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-risk'));
+    // RM6: the three lengths and their tests on the past, and the way to lose an amount.
+    await region.getByRole('table', { name: 'The portfolio as it was' }).waitFor();
+    await region
+      .getByRole('region', { name: 'The VaR on the past' })
+      .screenshot(shot('portfolio-var'));
     await region.getByRole('tab', { name: 'Stress' }).click();
     await region.getByRole('table', { name: 'The month', exact: true }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-stress'));
+    await region
+      .getByRole('region', { name: 'Losing an amount' })
+      .screenshot(shot('portfolio-reverse'));
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
     await page.mouse.move(0, 0);

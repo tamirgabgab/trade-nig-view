@@ -253,7 +253,7 @@ test('the likeliest way to lose an amount, in percent or in shekels', async () =
     'How likely: 1.93% by the formula (2.07 deviations from the average). Since',
   );
   expect(region.getByText(/How likely/)).toHaveTextContent(
-    'lost as much or more over 5.20% of the years, 4 separate times; the worst made −48.36%',
+    'lost as much or more over 5.20% of the years, 4 separate times; the worst was −48.36%',
   );
   expect(region.getByText(/far more often than the formula says/)).toBeVisible();
   const row = (name: RegExp) => table('What would lose it').getByRole('row', { name });

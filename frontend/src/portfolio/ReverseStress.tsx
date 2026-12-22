@@ -29,7 +29,7 @@ function HowLikely({ r, over }: { r: Reverse; over: LossOver }) {
           <>
             Since {formatDay(h.since)} today&apos;s holdings lost as much or more over{' '}
             {formatFraction(h.share)} of the {PERIODS[over]}, {plural(h.times, 'separate time')};
-            the worst made {formatFraction(h.worst)}, to {formatDay(h.worst_end)}.
+            the worst was {formatFraction(h.worst)}, to {formatDay(h.worst_end)}.
           </>
         )}
       </p>

@@ -1,13 +1,15 @@
 # The real portfolio's risk and tax
 
-The Portfolio page's **Risk** tab says how much the portfolio could lose in a bad day, which holding carries that
-risk, and which of your rules it crosses; its **Stress** tab says what a crisis would do to the holdings of today; its
+The Portfolio page's **Risk** tab says how much the portfolio could lose in a bad day, week or month, whether that number
+held on the past, which holding carries that risk, and which of your rules it crosses; its **Stress** tab says what a crisis
+would do to the holdings of today, and what would lose an amount you type; its
 **Income & tax** tab estimates the capital-gains tax of each year from the lots you sold, with the set-offs Israel allows.
 
 ## What it answers
 
-*"How much could I lose tomorrow on a bad day, and who is to blame?"*, *"What would 2008 do to what I hold now?"* and *"What tax do my sales of this year owe,
-after the losses and the dividends set off?"* All read the same positions and lots as the other tabs.
+*"How much could I lose tomorrow on a bad day, and who is to blame?"*, *"Can I trust that number?"*,
+*"What would 2008 do to what I hold now?"*, *"What would it take to lose a fifth of it?"* and *"What tax do my sales of
+this year owe, after the losses and the dividends set off?"* All read the same positions and lots as the other tabs.
 
 ## Formula
 
@@ -24,6 +26,37 @@ $$
 | $\mu$, $\Sigma$ | the window's mean daily return and its covariance (Settings › Quant's estimator) | per day |
 | $z_\alpha$ | the Normal quantile of the level | 1.645 at 95 % |
 | $c_i$ | holding $i$'s **component VaR**: its part of the VaR; the parts add up to the VaR | fraction of the value |
+
+**A week and a month ahead** read real ones, not the day's times $\sqrt{h}$. With $V_t$ today's shekels held on the past
+prices and $h$ weekdays in the period,
+
+$$
+R_t = \frac{V_{t+h}}{V_t} - 1, \qquad \mathrm{VaR} = -\bar R + z_\alpha\, s_R, \qquad \mathrm{ES} = -\bar R + \frac{\varphi(z_\alpha)}{1 - \alpha}\, s_R
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $R_t$ | the portfolio's return over $h$ weekdays, one starting each weekday | fraction |
+| $h$ | the period | 5 for a week, 21 for a month |
+| $\bar R$, $s_R$ | the mean and the standard deviation of those returns in the window | 2 years for a week, up to 8 for a month |
+| $\varphi$ | the Normal density | 0.103 at 95 % |
+
+The **filtered historical** rescales every holding's days to today's volatility (an EWMA), compounds them to periods, and
+reads the quantile and the mean beyond it.
+
+**The tests.** Each past period is forecast from what was known at its first close; it is a break when its loss is above
+the VaR. With $T$ periods that do not overlap, $n$ breaks and $L_t$ the losses:
+
+$$
+E[n] = (1 - \alpha)\, T, \qquad Z_2 = 1 - \frac{1}{(1 - \alpha)\, T} \sum_{t:\, L_t > \mathrm{VaR}_t} \frac{L_t}{\mathrm{ES}_t}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $E[n]$ | the breaks a right VaR should have; **How many (p)** is Kupiec's test of $n$ against it | count |
+| $Z_2$ | Acerbi and Szekely's: 0 when the ES is right, below 0 when the losses beyond the VaR are more or deeper; **How deep (p)** | about −0.5 to 0.5 |
+
+**Together (p)** is Christoffersen's: whether a break is likelier the period after a break.
 
 **A sold piece's taxable shekels** (the units of one lot a sale took, first in first out), by the law:
 
@@ -151,6 +184,22 @@ $$
 They are read from the overlapping months of 21 weekdays of the last 20 years. In shekels the month is
 $(1 + E[r])(1 + k\,x) - 1$, with $k$ as above and $x$ the dollar's move, and never below −100 %.
 
+**The likeliest way to lose $L$.** Of all the scenarios $x$ with $w^\top x = -L$, the one at the least distance from the
+average by how the holdings move together:
+
+$$
+x^* = \mu - \frac{w^\top \mu + L}{w^\top \Sigma\, w}\, \Sigma w, \qquad d = \frac{w^\top \mu + L}{\sqrt{w^\top \Sigma\, w}}, \qquad \text{chance} = \Phi(-d)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $L$ | the loss typed | 20 % |
+| $w$ | each holding's share of what is measured; SPY and the dollar are there with a share of 0 | fraction, sum at most 1 |
+| $\mu$, $\Sigma$ | the mean and the covariance of the overlapping months in shekels, times the months of the length | per 1, 3 or about 12 months |
+| $d$ | how many deviations the loss is from the average | 0 to 4 |
+
+A holding that would lose more than all of it stays at −100 %, and the rest is solved again.
+
 **Hedging the dollar.** With $P$ the portfolio's month in shekels, $x$ the dollar's and $e$ the share of the portfolio that
 carries it, the hedge that makes the variance of $P - h e x$ least, and the dollar's share of the variance, are
 
@@ -168,6 +217,9 @@ $$
 
 - **Stress:** SPY 20 % down in a month, the dollar following it; the relations from the last 20 years of months, and two
   years at least. A second row reads SPY's worst fifth of the months.
+- **What would lose this much:** 20 % of the portfolio over a year.
+- **The VaR on the past:** since 2000 with the stand-ins. A close with less than half of the shekels measured is not tested,
+  and a verdict needs five expected breaks.
 - **A stand-in:** the index a fund tracks; a US share's sector ETF; the TA-125 at the holding's beta for a security in
   shekels; SPY at the holding's beta for the rest. An episode needs half of the securities measured.
 - **The apartment under stress:** at today's value (0 %).
@@ -202,6 +254,18 @@ mean:
 - $\mathrm{VaR}_{95\%} = 1.645 \times 1.44\,\% = $ **2.37 %** of the value a day;
 - the parts: **1.92 %** and **0.46 %**, so the first holding carries **80.77 %** of the VaR on 60 % of the value,
   and the warning *one holding's share of the VaR above 30 %* is on.
+
+**A test.** 250 days at 95 %: 12.5 breaks are expected. 20 breaks have a p of **0.044**: too low, by a little. 18 have
+**0.13**: it holds. 6 have **0.037**: too high.
+
+**The likeliest way to lose 15 % in a year.** 60 % in shares (10 % a year on average, a deviation of 16 %) and 40 % in bonds
+(3 % and 4 %), their correlation 0.2:
+
+- $\Sigma w = (0.015872,\ 0.001408)$ and $w^\top \Sigma w = 0.010086$, so the portfolio's deviation is 10.04 % and its mean
+  7.2 %;
+- $(0.072 + 0.15) / 0.010086 = 22.01$, so the shares lose $0.10 - 22.01 \times 0.015872 = $ **−24.93 %** and the bonds
+  $0.03 - 22.01 \times 0.001408 = $ **−0.10 %**: $0.6 \times 24.93 + 0.4 \times 0.10 = 15\,\%$;
+- it is $0.222 / 0.1004 = $ **2.21** deviations away, a chance of **1.35 %** a year.
 
 **A shekel lot.** Bought for ₪10,000, sold for ₪12,000, the CPI up 3 % between: $G = 2{,}000$, $I = 300$,
 $T = 2{,}000 - 300 = $ **₪1,700** taxable, ₪425.00 at 25 %. Sold for ₪9,500 instead: $G = -500$, and the loss stays
@@ -275,6 +339,13 @@ a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %**
 - **VaR 2 %** is a day the portfolio should lose more than 2 % about once in twenty trading days, if the window's
   behaviour holds. The **historical** one, from the window's own days rescaled to today's volatility, does not
   assume a Normal shape.
+- **On the past** says whether to believe the number. **Too low**: it was broken too often, so think of a larger one. **Too
+  high**: the risk was smaller than it said. **ES too low**: the bad periods were worse than its average of them.
+- **Breaks come together** when the number is slow to follow a market that turned wild: after one break expect another.
+- **One failure among many tests** is what luck gives: a right VaR fails one in twenty.
+- **The likeliest scenario** is not a forecast, and it is not the only way. Look at which holding carries most of it.
+- **The formula's chance far below the history's**: real crashes are commoner than a Normal law has them. Believe the
+  history, as far as it goes: a few separate times in 25 years.
 - A component far above its weight is where to look first: a volatile holding, or one moving with the rest.
 - **At risk** is not refused: the assessing officer looks at why the sale was made (section 86), and no official text
   found names a number of days.
@@ -284,8 +355,13 @@ a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %**
 
 - A holding with no bars, a fund with no basket, or a history shorter than the window is left out of the VaR and
   listed.
-- The VaR reads days, and Tel Aviv closes before New York opens, so it understates how a Tel Aviv holding falls with
-  American ones. The Stress tab reads months for that reason.
+- The day's VaR reads days, and Tel Aviv closes before New York opens, so it understates how a Tel Aviv holding falls with
+  American ones. The week's, the month's and the Stress tab read longer periods for that reason.
+- A month's VaR can hardly be tested: 1,000 trading days have about 50 months, and two or three breaks are expected.
+- Since 2000 the test is of today's holdings, chosen knowing how they did. The portfolio as it was has no such luck in it,
+  but it is short, a period's own trades are not in it, and a fund enters by today's basket.
+- The reverse stress takes the holdings' joint moves as Normal, with the relations of 20 years: in a crash they fall together
+  more than that.
 - A stress is of a buy and hold with no trade, deposit or tax. A stand-in is another security: it has none of the
   holding's own bad news. The Tel Aviv indices have no dividends in them. The mean in a month like that is not the worst
   such month.
@@ -307,6 +383,9 @@ a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %**
 
 ## Where it comes from
 
+- A week's and a month's VaR and the tests (`backend/app/ledger/tail.py`), and the likeliest way to lose an amount
+  (`backend/app/ledger/reverse.py`): ADR 0236 (RM6). The three tests are those of [Value at risk](learn:value-at-risk):
+  Kupiec (1995), Christoffersen (1998), Acerbi and Szekely (2014).
 - The Stress tab (`backend/app/ledger/stress.py`): ADR 0232 (RM5). The episodes' dates are the Planner's
   (`backend/app/planner/crises.py`); the conditional mean is the multivariate Normal's, the least squares of a month on the
   factors.

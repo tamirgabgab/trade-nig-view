@@ -468,3 +468,28 @@ def test_the_ewma_in_blocks_is_the_recursion(lam: float) -> None:
             assert past[t, j] == pytest.approx(math.sqrt(v), rel=1e-11)
             v = lam * v + (1 - lam) * float(r[t, j]) ** 2
         assert now[j] == pytest.approx(math.sqrt(v), rel=1e-11)
+
+
+def test_a_security_sold_whose_prices_then_end_does_not_end_the_walk() -> None:
+    """Sold at its last price, ten days before the end: the close with it has no next one that both
+    traded, and the ones after it are tested."""
+    first, last = date(2023, 1, 2), END - timedelta(days=10)
+    price_of = table(SPY=prices(SPY), GONE=prices({d: v for d, v in US.items() if d <= last}))
+    day = np.arange((END - first).days + 1)
+    series = [
+        (held("GONE", 0), np.where(day <= (last - first).days, 600.0, 0.0)),
+        (held("SPY", 0), np.full(len(day), 1000.0)),
+    ]
+    p, then = tail.held(series, first, price_of, lambda x: build(x, price_of))
+    assert not p.excluded
+    at = int(np.searchsorted(p.grid, first.toordinal()))
+    got = tail.walk(tail.paths(p, price_of, FX), then, "day", MODEL, real=True, begin=at)
+    assert got is not None
+    assert got.end == END
+    # A security with no price for two weeks has no path: it is in the share not measured.
+    old = table(SPY=prices(SPY), GONE=prices({d: v for d, v in US.items() if d.year < 2025}))
+    p, then = tail.held(series, first, old, lambda x: build(x, old))
+    assert [name for name, _, _ in p.excluded] == ["GONE"]
+    got = tail.walk(tail.paths(p, old, FX), then, "day", MODEL, real=True, begin=at)
+    assert got is not None
+    assert got.measured < 0.7

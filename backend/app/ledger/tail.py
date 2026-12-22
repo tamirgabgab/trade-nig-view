@@ -335,6 +335,38 @@ def verdict(broken: int, expected: float, p: float) -> Verdict:
     return "low" if broken > expected else "high"
 
 
+def _tested(
+    method: Method,
+    loss: FloatArray,
+    var: FloatArray,
+    es: FloatArray,
+    drawn: FloatArray,
+    tail: float,
+) -> Tested:
+    """The three tests; ``drawn``: each simulated history's sum of the losses beyond its VaR over
+    its ES."""
+    hits, expected = loss > var, len(loss) * tail
+    broken = int(hits.sum())
+    many, apart = kupiec(broken, len(loss), tail), christoffersen(hits)
+    z2 = acerbi_szekely(loss, var, es, tail) if (es > 0).all() else np.nan
+    z2_p = float(np.mean(1 - drawn / expected <= z2)) if np.isfinite(z2) else np.nan
+    said = verdict(broken, expected, many)
+    enough = said != "few"
+    return Tested(
+        method,
+        len(loss),
+        broken,
+        expected,
+        many,
+        apart,
+        z2,
+        z2_p,
+        said,
+        together=enough and apart < SIGNIFICANT,
+        deep=enough and z2_p < SIGNIFICANT,
+    )
+
+
 def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int) -> Walked | None:
     """The walk from the close ``begin`` on; None: no period could be tested."""
     w = Walk(p, held, ahead, m, real=real)
@@ -350,12 +382,10 @@ def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int
     t = begin
     while t < n:
         found = w.live(t)
-        if found is None:
-            t += 1
+        if found is None or found[2] + w.h >= len(found[1]):
+            t += 1  # too little measured, or no next close that they all traded
             continue
         live, rows, i = found
-        if i + w.h >= len(rows):
-            break
         if rows[i] != t:  # not a day they all traded
             t = int(rows[i + 1])
             continue
@@ -381,31 +411,6 @@ def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int
     if not losses:
         return None
     loss, v, s = np.array(losses), np.array(var), np.array(es)
-    expected = len(loss) * tail
-    tested: list[Tested] = []
-    for k, method in enumerate(METHODS):
-        hits = loss > v[:, k]
-        broken = int(hits.sum())
-        share = kupiec(broken, len(loss), tail)
-        apart = christoffersen(hits)
-        z2 = acerbi_szekely(loss, v[:, k], s[:, k], tail) if (s[:, k] > 0).all() else np.nan
-        z2_p = float(np.mean(1 - deep[:, k] / expected <= z2)) if np.isfinite(z2) else np.nan
-        said = verdict(broken, expected, share)
-        tested.append(
-            Tested(
-                method,
-                len(loss),
-                broken,
-                expected,
-                share,
-                apart,
-                z2,
-                z2_p,
-                said,
-                together=said != "few" and apart < SIGNIFICANT,
-                deep=said != "few" and z2_p < SIGNIFICANT,
-            )
-        )
     measured, stood_in = np.mean(shares, axis=0)
     return Walked(
         ahead,
@@ -413,5 +418,8 @@ def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int
         date.fromordinal(int(p.grid[end])),
         float(measured),
         float(stood_in),
-        tuple(tested),
+        tuple(
+            _tested(method, loss, v[:, k], s[:, k], deep[:, k], tail)
+            for k, method in enumerate(METHODS)
+        ),
     )

@@ -653,6 +653,10 @@ user's machine.
   by a security the screen names and you can change. A month in which SPY or the dollar moves a percent you type, carried to
   every holding as it moved in such months, and once more by SPY's worst months alone. The net worth after each, with an
   apartment, and the volatility with the dollar hedged or not.
+- **A VaR that is tested, and the way to lose an amount** (RM6, ADR 0236): what a bad day, week and month could cost the
+  portfolio, a week and a month from real ones; beside each number, how it did on the past: today's holdings since 2000 or in
+  the last 1,000 trading days, and the portfolio as it was. And the other way round: type a loss, and see the likeliest way
+  to it, how far SPY or the dollar alone would have to move, and how often it happened since 2000.
 - **Did your decisions add value** (RM7, ADR 0234): every deposit and withdrawal of yours made in SPY (or any symbol)
   instead, its dividends taxed; and the portfolio you had on the period's first day left untouched. The shekels ahead or
   behind, before and after tax, by day and year by year; whether the gap can be told from luck, with its 95% range and the

@@ -200,56 +200,14 @@ function IdleCash({ cash }: { cash: LedgerIdleCash }) {
   );
 }
 
-interface VarRow {
-  ahead: string;
-  method: string;
-  covered: number;
-  value: number;
-  es: number;
-  /** How it did on the past, once read. */
-  past: string;
-}
-
-/** The day's numbers (the guard's too), then the week's and the month's. */
-function numbers(day: LedgerRisk | undefined, longer: LedgerVar | undefined): VarRow[] {
-  const past = (ahead: keyof typeof AHEAD, method: keyof typeof METHOD) => {
-    const tested = longer?.today.find((w) => w.ahead === ahead)?.tested;
-    const t = tested?.find((x) => x.method === method);
-    return t === undefined ? '—' : verdictText(t);
-  };
-  const of = (
-    ahead: keyof typeof AHEAD,
-    x: Pick<
-      LedgerRisk,
-      'covered' | 'var_normal' | 'es_normal' | 'var_historical' | 'es_historical'
-    >,
-  ) =>
-    (
-      [
-        ['normal', x.var_normal, x.es_normal],
-        ['historical', x.var_historical, x.es_historical],
-      ] as const
-    ).flatMap(([method, value, es]) =>
-      value === null || es === null
-        ? []
-        : [
-            {
-              ahead: AHEAD[ahead],
-              method: METHOD[method],
-              covered: x.covered,
-              value,
-              es,
-              past: past(ahead, method),
-            },
-          ],
-    );
-  return [
-    ...(day === undefined ? [] : of('day', day)),
-    ...(longer?.ahead ?? []).flatMap((x) => of(x.ahead, x)),
+/** The day's numbers (the guard's too), then the week's and the month's, by both methods, each
+ * with how it did on today's holdings' past once that is read. */
+function Numbers({ day, longer }: { day: LedgerRisk; longer: LedgerVar | undefined }) {
+  const rows = [
+    ...(day.var_normal === null ? [] : [{ ...day, ahead: 'day' as const }]),
+    ...(longer?.ahead ?? []),
   ];
-}
-
-function Numbers({ rows }: { rows: VarRow[] }) {
+  if (rows.length === 0) return null;
   return (
     <table className={planner.table} aria-label="VaR and ES">
       <thead>
@@ -265,17 +223,31 @@ function Numbers({ rows }: { rows: VarRow[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={`${r.ahead} ${r.method}`}>
-            <th scope="row">{r.ahead}</th>
-            <td>{r.method}</td>
-            <td className={styles.num}>{formatFraction(r.value)}</td>
-            <td className={styles.num}>{formatFraction(r.es)}</td>
-            <td className={styles.num}>{money(r.value * r.covered, 'ILS')}</td>
-            <td className={styles.num}>{money(r.es * r.covered, 'ILS')}</td>
-            <td>{r.past}</td>
-          </tr>
-        ))}
+        {rows.flatMap((x) =>
+          (['normal', 'historical'] as const).map((method) => {
+            const both = [x[`var_${method}`], x[`es_${method}`]];
+            const tested = longer?.today
+              .find((w) => w.ahead === x.ahead)
+              ?.tested.find((t) => t.method === method);
+            return (
+              <tr key={`${x.ahead} ${method}`}>
+                <th scope="row">{AHEAD[x.ahead]}</th>
+                <td>{METHOD[method]}</td>
+                {both.map((v, i) => (
+                  <td key={i} className={styles.num}>
+                    {formatFraction(v)}
+                  </td>
+                ))}
+                {both.map((v, i) => (
+                  <td key={i} className={styles.num}>
+                    {money(v === null ? null : v * x.covered, 'ILS')}
+                  </td>
+                ))}
+                <td>{tested === undefined ? '—' : verdictText(tested)}</td>
+              </tr>
+            );
+          }),
+        )}
       </tbody>
     </table>
   );
@@ -306,7 +278,7 @@ function Longer({ data }: { data: LedgerVar }) {
     <p className={styles.note}>
       {data.ahead.map((x) => (
         <span key={x.ahead}>
-          {AHEAD[x.ahead]} from {format(x.periods, 'count')} real overlapping ones since{' '}
+          {AHEAD[x.ahead]} from {format(x.periods, 'count')} overlapping {x.ahead}s since{' '}
           {formatDay(x.start)}
           {x.stood_in > 0 && (
             <> ({formatFraction(x.stood_in / x.covered)} of it on a stand-in&apos;s prices)</>
@@ -334,16 +306,13 @@ export function RiskTab() {
   const query = useLedgerRisk(settings);
   const longer = useLedgerVar(past, settings);
   const data = query.data;
-  const rows = numbers(data, longer.data);
+  const error = query.error ?? longer.error;
   return (
     <div aria-label="Risk">
-      {[query.error, longer.error].map(
-        (e, i) =>
-          e !== null && (
-            <p key={i} className={styles.error} role="alert">
-              {errorText(e)}
-            </p>
-          ),
+      {error !== null && (
+        <p className={styles.error} role="alert">
+          {errorText(error)}
+        </p>
       )}
       {(data?.warnings ?? []).map((w) => (
         <p key={w} className={styles.warning}>
@@ -358,7 +327,7 @@ export function RiskTab() {
           <section className={styles.section} aria-label="Value at risk">
             <h2 className={styles.heading}>Value at risk</h2>
             {data.note !== null && <p className={styles.note}>{data.note}</p>}
-            {rows.length > 0 && <Numbers rows={rows} />}
+            <Numbers day={data} longer={longer.data} />
             {longer.data !== undefined && <Failures data={longer.data} />}
             {data.var_normal !== null && (
               <>
@@ -415,7 +384,7 @@ export function RiskTab() {
             )}
             {data.excluded.length > 0 && (
               <section aria-label="Left out of the VaR">
-                <h3 className={styles.heading}>Left out of the day&apos;s</h3>
+                <h3 className={styles.heading}>Left out of the day&apos;s VaR</h3>
                 <ul className={styles.list}>
                   {data.excluded.map((e) => (
                     <li key={`${e.name}-${e.reason}`}>
@@ -426,7 +395,12 @@ export function RiskTab() {
               </section>
             )}
           </section>
-          <VarOnPast data={longer.data} past={past} onPast={setPast} />
+          <VarOnPast
+            data={longer.data}
+            testing={longer.isPlaceholderData}
+            past={past}
+            onPast={setPast}
+          />
         </>
       )}
     </div>

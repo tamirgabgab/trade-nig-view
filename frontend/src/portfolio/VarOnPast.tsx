@@ -12,43 +12,43 @@ const p = (v: number | null) => (v === null ? '—' : format(v, 'stat'));
 
 function Walks({ name, walks }: { name: string; walks: Walked[] }) {
   return (
-    <table className={planner.table} aria-label={name}>
-      <thead>
-        <tr>
-          <th scope="col">Ahead</th>
-          <th scope="col">Method</th>
-          <th scope="col">Tested</th>
-          {['Periods', 'Broken', 'Expected', 'How many (p)', 'Together (p)', 'How deep (p)'].map(
-            (h) => (
-              <th key={h} scope="col" className={styles.num}>
-                {h}
-              </th>
-            ),
+    <div className={planner.scroll}>
+      <table className={planner.table} aria-label={name}>
+        <thead>
+          <tr>
+            <th scope="col">Ahead</th>
+            <th scope="col">Method</th>
+            <th scope="col">Since</th>
+            {['Periods', 'Broken', 'Expected', 'How many (p)', 'Together (p)', 'How deep (p)'].map(
+              (h) => (
+                <th key={h} scope="col" className={styles.num}>
+                  {h}
+                </th>
+              ),
+            )}
+            <th scope="col">Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          {walks.flatMap((w) =>
+            w.tested.map((t) => (
+              <tr key={`${w.ahead} ${t.method}`}>
+                <th scope="row">{AHEAD[w.ahead]}</th>
+                <td>{METHOD[t.method]}</td>
+                <td>{formatDay(w.start)}</td>
+                <td className={styles.num}>{format(t.periods, 'count')}</td>
+                <td className={styles.num}>{format(t.broken, 'count')}</td>
+                <td className={styles.num}>{format(t.expected, 'count')}</td>
+                <td className={styles.num}>{p(t.kupiec)}</td>
+                <td className={styles.num}>{p(t.christoffersen)}</td>
+                <td className={styles.num}>{p(t.z2_p)}</td>
+                <td>{verdictText(t)}</td>
+              </tr>
+            )),
           )}
-          <th scope="col">Verdict</th>
-        </tr>
-      </thead>
-      <tbody>
-        {walks.flatMap((w) =>
-          w.tested.map((t) => (
-            <tr key={`${w.ahead} ${t.method}`}>
-              <th scope="row">{AHEAD[w.ahead]}</th>
-              <td>{METHOD[t.method]}</td>
-              <td>
-                {formatDay(w.start)} to {formatDay(w.end)}
-              </td>
-              <td className={styles.num}>{format(t.periods, 'count')}</td>
-              <td className={styles.num}>{format(t.broken, 'count')}</td>
-              <td className={styles.num}>{format(t.expected, 'count')}</td>
-              <td className={styles.num}>{p(t.kupiec)}</td>
-              <td className={styles.num}>{p(t.christoffersen)}</td>
-              <td className={styles.num}>{p(t.z2_p)}</td>
-              <td>{verdictText(t)}</td>
-            </tr>
-          )),
-        )}
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -70,10 +70,13 @@ function Shares({ walks }: { walks: Walked[] }) {
  */
 export function VarOnPast({
   data,
+  testing,
   past,
   onPast,
 }: {
   data: LedgerVar | undefined;
+  /** `data` is still of the other past. */
+  testing: boolean;
   past: VarPast;
   onPast: (past: VarPast) => void;
 }) {
@@ -102,7 +105,9 @@ export function VarOnPast({
               onChange={onPast}
             />
           </div>
-          {data.today.length === 0 ? (
+          {testing ? (
+            <p className={styles.note}>Testing the VaR on the past…</p>
+          ) : data.today.length === 0 ? (
             <p className={styles.note}>Not enough history to test it.</p>
           ) : (
             <>

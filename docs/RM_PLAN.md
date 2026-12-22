@@ -1,8 +1,8 @@
 # Phase RM — Real money: decisions on the real portfolio
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
-  0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232) and RM7 (ADR 0234) are done; the next is RM6. Each round asks its questions
-  first.
+  0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236) and RM7 (ADR 0234) are done; the next is RM8.
+  Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
   and a new phase in rounds with a model for each.
@@ -270,8 +270,9 @@ Decided without a question (the design, reviewed before any code):
 - **Reverse stress** reads the moments of the overlapping months of 20 years, in shekels, with SPY and the dollar as two more
   columns of weight 0, times the length. A holding that would lose more than all of it stays at −100% and the rest is solved
   again, so the scenario always loses exactly what was typed. **SPY alone** and **the dollar alone** are solved on RM5's own
-  shock (the other factor follows), its months' means times the length: typed into the shock above, a month's answer loses
-  the same amount. No move from −99% to +100% does it: said so. The likeliest scenario's SPY and dollar explain only a part
+  shock with the other factor staying where it is, its months' means times the length: typed into the shock above with its
+  switch off, a month's answer loses the same amount. (With the other factor following, the dollar alone has no answer for a
+  portfolio of US shares: the shares tended to rise as it fell. Measured, and changed while building.) No move from −99% to +100% does it: said so. The likeliest scenario's SPY and dollar explain only a part
   of its loss (the holdings' own falls are the rest): said so.
 - **The history beside it** is every start since the first day the paths measure (named on screen): the share of the starts, how many separate times, and the
   worst. Measured for a loss of 20% in a year on SPY in shekels: the formula 1.9%, the history 5.0% of the starts, 4 times.

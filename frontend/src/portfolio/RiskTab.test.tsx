@@ -121,3 +121,10 @@ test('the day stands alone until the past is read, and with too short a one', as
   expect(numbers.getAllByRole('row')[1]).toHaveTextContent('₪250.00—');
   expect(screen.queryByRole('list', { name: 'Tests that failed' })).toBeNull();
 });
+
+test('one alert when neither can be read', async () => {
+  const refused = () => Promise.resolve(jsonResponse({ detail: 'No rate' }, 422));
+  stubApi({ '/api/ledger/risk': refused, '/api/ledger/var': refused });
+  renderWithQuery(<RiskTab />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('No rate');
+});
