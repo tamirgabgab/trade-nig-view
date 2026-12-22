@@ -32,7 +32,7 @@ day's VaR times √21 says 7.66% a month and the months themselves 4.87%. Since 
   is held there and the rest solved again, and one that need not be is let go (Lawson and Hanson's active set, against
   every choice of what is held in a test), so the scenario loses exactly what was typed and none is likelier. **SPY alone**
   and **the dollar alone** are RM5's own shock with the other staying where it is: the smallest move that does it, looked
-  for from 0 outwards, since a share that falls as the dollar rises loses at both ends.
+  for both ways, since a share that falls as the dollar rises loses at both ends.
 - **How likely** is the formula's $\Phi(-d)$ beside the share of the starts since 2000 whose period lost as much, how many
   separate times, and the worst; the screen says so when one is over twice the other and they are a point apart.
 - **Its own route**, `GET /ledger/var` (the walks take seconds, and the Claude tool `portfolio_risk` reads `/ledger/risk`),

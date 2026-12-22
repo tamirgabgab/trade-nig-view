@@ -16,8 +16,8 @@ more than all of it is held at -1 and the rest solved again under that constrain
 constraint; which are held is ``likeliest``'s), so the scenario loses exactly :math:`L`.
 
 **SPY alone, the dollar alone:** the move at which RM5's own shock, the other factor staying where
-it is, loses :math:`L`: the smallest one from -99% to +100%, found by steps of 5% from 0 outwards
-and then bisection; None: no such move does.
+it is, loses :math:`L`: the smallest one from -99% to +100%, found by steps of 0.5% and then
+bisection; None: no such move does.
 
 **What happened:** today's shekels held through every period of that length since 2000, or since the
 paths measure the portfolio (``stress.since``): the share of the starts that lost :math:`L` or more,
@@ -28,7 +28,7 @@ ended), and the worst.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from statistics import NormalDist
@@ -39,8 +39,8 @@ from app.ledger import stress
 from app.ledger.performance import EMPTY, FloatArray
 
 FLOOR, CLOSE = -0.99, 1e-7
-#: The moves to 100% each way at which a crossing is looked for.
-STEPS = 20
+#: The moves from -99% to +100% between which a crossing is looked for.
+MOVES = 400
 #: How far below -1 is rounding.
 NEAR = 1e-9
 #: Turns of the active set, a column: it takes one or two.
@@ -115,39 +115,43 @@ def likeliest(w: FloatArray, mu: FloatArray, cov: FloatArray, loss: float) -> Fl
 
 
 def _alone(p: stress.Portfolio, loss: float, months: float, *, dollar: bool) -> float | None:
-    def past(s: float) -> float | None:
-        typed = (None, s) if dollar else (s, None)
-        got = stress.shock(p, *typed, together=False, months=months)
-        return None if got is None else got.change + loss
+    """By ``stress.shock``'s formula (a test compares them), at every move at once: a holding's own
+    return is a line in the move, no lower than -1."""
+    assert p.spy is not None  # noqa: S101 - as in reverse
+    f = np.column_stack([stress.month(p.spy), stress.month(p.dollar)])
+    known = np.isfinite(f).all(axis=1)
+    lines: list[tuple[float, float, float, float]] = []
+    for c in p.columns:
+        still = moved = 0.0
+        if not c.cash:
+            own = stress.month(c.growth)
+            rows = known & np.isfinite(own)
+            if rows.sum() < stress.MIN_ROWS:
+                continue
+            still, moved = (
+                stress.expected(own[rows], f[rows], at, months)
+                for at in ((0.0, 0.0), (0.0, 1.0) if dollar else (1.0, 0.0))
+            )
+        lines.append((c.value, c.k * dollar, still, moved - still))
+    v, k, still, slope = np.array(lines).T
+    covered = p.riskless + v.sum()
 
-    still = past(0.0)
-    if still is None:
-        return None
-    # From 0 outwards: a holding that falls as the dollar rises can lose the loss at a small move
-    # and more than it at both ends.
-    for i in range(STEPS):
-        found: list[float] = []
-        for sign in (-1, 1):
-            inner, outer = sign * i / STEPS, max(sign * (i + 1) / STEPS, FLOOR)
-            at = past(outer)
-            if at is not None and (at < 0) != (still < 0):
-                found.append(_crossing(past, inner, outer, below=still < 0))
-        if found:
-            return min(found, key=abs)
-    return None
+    def beyond(s: FloatArray) -> np.ndarray:
+        own = np.maximum(still + np.multiply.outer(s, slope), -1.0)
+        return ((1 + own) * (1 + np.multiply.outer(s, k)) - 1) @ v / covered < -loss
 
-
-def _crossing(
-    past: Callable[[float], float | None], inner: float, outer: float, *, below: bool
-) -> float:
-    while abs(outer - inner) > CLOSE:
-        mid = (inner + outer) / 2
-        at = past(mid)
-        if at is not None and (at < 0) == below:
-            inner = mid
-        else:
-            outer = mid
-    return outer
+    # Both ways and not the two ends alone: a holding that falls as the dollar rises can lose the
+    # loss at a small move and more than it at both ends.
+    moves = np.linspace(FLOOR, 1.0, MOVES)
+    lost = beyond(moves)
+    found: list[float] = []
+    for i in np.flatnonzero(lost[1:] != lost[:-1]):
+        lo, hi = moves[i], moves[i + 1]
+        while hi - lo > CLOSE:
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if beyond(np.array([mid]))[0] == lost[i] else (lo, mid)
+        found.append(float(hi))
+    return min(found, key=abs, default=None)
 
 
 def happened(p: stress.Portfolio, loss: float, days: int) -> Happened | None:
