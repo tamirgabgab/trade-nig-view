@@ -199,7 +199,6 @@ describe('the half-year tax report (RM3)', () => {
   const DUE = {
     year: 2026,
     half: 2,
-    due: '2027-01-31',
     report_by: '2027-01-31',
     days_left: 30,
     urgent: false,

@@ -9,7 +9,6 @@ import { TaxPapers } from './TaxPapers.tsx';
 
 const FIRST: LedgerHalfYear = {
   half: 1,
-  start: '2026-01-01',
   end: '2026-06-30',
   due: '2026-07-31',
   report_by: '2026-07-30',
@@ -28,7 +27,6 @@ const FIRST: LedgerHalfYear = {
 const SECOND: LedgerHalfYear = {
   ...FIRST,
   half: 2,
-  start: '2026-07-01',
   end: '2026-12-31',
   due: '2027-01-31',
   report_by: '2027-01-31',

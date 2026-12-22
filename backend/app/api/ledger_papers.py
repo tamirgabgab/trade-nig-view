@@ -76,7 +76,6 @@ class LedgerHalfYear(BaseModel):
     """The half-year's report: five amounts, and its date."""
 
     half: HalfNo
-    start: date
     end: date
     due: date = Field(description="By the Ordinance")
     report_by: date = Field(description="The last working day until it")
@@ -106,7 +105,9 @@ class LedgerPaperAccount(BaseModel):
 
 class LedgerTaxPapers(BaseModel):
     year: int
-    years: list[int] = Field(description="The years with such sales, and the one asked for")
+    years: list[int] = Field(
+        description="The years with such sales, the one asked for and the one whose report is next"
+    )
     rate_pct: float
     losses: adv.Losses
     carried_in: float = Field(description="The loss carried into the year")
@@ -128,7 +129,6 @@ class LedgerAdvanceDue(BaseModel):
 
     year: int
     half: HalfNo
-    due: date
     report_by: date
     days_left: int = Field(description="Until `report_by`; below 0: past")
     urgent: bool
@@ -248,7 +248,8 @@ def tax_papers(
     ground = taxed(today, store, settings, ix)
     withholds, saved = withholding(store), store.terms()
     rows, counted = [r for r in ground.rows if not r.exempt], ground.recorded
-    chosen = year or (today.day.year if today.day.month > 1 else today.day.year - 1)
+    upcoming = today.day.year if today.day.month > 1 else today.day.year - 1
+    chosen = year or upcoming
     lines = [
         _Line(
             adv.form_row(r.piece, ix),
@@ -262,7 +263,7 @@ def tax_papers(
         )
         if not withholds[r.piece.account_id]
     ]
-    years = {x.half.year for x in lines} | {chosen}
+    years = {x.half.year for x in lines} | {chosen, upcoming}
     lines = sorted(
         (x for x in lines if x.half.year == chosen),
         key=lambda x: (x.row.piece.day, x.row.piece.symbol, x.row.piece.buy_day),
@@ -297,7 +298,6 @@ def tax_papers(
         halves=[
             LedgerHalfYear(
                 half=h.half,
-                start=h.start,
                 end=h.end,
                 due=h.due,
                 report_by=h.report_by,
@@ -371,7 +371,6 @@ def advance_due(store: Store, settings: Settings) -> LedgerAdvanceDue | None:
             return LedgerAdvanceDue(
                 year=h.year,
                 half=h.half,
-                due=h.due,
                 report_by=h.report_by,
                 days_left=left,
                 urgent=left <= adv.URGENT_DAYS,

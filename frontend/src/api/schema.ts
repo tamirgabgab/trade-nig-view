@@ -17134,11 +17134,6 @@ export interface components {
              */
             half: 1 | 2;
             /**
-             * Due
-             * Format: date
-             */
-            due: string;
-            /**
              * Report By
              * Format: date
              */
@@ -17446,11 +17441,6 @@ export interface components {
              * @enum {integer}
              */
             half: 1 | 2;
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
             /**
              * End
              * Format: date
@@ -18493,7 +18483,7 @@ export interface components {
             year: number;
             /**
              * Years
-             * @description The years with such sales, and the one asked for
+             * @description The years with such sales, the one asked for and the one whose report is next
              */
             years: number[];
             /** Rate Pct */

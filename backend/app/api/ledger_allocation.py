@@ -401,11 +401,11 @@ def withholding(store: LedgerStore) -> dict[int, bool]:
     """Whether Israel's tax is withheld at a sale in each account: as the user set it, or a shekel
     account's (an Israeli bank or broker) and not a dollar one's."""
     saved = store.terms()
-    flags = {a.id: saved.get(a.id, TermsRow()).tax_withheld for a in store.accounts()}
-    return {
-        a.id: a.currency == "ILS" if (flag := flags[a.id]) is None else flag
-        for a in store.accounts()
-    }
+    out: dict[int, bool] = {}
+    for a in store.accounts():
+        flag = saved.get(a.id, TermsRow()).tax_withheld
+        out[a.id] = a.currency == "ILS" if flag is None else flag
+    return out
 
 
 def not_modelled(base: tax.Taxed) -> list[str]:

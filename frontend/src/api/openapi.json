@@ -40884,11 +40884,6 @@
             ],
             "title": "Half"
           },
-          "due": {
-            "type": "string",
-            "format": "date",
-            "title": "Due"
-          },
           "report_by": {
             "type": "string",
             "format": "date",
@@ -40912,7 +40907,6 @@
         "required": [
           "year",
           "half",
-          "due",
           "report_by",
           "days_left",
           "urgent",
@@ -41595,11 +41589,6 @@
             ],
             "title": "Half"
           },
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
           "end": {
             "type": "string",
             "format": "date",
@@ -41678,7 +41667,6 @@
         "type": "object",
         "required": [
           "half",
-          "start",
           "end",
           "due",
           "report_by",
@@ -43917,7 +43905,7 @@
             },
             "type": "array",
             "title": "Years",
-            "description": "The years with such sales, and the one asked for"
+            "description": "The years with such sales, the one asked for and the one whose report is next"
           },
           "rate_pct": {
             "type": "number",

@@ -163,7 +163,9 @@ def test_the_issuers_country_splits_the_forms_and_an_exempt_account_has_none(
     _ok(client.put(f"/api/ledger/accounts/{abroad}/terms", json=terms))
     empty = _papers(client)
     assert empty["tables"] == []
-    assert empty["years"] == [2025]
+    # The year whose report is next stays in the list, to go back to.
+    upcoming = _ok(client.get("/api/ledger/tax-papers"))["year"]
+    assert empty["years"] == sorted({2025, upcoming}, reverse=True)
     assert [h["sales"] for h in empty["halves"]] == [0, 0]
 
 
@@ -248,7 +250,6 @@ def test_the_reminder_is_near_its_day_for_a_sale_not_marked(
     assert july == {
         "year": 2025,
         "half": 1,
-        "due": "2025-07-31",
         "report_by": "2025-07-31",
         "days_left": 30,
         "urgent": False,
