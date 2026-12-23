@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
-import { seedDecisions, seedPapers, taxYear } from './ledgerSeed.ts';
+import { seedDecisions, seedPapers, seedSales, taxYear } from './ledgerSeed.ts';
 
 /** An SPY, an AAPL and a TEVA.TA (its prices start in April 2022) with cash in both currencies. */
 async function seedStress(page: Page) {
@@ -936,6 +936,105 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
       },
     );
   } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('after each sale, and what it all costs (RM8)', async ({ page }) => {
+  await freshStart(page);
+  await clearLedger(page);
+  await seedSales(page);
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    const together = region.getByRole('table', { name: 'The sales together' });
+    const each = region.getByRole('table', { name: 'Each sale' });
+
+    await demoStep(
+      page,
+      '1878',
+      'Each sale against what its money bought and against SPY, 1, 3, 6 and 12 months on',
+      async () => {
+        await region.getByRole('tab', { name: 'Decisions' }).click();
+        await each.scrollIntoViewIfNeeded();
+        await expect(each.getByRole('row')).toHaveCount(2 + 11);
+        await expect(each.getByRole('row', { name: /^AAPL, 03\/04\/2023/ })).toContainText(
+          /NVDA [\d.]+%, cash [\d.]+%.*₪.*₪.*(%.*){8}/,
+        );
+      },
+    );
+
+    await demoStep(
+      page,
+      '1879',
+      'The averages with their range, and how many of the sales stand apart; under ten: not enough',
+      async () => {
+        await together.scrollIntoViewIfNeeded();
+        await expect(
+          together.getByRole('row', { name: /^What you bought 1 month / }),
+        ).toContainText(/%.*to.*%11 \(11 apart\)/);
+        await expect(
+          together.getByRole('row', { name: /^What you bought 12 months / }),
+        ).toContainText(/11 \(2 apart\)/);
+        // SPY itself was sold twice: nine are left to set against it.
+        await expect(together.getByRole('row', { name: /^SPY 12 months / })).toContainText(
+          'Not enough yet: 9 of 10',
+        );
+        const index = region.getByRole('textbox', { name: 'Compare with' });
+        await index.fill('AAPL');
+        await index.press('Enter');
+        await expect(together.getByRole('row', { name: /^AAPL 1 month / })).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1880',
+      'Are gains sold more readily than losses: against a random pick, and without December',
+      async () => {
+        const habit = region.getByRole('table', { name: 'Gains and losses sold' });
+        await habit.scrollIntoViewIfNeeded();
+        await expect(habit.getByRole('row', { name: /^All/ })).toContainText(/\d+ of \d+ \(.*%\)/);
+        await expect(habit.getByRole('row', { name: /^Without December/ })).toBeVisible();
+      },
+    );
+
+    const costs = region.getByRole('table', { name: 'What it costs' });
+    await demoStep(
+      page,
+      '1881',
+      'Income & tax: commissions, conversions and fees by year, their share, and the tax apart',
+      async () => {
+        await region.getByRole('tab', { name: 'Income & tax' }).click();
+        await costs.scrollIntoViewIfNeeded();
+        for (const name of ['Commissions', 'Conversions', 'Account fees', 'Fees inside the funds'])
+          await expect(costs.getByRole('row', { name: new RegExp(`^${name}`) })).toContainText('₪');
+        await expect(costs.getByRole('row', { name: /^Of what you held/ })).toContainText('%');
+        await expect(costs.getByRole('row', { name: /^Apart: tax on sales/ })).toContainText('₪');
+        await expect(region.getByText(/no management fee: Study fund/)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1882',
+      'The funds’ yearly fees: the suggestions to confirm, and one that is typed because it is not known',
+      async () => {
+        const table = region.getByRole('table', { name: "Funds' yearly fees" });
+        await table.scrollIntoViewIfNeeded();
+        const unknown = table.getByRole('row', { name: /^HRL-F4/ });
+        await expect(unknown).toContainText('Not known');
+        const fee = unknown.getByRole('spinbutton');
+        await fee.fill('0.25');
+        await fee.press('Enter');
+        await expect(unknown).toContainText('Checked');
+        await region.getByRole('button', { name: 'Confirm all fees' }).click();
+        await expect(table.getByText('Not checked')).toHaveCount(0);
+      },
+    );
+  } finally {
+    await page.request.put('/api/ledger/fund-fees', { data: { 'HRL-F4.TA': null, SPY: null } });
     await clearLedger(page); // the e2e backend is shared
   }
 });

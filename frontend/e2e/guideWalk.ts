@@ -676,6 +676,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.keyboard.press('Escape');
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
+    await region.getByRole('table', { name: "Funds' yearly fees" }).waitFor();
     await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
     await collect('Portfolio: income and tax');
     // RM3: the sales of the account abroad, a half-year of them reported.

@@ -1,4 +1,4 @@
-"""The state machine (LK14, ADR 0238) on hand vectors, and what it refuses."""
+"""The state machine (LK14, ADR 0239) on hand vectors, and what it refuses."""
 
 from __future__ import annotations
 

@@ -402,7 +402,7 @@ test('the income is asked again, after the save, when the tax rates or the loss 
   await waitFor(() => {
     expect(sent).toHaveLength(3);
   });
-  expect(savedNow).toHaveBeenCalledTimes(9); // the year-end list and the papers are asked again with it
+  expect(savedNow).toHaveBeenCalledTimes(12); // the year-end list, the papers and the costs are asked again with it
 });
 
 test('a security is set by its row, a change on top of the last, and Confirm all keeps both', async () => {

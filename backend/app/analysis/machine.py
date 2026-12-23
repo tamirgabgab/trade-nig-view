@@ -1,4 +1,4 @@
-r"""The state machine of a watcher (LK14, ADR 0238): named states over the closed bars.
+r"""The state machine of a watcher (LK14, ADR 0239): named states over the closed bars.
 
 **The clock is the bar's close.** At the close of bar :math:`t` a machine in a state that it entered
 on a bar before :math:`t` reads, in this order:

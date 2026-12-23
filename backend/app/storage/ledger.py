@@ -9,8 +9,9 @@ before it. The tables are created by ``app.storage.schema``'s migration to versi
 file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices),
 version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss),
 version 10 :data:`SCHEMA_V10` (RM0's securities), version 12 :data:`SCHEMA_V12` (RM3's
-withholding and reported half-years), version 13 :data:`SCHEMA_V13` (RM4's US brokers and guard)
-and version 14 :data:`SCHEMA_V14` (RM5's stand-ins).
+withholding and reported half-years), version 13 :data:`SCHEMA_V13` (RM4's US brokers and guard),
+version 14 :data:`SCHEMA_V14` (RM5's stand-ins) and version 15 :data:`SCHEMA_V15` (RM8's fees of
+the funds).
 """
 
 from __future__ import annotations
@@ -160,6 +161,15 @@ SCHEMA_V14 = (
     updated  REAL NOT NULL
 )""",
 )
+#: RM8 (ADR 0238), schema version 15: a fund's yearly fee as the user confirmed or typed it, in
+#: percent. A fund with no row takes the suggestion (``app.data.fund_fees``).
+SCHEMA_V15 = (
+    """CREATE TABLE IF NOT EXISTS ledger_fund_fees (
+    symbol  TEXT PRIMARY KEY,
+    fee_pct REAL NOT NULL,
+    updated REAL NOT NULL
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
@@ -262,6 +272,7 @@ class LedgerStore:
                 *SCHEMA_V12,
                 *SCHEMA_V13,
                 *SCHEMA_V14,
+                *SCHEMA_V15,
             ):
                 self._conn.execute(statement)
 
@@ -685,3 +696,22 @@ class LedgerStore:
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_stand_ins WHERE symbol = ?", (symbol,))
         return gone.rowcount > 0
+
+    # What each fund charges a year (RM8)
+
+    def fund_fees(self) -> dict[str, float]:
+        """The percent the user confirmed or typed for each fund."""
+        with self._lock:
+            rows = self._conn.execute("SELECT symbol, fee_pct FROM ledger_fund_fees").fetchall()
+        return {str(r[0]): float(r[1]) for r in rows}
+
+    def save_fund_fees(self, fees: Mapping[str, float | None]) -> None:
+        """Those given (None: forgotten, so the suggestion is back); the others stay."""
+        with self._lock, self._conn:
+            self._conn.executemany(
+                "DELETE FROM ledger_fund_fees WHERE symbol = ?", [(s,) for s in fees]
+            )
+            self._conn.executemany(
+                "INSERT INTO ledger_fund_fees (symbol, fee_pct, updated) VALUES (?, ?, ?)",
+                [(s, fee, self._clock()) for s, fee in fees.items() if fee is not None],
+            )

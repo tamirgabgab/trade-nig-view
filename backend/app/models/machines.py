@@ -1,4 +1,4 @@
-"""A watcher's state machine (LK14, ADR 0238) as it is saved: named states, what moves it from one
+"""A watcher's state machine (LK14, ADR 0239) as it is saved: named states, what moves it from one
 to another, how long it may stay, and what it remembers on the way. ``app.analysis.machine`` runs
 it."""
 

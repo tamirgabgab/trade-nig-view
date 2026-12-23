@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { expectAccessible, freshStart, openTab } from './fixtures.ts';
 
-// LK14 (ADR 0238): a watcher whose rule is a state machine, written in a form.
+// LK14 (ADR 0239): a watcher whose rule is a state machine, written in a form.
 
 /** The Create watcher dialog on the state machine's fields. */
 async function openMachine(page: Page) {

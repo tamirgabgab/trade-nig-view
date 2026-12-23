@@ -3,7 +3,7 @@ import type { Schemas } from '../api/client.ts';
 import { writtenOut } from '../api/expressions.ts';
 
 /**
- * The draft of a watcher's state machine (LK14, ADR 0238). Its rows go to a state by its `id`, so
+ * The draft of a watcher's state machine (LK14, ADR 0239). Its rows go to a state by its `id`, so
  * a state can be renamed, and one that is removed leaves the rows that went to it without a target.
  */
 export type StateMachine = Schemas['StateMachine'];

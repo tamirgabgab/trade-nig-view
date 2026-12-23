@@ -51,6 +51,7 @@ from app.storage.ledger import SCHEMA_V10 as LEDGER_SCHEMA_V10
 from app.storage.ledger import SCHEMA_V12 as LEDGER_SCHEMA_V12
 from app.storage.ledger import SCHEMA_V13 as LEDGER_SCHEMA_V13
 from app.storage.ledger import SCHEMA_V14 as LEDGER_SCHEMA_V14
+from app.storage.ledger import SCHEMA_V15 as LEDGER_SCHEMA_V15
 
 logger = logging.getLogger(__name__)
 
@@ -139,10 +140,18 @@ def _v14_ledger_stand_ins(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
 
 
-def _v15_state_machines(conn: sqlite3.Connection) -> None:
-    """LK14 (ADR 0238): a watcher's rule may be a state machine, and its symbols' states keep the
+def _v15_ledger_fund_fees(conn: sqlite3.Connection) -> None:
+    """RM8 (ADR 0238): each fund's yearly fee as the user confirmed or typed it
+    (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V15:
+        conn.execute(statement)
+
+
+def _v16_state_machines(conn: sqlite3.Connection) -> None:
+    """LK14 (ADR 0239): a watcher's rule may be a state machine, and its symbols' states keep the
     machine's last bar in Idle. No table changes and no document is rewritten: the version keeps
     code from before LK14, which drops an alert it cannot read, off the file."""
+
 
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -159,7 +168,8 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v12_ledger_advances,
     _v13_ledger_guard,
     _v14_ledger_stand_ins,
-    _v15_state_machines,
+    _v15_ledger_fund_fees,
+    _v16_state_machines,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

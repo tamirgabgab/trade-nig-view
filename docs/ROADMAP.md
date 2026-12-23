@@ -1082,7 +1082,7 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
   tested on its past (2026-12-22, ADR 0236)
 - [x] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
   (2026-12-22, ADR 0234)
-- [ ] RM8 — After each sale, the disposition measure, and what it all costs
+- [x] RM8 — After each sale, the disposition measure, and what it all costs (2026-12-23, ADR 0238)
 - [ ] RM9 — A thesis per holding, personal rules, a transaction linked to its journal decision
 - [ ] RM10 — The whole exposure with the employer's shares, and dated goals
 - [ ] RM11 — The close: learn pages, the guide, the review, the walkthrough, one demo

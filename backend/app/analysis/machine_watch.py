@@ -1,4 +1,4 @@
-"""A watcher's check of one symbol when its rule is a state machine (LK14, ADR 0238): the bars it
+"""A watcher's check of one symbol when its rule is a state machine (LK14, ADR 0239): the bars it
 reads, the walk from what it kept, the firing's words and its row on the live board.
 ``app.analysis.machine`` is the engine."""
 

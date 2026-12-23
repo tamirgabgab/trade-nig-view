@@ -1,4 +1,4 @@
-"""The state machine (LK14, ADR 0238) against a scalar model that walks one bar at a time and
+"""The state machine (LK14, ADR 0239) against a scalar model that walks one bar at a time and
 reads each condition by its own hand, on random machines and bars: the whole history, a run that
 begins anywhere, and a watcher that keeps its bar in Idle between checks give one answer."""
 

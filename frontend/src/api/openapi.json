@@ -13897,6 +13897,80 @@
         }
       }
     },
+    "/api/ledger/costs": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Costs",
+        "description": "Every real account's costs by calendar year, up to today.",
+        "operationId": "portfolio_costs_api_ledger_costs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerCosts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/fund-fees": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Fund Fees",
+        "description": "Each fund's yearly fee in percent; null: back to the suggestion. The others stay.",
+        "operationId": "save_fund_fees_api_ledger_fund_fees_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "maximum": 10.0,
+                      "minimum": 0.0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "maxLength": 40,
+                  "minLength": 1
+                },
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/decisions": {
       "get": {
         "tags": [
@@ -14345,6 +14419,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LedgerIfSold"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/sales": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Past Sales",
+        "description": "Every sale of the ledger, 1, 3, 6 and 12 months on, and the means over them.",
+        "operationId": "past_sales_api_ledger_sales_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: every real account",
+              "title": "Account Id"
+            },
+            "description": "None: every real account"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ILS",
+                "USD"
+              ],
+              "type": "string",
+              "default": "ILS",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "default": "SPY",
+              "title": "Index"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerSales"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -41942,6 +42094,58 @@
         "type": "object",
         "title": "LedgerAdvanceIn"
       },
+      "LedgerAfter": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "sold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold"
+          },
+          "into": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Into",
+            "description": "What its money bought, the rest in cash"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "Null also when it is the index that was sold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "sold",
+          "into",
+          "index"
+        ],
+        "title": "LedgerAfter",
+        "description": "What each made since the sale; null: too early, or no price near a day."
+      },
       "LedgerAfterTax": {
         "properties": {
           "mine": {
@@ -42591,6 +42795,139 @@
         ],
         "title": "LedgerConversion"
       },
+      "LedgerCostYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "Its first day with anything held"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "commissions": {
+            "type": "number",
+            "title": "Commissions"
+          },
+          "conversions": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversions",
+            "description": "Their commissions, and against the Bank of Israel's rate (below 0: better than it); null: no rate is known"
+          },
+          "account_fees": {
+            "type": "number",
+            "title": "Account Fees"
+          },
+          "fund_fees": {
+            "type": "number",
+            "title": "Fund Fees",
+            "description": "Inside the prices of the funds held directly"
+          },
+          "management": {
+            "type": "number",
+            "title": "Management",
+            "description": "Of the accounts valued by their balances"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct",
+            "description": "Of the mean daily value; not carried to a year"
+          },
+          "dividend_tax": {
+            "type": "number",
+            "title": "Dividend Tax",
+            "description": "Withheld from the dividends, no part of the total"
+          },
+          "sales_tax": {
+            "type": "number",
+            "title": "Sales Tax",
+            "description": "The year's tax as Tax by year estimates it, less the dividend tax it returns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "start",
+          "end",
+          "commissions",
+          "conversions",
+          "account_fees",
+          "fund_fees",
+          "management",
+          "total",
+          "share_pct",
+          "dividend_tax",
+          "sales_tax"
+        ],
+        "title": "LedgerCostYear",
+        "description": "In shekels."
+      },
+      "LedgerCosts": {
+        "properties": {
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerCostYear"
+            },
+            "type": "array",
+            "title": "Years",
+            "description": "The newest first",
+            "default": []
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerFund"
+            },
+            "type": "array",
+            "title": "Funds",
+            "description": "Every fund ever held",
+            "default": []
+          },
+          "no_fee": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Fee",
+            "description": "The funds' accounts valued by their balances with no fee typed",
+            "default": []
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "LedgerCosts"
+      },
       "LedgerDecisionYear": {
         "properties": {
           "year": {
@@ -42996,6 +43333,102 @@
         ],
         "title": "LedgerExpected"
       },
+      "LedgerFund": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct",
+            "description": "Percent a year; null: not known"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "The user confirmed or typed it"
+          },
+          "suggested_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Pct"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "The page the suggestion is from"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The day the suggestion was gathered"
+          },
+          "yearly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly",
+            "description": "Shekels a year on what is held today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "fee_pct",
+          "checked",
+          "suggested_pct",
+          "source",
+          "as_of",
+          "yearly"
+        ],
+        "title": "LedgerFund"
+      },
       "LedgerGroup": {
         "properties": {
           "name": {
@@ -43073,6 +43506,76 @@
           "messages"
         ],
         "title": "LedgerGuardChecked"
+      },
+      "LedgerHabit": {
+        "properties": {
+          "december": {
+            "type": "boolean",
+            "title": "December",
+            "description": "With the sales of December"
+          },
+          "gains": {
+            "type": "integer",
+            "title": "Gains"
+          },
+          "gains_sold": {
+            "type": "integer",
+            "title": "Gains Sold"
+          },
+          "losses": {
+            "type": "integer",
+            "title": "Losses"
+          },
+          "losses_sold": {
+            "type": "integer",
+            "title": "Losses Sold"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "The days that left a choice"
+          },
+          "picked": {
+            "type": "integer",
+            "title": "Picked",
+            "description": "The gains sold on them"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected",
+            "description": "The gains a random pick would have sold on them"
+          },
+          "chance": {
+            "type": "number",
+            "title": "Chance",
+            "description": "Of a random pick as far from it"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "few",
+              "luck",
+              "gains",
+              "losses"
+            ],
+            "title": "Verdict"
+          }
+        },
+        "type": "object",
+        "required": [
+          "december",
+          "gains",
+          "gains_sold",
+          "losses",
+          "losses_sold",
+          "days",
+          "picked",
+          "expected",
+          "chance",
+          "verdict"
+        ],
+        "title": "LedgerHabit",
+        "description": "Gains and losses sold, of the ones held on the days of a sale."
       },
       "LedgerHalfYear": {
         "properties": {
@@ -43844,6 +44347,24 @@
         ],
         "title": "LedgerIncome"
       },
+      "LedgerInto": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "share"
+        ],
+        "title": "LedgerInto"
+      },
       "LedgerIssue": {
         "properties": {
           "kind": {
@@ -44296,6 +44817,77 @@
         ],
         "title": "LedgerPaperTable",
         "description": "The sales of one form: a half-year, with the issuers in Israel or abroad."
+      },
+      "LedgerPastSale": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Before its commission, in the view's currency"
+          },
+          "into": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerInto"
+            },
+            "type": "array",
+            "title": "Into",
+            "description": "What its money bought; the rest: cash"
+          },
+          "back": {
+            "type": "boolean",
+            "title": "Back",
+            "description": "Most of it bought the same symbol: not in the means"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax",
+            "description": "What it added to its year's estimated tax when it was made (below 0: took off it); null: a cost is not known, or a Model portfolio, which owes none"
+          },
+          "after": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerAfter"
+            },
+            "type": "array",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "account_id",
+          "symbol",
+          "amount",
+          "into",
+          "back",
+          "fee",
+          "tax",
+          "after"
+        ],
+        "title": "LedgerPastSale"
       },
       "LedgerPathPart": {
         "properties": {
@@ -45668,6 +46260,141 @@
         ],
         "title": "LedgerSaleTax",
         "description": "The sale in one tax year."
+      },
+      "LedgerSales": {
+        "properties": {
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "Its display name; null: no prices"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPastSale"
+            },
+            "type": "array",
+            "title": "Sales",
+            "description": "The newest first",
+            "default": []
+          },
+          "means": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSalesMean"
+            },
+            "type": "array",
+            "title": "Means",
+            "default": []
+          },
+          "min_sales": {
+            "type": "integer",
+            "title": "Min Sales",
+            "description": "From which a mean is given",
+            "default": 10
+          },
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerHabit"
+            },
+            "type": "array",
+            "title": "Habits",
+            "default": []
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "LedgerSales"
+      },
+      "LedgerSalesMean": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "against": {
+            "type": "string",
+            "enum": [
+              "into",
+              "index"
+            ],
+            "title": "Against"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "The sales that got there"
+          },
+          "windows": {
+            "type": "integer",
+            "title": "Windows",
+            "description": "Of them, sales whose months do not overlap"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "Of the 95% interval"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "told": {
+            "type": "boolean",
+            "title": "Told",
+            "description": "The interval leaves 0 out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "against",
+          "n",
+          "windows",
+          "mean",
+          "low",
+          "high",
+          "told"
+        ],
+        "title": "LedgerSalesMean",
+        "description": "The mean gap; null: too few sales got there."
       },
       "LedgerSame": {
         "properties": {

@@ -71,7 +71,7 @@ const scopeOf = (key: string): Scope =>
  * chart's symbol, a watchlist or the trading universe. It fires when the rule turns true (never on
  * history) or once it held for so many bars in a row (LK7), again after so many bars without it
  * (re-arm) or on every turn, with a cooldown in bars. Its rule can be a state machine instead (LK14,
- * ADR 0238), which fires on entering the states marked to ring.
+ * ADR 0239), which fires on entering the states marked to ring.
  * Opened from Watch this screen, it starts from the screener's groups and symbols; from a watcher's
  * Edit a copy (LK13), from its whole rule, and can pause it.
  */

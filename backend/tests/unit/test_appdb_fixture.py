@@ -90,7 +90,7 @@ def test_lk7s_watcher_and_screen_read_back(opened: tuple[TestClient, Path, Path]
     assert screen["filters"] == alert["rule"]["filters"]
 
 
-@pytest.mark.parametrize("opened", [APPDB / "app-v15.db"], indirect=True, ids=lambda p: p.name)
+@pytest.mark.parametrize("opened", [APPDB / "app-v16.db"], indirect=True, ids=lambda p: p.name)
 def test_lk14s_machine_reads_back(opened: tuple[TestClient, Path, Path]) -> None:
     alerts = opened[0].get("/api/alerts").json()["alerts"]
     (machine,) = [a["rule"]["machine"] for a in alerts if "machine" in a["rule"]]

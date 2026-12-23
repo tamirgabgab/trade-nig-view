@@ -19,7 +19,7 @@ import { MoveRows } from './MoveRows.tsx';
 import { RememberedNames } from './rememberedNames.ts';
 
 /**
- * A watcher's state machine (LK14, ADR 0238) as a form: what starts it from Idle, its states, and
+ * A watcher's state machine (LK14, ADR 0239) as a form: what starts it from Idle, its states, and
  * the one condition that cancels it. Every condition is an expression, and those after the start
  * may read what the states remember (`@level`).
  */

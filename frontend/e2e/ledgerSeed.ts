@@ -138,3 +138,67 @@ export async function seedDecisions(page: Page): Promise<void> {
     if (!saved.ok()) throw new Error(await saved.text());
   }
 }
+
+/** A year and a half of switching: every other month one holding is sold at its close and another
+ *  is bought with most of the money, eleven sales in all, with two funds (one whose fee is not
+ *  known), a dividend, an account fee and a conversion, and a study fund valued by its balances
+ *  with no basket (RM8). */
+export async function seedSales(page: Page): Promise<void> {
+  const open = async (name: string, kind: string) => {
+    const made = await page.request.post('/api/ledger/accounts', {
+      data: { name, currency: 'ILS', kind },
+    });
+    return ((await made.json()) as { id: number }).id;
+  };
+  const close = async (symbol: string, day: string) => {
+    const asked = `symbol=${symbol}&interval=1D&adjusted=false&end=${day}&limit=1`;
+    const got = await page.request.get(`/api/bars?${asked}`);
+    return ((await got.json()) as { bars: { close: number }[] }).bars[0]?.close ?? 0;
+  };
+  const usd = { account_id: await open('Main', 'brokerage'), currency: 'USD' };
+  const fund = { account_id: await open('Study fund', 'study_fund'), currency: 'ILS' };
+  const rows: object[] = [
+    { ...usd, kind: 'deposit', day: '2023-02-06', amount: 100_000 },
+    { ...fund, kind: 'balance', day: '2023-02-06', amount: 50_000 },
+    { ...usd, kind: 'fx', day: '2023-02-07', amount: 1000, to_currency: 'ILS', to_amount: 3400 },
+    {
+      ...usd,
+      currency: 'ILS',
+      kind: 'buy',
+      day: '2023-02-08',
+      symbol: 'HRL-F4.TA',
+      units: 1,
+      price: 100,
+    },
+    { ...usd, kind: 'fee', day: '2024-01-15', amount: 30 },
+    { ...usd, kind: 'dividend', day: '2024-02-15', symbol: 'SPY', amount: 200, tax: 50 },
+  ];
+  const buy = async (symbol: string, day: string, dollars: number) => {
+    const price = await close(symbol, day);
+    const units = Math.floor(dollars / price);
+    rows.push({ ...usd, kind: 'buy', day, symbol, units, price, fee: 9 });
+    return units;
+  };
+  const first = '2023-02-06';
+  const held = [
+    { symbol: 'AAPL', units: await buy('AAPL', first, 20_000) },
+    { symbol: 'MSFT', units: await buy('MSFT', first, 20_000) },
+    { symbol: 'SPY', units: await buy('SPY', first, 20_000) },
+  ];
+  const waiting = ['NVDA', 'JPM'];
+  const days =
+    '2023-04-03 2023-06-05 2023-08-07 2023-10-02 2023-12-04 2024-02-05 2024-04-01 2024-06-03 2024-08-05 2024-10-07 2024-12-02';
+  for (const day of days.split(' ')) {
+    const out = held.shift();
+    const next = waiting.shift();
+    if (out === undefined || next === undefined) break;
+    const price = await close(out.symbol, day);
+    rows.push({ ...usd, kind: 'sell', day, ...out, price, fee: 9 });
+    held.push({ symbol: next, units: await buy(next, day, 0.9 * out.units * price) });
+    waiting.push(out.symbol);
+  }
+  for (const data of rows) {
+    const saved = await page.request.post('/api/ledger/transactions', { data });
+    if (!saved.ok()) throw new Error(await saved.text());
+  }
+}

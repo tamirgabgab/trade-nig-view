@@ -1,4 +1,4 @@
-"""Watchers that run a state machine (LK14, ADR 0238), in the alerts' service on the e2e
+"""Watchers that run a state machine (LK14, ADR 0239), in the alerts' service on the e2e
 universe's bars: whatever the checks' rhythm they fire what the whole history's one walk rings,
 through a split, a restart and a gap; their board row, their follow-ups' exit, and what a rule and
 the row's other views refuse."""
