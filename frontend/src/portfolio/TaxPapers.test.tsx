@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { LedgerHalfYear, LedgerTaxPapers } from '../api/ledger.ts';
@@ -286,4 +286,26 @@ test('income from abroad with no sale has its own file and is printed (RM11)', a
   // What the ledger does not know is left empty, to fill in.
   expect(rows[1]?.[headers.indexOf('Country')]).toBe('');
   expect(rows[2]?.[headers.indexOf('Tax paid abroad')]).toBeNull();
+});
+
+test('a year that fails leaves the others to choose from (RM11)', async () => {
+  const user = userEvent.setup();
+  renderWithQuery(<TaxPapers />);
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Tax year' }), '2025');
+  await waitFor(() => {
+    expect(asked.at(-1)).toBe('?year=2025');
+  });
+  papers = {} as LedgerTaxPapers; // a broken answer
+  act(() => {
+    useSettingsStore.setState((s) => ({
+      portfolio: { ...s.portfolio, advance_remind_days: 5 }, // read again: it picks the first year
+    }));
+  });
+  expect(await screen.findByRole('alert')).toBeVisible();
+  const year = screen.getByRole('combobox', { name: 'Tax year' });
+  expect(year).toHaveValue('2025');
+  papers = PAPERS;
+  await user.selectOptions(year, '2026');
+  expect(await screen.findByText(/An old rate/)).toBeVisible();
+  expect(screen.queryByRole('alert')).toBeNull();
 });

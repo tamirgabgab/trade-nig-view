@@ -18,7 +18,7 @@ import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
-import { money, nearSale } from './ledgerView.ts';
+import { money, nearSale, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { TaxPapers } from './TaxPapers.tsx';
 import { useTaxKey } from './useTaxKey.ts';
@@ -157,7 +157,7 @@ export function IncomeTab() {
                       <td>{e.pay_date ?? '—'}</td>
                       <th scope="row">{e.symbol}</th>
                       <td className={styles.num}>{money(e.per_share, e.currency)}</td>
-                      <td className={styles.num}>{format(e.units, 'count')}</td>
+                      <td className={styles.num}>{unitsText(e.units)}</td>
                       <td className={styles.num}>{money(e.amount, e.currency)}</td>
                       <td className={styles.num}>{ils(e.amount_ils)}</td>
                     </tr>
@@ -308,7 +308,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
         {owed &&
           'Still owed: Israel’s part of dividends from abroad and of interest, in accounts with no Israeli tax withheld. '}
         {(advances || owed) &&
-          'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here. '}
+          'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here, and a payment goes in one of the two, not in both. A tax row counts in the year of its day, also when it paid for an earlier one. '}
         Exempt accounts are out. A summary to read, not a report to the Tax Authority.
       </p>
       <p className={styles.note}>

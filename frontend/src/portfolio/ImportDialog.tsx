@@ -58,6 +58,8 @@ export function ImportDialog({
   const [file, setFile] = useState<Loaded | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>(EMPTY);
   const [preview, setPreview] = useState<LedgerPreview | null>(null);
+  /** What the preview is of: another file, mapping or account is not imported before its own. */
+  const [of, setOf] = useState<readonly unknown[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [saveAs, setSaveAs] = useState('');
   const mappings = useLedgerMappings();
@@ -72,6 +74,7 @@ export function ImportDialog({
       .then((found) => {
         if (!live) return;
         setPreview(found);
+        setOf([file, mapping, account]);
         setProblem(null);
         // A new file starts from the headers' guess when nothing is mapped yet.
         if (Object.keys(mapping.columns).length === 0) {
@@ -99,6 +102,7 @@ export function ImportDialog({
   };
   const headers = preview?.headers ?? [];
   const valid = preview?.valid ?? 0;
+  const read = of[0] === file && of[1] === mapping && of[2] === account;
   const values = preview === null ? [] : kindValues(preview, mapping);
   const error = problem ?? commit.error?.message ?? save.error?.message ?? null;
 
@@ -341,7 +345,7 @@ export function ImportDialog({
           <Button
             variant="primary"
             type="submit"
-            disabled={file === null || valid === 0 || commit.isPending}
+            disabled={file === null || !read || valid === 0 || commit.isPending}
           >
             {`Import ${format(valid, 'count')} rows`}
           </Button>

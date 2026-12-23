@@ -62,6 +62,8 @@ function Scenarios({ r }: { r: Reverse }) {
             <th scope="row">{name}</th>
             {spy === null || dollar === null ? (
               <td colSpan={4}>No move from −99% to +100% does it</td>
+            ) : spy === 0 && dollar === 0 ? (
+              <td colSpan={4}>No move is needed: at their own past average they lose it already</td>
             ) : (
               <>
                 <td className={styles.num}>{formatFraction(spy)}</td>

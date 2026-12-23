@@ -56,13 +56,35 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
   const [year, setYear] = useState<number | null>(null);
   const [printing, setPrinting] = useState(false);
   const losses = useSettingsStore((s) => s.portfolio.advance_losses);
-  const query = useLedgerTaxPapers(year, [...useTaxKey(), losses]);
+  const remind = useSettingsStore((s) => s.portfolio.advance_remind_days); // picks the first year
+  const query = useLedgerTaxPapers(year, [...useTaxKey(), losses, remind]);
   const accounts = useLedgerAccounts();
   const names: Names = new Map((accounts.data ?? []).map((a) => [a.id, a.name]));
   const printed = useCallback(() => {
     setPrinting(false);
   }, []);
   const data = query.data;
+  // A year that fails leaves the others to choose from.
+  const [years, setYears] = useState<number[]>([]);
+  if (data !== undefined && data.years !== years) setYears(data.years);
+  const picker = (value: number) => (
+    <label className={styles.field}>
+      Tax year
+      <select
+        className={shell.input}
+        value={value}
+        onChange={(e) => {
+          setYear(Number(e.target.value));
+        }}
+      >
+        {years.map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <section className={styles.section} aria-label="Tax papers" aria-busy={query.isFetching}>
       <h2 className={styles.heading}>
@@ -74,31 +96,19 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
         form: nothing is filed, sent or paid here.
       </p>
       {query.error !== null ? (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
+        <>
+          {year !== null && picker(year)}
+          <p className={styles.error} role="alert">
+            {errorText(query.error)}
+          </p>
+        </>
       ) : data === undefined ? (
         <p className={styles.note}>Computing…</p>
       ) : (
         <>
           <Withholding data={data} names={names} />
           <div className={styles.bar}>
-            <label className={styles.field}>
-              Tax year
-              <select
-                className={shell.input}
-                value={data.year}
-                onChange={(e) => {
-                  setYear(Number(e.target.value));
-                }}
-              >
-                {data.years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {picker(data.year)}
             {data.tables.length > 0 && (
               <CsvButton
                 name="tax papers"

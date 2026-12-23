@@ -303,7 +303,18 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
           { month: '2025-09', gross: 50, withheld: 0, net: 50, interest: 7.5 },
           { month: '2025-10', gross: 0, withheld: 0, net: 0, interest: 2 },
         ],
-        expected: [],
+        expected: [
+          {
+            day: '2026-07-10',
+            pay_date: null,
+            symbol: 'AAA',
+            per_share: 0.26,
+            units: 2.4,
+            amount: 0.62,
+            currency: 'USD',
+            amount_ils: 2.3,
+          },
+        ],
         not_covered: ['LUMI.TA'],
         years: [
           {
@@ -346,6 +357,12 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
   );
   expect(within(years).getByRole('columnheader', { name: 'Interest, net' })).toBeVisible();
   expect(screen.getByText(/Not covered \(no calendar dividends\): LUMI\.TA/)).toBeInTheDocument();
+  // A part of a unit is not rounded away (RM11).
+  expect(
+    within(screen.getByRole('table', { name: 'Announced dividends' })).getByRole('row', {
+      name: /AAA/,
+    }),
+  ).toHaveTextContent('$0.262.40$0.62₪2.30');
   const tax = screen.getByRole('table', { name: 'Tax years' });
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪200.00');
   expect(within(tax).getByRole('columnheader', { name: 'Left to pay' })).toBeVisible();
@@ -474,4 +491,36 @@ test('a security is set by its row, a change on top of the last, and Confirm all
   expect(screen.getByText('Lenient')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Change tax rules' }));
   expect(useUiStore.getState().settingsSection).toBe('tax');
+});
+
+test('the targets deleted come back as they were, active or not, and a refusal is told (RM11)', async () => {
+  const user = userEvent.setup();
+  stubApi({
+    '/api/ledger/allocation': { body: { ...ALLOCATION, active: 'sector' } },
+    '/api/ledger/targets/holding': (url, init) => {
+      record(url, init);
+      return init?.method === 'PUT' && sent.length > 2
+        ? jsonResponse({ title: 'x', status: 500, detail: 'Disk full' }, 500)
+        : Promise.resolve(new Response(null, { status: 204 }));
+    },
+  });
+  renderWithQuery(<AllocationTab accounts={[BROKER]} />);
+  await user.click(await screen.findByRole('radio', { name: 'Holding' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete targets' }));
+  await waitFor(() => {
+    expect(useUiStore.getState().toast?.message).toBe('Deleted the targets by holding');
+  });
+  const undo = useUiStore.getState().toast?.action?.run;
+  act(() => undo?.());
+  await waitFor(() => {
+    expect(sent.at(-1)).toEqual({
+      method: 'PUT',
+      path: '/api/ledger/targets/holding',
+      body: { weights: ALLOCATION.targets.holding, active: false },
+    });
+  });
+  act(() => undo?.());
+  await waitFor(() => {
+    expect(useUiStore.getState().toast?.message).toContain('Disk full');
+  });
 });

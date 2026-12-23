@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { RiskTab } from './RiskTab.tsx';
 
@@ -155,4 +156,16 @@ test('a past that cannot be tested says so, and the other one can be chosen agai
   expect(await screen.findByText('It could not be tested.')).toBeVisible();
   await user.click(screen.getByRole('radio', { name: 'Since 2000' }));
   expect(await screen.findByRole('table', { name: "Today's holdings on the past" })).toBeVisible();
+});
+
+test('the Hybrid estimator says it is Ledoit-Wolf here (RM11)', async () => {
+  const said = /Hybrid estimator of Settings › Quant is Ledoit-Wolf here/;
+  stub();
+  renderWithQuery(<RiskTab />);
+  await screen.findByText(/A day from/);
+  expect(screen.queryByText(said)).toBeNull();
+  act(() => {
+    useSettingsStore.setState((s) => ({ quant: { ...s.quant, cov_estimator: 'hybrid' } }));
+  });
+  expect(await screen.findByText(said)).toBeVisible();
 });

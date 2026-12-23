@@ -16,7 +16,7 @@ const YEAR: LedgerCosts['years'][number] = {
   management: 500,
   total: 700,
   share_pct: 0.35,
-  dividend_tax: 250,
+  income_tax: 250,
   sales_tax: 0,
 };
 const FUND: LedgerFund = {
@@ -87,7 +87,7 @@ test('the costs by year, the tax apart, and what is not in them', async () => {
   expect(row('Conversions')[0]).toBe('−₪20.00');
   expect(row('Total')[0]).toBe('₪700.00');
   expect(row('Of what you held')).toEqual(['0.35%', '—']);
-  expect(row('Apart: tax on dividends')[0]).toBe('₪250.00');
+  expect(row('Apart: tax on dividends and interest')[0]).toBe('₪250.00');
   expect(screen.getByText(/fee is not known: ACWI/)).toBeVisible();
   expect(screen.getByText(/no management fee: Pension/)).toBeVisible();
   expect(screen.getByText('Its own')).toBeVisible();
@@ -170,4 +170,22 @@ test('an empty ledger shows nothing', async () => {
   await waitFor(() => {
     expect(screen.queryByRole('table')).toBeNull();
   });
+});
+
+test('a fee that was refused stays as typed, beside why, and is not "Checked"', async () => {
+  stubApi({
+    '/api/ledger/costs': { body: DATA },
+    '/api/ledger/fund-fees': {
+      status: 500,
+      body: { title: 'x', status: 500, detail: 'Disk full' },
+    },
+  });
+  renderWithQuery(<Costs said={[]} />);
+  const user = userEvent.setup();
+  const fee = await screen.findByRole('spinbutton', { name: 'Yearly fee of VOO' });
+  await user.clear(fee);
+  await user.type(fee, '0.04{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Disk full');
+  expect(fee).toHaveValue(0.04);
+  expect(within(screen.getByRole('row', { name: /VOO/ })).getByText('Not saved')).toBeVisible();
 });

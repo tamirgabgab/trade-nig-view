@@ -546,8 +546,12 @@ export const useLedgerTerms = () =>
 
 export const useSaveTargets = () =>
   useLedgerMutation(
-    ({ dimension, weights }: { dimension: LedgerDimension; weights: Record<string, number> }) =>
-      apiPut(`/ledger/targets/${dimension}`, { weights, active: true }, () => undefined),
+    (to: { dimension: LedgerDimension; weights: Record<string, number>; active?: boolean }) =>
+      apiPut(
+        `/ledger/targets/${to.dimension}`,
+        { weights: to.weights, active: to.active ?? true },
+        () => undefined,
+      ),
   );
 
 export const useDeleteTargets = () =>

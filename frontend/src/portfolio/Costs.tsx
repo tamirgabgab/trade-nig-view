@@ -87,11 +87,15 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
   const [edits, setEdits] = useState<Record<string, number | null>>({});
   const send = (fees: Record<string, number | null>) => {
     setEdits((now) => ({ ...now, ...fees }));
-    save.mutate(fees, {
-      onSettled: () => {
-        setEdits({});
+    // By the promise: a mutation's own callback is dropped when the next save begins.
+    save.mutateAsync(fees).then(
+      () => {
+        setEdits((now) =>
+          Object.fromEntries(Object.entries(now).filter(([s, fee]) => fees[s] !== fee)),
+        );
       },
-    });
+      () => undefined, // what was typed stays, beside the error
+    );
   };
   const rows = funds.map((f): LedgerFund => {
     const typed = edits[f.symbol];
@@ -150,6 +154,8 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
               <td>
                 {f.fee_pct === null ? (
                   <Badge tone="warning">Not known</Badge>
+                ) : save.isError && edits[f.symbol] !== undefined ? (
+                  <Badge tone="warning">Not saved</Badge>
                 ) : f.checked ? (
                   'Checked'
                 ) : (
@@ -234,7 +240,7 @@ export function Costs({ said }: { said: string[] }) {
               {row('Of what you held', (y) =>
                 y.share_pct === null ? '—' : formatPercent(y.share_pct),
               )}
-              {row('Apart: tax on dividends', (y) => ils(y.dividend_tax))}
+              {row('Apart: tax on dividends and interest', (y) => ils(y.income_tax))}
               {row('Apart: tax on sales, estimated', (y) => ils(y.sales_tax))}
             </tbody>
           </table>

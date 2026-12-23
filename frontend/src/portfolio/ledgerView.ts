@@ -137,14 +137,14 @@ export function kindFields(kind: LedgerKind) {
 /** Headers named as Israeli banks and brokers often name them, in English or Hebrew. */
 const GUESSES: [MappedField, RegExp][] = [
   ['value_date', /value date|תאריך ערך/i],
-  ['day', /^(trade )?date$|^תאריך( ביצוע| עסקה)?$/i],
+  ['day', /^(trade )?date$|^תאריך( ביצוע| עסקה| מסחר)?$/i],
   ['kind', /^(type|action|kind|activity)$|סוג|פעולה/i],
   ['symbol', /symbol|ticker|security|נייר|סימול/i],
   ['units', /quantity|^qty$|units|כמות/i],
-  ['price', /^price$|שער|מחיר/i],
+  ['price', /^price$|שער(?! (המרה|חליפין))|מחיר/i],
   ['amount', /amount|total|סכום|תמורה/i],
   ['fee', /commission|fee|עמלה/i],
-  ['tax', /tax|מס/i],
+  ['tax', /tax|(?<!\p{L})ה?מס(?!\p{L})/iu],
   ['currency', /currency|מטבע/i],
   ['note', /note|description|הערה|תיאור/i],
 ];

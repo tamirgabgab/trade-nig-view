@@ -169,7 +169,7 @@ function EvidenceRow({ name, evidence }: { name: string; evidence: Evidence }) {
 
 const nameOf = (c: Contribution, accounts: readonly LedgerAccount[]) => {
   if (c.kind === 'holding') return c.name;
-  if (c.kind === 'cash') return 'Cash and conversions';
+  if (c.kind === 'cash') return 'Cash, conversions and interest';
   if (c.kind === 'costs') return 'Account fees and taxes';
   return accounts.find((a) => a.id === c.account_id)?.name ?? 'Fund';
 };
@@ -275,8 +275,9 @@ function Contributions({
         </tbody>
       </table>
       <p className={styles.note}>
-        The same profit as the Performance tab&apos;s. Cash and conversions: the dollar&apos;s move
-        on dollars in cash, and what a conversion lost against the Bank of Israel&apos;s rate.
+        The same profit as the Performance tab&apos;s. Cash, conversions and interest: the
+        dollar&apos;s move on dollars in cash, what a conversion lost against the Bank of
+        Israel&apos;s rate, and the interest received.
       </p>
     </section>
   );

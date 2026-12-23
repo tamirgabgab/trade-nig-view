@@ -348,6 +348,8 @@ export function RiskTab() {
                   {formatDay(data.start ?? '')} to {formatDay(data.end ?? '')}, in shekels (a dollar
                   holding with the dollar&apos;s move). Measured {money(data.covered, 'ILS')}, of it{' '}
                   {money(data.riskless, 'ILS')} shekel cash.
+                  {quant.cov_estimator === 'hybrid' &&
+                    ' The Hybrid estimator of Settings › Quant is Ledoit-Wolf here: it needs highs and lows, and a day in shekels has none.'}
                 </p>
                 <table className={planner.table} aria-label="Each holding's part">
                   <thead>

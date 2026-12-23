@@ -157,9 +157,14 @@ test('from the chart, the first account that holds it, and another by choice (RM
       .getAllByRole('option')
       .map((o) => o.textContent),
   ).toEqual(['Bank (10 units)', 'IRA (4 units)']);
+  await user.type(screen.getByRole('textbox', { name: /^Price/ }), '150');
+  await waitFor(() => {
+    expect(asked.at(-1)).toMatchObject({ account_id: 1, price: 150 });
+  });
   await user.selectOptions(account, 'IRA (4 units)');
   await waitFor(() => {
-    expect(asked.at(-1)).toMatchObject({ account_id: 2, units: 4 });
+    // Not the price typed for the other account, which may be in the other currency (RM11).
+    expect(asked.at(-1)).toMatchObject({ account_id: 2, units: 4, price: null });
   });
   expect(await screen.findByText(/pays no capital-gains tax/)).toBeInTheDocument();
 });

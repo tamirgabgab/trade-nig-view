@@ -152,3 +152,9 @@ test('net worth adds the apartment less its mortgage from its purchase, held aft
   ]);
   expect(netWorth(days, [1, 2, 3, 4, 5], [])).toEqual([1, 2, 3, 4, 5]);
 });
+
+it('guesses no tax from a number or a trade day, and no price from a rate (RM11)', () => {
+  expect(
+    guessMapping(['מספר אסמכתא', 'תאריך מסחר', 'שער המרה', 'שער', 'מס במקור', 'ניכוי המס']),
+  ).toEqual({ day: 'תאריך מסחר', price: 'שער', tax: 'מס במקור' });
+});

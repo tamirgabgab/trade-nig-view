@@ -8,6 +8,7 @@ import { TransactionDialog } from './TransactionDialog.tsx';
 const ACCOUNTS = [
   { id: 1, name: 'Broker', currency: 'USD', kind: 'brokerage' },
   { id: 2, name: 'Try', currency: 'USD', kind: 'model' },
+  { id: 3, name: 'Bank', currency: 'ILS', kind: 'brokerage' },
 ] as LedgerAccount[];
 const THESES: LedgerTheses = {
   symbols: [
@@ -106,6 +107,34 @@ test('a thesis offered is saved with its buy, and counts in the check before it'
       },
     },
   ]);
+});
+
+test('what would make them sell, with no why, is asked about and not dropped (RM11)', async () => {
+  const user = show();
+  trade('NEW');
+  await user.click(await screen.findByText(/^Write why you buy NEW/));
+  type('What would make me sell', 'It slows');
+  await add(user);
+  expect(screen.getByRole('alert')).toHaveTextContent(/^Type why you buy it too/);
+  expect(sent).toEqual([]);
+  type('What would make me sell', '');
+  expect(screen.queryByRole('alert')).toBeNull();
+  await add(user);
+  await waitFor(() => {
+    expect(sent.map((s) => s.path)).toEqual(['/api/ledger/transactions']);
+  });
+});
+
+test('another account brings its currency, and no day is before 1900 (RM11)', async () => {
+  const user = show();
+  const currency = screen.getByRole('combobox', { name: 'Currency' });
+  const account = screen.getByRole('combobox', { name: 'Account' });
+  for (const a of ACCOUNTS) {
+    await user.selectOptions(account, String(a.id));
+    expect(currency).toHaveValue(a.currency);
+  }
+  expect(new Set(ACCOUNTS.map((a) => a.currency)).size).toBe(2);
+  expect(screen.getByLabelText('Trade date')).toHaveAttribute('min', '1900-01-01');
 });
 
 test('a broken rule asks why and never stops the row', async () => {
