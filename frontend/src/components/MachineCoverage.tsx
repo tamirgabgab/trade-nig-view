@@ -59,7 +59,7 @@ export function MachineCoverage({
   const [sided, setSide] = useState<Side | null>(null);
   const side = sided ?? planned;
   const [progress, setProgress] = useState<JobProgress | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ asked: FollowedBody; text: string } | null>(null);
   const [found, setFound] = useState<{ asked: FollowedBody; answer: Followed } | null>(null);
   const run = useRef<AbortController | null>(null);
   const [running, setRunning] = useState(false);
@@ -80,20 +80,17 @@ export function MachineCoverage({
       const answer = await measureFollowed(asked, { signal: next.signal, onProgress: setProgress });
       setFound({ asked, answer });
     } catch (cause) {
-      if (!isStopped(cause)) setError(errorText(cause));
+      if (!isStopped(cause)) setError({ asked, text: errorText(cause) });
     } finally {
       setRunning(false);
     }
   };
-  // Another machine's or symbol's answer is not this one's, and one that saw past a replay's bar is
-  // not shown.
-  const shown =
-    found !== null &&
-    JSON.stringify(found.asked.of) === JSON.stringify(of) &&
-    (found.asked.every || found.asked.symbol === symbol) &&
-    until(found.asked.replay) <= until(replay)
-      ? found
-      : null;
+  /** Whether what was asked is of the machine and symbol shown, and saw nothing past a replay's bar. */
+  const isThis = (asked: FollowedBody) =>
+    JSON.stringify(asked.of) === JSON.stringify(of) &&
+    (asked.every || asked.symbol === symbol) &&
+    until(asked.replay) <= until(replay);
+  const shown = found !== null && isThis(found.asked) ? found : null;
   const whose = shown?.asked.every === true ? (every ?? symbol) : symbol;
 
   return (
@@ -158,12 +155,12 @@ export function MachineCoverage({
             }}
           />
         )}
-        {error !== null && (
+        {error !== null && isThis(error.asked) && (
           <p className={forecast.note} role="alert">
-            {error}
+            {error.text}
           </p>
         )}
-        {found !== null && shown === null && of !== null && (
+        {found !== null && shown === null && of !== null && !running && (
           <p className={forecast.note}>
             What was measured last is of another machine, symbol or replay bar: measure again.
           </p>

@@ -256,6 +256,20 @@ describe('what followed each state (LK15)', () => {
     expect(symbols).toHaveValue('every');
   });
 
+  it('says why it failed, on the symbol it was asked on alone', async () => {
+    const refused = {
+      title: 'Refused',
+      status: 422,
+      detail: 'No symbol of the set could be studied',
+    };
+    const user = setUp({ jobs: { '/api/machine/followed': { status: 422, body: refused } } });
+    await user.click(await measure());
+    expect(await screen.findByRole('alert')).toHaveTextContent(refused.detail);
+    chart('MSFT');
+    expect(await screen.findByText(/^Counted on MSFT/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('is not shown on another symbol, nor in a replay before its last bar', async () => {
     const user = setUp();
     await user.click(await measure());

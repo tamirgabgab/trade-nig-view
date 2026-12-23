@@ -23,7 +23,7 @@ left out and asked of the calendar's refresher ("N symbols have no events yet").
 while the symbol was in the index on that day (point in time); the past members without bars here
 are counted (survivorship). Each symbol's closed bars, adjusted. One symbol's failure is its note.
 
-**Costs** (as NT4's follow-ups): Settings > Backtests' commission (a coin's own) and slippage, and
+**Costs**: Settings > Backtests' commission (a coin's own) and slippage, and
 a half spread a side: the measured one at each bar where a spread table exists (intraday, in the
 regular hours), else Settings > Notifications' assumption for its market.
 
@@ -610,8 +610,8 @@ class EventResearch:
             if read is not None:
                 try:
                     frame = read(m.info.symbol).frame
-                except ChartLabError as e:
-                    left.append(LeftOut(symbol=m.info.symbol, reason=f"no data: {e.detail}"))
+                except (ChartLabError, ValueError) as e:
+                    left.append(LeftOut(symbol=m.info.symbol, reason=f"no data: {_why(e)}"))
                     continue
             at = last_closed(frame.time, Interval.D1, m.info, now)
             if at < 1:  # an entry needs a next bar
