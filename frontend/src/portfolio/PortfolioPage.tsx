@@ -52,6 +52,7 @@ import { StressTab } from './StressTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
 import { Theses } from './Theses.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
+import { useEmployer } from './useEmployer.ts';
 import { useTaxKey } from './useTaxKey.ts';
 
 type Open =
@@ -87,6 +88,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const imports = useLedgerImports();
   const [checkSplits, setCheckSplits] = useState(false);
   const splits = useLedgerSplits(checkSplits);
+  const employer = useEmployer();
   const said = [...(splits.data?.warnings ?? []), ...(splits.data?.employer ?? [])];
   const [filter, setFilter] = useState<number | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
@@ -192,18 +194,21 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
           </p>
         )}
         {accounts.data !== undefined && list.length === 0 ? (
-          <PageEmpty
-            icon={<WalletCards size={28} />}
-            action={{
-              label: 'Add account',
-              onClick: () => {
-                setOpen({ dialog: 'account' });
-              },
-            }}
-          >
-            Your real portfolio: add an account, then type its transactions or import your
-            broker&apos;s CSV. Nothing here reaches a broker.
-          </PageEmpty>
+          <>
+            <PageEmpty
+              icon={<WalletCards size={28} />}
+              action={{
+                label: 'Add account',
+                onClick: () => {
+                  setOpen({ dialog: 'account' });
+                },
+              }}
+            >
+              Your real portfolio: add an account, then type its transactions or import your
+              broker&apos;s CSV. Nothing here reaches a broker.
+            </PageEmpty>
+            {(employer.data?.awards ?? []).length > 0 && <EmployerShares />}
+          </>
         ) : (
           <>
             <div className={styles.bar}>

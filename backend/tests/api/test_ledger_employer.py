@@ -201,10 +201,9 @@ def test_an_old_price_of_the_employers_is_said(
 def test_a_split_since_an_award_was_saved_is_warned_of(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With no transaction in the ledger too. The units are the user's to correct (Yahoo lists
+    """With no account in the ledger too. The units are the user's to correct (Yahoo lists
     some spin-offs as splits), and the warning stays until they say that they count it."""
     award(client, RSU, ESPP)
-    account = {"name": "Broker", "currency": "USD", "kind": "brokerage"}
     after = date(2026, 11, 24)
     events = [Event("split", DAY, 3.0), Event("split", date(2026, 11, 23), 2.0)]
     answers: list[tuple[list[Event], date | None]] = [(events, DAY), ([], None)]
@@ -232,8 +231,6 @@ def test_a_split_since_an_award_was_saved_is_warned_of(
     edit(0, units=161)  # after the split, before the check read it
     assert (told(), health()) == ([], [])
     both = ["AAPL of 2023-05-15", "AAPL of 2026-05-29"]
-    assert client.post("/api/ledger/guard/check").json() == {"messages": 0}  # no page to show it
-    first = client.post("/api/ledger/accounts", json=account).json()["id"]
     for messages in (1, 0):  # told once, and an empty answer forgets nothing
         assert client.post("/api/ledger/guard/check").json() == {"messages": messages}
         assert (told(), health()) == (both, [("award_split", "AAPL", "2026-11-23", 2.0)])
@@ -254,11 +251,6 @@ def test_a_split_since_an_award_was_saved_is_warned_of(
     answers.reverse()
     (failed,) = client.get("/api/ledger/splits").json()["warnings"]
     assert failed.startswith("AAPL: Yahoo gave no bars")
-    client.delete(f"/api/ledger/accounts/{first}")  # with no account what was told of is kept
-    assert client.post("/api/ledger/guard/check").json() == {"messages": 0}
-    client.post("/api/ledger/accounts", json=account)
-    assert client.post("/api/ledger/guard/check").json() == {"messages": 0}
-    assert told() == both[1:]
     edit(1, symbol="SPY")
     assert read(client)["awards"][1]["saved"] == DAY.isoformat()
     edit(1, saved=after.isoformat())

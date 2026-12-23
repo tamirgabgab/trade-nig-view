@@ -112,7 +112,7 @@ fixes it:
 ### Shares from your employer
 
 RSU grants and ESPP purchases are held with a trustee and appear in no broker's file, so they have a table of their own
-under the holdings and are in no account.
+under the holdings and are in no account; once saved they are shown with no account too.
 
 ![The employer's shares](img/portfolio-employer.png)
 

@@ -416,3 +416,25 @@ test('a new account closes its dialog without waiting for the value if sold (RM1
     expect(screen.queryByRole('dialog', { name: 'Add account' })).toBeNull();
   });
 });
+
+test('the employer’s shares are there with no account, with what is said of them (RM10)', async () => {
+  accounts = [];
+  const answered = globalThis.fetch;
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (!url.includes('/ledger/employer')) return answered(input, init);
+    const award = {
+      ...{ id: 1, kind: 'rsu', symbol: 'ACME', day: '2024-02-01', units: 160, price: 0 },
+      ...{ vest_years: 4, cliff_months: 12, vest_every: 3, sold: 0, saved: '2026-01-01' },
+      ...{ held: 0, unvested: 160, value: 0, unvested_value: 400 },
+      ...{ capital_from: '2026-02-01', next_vest: null },
+    };
+    const sums = { value: 0, unvested_value: 400, work: 0, capital: 0, tax: 0, after_tax: 0 };
+    const rest = { income_known: true, exposure: [], warnings: ['ACME: a split'] };
+    return Promise.resolve(jsonResponse({ awards: [award], ...sums, ...rest }));
+  });
+  renderWithQuery(<PortfolioPage className={undefined} />);
+  expect(await screen.findByRole('button', { name: /^Edit ACME RSU of/ })).toBeInTheDocument();
+  expect(screen.getByText('ACME: a split')).toBeInTheDocument();
+  expect(screen.getByText(/add an account, then type its transactions/)).toBeInTheDocument();
+});

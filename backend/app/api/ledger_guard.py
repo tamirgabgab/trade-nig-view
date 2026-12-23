@@ -358,9 +358,7 @@ def read(
     speaks: list[GuardRule] = [r for r in GUARD_RULES if r in s.guard_rules]
     if not today.txns:  # the employer's shares alone: no other rule has a number
         only: list[GuardRule] = [r for r in speaks if r == "health"]
-        # With no account the page shows nothing of them: what was told stays, and nothing is.
-        shown = health if today.accounts else None
-        return guard.Reading({"health": shown}, _limits(s), only, told, splits)
+        return guard.Reading({"health": health}, _limits(s), only, told, splits)
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
     dollars = any("USD" in dict(p.groups["currency"]) for p in today.lines)
     if dollars and not today.market.known:  # a dollar counted as a shekel: what was told of stays
