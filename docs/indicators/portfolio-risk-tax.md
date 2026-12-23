@@ -261,7 +261,8 @@ An account valued by its balances has the same line with its basket's management
 - **The rates:** the gains and dividend rates of Settings › Tax (25 % each).
 - **The loss rules:** By the law (Settings › Tax).
 - **A security's issuer:** the app's suggestion, marked **Not checked**, until you set it: a symbol in shekels is Israeli,
-  one in dollars American unless its Tel Aviv twin is in the app's list.
+  one in dollars American unless its Tel Aviv twin is in the app's list. The common foreign funds (VOO, CSPX.L) are
+  foreign in either currency, those of London Irish.
 
 ## Worked example
 

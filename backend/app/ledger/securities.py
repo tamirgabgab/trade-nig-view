@@ -1,8 +1,10 @@
 """The ledger's securities and their issuers (RM0, ADR 0216): what the user set for each symbol,
 else what the universe suggests (``app.data.issuers``), marked not checked.
 
-A symbol the universe does not know is a share by its currency: shekels Israeli, dollars American,
-unless its ticker is known in Tel Aviv.
+A fund the universe does not know but ``config/fund_fees.toml`` lists (VOO, CSPX.L) is a foreign
+fund whatever currency it was typed in (the user's decision, 2026-12-23): Irish in London, American
+else. Any other unknown symbol is a share by its currency: shekels Israeli, dollars American, unless
+its ticker is known in Tel Aviv.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+from app.data import fund_fees
 from app.data.issuers import InfoOf, Issuer, issuer_of
 from app.ledger.book import Currency, Txn
 
@@ -28,6 +31,8 @@ class Security:
 
 def suggest(symbol: str, currency: Currency, info_of: InfoOf) -> Issuer:
     info = info_of(symbol) or (info_of(f"{symbol}.TA") if currency == "USD" else None)
+    if info is None and symbol in fund_fees.suggested():
+        return Issuer("fund", "other" if symbol.endswith(".L") else "US")
     if info is None:
         return Issuer("share", "IL" if currency == "ILS" else "US")
     return issuer_of(info, info_of)

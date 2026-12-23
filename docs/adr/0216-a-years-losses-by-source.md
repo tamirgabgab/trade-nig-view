@@ -44,7 +44,7 @@ currency and the exchange both say "abroad" and the law says Israeli (section 89
   the result says that instead.
 - **An issuer, not a listing.** `app.data.issuers.Issuer` is a kind (share or fund) and a country (IL, US, other). The
   universe suggests it by currency and type; a dollar ticker whose `.TA` twin is known under a like name is
-  Israeli. The Planner
+  Israeli. (From RM8 a fund that only the list of fees knows, as VOO or CSPX.L, is foreign: ADR 0238.) The Planner
   uses the suggestion and says so: it does not read the ledger's table, which is the user's own. (From RM1 a plan
   run on its page takes the user's word too: ADR 0218.) The user's
   word on a security is kept in `ledger_securities` (schema version 10); until then the row is **Not checked** and the
