@@ -63,18 +63,20 @@ Each round takes its ADR and demo step numbers when it starts, from `HANDOFF.md`
 ## QW1 — gain and loss colours
 **Today:** Settings › Appearance › Gain and loss colors has three pairs: Green up, red down (the default), Red up, green
 down, and Blue up, orange down (DEF3, ADR 0123). Settings › Numbers › Color gains and losses turns the colour off. The
-watchlist, the legend, Markets and the cards are coloured; the percents in Today, the Screener and most of Sectors are
-not.
+watchlist, the legend, Markets, the cards and the runs' tables are coloured, and Sectors' returns have a coloured cell
+behind the number; the changes in Today, the Screener and Portfolio are plain text.
 
 - **A fourth choice, My colors:** two colour fields, **Gains** and **Losses**, with **Reset colors**. They start at
   green and red. The default stays Green up, red down, so nothing changes for whoever does not touch it.
-- **Always readable:** the picked colour fills candles, bars and tiles as it is. As text it is lightened or darkened, at
-  the same hue, until it passes 4.5:1 on every surface of the theme on screen (7:1 on High contrast). The shade is
-  computed when the colour or the theme changes.
+- **Always readable:** the picked colour fills candles and bars as it is. As text it is lightened or darkened, at the
+  same hue, until it passes 4.5:1 on every surface of the theme on screen (7:1 on High contrast). Behind a number (the
+  heatmap's tiles, Sectors' cells) the tint is weakened until the number on it passes 4.5:1. All of it is computed when
+  the colour or the theme changes.
 - **A preview** beside the fields: +1.23% and −1.23% as they will look. When the two colours are hard to tell apart, a
   line says so; it does not block.
-- **Every change is coloured by one rule**, in one place: Today, the Screener, Sectors' returns, the follow-ups and the
-  tables that show a signed change today without a colour. The sign stays, so the colour is never the only mark.
+- **Every change is coloured by the rule that exists** (`data-dir` in `global.css`, `--color-gain-text` and
+  `--color-loss-text`), not by a new one per screen: Today, the Screener, and any other table where the round finds a
+  signed change without a colour. The sign stays, except where Settings › Numbers already drops it ("Red only").
 - **Not coloured:** a percent that is not a gain or a loss: a weight, a volatility, a probability, a tax rate, a fee.
 - **Errors, the Danger button and warnings keep their own colours**, whatever is picked.
 - **Backend:** `pnl` gains the value `my_colors`, and two hex fields with defaults. Settings saved before the round read
