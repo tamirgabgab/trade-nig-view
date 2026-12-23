@@ -42,7 +42,10 @@ export function MachineFollowed({ found, of }: { found: Followed; of: string }) 
           <thead>
             <tr>
               <th scope="col">State</th>
-              <th scope="col" title="Entries counted: none whose bars overlap the one before">
+              <th
+                scope="col"
+                title="Entries counted: none whose bars overlap the one before, nor an intraday one in its session’s last 15 minutes"
+              >
                 Cases
               </th>
               <th scope="col" title="The mean return after costs">
@@ -51,7 +54,7 @@ export function MachineFollowed({ found, of }: { found: Followed; of: string }) 
               <th scope="col" title="The share of them above zero">
                 Hit rate
               </th>
-              <th scope="col" title="The mean return after every bar whose state is known">
+              <th scope="col" title="The mean return after every bar an entry could follow">
                 All bars
               </th>
               <th scope="col" title="The mean less all bars’, with its 95 % range">

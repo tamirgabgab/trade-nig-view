@@ -77,10 +77,11 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
   }, []);
   if (editing !== null && shown.message !== null) setEditing(null); // its lane is not on screen
   const { places } = shown;
+  const own = places[index];
+  const mark = own === undefined ? undefined : shown.marks.get(own);
   // A machine steps when a bar closes: while the last one forms, it stands where that left it.
   const stands = shown.lanes[0]?.machine != null && index === places.length - 1;
-  const at = places[index] ?? (stands ? places.findLast((p) => p !== undefined) : undefined);
-  const mark = at === undefined ? undefined : shown.marks.get(at);
+  const at = own ?? (stands ? places.findLast((p) => p !== undefined) : undefined);
   return (
     <section className={styles.lanes} aria-label="Logic analyzer" style={{ maxHeight: height }}>
       <div className={styles.head} style={{ height: LANE_HEAD }}>

@@ -45,16 +45,19 @@ export function MachineCoverage({
   side: planned,
 }: {
   symbol: string;
-  of: FollowedBody['of'];
+  /** The machine (null: it is not whole, or its bars are not in). */
+  of: FollowedBody['of'] | null;
   replay: Replay;
-  coverage: Coverage;
+  /** Its counts on the symbol (null: not counted yet). */
+  coverage: Coverage | null;
   scope: WatcherSeed['scope'];
   /** The side its follow-ups take. */
   side: Side;
 }) {
   const every = setOf(scope);
   const [all, setAll] = useState(false);
-  const [side, setSide] = useState<Side>(planned);
+  const [sided, setSide] = useState<Side | null>(null);
+  const side = sided ?? planned;
   const [progress, setProgress] = useState<JobProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<{ asked: FollowedBody; answer: Followed } | null>(null);
@@ -67,8 +70,7 @@ export function MachineCoverage({
     [],
   );
 
-  const asked: FollowedBody = { symbol, of, replay, every: all && every !== null, side };
-  const measure = async () => {
+  const measure = async (asked: FollowedBody) => {
     const next = new AbortController();
     run.current = next;
     setRunning(true);
@@ -98,7 +100,11 @@ export function MachineCoverage({
     <>
       <section className={forecast.section}>
         <h3 className={forecast.heading}>How often</h3>
-        <MachineCounts coverage={coverage} of={symbol} />
+        {coverage === null ? (
+          <p className={forecast.note}>No counts yet.</p>
+        ) : (
+          <MachineCounts coverage={coverage} of={symbol} />
+        )}
       </section>
       <section className={forecast.section}>
         <h3 className={forecast.heading}>What followed</h3>
@@ -134,9 +140,10 @@ export function MachineCoverage({
             </select>
           </label>
           <Button
-            disabled={running}
+            disabled={running || of === null}
             onClick={() => {
-              void measure();
+              if (of !== null)
+                void measure({ symbol, of, replay, every: all && every !== null, side });
             }}
           >
             Measure what followed
@@ -154,6 +161,11 @@ export function MachineCoverage({
         {error !== null && (
           <p className={forecast.note} role="alert">
             {error}
+          </p>
+        )}
+        {found !== null && shown === null && of !== null && (
+          <p className={forecast.note}>
+            What was measured last is of another machine, symbol or replay bar: measure again.
           </p>
         )}
         {shown !== null && (

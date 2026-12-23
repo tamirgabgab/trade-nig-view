@@ -28,6 +28,8 @@ drawing. The user's eleven answers are in `docs/LK_PLAN.md`.
   - It is asked for by a button (the user's choice): each state and horizon is recorded once in the set's trial count, with the
     study's own. Measured on every change while a machine is written, it would have counted hundreds.
   - Under the least number of cases no number is shown, and the count stands beside every one that is.
+  - A watcher of the extended hours is entered in them too, unlike a study: its session is 04:00 to 20:00 New York (four hours past
+    an early close). No spread is sampled outside the regular hours, so there Settings' assumed one is charged.
 - **A draft is read as the watcher will be.** The request holds a saved watcher's id or the whole rule that is being written, so
   its bars, its hours and its symbols are read by the same code.
 - **The drawing is a column of states** (the user's choice): each a box with its rows written in it, their counts at the right end, and

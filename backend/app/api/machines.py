@@ -10,8 +10,9 @@ the bar still forming. In a bar replay nothing after the replay's bar is counted
 **What followed** (``/api/machine/followed``) is NT5's Event study (``app.api.event_research``) with
 the entries of each state but Idle as its occurrences, on the chart's symbol or on every symbol the
 watcher checks: in at the next bar's open, out at the close of each of Settings' horizons, net of
-the study's costs, against every bar an entry could follow whose state is known. Each symbol's bars
-and run are the ones of the reading above, so its entries are the same. It is a job
+the study's costs, against every bar an entry could follow whose state is known (a watcher of the
+extended hours enters in them too). Each symbol's bars and run are the ones of the reading above, so
+its entries are the same. It is a job
 (``/api/planner/jobs/{id}`` has its progress and Stop); each state and horizon is recorded once
 among the set's trials, with the Event study's own.
 """

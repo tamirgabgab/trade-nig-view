@@ -365,7 +365,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             interval={interval}
             extended={extended && withExtended}
             symbol={symbol}
-            ruleOf={(states) => ruleOf([], states)}
+            rule={ruleOf([], null)}
             side={(followUp ?? notifications.follow_up.plan).side}
             error={error}
           />

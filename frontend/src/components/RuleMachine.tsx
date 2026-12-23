@@ -76,7 +76,7 @@ export function RuleMachine({
               <strong>
                 {bar !== undefined
                   ? formatBarTime(bar, zone)
-                  : isFetching
+                  : isFetching || body === null
                     ? 'Reading this bar…'
                     : 'No such bar in the rule'}
               </strong>
@@ -101,12 +101,12 @@ export function RuleMachine({
             : aboutPart(draft, picked, cover)}
         </p>
       </div>
-      {read !== undefined && body !== null && rule.kind === 'watcher' && (
+      {rule.kind === 'watcher' && (
         <MachineCoverage
           symbol={series.symbol}
-          of={body.of}
-          replay={body.replay ?? null}
-          coverage={read.coverage}
+          of={body?.of ?? null}
+          replay={body?.replay ?? null}
+          coverage={read?.coverage ?? null}
           scope={rule.scope ?? {}}
           side={plan?.side ?? planned}
         />

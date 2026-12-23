@@ -24,8 +24,8 @@ while the symbol was in the index on that day (point in time); the past members 
 are counted (survivorship). Each symbol's closed bars, adjusted. One symbol's failure is its note.
 
 **Costs** (as NT4's follow-ups): Settings > Backtests' commission (a coin's own) and slippage, and
-a half spread a side: the measured one at each bar where a spread table exists (intraday), else
-Settings > Notifications' assumption for its market.
+a half spread a side: the measured one at each bar where a spread table exists (intraday, in the
+regular hours), else Settings > Notifications' assumption for its market.
 
 **The run** is a job (``/planner/jobs`` has its progress and Stop): the bars and the signals in
 the job's thread, the regime and the study in a worker process (spawned; a Stop waits for the
@@ -67,7 +67,7 @@ from app.backtest.measured import TableSpread
 from app.backtest.signals import IndicatorSource
 from app.data.alerts import Alert, AlertIn, AlertService, WatcherRule, WatchScope
 from app.data.backfill import BackfillQueue
-from app.data.bar_service import BarService, BarsResult
+from app.data.bar_service import AFTER_HOURS_S, PRE_MARKET_S, BarService, BarsResult
 from app.data.calendar_events import CalendarEvent, CalendarRefresher, CalendarStore
 from app.data.follow_ups import assumed_spread_pct, market_of
 from app.data.research import ResearchUniverse
@@ -270,12 +270,15 @@ class SetRead:
     info: SymbolInfo
     frame: BarFrame
     member: er.Bools | None  # research: in the index on each bar's day
+    extended: bool = False  # its bars are the extended hours' too (a state machine's, LK15)
 
     def enterable(self, interval: Interval) -> er.Bools:
         """The bars an entry may follow: another in the same session, while it was a member."""
         hours = session_hours(self.info) if interval.is_intraday else None
-        frame = self.frame
-        sessions = None if hours is None else sh.session_closes(frame, hours[1], hours[2])
+        frame, sessions = self.frame, None
+        if hours is not None:
+            before, after = (PRE_MARKET_S, AFTER_HOURS_S) if self.extended else (0, 0)
+            sessions = sh.session_closes(frame, hours[1] - before, hours[2] + after)
         ok = sh.eligible(frame, np.ones(len(frame)), sessions)
         return ok if self.member is None else ok & self.member
 
@@ -568,7 +571,8 @@ class EventResearch:
             if at < 1:
                 left.append(LeftOut(symbol=symbol, reason="no closed bars yet"))
                 continue
-            out.append(SetRead(got.symbol, got.frame.take(slice(0, at + 1)), None))
+            frame, extended = got.frame.take(slice(0, at + 1)), got.regular_hours is not None
+            out.append(SetRead(got.symbol, frame, None, extended))
         note = (
             "Today's symbols: a list chosen now leaves out the ones that were dropped or failed "
             "(survivorship)"
@@ -742,9 +746,9 @@ class EventResearch:
         h_open, h_close = half, half
         if spread is not None and interval.is_intraday:
             halves = spread.halves(info, frame.time)
-            if halves is not None:
-                h_open = np.where(np.isfinite(halves[0]), halves[0], half)
-                h_close = np.where(np.isfinite(halves[1]), halves[1], half)
+            if halves is not None:  # 0 outside the regular hours: nothing is sampled there
+                h_open = np.where(halves[0] > 0, halves[0], half)
+                h_close = np.where(halves[1] > 0, halves[1], half)
         cost = b.crypto_cost_pct if market == "coin" else b.cost_pct
         return sh.Costs(cost / 100, b.slippage_bps / 10_000, h_open, h_close)
 

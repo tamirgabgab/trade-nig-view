@@ -13,6 +13,13 @@ import { followedOf, MACHINE, machineOf } from '../test/machineBody.ts';
 import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { SchematicPanel } from './SchematicPanel.tsx';
 
+const SERIES: SeriesQuery = {
+  symbol: 'AAPL',
+  interval: '1D',
+  adjusted: true,
+  transform: 'none',
+  extended: false,
+};
 const DAYS = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'];
 const asked: MachineBody[] = [];
 const measured: FollowedBody[] = [];
@@ -24,12 +31,15 @@ function setUp({
   days = [...DAYS, '2026-12-21'], // the last one forms: the machine has no state on it
   series = {},
   followed = followedOf(),
+  jobs = {},
 }: {
   rule?: object;
   more?: object;
   days?: (string | number)[];
   series?: Partial<SeriesQuery>;
   followed?: object;
+  /** The routes of the job, when it does not end at once. */
+  jobs?: Parameters<typeof stubApi>[0];
 } = {}) {
   asked.length = 0;
   measured.length = 0;
@@ -49,6 +59,7 @@ function setUp({
     ...jobRoutes('/api/machine/followed', '/api/machine/followed/jobs', followed, (init) => {
       measured.push(JSON.parse(init?.body as string) as FollowedBody);
     }),
+    ...jobs,
   });
   useSchematicStore.setState({ target: { kind: 'watcher', alertId: 'm1' } });
   useChartDataStore.setState({
@@ -58,14 +69,7 @@ function setUp({
       hasVolume: false,
       views: [],
       gaps: [],
-      series: {
-        symbol: 'AAPL',
-        interval: '1D',
-        adjusted: true,
-        transform: 'none',
-        extended: false,
-        ...series,
-      },
+      series: { ...SERIES, ...series },
     },
     hoverIndex: null,
   });
@@ -86,6 +90,15 @@ const drawing = () => screen.findByRole('group', { name: 'State machine on AAPL'
 const here = async () =>
   (await drawing()).querySelector('[aria-current="true"]')?.getAttribute('data-state');
 const counted = () => screen.findByText(/^Counted on AAPL/);
+/** The chart moves to another symbol; null: its bars load. */
+const chart = (symbol: string | null) => {
+  act(() => {
+    const { data } = useChartDataStore.getState();
+    if (data === null) throw new Error('no chart');
+    const series = symbol === null ? null : ({ ...SERIES, symbol } satisfies SeriesQuery);
+    useChartDataStore.setState({ data: { ...data, series } });
+  });
+};
 
 describe('a state machine in the Schematic tab (LK15)', () => {
   it('draws its states with the counts, where it stands, and each line in words', async () => {
@@ -217,6 +230,32 @@ describe('what followed each state (LK15)', () => {
     expect(screen.getByText(/7 of 8 symbols counted; left out NEW: no bars/)).toBeInTheDocument();
   });
 
+  it('goes on while the chart moves to another symbol, and is kept when it is of them all', async () => {
+    let state = 'running';
+    const stopped: string[] = [];
+    const job = () => jsonResponse({ id: 'job', state, done_pct: 10, left_seconds: null });
+    const user = setUp({
+      rule: { scope: { watchlist: 'Tech' } },
+      jobs: {
+        '/api/machine/followed': job,
+        '/api/planner/jobs/job': (url, init) => {
+          if (init?.method === 'DELETE') stopped.push(url.pathname);
+          return job();
+        },
+      },
+    });
+    const symbols = await screen.findByRole('combobox', { name: 'Symbols' });
+    await user.selectOptions(symbols, 'All of the watchlist Tech');
+    await user.click(await measure());
+    chart(null);
+    chart('MSFT');
+    expect(await screen.findByText(/^Counted on MSFT/)).toBeInTheDocument();
+    state = 'done';
+    expect(await table()).toHaveAccessibleName('What followed each state on the watchlist Tech');
+    expect(stopped).toEqual([]);
+    expect(symbols).toHaveValue('every');
+  });
+
   it('is not shown on another symbol, nor in a replay before its last bar', async () => {
     const user = setUp();
     await user.click(await measure());
@@ -231,15 +270,14 @@ describe('what followed each state (LK15)', () => {
       expect(asked.at(-1)?.replay).toEqual({ time: Date.UTC(2026, 11, 16) / 1000, interval: '1D' });
     });
     expect(screen.queryByRole('table', { name: /^What followed/ })).toBeNull();
+    expect(screen.getByText(/^What was measured last is of another/)).toBeInTheDocument();
     await user.click(await measure());
     await table();
     expect(measured[1]?.replay).toEqual(asked.at(-1)?.replay);
     act(() => {
       useReplayStore.setState({ mode: 'off' });
-      useChartDataStore.setState({
-        data: { ...data, series: { ...(data.series as SeriesQuery), symbol: 'MSFT' } },
-      });
     });
+    chart('MSFT');
     expect(await screen.findByText(/^Counted on MSFT/)).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: /^What followed/ })).toBeNull();
   });

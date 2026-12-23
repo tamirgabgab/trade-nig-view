@@ -923,9 +923,12 @@ logic circuit: prices and indicators come in on the left, the result comes out o
   [Event study](learn:guide-research#events) does: in at the next bar's open, out at the close so many bars on (**After**; the
   list is Settings › Quant's), net of the backtests' costs, on the **Side** you pick. Beside it stand every other bar's mean (**All bars**), the
   **Edge** over it with its 95 % range, and **q**. A state with fewer cases than Settings › Quant's minimum says **Too few** and
-  no number. A case whose bars overlap the one before is not counted, so there may be fewer cases than entries.
+  no number. A case whose bars overlap the one before is not counted, nor on intraday bars one in its session's last 15 minutes,
+  so there may be fewer cases than entries. A watcher that reads the extended hours is entered in them too, at the spread that
+  Settings › Notifications assumes: ChartLab measures spreads in the regular hours only.
 - **Symbols:** a watcher of a watchlist or a universe can be measured on all of its symbols together: a few cases on each become
-  enough. The counts of all of them stand above the answer, with how many are in each state now.
+  enough. The counts of all of them stand above the answer, with how many are in each state now. The chart may move to another
+  symbol while it measures.
 - **Every measure is a trial:** each state and horizon is counted among the conditions tried on that set, with the Event
   study's own. Change the machine and measure again often enough, and one version looks good by luck.
 - **Edit a copy** opens the same drawing in Create watcher, where it can be changed.

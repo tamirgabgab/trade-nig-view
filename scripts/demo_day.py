@@ -1652,8 +1652,10 @@ def _machine_history(api: Api) -> str:
             need(s["entries"] == left + s["here"], f"{at}: a state's entries are not its exits")
             entered += s["entries"]
             never += s["entries"] == 0
-        lane = api.post("/lanes", {**rule, "start": start, "end": r["bar"]})["lanes"][0]
-        need(lane["states"] == out["states"], f"{at}: the lane is not the drawing's states")
+        lanes = api.post("/lanes", {**rule, "start": start, "end": r["bar"]})
+        n = len(out["states"])  # the drawing has the newest 2,000 bars, the lane all of them
+        lane = lanes["time"][-n:], lanes["lanes"][0]["states"][-n:]
+        need(lane == (out["time"], out["states"]), f"{at}: the lane is not the drawing's states")
         bars += counted["bars"]
     return (
         f"{fmt(min(len(rows), LANE_ROWS), 'count')} state machines over {fmt(bars, 'count')} bars: "

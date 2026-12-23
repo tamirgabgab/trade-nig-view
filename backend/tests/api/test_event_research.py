@@ -15,15 +15,19 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.analysis import event_research as er
-from app.api.event_research import EventResearch, known_at, signals_of, variants_of
+from app.api.event_research import EventResearch, SetRead, known_at, signals_of, variants_of
 from app.backtest.market import close_times, session_hours
+from app.backtest.measured import TableSpread
 from app.backtest.signals import IndicatorSource
-from app.data.bar_service import BarService
+from app.data.bar_service import AFTER_HOURS_S, PRE_MARKET_S, BarService
 from app.data.calendar_events import CalendarEvent
 from app.data.research import ResearchUniverse, Stay
+from app.data.spread_profile import SpreadCurve
+from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
-from app.models.bars import Interval
+from app.models.bars import BarFrame, Interval
 from app.models.event_research import EventStudyRequest
+from app.models.settings import AppSettings
 
 RSI_LOW = {
     "indicators": [{"id": "rsi", "params": {"length": 14}}],
@@ -263,6 +267,44 @@ def test_when_an_event_was_known(e2e_client: TestClient) -> None:
     assert known_at(holiday, hours) == at(date(2026, 9, 8))[0]  # the next session's open
     boi = CalendarEvent(thu, "boi_rate", "boi", None, "BoI", time="16:00")
     assert known_at(boi, hours) == int(datetime(2026, 7, 30, 13, 0, tzinfo=UTC).timestamp())
+
+
+def test_the_extended_hours_are_entered_in_them_at_the_assumed_spread(
+    e2e_client: TestClient,
+) -> None:
+    """30m bars of a whole session and of a half one, 04:00 to four hours after the close: each
+    may be entered after but the session's last (without ``extended``: those whose next bar is in
+    the regular hours, 15 minutes before the close). A measured spread is the regular hours'."""
+    days, opens, closes = nyse_hours()
+    at = [int(np.searchsorted(days, date(2026, 11, d).toordinal() - 719_163)) for d in (25, 27)]
+    ends = [(int(opens[k]) - PRE_MARKET_S, int(closes[k]) + AFTER_HOURS_S) for k in at]
+    parts = [np.arange(a, b, 1800, dtype=np.int64) for a, b in ends]
+    assert [len(p) for p in parts] == [32, 26]
+    time_ = np.concatenate(parts)
+    one = np.ones(len(time_))
+    frame = BarFrame(time_, one, one, one, one, one, one, session=np.repeat(days[at], [32, 26]))
+    info = _info(e2e_client)
+    whole = SetRead(info, frame, None, extended=True).enterable(Interval.MIN30)
+    assert np.flatnonzero(~whole).tolist() == [31, 57]
+    regular = SetRead(info, frame, None).enterable(Interval.MIN30)
+    assert np.flatnonzero(regular).tolist() == [*range(10, 23), *range(42, 49)]
+
+    s = AppSettings()
+    flat = SpreadCurve(
+        "quoted", np.array([0.0, 23_400.0]), np.array([20.0, 20.0]), np.array([2026]),
+        np.array([1.0]), sessions=20, as_of=int(days[at[0]]),
+    )  # fmt: skip
+    spread = TableSpread(cast(Any, None), "quoted", fixed={"AAPL": flat})
+    costs = EventResearch.costs_of(info, frame, Interval.MIN30, s, spread)
+    assumed = s.notifications.follow_up.spread_us_pct / 100
+    assert costs.half_open is not None
+    assert costs.half_close is not None
+    inside = (time_ >= np.repeat(opens[at], [32, 26])) & (time_ < np.repeat(closes[at], [32, 26]))
+    # The first bar after the close opens on the close's own instant, the session's last.
+    first_after = np.concatenate(([False], inside[:-1])) & ~inside
+    assert costs.half_open.tolist() == np.where(inside | first_after, 0.001, assumed).tolist()
+    last_before = np.concatenate((inside[1:], [False])) & ~inside
+    assert costs.half_close.tolist() == np.where(inside | last_before, 0.001, assumed).tolist()
 
 
 @pytest.mark.parametrize("interval", [Interval.D1, Interval.H1])

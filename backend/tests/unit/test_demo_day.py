@@ -1019,11 +1019,12 @@ def _stands() -> dict[str, Any]:
 
 
 def _over_history() -> dict[str, Any]:
-    """That state machine's 400 bars: Idle, Pullback (in it since the last bar) and one it never
-    reached."""
+    """That state machine's 400 bars, the newest two of them drawn: Idle, Pullback (in it since the
+    last bar) and one it never reached."""
     none = {"bars": 0, "entries": 0, "moves": [0], "cancelled": 0, "timed_out": 0, "here": 0}
     return {
-        "states": "101",
+        "time": ["2026-12-10", "2026-12-11"],
+        "states": "01",
         "steps": [{"remembered": [{"name": "level", "value": 101.5, "price": True}]}],
         "coverage": {
             "bars": 400, "unknown": 10,
@@ -1378,7 +1379,7 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1923 [LK15]", _set(*MACHINE, "remembered", 0, "value", to=None), "FAIL", "value is missing"),
     ("1923 [LK15]", _set(*COUNTED, "unknown", to=9), "FAIL", "a bar was not counted once"),
     ("1923 [LK15]", _set(*COUNTED, "states", 1, "here", to=0), "FAIL", "are not its exits"),
-    ("1923 [LK15]", _set("/machine", "states", to="001"), "FAIL", "the lane is not the drawing's"),
+    ("1923 [LK15]", _set("/machine", "states", to="11"), "FAIL", "the lane is not the drawing's"),
     ("1765 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1765 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
     ("1765 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),

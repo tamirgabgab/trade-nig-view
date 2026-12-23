@@ -332,7 +332,7 @@ describe('the Logic analyzer (LK9)', () => {
     await waitFor(() => {
       expect(rows(region)).toEqual(['BreakoutState']);
     });
-    expect(region).toHaveTextContent('▲ Fired on entering Breakout');
+    expect(region).not.toHaveTextContent('▲ Fired on entering Breakout'); // on the bar before it
     expect(region).toHaveTextContent('▲ in the log · △ would have fired');
     expect(region).not.toHaveTextContent('did not fire');
     expect(liveEngine().lanes?.lanes).toEqual([
@@ -350,6 +350,7 @@ describe('the Logic analyzer (LK9)', () => {
     act(() => {
       liveEngine().hover(1);
     });
+    expect(region).toHaveTextContent('▲ Fired on entering Breakout');
     expect(within(region).getByText('Breakout')).toHaveAttribute(
       'title',
       'Its state after the bar’s close',

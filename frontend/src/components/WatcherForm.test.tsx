@@ -7,8 +7,8 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
-import { MACHINE, machineOf } from '../test/machineBody.ts';
-import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { followedOf, MACHINE, machineOf } from '../test/machineBody.ts';
+import { INDICATORS, jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import machines from './machineTemplates.json';
 import templates from './watcherTemplatesSaved.json';
 import { WatcherDialog } from './WatcherDialog.tsx';
@@ -397,6 +397,7 @@ describe('a watcher’s state machine (LK14)', () => {
           ? jsonResponse(machineOf(['2026-12-18']))
           : jsonResponse({ title: 'Refused', status: 422, detail: refused }, 422);
       },
+      ...jobRoutes('/api/machine/followed', '/api/machine/followed/jobs', followedOf()),
       '/api/alerts': (_url, init) => {
         posted.push(JSON.parse(init?.body as string));
         return refused === null
@@ -617,6 +618,28 @@ describe('a watcher’s state machine (LK14)', () => {
     expect(box('State 3 name')).toHaveValue('Continuation');
     await user.click(screen.getByRole('button', { name: 'Remove state 3' }));
     expect(screen.getByRole('group', { name: 'Idle' })).toBeInTheDocument();
+  });
+
+  it('keeps the side to measure while the machine changes, and says its answer is not this one’s (LK15)', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    await template(user, 'breakout_pullback');
+    await user.click(screen.getByText(/^How often each state was reached/));
+    const measure = screen.getByRole('button', { name: 'Measure what followed' });
+    await waitFor(() => {
+      expect(measure).toBeEnabled();
+    });
+    const side = screen.getByRole('combobox', { name: 'Side' });
+    await user.selectOptions(side, 'Short');
+    await user.click(measure);
+    const answer = { name: 'What followed each state on AAPL' };
+    expect(await screen.findByRole('table', answer)).toBeInTheDocument();
+    pull('2 add', '1'); // a row with no condition: the machine is not whole
+    expect(measure).toBeDisabled();
+    expect(screen.queryByRole('table', answer)).toBeNull();
+    await user.type(box('State 2 row 2 condition'), 'close < open');
+    expect(await screen.findByText(/^What was measured last is of another/)).toBeInTheDocument();
+    expect(side).toHaveValue('short');
   });
 
   it('counts up to the bar of a replay, on its symbol alone (LK15)', async () => {

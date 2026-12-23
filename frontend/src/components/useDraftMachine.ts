@@ -9,7 +9,7 @@ import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useDebounced } from './lab/useDebounced.ts';
-import { type MachineDraft, type StateMachine, toMachine } from './machineDraft.ts';
+import { type MachineDraft, toMachine } from './machineDraft.ts';
 import { fits } from './machineText.ts';
 
 export type WatcherRule = Extract<AlertBody['rule'], { kind: 'watcher' }>;
@@ -17,13 +17,13 @@ export type WatcherRule = Extract<AlertBody['rule'], { kind: 'watcher' }>;
 /**
  * How often a machine that is being written reaches each of its states on `symbol` (LK15), once it
  * has stopped changing: up to a bar replay's cursor while one is on. While it is not whole there
- * are no counts, and `error` says why.
+ * are no counts, and `error` says why. `rule`: its watcher's, but for the machine.
  */
 export function useDraftMachine(
   draft: MachineDraft,
   interval: Interval,
   symbol: string,
-  ruleOf: (machine: StateMachine) => WatcherRule,
+  rule: WatcherRule,
 ) {
   const settled = useDebounced(draft, 400);
   const whole = useQuery({
@@ -40,20 +40,22 @@ export function useDraftMachine(
       ? null
       : ({
           symbol,
-          of: { kind: 'draft', rule: ruleOf(whole.data) },
+          of: { kind: 'draft', rule: { ...rule, machine: whole.data } },
           replay: cursor === null ? null : { time: barSeconds(cursor), interval: charted },
         } satisfies MachineBody);
   const read = useMachine(body, false);
   const error = whole.error ?? read.error;
   const coverage = body === null ? undefined : read.data?.coverage;
+  const waits =
+    JSON.stringify(draft) !== JSON.stringify(settled) ||
+    whole.isPlaceholderData ||
+    read.isPlaceholderData;
   return {
-    body,
+    /** What is asked of it (null: it changes, or it is not whole). */
+    body: waits || error !== null ? null : body,
     coverage: coverage !== undefined && fits(draft, coverage.states) ? coverage : null,
     /** The counts are of the machine as it was. */
-    waits:
-      JSON.stringify(draft) !== JSON.stringify(settled) ||
-      whole.isPlaceholderData ||
-      read.isPlaceholderData,
+    waits,
     error: error === null ? null : errorText(error),
   };
 }

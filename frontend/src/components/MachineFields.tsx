@@ -14,7 +14,6 @@ import {
   MOST,
   namesOf,
   type StateDraft,
-  type StateMachine,
   type Target,
   withoutState,
   withState,
@@ -40,7 +39,7 @@ export function MachineFields({
   interval,
   extended,
   symbol,
-  ruleOf,
+  rule,
   side,
   error,
 }: {
@@ -49,8 +48,8 @@ export function MachineFields({
   interval: Interval;
   extended: boolean;
   symbol: string;
-  /** The watcher's whole rule with this machine. */
-  ruleOf: (machine: StateMachine) => WatcherRule;
+  /** The watcher's rule, but for the machine. */
+  rule: WatcherRule;
   /** The side its follow-ups take. */
   side: FollowedBody['side'];
   /** What was wrong with it when it was sent: the state it names is picked. */
@@ -63,7 +62,7 @@ export function MachineFields({
     setPicked((error === null ? null : partSaid(value, error)) ?? picked);
   }
   const fields = useRef<HTMLDivElement>(null);
-  const counted = useDraftMachine(value, interval, symbol, ruleOf);
+  const counted = useDraftMachine(value, interval, symbol, rule);
   const named = namesOf(value).join(' ');
   const remembered = useMemo(() => named.split(' '), [named]);
 
@@ -197,18 +196,14 @@ export function MachineFields({
       </div>
       <details className={styles.counts} aria-busy={counted.waits}>
         <summary>How often each state was reached, and what followed</summary>
-        {counted.body !== null && counted.coverage !== null ? (
-          <MachineCoverage
-            symbol={symbol}
-            of={counted.body.of}
-            replay={counted.body.replay}
-            coverage={counted.coverage}
-            scope={counted.body.of.rule.scope ?? {}}
-            side={side}
-          />
-        ) : (
-          <p className={styles.note}>No counts yet.</p>
-        )}
+        <MachineCoverage
+          symbol={symbol}
+          of={counted.body?.of ?? null}
+          replay={counted.body?.replay ?? null}
+          coverage={counted.coverage}
+          scope={rule.scope ?? {}}
+          side={side}
+        />
       </details>
     </>
   );

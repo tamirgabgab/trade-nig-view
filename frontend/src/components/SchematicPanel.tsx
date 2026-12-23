@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { barSeconds } from '../chart/visibleRange.ts';
 import { type SchematicBody, useSchematic } from '../api/schematic.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -47,6 +49,9 @@ export function SchematicPanel() {
         : null);
   const rule = target === null || series === null ? null : readRule(target, rules, series);
   const same = rule?.interval === series?.interval;
+  // While another symbol's bars load, a machine's panel stays: what it measures goes on.
+  const [charted, setCharted] = useState(series);
+  if (series !== null && series !== charted) setCharted(series);
 
   const last = bars.length - 1;
   const hovered = hoverIndex !== null && hoverIndex <= last ? hoverIndex : null;
@@ -109,7 +114,7 @@ export function SchematicPanel() {
           <RuleEdit key={idOf(target)} target={target} rules={rules} interval={series.interval} />
         )}
       </div>
-      {machine !== null && watcher !== undefined && series !== null ? (
+      {machine !== null && watcher !== undefined && charted !== null ? (
         <RuleMachine
           key={watcher.id}
           watcher={watcher}
@@ -117,11 +122,11 @@ export function SchematicPanel() {
           body={
             body === null
               ? null
-              : { ...body, symbol: series.symbol, of: { kind: 'watcher', alert_id: watcher.id } }
+              : { ...body, symbol: charted.symbol, of: { kind: 'watcher', alert_id: watcher.id } }
           }
           hovered={same && hovered !== null ? (bars[hovered] ?? null) : null}
           live={!replay}
-          series={series}
+          series={charted}
           decimals={decimals}
         />
       ) : message !== undefined ? (
