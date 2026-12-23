@@ -138,6 +138,17 @@ Nine of the eleven as recommended; the third and the fifth are wider.
 10. **Before saving too:** the counts are written on the form's drawing, a moment after each change, on the chart's symbol.
 11. **The form shows the fields of what is picked** in the drawing and nothing else; **Add a state** is under it.
 
+## Answers (2026-12-23, before LK16)
+All four as recommended. LK16 started once FL1's code was on `main`, before FL1's own close (the user's decision).
+
+1. **A finding that moves a number** is fixed in the round, with an ADR and a test that fails without it. One that would
+   move a golden model or a `test_*_unchanged` snapshot goes to a separate round.
+2. **A learn page to start from**, over the indicators, the language and the screens (the Phase plane and the Schematic
+   are in no learn page today), and in the guide a table of what is new and where, as Phase LP's.
+3. **No lab and no picture** in the 23 indicators' learn pages: they stand by the template, and it is now enforced.
+4. **About 8 steps for the eye** in the phase's demo, one a screen: the videos are one step, the four comparisons with
+   TradingView are one step. What a test already asserts is closed in the archive, with the test's name.
+
 ## Design (LK12)
 - **The server cuts, the page draws.** `analysis/schematic.py` turns a rule into blocks and pins, `POST /api/schematic`
   answers them with their values on a window of bars, and the page lays them out. The parser is not written twice.
