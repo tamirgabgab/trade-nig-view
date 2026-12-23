@@ -131,14 +131,18 @@ def store(tmp_path: Path) -> DocumentStore:
     return DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError)
 
 
+class Still(AlertService):
+    """No thread: the test checks itself. One started with active alerts would start it as it is
+    made, and check beside the test."""
+
+    def _start(self) -> None:
+        pass
+
+
 def service(
     store: DocumentStore, data: Bars, clock: Clock, live: Live | None = None
 ) -> AlertService:
-    alerts = AlertService(
-        store, cast("BarService", data), cast("LiveFeed | None", live), clock=clock
-    )
-    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]  # the test checks itself
-    return alerts
+    return Still(store, cast("BarService", data), cast("LiveFeed | None", live), clock=clock)
 
 
 def check(alerts: AlertService) -> None:
