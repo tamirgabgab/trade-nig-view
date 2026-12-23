@@ -138,6 +138,8 @@
     "^Portfolio › Holdings › Employer’s shares › (?:Edit|Delete) [^›]+$": "guide-portfolio#shares-from-your-employer",
     "^(?:Add employer’s shares|Edit [^›]+ (?:RSU|ESPP) of [^›]+|Fill from the Equity tab) › ": "guide-portfolio#shares-from-your-employer",
     "^Portfolio › Goals › [^›]+ › (?:Edit|Delete) [^›]+$": "guide-portfolio#goals",
+    "^Portfolio › Goals › [^›]+ › (?:Show|Hide) the way to [^›]+$": "guide-portfolio#goals",
+    "^Portfolio › Goals › [^›]+ › Average growth of [^›]+ › (?:By history|Cautious)$": "guide-portfolio#goals",
     "^(?:Add a goal|Edit Home) › ": "guide-portfolio#goals"
   },
   "controls": {
@@ -2001,6 +2003,8 @@
     "Settings › Settings sections › Tax": "guide-settings#tax",
     "Settings › Tax › Rates › Gains tax %": "guide-settings#tax",
     "Settings › Tax › Rates › Dividend tax %": "guide-settings#tax",
+    "Settings › Tax › Rates › Interest tax, dollars %": "guide-settings#tax",
+    "Settings › Tax › Rates › Interest tax, shekels %": "guide-settings#tax",
     "Settings › Tax › A sale’s gain › Capital gain": "guide-settings#tax",
     "Settings › Tax › Surtax › Yearly income besides the portfolio": "guide-settings#tax",
     "Settings › Tax › A loss bought back › A loss whose symbol was bought again near the sale": "guide-settings#tax",
@@ -2010,6 +2014,7 @@
     "Settings › Tax › Half-year report › Remind in Today: days before the report": "guide-settings#tax",
     "Portfolio › Income & tax › Tax papers › Tax year": "guide-portfolio#papers-for-the-tax-return",
     "Portfolio › Income & tax › Tax papers › Download CSV: tax papers": "guide-portfolio#papers-for-the-tax-return",
+    "Portfolio › Income & tax › Tax papers › Download CSV: income from abroad": "guide-portfolio#papers-for-the-tax-return",
     "Portfolio › Income & tax › Tax papers › Print tax papers": "guide-portfolio#papers-for-the-tax-return",
     "Settings › Tax › A year’s losses › Loss rules › Strict": "guide-settings#tax",
     "Settings › Tax › A year’s losses › Loss rules › By the law": "guide-settings#tax",

@@ -41,6 +41,7 @@ shekel and dollar securities. The kinds:
 | Buy | A new lot: units, the price per unit or the total amount (the total wins), the commission added to its cost |
 | Sell | Takes units first in, first out; the commission comes off the proceeds |
 | Dividend | The gross dividend and the tax withheld; the cash received is the gross less the tax |
+| Interest | Interest on cash: the gross and the tax withheld. It has no symbol, and a bond's coupon is not told apart from it |
 | Deposit, Withdrawal | Cash in or out |
 | Fee | An account fee (management, custody) |
 | Tax paid | Tax paid on its own; below 0 is a refund |
@@ -548,7 +549,7 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 ![The Income & tax tab](img/portfolio-income.png)
 
 - **Dividends received**: gross, the tax withheld and the net, in shekels at each day's rate, by year (and **By
-  month**).
+  month**). Interest on cash, when the ledger has any, is in a column of its own (**Interest, net**).
 - **Dividends expected**: only what the calendar knows, each announced dividend times today's units. The calendar's
   dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
 - **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
@@ -558,7 +559,9 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   amount, the estimated tax, the **Surtax** (this year only, once a yearly income is typed in Settings › Tax), the loss
   carried on, and the tax rows the ledger records. Once an advance is marked as paid, **Advances paid** and **Left to
   pay** stand beside: the year's tax less the tax rows and the advances (so tax your bank withheld counts once it is a
-  tax row). **At risk** is a loss bought back ([The year-end
+  tax row). **Still owed on dividends and interest** is Israel's tax on what an account with no Israeli tax withheld received:
+  a dividend from abroad at the dividend rate less the tax withheld there, and interest on cash at its own rate
+  ([Settings › Tax](learn:guide-settings#tax)). A loss is not set against the interest. **At risk** is a loss bought back ([The year-end
   list](#the-year-end-list)). By the law, a loss from abroad
   is spent first on the year's gains and dividends from abroad, then a loss is set against its gains and its dividends
   taxed in Israel (tax withheld abroad does not come back), and the rest is carried forward only. What an Israeli fund
@@ -635,16 +638,16 @@ sells and saves nothing.
 
 ## Papers for the tax return
 
-**Papers for sales with no Israeli tax withheld**, in the **Income & tax** tab, is for an account whose broker does not
+**Papers for accounts with no Israeli tax withheld**, in the **Income & tax** tab, is for an account whose broker does not
 withhold Israel's tax, as brokers abroad do not. Whoever must file a yearly return reports each half-year's sales, with an
 advance on their gain: January to June by 31 July, July to December by 31 January. It is an estimate to copy from, not
 the official form: ChartLab files, sends and pays nothing, and never asks for your name or file number.
 
 ![The tax papers](img/portfolio-tax-papers.png)
 
-- **Whose sales:** the taxed accounts with **Not withheld** in [Fees & tax](#fees-and-tax). Until you set it, the
+- **Whose sales and income:** the taxed accounts with **Not withheld** in [Fees & tax](#fees-and-tax). Until you set it, the
   account's currency decides, and a line names the accounts taken so: check them.
-- **Tax year:** the year whose report is next, or an earlier one with such sales.
+- **Tax year:** the year whose report is next, or an earlier one with such sales or income from abroad.
 - **A half-year** has the five amounts of its report: the proceeds, the gains, the losses, the net after the losses used
   and the **Advance** (the gains tax on the net, without the surtax). The losses it uses are by **Losses the half-year
   advance counts** in [Settings › Tax](learn:guide-settings#tax). When the 31st is a Friday or a Saturday, the day to
@@ -655,12 +658,18 @@ the official form: ChartLab files, sends and pays nothing, and never asks for yo
   or the dollar (B, never below 1), the adjusted cost (C = A × B), the proceeds after the commission (D), and the gain
   (D less C) or the loss (A less D). The issuers in Israel and abroad are on separate forms, and so are the two
   half-years. The form is always by the law, also when the years above are nominal.
+- **Form 1324:** the year's income from abroad by the form's lines: dividends (462, 431), interest on cash at each rate
+  (460, 451, 457 and 453, with 412, 428, 417 and 415), and sales (439, 422), each with the income and the tax paid abroad in
+  shekels. The dividends and the sales are by country, by [the issuers' countries](#income-and-tax-by-year); the interest's
+  country is yours to fill, since the ledger does not know where the broker pays it from. A loss of the sales is on no line,
+  and a dividend of an Israeli issuer is not on this form. The lines are those of the form for 2025: check them against the
+  form of your year. No credit for the tax paid abroad is computed.
 - **What to check** is under the tables: a lot with no shekel cost or rate; one bought before 2006, which has rules of its
   own that are not computed; and a loss made smaller by a fall of the dollar or the index (circular 10/2025). **At risk**
   marks a loss bought back; the file and the paper do not have the mark.
-- **Download CSV** saves the rows at full precision. **Print tax papers** prints the half-years and the forms on A4, or
-  saves them as a PDF.
-- **Not here:** dividends from abroad (Form 1324), and interest and linkage on a late payment.
+- **Download CSV** saves the sales' rows, and **Download CSV: income from abroad** the lines of Form 1324, at full precision.
+  **Print tax papers** prints the half-years and the forms on A4, or saves them as a PDF.
+- **Not here:** interest and linkage on a late payment, and the interest of bonds (a coupon is not a kind of the ledger).
 
 ## Net worth
 
@@ -702,6 +711,9 @@ between them by what each holds. An account in two goals is counted whole in eac
   prices, or leaves it when it was already lower.
 - **Odds** is the share of futures that reach the amount. **One in ten ends below** and **above** say how wide the range is,
   and the **Deposit** column the monthly deposit that gives 80% odds.
+- **Show the way to** a goal opens a chart of what would be left, after tax, if everything were sold on each day from today to
+  the goal's: the middle and the range from one in ten below to one in ten above, against the goal's own line. **By history**
+  and **Cautious** switch the growth. Its last day is the table's row.
 - **Change goal settings** opens the 80% and the 3% ([Settings › Portfolio](learn:guide-settings#portfolio)).
 - A line under the table says how many months of past there are, and how many separate spans as long as the way to the
   goal they hold. With two or three, the odds are rough.
@@ -710,6 +722,7 @@ between them by what each holds. An account in two goals is counted whole in eac
   before their tax, and shekel cash earns nothing.
 - The employer's shares are not taken to go on rising as they did: they get the average growth of SPY, with their own
   swings.
+- The formulas, with a worked example: [Goals and the employer's shares](learn:portfolio-goals).
 - A goal that cannot be computed says why, and the others are still shown.
 
 ## The ledger elsewhere

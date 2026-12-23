@@ -398,8 +398,9 @@ No row of the ledger shows it, and your return is after it.
 - The costs are not all of them: the spread between the buying and the selling price is not known, a fund's fee is read as
   today's in the earlier years too, and a Tel Aviv fund's variable fee is left out. The commissions and fees in the profit of
   Decisions are the same shekels, not more.
-- The papers file and pay nothing. A lot bought before 2006 has rules of its own that are not computed, and the dividends
-  from abroad (Form 1324) are not there.
+- The papers file and pay nothing. A lot bought before 2006 has rules of its own that are not computed. The lines of
+  Form 1324 are the form's of 2025, with no credit for the tax paid abroad, and a bond's coupon is not told apart from interest
+  on cash.
 - Not modelled: the tax withheld abroad above Israel's, a substantial shareholder's rate, the yearly return a
   carried loss needs, and a bank's own set-off; the conversion spread of a bank.
 

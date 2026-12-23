@@ -438,7 +438,9 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
       '1785',
       'Income & tax: the half-year reports of sales with no Israeli tax withheld, and Form 1325',
       async () => {
-        await expect(papers.getByText('The sales of: Abroad.')).toBeVisible();
+        await expect(
+          papers.getByText('The sales and the income from abroad of: Abroad.'),
+        ).toBeVisible();
         const first = papers.getByRole('group', { name: `January–June ${year}` });
         await expect(first).toContainText('Report by');
         const sales = papers.getByRole('table', {
@@ -1329,6 +1331,119 @@ test('the employer’s shares, the whole exposure and a dated goal (RM10)', asyn
         await page.keyboard.press('Escape');
         await expect(table).toContainText('Deposit for 95.00% odds');
         await expect.poll(needs).toBeGreaterThan(deposit);
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
+  await freshStart(page);
+  const { abroad } = await seedPapers(page);
+  const year = String(taxYear() - 1);
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const received = region.getByRole('table', { name: 'Dividends by year' });
+    const taxed = region
+      .getByRole('table', { name: 'Tax years' })
+      .getByRole('row', { name: new RegExp(`^${year}`) });
+
+    await demoStep(
+      page,
+      '1971',
+      'Interest on cash is a transaction of its own, and counts in the year’s income',
+      async () => {
+        const cell = received.getByRole('row', { name: new RegExp(`^${year}`) }).getByRole('cell');
+        await expect(cell.last()).toHaveText(/^₪/);
+        const before = await cell.last().innerText();
+        await region.getByRole('button', { name: 'Add transaction' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Add transaction' });
+        await dialog.getByRole('combobox', { name: 'Account' }).selectOption(String(abroad));
+        await dialog.getByRole('combobox', { name: 'Kind' }).selectOption('interest');
+        await dialog.getByRole('textbox', { name: 'Trade date' }).fill(`${year}-11-30`);
+        await dialog.getByRole('combobox', { name: 'Currency' }).selectOption('USD');
+        await dialog.getByRole('spinbutton', { name: 'Gross interest' }).fill('300');
+        await dialog.getByRole('button', { name: 'Add transaction' }).click();
+        await expect(dialog).toBeHidden();
+        await expect(cell.last()).not.toHaveText(before);
+      },
+    );
+
+    await demoStep(
+      page,
+      '1972',
+      'What Israel is still owed on dividends and interest from abroad, by your own rates',
+      async () => {
+        await expect(
+          region.getByRole('columnheader', { name: 'Still owed on dividends and interest' }),
+        ).toBeAttached();
+        await taxed.scrollIntoViewIfNeeded();
+        const before = await taxed.innerText();
+        await region.getByRole('button', { name: 'Change tax rules' }).click();
+        const settings = page.getByRole('dialog', { name: 'Settings' });
+        const rate = settings.getByRole('spinbutton', { name: 'Interest tax, dollars %' });
+        await rate.scrollIntoViewIfNeeded();
+        await rate.fill('15');
+        await rate.press('Enter');
+        await page.keyboard.press('Escape');
+        await expect(taxed).not.toHaveText(before);
+      },
+    );
+
+    await demoStep(
+      page,
+      '1973',
+      'The year’s income from abroad by the lines of Form 1324, as a file too',
+      async () => {
+        const papers = region.getByRole('region', { name: 'Tax papers' });
+        await papers.getByRole('combobox', { name: 'Tax year' }).selectOption(year);
+        const form = papers.getByRole('table', { name: `Form 1324: Income from abroad, ${year}` });
+        await form.scrollIntoViewIfNeeded();
+        await expect(form.getByRole('row', { name: /^Dividends/ })).toContainText('(462)');
+        await expect(form.getByRole('row', { name: /^Interest/ })).toContainText('(460)');
+        await expect(form.getByRole('row', { name: /^Listed securities, total of the sales/ })).toContainText('(439)');
+        const [file] = await Promise.all([
+          page.waitForEvent('download'),
+          papers.getByRole('button', { name: 'Download CSV: income from abroad' }).click(),
+        ]);
+        expect(file.suggestedFilename()).toMatch(new RegExp(`^form-1324_${year}_.*\\.csv$`));
+      },
+    );
+
+    await clearLedger(page);
+    await seedStress(page);
+    const accounts = (await (await page.request.get('/api/ledger/accounts')).json()) as {
+      id: number;
+    }[];
+    const saved = await page.request.post('/api/ledger/goals', {
+      data: {
+        name: 'Home',
+        day: '2036-12-01',
+        amount: 900_000,
+        deposit: 2_000,
+        accounts: accounts.map((a) => a.id),
+      },
+    });
+    expect(saved.ok()).toBe(true);
+    await page.reload();
+
+    await demoStep(
+      page,
+      '1974',
+      'The way to a goal: what would be left on each day, by history or cautious, against its line',
+      async () => {
+        await region.getByRole('tab', { name: 'Goals' }).click();
+        await region.getByRole('button', { name: 'Show the way to Home' }).click();
+        const chart = region.getByRole('img', { name: /^The way to Home/ });
+        await chart.scrollIntoViewIfNeeded();
+        await expect(chart).toBeVisible();
+        const drawn = await chart.innerHTML();
+        await region.getByRole('radio', { name: 'Cautious' }).click();
+        await expect.poll(() => chart.innerHTML()).not.toBe(drawn);
       },
     );
   } finally {

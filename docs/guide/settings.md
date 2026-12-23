@@ -639,7 +639,8 @@ next run. Everything here is an estimate, not tax advice.
 ![Settings › Tax](img/settings-tax.png)
 
 - **Rates:** **Gains tax** (25%) and **Dividend tax** (25%). A new Planner plan opens with them; a saved plan keeps
-  its own.
+  its own. **Interest tax, dollars** (25%) and **Interest tax, shekels** (15%) are what the real portfolio's interest on cash
+  pays: dollars count as linked to a currency, and shekels as not linked.
 - **A sale's gain:** **Capital gain** in the real portfolio: **By the law (the CPI or the dollar)** at first, or
   **Nominal**.
 - **Surtax:** **Yearly income besides the portfolio** (₪, 0 at first): this year's taxable income without the real

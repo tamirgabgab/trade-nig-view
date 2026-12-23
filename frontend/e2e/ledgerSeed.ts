@@ -108,6 +108,12 @@ export async function seedPapers(page: Page): Promise<{ abroad: number; bank: nu
       { kind: 'sell', ...usd, symbol: 'MSFT', units: 100, price: 120, day: `${year}-05-05` },
     ],
     [abroad, { kind: 'sell', ...usd, symbol: 'SPY', units: 100, price: 500, day: `${year}-08-04` }],
+    // RM11: a dividend taxed abroad, and interest on cash that nobody taxed.
+    [
+      abroad,
+      { kind: 'dividend', ...usd, symbol: 'SPY', amount: 600, tax: 90, day: `${year}-09-15` },
+    ],
+    [abroad, { kind: 'interest', ...usd, amount: 200, day: `${year}-09-30` }],
     [bank, { kind: 'deposit', ...usd, amount: 20_000 }],
     [bank, { kind: 'buy', ...usd, symbol: 'QQQ', units: 100, price: 100 }],
     [bank, { kind: 'sell', ...usd, symbol: 'QQQ', units: 100, price: 60, day: `${year}-04-07` }],

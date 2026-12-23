@@ -797,6 +797,9 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.getByRole('dialog', { name: 'Edit Home' }).waitFor();
     await collect('Portfolio: a goal');
     await page.keyboard.press('Escape');
+    // RM11: the way to it, in the worlds its odds are counted from.
+    await region.getByRole('button', { name: 'Show the way to Home' }).click();
+    await region.getByRole('img', { name: /^The way to Home/ }).waitFor();
     await collect('Portfolio: goals');
     await region.getByRole('tab', { name: 'Holdings' }).click();
   } finally {
