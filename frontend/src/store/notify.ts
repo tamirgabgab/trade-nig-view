@@ -76,22 +76,26 @@ const VISIBLE = 'chartlab-visible';
 export function holdWhileVisible(): () => void {
   if (!('locks' in navigator)) return () => undefined;
   let release: (() => void) | null = null;
+  let asked = 0;
   const update = () => {
     release?.();
     release = null;
+    const ask = ++asked;
     if (document.hidden) return;
     void navigator.locks.request(VISIBLE, { mode: 'shared' }, () =>
-      document.hidden
-        ? undefined
-        : new Promise<void>((done) => {
+      // Granted a moment later: only the last asked for is kept, else none would give it back.
+      ask === asked
+        ? new Promise<void>((done) => {
             release = done;
-          }),
+          })
+        : undefined,
     );
   };
   update();
   document.addEventListener('visibilitychange', update);
   return () => {
     document.removeEventListener('visibilitychange', update);
+    asked += 1;
     release?.();
   };
 }
