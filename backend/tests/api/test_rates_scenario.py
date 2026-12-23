@@ -246,6 +246,8 @@ ALLOWED = {
     ("api/ledger_allocation.py", "indexes"),
     # The plan against reality (TY10): the months that passed follow the CPI that was published.
     ("api/tracked.py", "from_today"),
+    # The goals' worlds (RM10): blocks of the past, each with the CPI of its own months.
+    ("api/ledger_goals.py", "__init__"),
 }
 READERS = {"historical_cpi", "historical_anchor"}
 
