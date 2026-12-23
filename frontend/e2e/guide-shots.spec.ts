@@ -810,6 +810,20 @@ test('the chart', async ({ page }) => {
   await page.screenshot(shot('several-charts'));
 });
 
+// Settings › Changed only (FL1): three changed settings, each with its Reset, and the sections' dots.
+test('the changed settings', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('tab', { name: 'Appearance' }).click();
+  await dialog.getByRole('combobox', { name: 'Density' }).selectOption('comfortable');
+  await dialog.getByRole('combobox', { name: 'Text size' }).selectOption('115');
+  await dialog.getByRole('tab', { name: 'General' }).click();
+  await dialog.getByRole('combobox', { name: 'Messages stay' }).selectOption('10');
+  await dialog.getByRole('checkbox', { name: 'Changed only' }).check();
+  await dialog.screenshot(shot('settings-changed'));
+});
+
 // LP5: the Create alert dialog on a trend line that reaches past the last bar.
 test('the background gallery', async ({ page }) => {
   // Settings › Appearance › Chart background: the tiles by kind (ER2), the whole gallery in view.

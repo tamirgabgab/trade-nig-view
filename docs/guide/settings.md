@@ -21,6 +21,9 @@ The background picture of **My image** stays in this browser only (it is large).
   that section. One that differs from the app's default also has its own **Reset**, with **Undo**.
 - **Changed only**, beside the search: every setting that differs from the app's default, in every section, each with its
   **Reset**. With a word typed, only the changed settings it finds. Opening a section turns it off.
+
+  ![Settings with Changed only ticked](img/settings-changed.png)
+
 - **The sections**, down the left: **General**; then **Display**: **Appearance**, **Chart**, **Numbers**, **Dates & time**
   and **Currency**; **Data & analysis**: **Day trading**, **Market data**, **Calculations**, **Backtests** and **Quant**;
   **Money**: **Planner**, **Equity**, **Portfolio** and **Tax**; **Automation**: **Agents**, **Claude** and

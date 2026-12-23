@@ -80,22 +80,34 @@ describe('The rule editor’s gates and band (LK7)', () => {
     const row = within(screen.getByRole('group', { name: 'Row 1.1' }));
     await user.selectOptions(row.getByRole('combobox', { name: 'Row 1.1: operator' }), 'lt');
     await type(user, 'Value', '30');
-    await user.click(row.getByRole('checkbox', { name: 'Row 1.1: until' }));
+    // unticked, it names no sign: there is no second number yet
+    expect(row.getByText(/^stays true until/)).toHaveTextContent(/^stays true until…$/);
+    await user.click(row.getByRole('checkbox', { name: 'Row 1.1: stays true until' }));
     expect(row.getByRole('spinbutton', { name: 'Row 1.1: until value' })).toHaveValue(33);
-    expect(screen.getByRole('group', { name: 'Row 1.1' })).toHaveTextContent('until >');
+    expect(row.getByText(/^stays true until/)).toHaveTextContent(/^stays true until >$/);
     await type(user, 'Row 1.1: until value', '35');
     expect(groups[0]?.rows[0]).toMatchObject({ op: 'lt', until: 35 });
     // the other operator starts without a band: 35 is on its wrong side
     await user.selectOptions(row.getByRole('combobox', { name: 'Row 1.1: operator' }), 'gt');
     expect(groups[0]?.rows[0]?.until).toBeUndefined();
-    await user.click(row.getByRole('checkbox', { name: 'Row 1.1: until' }));
+    await user.click(row.getByRole('checkbox', { name: 'Row 1.1: stays true until' }));
     expect(groups[0]?.rows[0]?.until).toBe(27);
     // a cross has no band to hold
     await user.selectOptions(
       row.getByRole('combobox', { name: 'Row 1.1: operator' }),
       'crosses_above',
     );
-    expect(row.queryByRole('checkbox', { name: 'Row 1.1: until' })).toBeNull();
+    expect(row.queryByRole('checkbox', { name: 'Row 1.1: stays true until' })).toBeNull();
+  });
+
+  it('keeps the remove button last, out of the block the fields wrap in (FL1)', () => {
+    renderWithQuery(<Editor />);
+    const row = screen.getByRole('group', { name: 'Row 1.1' });
+    expect(row.children).toHaveLength(2);
+    expect(row.firstElementChild).toContainElement(
+      screen.getByRole('checkbox', { name: 'Row 1.1: stays true until' }),
+    );
+    expect(row.lastElementChild).toBe(screen.getByRole('button', { name: 'Remove Row 1.1' }));
   });
 
   it('never leaves a band on the wrong side of the number', async () => {
@@ -105,7 +117,7 @@ describe('The rule editor’s gates and band (LK7)', () => {
     const op = row.getByRole('combobox', { name: 'Row 1.1: operator' });
     await user.selectOptions(op, 'lt');
     await type(user, 'Value', '30');
-    await user.click(row.getByRole('checkbox', { name: 'Row 1.1: until' }));
+    await user.click(row.getByRole('checkbox', { name: 'Row 1.1: stays true until' }));
     // a number under the band's edge keeps it, one past it moves it
     await type(user, 'Value', '31');
     expect(groups[0]?.rows[0]?.until).toBe(33);

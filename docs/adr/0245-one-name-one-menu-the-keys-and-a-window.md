@@ -67,7 +67,7 @@ that is no setting (favourites, folds, the last look). The sections stand under 
 **Smaller parts.**
 - `Tabs` takes `groups` (a first tab and its group's name), drawn outside the accessibility tree: one list, one Tab
   stop. Sectors has Quant and Studies.
-- A rule row is two blocks that wrap whole, with the button that removes the row always at its end, and **stays true
+- A rule row's fields wrap in a block of their own, with the button that removes the row always at its end, and **stays true
   until** instead of **until**. The rule, its text and its evaluation do not change.
 - The Screener's **Rename** and **Delete** of a saved screen are in a menu beside **Save screen**.
 - A disabled `danger` button has the neutral border and text (this completes ADR

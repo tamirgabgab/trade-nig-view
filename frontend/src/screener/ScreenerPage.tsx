@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { Ellipsis } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { ApiError, errorText } from '../api/client.ts';
@@ -18,9 +19,13 @@ import {
   type ScreenSource,
 } from '../api/screens.ts';
 import { useWatchlists } from '../api/watchlists.ts';
+import { ActionMenu } from '../components/ActionMenu.tsx';
+import menuStyles from '../components/ActionMenu.module.css';
 import { Button } from '../components/Button.tsx';
 import { format } from '../components/formatNumber.ts';
+import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { useMenuButton } from '../components/useMenuButton.ts';
 import { useWatchlistEditor } from '../components/useWatchlistEditor.ts';
 import { addSymbol } from '../components/watchlistEdit.ts';
 import planner from '../planner/Planner.module.css';
@@ -91,6 +96,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     setResultOf(null);
     setError(null);
   }
+  const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
   const stop = useRef<AbortController | null>(null);
   const running = pct !== null;
   // Rows loaded from outside stop the run of the rows before them (its result is not theirs).
@@ -242,6 +248,8 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     }
   };
 
+  const typed = name.trim();
+  const renames = loaded !== null && typed !== '' && typed !== loaded.name;
   const actions = (
     <>
       <label className={styles.field}>
@@ -273,15 +281,45 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
         />
       </label>
       <Button onClick={() => void save()}>Save screen</Button>
-      <Button
-        disabled={loaded === null || name.trim() === '' || name.trim() === loaded.name}
-        onClick={() => void rename()}
-      >
-        Rename
-      </Button>
-      <Button variant="danger" disabled={loaded === null} onClick={() => void remove()}>
-        Delete
-      </Button>
+      <div ref={wrapperRef} className={menuStyles.wrapper}>
+        <IconButton
+          label="Saved screen actions"
+          tooltip="Rename or delete the saved screen"
+          icon={<Ellipsis size={18} />}
+          tooltipSide="bottom-end"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          pressed={open}
+          onClick={() => {
+            setOpen(!open);
+          }}
+        />
+        {menu.shown && (
+          <ActionMenu
+            key={menu.key}
+            id={menuId}
+            label="Saved screen actions"
+            attrs={menu.attrs}
+            anchor={wrapperRef}
+            // Leftwards: a long name of a screen stays in the window.
+            style={{ left: 'auto', right: 0 }}
+            onClose={close}
+            items={[
+              {
+                label: renames ? `Rename to “${typed}”` : 'Rename',
+                disabled: !renames,
+                onSelect: () => void rename(),
+              },
+              {
+                label: loaded === null ? 'Delete' : `Delete “${loaded.name}”`,
+                disabled: loaded === null,
+                onSelect: () => void remove(),
+              },
+            ]}
+          />
+        )}
+      </div>
       <Button
         title="A watcher of these groups on the same symbols: told when a symbol starts to pass"
         onClick={() => {

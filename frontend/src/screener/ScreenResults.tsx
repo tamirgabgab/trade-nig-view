@@ -7,6 +7,8 @@ import { CsvButton } from '../components/CsvButton.tsx';
 import { csvFileName } from '../components/csv.ts';
 import { screenLeftOut, screenRows } from '../components/csvTables.ts';
 import { format } from '../components/formatNumber.ts';
+import { Sparkline } from '../components/Sparkline.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import backtest from '../components/BacktestPanel.module.css';
 import planner from '../planner/Planner.module.css';
 import styles from './Screener.module.css';
@@ -29,7 +31,7 @@ function sorted(rows: readonly ScreenHit[], key: string | null, up: boolean): Sc
   if (key === null) return [...rows];
   return sortBy(
     rows,
-    (r) => (key === 'symbol' ? r.symbol : key === 'time' ? r.time : r.values[key]),
+    (r) => (key === 'symbol' ? symbolName(r.symbol) : key === 'time' ? r.time : r.values[key]),
     up,
   );
 }
@@ -106,6 +108,9 @@ export function ScreenResults({
             <thead>
               <tr>
                 {header('symbol', 'Symbol')}
+                <th scope="col" className={styles.spark}>
+                  <span className="visually-hidden">Last 20 days</span>
+                </th>
                 {header('time', 'Last bar')}
                 {result.columns.map((c) => header(c.key, c.label))}
               </tr>
@@ -117,14 +122,18 @@ export function ScreenResults({
                     <button
                       type="button"
                       className={backtest.pick}
-                      title={`Open ${r.symbol} on the chart`}
+                      title={`Open ${symbolName(r.symbol)} on the chart`}
+                      data-symbol-menu={r.symbol}
                       onClick={() => {
                         onOpen(r.symbol);
                       }}
                     >
-                      {r.symbol}
+                      {symbolName(r.symbol)}
                     </button>
                   </th>
+                  <td>
+                    <Sparkline values={r.spark ?? []} />
+                  </td>
                   <td>{datesIn(r.time)}</td>
                   {result.columns.map((c) => (
                     <td key={c.key}>{cell(c, r)}</td>
@@ -140,7 +149,7 @@ export function ScreenResults({
           <ul className={styles.left} aria-label="Left out">
             {result.left_out.map((x) => (
               <li key={x.symbol}>
-                <strong>{x.symbol}</strong>: {x.reason}
+                <strong>{symbolName(x.symbol)}</strong>: {x.reason}
               </li>
             ))}
           </ul>
