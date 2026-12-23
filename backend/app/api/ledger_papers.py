@@ -346,11 +346,8 @@ def tax_papers(
     marked = store.advances()
     # A marked half-year stays within reach when its sales are gone: its payment still counts.
     years = {x.half.year for x in lines} | {y for y, _ in marked} | {chosen, upcoming}
-    years |= {
-        d.day.year
-        for d in (*(d for d in ground.base.dividends if d.issuer.abroad), *ground.base.interest)
-        if not withholds[d.account_id]
-    }
+    earned = [*(d for d in ground.base.dividends if d.issuer.abroad), *ground.base.interest]
+    years |= {x.day.year for x in earned if not withholds[x.account_id]}
     lines = sorted(
         (x for x in lines if x.half.year == chosen),
         key=lambda x: (x.row.piece.day, x.row.piece.symbol, x.row.piece.buy_day),
@@ -413,7 +410,7 @@ def tax_papers(
                 withholds=withholds[a],
                 assumed=saved.get(a, TermsRow()).tax_withheld is None,
             )
-            for a in sorted(sellers)
+            for a in sorted(sellers | {x.account_id for x in earned})
         ],
         notes=_notes(lines, settings.portfolio.tax_base),
         warnings=[*today.market.warnings, *warnings],  # not the values: no sale stands on one

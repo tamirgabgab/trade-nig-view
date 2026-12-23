@@ -488,10 +488,9 @@ export function DecisionsTab({
               </tbody>
             </table>
             <p className={styles.note}>
-              The gap of the time-weighted returns, so the timing of your deposits is not in it: its
-              sign can differ from the {sign(currency)} above. Tracking error: how much the gap
-              moves in a year. Years to tell: at this gap and this error, how long until it is twice
-              its own error.
+              The gap of the time-weighted returns, without the timing of your deposits: its sign
+              can differ from the {sign(currency)} above. Tracking error: how much the gap moves in
+              a year. Years to tell: until the gap is twice its own error.
             </p>
           </section>
           <PastSales account={account} accounts={accounts} currency={currency} index={index} />

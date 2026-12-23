@@ -356,10 +356,10 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   <section className={styles.section} aria-label="Holdings">
                     <h2 className={styles.heading}>Holdings</h2>
                     <p className={styles.note}>
-                      Cost is first in, first out, with the buy commissions; in shekels at each
-                      lot’s buy day’s Bank of Israel rate. Tax if sold is what selling that holding
-                      alone today would add to this year’s tax (below 0: what its loss would save):
-                      the rows do not add up to selling everything, which Net worth has.
+                      Cost is first in, first out, with the buy commissions, in shekels at the rate
+                      of each lot’s day. Tax if sold is what selling that holding alone today would
+                      add to this year’s tax (below 0: would save); Net worth has it for all of them
+                      together.
                     </p>
                     {ifSold.error !== null && (
                       <p className={styles.warning}>

@@ -1,5 +1,6 @@
 import type {
   ColumnMapping,
+  LedgerAbroadLine,
   LedgerAccount,
   LedgerAward,
   LedgerAwardIn,
@@ -51,6 +52,7 @@ export const KIND_LABELS: Record<LedgerKind, string> = {
   buy: 'Buy',
   sell: 'Sell',
   dividend: 'Dividend',
+  interest: 'Interest',
   deposit: 'Deposit',
   withdrawal: 'Withdrawal',
   fee: 'Fee',
@@ -112,6 +114,7 @@ export function kindFields(kind: LedgerKind) {
     sell: 'Total amount (instead of the price)',
     opening_lot: 'Total cost (instead of the price)',
     dividend: 'Gross dividend',
+    interest: 'Gross interest',
     deposit: 'Amount',
     withdrawal: 'Amount',
     fee: 'Amount',
@@ -125,7 +128,7 @@ export function kindFields(kind: LedgerKind) {
     price: trade,
     amount: amounts[kind] ?? null,
     fee: trade || kind === 'fx',
-    tax: kind === 'dividend',
+    tax: kind === 'dividend' || kind === 'interest',
     ratio: kind === 'split',
     conversion: kind === 'fx',
   };
@@ -271,6 +274,47 @@ export function papersTable(data: LedgerTaxPapers, names: ReadonlyMap<number, st
     ),
   };
 }
+
+/** What a line of Form 1324 (RM11) is of. */
+export const ABROAD_KINDS: Record<LedgerAbroadLine['kind'], string> = {
+  dividends: 'Dividends',
+  interest: 'Interest',
+  sales: 'Listed securities, total of the sales',
+};
+export const abroadCountry = ({ country }: LedgerAbroadLine) =>
+  country === null
+    ? 'Fill in'
+    : country === 'US'
+      ? 'United States'
+      : country === 'IL'
+        ? 'Israel'
+        : 'Another country';
+
+/** The lines of Form 1324, at full precision. */
+export const abroadTable = ({ abroad }: LedgerTaxPapers): CsvTable => ({
+  headers: [
+    'Income field',
+    'Tax field',
+    'Kind',
+    'Country',
+    'Symbols',
+    'Gross',
+    'Loss set against it',
+    'Income',
+    'Tax paid abroad',
+  ],
+  rows: abroad.lines.map((x) => [
+    x.income_field,
+    x.tax_field,
+    ABROAD_KINDS[x.kind],
+    x.country === null ? '' : abroadCountry(x),
+    x.symbols.join(' '),
+    x.gross,
+    x.set_off,
+    x.income,
+    x.withheld,
+  ]),
+});
 
 /** An employer's award (RM10) by what tells it from the others. */
 export const awardName = ({ symbol, kind, day }: LedgerAwardIn) =>

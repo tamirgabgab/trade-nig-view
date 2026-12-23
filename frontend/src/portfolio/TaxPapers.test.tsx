@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { LedgerHalfYear, LedgerTaxPapers } from '../api/ledger.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
-import { papersTable } from './ledgerView.ts';
+import { abroadTable, papersTable } from './ledgerView.ts';
 import { TaxPapers } from './TaxPapers.tsx';
 
 const FIRST: LedgerHalfYear = {
@@ -70,6 +70,45 @@ const PAPERS: LedgerTaxPapers = {
       loss: 300,
     },
   ],
+  abroad: {
+    lines: [
+      {
+        income_field: 462,
+        tax_field: 431,
+        kind: 'dividends',
+        country: 'US',
+        symbols: ['AAPL', 'SPY'],
+        gross: 1000.125,
+        set_off: 400,
+        income: 600.125,
+        withheld: 150,
+      },
+      {
+        income_field: 457,
+        tax_field: 417,
+        kind: 'interest',
+        country: null,
+        symbols: [],
+        gross: 80,
+        set_off: 0,
+        income: 80,
+        withheld: 0,
+      },
+      {
+        income_field: 439,
+        tax_field: 422,
+        kind: 'sales',
+        country: 'other',
+        symbols: ['SAP'],
+        gross: 5040,
+        set_off: 0,
+        income: 5040,
+        withheld: null,
+      },
+    ],
+    income: 680.125,
+    withheld: 150,
+  },
   accounts: [
     { account_id: 1, withholds: true, assumed: false },
     { account_id: 2, withholds: false, assumed: true },
@@ -136,7 +175,15 @@ test('the half-years, the sales by the columns of the form, and whose they are',
   );
   expect(israel.getByText('At risk')).toHaveAttribute('title', expect.stringContaining('₪300.00'));
 
-  expect(screen.getByText('The sales of: Abroad.')).toBeVisible();
+  expect(screen.getByText('The sales and the income from abroad of: Abroad.')).toBeVisible();
+  const income = within(screen.getByRole('table', { name: 'Form 1324: Income from abroad, 2026' }));
+  expect(income.getAllByRole('row').map((r) => r.textContent)).toEqual([
+    expect.stringMatching(/^Income.*Tax paid abroad \(field\)$/),
+    'DividendsUnited StatesAAPL, SPY₪1,000.13₪400.00₪600.13 (462)₪150.00 (431)',
+    'InterestFill in₪80.00₪0.00₪80.00 (457)₪0.00 (417)',
+    'Listed securities, total of the salesAnother countrySAP₪5,040.00₪0.00₪5,040.00 (439)Fill in (422)',
+    'Together, without the sales₪680.13₪150.00',
+  ]);
   expect(screen.getByText(/not checked: no Israeli tax withheld in Abroad\./)).toBeVisible();
   expect(screen.getByText('An old rate')).toBeVisible();
   expect(screen.queryByText('Said above')).toBeNull(); // the tab says it
@@ -182,6 +229,7 @@ test('another year is asked for, and a year with no sale has nothing to mark or 
       { ...SECOND, sales: 0 },
     ],
     tables: [],
+    abroad: { lines: [], income: 0, withheld: 0 },
     accounts: [],
     notes: [],
   };
@@ -204,6 +252,7 @@ test('printing puts the sheet up, prints, and takes it away', async () => {
   expect(sheet.getByText(/not the official form/)).toBeInTheDocument();
   expect(sheet.queryByText('At risk')).toBeNull(); // the form has no such mark
   expect(sheet.getByRole('table', { name: 'Half-years' })).toBeInTheDocument();
+  expect(sheet.getByRole('table', { name: /Form 1324/ })).toBeInTheDocument();
   expect(sheet.getByText('An old rate')).toBeInTheDocument(); // paper has every warning
   await waitFor(() => {
     expect(print).toHaveBeenCalledOnce();
@@ -221,4 +270,20 @@ test('the file has the columns of the form at full precision, and an unknown cos
   expect(cell(0, 'Proceeds (D)')).toBe(5040.123);
   expect(cell(1, 'Half-year')).toBe(2);
   expect(cell(1, 'Cost (A)')).toBeNull();
+});
+
+test('income from abroad with no sale has its own file and is printed (RM11)', async () => {
+  papers = { ...PAPERS, tables: [] };
+  renderWithQuery(<TaxPapers />);
+  const save = await screen.findByRole('button', { name: 'Download CSV: income from abroad' });
+  expect(save).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'Download CSV: tax papers' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Print tax papers' })).toBeEnabled();
+  const { headers, rows } = abroadTable(PAPERS);
+  expect(rows).toHaveLength(3);
+  expect(rows[0]?.slice(0, 5)).toEqual([462, 431, 'Dividends', 'United States', 'AAPL SPY']);
+  expect(rows[0]?.[headers.indexOf('Income')]).toBe(600.125);
+  // What the ledger does not know is left empty, to fill in.
+  expect(rows[1]?.[headers.indexOf('Country')]).toBe('');
+  expect(rows[2]?.[headers.indexOf('Tax paid abroad')]).toBeNull();
 });

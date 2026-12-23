@@ -91,6 +91,11 @@ describe('The ledger view (XY12)', () => {
       tax: true,
       amount: 'Gross dividend',
     });
+    expect(kindFields('interest')).toMatchObject({
+      symbol: false,
+      tax: true,
+      amount: 'Gross interest',
+    });
     expect(kindFields('split')).toMatchObject({ symbol: true, ratio: true, amount: null });
     expect(kindFields('fx')).toMatchObject({ conversion: true, fee: true, symbol: false });
     expect(kindFields('balance')).toMatchObject({ symbol: false, amount: 'Balance' });

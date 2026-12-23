@@ -472,6 +472,7 @@ export const useLedgerYearEnd = (left_out: LedgerHoldingKey[], settings: unknown
 
 /* RM3 (ADR 0225): the papers of sales with no Israeli tax withheld. Nothing is filed or sent. */
 export type LedgerTaxPapers = Schemas['LedgerTaxPapers'];
+export type LedgerAbroadLine = Schemas['LedgerAbroadLine'];
 export type LedgerPaperTable = Schemas['LedgerPaperTable'];
 export type LedgerHalfYear = Schemas['LedgerHalfYear'];
 export type LedgerAdvanceDue = Schemas['LedgerAdvanceDue'];
@@ -746,6 +747,18 @@ export const useLedgerGoals = (settings: unknown) =>
     queryFn: withSettings('/goals', (b) => checked(b, 'goals', 'goals') as LedgerGoals),
     placeholderData: keepPreviousData,
     retry: false, // its refusal is the answer
+  });
+
+/** What a goal's accounts leave on the way to its day (RM11), by history or with the lower mean. */
+export const useLedgerGoalPath = (id: number, cautious: boolean, settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'goal path', id, cautious, settings],
+    queryFn: withSettings(
+      `/goals/${String(id)}/path?cautious=${String(cautious)}`,
+      (b) => checked(b, 'days', 'way to the goal') as Schemas['LedgerGoalPath'],
+    ),
+    placeholderData: keepPreviousData,
+    retry: false,
   });
 
 /** Adds a goal, or saves it in place of the one of `id`. */

@@ -51,6 +51,18 @@ const DATA: LedgerGoals = {
   warnings: ['Broker: in more than one goal, and counted whole in each'],
 };
 
+const WAY = {
+  days: ['2026-12-01', '2031-12-01', '2036-12-01'],
+  low: [95_000, 180_000, 350_000],
+  median: [95_000, 260_000, 610_000],
+  high: [95_000, 410_000, 990_000],
+};
+let ways: string[] = [];
+
+beforeEach(() => {
+  ways = [];
+});
+
 /** The routes, with every write sent. */
 function stub(data: LedgerGoals, status = 204) {
   const sent: [string, string, unknown][] = [];
@@ -67,6 +79,10 @@ function stub(data: LedgerGoals, status = 204) {
     '/api/ledger/goals': (url, init) =>
       init?.method === 'POST' ? write(url, init) : Promise.resolve(jsonResponse(data)),
     '/api/ledger/goals/1': write,
+    '/api/ledger/goals/1/path': (url) => {
+      ways.push(url.search);
+      return Promise.resolve(jsonResponse(WAY));
+    },
   });
   return sent;
 }
@@ -141,6 +157,26 @@ test('a goal is added, its deposit starting as the accounts’ own (RM10)', asyn
   await waitFor(() => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+});
+
+test('the way to a goal is computed when it is opened, by either average (RM11)', async () => {
+  const user = userEvent.setup();
+  stub(DATA);
+  renderWithQuery(<GoalsTab />);
+  const show = await screen.findByRole('button', { name: 'Show the way to Home' });
+  expect(screen.queryByRole('button', { name: 'Show the way to Car' })).toBeNull(); // no odds
+  expect(ways).toEqual([]);
+  await user.click(show);
+  const chart = await screen.findByRole('img', { name: /The way to Home, after tax/ });
+  expect(chart).toHaveTextContent('The goal, ₪500,000.00');
+  expect(chart).toHaveTextContent('01/12/2036: ₪610,000.00; ₪350,000.00 to ₪990,000.00');
+  expect(ways).toEqual(['?cautious=false']);
+  await user.click(screen.getByRole('radio', { name: 'Cautious' }));
+  await waitFor(() => {
+    expect(ways).toEqual(['?cautious=false', '?cautious=true']);
+  });
+  await user.click(screen.getByRole('button', { name: 'Hide the way to Home' }));
+  expect(screen.queryByRole('img', { name: /The way to Home/ })).toBeNull();
 });
 
 test('a refusal keeps the form (RM10)', async () => {

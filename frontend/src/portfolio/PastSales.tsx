@@ -173,10 +173,9 @@ function Habits({ habits }: { habits: Habit[] }) {
       </table>
       <p className={styles.note}>
         On each day of a sale, every holding of that account is a gain or a loss against its average
-        cost. Selling the gains and keeping the losses is a common habit (Odean, 1998), and it moves
-        tax forward. In December losses are sold for the tax, so the second row leaves it out. A
-        random pick: as many holdings, picked blindly from the same ones, on the days with both a
-        gain and a loss to pick from.
+        cost. The second row leaves December out, when losses are sold for the tax. A random pick:
+        as many of the same holdings, picked blindly. Selling the gains and keeping the losses is a
+        common habit, and it moves tax forward.
       </p>
     </section>
   );

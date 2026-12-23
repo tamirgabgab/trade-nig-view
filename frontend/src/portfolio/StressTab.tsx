@@ -184,9 +184,8 @@ function Episodes({
       <p className={styles.note}>
         {data.starts !== null && `Your securities can be measured from ${formatDay(data.starts)}. `}
         The deepest fall is from the highest value before it. Measured: the share of the portfolio
-        with prices then (what never has any is listed at the end of the tab). On stand-ins: the
-        share of the measured value whose holding had no prices yet, so another security&apos;s
-        stood for it. The Tel Aviv indices have no dividends in them.
+        with prices then. On stand-ins: the share of that measured by another security&apos;s
+        prices. The Tel Aviv indices have no dividends in them.
       </p>
       {open?.played && <EpisodeHoldings name={open.name} played={open.played} />}
     </section>
@@ -376,9 +375,8 @@ function Hedging({ data }: { data: LedgerStress }) {
       <h2 className={styles.heading}>Hedging the dollar</h2>
       <p className={styles.note}>
         The volatility a year, in shekels, with the dollar&apos;s move and with it hedged away, from{' '}
-        {format(data.months, 'count')} overlapping months. A dollar&apos;s part below 0: it tended
-        to rise as the holding fell, so it softened the falls and hedging it adds risk. What a hedge
-        costs (the gap between the two interest rates, a hedged fund&apos;s fee) is not counted.
+        {format(data.months, 'count')} overlapping months. A dollar&apos;s part below 0 softened the
+        falls, so hedging it adds risk. What a hedge costs is not counted.
       </p>
       <table className={planner.table} aria-label="Hedging the dollar">
         <thead>
@@ -563,10 +561,9 @@ export function StressTab() {
           <section className={styles.section} aria-label="A shock">
             <h2 className={styles.heading}>A month&apos;s shock</h2>
             <p className={styles.note}>
-              A month in which SPY (in dollars) or the dollar (in shekels) moves this much. Each
-              holding moves as it did on average in such months of the last 20 years. The second row
-              reads only SPY&apos;s worst fifth of months, when holdings often fall together more;
-              it can also come out milder.
+              A month in which SPY (in dollars) or the dollar (in shekels) moves this much, each
+              holding as it did on average in such months of the last 20 years. The second row reads
+              only SPY&apos;s worst fifth of months, and can come out milder.
             </p>
             <div className={styles.bar}>
               <label className={styles.field}>

@@ -500,6 +500,8 @@ export const INDEX: readonly Entry[] = [
   // The Planner's and the Portfolio's own tax choices, shown here.
   ['Gains tax', 'tax', 'planner.gains_tax_pct'],
   ['Dividend tax', 'tax', 'planner.dividend_tax_pct'],
+  ['Interest tax, dollars', 'tax', 'portfolio.interest_usd_tax_pct'],
+  ['Interest tax, shekels', 'tax', 'portfolio.interest_ils_tax_pct'],
   ['Capital gain', 'tax', 'portfolio.tax_base'],
   ['Yearly income besides the portfolio (Surtax)', 'tax', 'portfolio.yearly_income_ils'],
   ['Loss rules: strict, by the law, lenient', 'tax'],

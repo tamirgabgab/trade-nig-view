@@ -299,8 +299,9 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
     '/api/ledger/income': {
       body: {
         months: [
-          { month: '2025-03', gross: 100, withheld: 25, net: 75 },
-          { month: '2025-09', gross: 50, withheld: 0, net: 50 },
+          { month: '2025-03', gross: 100, withheld: 25, net: 75, interest: 0 },
+          { month: '2025-09', gross: 50, withheld: 0, net: 50, interest: 7.5 },
+          { month: '2025-10', gross: 0, withheld: 0, net: 0, interest: 2 },
         ],
         expected: [],
         not_covered: ['LUMI.TA'],
@@ -317,6 +318,7 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
             refund: 0,
             taxable: 800,
             tax: 200,
+            owed: 12,
             carried_out: 0,
             tax_paid: 150,
             advance_paid: 80,
@@ -339,12 +341,20 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
   });
   renderWithQuery(<IncomeTab />);
   const years = await screen.findByRole('table', { name: 'Dividends by year' });
-  expect(within(years).getByRole('row', { name: /2025/ })).toHaveTextContent('₪150.00');
+  expect(within(years).getByRole('row', { name: /2025/ })).toHaveTextContent(
+    '2025₪150.00₪25.00₪125.00₪9.50',
+  );
+  expect(within(years).getByRole('columnheader', { name: 'Interest, net' })).toBeVisible();
   expect(screen.getByText(/Not covered \(no calendar dividends\): LUMI\.TA/)).toBeInTheDocument();
   const tax = screen.getByRole('table', { name: 'Tax years' });
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪200.00');
   expect(within(tax).getByRole('columnheader', { name: 'Left to pay' })).toBeVisible();
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪80.00−₪30.00');
+  // What an account with no Israeli tax withheld still owes (RM11).
+  expect(
+    within(tax).getByRole('columnheader', { name: 'Still owed on dividends and interest' }),
+  ).toBeVisible();
+  expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪12.00');
   expect(screen.getAllByText('Estimated')).toHaveLength(3); // the list, the years, the papers
   await userEvent.type(
     screen.getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' }),

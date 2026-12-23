@@ -20,7 +20,15 @@ import shell from '../components/ModalShell.module.css';
 import { PrintSheet } from '../components/PrintSheet.tsx';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { halfText, money, papersTable, unitsText } from './ledgerView.ts';
+import {
+  ABROAD_KINDS,
+  abroadCountry,
+  abroadTable,
+  halfText,
+  money,
+  papersTable,
+  unitsText,
+} from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -38,10 +46,11 @@ const LOSSES: Record<LedgerTaxPapers['losses'], string> = {
 const issuers = (t: LedgerPaperTable) => (t.abroad ? 'issuers abroad' : 'issuers in Israel');
 
 /**
- * The papers of the sales no Israeli tax was withheld from (RM3, ADR 0225): each half-year's
- * report with its advance, which the user marks as reported here, and the sales by Form 1325's
- * columns, as a file or on paper. An estimate to copy from: nothing is filed, sent or paid. `said`:
- * the warnings the tab already shows.
+ * The papers of the accounts no Israeli tax is withheld in (RM3, ADR 0225): each half-year's report
+ * of the sales with its advance, which the user marks as reported here, the sales by Form 1325's
+ * columns and the year's income from abroad by Form 1324's lines (RM11, ADR 0247), as files or on
+ * paper. An estimate to copy from: nothing is filed, sent or paid. `said`: the warnings the tab
+ * already shows.
  */
 export function TaxPapers({ said = [] }: { said?: string[] }) {
   const [year, setYear] = useState<number | null>(null);
@@ -57,7 +66,7 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
   return (
     <section className={styles.section} aria-label="Tax papers" aria-busy={query.isFetching}>
       <h2 className={styles.heading}>
-        Papers for sales with no Israeli tax withheld <Badge tone="warning">Estimated</Badge>
+        Papers for accounts with no Israeli tax withheld <Badge tone="warning">Estimated</Badge>
       </h2>
       <p className={styles.note}>
         If you must file a yearly tax return, each half-year&apos;s sales are reported, with an
@@ -91,20 +100,27 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
               </select>
             </label>
             {data.tables.length > 0 && (
-              <>
-                <CsvButton
-                  name="tax papers"
-                  table={() => papersTable(data, names)}
-                  file={() => csvFileName(['form-1325', String(data.year)])}
-                />
-                <Button
-                  onClick={() => {
-                    setPrinting(true);
-                  }}
-                >
-                  Print tax papers
-                </Button>
-              </>
+              <CsvButton
+                name="tax papers"
+                table={() => papersTable(data, names)}
+                file={() => csvFileName(['form-1325', String(data.year)])}
+              />
+            )}
+            {data.abroad.lines.length > 0 && (
+              <CsvButton
+                name="income from abroad"
+                table={() => abroadTable(data)}
+                file={() => csvFileName(['form-1324', String(data.year)])}
+              />
+            )}
+            {(data.tables.length > 0 || data.abroad.lines.length > 0) && (
+              <Button
+                onClick={() => {
+                  setPrinting(true);
+                }}
+              >
+                Print tax papers
+              </Button>
             )}
           </div>
           {data.warnings
@@ -121,9 +137,10 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
           </div>
           <Sales data={data} names={names} />
           <p className={styles.note}>{basis(data)}</p>
+          <Abroad data={data} />
           {printing && (
             <PrintSheet label="Tax papers" landscape onDone={printed}>
-              <h1>{data.year}: sales with no Israeli tax withheld, by the columns of Form 1325</h1>
+              <h1>{data.year}: accounts with no Israeli tax withheld, by Forms 1325 and 1324</h1>
               <p>An estimate by ChartLab to copy from, not the official form.</p>
               {data.warnings.map((w) => (
                 <p key={w}>{w}</p>
@@ -131,6 +148,7 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
               <HalfSummary data={data} />
               <Sales data={data} names={names} paper />
               <p>{basis(data)}</p>
+              <Abroad data={data} paper />
             </PrintSheet>
           )}
         </>
@@ -160,8 +178,8 @@ function Withholding({ data, names }: { data: LedgerTaxPapers; names: Names }) {
     <>
       <p className={styles.note}>
         {open === ''
-          ? 'No taxed account with a sale is one with no tax withheld.'
-          : `The sales of: ${open}.`}
+          ? 'No taxed account with a sale or income from abroad is one with no tax withheld.'
+          : `The sales and the income from abroad of: ${open}.`}
       </p>
       {(taken !== '' || held !== '') && (
         <p className={styles.warning}>
@@ -416,5 +434,70 @@ function Sales({
         </ul>
       )}
     </>
+  );
+}
+
+/** The year's income from abroad by the lines of Form 1324 (RM11). */
+function Abroad({ data, paper = false }: { data: LedgerTaxPapers; paper?: boolean }) {
+  const { lines, income, withheld } = data.abroad;
+  if (lines.length === 0) return null;
+  const title = `Income from abroad, ${String(data.year)}`;
+  return (
+    <div className={styles.section}>
+      <h3 className={styles.heading}>{title}</h3>
+      <div className={paper ? undefined : planner.scroll}>
+        <table className={planner.table} aria-label={`Form 1324: ${title}`}>
+          <thead>
+            <tr>
+              <th scope="col">Income</th>
+              <th scope="col">Country</th>
+              <th scope="col">Securities</th>
+              <th scope="col" className={styles.num}>
+                Gross
+              </th>
+              <th scope="col" className={styles.num}>
+                Loss set against it
+              </th>
+              <th scope="col" className={styles.num}>
+                Income (field)
+              </th>
+              <th scope="col" className={styles.num}>
+                Tax paid abroad (field)
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((x) => (
+              <tr key={`${String(x.income_field)}-${String(x.country)}`}>
+                <th scope="row">{ABROAD_KINDS[x.kind]}</th>
+                <td>{abroadCountry(x)}</td>
+                <td>{x.symbols.join(', ')}</td>
+                <td className={styles.num}>{ils(x.gross)}</td>
+                <td className={styles.num}>{ils(x.set_off)}</td>
+                <td className={styles.num}>
+                  {ils(x.income)} ({x.income_field})
+                </td>
+                <td className={styles.num}>
+                  {x.withheld === null ? 'Fill in' : ils(x.withheld)} ({x.tax_field})
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row" colSpan={5}>
+                Together, without the sales
+              </th>
+              <td className={styles.num}>{ils(income)}</td>
+              <td className={styles.num}>{ils(withheld)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.note}>
+        The lines of Form 1324 for 2025; a dividend of an Israeli issuer is not on it. No credit is
+        computed: the tax paid abroad needs your broker&apos;s certificate, and one left unused in
+        earlier years is not in the ledger. Dollars are at the Bank of Israel&apos;s rate of each
+        day, not checked against the form&apos;s own conversion rules.
+      </p>
+    </div>
   );
 }

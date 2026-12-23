@@ -4,7 +4,7 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * Settings › Portfolio (XY14 and XY15, ADR 0194): the real portfolio's smallest trade and the
  * largest fee share a planned trade may pay, the VaR's level and the warnings' thresholds; and,
  * shown in Settings › Tax, the capital gain's base (by the law or nominal), the yearly income for
- * the surtax, what a loss bought back is to the tax and within how many days, the smallest
+ * the surtax, the tax on interest from cash (RM11), what a loss bought back is to the tax and within how many days, the smallest
  * saving of the year-end list (RM2), the losses the half-year advance counts and the days Today
  * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0228), with
  * their band, Telegram and the days a typed balance or price holds; and the months until a thesis
@@ -38,6 +38,8 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   max_fee_pct: 1,
   tax_base: 'law',
   yearly_income_ils: 0,
+  interest_usd_tax_pct: 25,
+  interest_ils_tax_pct: 15,
   bought_back: null,
   bought_back_days: 7,
   min_saving_ils: 100,
@@ -64,6 +66,8 @@ export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
   min_trade_ils: [0, 10_000_000],
   max_fee_pct: [0, 100],
   yearly_income_ils: [0, 1_000_000_000],
+  interest_usd_tax_pct: [0, 100],
+  interest_ils_tax_pct: [0, 100],
   bought_back_days: [0, 60],
   min_saving_ils: [0, 1_000_000],
   advance_remind_days: [0, 90],

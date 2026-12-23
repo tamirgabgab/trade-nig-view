@@ -251,6 +251,11 @@ def test_the_loss_on_the_form_is_the_years(client: TestClient) -> None:
     _cash(client, bank, "2024-06-03", "dividend", symbol="US", amount=900, tax=225)
     _cash(client, a, "2024-06-03", "dividend", symbol="US", amount=300, tax=45)
     papers, year = _papers(client, 2024), _year(client, 2024)
+    # The bank sold nothing, and its currency decided that it withholds: that is said too.
+    assert [(x["account_id"], x["withholds"]) for x in papers["accounts"]] == [
+        (a, False),
+        (bank, True),
+    ]
     line = next(x for x in papers["abroad"]["lines"] if x["kind"] == "dividends")
     assert year["against_dividends"] == 1000
     assert 0 <= line["set_off"] <= 300

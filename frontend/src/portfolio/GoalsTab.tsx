@@ -12,6 +12,7 @@ import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { GoalDialog } from './GoalDialog.tsx';
+import { GoalPath } from './GoalPath.tsx';
 import { goalIn, money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useEmployerKey } from './useEmployer.ts';
@@ -35,7 +36,16 @@ function Past({ goal }: { goal: LedgerGoal }) {
   );
 }
 
-function Goal({ goal, onEdit }: { goal: LedgerGoal; onEdit: () => void }) {
+function Goal({
+  goal,
+  settings,
+  onEdit,
+}: {
+  goal: LedgerGoal;
+  settings: readonly unknown[];
+  onEdit: () => void;
+}) {
+  const [way, setWay] = useState(false);
   const wanted = useSettingsStore((s) => s.portfolio.goal_odds_pct);
   const save = useSaveGoal();
   const remove = useDeleteGoal();
@@ -107,7 +117,19 @@ function Goal({ goal, onEdit }: { goal: LedgerGoal; onEdit: () => void }) {
         </div>
       )}
       <Past goal={goal} />
+      {way && outlook !== null && <GoalPath goal={goal} settings={settings} />}
       <div className={styles.bar}>
+        {outlook !== null && (
+          <Button
+            size="sm"
+            aria-expanded={way}
+            onClick={() => {
+              setWay(!way);
+            }}
+          >
+            {way ? 'Hide' : 'Show'} the way to {goal.name}
+          </Button>
+        )}
         <Button size="sm" aria-label={`Edit ${goal.name}`} onClick={onEdit}>
           Edit
         </Button>
@@ -134,14 +156,14 @@ function Goal({ goal, onEdit }: { goal: LedgerGoal; onEdit: () => void }) {
  *  serve it, by history and with a lower mean, and the monthly deposit it needs. */
 export function GoalsTab() {
   const { goal_odds_pct, goal_real_pct } = useSettingsStore((s) => s.portfolio);
-  const { data, error } = useLedgerGoals([...useEmployerKey(), goal_odds_pct, goal_real_pct]);
+  const settings = [...useEmployerKey(), goal_odds_pct, goal_real_pct];
+  const { data, error } = useLedgerGoals(settings);
   const [open, setOpen] = useState<{ goal: LedgerGoal | null } | null>(null);
   return (
     <div aria-label="Goals">
       <p className={styles.note}>
-        An amount you want by a day, and the odds that what you hold gets there: today’s mix of each
-        account, drawn again and again from whole years of its own past, with the dollar and the
-        prices of the same months. Not advice, and Claude does not read it.
+        An amount you want by a day, and the odds of getting there with today’s mix of each account,
+        drawn from whole years of its own past. Not advice, and Claude does not read it.
       </p>
       {error !== null && (
         <p className={styles.error} role="alert">
@@ -157,6 +179,7 @@ export function GoalsTab() {
         <Goal
           key={g.id}
           goal={g}
+          settings={settings}
           onEdit={() => {
             setOpen({ goal: g });
           }}
@@ -185,13 +208,12 @@ export function GoalsTab() {
           </div>
           {data.goals.length > 0 && (
             <p className={styles.note}>
-              Each account goes back to today’s mix every month, and that is not taxed on the way;
-              dividends are counted before their tax, and the fee of selling is not counted. On the
-              goal’s day all of it is sold and the gains are taxed by Settings › Tax
+              On the goal’s day all of it is sold and the gains are taxed by Settings › Tax
               {data.income_known
                 ? ', with the surtax'
                 : ', with no surtax: no yearly income is typed'}
-              . Shekel cash earns nothing.
+              . Not counted: the tax of going back to today’s mix every month, the tax on dividends,
+              the fee of selling, and interest on shekel cash.
             </p>
           )}
         </>
