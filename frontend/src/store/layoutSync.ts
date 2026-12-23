@@ -116,10 +116,37 @@ export function currentLayout(): LayoutState {
 }
 
 /** What the user changes in a layout, as one string (the view moves by itself as bars load). */
-function choices(): string {
-  const { grid, active, sync } = useWorkspaceStore.getState();
-  const charts = openCharts().map((c) => [saved(c.chart), c.instances]);
-  return JSON.stringify([grid, active, sync, charts]);
+function choices({ charts, ...workspace }: LayoutState): string {
+  return JSON.stringify([
+    workspace,
+    charts.map((c) => ({ ...c, stretches: undefined, visibleRange: undefined })),
+  ]);
+}
+
+/** `now`'s fields that differ from `was`, on top of `other`. */
+function over<T extends object>(was: Partial<T> | undefined, now: Partial<T>, other: T): T {
+  const changed = Object.entries(now).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(was?.[key as keyof T]),
+  );
+  return { ...other, ...Object.fromEntries(changed) };
+}
+
+/** The layout another window saved (`theirs`), with what was chosen in this one since `was` on
+ *  top, field by field. */
+function merged(was: LayoutState, now: LayoutState, theirs: SavedLayout): SavedLayout {
+  const { grid, active, sync } = now;
+  const charts = theirs.charts.map((other, slot) => {
+    const mine = now.charts[slot];
+    if (mine === undefined) return other;
+    const { stretches, visibleRange } = other;
+    const chart = { ...over(was.charts[slot], mine, other), stretches };
+    const shown = chart.symbol === other.symbol && chart.interval === other.interval;
+    return { ...chart, visibleRange: shown ? visibleRange : null };
+  });
+  return {
+    ...over<SavedLayout>(was, { grid, active, sync }, theirs),
+    charts: [...charts, ...now.charts.slice(charts.length)],
+  };
 }
 
 /** Show a saved layout: charts and indicators now, each chart's view once its bars are in. */
@@ -167,22 +194,38 @@ let keepaliveWanted = false;
 let timer: number | undefined;
 /** The open layout was read from the backend: saving it cannot overwrite what is stored. */
 let loaded = false;
-/** This window has shown its chart. One on a page only (a second screen) saves no layout: its
- *  chart is older than the one another window goes on changing (FL1, ADR 0245). */
-let seen = false;
+/** This window's chart was shown when the layout was read or saved. Until then (a page on a second
+ *  screen) it is older than the one another window goes on changing: only what was chosen here is
+ *  saved, on top of the stored layout (FL1, ADR 0245). */
+let own = false;
+/** The layout as this window read it: what differs from it was chosen here. */
+let asRead: LayoutState = currentLayout();
+
+/** What is open now is as read, not chosen here (the start-up settings' chart). */
+export function markRead(): void {
+  asRead = currentLayout();
+}
 
 async function saveOnce(keepalive: boolean): Promise<void> {
   const { name, revision } = useLayoutStore.getState();
   useLayoutStore.setState({ status: 'saving' });
   try {
     let saved: SavedLayout;
+    let layout = currentLayout();
     try {
-      saved = await saveLayout(name, revision, currentLayout(), keepalive);
+      saved = await saveLayout(name, revision, layout, keepalive);
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 409)) throw error;
-      // Saved meanwhile in another window: this window's chart wins, on top of that revision.
+      // Saved meanwhile in another window: this window's chart wins, on top of that revision. One
+      // not shown here yet is older: it takes that layout, under what was chosen here.
       const latest = await fetchLayout(name);
-      saved = await saveLayout(name, latest?.revision ?? 0, currentLayout(), keepalive);
+      if (!own && latest !== null) applyLayout(merged(asRead, currentLayout(), latest));
+      layout = currentLayout();
+      saved = await saveLayout(name, latest?.revision ?? 0, layout, keepalive);
+    }
+    if (!own) {
+      asRead = layout;
+      own = useUiStore.getState().view === 'chart';
     }
     if (useLayoutStore.getState().name === name) {
       useLayoutStore.setState({ revision: saved.revision, status: 'saved' });
@@ -196,8 +239,8 @@ async function saveOnce(keepalive: boolean): Promise<void> {
 export function saveNow(keepalive = false): Promise<void> {
   window.clearTimeout(timer);
   keepaliveWanted ||= keepalive;
-  seen ||= useUiStore.getState().view === 'chart';
-  if (!loaded || !seen) return Promise.resolve();
+  const shown = own || useUiStore.getState().view === 'chart';
+  if (!loaded || (!shown && choices(currentLayout()) === choices(asRead))) return Promise.resolve();
   if (inFlight !== null) {
     again = true;
     return inFlight;
@@ -219,7 +262,6 @@ export function saveNow(keepalive = false): Promise<void> {
 
 /** Save the open layout now and say so (Ctrl+S, the menu). */
 export function saveLayoutNow(): void {
-  seen = true; // asked for, on a page too
   if (!loaded) {
     useUiStore.getState().showToast('The layout is not loaded yet; it saves once it is');
     return;
@@ -234,7 +276,6 @@ export function saveLayoutNow(): void {
 
 /** Save a moment after the last change. */
 export function scheduleSave(): void {
-  seen ||= useUiStore.getState().view === 'chart';
   if (!loaded) return;
   window.clearTimeout(timer);
   timer = window.setTimeout(() => {
@@ -274,22 +315,24 @@ export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => v
   const { name } = useLayoutStore.getState();
   useLayoutStore.setState({ status: 'loading' });
   loaded = false;
-  seen = false;
+  own = false;
   let stopped = false;
   let retry: number | undefined;
   // Until the stored layout is read, nothing is saved (the backend may still be starting).
   // The chart starts from this browser's copy; a change made on it before the stored layout
   // arrives (a compared symbol removed right after a reload, say) wins over the stored one and is
   // saved on top of its revision, as after a save in another window.
-  const before = choices();
+  asRead = currentLayout();
   const load = (attempt: number) => {
     fetchLayout(name)
       .then((layout) => {
         if (stopped) return;
-        const kept = layout !== null && choices() !== before;
+        const kept = layout !== null && choices(currentLayout()) !== choices(asRead);
         if (layout === null) useLayoutStore.setState({ revision: 0, status: 'saved' });
         else if (kept) useLayoutStore.setState({ revision: layout.revision, status: 'saved' });
         else applyLayout(layout);
+        if (!kept) markRead();
+        own = useUiStore.getState().view === 'chart';
         loaded = true;
         if (kept) scheduleSave();
       })
@@ -310,6 +353,10 @@ export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => v
     if (s.instances !== prev.instances) scheduleSave();
   });
   const offWorkspace = useWorkspaceStore.subscribe(scheduleSave);
+  // The chart shown for the first time: what other windows saved meanwhile comes in.
+  const offView = useUiStore.subscribe((s, prev) => {
+    if (!own && s.view === 'chart' && prev.view !== 'chart') void saveNow();
+  });
   const onPageHide = () => {
     void saveNow(true);
   };
@@ -321,6 +368,7 @@ export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => v
     offChart();
     offIndicators();
     offWorkspace();
+    offView();
     window.removeEventListener('pagehide', onPageHide);
     window.clearTimeout(timer);
   };
