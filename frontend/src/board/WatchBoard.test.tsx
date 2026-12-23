@@ -118,7 +118,7 @@ describe('the Watch board', () => {
     expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'plane' });
   });
 
-  it('shows where a state machine stands and what it remembers; it has no lanes (LK14)', async () => {
+  it('shows where a state machine stands and what it remembers; it has no plane (LK14, LK15)', async () => {
     const user = userEvent.setup();
     renderWithQuery(<WatchBoard className={undefined} />);
     const machine = {
@@ -133,10 +133,11 @@ describe('the Watch board', () => {
     });
     const row = await screen.findByRole('row', { name: /AAPL/ });
     expect(row).toHaveTextContent('Pullback (17 bars left)');
-    for (const view of ['Logic analyzer', 'Phase plane', 'Schematic'])
-      expect(
-        within(row).getByRole('button', { name: `${view}: Above SMA on AAPL` }),
-      ).toBeDisabled();
+    const button = (view: string) =>
+      within(row).getByRole('button', { name: `${view}: Above SMA on AAPL` });
+    expect(button('Phase plane')).toBeDisabled();
+    expect(button('Schematic')).toBeEnabled();
+    expect(button('Logic analyzer')).toBeEnabled();
     await user.click(within(row).getByRole('button', { name: 'Pullback (17 bars left)' }));
     expect(screen.getByText(/In Pullback, entered 3 bars ago/)).toHaveTextContent(
       'After 17 more bars it goes to Idle.',

@@ -3,7 +3,8 @@
  * their own under the chart, aligned to its bars. A line that is high while the condition is true
  * and low while it is false, as a digital signal is drawn (LK9b; or filled blocks on a baseline,
  * Settings › Chart); a red band: undecided (a value it reads is missing); nothing: the rule has no
- * such bar. A bus (several lanes read as one value) is a cell a value, crossing where it changes.
+ * such bar. A bus (several lanes read as one value) is a cell a value, crossing where it changes;
+ * so is a state machine's lane (LK15), a cell a stay in a state with the state's name.
  * The bar still forming is faint. Under the rule's lane its firings: a full triangle is in the log,
  * a hollow one would have fired, an x did not fire.
  *
@@ -33,6 +34,12 @@ export interface LaneWave {
    *  an `x` where it is undecided. */
   cells: ArrayLike<string>;
   bus: boolean;
+  /** A state machine's: a cell is a state's number, and `-` is not known. */
+  states?: {
+    names: readonly string[];
+    /** The bars on which the state it was in is entered again. */
+    again: ReadonlySet<number>;
+  };
   /** The user's colour (null: the theme's). */
   color: string | null;
 }
@@ -53,13 +60,20 @@ export interface LaneRun {
   state: string;
 }
 
-/** The runs of equal cells of a lane (none for ` `), split where the forming bar starts. */
-export function laneRuns(cells: ArrayLike<string>, forming: number): LaneRun[] {
+/** The runs of equal cells of a lane (none for ` `), split where the forming bar starts and where
+ *  a state is entered `again`. */
+export function laneRuns(
+  cells: ArrayLike<string>,
+  forming: number,
+  again?: ReadonlySet<number>,
+): LaneRun[] {
   const runs: LaneRun[] = [];
   for (let from = 0; from < cells.length;) {
     const state = cells[from] ?? ' ';
     let to = from;
-    while (to + 1 < cells.length && cells[to + 1] === state && to + 1 !== forming) to += 1;
+    const goesOn = (at: number) =>
+      at < cells.length && cells[at] === state && at !== forming && again?.has(at) !== true;
+    while (goesOn(to + 1)) to += 1;
     if (state !== ' ') runs.push({ from, to, state });
     from = to + 1;
   }
@@ -117,9 +131,11 @@ export class LaneLayer implements ISeriesPrimitive {
         context.font = `${String(BUS_FONT)}px ${font}`;
         context.textAlign = 'center';
         context.textBaseline = 'middle';
-        const digit = context.measureText('0').width;
+        const letter = (text: string) => context.measureText(text).width / text.length;
+        const digit = letter('0');
         this.runs.forEach((runs, lane) => {
-          const { bus = false, color = null } = lanes[lane] ?? {};
+          const { bus = false, color = null, states } = lanes[lane] ?? {};
+          const widths = states?.names.map(letter);
           const own = color ?? (lane === 0 ? rule : wave);
           const line = lane === 0 ? RULE_LINE : LINE;
           const high = LANE_HEAD + rowOf(lane) * LANE_ROW + PAD;
@@ -129,7 +145,8 @@ export class LaneLayer implements ISeriesPrimitive {
             const [left, right] = runEdges(run, x0, spacing);
             if (right < 0 || left > mediaSize.width) return;
             const fade = run.from >= forming ? FORMING : 1;
-            const unknown = bus ? run.state.includes('x') : run.state === '-';
+            const unknown =
+              bus && states === undefined ? run.state.includes('x') : run.state === '-';
             const ink = withAlpha(unknown ? undecided : own, fade);
             context.fillStyle = ink;
             if (bus) {
@@ -147,7 +164,11 @@ export class LaneLayer implements ISeriesPrimitive {
               context.stroke();
               // On the part of the cell that is on screen.
               const [from, to] = [Math.max(left, 0), Math.min(right, mediaSize.width)];
-              const value = fitted(run.state, Math.floor((to - from - 2 * SLOPE) / digit));
+              const [name, wide] =
+                states === undefined
+                  ? [run.state, digit]
+                  : [states.names[+run.state] ?? 'x', widths?.[+run.state] ?? digit];
+              const value = fitted(name, Math.floor((to - from - 2 * SLOPE) / wide));
               if (!unknown) context.fillStyle = withAlpha(text, fade);
               if (value !== '') context.fillText(value, (from + to) / 2, middle);
             } else if (unknown) {
@@ -232,7 +253,8 @@ export class LaneLayer implements ISeriesPrimitive {
       view === null
         ? null
         : { ...view, marks: [...view.marks].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]) };
-    this.runs = view === null ? [] : view.lanes.map((l) => laneRuns(l.cells, view.forming));
+    this.runs =
+      view === null ? [] : view.lanes.map((l) => laneRuns(l.cells, view.forming, l.states?.again));
     this.requestUpdate?.();
   }
 }

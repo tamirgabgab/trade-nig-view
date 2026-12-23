@@ -32,6 +32,18 @@ interface LaneLegendProps {
   height: number | undefined;
 }
 
+/** What a lane's `value` on a bar is shown as, and in words. */
+function signOf(lane: Lane, value: string): readonly [string, string] {
+  if (value === '') return ['·', 'The rule has no such bar'];
+  if (lane.machine != null)
+    return value === '-'
+      ? ['x', 'Not known: the bars before it do not tell its state']
+      : [lane.machine.names[+value] ?? '', 'Its state after the bar’s close'];
+  return lane.bits == null
+    ? (STATE[value] ?? ['·', 'The rule has no such bar'])
+    : [value, 'The bus’s value'];
+}
+
 /** The sides' values on a bar: the one that moves, or both: "(56.20 / 55.10)"; '' without. */
 function valuesOf(lane: Lane, at: number, decimals: number): string {
   const text = (side: Lane['left']) => {
@@ -64,7 +76,10 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
     setEditing(null);
   }, []);
   if (editing !== null && shown.message !== null) setEditing(null); // its lane is not on screen
-  const at = shown.places[index];
+  const { places } = shown;
+  // A machine steps when a bar closes: while the last one forms, it stands where that left it.
+  const stands = shown.lanes[0]?.machine != null && index === places.length - 1;
+  const at = places[index] ?? (stands ? places.findLast((p) => p !== undefined) : undefined);
   const mark = at === undefined ? undefined : shown.marks.get(at);
   return (
     <section className={styles.lanes} aria-label="Logic analyzer" style={{ maxHeight: height }}>
@@ -99,11 +114,10 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
       ) : (
         <ul className={styles.list}>
           {shown.lanes.map((lane, k) => {
-            const value = at === undefined ? '' : stateAt(lane, at, shown.look);
-            const [sign, state] =
-              lane.bits != null && value !== ''
-                ? [value, 'The bus’s value']
-                : (STATE[value] ?? ['·', 'The rule has no such bar']);
+            const [sign, state] = signOf(
+              lane,
+              at === undefined ? '' : stateAt(lane, at, shown.look),
+            );
             const label = (
               <>
                 <span className={styles.state} data-state={sign} title={state}>

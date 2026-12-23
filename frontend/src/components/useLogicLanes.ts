@@ -76,7 +76,8 @@ export function busValue(states: string, format: BusFormat): string {
     .join('');
 }
 
-/** A lane's state on a bar of its own ('' past them): a bus's is its value. */
+/** A lane's state on a bar of its own ('' past them): a bus's is its value, a state machine's its
+ *  state's number. */
 export function stateAt(lane: Lane, at: number, look: LaneLook): string {
   if (lane.bits == null) return lane.states.charAt(at);
   const states = lane.bits.map((bit) => bit.states.charAt(at)).join('');
@@ -93,10 +94,14 @@ export function laneView(
 ): LaneView {
   const index = new Map(places.map((p, i) => [p, i]));
   const forming = places.findIndex((p) => p !== undefined && p >= data.closed);
+  const onChart = (bars: readonly number[]) => bars.flatMap((at) => index.get(at) ?? []);
   return {
     lanes: data.lanes.map((lane) => ({
       cells: places.map((p) => (p === undefined ? ' ' : stateAt(lane, p, look))),
-      bus: lane.bits != null,
+      bus: lane.bits != null || lane.machine != null,
+      ...(lane.machine != null && {
+        states: { names: lane.machine.names, again: new Set(onChart(lane.machine.again)) },
+      }),
       color: colorOf(look, lane),
     })),
     style,
@@ -271,7 +276,9 @@ export function useLogicLanes(
       skip,
       places,
       marks: new Map(data?.marks.map((m) => [m.at, m])),
-      key: own ? '▲ in the log · △ would have fired · × did not fire' : '△ became true',
+      key: !own
+        ? '△ became true'
+        : `▲ in the log · △ would have fired${data?.lanes[0]?.machine == null ? ' · × did not fire' : ''}`,
     };
   }, [asked, series, fits, data, error, places, skip, look, rule]);
 

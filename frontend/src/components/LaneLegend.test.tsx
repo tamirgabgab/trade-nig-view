@@ -319,6 +319,43 @@ describe('the Logic analyzer (LK9)', () => {
     set({ chart });
   });
 
+  it('shows a machine’s state after each bar’s close, and the last close’s while one forms (LK15)', async () => {
+    const states = {
+      ...lane(0, 'State', '-1'),
+      machine: { names: ['Idle', 'Breakout'], again: [1] },
+    };
+    // The chart's third bar is still forming: the machine has none there.
+    const marks = [{ at: 1, kind: 'fired' as const, text: 'Fired on entering Breakout' }];
+    const times = LANES.time.slice(0, 2);
+    stub({ ...LANES, time: times, closed: 2, lanes: [states], more: 0, marks });
+    const region = await analyzer();
+    await waitFor(() => {
+      expect(rows(region)).toEqual(['BreakoutState']);
+    });
+    expect(region).toHaveTextContent('▲ Fired on entering Breakout');
+    expect(region).toHaveTextContent('▲ in the log · △ would have fired');
+    expect(region).not.toHaveTextContent('did not fire');
+    expect(liveEngine().lanes?.lanes).toEqual([
+      {
+        cells: ['-', '1', ' '],
+        bus: true,
+        states: { names: ['Idle', 'Breakout'], again: new Set([1]) },
+        color: null,
+      },
+    ]);
+    act(() => {
+      liveEngine().hover(0);
+    });
+    expect(rows(region)).toEqual(['xState']);
+    act(() => {
+      liveEngine().hover(1);
+    });
+    expect(within(region).getByText('Breakout')).toHaveAttribute(
+      'title',
+      'Its state after the bar’s close',
+    );
+  });
+
   it('shows the lanes past the twelve in turns, the rule’s first', async () => {
     stub();
     const user = userEvent.setup();

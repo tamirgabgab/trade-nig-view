@@ -164,6 +164,38 @@ describe('the Logic analyzer’s lanes (LK9)', () => {
     expect(texts).toEqual([['10', 10, middle, ink('#ffffff')]]); // 'x1' has no room in 10 px
   });
 
+  it('draws a machine’s states by name, a stay a cell, and one entered again as two (LK15)', () => {
+    const { texts, paths } = drawnOf({
+      lanes: [
+        {
+          cells: '--00111122'.split(''),
+          bus: true,
+          color: null,
+          // "Exit" has an x and is known
+          states: { names: ['Idle', 'Exit', 'A'], again: new Set([6]) },
+        },
+      ],
+      style: 'wave',
+      marks: [],
+      forming: 10,
+      rows: 2,
+    });
+    const middle = high(0) + (LANE_ROW - 6) / 2;
+    // 20 px a cell: two letters of 6 px each at the most (the stub's text is 6 px in all)
+    expect(texts.map(([name, x]) => [name, x])).toEqual([
+      ['x', 10],
+      ['Idle', 30],
+      ['Exit', 50],
+      ['Exit', 70], // entered again on its third bar
+      ['A', 90],
+    ]);
+    expect(paths.filter((p) => p.startsWith('stroke'))).toEqual([
+      `stroke ${ink('#ff0000')}`,
+      ...Array<string>(4).fill(`stroke ${ink('#0000ff')}`),
+    ]);
+    expect(paths[0]).toBe(`0,${String(middle)}`);
+  });
+
   it('draws the marks under the rule’s lane, a firing over the rest', () => {
     const { paths, layer } = drawnOf({
       lanes: [wave('11')],

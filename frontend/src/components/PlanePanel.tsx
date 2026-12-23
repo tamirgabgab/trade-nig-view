@@ -88,7 +88,7 @@ export function PlanePanel() {
   const series = data?.series ?? null;
   const decimals = data?.decimals ?? 2;
   const { target, axes, pair, trail, show, setAxes, setPair, setTrail } = usePlaneStore();
-  const rules = useRules();
+  const rules = useRules(true);
   // A ready pair clears what was typed and not set, too.
   const [started, setStarted] = useState(0);
   const cursor = useReplayStore((s) =>

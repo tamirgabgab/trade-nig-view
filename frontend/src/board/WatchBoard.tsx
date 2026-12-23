@@ -25,7 +25,7 @@ import { format, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { openWatcherLanes } from '../components/openLanes.ts';
 import { openPlane, openSchematic } from '../components/openPlane.ts';
-import { noRows } from '../components/ruleTarget.ts';
+import { noLogic, noPlane } from '../components/ruleTarget.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
@@ -381,7 +381,10 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                 row={(i) => {
                   const r = rows[i];
                   if (r === undefined) return null;
-                  const without = noRows(r.strategy, r.machine != null);
+                  const [without, flat] = [
+                    noLogic(r.strategy),
+                    noPlane(r.strategy, r.machine != null),
+                  ];
                   return (
                     <tr key={r.key} className={r.state === 'fired' ? styles.fired : undefined}>
                       {shown.map(([c]) => (
@@ -402,10 +405,10 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                         />
                         <IconButton
                           label={`Phase plane: ${r.title} on ${r.symbol}`}
-                          tooltip={without ?? 'Phase plane'}
+                          tooltip={flat ?? 'Phase plane'}
                           icon={<ChartScatter size={14} />}
                           tooltipSide="left"
-                          disabled={without !== null}
+                          disabled={flat !== null}
                           onClick={() => {
                             void client.invalidateQueries({ queryKey: ALERTS_KEY });
                             openPlane({ kind: 'watcher', alertId: r.alert_id }, r.symbol);

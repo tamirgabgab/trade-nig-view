@@ -48,25 +48,29 @@ export const clockOf = (params: Params) => ({
   zone: String(params['zone'] ?? 'auto'),
 });
 
-/** Why a watcher has no lanes, plane or schematic: its rule has no rows (null: it has). */
-export const noRows = (strategy: boolean, machine: boolean): string | null =>
-  strategy
-    ? 'A Python strategy has no rows to show'
-    : machine
-      ? 'A state machine has states, not rows: the Watch board shows where it is'
-      : null;
+/** Why a watcher has no lanes and no schematic: its rule cannot be drawn (null: it can). */
+export const noLogic = (strategy: boolean): string | null =>
+  strategy ? 'A Python strategy has no rows to show' : null;
 
-const hasRows = ({ body: { rule } }: Alert) =>
-  rule.kind === 'watcher' && noRows(rule.strategy != null, rule.machine != null) === null;
+/** Why it has no phase plane (null: it has). */
+export const noPlane = (strategy: boolean, machine: boolean): string | null =>
+  noLogic(strategy) ??
+  (machine ? 'A state machine has states, not two numbers: its Schematic draws them' : null);
 
-/** Every rule a panel can show: the watchers and the chart's expressions. */
-export function useRules() {
+/** Every rule a panel can show: the watchers (`plane`: those with a phase plane) and the chart's
+ *  expressions. */
+export function useRules(plane = false) {
   const alerts = useAlerts().data;
   const instances = useIndicatorStore((s) => s.instances);
+  const shows = ({ body: { rule } }: Alert) =>
+    rule.kind === 'watcher' &&
+    (plane
+      ? noPlane(rule.strategy != null, rule.machine != null)
+      : noLogic(rule.strategy != null)) === null;
   return {
     /** The alerts are in (before that a watcher is not yet missing). */
     loaded: alerts !== undefined,
-    watchers: alerts?.alerts.filter(hasRows) ?? [],
+    watchers: alerts?.alerts.filter(shows) ?? [],
     expressions: instances.filter((i) => OWN_EXPRESSIONS.has(i.id)),
   };
 }

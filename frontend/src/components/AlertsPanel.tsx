@@ -31,7 +31,7 @@ import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
 import { openWatcherLanes } from './openLanes.ts';
 import { openPlane, openSchematic } from './openPlane.ts';
-import { noRows } from './ruleTarget.ts';
+import { noLogic, noPlane } from './ruleTarget.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
@@ -75,9 +75,13 @@ function watching(a: Alert): string | null {
   return `${who} · ${rule.interval} bars${what}`;
 }
 
-/** Why its lanes, plane and schematic are off (null: they are on). */
-const without = ({ body: { rule } }: Alert) =>
-  rule.kind === 'watcher' ? noRows(rule.strategy != null, rule.machine != null) : null;
+/** Why its lanes and schematic, or its `plane`, are off (null: they are on). */
+const without = ({ body: { rule } }: Alert, plane = false) =>
+  rule.kind !== 'watcher'
+    ? null
+    : plane
+      ? noPlane(rule.strategy != null, rule.machine != null)
+      : noLogic(rule.strategy != null);
 
 const permissionNow = (): Permission =>
   'Notification' in window ? Notification.permission : 'unsupported';
@@ -251,8 +255,8 @@ export function AlertsPanel() {
                           type="button"
                           className={tree.action}
                           aria-label={`Phase plane: ${a.title}`}
-                          title={without(a) ?? 'Phase plane'}
-                          disabled={without(a) !== null}
+                          title={without(a, true) ?? 'Phase plane'}
+                          disabled={without(a, true) !== null}
                           onClick={() => {
                             openPlane(
                               { kind: 'watcher', alertId: a.id },

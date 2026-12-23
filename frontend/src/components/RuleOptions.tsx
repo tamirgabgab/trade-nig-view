@@ -1,6 +1,6 @@
 import type { Rules } from './ruleTarget.ts';
 
-/** The rules of a select: the watchers with rows, then the chart's expressions (LK10, LK12). */
+/** The rules of a select: the watchers, then the chart's expressions (LK10, LK12). */
 export function RuleOptions({ rules }: { rules: Rules }) {
   return (
     <>
