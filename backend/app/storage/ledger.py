@@ -934,7 +934,7 @@ class LedgerStore:
                 f"SELECT id, {_AWARD} FROM ledger_awards ORDER BY day, id"  # noqa: S608
             ).fetchall()
         day = date.fromisoformat
-        return [Award(*r[:3], day(r[3]), *r[4:-1], saved=day(r[-1])) for r in rows]
+        return [Award(r[0], r[1], r[2], day(r[3]), *r[4:-1], saved=day(r[-1])) for r in rows]
 
     def add_awards(self, awards: Sequence[Award]) -> None:
         """Written together, their ids ignored."""
