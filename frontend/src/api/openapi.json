@@ -14426,6 +14426,375 @@
         }
       }
     },
+    "/api/ledger/theses": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Theses",
+        "operationId": "theses_api_ledger_theses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerTheses"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/theses/{symbol}": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Write Thesis",
+        "description": "A new version of the symbol's thesis: written, edited, or the same text for another year.",
+        "operationId": "write_thesis_api_ledger_theses__symbol__post",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerThesisIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Thesis",
+        "description": "Every version of it (the page asks first).",
+        "operationId": "delete_thesis_api_ledger_theses__symbol__delete",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/reviews": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Reviews",
+        "description": "The held symbols whose thesis is due a look, the oldest first (Today's line).",
+        "operationId": "reviews_api_ledger_reviews_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerReview"
+                  },
+                  "type": "array",
+                  "title": "Response Reviews Api Ledger Reviews Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/rules": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Rules",
+        "description": "Every rule with the trades of every real account that kept and broke it, and what breaking it\ncost. A rule that is off has its limit and nothing more.",
+        "operationId": "portfolio_rules_api_ledger_rules_get",
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ILS",
+                "USD"
+              ],
+              "type": "string",
+              "default": "ILS",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "default": "SPY",
+              "title": "Index"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/rules/{rule}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Rule",
+        "description": "The rule from today on; the trades before today stay judged as they were.",
+        "operationId": "save_rule_api_ledger_rules__rule__put",
+        "parameters": [
+          {
+            "name": "rule",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "weight",
+                "pace",
+                "held",
+                "back",
+                "thesis",
+                "fee",
+                "rise",
+                "fall"
+              ],
+              "type": "string",
+              "title": "Rule"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerRuleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/rules/check": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Check Rules",
+        "description": "The rules a buy or a sale not saved yet would break, with the rows of its trade that are;\nonly rules that were on that day. Nothing is written.",
+        "operationId": "check_rules_api_ledger_rules_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerBroken"
+                  },
+                  "type": "array",
+                  "title": "Response Check Rules Api Ledger Rules Check Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/answers": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Answer",
+        "operationId": "save_answer_api_ledger_answers_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/trades": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Add Trade",
+        "description": "The transaction as ``POST /ledger/transactions`` saves it, then the words; a transaction the\nledger refuses saves none of them.",
+        "operationId": "add_trade_api_ledger_trades_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerTradeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerTransaction"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/sales": {
       "get": {
         "tags": [
@@ -42396,6 +42765,62 @@
         ],
         "title": "LedgerAnchor"
       },
+      "LedgerAnswerIn": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "description": "Why it broke a rule",
+            "default": ""
+          },
+          "as_written": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Written",
+            "description": "Sold for the reason the thesis has; null: not answered"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "symbol",
+          "side"
+        ],
+        "title": "LedgerAnswerIn",
+        "description": "What is sent is saved; the other stays."
+      },
       "LedgerBalance": {
         "properties": {
           "account_id": {
@@ -42504,6 +42929,92 @@
           "weight"
         ],
         "title": "LedgerBasketMember"
+      },
+      "LedgerBreach": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side"
+          },
+          "broken": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerBroken"
+            },
+            "type": "array",
+            "title": "Broken"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "symbol",
+          "side",
+          "broken",
+          "reason"
+        ],
+        "title": "LedgerBreach",
+        "description": "A trade that broke a rule."
+      },
+      "LedgerBroken": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "weight",
+              "pace",
+              "held",
+              "back",
+              "thesis",
+              "fee",
+              "rise",
+              "fall"
+            ],
+            "title": "Rule"
+          },
+          "number": {
+            "type": "number",
+            "title": "Number"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit"
+          },
+          "since": {
+            "type": "boolean",
+            "title": "Since",
+            "description": "The rule was on that day; false: judged by today's"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "number",
+          "limit",
+          "since"
+        ],
+        "title": "LedgerBroken"
       },
       "LedgerCarriedLossIn": {
         "properties": {
@@ -42717,6 +43228,25 @@
         ],
         "title": "LedgerCheck",
         "description": "A rule: fractions, but the US assets in dollars."
+      },
+      "LedgerCheckIn": {
+        "properties": {
+          "transaction": {
+            "$ref": "#/components/schemas/LedgerTransactionIn"
+          },
+          "thesis": {
+            "type": "boolean",
+            "title": "Thesis",
+            "description": "One is written with it, today",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction"
+        ],
+        "title": "LedgerCheckIn"
       },
       "LedgerContribution": {
         "properties": {
@@ -44926,6 +45456,30 @@
             },
             "type": "array",
             "title": "After"
+          },
+          "sell_when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell When",
+            "description": "What the thesis of that day said would make the user sell; null: no thesis"
+          },
+          "as_written": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Written",
+            "description": "Sold for that reason; null: not answered"
           }
         },
         "type": "object",
@@ -44938,7 +45492,9 @@
           "back",
           "fee",
           "tax",
-          "after"
+          "after",
+          "sell_when",
+          "as_written"
         ],
         "title": "LedgerPastSale"
       },
@@ -45713,6 +46269,25 @@
         ],
         "title": "LedgerReverse"
       },
+      "LedgerReview": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "review": {
+            "type": "string",
+            "format": "date",
+            "title": "Review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "review"
+        ],
+        "title": "LedgerReview"
+      },
       "LedgerRisk": {
         "properties": {
           "level": {
@@ -45924,6 +46499,290 @@
           "historical"
         ],
         "title": "LedgerRiskLine"
+      },
+      "LedgerRule": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "weight",
+              "pace",
+              "held",
+              "back",
+              "thesis",
+              "fee",
+              "rise",
+              "fall"
+            ],
+            "title": "Rule"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Its limit; null: off"
+          },
+          "changed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed",
+            "description": "The day it was switched, or its limit changed"
+          },
+          "first": {
+            "type": "number",
+            "title": "First",
+            "description": "The limit offered when it is switched on"
+          },
+          "least": {
+            "type": "number",
+            "title": "Least"
+          },
+          "most": {
+            "type": "number",
+            "title": "Most"
+          },
+          "since": {
+            "$ref": "#/components/schemas/LedgerRuleTrades",
+            "description": "The trades of the days it was on, by its limit"
+          },
+          "before": {
+            "$ref": "#/components/schemas/LedgerRuleTrades",
+            "description": "The other trades, by today's limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "value",
+          "changed",
+          "first",
+          "least",
+          "most",
+          "since",
+          "before"
+        ],
+        "title": "LedgerRule"
+      },
+      "LedgerRuleCost": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept"
+          },
+          "broke": {
+            "type": "integer",
+            "title": "Broke"
+          },
+          "kept_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept Mean"
+          },
+          "broke_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broke Mean"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap",
+            "description": "The broken's mean less the kept's"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "Of the 95% interval"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "told": {
+            "type": "boolean",
+            "title": "Told",
+            "description": "The interval leaves 0 out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "kept",
+          "broke",
+          "kept_mean",
+          "broke_mean",
+          "gap",
+          "low",
+          "high",
+          "told"
+        ],
+        "title": "LedgerRuleCost",
+        "description": "What the trades made against the index, in the view's currency: a buy's symbol less the\nindex, a sale's index less the symbol; null: too few on a side."
+      },
+      "LedgerRuleIn": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Its limit from today on; null: off"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "LedgerRuleIn"
+      },
+      "LedgerRuleTrades": {
+        "properties": {
+          "kept": {
+            "type": "integer",
+            "title": "Kept",
+            "default": 0
+          },
+          "broke": {
+            "type": "integer",
+            "title": "Broke",
+            "default": 0
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread",
+            "description": "Trades whose number could not be read",
+            "default": 0
+          },
+          "over": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over",
+            "description": "The commission rule's: paid above the limit, in the view"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerRuleCost"
+            },
+            "type": "array",
+            "title": "Costs",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "LedgerRuleTrades"
+      },
+      "LedgerRules": {
+        "properties": {
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "Its display name; null: no prices"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerRule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "breaches": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerBreach"
+            },
+            "type": "array",
+            "title": "Breaches",
+            "description": "The newest first",
+            "default": []
+          },
+          "min_trades": {
+            "type": "integer",
+            "title": "Min Trades",
+            "description": "On each side, for a cost",
+            "default": 10
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "rules"
+        ],
+        "title": "LedgerRules"
       },
       "LedgerSale": {
         "properties": {
@@ -47021,6 +47880,48 @@
         ],
         "title": "LedgerStressLine"
       },
+      "LedgerSymbolThesis": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "held": {
+            "type": "boolean",
+            "title": "Held",
+            "description": "In a real account today"
+          },
+          "bought": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought",
+            "description": "The first buy (or opening lot) of it"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerThesis"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "The newest first; empty: none written"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "held",
+          "bought",
+          "versions"
+        ],
+        "title": "LedgerSymbolThesis"
+      },
       "LedgerTargetsIn": {
         "properties": {
           "weights": {
@@ -47360,6 +48261,139 @@
         "additionalProperties": false,
         "type": "object",
         "title": "LedgerTermsIn"
+      },
+      "LedgerTheses": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSymbolThesis"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "Every symbol held, and every other one with a thesis"
+          },
+          "next_review": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Review",
+            "description": "A review's day when none is picked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols",
+          "next_review"
+        ],
+        "title": "LedgerTheses"
+      },
+      "LedgerThesis": {
+        "properties": {
+          "written": {
+            "type": "string",
+            "format": "date",
+            "title": "Written"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "sell_when": {
+            "type": "string",
+            "title": "Sell When"
+          },
+          "review": {
+            "type": "string",
+            "format": "date",
+            "title": "Review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "written",
+          "why",
+          "sell_when",
+          "review"
+        ],
+        "title": "LedgerThesis",
+        "description": "One version of a symbol's thesis; it holds until the next."
+      },
+      "LedgerThesisIn": {
+        "properties": {
+          "why": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Why",
+            "description": "Why it was bought"
+          },
+          "sell_when": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Sell When",
+            "description": "What would make the user sell",
+            "default": ""
+          },
+          "review": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review",
+            "description": "When to look at it again; null: Settings > Portfolio's months on"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "why"
+        ],
+        "title": "LedgerThesisIn"
+      },
+      "LedgerTradeIn": {
+        "properties": {
+          "transaction": {
+            "$ref": "#/components/schemas/LedgerTransactionIn"
+          },
+          "thesis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerThesisIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "default": ""
+          },
+          "as_written": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Written"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction"
+        ],
+        "title": "LedgerTradeIn",
+        "description": "A buy or a sale typed with what the user has to say of it, saved together."
       },
       "LedgerTransaction": {
         "properties": {
@@ -58654,6 +59688,13 @@
             "minimum": 1.0,
             "title": "Typed Days",
             "default": 90
+          },
+          "thesis_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Thesis Months",
+            "default": 12
           }
         },
         "additionalProperties": false,

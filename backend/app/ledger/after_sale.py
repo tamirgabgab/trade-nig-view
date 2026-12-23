@@ -138,12 +138,24 @@ class World:
         return worth[1] / worth[0]
 
 
+def taken_back(txns: Sequence[Txn]) -> dict[tuple[int, date, str], float]:
+    """Of what each account bought of a symbol on a day, the units its sales of the day took: an
+    opening lot of the day is sold before the day's buys, and is none of them."""
+    taken: dict[tuple[int, date, str], float] = defaultdict(float)
+    for t in txns:
+        if t.kind == "opening_lot":
+            taken[t.account_id, t.day, t.symbol or ""] -= t.units or 0.0
+    for p in book.run(txns, lambda _: None).sold:
+        if p.buy_day == p.day:
+            taken[p.account_id, p.day, p.symbol] += p.units
+    return taken
+
+
 def sales(txns: Sequence[Txn], world: World) -> list[Sale]:
     """Every sale, in the ledger's order, with what its money bought."""
     out: dict[tuple[int, date, str], Sale] = {}
     buys: list[Txn] = []
-    #: Of each day's buys of a symbol, the units its sales of the day took.
-    taken: dict[tuple[int, date, str], float] = defaultdict(float)
+    taken = taken_back(txns)
     for t in book.ordered(txns):
         if t.kind == "sell":
             key = (t.account_id, t.day, t.symbol or "")
@@ -152,11 +164,6 @@ def sales(txns: Sequence[Txn], world: World) -> list[Sale]:
             sale.fee += t.fee
         elif t.kind == "buy":
             buys.append(t)
-        elif t.kind == "opening_lot":  # sold before the day's buys, and is none of them
-            taken[t.account_id, t.day, t.symbol or ""] -= t.units or 0.0
-    for p in book.run(txns, lambda _: None).sold:
-        if p.buy_day == p.day:
-            taken[p.account_id, p.day, p.symbol] += p.units
     # In each sale's own currency: its money waits in it until a buy.
     whole = {k: s.amount - s.fee for k, s in out.items() if s.amount > s.fee}
     left = dict(whole)
@@ -220,12 +227,18 @@ class Mean:
         return self.low is not None and self.high is not None and (self.low > 0 or self.high < 0)
 
 
-def mean_of(gaps: Sequence[tuple[date, float]], months: int) -> Mean:
-    """The mean of the ``gaps`` ``months`` after each one's day (module docstring)."""
+def windows_of(days: Iterable[date], months: int) -> int:
+    """How many windows of ``months`` from the ``days`` do not overlap."""
     windows, free = 0, date.min
-    for day, _ in sorted(gaps):
+    for day in sorted(days):
         if day >= free:
             windows, free = windows + 1, add_months(day, months)
+    return windows
+
+
+def mean_of(gaps: Sequence[tuple[date, float]], months: int) -> Mean:
+    """The mean of the ``gaps`` ``months`` after each one's day (module docstring)."""
+    windows = windows_of([d for d, _ in gaps], months)
     n = len(gaps)
     if n < MIN_SALES:
         return Mean(n, windows)

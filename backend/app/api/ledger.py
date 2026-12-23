@@ -456,15 +456,24 @@ def list_transactions(
     return [_out(t, universe) for t in reversed(txns)]
 
 
+def typed(body: LedgerTransactionIn, store: LedgerStore) -> Txn:
+    """The form's transaction as the ledger keeps it; a 422 names what it cannot hold."""
+    _account(store, body.account_id)
+    try:
+        txn = book.normalize(Txn(id=0, **body.model_dump(exclude={"price"})), body.price)
+        _check([*store.transactions(), txn])
+    except LedgerError as exc:
+        raise _refused(exc) from exc
+    return txn
+
+
 @router.post("/transactions", response_model=LedgerTransaction, status_code=HTTPStatus.CREATED)
 def add_transaction(
     body: LedgerTransactionIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
 ) -> LedgerTransaction:
     """A 422 names what the ledger cannot hold (a sell of more than held, a missing field)."""
-    _account(store, body.account_id)
-    fields = body.model_dump(exclude={"price"})
+    txn = typed(body, store)
     try:
-        txn = book.normalize(Txn(id=0, **fields), body.price)
         ids, _ = store.add([txn], _check)
     except LedgerError as exc:
         raise _refused(exc) from exc

@@ -288,6 +288,11 @@ def _trades(account: perf.Account, txns: list[book.Txn]) -> bool:
     return not perf.by_balances(account, mine) and (own or any(t.kind in book.TRADES for t in mine))
 
 
+def israel_day(moment: float) -> date:
+    """The date in Israel at ``moment`` (UTC s)."""
+    return datetime.fromtimestamp(moment, ZoneInfo("Asia/Jerusalem")).date()
+
+
 def israel_today() -> date:
     """The date in Israel, whose tax year it is: UTC's is a day behind for its first hours."""
     return datetime.now(ZoneInfo("Asia/Jerusalem")).date()

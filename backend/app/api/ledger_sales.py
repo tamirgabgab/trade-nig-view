@@ -26,6 +26,7 @@ from app.api.ledger_allocation import (
     Symbols,
     Today,
     indexes,
+    israel_day,
     israel_today,
     taxed,
 )
@@ -72,6 +73,10 @@ class LedgerPastSale(BaseModel):
         "off it); null: a cost is not known, or a Model portfolio, which owes none"
     )
     after: list[LedgerAfter]
+    sell_when: str | None = Field(
+        description="What the thesis of that day said would make the user sell; null: no thesis"
+    )
+    as_written: bool | None = Field(description="Sold for that reason; null: not answered")
 
 
 class LedgerSalesMean(BaseModel):
@@ -185,6 +190,7 @@ def past_sales(
     ix, _ = indexes(macro, m, settings.portfolio.tax_base)
     added = {} if model else _taxes(taxed(today, store, settings, ix))
     gaps: dict[Leg, list[tuple[date, float]]] = defaultdict(list)
+    theses, said = {} if model else store.theses(), store.answers()
     for s in reversed(sales):
         # Of the index itself, holding the index is no other choice.
         other = None if info is None or info.symbol == s.symbol else info.symbol
@@ -206,6 +212,15 @@ def past_sales(
                 fee=s.fee * one,
                 tax=None if tax is None else tax * ils,
                 after=[LedgerAfter(**asdict(a)) for a in then],
+                sell_when=next(
+                    (
+                        v.sell_when
+                        for v in reversed(theses.get(s.symbol, []))
+                        if israel_day(v.written) <= s.day
+                    ),
+                    None,
+                ),
+                as_written=said.get((s.account_id, s.day, s.symbol, "sell"), ("", None))[1],
             )
         )
         for a in then:
