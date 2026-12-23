@@ -15476,6 +15476,91 @@
         }
       }
     },
+    "/api/machine/followed": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Start Followed",
+        "description": "Start measuring what followed each state (a job; module docstring).",
+        "operationId": "start_followed_api_machine_followed_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/machine/followed/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Followed Result",
+        "description": "What followed, once its job has ended.",
+        "operationId": "followed_result_api_machine_followed_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineFollowed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plane": {
       "post": {
         "tags": [
@@ -35667,6 +35752,67 @@
         "title": "FollowUps",
         "description": "``GET /api/follow-ups``: the trades, newest first, and each alert's record."
       },
+      "FollowedRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "of": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WatcherLanes"
+              },
+              {
+                "$ref": "#/components/schemas/DraftRule"
+              }
+            ],
+            "title": "Of",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "draft": "#/components/schemas/DraftRule",
+                "watcher": "#/components/schemas/WatcherLanes"
+              }
+            }
+          },
+          "replay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bar replay's bar: nothing after its close is counted"
+          },
+          "every": {
+            "type": "boolean",
+            "title": "Every",
+            "description": "On every symbol the watcher checks, not on `symbol` alone",
+            "default": false
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "default": "long"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "of"
+        ],
+        "title": "FollowedRequest"
+      },
       "ForecastParams": {
         "properties": {
           "window": {
@@ -49698,6 +49844,91 @@
         ],
         "title": "LuckResponse"
       },
+      "MachineFollowed": {
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage",
+            "description": "Of all the symbols studied together"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateFollowed"
+            },
+            "type": "array",
+            "title": "States",
+            "description": "Every state but Idle"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum",
+            "description": "The fewest cases that are answered (Settings)"
+          },
+          "costs": {
+            "type": "string",
+            "title": "Costs",
+            "description": "The costs in words"
+          },
+          "set_size": {
+            "type": "integer",
+            "title": "Set Size",
+            "description": "Symbols asked"
+          },
+          "studied": {
+            "type": "integer",
+            "title": "Studied",
+            "description": "Symbols counted"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/app__models__screens__LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out"
+          },
+          "survivorship": {
+            "type": "string",
+            "title": "Survivorship"
+          },
+          "fdr_q": {
+            "type": "number",
+            "title": "Fdr Q"
+          },
+          "family": {
+            "type": "integer",
+            "title": "Family",
+            "description": "The p-values FDR was taken over"
+          },
+          "tried": {
+            "type": "integer",
+            "title": "Tried",
+            "description": "Conditions tried on this set so far (the Event study's too)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coverage",
+          "states",
+          "side",
+          "minimum",
+          "costs",
+          "set_size",
+          "studied",
+          "left_out",
+          "survivorship",
+          "fdr_q",
+          "family",
+          "tried"
+        ],
+        "title": "MachineFollowed"
+      },
       "MachineRequest": {
         "properties": {
           "symbol": {
@@ -49724,6 +49955,17 @@
               }
             }
           },
+          "replay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bar replay's bar: nothing after its close is counted"
+          },
           "to": {
             "anyOf": [
               {
@@ -49747,17 +49989,6 @@
             ],
             "title": "Start",
             "description": "The first bar: UTC epoch seconds (missing: the last alone)"
-          },
-          "replay": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ChartBar"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A bar replay's bar: nothing after its close is counted"
           }
         },
         "additionalProperties": false,
@@ -73883,6 +74114,28 @@
         ],
         "title": "StateCover",
         "description": "How often a state was reached, how it was left and for how long it was held (LK15)."
+      },
+      "StateFollowed": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/HorizonStats"
+            },
+            "type": "array",
+            "title": "Horizons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "horizons"
+        ],
+        "title": "StateFollowed",
+        "description": "What followed the entries of one state."
       },
       "StateMachine": {
         "properties": {

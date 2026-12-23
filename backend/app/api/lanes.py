@@ -345,7 +345,8 @@ def read_rule(
     result = member or bars(symbol, rule.interval)
     frame, info = result.frame, result.symbol
     if rule.machine is not None:
-        n = 1 + last_closed(frame.time, rule.interval, info, datetime.fromtimestamp(clock, UTC))
+        closed = close_times(frame.time, rule.interval, info) <= clock
+        n = int(np.count_nonzero(closed))
         frame = frame.take(slice(max(n - machine_history.MAX_BARS, 0), n))
         result = replace(result, frame=frame)
     if len(frame) == 0:
@@ -361,6 +362,11 @@ def read_rule(
     aged = clock if aged_at is None else aged_at(info)
     inputs = rule_inputs(rule.filters, frame, rule.interval, info, source, closes, aged, sector)
     return result, inputs, source
+
+
+def rule_of(of: WatcherLanes | DraftRule, alerts: AlertService) -> WatcherRule:
+    """The rule of a watcher, or a draft's."""
+    return of.rule if isinstance(of, DraftRule) else watcher_of(of, alerts)[1]
 
 
 def read_machine(

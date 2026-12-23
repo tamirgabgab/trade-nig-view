@@ -43,7 +43,7 @@ import json
 import multiprocessing
 import threading
 from collections import OrderedDict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time
@@ -61,13 +61,13 @@ from app.analysis.watch import FALSE, WatchState, rule_inputs, step, verdicts
 from app.api.jobs import JobOut, Jobs, Tick, job_out
 from app.api.relations_run import wait_for
 from app.api.screens import sector_index, symbols_of
-from app.api.trials import counted, record
+from app.api.trials import record
 from app.backtest.market import close_times, last_closed, session_hours
 from app.backtest.measured import TableSpread
 from app.backtest.signals import IndicatorSource
 from app.data.alerts import Alert, AlertIn, AlertService, WatcherRule, WatchScope
 from app.data.backfill import BackfillQueue
-from app.data.bar_service import BarService
+from app.data.bar_service import BarService, BarsResult
 from app.data.calendar_events import CalendarEvent, CalendarRefresher, CalendarStore
 from app.data.follow_ups import assumed_spread_pct, market_of
 from app.data.research import ResearchUniverse
@@ -82,7 +82,9 @@ from app.models.event_research import (
     AHEAD_KINDS,
     MAX_SAVED,
     EventStudyRequest,
+    HorizonStats,
     Occurrence,
+    Side,
     StudySet,
     TimeWindow,
     Variant,
@@ -262,10 +264,20 @@ def known_at(event: CalendarEvent, hours: Hours) -> int:
 
 
 @dataclass(frozen=True, slots=True)
-class _Read:
+class SetRead:
+    """One symbol of a set."""
+
     info: SymbolInfo
     frame: BarFrame
     member: er.Bools | None  # research: in the index on each bar's day
+
+    def enterable(self, interval: Interval) -> er.Bools:
+        """The bars an entry may follow: another in the same session, while it was a member."""
+        hours = session_hours(self.info) if interval.is_intraday else None
+        frame = self.frame
+        sessions = None if hours is None else sh.session_closes(frame, hours[1], hours[2])
+        ok = sh.eligible(frame, np.ones(len(frame)), sessions)
+        return ok if self.member is None else ok & self.member
 
 
 def compute(inputs: list[er.SymbolInput], cfg: er.Config, regime: bool) -> er.Result:
@@ -435,51 +447,20 @@ class EventResearch:
 
     def run(self, req: EventStudyRequest, tick: Tick) -> StudyResult:
         s = self._settings()
-        q = s.quant
-        horizons = tuple(req.horizons or q.event_horizons)
-        cfg = er.Config(
-            horizons=horizons,
-            side=req.side,
-            minimum=q.event_minimum,
-            draws=s.calculations.draws,
-            seed=s.calculations.seed,
-            block=q.family_block_days,
-            fdr_q=q.fdr_q,
-            fdr_method=q.fdr_method,
-        )
+        cfg = self.config(req.side, req.horizons)
+        horizons = cfg.horizons
         left: list[LeftOut] = []
         reads, size, survivorship = self.read_set(req.set, req.bar_interval, left, tick)
-        need = BYTES_A_BAR * (1 + len(horizons)) * sum(len(r.frame) for r in reads)
-        if need > self._memory():
-            raise EventStudyError(
-                f"{fmt(len(reads), 'count')} symbols' bars need about "
-                f"{fmt(need / 1e9, 'number')} GB, {fmt(self._memory() / 1e9, 'number')} GB at "
-                "most (Settings > Storage): pick fewer symbols or a longer interval"
-            )
         known, pending = self._events(req, reads, left)
         variants = variants_of(req)
-        spread = None if self._spreads is None else TableSpread(self._spreads, "quoted")
-        costs = {
-            r.info.symbol: self.costs_of(r.info, r.frame, req.bar_interval, s, spread)
-            for r in reads
-        }
+        costs = self.costs(reads, req.bar_interval, cfg)
         key = self._key(req, horizons, s, reads, known, costs)
         with self._lock:
             cached = self._cache.get(key)
         if cached is not None:
             return self._keep(cached)
         inputs = self._inputs(req, reads, known, [f for _, f in variants], costs, left, tick)
-        if not inputs:
-            reasons = "; ".join(f"{x.symbol}: {x.reason}" for x in left[:5])
-            raise EventStudyError(f"No symbol of the set could be studied ({reasons})")
-        tick(0.5)
-        context = multiprocessing.get_context("spawn")  # the same on Windows and Linux
-        with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
-            try:
-                found = wait_for(pool.submit(compute, inputs, cfg, req.regime), tick, 0.5)
-            except BaseException:
-                pool.shutdown(wait=False, cancel_futures=True)
-                raise
+        found = self.study(inputs, cfg, left, tick, regime=req.regime)
         values = [v for v, _ in variants]
         out = [v.model_copy(update={"value": values[i]}) for i, v in enumerate(found.variants)]
         tried = self._tried(req, horizons, out)
@@ -497,7 +478,7 @@ class EventResearch:
             minimum=cfg.minimum,
             draws=cfg.draws,
             block=cfg.block,
-            costs=self._costs_text(s),
+            costs=self.costs_text(),
             set_size=size,
             studied=len(inputs),
             left_out=left,
@@ -509,63 +490,77 @@ class EventResearch:
         tick(1.0)
         return self._keep(result)
 
-    def read_set(
-        self, study_set: StudySet, interval: Interval, left: list[LeftOut], tick: Tick
-    ) -> tuple[list[_Read], int, str]:
-        """Each symbol's closed bars (research: cached daily bars, its membership mask), the
-        set's size and its survivorship note."""
-        now = datetime.now(UTC)
-        out: list[_Read] = []
-        if study_set.kind == "research":
-            research = self._research
-            if research is None or not self._queue.research_loading:
-                raise EventStudyError(
-                    "Load the research universe first (Sectors > Universe > Load)"
-                )
-            missing = self._queue.research_missing()
-            members = research.members
-            past = [m for m in members if not m.current]
-            lost = 0
-            for k, m in enumerate(members):
-                if k % 50 == 0:
-                    tick(0.3 * k / max(len(members), 1))
-                why = None
-                frame = None
-                if m.info.symbol in missing:
-                    why = "missing from the research universe (QB4)"
-                else:
-                    cached = self._service.cached(m.info, Interval.D1)
-                    frame = None if cached is None or len(cached.frame) == 0 else cached.frame
-                    why = "no daily bars yet" if frame is None else None
-                if frame is None:
-                    lost += not m.current
-                    left.append(LeftOut(symbol=m.info.symbol, reason=str(why)))
-                    continue
-                at = last_closed(frame.time, Interval.D1, m.info, now)
-                if at < 1:  # an entry needs a next bar
-                    left.append(LeftOut(symbol=m.info.symbol, reason="no closed bars yet"))
-                    continue
-                frame = frame.take(slice(0, at + 1))
-                days = frame.time // SECONDS_PER_DAY + EPOCH
-                member = np.zeros(len(frame), dtype=np.bool_)
-                for stay in m.stays:
-                    last = (stay.last or date.max).toordinal()
-                    member |= (days >= stay.first.toordinal()) & (days <= last)
-                out.append(_Read(m.info, frame, member))
-            share = lost / len(past) if past else 0.0
-            note = (
-                "Point in time: each day's S&P 500 members since 2016; "
-                f"{fmt(100 * share, 'percent')} of the past members have no bars here and are "
-                "left out (survivorship)"
+    # ------------------------------------------------------------ its parts (LK15 studies too)
+
+    def config(self, side: Side, horizons: Sequence[int] | None = None) -> er.Config:
+        """Settings' study of ``side`` (``horizons`` missing: Settings' too)."""
+        s = self._settings()
+        q = s.quant
+        return er.Config(
+            horizons=tuple(horizons or q.event_horizons),
+            side=side,
+            minimum=q.event_minimum,
+            draws=s.calculations.draws,
+            seed=s.calculations.seed,
+            block=q.family_block_days,
+            fdr_q=q.fdr_q,
+            fdr_method=q.fdr_method,
+        )
+
+    def costs(
+        self, reads: Sequence[SetRead], interval: Interval, cfg: er.Config
+    ) -> dict[str, sh.Costs]:
+        """Each symbol's costs, once the set is known to fit in the memory."""
+        need = BYTES_A_BAR * (1 + len(cfg.horizons)) * sum(len(r.frame) for r in reads)
+        if need > self._memory():
+            raise EventStudyError(
+                f"{fmt(len(reads), 'count')} symbols' bars need about "
+                f"{fmt(need / 1e9, 'number')} GB, {fmt(self._memory() / 1e9, 'number')} GB at "
+                "most (Settings > Storage): pick fewer symbols or a longer interval"
             )
-            return out, len(members), note
+        s = self._settings()
+        spread = None if self._spreads is None else TableSpread(self._spreads, "quoted")
+        return {r.info.symbol: self.costs_of(r.info, r.frame, interval, s, spread) for r in reads}
+
+    @staticmethod
+    def study(
+        inputs: list[er.SymbolInput],
+        cfg: er.Config,
+        left: Sequence[LeftOut],
+        tick: Tick,
+        *,
+        regime: bool = False,
+    ) -> er.Result:
+        """The study in a worker process (``left``: why there are no inputs)."""
+        if not inputs:
+            reasons = "; ".join(f"{x.symbol}: {x.reason}" for x in left[:5])
+            raise EventStudyError(f"No symbol of the set could be studied ({reasons})")
+        tick(0.5)
+        context = multiprocessing.get_context("spawn")  # the same on Windows and Linux
+        with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
+            try:
+                return wait_for(pool.submit(compute, inputs, cfg, regime), tick, 0.5)
+            except BaseException:
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+
+    def read_set(
+        self, study_set: StudySet, interval: Interval, left: list[LeftOut], tick: Tick,
+        read: Callable[[str], BarsResult] | None = None,
+    ) -> tuple[list[SetRead], int, str]:  # fmt: skip
+        """Each symbol's closed bars (research: cached daily bars, its membership mask), the
+        set's size and its survivorship note. ``read``: another way to a symbol's bars."""
+        if study_set.kind == "research":
+            return self._read_members(left, tick, read)
+        now = datetime.now(UTC)
+        out: list[SetRead] = []
         listed = self.listed(study_set)
         for k, symbol in enumerate(listed):
             tick(0.3 * k / max(len(listed), 1))
             try:
-                got = self._service.get_bars(
+                got = read(symbol) if read is not None else self._service.get_bars(
                     symbol, interval, limit=EVERYTHING, seconds=True, positive=False
-                )
+                )  # fmt: skip
             except (ChartLabError, ValueError) as e:
                 left.append(LeftOut(symbol=symbol, reason=f"no data: {_why(e)}"))
                 continue
@@ -573,15 +568,68 @@ class EventResearch:
             if at < 1:
                 left.append(LeftOut(symbol=symbol, reason="no closed bars yet"))
                 continue
-            out.append(_Read(got.symbol, got.frame.take(slice(0, at + 1)), None))
+            out.append(SetRead(got.symbol, got.frame.take(slice(0, at + 1)), None))
         note = (
             "Today's symbols: a list chosen now leaves out the ones that were dropped or failed "
             "(survivorship)"
         )
         return out, len(listed), note
 
+    def _read_members(
+        self, left: list[LeftOut], tick: Tick, read: Callable[[str], BarsResult] | None
+    ) -> tuple[list[SetRead], int, str]:
+        """``read_set`` of the research universe."""
+        now = datetime.now(UTC)
+        out: list[SetRead] = []
+        research = self._research
+        if research is None or not self._queue.research_loading:
+            raise EventStudyError("Load the research universe first (Sectors > Universe > Load)")
+        missing = self._queue.research_missing()
+        members = research.members
+        past = [m for m in members if not m.current]
+        lost = 0
+        for k, m in enumerate(members):
+            if k % 50 == 0:
+                tick(0.3 * k / max(len(members), 1))
+            why = None
+            frame = None
+            if m.info.symbol in missing:
+                why = "missing from the research universe (QB4)"
+            else:
+                cached = self._service.cached(m.info, Interval.D1)
+                frame = None if cached is None or len(cached.frame) == 0 else cached.frame
+                why = "no daily bars yet" if frame is None else None
+            if frame is None:
+                lost += not m.current
+                left.append(LeftOut(symbol=m.info.symbol, reason=str(why)))
+                continue
+            if read is not None:
+                try:
+                    frame = read(m.info.symbol).frame
+                except ChartLabError as e:
+                    left.append(LeftOut(symbol=m.info.symbol, reason=f"no data: {e.detail}"))
+                    continue
+            at = last_closed(frame.time, Interval.D1, m.info, now)
+            if at < 1:  # an entry needs a next bar
+                left.append(LeftOut(symbol=m.info.symbol, reason="no closed bars yet"))
+                continue
+            frame = frame.take(slice(0, at + 1))
+            days = frame.time // SECONDS_PER_DAY + EPOCH
+            member = np.zeros(len(frame), dtype=np.bool_)
+            for stay in m.stays:
+                last = (stay.last or date.max).toordinal()
+                member |= (days >= stay.first.toordinal()) & (days <= last)
+            out.append(SetRead(m.info, frame, member))
+        share = lost / len(past) if past else 0.0
+        note = (
+            "Point in time: each day's S&P 500 members since 2016; "
+            f"{fmt(100 * share, 'percent')} of the past members have no bars here and are "
+            "left out (survivorship)"
+        )
+        return out, len(members), note
+
     def _events(
-        self, req: EventStudyRequest, reads: list[_Read], left: list[LeftOut]
+        self, req: EventStudyRequest, reads: list[SetRead], left: list[LeftOut]
     ) -> tuple[dict[str, er.IntArray], int]:
         """Each symbol's instants its events were known (``known_at``), oldest first; the
         symbols without any are left out (and asked of the refresher)."""
@@ -620,7 +668,7 @@ class EventResearch:
     def _inputs(
         self,
         req: EventStudyRequest,
-        reads: list[_Read],
+        reads: list[SetRead],
         known: dict[str, er.IntArray],
         variants: list[ScreenFilters],
         costs: dict[str, sh.Costs],
@@ -650,15 +698,12 @@ class EventResearch:
             except (ChartLabError, ValueError) as e:
                 left.append(LeftOut(symbol=info.symbol, reason=f"no data: {_why(e)}"))
                 continue
-            hours = session_hours(info) if interval.is_intraday else None
-            sessions = None if hours is None else sh.session_closes(frame, hours[1], hours[2])
-            ok = sh.eligible(frame, np.ones(len(frame)), sessions)
-            if r.member is not None:
-                ok &= r.member
-            out.append(er.SymbolInput(info.symbol, frame, sigs, ok, costs[info.symbol]))
+            out.append(
+                er.SymbolInput(info.symbol, frame, sigs, r.enterable(interval), costs[info.symbol])
+            )
         return out
 
-    def _context(self, r: _Read) -> Callable[[Interval], BarFrame]:
+    def _context(self, r: SetRead) -> Callable[[Interval], BarFrame]:
         """An indicator's own longer interval (LP8): closed bars by now."""
 
         def context(longer: Interval) -> BarFrame:
@@ -703,8 +748,8 @@ class EventResearch:
         cost = b.crypto_cost_pct if market == "coin" else b.cost_pct
         return sh.Costs(cost / 100, b.slippage_bps / 10_000, h_open, h_close)
 
-    @staticmethod
-    def _costs_text(s: AppSettings) -> str:
+    def costs_text(self) -> str:
+        s = self._settings()
         b, f = s.backtests, s.notifications.follow_up
         return (
             f"Commission {fmt(b.cost_pct, 'percent')} a fill (coins "
@@ -719,7 +764,7 @@ class EventResearch:
         req: EventStudyRequest,
         horizons: tuple[int, ...],
         s: AppSettings,
-        reads: list[_Read],
+        reads: list[SetRead],
         known: dict[str, er.IntArray],
         costs: dict[str, sh.Costs],
     ) -> str:
@@ -749,24 +794,36 @@ class EventResearch:
     def _tried(
         self, req: EventStudyRequest, horizons: tuple[int, ...], variants: list[Variant]
     ) -> int:
-        """Record each condition, value and horizon among the set's trials (its edge, 0 for
-        none); how many the set has had."""
-        s = req.set
+        """The study's conditions among its set's trials; how many the set has had."""
+        asked = {"interval", "filters", "window", "around", "side"}
+        return self.tried(
+            req.set, req.model_dump(mode="json", include=asked), horizons,
+            {str(v.value): v.horizons for v in variants},
+        )  # fmt: skip
+
+    def tried(
+        self,
+        s: StudySet,
+        asked: Mapping[str, object],
+        horizons: Sequence[int],
+        found: Mapping[str, Sequence[HorizonStats]],
+    ) -> int:
+        """Record each condition (``asked`` with each name of ``found``) and horizon among the
+        set's trials (its edge, 0 for none); how many the set has had."""
         where = {
             "research": "research",
             "universe": "universe",
             "watchlist": f"watchlist:{s.watchlist}",
             "symbols": "symbols:" + ",".join(sorted(s.symbols)),
         }[s.kind]
-        asked = {"interval", "filters", "window", "around", "side"}
-        condition = json.dumps(req.model_dump(mode="json", include=asked), sort_keys=True)
+        condition = json.dumps(asked, sort_keys=True)
         base = hashlib.sha1(condition.encode()).hexdigest()  # noqa: S324 - a key
-        values: dict[str, float] = {}
-        for v in variants:
-            for h, stats in zip(horizons, v.horizons, strict=True):
-                values[f"{base}|{v.value}|{h}"] = stats.edge or 0.0
-        record(self._trials, TRIALS, where, values)
-        return counted(self._trials, TRIALS, where).count
+        values = {
+            f"{base}|{name}|{h}": stats.edge or 0.0
+            for name, each in found.items()
+            for h, stats in zip(horizons, each, strict=True)
+        }
+        return record(self._trials, TRIALS, where, values).count
 
     @staticmethod
     def _watch_why(req: EventStudyRequest) -> str | None:

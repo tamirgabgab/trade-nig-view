@@ -5586,6 +5586,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machine/followed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Followed
+         * @description Start measuring what followed each state (a job; module docstring).
+         */
+        post: operations["start_followed_api_machine_followed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machine/followed/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Followed Result
+         * @description What followed, once its job has ended.
+         */
+        get: operations["followed_result_api_machine_followed_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plane": {
         parameters: {
             query?: never;
@@ -14747,6 +14787,27 @@ export interface components {
             /** Records */
             records: components["schemas"]["FollowUpRecord"][];
         };
+        /** FollowedRequest */
+        FollowedRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["DraftRule"];
+            /** @description A bar replay's bar: nothing after its close is counted */
+            replay?: components["schemas"]["ChartBar"] | null;
+            /**
+             * Every
+             * @description On every symbol the watcher checks, not on `symbol` alone
+             * @default false
+             */
+            every: boolean;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+        };
         /** ForecastParams */
         ForecastParams: {
             /**
@@ -21064,12 +21125,65 @@ export interface components {
             /** @description The run alone against buy-and-hold on the same bars (QB3); null: under 30 bars */
             against_hold?: components["schemas"]["FamilyTests"] | null;
         };
+        /** MachineFollowed */
+        MachineFollowed: {
+            /** @description Of all the symbols studied together */
+            coverage: components["schemas"]["Coverage"];
+            /**
+             * States
+             * @description Every state but Idle
+             */
+            states: components["schemas"]["StateFollowed"][];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Minimum
+             * @description The fewest cases that are answered (Settings)
+             */
+            minimum: number;
+            /**
+             * Costs
+             * @description The costs in words
+             */
+            costs: string;
+            /**
+             * Set Size
+             * @description Symbols asked
+             */
+            set_size: number;
+            /**
+             * Studied
+             * @description Symbols counted
+             */
+            studied: number;
+            /** Left Out */
+            left_out: components["schemas"]["app__models__screens__LeftOut"][];
+            /** Survivorship */
+            survivorship: string;
+            /** Fdr Q */
+            fdr_q: number;
+            /**
+             * Family
+             * @description The p-values FDR was taken over
+             */
+            family: number;
+            /**
+             * Tried
+             * @description Conditions tried on this set so far (the Event study's too)
+             */
+            tried: number;
+        };
         /** MachineRequest */
         MachineRequest: {
             /** Symbol */
             symbol: string;
             /** Of */
             of: components["schemas"]["WatcherLanes"] | components["schemas"]["DraftRule"];
+            /** @description A bar replay's bar: nothing after its close is counted */
+            replay?: components["schemas"]["ChartBar"] | null;
             /** @description The last bar (missing: the newest) */
             to?: components["schemas"]["ChartBar"] | null;
             /**
@@ -21077,8 +21191,6 @@ export interface components {
              * @description The first bar: UTC epoch seconds (missing: the last alone)
              */
             start?: number | null;
-            /** @description A bar replay's bar: nothing after its close is counted */
-            replay?: components["schemas"]["ChartBar"] | null;
         };
         /** MachineResponse */
         MachineResponse: {
@@ -32063,6 +32175,16 @@ export interface components {
              * @description Symbols that are in it at their last closed bar
              */
             here: number;
+        };
+        /**
+         * StateFollowed
+         * @description What followed the entries of one state.
+         */
+        StateFollowed: {
+            /** Name */
+            name: string;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonStats"][];
         };
         /**
          * StateMachine
@@ -47326,6 +47448,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_followed_api_machine_followed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    followed_result_api_machine_followed_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineFollowed"];
+                };
             };
             /** @description Validation Error */
             422: {

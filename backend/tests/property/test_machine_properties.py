@@ -28,7 +28,7 @@ from app.analysis.machine import (
     run,
     settle,
 )
-from app.analysis.machine_history import cover, cut, tallies, tally
+from app.analysis.machine_history import Count, cut
 from app.analysis.machine_watch import kept, walk
 from app.analysis.watch import WatchState
 from app.models.bars import BarFrame, Interval
@@ -325,10 +325,10 @@ def test_the_counts_are_the_scalar_models(
     m = machine(body)
     n = data.draw(st.integers(1, len(bars)), label="bars")
     states, steps = golden(body, lists(frame.take(slice(0, n))))
-    counted = tallies(m)
-    tally(cut(run(m, context(frame), found=IN_IDLE), n), counted)
+    count = Count(m)
+    count.add(cut(run(m, context(frame), found=IN_IDLE), n), frame.time[:n])
     moved = {s.at: s for s in steps}
-    for i, got in enumerate(cover(m, counted)):
+    for i, got in enumerate(count.coverage(Interval.D1).states):
         entered = [t for t in range(1, n) if t in moved and states[t] == i]
         left = [moved[t].cause for t in range(1, n) if t in moved and states[t - 1] == i]
         stays = [next(u for u in moved if u > t) - t for t in entered if any(u > t for u in moved)]
@@ -353,12 +353,14 @@ def test_a_run_that_was_found_in_a_state_adds_up(body: StateMachine, bars: list[
     """Where the bars begin in the middle, the first state is entered on a known bar by a row that
     is not: an entry that no row counts."""
     m = machine(body)
-    track = run(m, context(frame_of(bars)))
-    counted = tallies(m)
-    tally(track, counted)
-    assert sum(c.bars for c in counted) == np.count_nonzero(track.states != UNKNOWN)
+    frame = frame_of(bars)
+    track, count = run(m, context(frame)), Count(m)
+    count.add(track, frame.time)
+    got = count.coverage(Interval.D1)
+    assert (got.bars, got.unknown) == (len(bars), np.count_nonzero(track.states == UNKNOWN))
+    assert sum(c.bars for c in got.states) + got.unknown == got.bars
     found_idle = track.states[track.states != UNKNOWN][:1].tolist() == [0]
-    for i, c in enumerate(counted):
+    for i, c in enumerate(got.states):
         exits = sum(c.moves) + c.cancelled + c.timed_out
         assert c.entries + (i == 0 and found_idle) == exits + c.here
 
@@ -370,17 +372,14 @@ def test_only_the_bars_that_count_are_counted(
 ) -> None:
     """Two parts of the history add up to the whole of it."""
     m = machine(body)
-    track = run(m, context(frame_of(bars)), found=IN_IDLE)
+    frame = frame_of(bars)
+    track = run(m, context(frame), found=IN_IDLE)
     part = np.array(data.draw(st.lists(st.booleans(), min_size=len(bars), max_size=len(bars))))
-    whole, split = tallies(m), tallies(m)
-    tally(track, whole)
-    tally(track, split, part)
-    tally(track, split, ~part)
-    for a, b in zip(whole, split, strict=True):
-        assert (a.bars, a.entries, a.moves) == (b.bars, b.entries, b.moves)
-        assert (a.cancelled, a.timed_out, sorted(a.stays)) == (
-            b.cancelled, b.timed_out, sorted(b.stays),
-        )  # fmt: skip
+    whole, split = Count(m), Count(m)
+    whole.add(track, frame.time)
+    split.add(track, frame.time, part)
+    split.add(track, frame.time, ~part)
+    assert whole.coverage(Interval.D1) == split.coverage(Interval.D1)
 
 
 def test_a_start_that_is_always_true_is_never_known() -> None:

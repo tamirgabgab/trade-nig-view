@@ -20,8 +20,9 @@ import statistics
 import threading
 from bisect import bisect_left
 from collections import OrderedDict
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
+from itertools import zip_longest
 
 import numpy as np
 import numpy.typing as npt
@@ -31,8 +32,8 @@ from app.analysis.lanes import Lane, LaneMark, LaneStates
 from app.analysis.machine import CANCEL, LIMIT, MERGED, UNKNOWN, Machine, Track, run
 from app.analysis.machine_watch import rings
 from app.backtest.signals import IndicatorSource
-from app.models.bars import BarFrame
-from app.models.machines import StateCover, StateMachine
+from app.models.bars import BarFrame, IntArray, Interval, ts_to_iso_dates
+from app.models.machines import Coverage, StateCover, StateMachine
 
 #: The bars a run reads, the newest: 10 years of 5m bars, 2 of 1m.
 MAX_BARS = 200_000
@@ -117,55 +118,85 @@ def marks(m: Machine, t: Track, first: int, logged: Mapping[int, str]) -> list[L
     return out
 
 
-@dataclass(slots=True)
-class Tally:
-    """One state, counted over one symbol's history or several (module docstring)."""
+def entered(m: Machine, t: Track) -> tuple[npt.NDArray[np.bool_], ...]:
+    """The bars on which each state but Idle is entered."""
+    out = np.zeros((len(m.states), len(t.states)), dtype=np.bool_)
+    for s in t.steps:
+        out[s.state, s.at] = True
+    return tuple(out[1:])
 
-    moves: list[int]  #: by each of its rows
+
+@dataclass(slots=True)
+class _State:
+    """What is counted of one state."""
+
+    moves: list[int]  # by each of its rows
     bars: int = 0
     entries: int = 0
     cancelled: int = 0
     timed_out: int = 0
-    here: int = 0  #: the symbols that are in it at their last bar
-    stays: list[int] = field(default_factory=list[int])  #: those that have ended, in bars
+    here: int = 0  # the symbols that are in it at their last bar
+    stays: list[int] = field(default_factory=list[int])  # those that have ended, in bars
 
 
-def tallies(m: Machine) -> list[Tally]:
-    return [Tally([0] * len(s.moves)) for s in m.states]
+class Count:
+    """The counts of a machine over the runs added to it, one symbol's or several's (module
+    docstring)."""
 
+    def __init__(self, m: Machine) -> None:
+        self._m = m
+        self._states = [_State([0] * len(s.moves)) for s in m.states]
+        self._bars = self._unknown = 0
+        self._first: int | None = None
+        self._last: int | None = None
 
-def tally(t: Track, into: Sequence[Tally], counted: npt.NDArray[np.bool_] | None = None) -> None:
-    """Add a run to ``into``; ``counted``: the bars that count (missing: all). A step counts by its
-    own bar, a stay by the bar it began on."""
-    n = len(t.states)
-    on = np.ones(n, dtype=np.bool_) if counted is None else counted
-    for s, tallied in enumerate(into):
-        tallied.bars += int(np.count_nonzero((t.states == s) & on))
-    before = 0
-    for k, step in enumerate(t.steps):
-        if on[step.at]:
-            entered, left = into[step.state], into[before]
-            entered.entries += 1
-            if k + 1 < len(t.steps):
-                entered.stays.append(t.steps[k + 1].at - step.at)
-            if step.cause == CANCEL:
-                left.cancelled += 1
-            elif step.cause == LIMIT:
-                left.timed_out += 1
-            elif step.cause != MERGED:
-                left.moves[step.cause] += 1
-        before = step.state
-    if n and t.states[-1] != UNKNOWN:
-        into[int(t.states[-1])].here += 1
+    def add(self, t: Track, times: IntArray, counted: npt.NDArray[np.bool_] | None = None) -> None:
+        """A run on bars of ``times``. ``counted``: the bars that count (missing: all); a step
+        counts by its own bar, a stay by the bar it began on."""
+        on = np.ones(len(times), dtype=np.bool_) if counted is None else counted
+        bars = np.flatnonzero(on)
+        if len(bars) == 0:
+            return
+        first, last = int(times[bars[0]]), int(times[bars[-1]])
+        self._first = first if self._first is None else min(self._first, first)
+        self._last = last if self._last is None else max(self._last, last)
+        self._bars += len(bars)
+        self._unknown += int(np.count_nonzero(on & (t.states == UNKNOWN)))
+        for s, state in enumerate(self._states):
+            state.bars += int(np.count_nonzero(on & (t.states == s)))
+        before = 0
+        for step, after in zip_longest(t.steps, t.steps[1:]):
+            if on[step.at]:
+                state, left = self._states[step.state], self._states[before]
+                state.entries += 1
+                if after is not None:
+                    state.stays.append(after.at - step.at)
+                if step.cause == CANCEL:
+                    left.cancelled += 1
+                elif step.cause == LIMIT:
+                    left.timed_out += 1
+                elif step.cause != MERGED:
+                    left.moves[step.cause] += 1
+            before = step.state
+        if on[-1] and t.states[-1] != UNKNOWN:
+            self._states[int(t.states[-1])].here += 1
 
+    def coverage(self, interval: Interval) -> Coverage:
+        def shown(time: int | None) -> str | int | None:
+            if time is None or interval.is_intraday:
+                return time
+            return ts_to_iso_dates(np.array([time], dtype=np.int64))[0]
 
-def cover(m: Machine, tallied: Sequence[Tally]) -> list[StateCover]:
-    """The counts as they are answered, Idle first."""
-    return [
-        StateCover(
-            name=s.name, bars=c.bars, entries=c.entries, moves=c.moves, cancelled=c.cancelled,
-            timed_out=c.timed_out, here=c.here, longest=max(c.stays, default=None),
-            stay=statistics.median(c.stays) if c.stays else None,
-        )
-        for s, c in zip(m.states, tallied, strict=True)
-    ]  # fmt: skip
+        return Coverage(
+            first=shown(self._first), last=shown(self._last), bars=self._bars,
+            unknown=self._unknown,
+            states=[
+                StateCover(
+                    name=s.name, bars=c.bars, entries=c.entries, moves=c.moves,
+                    cancelled=c.cancelled, timed_out=c.timed_out, here=c.here,
+                    stay=statistics.median(c.stays) if c.stays else None,
+                    longest=max(c.stays, default=None),
+                )
+                for s, c in zip(self._m.states, self._states, strict=True)
+            ],
+        )  # fmt: skip
