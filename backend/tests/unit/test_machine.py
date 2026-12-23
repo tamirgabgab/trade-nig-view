@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 from pydantic import ValidationError
 
+from app.analysis import machine_watch
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import Context
 from app.analysis.machine import CANCEL, LIMIT, MERGED, UNKNOWN, Machine, Settled, compiled, run
@@ -220,9 +223,9 @@ def test_states_that_never_go_back_to_idle_are_known_once_the_ways_meet() -> Non
     ctx = context(closes[:8])
     state = kept(m, walk(m, ctx, None, whole=True), ctx.frame)
     assert state.since is None
-    assert state.entered == Entered(state="Long", at=int(ctx.frame.time[6]), close=11, kept={})
+    assert state.entered == Entered(state="Long", at=int(ctx.frame.time[4]), close=11, kept={})
     again = walk(m, context(closes), state, whole=True)
-    assert again.states.tolist() == [-1] * 6 + track.states.tolist()[6:]
+    assert again.states.tolist() == track.states.tolist()
 
 
 #: Up remembers the level that it began at, and Dip and On go to each other below and above it.
@@ -239,18 +242,36 @@ ROUND: dict[str, Any] = {
 }  # fmt: skip
 
 
-def test_a_level_from_before_the_bars_read_is_kept() -> None:
+def _split(closes: list[float], t: int) -> list[float]:
+    """Halved from the check of bar 150 on."""
+    return [c * (0.5 if t >= 150 else 1) for c in closes[: t + 1]]
+
+
+def _corrected(closes: list[float], t: int) -> list[float]:
+    """The newest bar's close is a quarter off until the next check."""
+    return [*closes[:t], closes[t] + 0.25]
+
+
+def _late(closes: list[float], t: int) -> list[float]:
+    """A dividend on bar 150, that the bars before it are adjusted for from bar 155 on."""
+    return [c * (0.998 if k >= 150 or t >= 155 else 1) for k, c in enumerate(closes[: t + 1])]
+
+
+@pytest.mark.parametrize(("read", "scale"), [(_split, 0.5), (_corrected, 1), (_late, 0.998)])
+def test_a_level_from_before_the_bars_read_is_kept(
+    read: Callable[[list[float], int], list[float]], scale: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The bars read tell neither the level nor, without it, the state. The watcher keeps both,
-    also through a split."""
+    whatever becomes of the bars."""
     m = compiled(StateMachine.model_validate(ROUND), Interval.D1)
+    monkeypatch.setattr(machine_watch, "tail", Mock(return_value=20))
     closes = [100.0, 101] + [99 + k % 2 for k in range(200)] + [51, 50, 49]
     whole = run(m, context(closes), found=IN_IDLE)
     assert whole.steps[-1] == (len(closes) - 2, 0, CANCEL, {})  # 50 is under 101 / 2
     state, rung = WatchState(checked=0, since=0), 0
     for t in range(1, len(closes)):
-        half = 0.5 if t > 150 else 1.0
         first = max(0, t - 39)
-        ctx = context([c * half for c in closes[first : t + 1]], first)
+        ctx = context(read(closes, t)[first:], first)
         if first > 1:  # past the start, nothing but what was kept tells the state
             assert (run(m, ctx).states == UNKNOWN).all()
         track = walk(m, ctx, state, whole=first == 0)
@@ -258,9 +279,28 @@ def test_a_level_from_before_the_bars_read_is_kept() -> None:
         rung += len(rings(m, track, len(ctx.frame) - 1))
         state = kept(m, track, ctx.frame)
         state = WatchState.model_validate_json(state.model_dump_json())
-        if state.entered is not None and t > 1:
-            assert state.entered.kept == {"level": 101 * half, "none": None}
+        assert (state.entered is None) == (t < 11 or track.states[-1] == 0)
+        if state.entered is not None:
+            level = 101 * (scale if t >= 155 else 0.5 if (t >= 150 and scale == 0.5) else 1)
+            assert state.entered.kept == {"level": pytest.approx(level), "none": None}
     assert rung == len(rings(m, whole, 0)) > 90
+
+
+def test_a_value_set_again_from_one_not_known_is_not_the_old_one() -> None:
+    body = {
+        **ROUND,
+        "cancel": None,
+        "states": [
+            {**ROUND["states"][0], "remember": [{"name": "base", "expr": "close"}]},
+            {**ROUND["states"][1], "remember": [{"name": "mark", "expr": "@base"}]},
+            {**ROUND["states"][2], "remember": [{"name": "mark", "expr": "close"}]},
+        ],
+    }
+    m = compiled(StateMachine.model_validate(body), Interval.D1)
+    closes = [99.0 + k % 2 for k in range(60)]
+    closes[21] = 101
+    track = run(m, context(closes), begin=5)
+    assert [dict(s.kept) for s in track.steps[-2:]] == [{}, {"mark": 100.0}]
 
 
 def test_a_value_that_is_not_read_does_not_hide_the_state() -> None:

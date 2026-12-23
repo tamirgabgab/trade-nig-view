@@ -126,7 +126,7 @@ def test_every_ringing_state_of_the_whole_history_fires_once(
 def test_states_that_go_to_each_other_ring(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:
-    """It is never in Idle again: the watcher keeps the state it is in."""
+    """It is never in Idle again: the watcher keeps a state it entered."""
     result = _daily(e2e_client)
     m, track = _whole(result, REVERSAL)
     n = len(result.frame)

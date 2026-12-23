@@ -6,12 +6,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from app.analysis import machine_watch
 from app.analysis.expr_eval import Context
 from app.analysis.machine import (
     CANCEL,
@@ -168,6 +170,7 @@ def machines(draw: st.DrawFn) -> StateMachine:
 #: Quarters, so a rescaling by a power of two is exact and ties are frequent.
 STEPS = st.lists(st.integers(-6, 6), min_size=12, max_size=90)
 LONG = st.lists(st.integers(-6, 6), min_size=60, max_size=160)
+BACK = 8  # how far back a check looks for the state that it keeps: over the longest limit
 
 
 IN_IDLE = Settled(0, 0, {})
@@ -279,9 +282,9 @@ def test_a_tail_is_not_known_or_the_whole_historys(
 def test_checks_walk_the_same_way_on_whatever_they_read(
     body: StateMachine, bars: list[int], data: st.DataObject
 ) -> None:
-    """Each check reads as few bars as hold the state it kept, or more, on prices that a split may
-    have halved since the last one; it finds every step once. A state that was not known at first,
-    once it is known, is known in every later check."""
+    """Each check reads as few bars as hold what it kept, or more, on prices that a split may have
+    halved since the last one; it finds every step once. A state that was not known at first, once
+    it is known, is known in every later check."""
     frame = frame_of(bars)
     m = machine(body)
     states, steps = golden(body, lists(frame))
@@ -291,14 +294,15 @@ def test_checks_walk_the_same_way_on_whatever_they_read(
     while done < len(bars) - 1:
         checked, done = done, min(len(bars) - 1, done + data.draw(st.integers(1, 9), label="new"))
         scale *= data.draw(st.sampled_from([1.0, 1.0, 0.5]), label="split")
-        reads = 2 * (6 + done - checked) + data.draw(st.integers(0, 30), label="more")
+        reads = 2 * (BACK + 1 + done - checked) + data.draw(st.integers(0, 30), label="more")
         cut = max(0, done + 1 - reads)
         now = frame.take(slice(cut, done + 1))
         halved = {k: getattr(now, k) * scale for k in ("open", "high", "low", "close")}
         now = BarFrame.from_columns(time=now.time, volume=now.volume, **halved)
         track = walk(m, context(now), state, whole=cut == 0)
         # as it is stored
-        state = WatchState.model_validate_json(kept(m, track, now).model_dump_json())
+        with patch.object(machine_watch, "tail", return_value=2 * BACK):
+            state = WatchState.model_validate_json(kept(m, track, now).model_dump_json())
         if track.states[-1] == UNKNOWN:
             assert not was
             continue

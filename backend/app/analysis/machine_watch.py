@@ -41,14 +41,14 @@ def tail(m: Machine) -> int:
 
 def walk(m: Machine, ctx: Context, state: WatchState | None, *, whole: bool) -> Track:
     """The machine over the bars read, from what the watcher kept: the last bar in Idle; when that
-    is no longer in the bars read, the state it is in; else from the first bar on which its state
-    is known. ``whole``: they are all the symbol's bars; otherwise the first of them only warm the
-    averages up (half of :func:`tail_bars`' look-backs).
+    is no longer in the bars read, a state it entered since; else from the first bar on which its
+    state is known. ``whole``: they are all the symbol's bars; otherwise the first of them only
+    warm the averages up (half of :func:`tail_bars`' look-backs).
 
-    From Idle everything it remembers is taken again from the bars, so a split or a dividend
-    rescales it with them. A state that was kept has its values as numbers. After an adjustment
-    (its bar's close has changed) the bars are asked first, and only where they do not tell the
-    state are its prices rescaled as that close was.
+    Everything it has remembered since that bar is taken again from the bars, so a split or a
+    dividend rescales it with them. What it already remembered there it has as numbers. After an
+    adjustment (that bar's close has changed) the bars are asked first, and only where they do not
+    tell the state are the prices among them rescaled as the close was.
     """
     times, close = ctx.frame.time, ctx.frame.close
     begin = 0 if whole else min(TAIL_LENGTHS // 2 * m.lookback, len(times) // 2)
@@ -64,11 +64,10 @@ def walk(m: Machine, ctx: Context, state: WatchState | None, *, whole: bool) -> 
     at = None if was is None else bar(was.at)
     if state is None or was is None or at is None:
         return run(m, ctx, begin=begin)
-    seen = int(np.searchsorted(times, state.checked, side="right")) - 1
     moved = float(close[at]) / was.close if was.close else 1.0
     if moved != 1:
         track = run(m, ctx, begin=begin)
-        if (track.states[: seen + 1] != UNKNOWN).any():
+        if (track.states[times <= state.checked] != UNKNOWN).any():
             return track
     s = next(i for i, here in enumerate(m.states) if here.name == was.state)
     # shortcut: a value that is not marked as a price (close - 2 * atr(14)) stays as it was, when
@@ -77,16 +76,19 @@ def walk(m: Machine, ctx: Context, state: WatchState | None, *, whole: bool) -> 
         k: math.nan if v is None else v * moved if m.states[s].names[k] else v
         for k, v in was.kept.items()
     }
-    return run(m, ctx, found=Settled(at, s, kept), seen=seen)
+    return run(m, ctx, found=Settled(at, s, kept))
 
 
 def kept(m: Machine, track: Track, frame: BarFrame) -> WatchState:
-    """What the watcher keeps to the next check."""
-    now, entered = int(track.states[-1]), None
-    if now > 0:
-        step = track.steps[-1]
+    """What the watcher keeps to the next check. Of the states entered since Idle it is the oldest
+    in the newer half of a check's bars: still read after a gap, and at least 125 bars back (half
+    of 500 bars and every limit, less the longest limit), where a close is no longer corrected and
+    an adjustment that comes late still shows."""
+    now, near, entered = int(track.states[-1]), len(frame) - 1 - tail(m) // 2, None
+    if now > 0 and (track.since is None or track.since < near):
+        step = next((s for s in track.steps if s.at >= near), track.steps[-1])
         entered = Entered(
-            state=m.states[now].name,
+            state=m.states[step.state].name,
             at=int(frame.time[step.at]),
             close=float(frame.close[step.at]),
             kept={k: v if math.isfinite(v) else None for k, v in step.kept.items()},

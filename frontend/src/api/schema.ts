@@ -11732,7 +11732,7 @@ export interface components {
         };
         /**
          * Entered
-         * @description The state a state machine is in (LK14), not Idle.
+         * @description A state that a state machine entered (LK14), to go on from.
          */
         Entered: {
             /** State */
@@ -35442,7 +35442,7 @@ export interface components {
              * @description A state machine's (LK14): the last bar at whose close it was in Idle, as far as the bars read go (null: none, or no machine)
              */
             since?: number | null;
-            /** @description A state machine's (LK14): the state it is in (null: Idle, not known, or no machine) */
+            /** @description A state machine's (LK14) that was not in Idle since: a state it entered half the bars of a check ago (null: it was, its state is not known, or no machine) */
             entered?: components["schemas"]["Entered"] | null;
         };
         /**

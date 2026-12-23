@@ -45,13 +45,14 @@ in `docs/LK_PLAN.md`.
   - A machine whose start is true on every bar may never be known: where it is depends on when it began. So may one that
     goes round its states without Idle while it reads a value from its start. That is the definition, and the guide says
     so.
-- **What a watcher keeps** is the last bar on which the machine was in Idle and, when it is in another state, that state: its
-  name, the bar it was entered on and the values it remembers. Each check goes on from the first of these that it can:
+- **What a watcher keeps** is the last bar on which the machine was in Idle and, when that is long ago, a state it entered
+  since: its name, the bar it was entered on, that bar's close and the values it remembered there. It is the oldest one in
+  the newer half of the bars that a check reads. Each check goes on from the first of these that it can:
   1. **From Idle,** while that bar is in the bars read. All that is remembered is taken again from the bars, so a split or a
      dividend rescales it with them.
-  2. **From the state,** when Idle is further back. When the entry's bar has another close than the one read then, the prices
-     were adjusted: the bars are asked first (`settle`), and only where they do not tell the state are its prices multiplied by
-     the closes' ratio.
+  2. **From the state,** when Idle is further back. What it has remembered since is taken again from the bars. When the
+     entry's bar has another close than the one read then, the prices were adjusted: the bars are asked first (`settle`),
+     and only where they do not tell the state are its prices multiplied by the closes' ratio.
   3. **From the bars alone,** for a new watcher or after a gap longer than the bars read.
   - The number of bars read is therefore fixed by the machine: its longest look-back's tail and every limit in a row.
   - Limit: in the second case, where the bars do not tell the state, a remembered value that the language does not mark as a
@@ -59,6 +60,8 @@ in `docs/LK_PLAN.md`.
   - Rejected: keeping a bar only, and proving the state again from it. It was the first version. A machine that goes round
     its states without Idle then read one bar more on each check, and lost its state after 5,000 bars when a condition read a
     value from its start (both found in the round's reviews).
+  - Rejected: keeping the newest state. Its bar's close may still be corrected by a late print, which is not an adjustment,
+    and a dividend whose factor comes after the machine has moved on does not show on it. Its prices would then stay wrong.
 - **It fires on entering a state marked Ring on entering.** The message has the state, the way to it and the named values:
   `Continuation (Idle → Breakout → Pullback → Continuation); level 101.50; top 104.20`. Held for, Re-arm and Cooldown are not
   offered: the states say when it fires. Several entries since the last check are one message, as for a rule of rows.

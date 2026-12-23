@@ -412,12 +412,9 @@ def settle(m: Machine, reader: Reader, begin: int) -> Settled | None:
     return None
 
 
-def run(
-    m: Machine, ctx: Context, *, begin: int = 0, found: Settled | None = None, seen: int = 0
-) -> Track:
-    """The machine over the bars of ``ctx``, from where it was ``found`` (it had not moved again by
-    the close of bar ``seen``), or (None) from the bar that settles it, looked for from ``begin``
-    on."""
+def run(m: Machine, ctx: Context, *, begin: int = 0, found: Settled | None = None) -> Track:
+    """The machine over the bars of ``ctx``, from where it was ``found``, or (None) from the bar
+    that settles it, looked for from ``begin`` on."""
     reader = Reader(ctx)
     n = reader.bars
     states = np.full(n, UNKNOWN, dtype=np.int8)
@@ -436,30 +433,33 @@ def run(
             cause = 0 if t == n else _start(m, reader, t)
             last = t - 1
         else:
-            t, cause = _leaves(m, reader, s, at, kept, max(at, seen) + 1)
+            t, cause = _leaves(m, reader, s, at, kept)
         states[at:t] = s
         if t == n:
             return Track(states, steps, last)
         to = 0 if cause == CANCEL else here.after if cause == LIMIT else here.moves[cause].to
-        new = {
+        new: dict[str, float] = {
             name: float(reader.on(c, t, t, at, kept)[0])
             for name, c in m.states[to].remember
             if {*kept, *AUTOMATIC}.issuperset(c.remembered)  # else it is not known, nor read later
         }
-        # A value that only some of the ways to a state have set is not remembered in it.
-        kept = {k: v for k, v in {**kept, **new}.items() if k in m.states[to].names}
+        # A value that only some of the ways to a state have set is not remembered in it, and one
+        # that the state sets again is never the old one.
+        again = {name for name, _ in m.states[to].remember}
+        old = {k: v for k, v in kept.items() if k in m.states[to].names and k not in again}
+        kept = old | new
         steps.append(Step(t, to, cause, kept))
         s, at = to, t
 
 
 def _leaves(
-    m: Machine, reader: Reader, s: int, entered: int, kept: Mapping[str, float], first: int
+    m: Machine, reader: Reader, s: int, entered: int, kept: Mapping[str, float]
 ) -> tuple[int, int]:
-    """The bar from ``first`` on at which the machine leaves state ``s``, and by what (the number
-    of bars: not yet)."""
+    """The bar on which the machine leaves state ``s``, and by what (the number of bars: not
+    yet)."""
     here = m.states[s]
-    end = max(entered + here.limit, first)
-    last = min(end, reader.bars - 1)
+    end = entered + here.limit
+    first, last = entered + 1, min(end, reader.bars - 1)
     if first <= last:
         reads = ([] if m.cancel is None else [m.cancel]) + [w.when for w in here.moves]
         if reads:

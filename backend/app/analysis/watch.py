@@ -89,7 +89,7 @@ WatchTrigger = Literal["rearm", "every"]
 
 
 class Entered(BaseModel):
-    """The state a state machine is in (LK14), not Idle."""
+    """A state that a state machine entered (LK14), to go on from."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -122,8 +122,8 @@ class WatchState(BaseModel):
     )
     entered: Entered | None = Field(
         default=None,
-        description="A state machine's (LK14): the state it is in (null: Idle, not known, or no "
-        "machine)",
+        description="A state machine's (LK14) that was not in Idle since: a state it entered half "
+        "the bars of a check ago (null: it was, its state is not known, or no machine)",
         exclude_if=lambda v: v is None,
     )
 
