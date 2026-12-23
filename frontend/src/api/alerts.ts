@@ -302,7 +302,8 @@ export function useAlertFirings(): void {
       const more = shown.length > 1 ? ` (and ${String(shown.length - 1)} more)` : '';
       useUiStore.getState().showToast(`Alert: ${newest.title}${more}`);
     }
-    if (on('sound').length > 0) chime('alert');
+    const rung = on('sound')[0];
+    if (rung !== undefined) chime('alert', rung.seq);
     for (const f of on('browser'))
       notifyHidden(
         'alerts',
