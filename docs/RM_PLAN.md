@@ -390,26 +390,33 @@ Asked in Hebrew, eight questions in two rounds. The round now holds three additi
    Not picked: a line for the goals in Today.
 5. **Form 1324's accounts:** only those with no Israeli tax withheld, as Form 1325's papers (RM3).
 6. **Interest:** a new kind of ledger transaction, gross and tax withheld, typed or from a CSV; it enters the cash and the
-   year's tax. A new `app.db` version. No number moves until interest is typed.
+   year's tax. No number moves until interest is typed. No new `app.db` version is needed: the kind is a free text column (the
+   question said one was, before the schema was read).
 7. **A finding that moves a number already seen** (a tax, a goal's odds, a VaR): fixed without stopping, and told in the round's summary
    with the number before and after.
 8. **One round, after FL1** is on `main` with a green CI: one push to `main`, one CI run.
 
-The form, read for 2025 (its second source, the Tax Authority's own rules on it, is still to be read in the round):
-- The lines the ledger can fill, each with the country, the income in shekels and the tax paid abroad: dividends at 25% (462, 431),
-  interest at 25% (457, 417), interest at 15% (460, 412), and the sales of listed securities as Form 1322 has them (439, 422).
-- Income is after deductions, set-offs and exemptions (its note 2); the tax paid needs a certificate (note 4) and may hold an unused credit
-  of 2020 to 2024 (note 5), which the ledger does not know: said on screen, never guessed.
-
-To settle from a source before any code, not from memory:
-- **Which rate interest pays** (15% on an unlinked shekel deposit, 25% in a foreign currency), and **whether a loss on securities may be set against it**:
-  interest on cash is not income from a security.
-- **The day's rate or another** for the conversion, by the rules the form's note 1 names, against what the ledger does now.
-- **The country** is the payer's: a dividend's is its issuer's (RM0's table), interest's is the broker's, which the ledger does not keep.
+Read on 2026-12-23, before any code, in Form 1324 for 2025 and the 2025 annual-return guide (both in the sources):
+- **The lines the ledger can fill**, each with the country, the income in shekels and the tax paid abroad (the income's field, then the
+  tax's): dividends at 25% (462, 431), interest at 25% (457, 417), interest at 15% (460, 412), and listed securities (439, 422), where
+  the form asks for the **total of the sales** as Form 1322 has it, not for the gain.
+- **Income is after set-offs** (the form's note 2). The tax paid needs a certificate (note 4) and may hold an unused credit of 2020 to 2024
+  (note 5), which the ledger does not know: said on screen, never guessed. The page fills the form's lines and computes no credit
+  of its own; its amounts tie to the year in Income & tax.
+- **Interest on a deposit** pays 15% when it is not linked, and 25% when it is; a deposit in a foreign currency is measured against that
+  currency's rate, and so counts as linked. Dollar interest is 25%, shekel interest 15% (the guide, fields 21 to 23).
+- **A loss on securities** may be set against interest from securities taxed at no more than 25% (the guide, field 15). Interest on
+  cash is not that: it never enters the losses' set-off (`capital_gains.settle`).
+- **The country** is where the income was made. For a capital-market certificate that names none, the guide takes the country the security trades in
+  (Nasdaq: the United States), and allows "not known". Whether income is from abroad at all stays RM0's question, the issuer's.
+  An Israeli company's dividend in New York is therefore not on this form.
+- **Not found:** the text of the conversion rules the form's note 1 names. The ledger's own rule stays (the Bank of Israel's rate of the
+  day), marked as not checked against that text, on screen too.
 
 Decided without a question (the user may change them):
 - **The order:** the three additions, then the review over all of the phase with them in it, then the learn page, the guide, the
   screenshots and the demo. Work on the way is saved on the session's branch, not on `main`.
+- **Numbers held for the round:** ADR 0247 and demo steps 1971 to 1990 (LK16 holds ADR 0246 and 1955 to 1970).
 - **The fan** shows what is left on the way, after tax and in today's shekels as the goal's sum is, for the odds picked (history or
   cautious), beside the goal's line. It draws the worlds the odds are counted from, so its share above the goal on the day is the odds.
 - **The paragraphs on the Portfolio page** are shortened as FL1 did on the other pages (it left these to RM11): every warning and
