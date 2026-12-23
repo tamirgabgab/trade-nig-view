@@ -36,8 +36,9 @@ truth in 94.5% to 100% of the runs.
   and imported again, and go with the account.
 - **Claude does not read them.** `GET /ledger/transactions`, `/holdings` and the other routes behind XY16's switch have no
   field of a thesis, a rule or a reason, and a test fails if one gets there. No Telegram message names one.
-- **One request saves a trade with its words** (`POST /ledger/trades`): a trade the ledger refuses saves none of them. A trade
-  with nothing said is saved as before, by `POST /ledger/transactions`.
+- **One request saves a trade with its words** (`POST /ledger/trades`), in one write of the database: all or none. A trade with
+  nothing said is saved as before, by `POST /ledger/transactions`.
+- **A row typed ahead has not happened yet**: it is in no rule's count and buys nothing for the theses until its day.
 - **Where**: theses in Holdings, the rules in Decisions, the marks in the transaction form and in the sale simulator, the review
   in Today, its length in Settings › Portfolio.
 
