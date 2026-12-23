@@ -1,6 +1,6 @@
 # ADR 0167 — The follow-up: a paper shadow trade per firing, its check-ins and each alert's record (NT4)
 
-- Status: Accepted (2026-12-14)
+- Status: Accepted (2026-12-14). Amended 2026-12-23: outside the regular hours the spread is the assumed one (below)
 - Round: NT4 (`docs/NT_PLAN.md`); the user's answers are in "Answers (2026-12-14, before NT4)". Builds on ADR 0165
   (watchers), ADR 0166 (expressions and strategy watchers), ADR 0162 (Telegram's outbox), ADR 0122 (DT1's setup
   history and random bar), ADR 0133 (DT13's journal) and ADR 0038 (the engine's fills).
@@ -59,3 +59,10 @@ about it on Telegram while the trade runs. Everything is paper: no account, brok
 - "I took it" sizes a horizon in sessions on intraday bars as a regular US session's bars (a shortcut noted in
   `frontend/src/components/tookIt.ts`); DT13's cap of 250 bars bounds it.
 - NT5 fills `research` and flags a record outside the research's interval.
+
+## Amendment (2026-12-23, the user's decision)
+A spread table is sampled in the regular sessions only, and answers 0 outside them. An entry before the open or after
+the close was recorded as "measured" with a spread of 0, so its trade looked too cheap. LK15's review found it. Such an
+entry now pays Settings' assumption, and its trade says so, as LK15's measure (ADR 0243) does. The spread is frozen at
+the entry, so the trades already entered, open or closed, keep the one they were given, and a record that holds such
+trades stays a little too good: less as newer ones join it.

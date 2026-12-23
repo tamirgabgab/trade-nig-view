@@ -18,9 +18,10 @@ import pytest
 
 from app.backtest.market import close_times
 from app.data.alerts import Alert, Fired, ResearchFeed
-from app.data.bar_service import BarsResult
+from app.data.bar_service import AFTER_HOURS_S, PRE_MARKET_S, BarsResult
 from app.data.follow_ups import FollowUpService, Line
 from app.data.live import Tick
+from app.data.spread_profile import SpreadCurve
 from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, Interval, date_to_ts
@@ -166,10 +167,10 @@ def _step(x: Any, at: float) -> None:
     assert x.s.step(at, time.monotonic() + 30, True)
 
 
-def _net(entry: float, exit_: float, sign: int = 1) -> float:
+def _net(entry: float, exit_: float, sign: int = 1, half: float = HALF) -> float:
     """The engine's net return by hand: fills moved by half the spread, commission each side."""
-    e = entry * (1 + sign * HALF)
-    x = exit_ * (1 - sign * HALF)
+    e = entry * (1 + sign * half)
+    x = exit_ * (1 - sign * half)
     return sign * (x - e) / entry - COST * (e + x) / entry
 
 
@@ -199,6 +200,52 @@ def test_the_entry_is_the_next_bars_open_and_the_horizon_closes_it(setup: Any) -
     assert t.bench_return == pytest.approx(exit_ / o[21] - 1, rel=1e-12)  # SPY: the same bars
     assert t.best == pytest.approx((o[23] + 1.5) / o[21] - 1, rel=1e-12)
     assert t.worst == pytest.approx(120 / 121 - 1, rel=1e-12)  # the entry bar's low, after its open
+
+
+class FlatTable:
+    """Every symbol's spread table: 0.20 % at any time of a regular session."""
+
+    def request(self, info: SymbolInfo) -> None:
+        pass
+
+    def curve(self, info: SymbolInfo, column: str) -> SpreadCurve:
+        ends, bps = np.array([0.0, 23_400.0]), np.array([20.0, 20.0])
+        return SpreadCurve(
+            "quoted", ends, bps, np.array([2026]), np.array([1.0]), sessions=20, as_of=0
+        )
+
+
+@pytest.mark.parametrize(
+    ("fired", "spread", "half"),
+    [(-3600, "assumed", HALF), (3600, "measured", 0.001), (27_000, "assumed", HALF)],
+    ids=["pre-market", "regular hours", "after hours"],
+)
+def test_an_entry_outside_the_regular_hours_pays_the_assumed_spread(
+    tmp_path: Path, fired: int, spread: str, half: float
+) -> None:
+    """A table is sampled in the regular hours only: its 0 outside them measures nothing."""
+    _, opens, closes = nyse_hours()
+    k = int(np.searchsorted(opens, date_to_ts(date(2026, 12, 1))))
+    times = np.arange(opens[k] - PRE_MARKET_S, closes[k] + AFTER_HOURS_S, 1800, dtype=np.int64)
+    clock = [float(times[-1]) + 3600]
+    one = _frame(times)
+    service = FollowUpService(
+        FollowUps(tmp_path / "app.db"),
+        FakeBars({("AAPL", Interval.MIN30): one, ("SPY", Interval.MIN30): one}, clock),  # pyright: ignore[reportArgumentType]
+        spreads=FlatTable(),  # pyright: ignore[reportArgumentType]
+        clock=lambda: clock[0],
+    )
+    at = int(opens[k]) + fired
+    alert = _watcher({"horizon": 2}, interval="30m", extended=True)
+    service.fired([(Fired(seq=1, alert_id="w1", symbol="AAPL", title="t", time=at + 1860.0,
+                          bar=at, kind="watcher"), alert)])  # fmt: skip
+    assert service.step(clock[0], time.monotonic() + 30, True)
+    (t,) = service.trades()
+    service.close()
+    i = int(np.searchsorted(times, at)) + 1
+    assert (t.state, t.entry_time, t.spread) == ("closed", int(times[i]), spread)
+    assert t.spread_pct == pytest.approx(100 * half)
+    assert t.net == pytest.approx(_net(one.open[i], one.close[i + 1], half=half), rel=1e-9)
 
 
 def test_one_step_or_many_give_the_same_trade(setup: Any, tmp_path: Path) -> None:

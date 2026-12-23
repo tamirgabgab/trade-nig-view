@@ -51,7 +51,7 @@ $$
 | $X$ | the exit price | the symbol's currency |
 | $c$ | the commission, a fraction of each fill's value | 0.0005 (0.05 %) |
 | $\varepsilon$ | the slippage, against each fill | 0 by default |
-| $h_{in}$, $h_{out}$ | half the measured spread at the entry and the exit, else the assumed one | 0.0002 for a US symbol |
+| $h_{in}$, $h_{out}$ | half the spread, the entry's on both sides: measured at the entry's bar, else the assumed one | 0.0002 for a US symbol |
 
 With a stop, $R = g / u$ and $R_{net} = n / u$, where $u = 1 - e^{x_S}$ (long; $e^{-x_S} - 1$ short) is the planned
 risk of one unit bought at 1. A dividend with its ex-date inside the trade adds $s\,D/E$ to both returns (a short
@@ -74,7 +74,7 @@ plan and costs.
 | A trade per firing | on, long, 10 bars, no stop, no target, no exit condition | the plainest question: what came after |
 | Check-ins | 1h, 1d, 1w | early, the next close, a week on |
 | The record's fewest trades | 20 | under it only the count is shown ("too few") |
-| Half a spread a side, assumed | US 0.02 %, TASE 0.10 %, a coin 0.05 % | where Alpaca measures none |
+| Half a spread a side, assumed | US 0.02 %, TASE 0.10 %, a coin 0.05 % | where Alpaca measures none: daily bars, TASE, and an entry outside the regular hours |
 | Benchmark | US SPY, TASE ^TA125.TA, a coin BTC-USD | the market the symbol trades in |
 | Closed trades kept | forever (0 days) | the record needs them |
 | Money amounts in messages | on | one unit's profit, after the returns |
