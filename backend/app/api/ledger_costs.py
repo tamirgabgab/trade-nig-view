@@ -88,17 +88,13 @@ def portfolio_costs(
     ix, _ = indexes(macro, m, settings.portfolio.tax_base)
     ground = taxed(today, store, settings, ix)
     listed, saved = suggested(), store.fund_fees()
-    fees = {
-        s: saved[s] if s in saved else listed[s].pct
-        for s, x in ground.known.items()
-        if x.issuer.kind == "fund" and (s in saved or s in listed)
-    }
     held = perf.together(parts.values(), len(days)).holdings
     funds: list[LedgerFund] = []
     for s, x in ground.known.items():
         if x.issuer.kind != "fund":
             continue
-        fee, hint = fees.get(s), listed.get(s)
+        hint = listed.get(s)
+        fee = saved.get(s, None if hint is None else hint.pct)
         now = float(perf.in_view(held[s], m.x, "ILS")[0][-1])
         funds.append(
             LedgerFund(
@@ -117,7 +113,8 @@ def portfolio_costs(
         year = int(month.month[:4])
         withheld[year] = withheld.get(year, 0.0) + month.withheld
     due = {y.year: y.due for y in ground.base.years(days[-1].year)}
-    years = costs.by_year(days, m.x, accounts, parts, txns, {s: f / 100 for s, f in fees.items()})
+    fees = {f.symbol: f.fee_pct / 100 for f in funds if f.fee_pct is not None}
+    years = costs.by_year(days, m.x, accounts, parts, txns, fees)
     warnings = list(today.warnings)
     if not m.known and any(t.kind == "fx" for t in txns):
         warnings.append("Conversions are left out: there is no rate to set them against")

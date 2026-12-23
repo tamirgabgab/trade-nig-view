@@ -333,11 +333,7 @@ def habit(chosen: Iterable[Choice]) -> Habit:
     """The days of ``chosen`` together (module docstring)."""
     chosen = list(chosen)
     # A day that sold all it held, or held only gains or only losses, left no choice.
-    free = [
-        c
-        for c in chosen
-        if c.gains and c.losses and c.gains_sold + c.losses_sold < c.gains + c.losses
-    ]
+    free = [c for c in chosen if c.gains and c.losses and c.sold < c.gains + c.losses]
     odds = np.ones(1)
     for c in free:
         odds = np.convolve(odds, _random(c))
