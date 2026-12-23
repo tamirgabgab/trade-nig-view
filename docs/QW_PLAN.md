@@ -1,0 +1,194 @@
+# Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
+
+- Status: **planned** (2026-12-24). No round has started.
+- Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
+  one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
+  any two colours.
+- **No calculated number moves.** The phase changes how values are shown, plus one new way to change an alert's level
+  (dragging it).
+- The review ran the app itself on the E2E data with a sample ledger. What only real data can show is in
+  [Left out](#left-out).
+
+## The findings and the proposals
+Severity: H high, M medium, L low.
+
+| # | What is wrong | Where | Severity | Round |
+|---|---|---|---|---|
+| 1 | The snapshot button is cut by the window's edge, by up to 29 px, at widths 1440 to 1460 and 1500 to 1520: just above the CSS steps at 1439 and 1499 px | The chart's top bar | M | QW2 |
+| 2 | When the server does not answer: "Failed to fetch", no explanation, no Retry. Portfolio shows empty tables, as if nothing were held | Markets, Sectors, Agents; Portfolio | H | QW2; QW4 |
+| 3 | No headline: value, day's change and total gain are missing at the top; no total row; gains without colour | Portfolio › Holdings | H | QW4 |
+| 4 | Numbers aligned left: 0 of 57 number cells right-aligned in Portfolio, 0 of 24 in the Screener | Screener; Portfolio | M | QW2; QW4 |
+| 5 | Selects 40 px high and without an arrow: `.input` of `ModalShell.module.css`, made for a search field, is used on `<select>` | Portfolio and its dialogs | M | QW4 |
+| 6 | Dates as `2026-11-20`, and three forms with the browser's own date field, ignore Settings › Dates & time | Create alert; Portfolio, its transaction and prices dialogs | M | QW2; QW4 |
+| 7 | The tabs have no address: no link to a tab, no Back between tabs | Portfolio | L | QW4 |
+| 8 | The page jumps while it loads (layout shift 0.19 to 0.33; good is under 0.1) | Sectors › Map, Markets; Portfolio | M | QW2; QW4 |
+| 9 | 11 orange "Missing" badges, also on steps that only wait for the plan | Desk | L | QW2 |
+| 10 | "the strategy fills ¼…", a backtest's text, beside the portfolio's charts | Performance, Net worth | L | QW4 |
+
+| # | Addition | Round |
+|---|---|---|
+| A0 | **Gain and loss colours of your own**, and every change in percent coloured on every screen | QW1 (Portfolio's tables: QW4) |
+| A1 | **Alerts on the chart:** a line for each price alert, dragged to change it; "Create alert at 22.25" on a right-click | QW3 |
+| A2 | **Hide amounts** with one key, for a shared screen or a picture | QW5 |
+| A3 | **A quick look at a symbol:** a card on hover in a list: small chart, change, next event | QW6 |
+| A4 | **The portfolio's map:** squares by weight, coloured by the day's change | QW5 |
+| A5 | **Allocation as bars** with a mark at the target | QW5 |
+| A6 | **A market strip** in the pages' top bar: SPX, BTC, ₪/$ | QW6 |
+| A7 | **The day's total in Today:** how much the whole portfolio moved | QW5 |
+| A8 | **Holdings sorted by a column, and its columns chosen** | QW4 |
+| A9 | **The interval from the keyboard:** a comma, then `15` or `4h` | QW6 |
+
+## Rounds
+The model is the one recommended for the round's session, as in [RM_PLAN.md](RM_PLAN.md): **Opus** where something new
+is designed and a mistake is costly (colours that must stay readable in eight themes, dragging on the canvas, an amount
+that must not leak), **Sonnet** where the parts exist and the round puts them together.
+
+| Round | What | Main risk | Model | Effort | Size | Needs |
+|---|---|---|---|---|---|---|
+| QW1 | **Gain and loss colours** (A0): two colours of your own in Settings, and every change in percent coloured | A picked colour that cannot be read on some theme | Opus | high | M | — |
+| QW2 | **Fixes across the app** (1, 2, 4, 6, 8, 9), outside Portfolio | The layout shift has more than one cause; each is measured before it is fixed | Sonnet | high | M | — |
+| QW3 | **Alerts on the chart** (A1) | Dragging must not fight the drawings, the price axis or a pan; a slip must not change an alert unseen | Opus | high | L | — |
+| QW4 | **The portfolio's face** (2 to 8 and 10 in Portfolio, A8, QW1's colours) | The day's change needs a definition: trades of the day, two currencies, a carried price | Sonnet | high | L | RM11, QW1 |
+| QW5 | **The portfolio seen, and private** (A2, A4, A5, A7) | An amount that leaks: an axis, a tooltip, a toast, a picture, the window's title | Opus | high | L | QW4 |
+| QW6 | **Quick look and keys** (A3, A6, A9) | Cards that open when nobody asked; a request for each row passed over | Sonnet | high | M | QW1 |
+| QW7 | **The close**: the guide and its pictures, the look matrix before and after, a review of the phase, one demo | — | Sonnet | medium | S | all |
+
+**Order:** QW1, QW2, QW3, then QW4 once RM11 is closed, QW5, QW6, QW7. RM11 works on the Portfolio page now, so
+nothing before QW4 touches `frontend/src/portfolio`. If RM11 is late, QW6 goes before QW4. QW2 and QW3 can run side by
+side in two sessions if QW3 leaves the alert form's date field to QW2.
+
+Each round takes its ADR and demo step numbers when it starts, from `HANDOFF.md`. On 2026-12-24 ADR 0246 and steps
+1955 to 1970 are LK16's, ADR 0247 and steps 1971 to 1990 are RM11's; the next free are ADR 0248 and step 1991.
+
+## QW1 — gain and loss colours
+**Today:** Settings › Appearance › Gain and loss colors has three pairs: Green up, red down (the default), Red up, green
+down, and Blue up, orange down (DEF3, ADR 0123). Settings › Numbers › Color gains and losses turns the colour off. The
+watchlist, the legend, Markets and the cards are coloured; the percents in Today, the Screener and most of Sectors are
+not.
+
+- **A fourth choice, My colors:** two colour fields, **Gains** and **Losses**, with **Reset colors**. They start at
+  green and red. The default stays Green up, red down, so nothing changes for whoever does not touch it.
+- **Always readable:** the picked colour fills candles, bars and tiles as it is. As text it is lightened or darkened, at
+  the same hue, until it passes 4.5:1 on every surface of the theme on screen (7:1 on High contrast). The shade is
+  computed when the colour or the theme changes.
+- **A preview** beside the fields: +1.23% and −1.23% as they will look. When the two colours are hard to tell apart, a
+  line says so; it does not block.
+- **Every change is coloured by one rule**, in one place: Today, the Screener, Sectors' returns, the follow-ups and the
+  tables that show a signed change today without a colour. The sign stays, so the colour is never the only mark.
+- **Not coloured:** a percent that is not a gain or a loss: a weight, a volatility, a probability, a tax rate, a fee.
+- **Errors, the Danger button and warnings keep their own colours**, whatever is picked.
+- **Backend:** `pnl` gains the value `my_colors`, and two hex fields with defaults. Settings saved before the round read
+  as before (a test on a saved document).
+- **Tests:** the shade against every theme for a set of hard colours (black, white, yellow, navy); no red or green left
+  on the main screens with My colors on; `digits.spec.ts` as today.
+
+**To ask before QW1:**
+1. Percents alone, or amounts in money too? (Recommended: both; the watchlist and the cards do so today.)
+2. Do the candles take My colors? (Recommended: yes, as with the three pairs; candle colours set under Chart still win.)
+3. A zero change: the text colour? (Recommended: yes.)
+4. Correlation has a pair of its own, which moves by itself only under Blue up, orange down. With My colors: leave it as
+   chosen, with a line when it is close to yours? (Recommended.)
+
+## QW2 — fixes across the app
+- **1, the top bar:** at every width from 1280 to 1920 no button passes the window's edge, with a long layout name too.
+  One E2E test goes through the widths, the three CSS steps (1439, 1499, 1679) and one pixel above each.
+- **2, no answer from the server:** one state for all pages, in the shared page state: what happened in words
+  ("ChartLab's server does not answer."), what to do, and **Retry**. It clears by itself when the server is back. Data
+  already on screen stays, marked as old. Portfolio joins in QW4.
+- **4, the Screener:** numbers right-aligned under right-aligned headers.
+- **6, Create alert:** its date goes through `DateField`.
+- **8, no jumps:** Sectors › Map and Markets hold their place while they load; layout shift under 0.1, measured by an E2E
+  test.
+- **9, the Desk:** a step that waits for the plan says "Waits for the plan" in the muted colour; orange stays for a step
+  that needs an action now.
+
+**To ask before QW2:** the review also saw four small things that were not in the table: the error of Create alert far
+from its field, two identical Create alert buttons in the empty Alerts panel, a tooltip that stays over the panel its
+button just opened, and Portfolio's first row touching the tabs' line (that one in QW4). Fix them too? (Recommended.)
+
+## QW3 — alerts on the chart
+- **A line for each active price alert** of the charted symbol: thin and dashed, a bell and the level on the price axis.
+  A spread's alerts show on the spread's chart. Alerts with no price level (a time, a % move, a watcher) have no line.
+- **Dragging the line** moves the level by the symbol's tick; the level follows the pointer; **Esc** cancels. On release
+  the alert is saved, and a toast with **Undo** puts it back. A locked chart does not drag.
+- **A right-click on the chart:** **Create alert at 22.25** opens the form with the level filled. A right-click on the
+  line: **Edit**, **Pause**, **Delete**.
+- **The form's Level** starts at the last price instead of empty.
+- **A switch** beside the chart's other marks (Settings › Chart): **Alert lines**, on.
+- **In Bar Replay** the lines are hidden: an alert is about the live price.
+- The line is a primitive in `frontend/src/chart/` through `ChartEngine`; the alerts' engine does not change.
+- An alert on a drawing keeps following its drawing (LP5) and gets no second line.
+
+**To ask before QW3:**
+1. Does the right-click create at once, or open the form? (Recommended: the form, with everything filled.)
+2. Alerts that already fired or are paused: hidden, or a faint line? (Recommended: a paused one faint, a fired one
+   hidden.)
+3. Does the snapshot picture hold the lines? (Recommended: no.)
+
+## QW4 — the portfolio's face
+- **3, the headline** on top of every tab: value, day's change, total gain, each in ₪ and in percent, through the
+  existing `KpiStrip`; under it the date of the prices. Ledger health becomes one line that opens.
+- **3, Holdings:** a total row; gains and losses in QW1's colours; a holding's weight.
+- **A8:** a click on a header sorts; a Columns menu as in the watchlist; both are remembered.
+- **2:** the page's loading, error and empty states are three different things; an unanswered server never looks like an
+  empty portfolio.
+- **4, 5, 6:** numbers right-aligned; the shared select with its arrow at the control height; dates through Settings ›
+  Dates & time, `DateField` in the transaction and prices dialogs, also in the texts the backend writes
+  (`app/ledger/performance.py`, `app/api/ledger_employer.py`).
+- **7:** `#/portfolio/<tab>`, as in Sectors, so Back, a link and a window of its own work per tab.
+- **8:** layout shift under 0.1 on every tab.
+- **10:** the axis hint beside the portfolio's charts speaks of the portfolio.
+
+**To ask before QW4:**
+1. The day's change: against yesterday's close, with the day's own trades counted from their price, and the dollar's
+   move inside it? (Recommended, with the dollar's part in the tooltip.)
+2. Which columns show at first? (Recommended: Symbol, Shares, Price, Day, Value, Weight, Gain, Gain %.)
+
+## QW5 — the portfolio seen, and private
+- **A2, Hide amounts:** a button in the top bar and a key; every amount of yours shows as `••••`: Portfolio, Today,
+  Agents, the Planner, the window's title, toasts, chart axes and tooltips. Percents, weights and market prices stay.
+  The state is kept until it is turned off, and a mark in the top bar says it is on. An export keeps the full numbers
+  and says so.
+- **How it cannot leak:** hiding is done inside `format()`, by a kind of its own for an amount of the user's. A test
+  opens every page with a known ledger, hides, and fails if one of its amounts is still in the page's text or titles.
+- **A4, the map:** a view of Holdings with `components/treemap.ts`; a click opens the holding, the arrows move between
+  squares, and a table with the same numbers stands behind it.
+- **A5, Allocation:** each row a bar of its weight and a mark at the target; the distance stays written.
+- **A7, Today:** the portfolio's card opens with one line: the day's change in ₪ and percent, and the holding that moved
+  it most.
+
+**To ask before QW5:**
+1. Are share quantities hidden too? (Recommended: yes; quantity and price give the amount.)
+2. The key? (Recommended: `Shift+H`, checked against the shortcut map first.)
+3. Does the map colour by the day, or by the total gain? (Recommended: the day, with a switch.)
+
+## QW6 — quick look and keys
+- **A3, the card:** after a 400 ms hover on a symbol in the watchlist, Markets, the Screener, Holdings and Today, or by a
+  key on the focused row: name, price, change, a small chart of three months, the next event, and your note if there is
+  one. It never covers its own row, closes on **Esc**, and asks the server once per symbol.
+- **A6, the strip:** SPX, BTC and ₪/$ with the day's change in the pages' top bar, where the chart's tools are not. It
+  leaves the bar when there is no room; a click opens the chart; a switch turns it off.
+- **A9, the interval:** a comma opens a small field; `15`, `4h`, `D` or `W`, then **Enter**. An interval that does not
+  exist is said beside the field. The digits keep opening the symbol search.
+
+**To ask before QW6:** which symbols the strip holds: these three, or your choice? (Recommended: your choice of up to
+four, these three at first.)
+
+## QW7 — the close
+The guide's chapters against the screens and their pictures; the look matrix before QW1 and after QW6, with My colors
+added to it; the walkthrough `frontend/e2e/demo-qw.spec.ts` whole; a `code-review` of the phase; one combined demo.
+
+## In every round
+- The questions of the round are asked in Hebrew before it starts.
+- Numbers through `format(value, kind)`, colours from `tokens.css` only, one name for a symbol (`symbolName`), a new
+  setting in `settingsIndex.ts`, a control in the guide and `controls.json`.
+- Every new thing works by the keyboard and in all eight themes; a new motion respects Reduced motion.
+- The end of a round as in `CLAUDE.md` §9: the cleanup pipeline, the area's tests, CI green, demo steps in the
+  walkthrough and at most five for the eye.
+
+## Left out
+- **F4 and F5 of the second review** ([FL_PLAN.md](FL_PLAN.md)): the price warnings on every Portfolio tab (seen again in
+  this review) and the repeated "Not tested" rows wait for the user's real data. QW4 only folds Ledger health.
+- **Empty space at 1920 px** in Sectors and Today: the E2E data has few symbols; to be looked at on real data first.
+- **Not reviewed:** a backtest's results, Agents with a model, the Planner after a run, dialogs other than Create alert.
+- **What's new after an update** (idea 7 of Phase G) and sparklines in Holdings: offered before and left out then.

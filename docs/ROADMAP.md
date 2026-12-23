@@ -1128,6 +1128,19 @@ the two findings that need his real data. No number moves.
   Settings with headings, a mark on what was changed and a Reset for each; Sectors' tabs in groups; sparklines in the
   movers and the Screener; a term's definition on hover; Recent in Ctrl+K; the longest explanations shortened (2026-12-23, ADR 0245)
 
+### Phase QW — Gains in your colours, alerts on the chart, the portfolio's face (planned 2026-12-24)
+Asked for by the user on 2026-12-24 ([QW_PLAN.md](QW_PLAN.md)): all the fixes and additions of the third UX/UI review, and
+gain and loss colours of their own. No calculated number moves. The models and the questions of each round are in the plan.
+- [ ] QW1 — Gain and loss colours: two of your own in Settings beside the three pairs (green and red stay the default),
+  readable in every theme; every change in percent coloured
+- [ ] QW2 — Fixes across the app: the top bar at 1440 and 1500 px, a server that does not answer, the Screener's numbers,
+  the alert's date, pages that jump while loading, the Desk's badges
+- [ ] QW3 — Alerts on the chart: a line for each price alert, dragged to change it; Create alert at a price on a right-click
+- [ ] QW4 — The portfolio's face (after RM11): a headline, a total row, sorting and columns, dates, selects, a tab's address
+- [ ] QW5 — The portfolio seen, and private: Hide amounts, a map, Allocation as bars, the day's total in Today
+- [ ] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys
+- [ ] QW7 — The close: the guide, the look matrix before and after, a review of the phase, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
