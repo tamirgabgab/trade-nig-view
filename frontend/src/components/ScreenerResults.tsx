@@ -12,6 +12,7 @@ import { format, formatFraction } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
 import { datesIn } from './calendar.ts';
 import fieldStyles from './Field.module.css';
+import { symbolName } from './symbolName.ts';
 
 const REGIMES = ['any', 'trend', 'random', 'reversion'] as const;
 
@@ -143,12 +144,13 @@ export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: str
                 <button
                   type="button"
                   className={styles.pick}
-                  title={`Open ${x.symbol} with the strategy's signals`}
+                  data-symbol-menu={x.symbol}
+                  title={`Open ${symbolName(x.symbol)} with the strategy's signals`}
                   onClick={() => {
                     open(x.symbol);
                   }}
                 >
-                  {x.symbol}
+                  {symbolName(x.symbol)}
                 </button>
               </th>
               <td>
@@ -169,7 +171,7 @@ export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: str
             .filter((x) => x.note !== null && x.note !== undefined)
             .map((x) => (
               <tr key={x.symbol}>
-                <th scope="row">{x.symbol}</th>
+                <th scope="row">{symbolName(x.symbol)}</th>
                 <td colSpan={query.forecast ? 6 : 5}>{x.note}</td>
               </tr>
             ))}

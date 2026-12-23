@@ -3,6 +3,7 @@ import f from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { format, formatFraction, formatPrice, inColor } from './formatNumber.ts';
 import styles from './BacktestPanel.module.css';
+import { Term } from './Term.tsx';
 
 /** The net profit after each trade. */
 function cumulative(trades: readonly BacktestTrade[]): number[] {
@@ -48,7 +49,7 @@ export function TradesTable({
             'MAE',
           ].map((h, i) => (
             <th key={i} scope="col">
-              {h}
+              <Term>{h}</Term>
             </th>
           ))}
         </tr>

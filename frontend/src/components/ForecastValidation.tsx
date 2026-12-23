@@ -4,6 +4,7 @@ import type { Forecast, Validation } from '../api/forecast.ts';
 import { ForecastCalibration } from './ForecastCalibration.tsx';
 import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
+import { Term } from './Term.tsx';
 
 const NAMES: Record<Validation['model'], string> = {
   naive: 'Naive',
@@ -55,8 +56,8 @@ export function ForecastValidation({ forecast }: { forecast: Forecast }) {
               <th scope="col" title="Share of closes inside the 50 / 80 / 95% intervals">
                 In 50/80/95
               </th>
-              <th scope="col" title="Out-of-sample R² of the return against a zero-mean walk">
-                R²
+              <th scope="col">
+                <Term note="Out-of-sample R² of the return against a zero-mean walk">R²</Term>
               </th>
               <th scope="col" title="Right directions among the forecasts that pick one">
                 Hit

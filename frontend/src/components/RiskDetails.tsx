@@ -12,6 +12,7 @@ import {
   riskHorizons,
   type RiskView,
 } from './riskView.ts';
+import { Term } from './Term.tsx';
 
 /**
  * VaR and ES (the Risk tab and the learn widget): per horizon and level, every method's VaR /
@@ -57,8 +58,12 @@ export function RiskDetails({
           <thead>
             <tr>
               <th scope="col">Method</th>
-              <th scope="col">VaR</th>
-              <th scope="col">ES</th>
+              <th scope="col">
+                <Term>VaR</Term>
+              </th>
+              <th scope="col">
+                <Term>ES</Term>
+              </th>
               {position !== null && (
                 <th scope="col">
                   ES on the position{currency === undefined ? '' : ` (${currency})`}

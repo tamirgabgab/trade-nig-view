@@ -4,6 +4,7 @@ import type { PlanSummary } from '../api/tradePlan.ts';
 import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { pct2 as pct, rMultiple as r } from './formatStats.ts';
+import { Term } from './Term.tsx';
 
 /** A row of the Chances table: its label, its tooltip and its cell of one summary. */
 type ChanceRow = readonly [string, string | undefined, (s: PlanSummary) => ReactNode];
@@ -109,8 +110,8 @@ export function ChancesTable({
       <tbody>
         {rows.map(([label, title, cell]) => (
           <tr key={label}>
-            <th scope="row" title={title}>
-              {label}
+            <th scope="row">
+              <Term note={title}>{label}</Term>
             </th>
             <td>{cell(all)}</td>
             {recent !== undefined && (

@@ -12,9 +12,11 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
+import { copyText } from './copyText.ts';
 import { downloadChartBars, zonesOf } from './csvTables.ts';
 import { defaultChartItems } from './defaultChartActions.ts';
 import { formatPrice } from './formatNumber.ts';
+import { symbolName } from './symbolName.ts';
 import { usePastOrigin } from './useChartForecast.ts';
 import type { OverlayAttrs } from './usePresence.ts';
 
@@ -74,7 +76,7 @@ export function ChartContextMenu({
     ...(held
       ? [
           {
-            label: `Simulate a sale of ${symbol}`,
+            label: `Simulate a sale of ${symbolName(symbol)}`,
             onSelect: () => {
               useUiStore.getState().openSale({ symbol });
             },
@@ -124,14 +126,7 @@ export function ChartContextMenu({
     items.push({
       label: `Copy price ${text}`,
       onSelect: () => {
-        navigator.clipboard.writeText(copied).then(
-          () => {
-            showToast(`Copied ${text}`);
-          },
-          () => {
-            useUiStore.getState().showError('Could not copy the price (clipboard not available)');
-          },
-        );
+        void copyText(copied, text);
       },
     });
   }

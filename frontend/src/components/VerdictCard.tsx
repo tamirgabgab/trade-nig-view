@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Verdict } from './verdicts.ts';
 import styles from './VerdictCard.module.css';
 import { Badge } from './Badge.tsx';
+import { Term } from './Term.tsx';
 
 /**
  * The headline an analysis panel opens on (G2): a status badge naming the verdict, the one key
@@ -36,7 +37,9 @@ export function VerdictCard({
         <dl className={styles.facts}>
           {verdict.facts.map(([label, value, stat]) => (
             <div key={label} className={styles.fact}>
-              <dt>{label}</dt>
+              <dt>
+                <Term>{label}</Term>
+              </dt>
               <dd data-digits={stat === true || undefined}>{value}</dd>
             </div>
           ))}

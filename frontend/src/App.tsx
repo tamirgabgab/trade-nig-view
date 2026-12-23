@@ -31,6 +31,7 @@ import { RightSidebar } from './components/RightSidebar.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
 import { SkipLinks } from './components/SkipLinks.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
+import { SymbolMenu } from './components/SymbolMenu.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
 import { ChartBackdropDialog } from './components/ChartBackdropDialog.tsx';
 import { TaseSearchDialog } from './components/TaseSearchDialog.tsx';
@@ -310,6 +311,7 @@ export function App() {
         <SyntheticSymbolDialog />
       </OnceOpened>
       <SymbolNoteDialog />
+      <SymbolMenu />
       <ChartBackdropDialog />
       <TaseSearchDialog />
       <IndicatorsDialog />
