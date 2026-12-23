@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { freshStart } from './fixtures.ts';
-import { BAND, expectTapeInBand, geometry, ticker } from './backdropPixels.ts';
+import { BAND, expectTapeInBand, geometry, tapeFrame, ticker } from './backdropPixels.ts';
 
 /**
  * The Ticker background's band (ER1, ADR 0223): the tape is drawn only under the volume and left
@@ -20,6 +20,8 @@ for (const width of [1440, 960]) {
       const area = page.locator('main');
       await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
       await expectTapeInBand(area);
+      const first = await tapeFrame(area);
+      await expect.poll(() => tapeFrame(area)).not.toBe(first); // it runs
 
       await page.getByRole('button', { name: 'Settings' }).click();
       await page.getByRole('tab', { name: 'Appearance' }).click();
@@ -60,6 +62,10 @@ test('a still tape (reduced motion) follows the price pane when an indicator pan
   await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
   const area = page.locator('main');
   await expectTapeInBand(area);
+  // It stands still: the same frame a second and a half later (ER7, from step 1782).
+  const still = await tapeFrame(area);
+  await page.waitForTimeout(1500);
+  expect(await tapeFrame(area)).toBe(still);
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('/');
   const dialog = page.getByRole('dialog', { name: 'Indicators' });

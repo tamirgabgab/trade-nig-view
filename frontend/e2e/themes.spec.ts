@@ -8,28 +8,32 @@ import { freshStart } from './fixtures.ts';
  * nothing saved by it, and the sun/moon picking by hand again.
  */
 
-/** The mean luminance (0-1) of the time axis' opaque pixels, drawn by the chart: mostly its top
- *  border line (--color-border: light on Paper, dark on Midnight), and its labels. */
+/** The mean luminance (0-1) of the time axis' top border line, drawn by the chart
+ *  (--color-border: light on Paper, dark on Midnight): its fullest row of opaque pixels, which the
+ *  labels never fill. A mean over the labels too failed on Windows, whose text is wider (ER7). */
 function axisInk(page: Page): Promise<number> {
   return page.getByTestId('chart-canvas').evaluate((box) => {
     const bottom = box.getBoundingClientRect().bottom;
-    let sum = 0;
-    let n = 0;
+    let best = { n: 0, sum: 0 };
     for (const canvas of box.querySelectorAll('canvas')) {
       const r = canvas.getBoundingClientRect();
       if (r.height > 40 || r.bottom < bottom - 2 || canvas.width === 0) continue;
       const ctx = canvas.getContext('2d');
       if (ctx === null) continue;
-      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      for (let i = 0; i < data.length; i += 4) {
-        if ((data[i + 3] ?? 0) < 230) continue;
-        sum +=
-          (0.2126 * (data[i] ?? 0) + 0.7152 * (data[i + 1] ?? 0) + 0.0722 * (data[i + 2] ?? 0)) /
-          255;
-        n++;
+      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < height; y++) {
+        const row = { n: 0, sum: 0 };
+        for (let i = y * width * 4; i < (y + 1) * width * 4; i += 4) {
+          if ((data[i + 3] ?? 0) < 230) continue;
+          row.sum +=
+            (0.2126 * (data[i] ?? 0) + 0.7152 * (data[i + 1] ?? 0) + 0.0722 * (data[i + 2] ?? 0)) /
+            255;
+          row.n++;
+        }
+        if (row.n > best.n) best = row;
       }
     }
-    return n === 0 ? Number.NaN : sum / n;
+    return best.n === 0 ? Number.NaN : best.sum / best.n;
   });
 }
 

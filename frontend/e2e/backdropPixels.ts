@@ -129,6 +129,17 @@ export function geometry(chart: Locator, band: number): Promise<Geometry> {
   }, band);
 }
 
+/** The Ticker tape's frame on one chart (its canvas as a data URL): running or still. */
+export function tapeFrame(chart: Locator): Promise<string | null> {
+  return chart
+    .getByTestId('chart-canvas')
+    .evaluate(
+      (host) =>
+        host.querySelector<HTMLCanvasElement>('canvas[data-animated="ticker"]')?.toDataURL() ??
+        null,
+    );
+}
+
 export async function expectTapeInBand(chart: Locator): Promise<void> {
   await expect
     .poll(async () => (await geometry(chart, BAND)).tape !== null, { timeout: 10_000 })
