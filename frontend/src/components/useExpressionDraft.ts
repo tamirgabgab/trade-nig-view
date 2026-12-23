@@ -15,12 +15,16 @@ export interface Step {
   ahead: boolean;
 }
 
-/** What a change of the drawing made: the text (the one before it while it is unfinished), and the
- *  block to mark in the drawing of `lines`. */
+/** What a change of the drawing made: the step after it, and the block to mark in its drawing. */
 interface Change {
-  text: string;
-  lines: string[];
+  step: Step;
   block: number | null;
+}
+
+/** A change on its way: a value given to a block, or another one (null). */
+interface Going {
+  gives: number | null;
+  done: Promise<Change | null>;
 }
 
 interface History {
@@ -47,7 +51,8 @@ export function caretAfter(at: number, from: string, to: string): number {
 }
 
 /** The text and the drawing of an expression with one undo for both. `onText`: a change of the
- *  drawing is about to rewrite the text. While one is on its way (`busy`) nothing else changes. */
+ *  drawing is about to rewrite the text. While one is on its way (`busy`) nothing else changes, but
+ *  for the block that is given a value, which keeps its place: its next change waits its turn. */
 export function useExpressionDraft(text: string, onText?: (from: string, to: string) => void) {
   const [history, setHistory] = useState<History>(() => ({
     past: [],
@@ -56,7 +61,7 @@ export function useExpressionDraft(text: string, onText?: (from: string, to: str
     typed: 0,
   }));
   const [busy, setBusy] = useState(false);
-  const going = useRef<Promise<Change | null> | null>(null);
+  const going = useRef<Going | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { now, past, future } = history;
 
@@ -107,33 +112,44 @@ export function useExpressionDraft(text: string, onText?: (from: string, to: str
     setError(null);
     setHistory((h) => push(h, { ...h.now, loose: [] }));
   };
-  const send = async (drawn: string, change: SchematicEdit): Promise<Change | null> => {
-    setBusy(true);
+  const send = async (from: Step, change: SchematicEdit): Promise<Change | null> => {
     try {
-      const got = await editSchematic(drawn, now.loose, change);
+      const got = await editSchematic(from.drawn ?? NOTHING, from.loose, change);
       const step: Step = {
-        text: got.whole ? got.text : now.text,
+        text: got.whole ? got.text : from.text,
         drawn: got.text,
         loose: got.draft,
         ahead: false,
       };
-      onText?.(now.text, step.text);
-      setHistory((h) => push(h, step));
+      onText?.(from.text, step.text);
+      const same =
+        [step.drawn, ...step.loose].join('\n') === [from.drawn, ...from.loose].join('\n');
+      // The same value again (Enter, and then the field is left) is no step.
+      if (!same) setHistory((h) => push(h, step));
       setError(null);
-      return { text: step.text, lines: [got.text, ...got.draft], block: got.block };
+      return { step, block: got.block };
     } catch (e) {
       setError(errorText(e));
       return null;
-    } finally {
-      setBusy(false);
-      going.current = null;
     }
   };
   /** Make a change of the drawing (null: it is refused, or the drawing waits for something). */
   const edit = async (change: SchematicEdit) => {
-    if (busy || now.ahead || now.drawn === null) return null;
-    going.current = send(now.drawn, change);
-    return going.current;
+    const before = going.current;
+    if (before === null ? now.ahead || now.drawn === null : before.gives !== change.block)
+      return null;
+    const done =
+      before === null
+        ? send(now, change)
+        : before.done.then((made) => (made === null ? null : send(made.step, change)));
+    going.current = { gives: change.do === 'give' ? change.block : null, done };
+    setBusy(true);
+    const made = await done;
+    if (going.current.done === done) {
+      going.current = null;
+      setBusy(false);
+    }
+    return made;
   };
   return {
     ...now,
@@ -145,8 +161,9 @@ export function useExpressionDraft(text: string, onText?: (from: string, to: str
     redo: future.length > 0 && !busy ? redo : null,
     forget,
     edit,
-    /** The change on its way, or null. */
-    sent: () => going.current,
+    /** The text once the change on its way is made (null: it is refused). */
+    settled: async () =>
+      going.current === null ? now.text : ((await going.current.done)?.step.text ?? null),
     busy,
     error,
     clearError: () => {

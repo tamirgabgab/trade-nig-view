@@ -100,8 +100,11 @@ export function ExpressionSchematic({
   const inText = current && text === draft.text;
   // The parts of a saved expression stand where its $name does: the text alone does not tell them.
   const [picked, setPicked] = useState<{ id: number; key: string; span: string } | null>(null);
+  // The block that is given a value has the same place in the next drawing: its fields stay while
+  // that one is read, with the focus, what is typed in them and the buttons under them.
+  const [given, setGiven] = useState<number | null>(null);
   const selected = !current
-    ? null
+    ? given
     : picked?.key === key && picked.span === String(span)
       ? picked.id
       : inText
@@ -130,14 +133,16 @@ export function ExpressionSchematic({
       </p>
     );
   const edit = async (change: SchematicEdit) => {
+    if (!draft.busy) setGiven(change.do === 'give' ? change.block : null);
     const got = await draft.edit(change);
     if (got === null) return;
     setOpened(null);
     if (document.activeElement instanceof HTMLTextAreaElement) return; // on to the text already
     refocus.current = true;
-    const end: Span = [got.text.length, got.text.length];
+    const { text: made, drawn: shown, loose: apart } = got.step;
+    const end: Span = [made.length, made.length];
     if (got.block !== null)
-      setPicked({ id: got.block, key: got.lines.join('\n'), span: String(end) });
+      setPicked({ id: got.block, key: [shown, ...apart].join('\n'), span: String(end) });
     onPick(end);
   };
   const open = (pin: PinRef) => {
@@ -224,7 +229,6 @@ export function ExpressionSchematic({
           key={selected}
           id={selected}
           blocks={blocks}
-          busy={draft.busy}
           onPin={(pin) => {
             open({ block: selected, pin });
           }}
