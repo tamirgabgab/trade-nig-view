@@ -1114,8 +1114,9 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
 - **The distance** is how far the value still has to move, on closed bars only: `6.00 · 1.50σ · 0.70 ATR` is 6 in the
   condition's own units, 1.5 of its typical one-bar moves, and 0.7 of ATR 14 (only when both sides are prices). **σ** is
   the root mean square of the last 60 one-bar changes of the gap between the two sides, so it compares an RSI with a
-  price; it says how far, not how likely. A condition with fewer than 61 bars, a clock or a counter (`hour`, `count`,
-  `bars_since`, the Calendar indicator) has no σ. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
+  price; it says how far, not how likely. A condition with fewer than 61 bars, a clock, a counter or a flag (`hour`,
+  `count`, `bars_since`, the Calendar indicator, the Squeeze's **on**) has no σ, and neither has an indicator on a
+  longer interval, which moves only when its own bar closes. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
   **must cross back first**; a row that holds **until** a second number is measured against that one.
 - **Blocking** is found over the whole rule: the fewest conditions that still have to change, and among those choices
   the nearest; the farthest of them is the one that blocks. So **any of these (OR)** needs its nearest row, **at least so
@@ -1135,7 +1136,7 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   `within` stay one line that tells how far along they are (**1 of 2 steps, 4 bars left**). The one marked **Blocks** is the
   row's blocking condition. A state machine's conditions are the rows out of its state, each with where it goes
   (**→ Pullback: low <= @level**), and above them how long it has been there, where its time limit leads and **what it
-  remembers**.
+  remembers**. On the bar that moved it, their values are shown and nothing is counted: they are read from the next bar on.
 - **Logic analyzer** (the lanes button) opens the row's rule under its chart, a lane per condition with every
   firing: see [the Logic analyzer](#the-logic-analyzer).
 - **Phase plane** (the scatter button) shows two of the rule's numbers against each other on that symbol, with the region

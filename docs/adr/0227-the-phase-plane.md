@@ -1,6 +1,6 @@
 # ADR 0227 — The phase plane: two numbers of a rule, the region where it is true, and the trail
 
-- Status: Accepted (2026-12-22)
+- Status: Accepted (2026-12-22); amended by ADR 0246
 - Round: LK10 (`docs/LK_PLAN.md`), proposal 15. Extends ADR 0166, 0217, 0219 and 0221. No verdict, firing, message, indicator
   or saved rule changes. No new dependency, no `app.db` schema version.
 

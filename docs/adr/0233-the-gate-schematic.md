@@ -1,6 +1,6 @@
 # ADR 0233 — The gate schematic
 
-- Status: Accepted (2026-12-22)
+- Status: Accepted (2026-12-22); amended by ADR 0246
 - Round: LK12 (`docs/LK_PLAN.md`); extends ADR 0166 (expressions), 0217 (gates), 0221 (the Logic analyzer) and 0227 (the
   Phase plane). A view: LK13 edits. No new dependency and no `app.db` change.
 

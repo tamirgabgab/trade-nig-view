@@ -1,6 +1,6 @@
 # ADR 0240 — A watcher that is a state machine
 
-- Status: Accepted (2026-12-23)
+- Status: Accepted (2026-12-23); amended by ADR 0246
 - Round: LK14 (`docs/LK_PLAN.md`); extends ADR 0165 (watchers), 0166 (expressions), 0169 (the Watch board), 0217
   (gates and `hold_bars`) and 0230 (memory in the language). `app.db` is version 16. No new dependency.
 
