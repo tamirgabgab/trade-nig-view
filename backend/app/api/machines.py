@@ -104,15 +104,12 @@ class StateFollowed(BaseModel):
 class MachineFollowed(BaseModel):
     coverage: Coverage = Field(description="Of all the symbols studied together")
     states: list[StateFollowed] = Field(description="Every state but Idle")
-    side: Side
     minimum: int = Field(description="The fewest cases that are answered (Settings)")
     costs: str = Field(description="The costs in words")
     set_size: int = Field(description="Symbols asked")
     studied: int = Field(description="Symbols counted")
     left_out: list[LeftOut]
     survivorship: str
-    fdr_q: float
-    family: int = Field(description="The p-values FDR was taken over")
     tried: int = Field(description="Conditions tried on this set so far (the Event study's too)")
 
 
@@ -215,15 +212,12 @@ def followed(
     return MachineFollowed(
         coverage=count.coverage(rule.interval),
         states=states,
-        side=cfg.side,
         minimum=cfg.minimum,
         costs=studies.costs_text(),
         set_size=size,
         studied=len(inputs),
         left_out=left,
         survivorship=survivorship,
-        fdr_q=cfg.fdr_q,
-        family=found.family,
         tried=studies.tried(
             which, {**asked, "side": body.side}, cfg.horizons, {s.name: s.horizons for s in states}
         ),

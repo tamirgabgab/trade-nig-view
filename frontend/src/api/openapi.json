@@ -50892,14 +50892,6 @@
             "title": "States",
             "description": "Every state but Idle"
           },
-          "side": {
-            "type": "string",
-            "enum": [
-              "long",
-              "short"
-            ],
-            "title": "Side"
-          },
           "minimum": {
             "type": "integer",
             "title": "Minimum",
@@ -50931,15 +50923,6 @@
             "type": "string",
             "title": "Survivorship"
           },
-          "fdr_q": {
-            "type": "number",
-            "title": "Fdr Q"
-          },
-          "family": {
-            "type": "integer",
-            "title": "Family",
-            "description": "The p-values FDR was taken over"
-          },
           "tried": {
             "type": "integer",
             "title": "Tried",
@@ -50950,15 +50933,12 @@
         "required": [
           "coverage",
           "states",
-          "side",
           "minimum",
           "costs",
           "set_size",
           "studied",
           "left_out",
           "survivorship",
-          "fdr_q",
-          "family",
           "tried"
         ],
         "title": "MachineFollowed"

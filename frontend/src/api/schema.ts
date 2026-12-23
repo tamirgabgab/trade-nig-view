@@ -21614,11 +21614,6 @@ export interface components {
              */
             states: components["schemas"]["StateFollowed"][];
             /**
-             * Side
-             * @enum {string}
-             */
-            side: "long" | "short";
-            /**
              * Minimum
              * @description The fewest cases that are answered (Settings)
              */
@@ -21642,13 +21637,6 @@ export interface components {
             left_out: components["schemas"]["app__models__screens__LeftOut"][];
             /** Survivorship */
             survivorship: string;
-            /** Fdr Q */
-            fdr_q: number;
-            /**
-             * Family
-             * @description The p-values FDR was taken over
-             */
-            family: number;
             /**
              * Tried
              * @description Conditions tried on this set so far (the Event study's too)

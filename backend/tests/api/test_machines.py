@@ -340,7 +340,7 @@ def test_what_followed_is_the_entries_of_each_state(
     clock[0] = _after_close(result, len(result.frame) - 1)
     got = followed(e2e_client, draft())
     assert got["coverage"] == read(e2e_client, draft())["coverage"]
-    assert (got["side"], got["set_size"], got["studied"], got["left_out"]) == ("long", 1, 1, [])
+    assert (got["set_size"], got["studied"], got["left_out"]) == (1, 1, [])
     m, track = _whole(result)
     states = [None if c == "-" else int(c) for c in _codes(e2e_client)]
     known = next(k for k, s in enumerate(states) if s is not None)

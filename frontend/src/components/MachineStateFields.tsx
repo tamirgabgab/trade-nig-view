@@ -12,8 +12,8 @@ import { NumberField } from './NumberField.tsx';
 import type { ExpressionReads } from './ruleTarget.ts';
 import { StateSelect, type StateOption } from './StateSelect.tsx';
 
-/** One state of a watcher's machine (LK14), the one picked in its drawing: its name, what leaves it, its time limit, whether
- *  entering it rings, and the values it remembers. */
+/** One state of a watcher's machine (LK14), the one picked in its drawing: its name, what leaves
+ *  it, its time limit, whether entering it rings, and the values it remembers. */
 export function MachineStateFields({
   state,
   onChange,
