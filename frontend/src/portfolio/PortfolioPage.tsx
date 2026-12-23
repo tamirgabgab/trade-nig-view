@@ -311,7 +311,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                           {w}
                         </p>
                       ))}
-                      {splits.data?.proposals.length === 0 && (
+                      {splits.data?.proposals.length === 0 && splits.data.warnings.length === 0 && (
                         <p className={styles.note}>
                           No split is missing since the first trade of any symbol.
                         </p>

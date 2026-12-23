@@ -6,7 +6,7 @@ import { format, plural } from '../components/formatNumber.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { sign } from './ledgerView.ts';
+import { SHARES_ID, sign } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import type { TransactionSeed } from './TransactionDialog.tsx';
 
@@ -48,6 +48,14 @@ function described(
         `Yahoo has a split of ${symbol}, ${format(i.ratio, 'ratio')} for 1 on ${day}, that ${account} does not.`,
         'Add split',
         add({ kind: 'split', symbol, day: i.day ?? '', ratio: i.ratio ?? 1 }),
+      ];
+    case 'award_split':
+      return [
+        `Yahoo has a split of ${symbol}, ${format(i.ratio, 'ratio')} for 1 on ${day}, that your employer’s shares may not count.`,
+        'Show the shares',
+        () => {
+          document.getElementById(SHARES_ID)?.scrollIntoView({ block: 'start' });
+        },
       ];
     case 'cash':
       return [

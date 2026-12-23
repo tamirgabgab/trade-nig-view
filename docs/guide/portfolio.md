@@ -104,6 +104,8 @@ fixes it:
 - **Open data quality**: a symbol whose last close is more than 7 days old.
 - **Add split**: a split Yahoo has and the account does not, within a week of its day and with no trade between the two.
   The daily check reads them ([Risk](#risk)); **Check splits** reads them now.
+- **Show the shares**: a split Yahoo has since you saved your [employer's shares](#shares-from-your-employer), whose units may
+  not count it.
 - **Add deposit**: an account's cash below 0, so a deposit or a conversion was not typed.
 - **Add balance**: a fund whose last balance is more than 90 days old.
 
@@ -116,7 +118,9 @@ under the holdings and are in no account.
 
 - **Add a grant or a purchase**: an **RSU grant** (its day, units and how it vests) or an **ESPP purchase** (its day,
   units and the price you paid for a unit). The symbol must be one ChartLab knows. Type units and prices as they count
-  today, after any split. A split after you saved one is warned of, and the units are yours to correct with **Edit**. **Units sold so far** come off the oldest ones.
+  today, after any split. **Units sold so far** come off the oldest ones.
+- A split after you saved one is warned of until you say it is counted: press **Edit**, correct the units, the price and
+  what was sold if they changed, and tick **They count every split up to today**.
 - **Fill from the Equity tab** proposes the grants and the purchases your plan in the
   [Planner](learn:guide-planner#equity) would have given by today. Tick the ones that are right and press **Add**. They are
   computed from that form, so check them against the trustee's statement, and **Edit** what differs.

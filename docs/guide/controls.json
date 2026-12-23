@@ -115,7 +115,7 @@
     "^Add transaction › Amount received in (?:ILS|USD)$": "guide-portfolio#transactions",
     "^Portfolio › Holdings › Transactions › Delete the (?:opening lot|buy|sell|dividend|deposit|withdrawal|fee|tax paid|split|conversion|balance) of \\d{4}-\\d{2}-\\d{2}$": "guide-portfolio#transactions",
     "^Portfolio › Holdings › Holdings › Prices of [^›]+$": "guide-portfolio#your-own-prices",
-    "^Portfolio › Holdings › Ledger health › (?:Type a price|Open data quality|Add split|Add deposit|Add balance): [^›]+$": "guide-portfolio#ledger-health",
+    "^Portfolio › Holdings › Ledger health › (?:Type a price|Open data quality|Add split|Show the shares|Add deposit|Add balance): [^›]+$": "guide-portfolio#ledger-health",
     "^Portfolio › Holdings › Holdings › Simulate a sale of [^›]+$": "guide-portfolio#simulating-a-sale",
     "^Portfolio › Income & tax › Year-end list › (?:Count [^›]+ in the joint saving|Simulate a sale of [^›]+)$": "guide-portfolio#the-year-end-list",
     "^Portfolio › Income & tax › Tax papers › (?:January–June|July–December) \\d{4} › (?:Advance paid \\(₪, optional\\)|Mark as reported|Unmark as reported)$": "guide-portfolio#papers-for-the-tax-return",

@@ -9,6 +9,7 @@ here advises a trade, writes one or is sent to a broker (CLAUDE.md §10).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import date
 from typing import cast
@@ -28,6 +29,7 @@ from app.ledger import performance as perf
 from app.ledger import risk as rk
 from app.ledger import securities as secs
 from app.ledger.book import Currency
+from app.ledger.employer import Award
 from app.macro.service import MacroService
 from app.models.bars import Interval
 from app.models.settings import GUARD_RULES, AppSettings, GuardRule, PortfolioSettings
@@ -196,8 +198,10 @@ def _numbers(
     }
 
 
-def _health(today: Today, splits: guard.Splits, typed_days: int) -> list[guard.Issue]:
-    return guard.health(
+def _health(
+    today: Today, splits: guard.Splits, typed_days: int, awards: Sequence[Award]
+) -> list[guard.Issue]:
+    issues = guard.health(
         perf.accounts_of(today.accounts, None),
         today.txns,
         book.run(today.txns, today.market.rate),
@@ -206,6 +210,7 @@ def _health(today: Today, splits: guard.Splits, typed_days: int) -> list[guard.I
         typed_days,
         today.day,
     )
+    return [*issues, *guard.award_splits(awards, splits, today.day)]
 
 
 def _state(request: Request) -> guard.State:
@@ -294,7 +299,7 @@ def ledger_health(
     check read them (nothing is read from Yahoo here)."""
     state = _state(request)
     today = Today(store, universe, service, macro)
-    issues = _health(today, state.splits, settings.portfolio.typed_days)
+    issues = _health(today, state.splits, settings.portfolio.typed_days, store.awards())
     return LedgerHealth(issues=[LedgerIssue(**asdict(i)) for i in issues], checked=state.checked)
 
 
@@ -347,23 +352,27 @@ def read(
     s, now = settings.portfolio, Today(store, universe, service, macro)
     fresh, _ = yahoo_splits(universe, service, now.txns, awards)
     splits = {**splits, **fresh}
-    if not today.txns:
-        return guard.Reading({}, {}, [], {}, splits)
+    issues = _health(now, splits, s.typed_days, awards)
+    health = dict.fromkeys((i.key for i in issues), 1.0)
+    told = {i.key: guard.issue_text(i, now.names) for i in issues}
+    speaks: list[GuardRule] = [r for r in GUARD_RULES if r in s.guard_rules]
+    if not today.txns:  # the employer's shares alone: no other rule has a number
+        only: list[GuardRule] = [r for r in speaks if r == "health"]
+        return guard.Reading({"health": health}, _limits(s), only, told, splits)
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
     dollars = any("USD" in dict(p.groups["currency"]) for p in today.lines)
     if dollars and not today.market.known:  # a dollar counted as a shekel: what was told of stays
         values = dict.fromkeys(values)
     five = values["top5"]
-    issues = _health(now, splits, s.typed_days)
     return guard.Reading(
         values={
             **values,
             # One item, whichever they are.
             "top5": None if five is None else dict(zip([""], five.values(), strict=False)),
-            "health": dict.fromkeys((i.key for i in issues), 1.0),
+            "health": health,
         },
         limits=_limits(s),
-        speaks=[r for r in GUARD_RULES if r in s.guard_rules],
-        issues={i.key: guard.issue_text(i, now.names) for i in issues},
+        speaks=speaks,
+        issues=told,
         splits=splits,
     )

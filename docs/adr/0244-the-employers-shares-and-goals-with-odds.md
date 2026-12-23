@@ -26,8 +26,10 @@ the user picks, an amount after tax in today's shekels, and the employer's share
   theirs saves no tax here.
 - **Under section 3(i)** a purchase's reference counts as paid: its discount was taxed at the purchase.
 - **A split after an award was saved** is warned of, since the closes are rescaled by it and units left as typed are worth a
-  fraction. The daily check (ADR 0228) reads the splits, and the user corrects the units, as in the ledger. They are not
-  rescaled by themselves: Yahoo lists some spin-offs as splits.
+  fraction. The daily check (ADR 0228) and Check splits read the splits, the ledger's health lists them, and the user
+  corrects the units, as in the ledger. They are not rescaled by themselves: Yahoo lists some spin-offs as splits. The warning
+  goes only when the user says that the units count it: a correction of another field, or of the units before the split was
+  read, proves nothing.
 - **What has not vested** is in no total: it is lost by leaving.
 - **The exposure table** has three columns (the portfolio, with what vested, with everything) and five rows: the employer, its
   sector, its currency, the largest holding and the five largest. A fund is not looked into.

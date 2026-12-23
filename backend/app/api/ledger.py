@@ -31,7 +31,7 @@ from app.errors import ChartLabError, DataUnavailableError
 from app.ledger import book
 from app.ledger.book import Currency, Kind, LedgerError, OversoldError, Rate, Txn
 from app.ledger.csv_import import ColumnMapping, ParsedRow, parse, table
-from app.ledger.employer import Award
+from app.ledger.employer import Award, split_text, splits_since
 from app.ledger.guard import first_trades, missing_splits
 from app.macro.service import MacroService
 from app.models.symbols import SymbolInfo
@@ -735,10 +735,12 @@ def split_proposals(
     service: Annotated[BarService, Depends(get_bar_service)],
 ) -> LedgerSplits:
     """Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in
-    the ledger, for the user to confirm (as a ``split`` transaction). Reads Yahoo once a symbol;
-    nothing is written."""
+    the ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares' as
+    warnings. Reads Yahoo once a symbol; nothing is written."""
     txns = store.transactions()
-    splits, warnings = yahoo_splits(universe, service, txns)
+    awards, today = store.awards(), date.today()
+    splits, warnings = yahoo_splits(universe, service, txns, awards)
+    warnings += [split_text(a, *s) for a in awards for s in splits_since(a, splits, today)]
     proposals = [
         LedgerSplit(
             account_id=t.account_id,
@@ -747,6 +749,6 @@ def split_proposals(
             ratio=ratio,
             currency=t.currency,
         )
-        for t, day, ratio in missing_splits(txns, splits, date.today())
+        for t, day, ratio in missing_splits(txns, splits, today)
     ]
     return LedgerSplits(proposals=proposals, warnings=warnings)

@@ -3,8 +3,10 @@ import { useRef, useState } from 'react';
 import { errorText } from '../api/client.ts';
 import { useAddAwards, useSaveAward, type LedgerAward, type LedgerAwardIn } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
+import { formatDay } from '../components/calendar.ts';
 import confirm from '../components/ConfirmDialog.module.css';
 import { DateField } from '../components/DateField.tsx';
+import panel from '../components/ForecastPanel.module.css';
 import { localToday } from '../components/lessonsView.ts';
 import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
@@ -28,6 +30,7 @@ export function AwardDialog({
   const [symbol, setSymbol] = useState(award?.symbol ?? '');
   const [day, setDay] = useState(award?.day ?? '');
   const [every, setEvery] = useState(award?.vest_every ?? rsu.vest_every);
+  const [counted, setCounted] = useState(false);
   const [typed, setTyped] = useState<Record<NumberField, string>>({
     units: award === null ? '' : String(award.units),
     price: String(award?.price ?? 0),
@@ -80,7 +83,10 @@ export function AwardDialog({
           };
           const done = { onSuccess: onClose };
           if (award === null) add.mutate([body], done);
-          else save.mutate({ id: award.id, award: body }, done);
+          else {
+            const saved = counted ? localToday() : award.saved;
+            save.mutate({ id: award.id, award: { ...body, saved } }, done);
+          }
         }}
       >
         <div className={styles.wide}>
@@ -144,6 +150,18 @@ export function AwardDialog({
         <p className={`${styles.note} ${styles.wide}`}>
           Units and prices as they count today, after any split. What was sold is the oldest units.
         </p>
+        {award !== null && (
+          <label className={`${panel.check} ${styles.wide}`}>
+            <input
+              type="checkbox"
+              checked={counted}
+              onChange={(e) => {
+                setCounted(e.target.checked);
+              }}
+            />
+            They count every split up to today (now: up to {formatDay(award.saved)})
+          </label>
+        )}
         {error !== null && (
           <p className={`${styles.error} ${styles.wide}`} role="alert">
             {errorText(error)}

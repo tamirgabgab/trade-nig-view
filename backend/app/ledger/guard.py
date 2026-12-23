@@ -46,6 +46,7 @@ from app.data.trading_calendar import nyse_last_close
 from app.display import fmt
 from app.ledger.allocation import Position
 from app.ledger.book import TRADES, Book, Currency, Txn, ordered
+from app.ledger.employer import Award, splits_since
 from app.ledger.performance import STALE_DAYS, Account, PriceOf, by_balances
 from app.ledger.securities import Security
 from app.models.settings import GuardRule
@@ -68,7 +69,9 @@ GIVE_UP_S = 3 * 3600.0
 FIRST_S = 60.0  # after the start, when a missed session is checked
 
 Readings = Mapping[str, float]
-IssueKind = Literal["no_price", "stale_price", "typed_price", "split", "cash", "balance"]
+IssueKind = Literal[
+    "no_price", "stale_price", "typed_price", "split", "award_split", "cash", "balance"
+]
 
 
 def step(
@@ -142,7 +145,9 @@ class Issue:
     def key(self) -> str:
         """The same issue as its price or balance grows older; each split is one."""
         what = [self.kind, self.account_id, self.symbol or self.currency]
-        return "|".join(map(str, [*what, self.day] if self.kind == "split" else what))
+        return "|".join(
+            map(str, [*what, self.day] if self.kind in ("split", "award_split") else what)
+        )
 
 
 #: A symbol's splits: (the day, the ratio).
@@ -234,6 +239,15 @@ def health(
     return out
 
 
+def award_splits(awards: Sequence[Award], splits: Splits, today: date) -> list[Issue]:
+    """The splits the employer's shares do not count yet (RM10), one a symbol and a day."""
+    found = {(a.symbol, *s) for a in awards for s in splits_since(a, splits, today)}
+    return [
+        Issue("award_split", symbol=symbol, day=day, ratio=ratio)
+        for symbol, day, ratio in sorted(found)
+    ]
+
+
 def issue_text(i: Issue, names: Mapping[int, str]) -> str:
     """An issue in a few words, for the message; the page has its days and its fix."""
     account = "" if i.account_id is None else names[i.account_id]
@@ -242,6 +256,7 @@ def issue_text(i: Issue, names: Mapping[int, str]) -> str:
         "stale_price": f"{i.symbol}'s last close is old",
         "typed_price": f"the price you typed for {i.symbol} is old",
         "split": f"a split of {i.symbol} is not in the ledger",
+        "award_split": f"a split of {i.symbol} is not in your employer's shares",
         "cash": f"{account}'s {i.currency} cash is below 0",
         "balance": f"{account}'s balance is old",
     }[i.kind]

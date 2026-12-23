@@ -1,6 +1,7 @@
 import type {
   ColumnMapping,
   LedgerAccount,
+  LedgerAward,
   LedgerAwardIn,
   LedgerCurrency,
   LedgerGoal,
@@ -275,6 +276,9 @@ export function papersTable(data: LedgerTaxPapers, names: ReadonlyMap<number, st
 export const awardName = ({ symbol, kind, day }: LedgerAwardIn) =>
   `${symbol} ${kind.toUpperCase()} of ${formatDay(day)}`;
 
+/** The section the ledger's health points to (RM10). */
+export const SHARES_ID = 'employer-shares';
+
 /** What is saved of an award; `saved` keeps a split since then in sight after an undo. */
 export const awardIn = ({
   kind,
@@ -287,7 +291,7 @@ export const awardIn = ({
   vest_every,
   sold,
   saved,
-}: LedgerAwardIn): LedgerAwardIn => ({
+}: LedgerAward): LedgerAwardIn => ({
   kind,
   symbol,
   day,
@@ -297,7 +301,7 @@ export const awardIn = ({
   cliff_months,
   vest_every,
   sold,
-  saved: saved ?? null,
+  saved,
 });
 
 /** What is saved of a goal (RM10). */

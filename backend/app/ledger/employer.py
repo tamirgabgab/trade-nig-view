@@ -24,7 +24,7 @@ income typed it is :math:`47\%\,W + 25\%\,K`, the top rate with no surtax.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -60,7 +60,7 @@ class Award:
     cliff_months: int = eq.CLIFF_MONTHS
     vest_every: int = eq.VEST_EVERY
     sold: float = 0.0
-    #: The day its units and price count as of.
+    #: The day its units and price count as of: a split after it is the user's to correct.
     saved: date = date.max
 
 
@@ -87,6 +87,23 @@ def tranches(a: Award) -> list[tuple[date, float]]:
     days, counts = vest_dates(np.array([start], dtype=np.int64), plan)
     each = a.units / int(counts.sum())
     return [(ts_to_date(d), each * n) for d, n in zip(days.tolist(), counts.tolist(), strict=True)]
+
+
+def splits_since(
+    a: Award, splits: Mapping[str, Sequence[tuple[date, float]]], today: date
+) -> list[tuple[date, float]]:
+    """The splits of ``a``'s symbol its units and price do not count: the closes are rescaled by
+    them already."""
+    return [(day, ratio) for day, ratio in splits.get(a.symbol, ()) if a.saved < day <= today]
+
+
+def split_text(a: Award, day: date, ratio: float) -> str:
+    """What the user is to do about one."""
+    return (
+        f"{a.symbol} of {a.day}: Yahoo has a split of {ratio:g} for 1 on {day}, which its units "
+        "may not count. Edit it under Employer's shares: correct the units, the price and what "
+        "was sold, and tick that they count it"
+    )
 
 
 def vested(a: Award, today: date) -> float:

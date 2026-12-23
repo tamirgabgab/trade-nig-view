@@ -24,6 +24,11 @@ export function ExposureTable() {
         The same employer pays your salary: if it stumbles, both can fall together. Shares of
         everything, before tax. A fund’s own holdings of the employer are not looked into.
       </p>
+      {data.warnings.map((w) => (
+        <p key={w} className={styles.warning}>
+          {w}
+        </p>
+      ))}
       <table className={planner.table} aria-label="Exposure to your employer">
         <thead>
           <tr>

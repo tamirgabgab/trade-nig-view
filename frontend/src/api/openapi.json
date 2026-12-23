@@ -13137,7 +13137,7 @@
           "ledger"
         ],
         "summary": "Split Proposals",
-        "description": "Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in\nthe ledger, for the user to confirm (as a ``split`` transaction). Reads Yahoo once a symbol;\nnothing is written.",
+        "description": "Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in\nthe ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares' as\nwarnings. Reads Yahoo once a symbol; nothing is written.",
         "operationId": "split_proposals_api_ledger_splits_get",
         "responses": {
           "200": {
@@ -43529,22 +43529,15 @@
             "description": "Units sold so far, the oldest",
             "default": 0.0
           },
-          "saved": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Saved",
-            "description": "The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself"
-          },
           "id": {
             "type": "integer",
             "title": "Id"
+          },
+          "saved": {
+            "type": "string",
+            "format": "date",
+            "title": "Saved",
+            "description": "The day the units and the price count as of"
           },
           "held": {
             "type": "number",
@@ -43603,6 +43596,7 @@
           "day",
           "units",
           "id",
+          "saved",
           "held",
           "unvested",
           "value",
@@ -43693,7 +43687,7 @@
               }
             ],
             "title": "Saved",
-            "description": "The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself"
+            "description": "The day the units and the price count as of (a split after it is warned of); null: today, and for a correction the day it had"
           }
         },
         "additionalProperties": false,
@@ -43704,8 +43698,7 @@
           "day",
           "units"
         ],
-        "title": "LedgerAwardIn",
-        "description": "An RSU grant or an ESPP purchase, in units and prices as they count today (after splits)."
+        "title": "LedgerAwardIn"
       },
       "LedgerBalance": {
         "properties": {
@@ -46314,6 +46307,7 @@
               "stale_price",
               "typed_price",
               "split",
+              "award_split",
               "cash",
               "balance"
             ],

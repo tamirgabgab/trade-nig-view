@@ -4675,8 +4675,8 @@ export interface paths {
         /**
          * Split Proposals
          * @description Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in
-         *     the ledger, for the user to confirm (as a ``split`` transaction). Reads Yahoo once a symbol;
-         *     nothing is written.
+         *     the ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares' as
+         *     warnings. Reads Yahoo once a symbol; nothing is written.
          */
         get: operations["split_proposals_api_ledger_splits_get"];
         put?: never;
@@ -18236,13 +18236,14 @@ export interface components {
              * @default 0
              */
             sold: number;
-            /**
-             * Saved
-             * @description The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself
-             */
-            saved?: string | null;
             /** Id */
             id: number;
+            /**
+             * Saved
+             * Format: date
+             * @description The day the units and the price count as of
+             */
+            saved: string;
             /**
              * Held
              * @description Vested and not sold
@@ -18265,10 +18266,7 @@ export interface components {
             capital_from: string;
             next_vest: components["schemas"]["LedgerVest"] | null;
         };
-        /**
-         * LedgerAwardIn
-         * @description An RSU grant or an ESPP purchase, in units and prices as they count today (after splits).
-         */
+        /** LedgerAwardIn */
         LedgerAwardIn: {
             /**
              * Kind
@@ -18317,7 +18315,7 @@ export interface components {
             sold: number;
             /**
              * Saved
-             * @description The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself
+             * @description The day the units and the price count as of (a split after it is warned of); null: today, and for a correction the day it had
              */
             saved?: string | null;
         };
@@ -19585,7 +19583,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "no_price" | "stale_price" | "typed_price" | "split" | "cash" | "balance";
+            kind: "no_price" | "stale_price" | "typed_price" | "split" | "award_split" | "cash" | "balance";
             /** Account Id */
             account_id: number | null;
             /** Symbol */

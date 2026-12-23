@@ -6,6 +6,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
+import { SHARES_ID } from './ledgerView.ts';
 
 vi.mock('../store/settingsSync.ts', async (actual) => ({
   ...(await actual<typeof import('../store/settingsSync.ts')>()),
@@ -90,6 +91,19 @@ describe('The ledger’s health (RM4)', () => {
     expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'quality' });
     expect(onFix).not.toHaveBeenCalled();
     expect(screen.getByText(/the daily check, which has not run yet/)).toBeInTheDocument();
+  });
+
+  it('points to the employer’s shares whose units may not count a split (RM10)', async () => {
+    const shares = document.createElement('section');
+    shares.id = SHARES_ID;
+    const scroll = vi.fn();
+    shares.scrollIntoView = scroll;
+    document.body.append(shares);
+    show([issue('award_split', { symbol: 'ACME', day: '2026-02-01', ratio: 2 })], '2026-06-01');
+    await userEvent.click(await screen.findByRole('button', { name: 'Show the shares: ACME' }));
+    expect(scroll).toHaveBeenCalled();
+    expect(screen.getByText(/split of ACME, 2\.00 for 1 on .* employer’s shares/)).toBeVisible();
+    shares.remove();
   });
 
   it('says so when there is nothing to fix', async () => {

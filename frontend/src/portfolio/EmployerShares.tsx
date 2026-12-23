@@ -11,7 +11,7 @@ import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import { AwardDialog } from './AwardDialog.tsx';
 import { FillAwardsDialog } from './FillAwardsDialog.tsx';
-import { awardIn, awardName, money, unitsText } from './ledgerView.ts';
+import { SHARES_ID, awardIn, awardName, money, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useEmployer } from './useEmployer.ts';
 
@@ -45,7 +45,7 @@ export function EmployerShares() {
     });
   };
   return (
-    <section className={styles.section} aria-label="Employer’s shares">
+    <section id={SHARES_ID} className={styles.section} aria-label="Employer’s shares">
       <h2 className={styles.heading}>Employer’s shares</h2>
       <p className={styles.note}>
         RSU grants and ESPP purchases held with the trustee: in no account above, so nothing is

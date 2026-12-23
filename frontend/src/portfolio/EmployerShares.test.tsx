@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { LedgerAwardIn, LedgerEmployer } from '../api/ledger.ts';
 import { useEquityStore } from '../store/equityStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { localToday } from '../components/lessonsView.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { EmployerShares } from './EmployerShares.tsx';
 import { ExposureTable } from './ExposureTable.tsx';
@@ -169,9 +170,28 @@ test('an award is corrected, and deleted with an undo (RM10)', async () => {
   useUiStore.getState().toast?.action?.run();
   await waitFor(() => {
     expect(sent).toEqual([
-      ['PUT', '/api/ledger/awards/1', { ...awardIn(RSU), sold: 40, saved: undefined }],
+      ['PUT', '/api/ledger/awards/1', { ...awardIn(RSU), sold: 40 }],
       ['DELETE', '/api/ledger/awards/1', null],
       ['POST', '/api/ledger/awards', [awardIn(RSU)]],
+    ]);
+  });
+});
+
+test('a split is taken off only when the units are said to count it (RM10)', async () => {
+  const user = userEvent.setup();
+  const sent = stub(EMPLOYER);
+  renderWithQuery(<EmployerShares />);
+  await user.click(await screen.findByRole('button', { name: 'Edit ACME RSU of 01/02/2024' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Edit ACME RSU of 01/02/2024' }));
+  await user.click(
+    dialog.getByRole('checkbox', {
+      name: 'They count every split up to today (now: up to 20/11/2026)',
+    }),
+  );
+  await user.click(dialog.getByRole('button', { name: 'Save shares' }));
+  await waitFor(() => {
+    expect(sent).toEqual([
+      ['PUT', '/api/ledger/awards/1', { ...awardIn(RSU), saved: localToday() }],
     ]);
   });
 });
