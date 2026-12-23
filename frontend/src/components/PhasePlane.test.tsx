@@ -105,7 +105,9 @@ describe('PlaneNotes (LK10)', () => {
       ],
       fixed: [{ label: 'sma(5)', value: 101.5, kind: 'price' }],
     });
-    expect(box).toHaveTextContent('a condition below, held as it is on the last bar, blocks the rule');
+    expect(box).toHaveTextContent(
+      'a condition below, held as it is on the last bar, blocks the rule',
+    );
     const [first, second] = screen.getAllByRole('listitem');
     expect(first).toHaveTextContent('✗ falseclose < 90blocks');
     expect(second).toHaveTextContent('undecidedheld(close > open, 2)');
