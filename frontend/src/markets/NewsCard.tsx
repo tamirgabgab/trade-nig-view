@@ -45,6 +45,7 @@ export function NewsCard({
                   <button
                     type="button"
                     className={styles.symbol}
+                    data-symbol-menu={row.symbol}
                     title={`Chart ${row.display} with its news`}
                     onClick={() => {
                       onNews(row.symbol);
@@ -68,7 +69,7 @@ export function NewsCard({
           ? news.offered
             ? `The headlines of ${day} are still downloading.`
             : "No headlines are downloaded: they come from Alpaca's news, with its keys set."
-          : `${plural(news.headlines, 'headline')} of the ${plural(news.covered, 'US stock')} with that day downloaded${news.top.length === 0 ? ': none of them had one.' : '.'} Against usual: the count over the median of the 60 sessions before (at least 1); unusual from 3× with three headlines or more, as in the `}
+          : `${plural(news.headlines, 'headline')} of the ${plural(news.covered, 'US stock')} with that day downloaded${news.top.length === 0 ? ': none of them had one.' : '.'} Unusual: from 3× with three headlines or more, as in the `}
         {news.covered > 0 && (
           <>
             <LearnLink target="news">News</LearnLink> indicator.

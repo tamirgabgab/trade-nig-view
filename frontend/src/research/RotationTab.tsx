@@ -14,6 +14,7 @@ import { CROWDED, RotationChart } from './RotationChart.tsx';
 import { SectorDot } from './SectorDot.tsx';
 import { Survivorship } from './Survivorship.tsx';
 import { Button } from '../components/Button.tsx';
+import { symbolName } from '../components/symbolName.ts';
 
 const STRENGTHS = [21, 63, 126];
 const MOMENTUMS = [10, 21, 42];
@@ -168,12 +169,12 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
           <>
             {data.missing.length > 0 && (
               <p className={styles.note} role="status">
-                Still downloading: {data.missing.join(', ')}.
+                Still downloading: {data.missing.map(symbolName).join(', ')}.
               </p>
             )}
             {data.failed.length > 0 && (
               <p className={styles.error} role="alert">
-                No daily bars could be loaded for {data.failed.join(', ')}.
+                No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
               </p>
             )}
             {data.survivorship && <Survivorship onEtfs={onEtfs} />}
@@ -257,6 +258,7 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                           <button
                             type="button"
                             className={styles.follow}
+                            data-symbol-menu={p.symbol}
                             aria-pressed={followed === p.symbol}
                             title={`Follow ${p.display} on the map`}
                             onClick={() => {
@@ -289,20 +291,18 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
               {data.basis === 'price' && basis === 'total' && !query.isPlaceholderData
                 ? ' (price returns: an index)'
                 : ''}
-              : relative strength is the price over the benchmark&apos;s, against its own average of{' '}
-              {data.strength} sessions; relative momentum is that strength against its own average
-              of {data.momentum}. Both are 100 on their average.{' '}
+              : strength against its own average of {data.strength} sessions, momentum over{' '}
+              {data.momentum}.{' '}
               {data.normalized &&
-                "A distance from 100 is counted in the symbol's own typical one-day moves against it: 102 is two of them above. The quadrants are the same either way. "}
+                "A distance from 100 is counted in the symbol's own typical one-day moves against it: 102 is two of them above. "}
               {data.converted.length > 0 &&
-                `${data.converted.join(', ')}: taken to dollars, so the move holds the exchange rate's too. `}
-              A trail is the last {data.trail} positions, {data.step} sessions apart; Play runs it
-              from its first, and a symbol&apos;s name follows it
+                `${data.converted.map(symbolName).join(', ')}: taken to dollars, so the move holds the exchange rate's too. `}
+              A trail is the last {data.trail} positions, {data.step} sessions apart
               {data.points.length > CROWDED
                 ? ` (with more than ${String(CROWDED)} symbols, a trail shows for the one pointed at or followed)`
                 : ''}
-              . ChartLab&apos;s own formula, not the published Relative Rotation Graph&apos;s.
-              Explained in <LearnLink target="sector-rotation">Sector rotation</LearnLink>.
+              . ChartLab&apos;s own formula, not the published Relative Rotation Graph&apos;s.{' '}
+              <LearnLink target="sector-rotation">Sector rotation</LearnLink>
             </p>
           </>
         )}

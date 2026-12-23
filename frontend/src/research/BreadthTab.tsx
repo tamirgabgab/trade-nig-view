@@ -10,6 +10,7 @@ import { Survivorship } from './Survivorship.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { symbolName } from '../components/symbolName.ts';
 
 const RANGES = [1, 2, 3];
 
@@ -54,12 +55,12 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
           <>
             {data.missing.length > 0 && (
               <p className={styles.note} role="status">
-                Still downloading: {data.missing.join(', ')}.
+                Still downloading: {data.missing.map(symbolName).join(', ')}.
               </p>
             )}
             {data.failed.length > 0 && (
               <p className={styles.error} role="alert">
-                No daily bars could be loaded for {data.failed.join(', ')}.
+                No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
               </p>
             )}
             <p className={styles.note} role="status">

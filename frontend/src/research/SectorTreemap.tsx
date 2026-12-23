@@ -109,6 +109,7 @@ export function SectorTreemap({
                   key={row.symbol}
                   type="button"
                   className={styles.tile}
+                  data-symbol-menu={row.symbol}
                   aria-label={name}
                   title={text}
                   style={{

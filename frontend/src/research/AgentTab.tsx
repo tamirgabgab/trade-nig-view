@@ -312,10 +312,9 @@ export function AgentTab() {
         </Button>
       </div>
       <p className={styles.note}>
-        Claude reads the goal only, never a symbol, date or bar, and picks templates and indicator
-        families for the search. The holdout share, the finalists and the most proposals are
-        Settings › Quant’s; the costs are the backtests’. Paper research: a proposal is a condition
-        to watch, never an order.
+        Claude reads the goal only, never a symbol, date or bar. The limits are Settings › Quant’s;
+        the costs are the backtests’. Paper research: a proposal is a condition to watch, never an
+        order.
       </p>
       {running && (
         <PlannerProgress

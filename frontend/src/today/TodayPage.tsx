@@ -2,6 +2,7 @@ import { Sunrise } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
 import { useLedgerAdvanceDue, useLedgerReviews } from '../api/ledger.ts';
+import { useSymbols } from '../api/market.ts';
 import { useToday, type Today } from '../api/today.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -13,6 +14,8 @@ import { format, plural } from '../components/formatNumber.ts';
 import { goToLink } from '../components/goToLink.ts';
 import { PageBackdrop } from '../components/PageBackdrop.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { Sparkline } from '../components/Sparkline.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
 import { halfText } from '../portfolio/ledgerView.ts';
@@ -58,11 +61,27 @@ function Block({ title, count, open, rows }: BlockProps) {
   );
 }
 
-/** A row that goes where its item lives. */
-function Row({ go, title, children }: { go: () => void; title: string; children: ReactNode }) {
+/** A row that goes where its item lives; `symbol`: its right-click opens that symbol's menu. */
+function Row({
+  go,
+  title,
+  symbol,
+  children,
+}: {
+  go: () => void;
+  title: string;
+  symbol?: string;
+  children: ReactNode;
+}) {
   return (
     <li>
-      <button type="button" className={styles.row} title={title} onClick={go}>
+      <button
+        type="button"
+        className={styles.row}
+        data-symbol-menu={symbol}
+        title={title}
+        onClick={go}
+      >
         {children}
       </button>
     </li>
@@ -81,6 +100,7 @@ const side = (tab: SidebarTab) => () => {
 
 function Blocks({ day }: { day: Today }) {
   const { portfolio } = day;
+  const symbols = useSymbols().data;
   const blocks: BlockProps[] = [
     {
       title: 'What fired',
@@ -127,7 +147,7 @@ function Blocks({ day }: { day: Today }) {
                 }}
               >
                 <span className={styles.main}>
-                  {f.action === 'entry' ? 'Entry' : 'Exit'} {f.symbol ?? ''}
+                  {f.action === 'entry' ? 'Entry' : 'Exit'} {symbolName(f.symbol ?? '')}
                 </span>
                 <span>{format(f.price, 'price')}</span>
                 <EventTime time={f.time} />
@@ -151,7 +171,7 @@ function Blocks({ day }: { day: Today }) {
           }}
         >
           <span className={styles.main}>
-            {d.symbol} {d.side}
+            {symbolName(d.symbol)} {d.side}
           </span>
           <span className={styles.muted}>{d.code.replace('_', ' ')}</span>
           <span className={styles.change}>
@@ -168,7 +188,9 @@ function Blocks({ day }: { day: Today }) {
       rows: day.calendar.map((e) => (
         <Row
           key={`${e.date}-${e.kind}-${e.symbol ?? ''}-${e.title}`}
-          title={e.symbol === null ? 'Open this day in the calendar' : `Open ${e.symbol}`}
+          title={
+            e.symbol === null ? 'Open this day in the calendar' : `Open ${symbolName(e.symbol)}`
+          }
           go={() => {
             if (e.symbol === null) ui().openRow({ place: 'calendar', id: e.date.slice(0, 7) });
             else chart(e.symbol);
@@ -221,7 +243,7 @@ function Blocks({ day }: { day: Today }) {
           }}
         >
           <span className={styles.main}>
-            {p.symbol === null ? p.text : `${p.symbol}: ${p.text}`}
+            {p.symbol === null ? p.text : `${symbolName(p.symbol)}: ${p.text}`}
           </span>
           {p.created !== null && <EventTime time={p.created} />}
         </Row>
@@ -232,19 +254,25 @@ function Blocks({ day }: { day: Today }) {
       title: 'Movers',
       count: day.movers.length,
       open: ['Open the chart', page('chart')],
-      rows: day.movers.map((m) => (
-        <Row
-          key={m.symbol}
-          title={`Open ${m.symbol} on the chart`}
-          go={() => {
-            chart(m.symbol);
-          }}
-        >
-          <span className={styles.main}>{m.symbol}</span>
-          <span>{format(m.last, 'price')}</span>
-          <span className={styles.change}>{pct(m.change_pct)}</span>
-        </Row>
-      )),
+      rows: day.movers.map((m) => {
+        const company = symbols?.find((s) => s.symbol === m.symbol)?.name;
+        return (
+          <Row
+            key={m.symbol}
+            title={`Open ${symbolName(m.symbol)} on the chart`}
+            symbol={m.symbol}
+            go={() => {
+              chart(m.symbol);
+            }}
+          >
+            <span>{symbolName(m.symbol)}</span>
+            <span className={`${styles.main} ${styles.muted}`}>{company}</span>
+            <Sparkline values={m.spark} />
+            <span>{format(m.last, 'price')}</span>
+            <span className={styles.change}>{pct(m.change_pct)}</span>
+          </Row>
+        );
+      }),
     },
 
     {
@@ -266,6 +294,7 @@ function Blocks({ day }: { day: Today }) {
             <Row
               key={`h${String(h.account_id)}-${h.symbol}`}
               title="Open the portfolio"
+              symbol={h.symbol}
               go={page('portfolio')}
             >
               <span className={styles.main}>{h.symbol}</span>
