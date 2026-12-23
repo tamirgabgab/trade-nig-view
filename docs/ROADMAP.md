@@ -1119,6 +1119,14 @@ the plan.
   before and after ([ER_REVIEW.md](ER_REVIEW.md)); a column for the tick in the menus, and a menu opened at the
   pointer kept inside the window (ADR 0241); the page chip keeps the focus after a pick (2026-12-23)
 
+### Phase FL — Flow: one name, one menu, the keys (planned 2026-12-23)
+Asked for by the user on 2026-12-23 ([FL_PLAN.md](FL_PLAN.md)): a second UX/UI review, all of it in one round without
+the two findings that need his real data. No number moves.
+- [ ] FL1 — One short name a symbol on every screen; the same symbol menu in every list; the watchlist flipped by the
+  keys; a live title and a window of its own, and any page in a second window; the rule row and the Screener's header;
+  Settings with headings, a mark on what was changed and a Reset for each; Sectors' tabs in groups; sparklines in the
+  movers and the Screener; a term's definition on hover; Recent in Ctrl+K; the longest explanations shortened
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
