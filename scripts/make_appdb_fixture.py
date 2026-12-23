@@ -312,6 +312,18 @@ def ledger(client: TestClient) -> None:
         ),
         client.put("/api/ledger/carried-loss", json={"amount": 1000, "year": 2025}),
         client.put("/api/ledger/advances/2026/1", json={"paid": 250}),  # RM3
+        client.post("/api/ledger/theses/AAA", json={"why": "Synthetic", "sell_when": "Later"}),
+        client.put("/api/ledger/rules/fee", json={"value": 0.5}),  # RM9
+        client.put(
+            "/api/ledger/answers",
+            json={
+                "account_id": account,
+                "day": "2026-01-05",
+                "symbol": "AAA",
+                "side": "buy",
+                "reason": "Synthetic",
+            },
+        ),
     ):
         if not response.is_success:
             raise SystemExit(response.text)

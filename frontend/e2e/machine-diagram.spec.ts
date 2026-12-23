@@ -3,7 +3,7 @@ import { expect, type Locator, test } from '@playwright/test';
 import { expectAccessible, freshStart } from './fixtures.ts';
 import { lineOf, pullArrow, watchMachine } from './machines.ts';
 
-// LK15 (ADR 0242): a state machine as a drawing, its lane and its counts over the history.
+// LK15 (ADR 0243): a state machine as a drawing, its lane and its counts over the history.
 
 /** The number at a line's right end. */
 const count = async (drawing: Locator, part: string) =>

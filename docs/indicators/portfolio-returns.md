@@ -164,6 +164,22 @@ $$
 A blind pick of as many holdings on each day sells a hypergeometric number of gains. The exact sum over the days gives what
 it would have sold and the chance, both ways, of being as far from it as you were.
 
+**What breaking a rule of yours cost.** Each trade against the index, $h$ months on: a buy's symbol less the index, a sale's
+index less the symbol. The trades that broke the rule less the ones that kept it:
+
+$$
+\Delta = \bar e_B - \bar e_K, \qquad
+\Delta \pm t_{0.975,\,m-1}\sqrt{\frac{m}{m-1}\sum_{i,j}\max\Big(0,\,1 - \frac{|s_i - s_j|}{h}\Big)\,c_i r_i\,c_j r_j}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\bar e_B$, $\bar e_K$ | the means of the trades that broke the rule, and of those that kept it (at least 10 of each) | fraction |
+| $r_i$ | a trade's gap less the mean of its own group | fraction |
+| $c_i$ | its weight in $\Delta$: 1 over the broken's number, or −1 over the kept's | fraction |
+| $s_i$, $h$ | the trade's day, and the months followed | days |
+| $m$ | the trades whose months do not overlap, in the group that has fewer of them | 1 to its number |
+
 ## Defaults
 
 - **Currency:** ILS (USD shows the same values at each day's rate).
@@ -175,6 +191,7 @@ it would have sold and the chance, both ways, of being as far from it as you wer
 - **Decisions:** SPY, its dividends after Settings › Planner's dividend tax, the funds in, no commission on the index's
   side.
 - **After each sale:** 1, 3, 6 and 12 months; an average from 10 sales; every sale of the ledger, whatever the period.
+- **My rules:** all off; the same months; a cost from 10 trades that kept the rule and 10 that broke it.
 
 ## Worked example
 
@@ -220,6 +237,10 @@ sale A is 10 % up, and B is 20 % up from the day you bought it:
 **The average.** Ten sales a year apart with gaps of 4, −6, 9, 1, 12, −3, 7, 2, −8 and 5 %: 2.30 % on average, and a 95 %
 range of −2.32 % to 6.92 %. Seven of the ten paid, and it still cannot be told from luck.
 
+**What a broken rule cost.** Twenty buys, each in a month of its own, followed one month. The ten that kept the rule have the gaps
+above, 2.30 % on average. The ten that broke it have −5, 3, −9, 2, −12, 4, −7, −1, −10 and 0 %: −3.50 % on average. Broken less
+kept is **−5.80 %**, with a 95 % range of −12.04 % to 0.44 %. It looks expensive, and it still cannot be told from luck.
+
 **Gains and losses.** On each of 8 days you held 2 gains and 3 losses and sold one of the gains. PGR is $8/16 = 50\,\%$ and PLR
 is $0/24 = 0$. A blind pick would have sold $8 \times 2/5 = 3.2$ gains; the chance of all eight is $0.4^8 = 0.07\,\%$, twice
 that counting both ways. With 6 gains and 2 losses sold the chance is 9.96 %: not enough to tell.
@@ -236,6 +257,8 @@ that counting both ways. With 6 gains and 2 losses sold the chance is 9.96 %: no
   index only: leaving was right, and the replacement was not.
 - **Gains are sold more readily** is a habit and not a loss by itself: it brings tax forward, and it costs money only if what
   you sold went on to do better than what you kept.
+- **Broken less kept** below 0: the trades that broke your rule did worse than the ones that kept it. Read it on the trades
+  since the rule; on those before it, it may be why you chose the rule.
 - A **Gap** on a fund's balance is how far the basket was from the fund's real value; a small gap means the basket
   describes the fund well.
 
@@ -252,6 +275,8 @@ that counting both ways. With 6 gains and 2 losses sold the chance is 9.96 %: no
 - After each sale reads closes and not your trades' prices, and follows what was bought as if it were still held. Money you
   took out counts as cash. Your ledger does not say why you sold: a sale to pay for a car is judged like any other.
 - The averages of few sales are wide: with 10 of them, about ±5 % after a month and ±40 % after a year.
+- Eight rules at four lengths are many ranges: about one in twenty leaves 0 out by luck. The trades that broke a rule may differ
+  from the ones that kept it in more than the rule.
 - The habit of selling gains was measured on US accounts of 1987 to 1993; how much it costs is still argued about.
 - Dividends come in as cash on their day; a fund reinvests them through its members' adjusted closes.
 

@@ -1,4 +1,4 @@
-"""``/api/machine`` (LK15, ADR 0242) on the e2e universe: a machine's state on the last closed bar
+"""``/api/machine`` (LK15, ADR 0243) on the e2e universe: a machine's state on the last closed bar
 is the Watch board's, bar after bar; a window and a replay move nothing; its lane and marks are the
 same run; a draft is read as the watcher it becomes; what followed its states is the Event study's
 answer on their entries, on one symbol or all of the watcher's; and what has no states says why."""

@@ -1,6 +1,6 @@
 """``POST /api/lanes`` - the Logic analyzer (LK9, ADR 0221): a watcher's rule, or an Expression
 indicator's, as 0/1 lanes over the chart's bars with its firings (``app.analysis.lanes``); a state
-machine's as one lane of its states (LK15, ADR 0242).
+machine's as one lane of its states (LK15, ADR 0243).
 
 * **A watcher** is read as its check reads it: on its own interval, adjustment and hours, whatever
   the chart shows, on any symbol (a research watcher's member on the member's own bars); the log's

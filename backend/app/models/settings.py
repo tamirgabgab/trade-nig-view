@@ -1727,6 +1727,8 @@ class PortfolioSettings(BaseModel):
     guard_telegram: bool = False
     #: A balance or a price typed by hand is old after this many days.
     typed_days: int = Field(default=90, ge=1, le=3650)
+    #: Today asks to look at a holding's thesis again this many months after it was written (RM9).
+    thesis_months: int = Field(default=12, ge=1, le=120)
 
 
 class AppSettings(BaseModel):

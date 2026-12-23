@@ -876,7 +876,7 @@ test('a state machine seen, checked and changed in its drawing (LK15)', async ({
   try {
     await demoStep(
       page,
-      '1908',
+      '1918',
       'The Schematic tab draws a state machine: beside each row, how many times it moved it in 25 years',
       async () => {
         await page.keyboard.press('Alt+Shift+8');
@@ -892,7 +892,7 @@ test('a state machine seen, checked and changed in its drawing (LK15)', async ({
     );
     await demoStep(
       page,
-      '1909',
+      '1919',
       'Under the crosshair: the state after that bar, how long it is in it, and the row that moved it',
       async () => {
         const box = await page.getByTestId('chart-canvas').boundingBox();
@@ -906,7 +906,7 @@ test('a state machine seen, checked and changed in its drawing (LK15)', async ({
     );
     await demoStep(
       page,
-      '1910',
+      '1920',
       'What followed each state, as the Event study measures it: under 20 cases it says Too few',
       async () => {
         await panel.getByRole('button', { name: 'Measure what followed' }).click();
@@ -916,7 +916,7 @@ test('a state machine seen, checked and changed in its drawing (LK15)', async ({
     );
     await demoStep(
       page,
-      '1911',
+      '1921',
       'Its states as a lane under the chart, with a mark on each entry that rings',
       async () => {
         await page.keyboard.press('Alt+Shift+8');
@@ -932,7 +932,7 @@ test('a state machine seen, checked and changed in its drawing (LK15)', async ({
     );
     await demoStep(
       page,
-      '1912',
+      '1922',
       'A copy changed in its drawing: an arrow pulled to another state, and the counts follow',
       async () => {
         await panel.getByRole('button', { name: 'Edit a copy' }).click();

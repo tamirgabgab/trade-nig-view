@@ -197,4 +197,4 @@ Nine of the eleven as recommended; the third and the fifth are wider.
   draw it from the same draft (`machineDraft.ts`).
 - **The form** (`MachineFields.tsx`) has the drawing over the fields of what is picked in it. Its counts are the draft's
   (`useDraftMachine.ts`): the whole rule goes to `POST /api/machine` a moment after a change.
-- ADR 0242 has the reasons.
+- ADR 0243 has the reasons.

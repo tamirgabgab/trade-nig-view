@@ -33,7 +33,7 @@ const setOf = (scope: WatcherSeed['scope']) =>
         : null;
 
 /**
- * A state machine over the history (LK15, ADR 0242): how often it reached each state, on the
+ * A state machine over the history (LK15, ADR 0243): how often it reached each state, on the
  * chart's symbol; and, by a button, what followed each on it or on every symbol of the watcher.
  */
 export function MachineCoverage({

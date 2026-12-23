@@ -10,8 +10,8 @@ file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's ba
 version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss),
 version 10 :data:`SCHEMA_V10` (RM0's securities), version 12 :data:`SCHEMA_V12` (RM3's
 withholding and reported half-years), version 13 :data:`SCHEMA_V13` (RM4's US brokers and guard),
-version 14 :data:`SCHEMA_V14` (RM5's stand-ins) and version 15 :data:`SCHEMA_V15` (RM8's fees of
-the funds).
+version 14 :data:`SCHEMA_V14` (RM5's stand-ins), version 15 :data:`SCHEMA_V15` (RM8's fees of
+the funds) and version 17 :data:`SCHEMA_V17` (RM9's theses, rules and answers).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from app.data.issuers import Country, Issuer, IssuerKind
 from app.ledger.book import Currency, Kind, Txn
@@ -170,6 +170,35 @@ SCHEMA_V15 = (
     updated REAL NOT NULL
 )""",
 )
+#: RM9 (ADR 0242), schema version 17: a symbol's thesis in versions (the newest counts), a personal
+#: rule's in versions (``value`` null: switched off from then) and what the user said of a trade
+#: (``app.ledger.rules.Trade``): why it broke a rule, and whether a sale was for the reason written.
+#: No Claude tool reads them, so they are beside the transactions, which one does.
+SCHEMA_V17 = (
+    """CREATE TABLE IF NOT EXISTS ledger_theses (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    symbol    TEXT NOT NULL,
+    written   REAL NOT NULL,
+    why       TEXT NOT NULL,
+    sell_when TEXT NOT NULL,
+    review    TEXT NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_rules (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    rule    TEXT NOT NULL,
+    value   REAL,
+    written REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_answers (
+    account_id INTEGER NOT NULL,
+    day        TEXT NOT NULL,
+    symbol     TEXT NOT NULL,
+    side       TEXT NOT NULL CHECK (side IN ('buy', 'sell')),
+    reason     TEXT NOT NULL DEFAULT '',
+    as_written INTEGER,
+    PRIMARY KEY (account_id, day, symbol, side)
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
@@ -227,6 +256,29 @@ class ImportRow:
     rows: int
 
 
+@dataclass(frozen=True, slots=True)
+class ThesisRow:
+    #: UTC s, by the server's clock.
+    written: float
+    why: str
+    sell_when: str
+    review: date
+
+
+#: A trade (``app.ledger.rules.Key``): the account, the day, the symbol and its side.
+TradeKey = tuple[int, date, str, Literal["buy", "sell"]]
+
+
+@dataclass(frozen=True, slots=True)
+class Words:
+    """What the user says of a trade as they save it: a new version of its symbol's thesis (why,
+    sell_when, review), if one is written, and what :meth:`LedgerStore.save_answer` takes."""
+
+    trade: TradeKey
+    thesis: tuple[str, str, date] | None
+    said: Mapping[str, str | bool | None]
+
+
 class DuplicateNameError(Exception):
     """An account of that name exists."""
 
@@ -273,6 +325,7 @@ class LedgerStore:
                 *SCHEMA_V13,
                 *SCHEMA_V14,
                 *SCHEMA_V15,
+                *SCHEMA_V17,
             ):
                 self._conn.execute(statement)
 
@@ -321,6 +374,7 @@ class LedgerStore:
                 "ledger_account_terms",
                 "ledger_withholding",
                 "ledger_us_brokers",
+                "ledger_answers",
             ):
                 self._conn.execute(
                     f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
@@ -353,10 +407,11 @@ class LedgerStore:
         txns: Sequence[Txn],
         check: Check,
         imported: tuple[int, str, dict[str, object]] | None = None,
+        words: Words | None = None,
     ) -> tuple[list[int], int | None]:
         """Write ``txns`` (their ids ignored) once ``check`` passes on every transaction with them;
-        ``imported`` (account, file name, mapping) records them as one import. The new ids, and the
-        import's."""
+        ``imported`` (account, file name, mapping) records them as one import, and ``words`` is
+        saved with them or not at all. The new ids, and the import's."""
         with self._lock:
             check([*self._all(), *txns])
             with self._conn:
@@ -370,6 +425,11 @@ class LedgerStore:
                     )
                     import_id = int(cur.lastrowid or 0)
                 ids = [self._insert(t, import_id) for t in txns]
+                if words is not None:
+                    if words.thesis is not None:
+                        self._insert_thesis(words.trade[2], *words.thesis)
+                    if words.said:
+                        self._update_answer(words.trade, words.said)
         return ids, import_id
 
     def _insert(self, t: Txn, import_id: int | None) -> int:
@@ -715,3 +775,88 @@ class LedgerStore:
                 "INSERT INTO ledger_fund_fees (symbol, fee_pct, updated) VALUES (?, ?, ?)",
                 [(s, fee, self._clock()) for s, fee in fees.items() if fee is not None],
             )
+
+    # Theses, the user's own rules and what the user said of a trade (RM9)
+
+    def theses(self) -> dict[str, list[ThesisRow]]:
+        """Each symbol's versions, oldest first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT symbol, written, why, sell_when, review FROM ledger_theses ORDER BY id"
+            ).fetchall()
+        out: dict[str, list[ThesisRow]] = {}
+        for symbol, written, why, sell_when, review in rows:
+            row = ThesisRow(written, why, sell_when, date.fromisoformat(review))
+            out.setdefault(symbol, []).append(row)
+        return out
+
+    def add_thesis(self, symbol: str, why: str, sell_when: str, review: date) -> None:
+        with self._lock, self._conn:
+            self._insert_thesis(symbol, why, sell_when, review)
+
+    def _insert_thesis(self, symbol: str, why: str, sell_when: str, review: date) -> None:
+        self._conn.execute(
+            "INSERT INTO ledger_theses (symbol, written, why, sell_when, review) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (symbol, self._clock(), why, sell_when, review.isoformat()),
+        )
+
+    def delete_thesis(self, symbol: str) -> bool:
+        """Every version of it."""
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_theses WHERE symbol = ?", (symbol,))
+        return gone.rowcount > 0
+
+    def rules(self) -> dict[str, list[tuple[float, float | None]]]:
+        """Each rule's versions, oldest first: when (UTC s) and its value (None: off)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT rule, written, value FROM ledger_rules ORDER BY id"
+            ).fetchall()
+        out: dict[str, list[tuple[float, float | None]]] = {}
+        for rule, written, value in rows:
+            out.setdefault(rule, []).append((written, value))
+        return out
+
+    def save_rule(self, rule: str, value: float | None) -> None:
+        """A new version, unless it is as it was."""
+        with self._lock, self._conn:
+            last = self._conn.execute(
+                "SELECT value FROM ledger_rules WHERE rule = ? ORDER BY id DESC LIMIT 1", (rule,)
+            ).fetchone()
+            if (None if last is None else last[0]) != value:
+                self._conn.execute(
+                    "INSERT INTO ledger_rules (rule, value, written) VALUES (?, ?, ?)",
+                    (rule, value, self._clock()),
+                )
+
+    def answers(self) -> dict[TradeKey, tuple[str, bool | None]]:
+        """The reason and whether it was the one written, by trade."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT account_id, day, symbol, side, reason, as_written FROM ledger_answers"
+            ).fetchall()
+        return {
+            (r[0], date.fromisoformat(r[1]), r[2], r[3]): (r[4], None if r[5] is None else r[5] > 0)
+            for r in rows
+        }
+
+    def save_answer(self, trade: TradeKey, said: Mapping[str, str | bool | None]) -> None:
+        """What is in ``said`` (``reason``, ``as_written``); the other stays."""
+        with self._lock, self._conn:
+            self._update_answer(trade, said)
+
+    def _update_answer(self, trade: TradeKey, said: Mapping[str, str | bool | None]) -> None:
+        key = (trade[0], trade[1].isoformat(), *trade[2:])
+        self._conn.execute(
+            "INSERT OR IGNORE INTO ledger_answers (account_id, day, symbol, side) "
+            "VALUES (?, ?, ?, ?)",
+            key,
+        )
+        for column in ("reason", "as_written"):
+            if column in said:
+                self._conn.execute(
+                    f"UPDATE ledger_answers SET {column} = ? "  # noqa: S608 - fixed names
+                    "WHERE account_id = ? AND day = ? AND symbol = ? AND side = ?",
+                    (said[column], *key),
+                )

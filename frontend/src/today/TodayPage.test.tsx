@@ -248,3 +248,19 @@ describe('the half-year tax report (RM3)', () => {
     expect(screen.queryByText(/no Israeli tax withheld/)).toBeNull();
   });
 });
+
+test('the theses that are due a look, by name, open the holdings (RM9)', async () => {
+  const due = [
+    { symbol: 'AAPL', review: '2026-12-01' },
+    { symbol: 'MSFT', review: '2026-12-20' },
+  ];
+  stubApi({ '/api/today': { body: DAY }, '/api/ledger/reviews': { body: due } });
+  renderWithQuery(<TodayPage className={undefined} />);
+  await userEvent.click(
+    await screen.findByRole('button', { name: /what you wrote .* still hold\? AAPL, MSFT$/ }),
+  );
+  expect(useUiStore.getState()).toMatchObject({
+    view: 'portfolio',
+    pageTabs: { portfolio: 'holdings' },
+  });
+});

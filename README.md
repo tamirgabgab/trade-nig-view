@@ -670,6 +670,10 @@ user's machine.
   money bought and against the index, with an average from ten sales and the range luck explains; whether you sell gains
   more readily than losses, against a blind pick; and what a year costs in commissions, conversions, account fees and the
   fees inside the funds, with the tax apart. The funds' fees are suggested with their sources, for you to confirm.
+- **Theses, and rules of your own** (RM9, ADR 0242): why you bought each symbol and what would make you sell it, offered at a
+  buy, shown at a sale, and asked about again after a year. Eight rules you can switch on (a security's largest share, buys a
+  month, days held, a thesis first, and more): a trade that breaks one is marked and asked why, never stopped; and what
+  breaking them cost against the index, once there are enough trades to say. Claude does not read any of it.
 - The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
   up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is
@@ -688,7 +692,7 @@ user's machine.
   ring, with the way it came. The Watch board shows each symbol's state, the bars left in it, what it remembers and
   how far the next step is. Three templates: a breakout, its pullback and the continuation; a squeeze, its release and a
   confirmation; oversold, steadying and back over an average.
-- A state machine seen and checked (LK15, ADR 0242): the Schematic tab draws its states with the rows in them, the arrows
+- A state machine seen and checked (LK15, ADR 0243): the Schematic tab draws its states with the rows in them, the arrows
   between them, the state it is in on the bar under the crosshair and how many times each row moved it over the whole
   history; the Logic analyzer shows its states as a lane. A button measures what followed each state as the Event study does,
   net of costs against every other bar, on the symbol or on all of the watcher's, and counts it as a trial. In the watcher's

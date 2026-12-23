@@ -29,7 +29,7 @@ import { RememberedNames } from './rememberedNames.ts';
 import { useDraftMachine, type WatcherRule } from './useDraftMachine.ts';
 
 /**
- * A watcher's state machine (LK14, ADR 0240) as it is written: its drawing (LK15, ADR 0242), where a
+ * A watcher's state machine (LK14, ADR 0240) as it is written: its drawing (LK15, ADR 0243), where a
  * row's arrow is dragged to the state it leads to, and under it the fields of the state picked
  * there. Every condition is an expression, and those after the start may read what the states
  * remember (`@level`). The drawing's numbers are the history's on `symbol`, a moment after a change.

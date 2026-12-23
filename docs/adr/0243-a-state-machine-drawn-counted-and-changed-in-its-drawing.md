@@ -1,4 +1,4 @@
-# ADR 0242 — A state machine drawn, counted, and changed in its drawing
+# ADR 0243 — A state machine drawn, counted, and changed in its drawing
 
 - Status: Accepted (2026-12-23)
 - Round: LK15 (`docs/LK_PLAN.md`); extends ADR 0240 (the machine), 0221 (the Logic analyzer), 0233 and 0237 (the

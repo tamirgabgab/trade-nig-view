@@ -52,6 +52,12 @@ The server refuses a sell of more units than the account holds on its day, and t
 dated on a day its exchange was closed is kept, marked **Closed**. Each row's trash button deletes it; **Undo** in the
 message adds it back. A transaction a later sell rests on cannot be deleted until that sell is.
 
+A buy or a sell in a real account can also have your words beside it, and is saved without them just the same:
+
+- **Write why you buy** the symbol: its [thesis](#theses), when it has none yet.
+- **Your rules it breaks**, as you type: each of [your own rules](#my-rules) this trade breaks, with a line for **Why**.
+- **Is this the reason?** for a sell of a symbol whose thesis says what would make you sell it: **Yes**, **No** or **Skip**.
+
 ## Importing a CSV
 
 **Import CSV** reads your broker's file through a column mapping you save once:
@@ -101,6 +107,24 @@ fixes it:
 - **Add deposit**: an account's cash below 0, so a deposit or a conversion was not typed.
 - **Add balance**: a fund whose last balance is more than 90 days old.
 
+### Theses
+
+Why you bought each symbol, in your words. Written before the price moves, it is what you can hold yourself to later.
+
+![The theses](img/portfolio-theses.png)
+
+- The table has every symbol held in a real account, with **None written** beside those without one, and the theses of
+  symbols you do not hold. **Write** adds one; **Write a thesis of another symbol** is for one you have not bought yet.
+- A thesis has **Why I buy it**, **What would make me sell** (optional) and the day to **Look at it again on**: a year on
+  unless you pick another (Settings › Portfolio).
+- **Edit** writes a new version. The earlier ones stay, each with its day, under the dialog's **earlier versions**.
+  **After the buy** marks a thesis first written after the first buy.
+- On its day, [Today](learn:guide-chart#today) asks whether it still holds. **Still holds** keeps the text and asks again
+  after the same time; an edit does too. The trash button deletes a thesis with its earlier versions.
+
+What would make you sell is shown when you [simulate a sale](#simulating-a-sale) or type one. Claude does not read the theses,
+the rules or the reasons, also with **Let Claude read my real portfolio** on.
+
 ## Simulating a sale
 
 **Simulate sale** in a holding's row, or **Simulate a sale of** the symbol in the chart's right-click menu while a real
@@ -120,6 +144,8 @@ account holds it, shows what a sale would leave. Nothing is sold and nothing is 
 - **January** is the same sale at the same price, dollar rate and index in the next tax year, with this year's unused
   loss carried and no dividends assumed.
 - **Lots sold** lists each lot, first in, first out, with its taxable shekels.
+- **What you wrote** of the symbol ([its thesis](#theses)) and [your rules](#my-rules) that selling it today breaks are at
+  the top.
 - **Loss at risk** appears when the symbol was bought near the sale, with the tax if that loss is refused
   ([The year-end list](#the-year-end-list)).
 - **The same money from each holding** (with **Money I need**): the units, the fee and the tax each holding would take
@@ -223,6 +249,40 @@ after it, less what the symbol you sold made in the same months. Above 0, sellin
 **Are gains sold more readily than losses?** On each day of a sale, how many of the account's gains were sold and how many of
 its losses, against each holding's average cost. Beside it is what a blind pick of as many holdings would have sold. The
 second row leaves December out, when losses are sold for the tax.
+
+**For the reason you wrote** appears beside the sales of a symbol whose [thesis](#theses) said, by the sale's day, what would
+make you sell it: answer **Yes** or **No**, or change what you answered in the form. The line above the list counts them.
+
+### My rules
+
+Rules you give yourself, over all your real accounts whatever is picked in **Account**. All are off at first: switch on the ones
+that are yours. A trade that breaks one is marked and asked about, and is never stopped.
+
+![My rules](img/portfolio-rules.png)
+
+| Rule | It is broken when |
+|---|---|
+| Largest share of a security after buying it | at the close of the buy's day it is more than this of the whole portfolio |
+| Most buys in a month | the buy comes after this many in its calendar month |
+| Fewest days held before a sale | the newest units sold (first in, first out) were held fewer days |
+| Days to wait before buying back what was sold | the symbol was sold this many days before, or fewer, in any account |
+| A thesis written by the day of a buy | there was none on that day |
+| Largest commission, of the trade | the commission is more than this of the trade; a row with none paid none |
+| Largest rise in the month before a buy | the symbol rose more than this up to the close before |
+| Largest fall of SPY in the month before a sale | SPY fell more than this up to the close before |
+
+- A **trade** is all you bought, or sold, of a symbol in an account on a day.
+- **Trades since it was set** are judged by the limit of their own day, so changing a limit does not rewrite the past.
+  **Trades before it** are judged by today's limit and counted apart: you did not have the rule yet. **Not known** is a
+  trade with no price near a day the rule needs.
+- **What breaking a rule cost** follows each trade 1, 3, 6 and 12 months on against the index in **Compare with**. For a buy it
+  is what the symbol made less the index, for a sale the index less the symbol. **Broken less kept** below 0: breaking the
+  rule cost you. It needs 10 trades that kept the rule and 10 that broke it; until then it says **Not enough yet**, which
+  for the trades since a rule can take years. The commission rule has the money paid above its limit instead.
+- **Since each rule** and **Before it** pick the trades. Before it is hindsight: a rule chosen after seeing the trades looks
+  better than it is.
+- **Trades that broke a rule** lists each with a line for **Why**, saved when you leave it. A file's trades are marked here
+  too.
 
 ### What made the profit
 

@@ -863,3 +863,50 @@ def test_rm8_version_14_gains_the_funds_fees(tmp_path: Path) -> None:
         assert store.fund_fees() == {"SPY": 0.0945}
     finally:
         store.close()
+
+
+def test_rm9_version_16_gains_the_theses_the_rules_and_the_answers(tmp_path: Path) -> None:
+    """RM9's migration on the committed version 16 file: backed up, the three tables added as the
+    ledger makes them for a new file, every row of version 16 kept, and each written after."""
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v16.db").read_bytes())
+    assert file_version(path) == 16
+    tables = ("ledger_theses", "ledger_rules", "ledger_answers")
+    assert [_sql(path, t) for t in tables] == [None] * 3
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:17], commit="c0ffee", now=_now)
+    assert opened.version == 17
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v16-to-v17-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert [_sql(path, t) for t in tables] == [_sql(fresh, t) for t in tables]
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path, clock=lambda: 5.0)
+    try:
+        assert (store.theses(), store.rules(), store.answers()) == ({}, {}, {})
+        store.add_thesis("AAA", "Cheap", "", date(2027, 1, 1))
+        store.add_thesis("AAA", "Still cheap", "Dear", date(2028, 1, 1))
+        assert [(v.written, v.why, v.sell_when, v.review) for v in store.theses()["AAA"]] == [
+            (5.0, "Cheap", "", date(2027, 1, 1)),
+            (5.0, "Still cheap", "Dear", date(2028, 1, 1)),
+        ]
+        store.save_rule("fee", None)  # off already: no version
+        for value in (0.5, 0.5, None, None, 1.0):
+            store.save_rule("fee", value)
+        assert store.rules() == {"fee": [(5.0, 0.5), (5.0, None), (5.0, 1.0)]}
+        trade = (1, date(2026, 1, 5), "AAA", "sell")
+        store.save_answer(trade, {"as_written": False})
+        store.save_answer(trade, {"reason": "Needed it"})
+        assert store.answers() == {trade: ("Needed it", False)}
+        store.save_answer(trade, {"as_written": None})
+        assert store.answers() == {trade: ("Needed it", None)}
+        assert store.delete_thesis("AAA")
+        assert not store.delete_thesis("AAA")
+    finally:
+        store.close()

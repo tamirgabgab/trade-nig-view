@@ -55,6 +55,7 @@ DECISIONS = "/ledger/decisions"
 VAR = "/ledger/var"
 SALES = "/ledger/sales"
 COSTS = "/ledger/costs"
+RULES = "/ledger/rules"
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
@@ -774,6 +775,43 @@ def _good() -> dict[str, Any]:
                 ],
             },
         ),
+        "/ledger/theses": (
+            200,
+            {
+                "symbols": [
+                    {"symbol": SECRET_SYMBOL, "held": True, "versions": [{"why": "Cheap"}]},
+                    {"symbol": SECRET_SYMBOL, "held": True, "versions": []},
+                    {"symbol": SECRET_SYMBOL, "held": False, "versions": [{"why": "Cheap"}]},
+                ]
+            },
+        ),
+        RULES: (
+            200,
+            {
+                "rules": [
+                    {
+                        "rule": rule,
+                        "value": value,
+                        "since": {"kept": since, "broke": 1, "unread": 0},
+                        "before": {"kept": 4 - since, "broke": 0, "unread": unread},
+                    }
+                    for rule, value, since, unread in (
+                        ("weight", 20.0, 1, 2),
+                        ("pace", 3.0, 2, 2),
+                        ("held", 90.0, 1, 0),
+                        ("fall", None, 9, 0),
+                    )
+                ],
+                "breaches": [
+                    {
+                        "symbol": SECRET_SYMBOL,
+                        "reason": reason,
+                        "broken": [{"rule": rule, "since": True} for rule in rules],
+                    }
+                    for reason, rules in (("Sure of it", ("weight", "pace")), ("", ("held",)))
+                ],
+            },
+        ),
         COSTS: (
             200,
             {
@@ -915,7 +953,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1756 [LK8]", "in sigma; 1 not read since the update"),
         ("1899 [LK14]", "3 rows of state machines: 1 in Idle, 1 on their way with 1 remembered"),
         ("1899 [LK14]", "1 not known yet"),
-        ("1913 [LK15]", "2 state machines over 800 bars: 18 entries, each left once; 2 states n"),
+        ("1923 [LK15]", "2 state machines over 800 bars: 18 entries, each left once; 2 states n"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
@@ -1334,13 +1372,13 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1899 [LK14]", _set(*MACHINE, "state", to="Gone"), "FAIL", "its watcher does not have"),
     ("1899 [LK14]", _set(*MACHINE, "left", to=16), "FAIL", "are not its time limit"),
     ("1899 [LK14]", _set(*MACHINE, "after", to="Gone"), "FAIL", "leads elsewhere"),
-    ("1913 [LK15]", _set("/board", "rows", to=_board_rows()[:5]), "SKIP", "no watcher with a sta"),
-    ("1913 [LK15]", _set("/machine", "states", to="100"), "FAIL", "its state is not the board's"),
-    ("1913 [LK15]", _set("/machine", "states", to="10-"), "FAIL", "its state is not the board's"),
-    ("1913 [LK15]", _set(*MACHINE, "remembered", 0, "value", to=None), "FAIL", "value is missing"),
-    ("1913 [LK15]", _set(*COUNTED, "unknown", to=9), "FAIL", "a bar was not counted once"),
-    ("1913 [LK15]", _set(*COUNTED, "states", 1, "here", to=0), "FAIL", "are not its exits"),
-    ("1913 [LK15]", _set("/machine", "states", to="001"), "FAIL", "the lane is not the drawing's"),
+    ("1923 [LK15]", _set("/board", "rows", to=_board_rows()[:5]), "SKIP", "no watcher with a sta"),
+    ("1923 [LK15]", _set("/machine", "states", to="100"), "FAIL", "its state is not the board's"),
+    ("1923 [LK15]", _set("/machine", "states", to="10-"), "FAIL", "its state is not the board's"),
+    ("1923 [LK15]", _set(*MACHINE, "remembered", 0, "value", to=None), "FAIL", "value is missing"),
+    ("1923 [LK15]", _set(*COUNTED, "unknown", to=9), "FAIL", "a bar was not counted once"),
+    ("1923 [LK15]", _set(*COUNTED, "states", 1, "here", to=0), "FAIL", "are not its exits"),
+    ("1923 [LK15]", _set("/machine", "states", to="001"), "FAIL", "the lane is not the drawing's"),
     ("1765 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1765 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
     ("1765 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),
@@ -1394,6 +1432,16 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1884 [RM8]", _set(COSTS, "years", to=[]), "SKIP", "nothing to add up"),
     ("1884 [RM8]", _set(COSTS, "years", 0, "total", to=1.0), "FAIL", "do not add up"),
     ("1884 [RM8]", _set(DECISIONS, "contributions", 0, "fees", to=-1.0), "FAIL", "of Decisions"),
+    ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
+    (
+        "1913 [RM9]",
+        _set(RULES, "rules", to=[]),
+        "SKIP",
+        "no rule is switched on yet (Portfolio > Decisions > My rules); 1 of 2 held",
+    ),
+    ("1913 [RM9]", _set(RULES, "breaches", 1, "broken", to=[]), "FAIL", "than the list"),
+    ("1913 [RM9]", _set(RULES, "rules", 0, "since", "kept", to=5), "FAIL", "different trades"),
+    ("1913 [RM9]", _set(RULES, "breaches", 0, "reason", to=""), "PASS", "3 rules on; 2 trades"),
     ("1854 [RM7]", _set(DECISIONS, "days", to=[]), "SKIP", "nothing to compare"),
     ("1854 [RM7]", _set(DECISIONS, "to_index", to=None), "SKIP", "SPY has no price"),
     ("1854 [RM7]", _set(DECISIONS, "contributions", 1, "total", to=0.0), "FAIL", "to the profit"),

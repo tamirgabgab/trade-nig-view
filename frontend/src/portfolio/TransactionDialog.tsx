@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
 
 import {
+  useAddTrade,
   useAddTransaction,
+  useLedgerTheses,
+  useRuleCheck,
   type LedgerAccount,
   type LedgerCurrency,
   type LedgerKind,
@@ -10,7 +13,9 @@ import { Button } from '../components/Button.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import confirm from '../components/ConfirmDialog.module.css';
 import shell from '../components/ModalShell.module.css';
+import { useDebounced } from '../components/lab/useDebounced.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   CURRENCIES,
   KIND_LABELS,
@@ -20,6 +25,8 @@ import {
   type FormText,
 } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { thesisOf } from './rulesView.ts';
+import { TradeWords, type Words } from './TradeWords.tsx';
 
 /** What a new transaction starts from (a split proposal fills it). */
 export interface TransactionSeed {
@@ -31,7 +38,8 @@ export interface TransactionSeed {
   currency?: LedgerCurrency;
 }
 
-/** Add a transaction by hand; the server refuses what the ledger cannot hold (an oversell). */
+/** Add a transaction by hand; the server refuses what the ledger cannot hold (an oversell). A buy
+ *  or a sale is saved with what the user says of it, if anything (RM9). */
 export function TransactionDialog({
   accounts,
   seed,
@@ -58,7 +66,46 @@ export function TransactionDialog({
     ratio: seed.ratio === undefined ? '' : String(seed.ratio),
     to_amount: '',
   });
-  const add = useAddTransaction();
+  const [words, setWords] = useState<Words>({
+    thesis: { why: '', sell_when: '', review: '' },
+    reason: '',
+    as_written: null,
+  });
+  const plain = useAddTransaction();
+  const withWords = useAddTrade();
+  const add = withWords.isIdle ? plain : withWords;
+  const theses = useLedgerTheses(useSettingsStore((s) => s.portfolio.thesis_months)).data;
+  const body = transactionBody(account, kind, day, currency, text, note);
+  // A Model portfolio's trades have no thesis and keep no rule.
+  const trade =
+    (kind === 'buy' || kind === 'sell') &&
+    body.symbol != null &&
+    accounts.find((a) => a.id === account)?.kind !== 'model';
+  const versions = trade ? thesisOf(theses, text.symbol) : [];
+  const offered = trade && kind === 'buy' && versions.length === 0 ? theses : undefined;
+  // A sale of the past is asked by what was written by its day, as Decisions counts it.
+  const then = kind === 'sell' ? versions.find((v) => v.written <= day) : undefined;
+  const sellWhen = then?.sell_when || undefined;
+  const why = offered === undefined ? '' : words.thesis.why.trim();
+  const complete =
+    trade && day !== '' && (body.units ?? 0) > 0 && (body.price ?? body.amount ?? 0) > 0;
+  const broken = useRuleCheck(
+    useDebounced(complete && !add.isPending ? { ...body, note: '' } : null),
+    why !== '',
+  );
+  const save = () => {
+    const said = {
+      thesis: why === '' ? null : words.thesis,
+      reason: broken.length > 0 ? words.reason.trim() : '',
+      as_written: sellWhen === undefined ? null : words.as_written,
+    };
+    if (said.thesis === null && said.reason === '' && said.as_written === null) {
+      withWords.reset();
+      plain.mutate(body, { onSuccess: onClose });
+    } else {
+      withWords.mutate({ transaction: body, ...said }, { onSuccess: onClose });
+    }
+  };
   const ref = useRef<HTMLSelectElement>(null);
   const show = kindFields(kind);
   const input = (key: keyof FormText, label: string, numeric = true) => (
@@ -88,9 +135,7 @@ export function TransactionDialog({
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          add.mutate(transactionBody(account, kind, day, currency, text, note), {
-            onSuccess: onClose,
-          });
+          save();
         }}
       >
         <label className={styles.field}>
@@ -173,6 +218,14 @@ export function TransactionDialog({
             }}
           />
         </label>
+        <TradeWords
+          symbol={text.symbol.trim().toUpperCase()}
+          offer={offered}
+          sellWhen={sellWhen}
+          broken={broken}
+          words={words}
+          onChange={setWords}
+        />
         {add.error !== null && (
           <p className={`${styles.error} ${styles.wide}`} role="alert">
             {add.error.message}

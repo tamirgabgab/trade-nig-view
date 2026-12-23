@@ -18,7 +18,7 @@ import styles from './SchematicPanel.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 /**
- * A watcher's state machine in the Schematic tab (LK15, ADR 0242): where it stood after the bar
+ * A watcher's state machine in the Schematic tab (LK15, ADR 0243): where it stood after the bar
  * under the crosshair closed, else after the last one, on its drawing with the counts of the
  * history, and what followed each state. The bar still forming has no state of its own: there it
  * stands where the last closed one left it.

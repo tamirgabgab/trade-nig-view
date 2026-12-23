@@ -5207,6 +5207,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/theses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Theses */
+        get: operations["theses_api_ledger_theses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/theses/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Thesis
+         * @description A new version of the symbol's thesis: written, edited, or the same text for another year.
+         */
+        post: operations["write_thesis_api_ledger_theses__symbol__post"];
+        /**
+         * Delete Thesis
+         * @description Every version of it (the page asks first).
+         */
+        delete: operations["delete_thesis_api_ledger_theses__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews
+         * @description The held symbols whose thesis is due a look, the oldest first (Today's line).
+         */
+        get: operations["reviews_api_ledger_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Rules
+         * @description Every rule with the trades of every real account that kept and broke it, and what breaking it
+         *     cost. A rule that is off has its limit and nothing more.
+         */
+        get: operations["portfolio_rules_api_ledger_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/rules/{rule}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Rule
+         * @description The rule from today on; the trades before today stay judged as they were.
+         */
+        put: operations["save_rule_api_ledger_rules__rule__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/rules/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Rules
+         * @description The rules a buy or a sale not saved yet would break, with the rows of its trade that are;
+         *     only rules that were on that day. Nothing is written.
+         */
+        post: operations["check_rules_api_ledger_rules_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Answer */
+        put: operations["save_answer_api_ledger_answers_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Trade
+         * @description The transaction as ``POST /ledger/transactions`` saves it, with the words: all or none.
+         */
+        post: operations["add_trade_api_ledger_trades_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/sales": {
         parameters: {
             query?: never;
@@ -17880,6 +18040,37 @@ export interface components {
              */
             anchored: boolean;
         };
+        /**
+         * LedgerAnswerIn
+         * @description What is sent is saved; the other stays.
+         */
+        LedgerAnswerIn: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /**
+             * Reason
+             * @description Why it broke a rule
+             * @default
+             */
+            reason: string;
+            /**
+             * As Written
+             * @description Sold for the reason the thesis has; null: not answered
+             */
+            as_written?: boolean | null;
+        };
         /** LedgerBalance */
         LedgerBalance: {
             /** Account Id */
@@ -17938,6 +18129,47 @@ export interface components {
              * @description Percent of the basket
              */
             weight: number;
+        };
+        /**
+         * LedgerBreach
+         * @description A trade that broke a rule.
+         */
+        LedgerBreach: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /** Broken */
+            broken: components["schemas"]["LedgerBroken"][];
+            /** Reason */
+            reason: string;
+        };
+        /** LedgerBroken */
+        LedgerBroken: {
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "weight" | "pace" | "held" | "back" | "thesis" | "fee" | "rise" | "fall";
+            /** Number */
+            number: number;
+            /** Limit */
+            limit: number;
+            /**
+             * Since
+             * @description The rule was on that day; false: judged by today's
+             */
+            since: boolean;
         };
         /** LedgerCarriedLossIn */
         LedgerCarriedLossIn: {
@@ -18025,6 +18257,16 @@ export interface components {
              * @description It speaks again once a check found it below this
              */
             again_below: number;
+        };
+        /** LedgerCheckIn */
+        LedgerCheckIn: {
+            transaction: components["schemas"]["LedgerTransactionIn"];
+            /**
+             * Thesis
+             * @description One is written with it, today
+             * @default false
+             */
+            thesis: boolean;
         };
         /** LedgerContribution */
         LedgerContribution: {
@@ -19091,6 +19333,16 @@ export interface components {
             tax: number | null;
             /** After */
             after: components["schemas"]["LedgerAfter"][];
+            /**
+             * Sell When
+             * @description What the thesis of that day said would make the user sell; null: no thesis
+             */
+            sell_when: string | null;
+            /**
+             * As Written
+             * @description Sold for that reason; null: not answered
+             */
+            as_written: boolean | null;
         };
         /**
          * LedgerPathPart
@@ -19430,6 +19682,16 @@ export interface components {
             dollar_alone: number | null;
             happened: components["schemas"]["LedgerHappened"] | null;
         };
+        /** LedgerReview */
+        LedgerReview: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Review
+             * Format: date
+             */
+            review: string;
+        };
         /** LedgerRisk */
         LedgerRisk: {
             /** Level */
@@ -19492,6 +19754,135 @@ export interface components {
              * @description Its part of the FHS VaR
              */
             historical: number;
+        };
+        /** LedgerRule */
+        LedgerRule: {
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "weight" | "pace" | "held" | "back" | "thesis" | "fee" | "rise" | "fall";
+            /**
+             * Value
+             * @description Its limit; null: off
+             */
+            value: number | null;
+            /**
+             * Changed
+             * @description The day it was switched, or its limit changed
+             */
+            changed: string | null;
+            /**
+             * First
+             * @description The limit offered when it is switched on
+             */
+            first: number;
+            /** Least */
+            least: number;
+            /** Most */
+            most: number;
+            /** @description The trades of the days it was on, by its limit */
+            since: components["schemas"]["LedgerRuleTrades"];
+            /** @description The other trades, by today's limit */
+            before: components["schemas"]["LedgerRuleTrades"];
+        };
+        /**
+         * LedgerRuleCost
+         * @description What the trades made against the index, in the view's currency: a buy's symbol less the
+         *     index, a sale's index less the symbol; null: too few on a side.
+         */
+        LedgerRuleCost: {
+            /** Months */
+            months: number;
+            /** Kept */
+            kept: number;
+            /** Broke */
+            broke: number;
+            /** Kept Mean */
+            kept_mean: number | null;
+            /** Broke Mean */
+            broke_mean: number | null;
+            /**
+             * Gap
+             * @description The broken's mean less the kept's
+             */
+            gap: number | null;
+            /**
+             * Low
+             * @description Of the 95% interval
+             */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /**
+             * Told
+             * @description The interval leaves 0 out
+             */
+            told: boolean;
+        };
+        /** LedgerRuleIn */
+        LedgerRuleIn: {
+            /**
+             * Value
+             * @description Its limit from today on; null: off
+             */
+            value: number | null;
+        };
+        /** LedgerRuleTrades */
+        LedgerRuleTrades: {
+            /**
+             * Kept
+             * @default 0
+             */
+            kept: number;
+            /**
+             * Broke
+             * @default 0
+             */
+            broke: number;
+            /**
+             * Unread
+             * @description Trades whose number could not be read
+             * @default 0
+             */
+            unread: number;
+            /**
+             * Over
+             * @description The commission rule's: paid above the limit, in the view
+             */
+            over?: number | null;
+            /**
+             * Costs
+             * @default []
+             */
+            costs: components["schemas"]["LedgerRuleCost"][];
+        };
+        /** LedgerRules */
+        LedgerRules: {
+            /**
+             * Index
+             * @description Its display name; null: no prices
+             */
+            index: string | null;
+            /** Rules */
+            rules: components["schemas"]["LedgerRule"][];
+            /**
+             * Breaches
+             * @description The newest first
+             * @default []
+             */
+            breaches: components["schemas"]["LedgerBreach"][];
+            /**
+             * Min Trades
+             * @description On each side, for a cost
+             * @default 10
+             */
+            min_trades: number;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
         };
         /** LedgerSale */
         LedgerSale: {
@@ -19976,6 +20367,26 @@ export interface components {
              */
             stand_ins: components["schemas"]["LedgerPathPart"][];
         };
+        /** LedgerSymbolThesis */
+        LedgerSymbolThesis: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Held
+             * @description In a real account today
+             */
+            held: boolean;
+            /**
+             * Bought
+             * @description The first buy (or opening lot) of it
+             */
+            bought: string | null;
+            /**
+             * Versions
+             * @description The newest first; empty: none written
+             */
+            versions: components["schemas"]["LedgerThesis"][];
+        };
         /** LedgerTargetsIn */
         LedgerTargetsIn: {
             /**
@@ -20153,6 +20564,74 @@ export interface components {
              * @default false
              */
             us_broker: boolean;
+        };
+        /** LedgerTheses */
+        LedgerTheses: {
+            /**
+             * Symbols
+             * @description Every symbol held, and every other one with a thesis
+             */
+            symbols: components["schemas"]["LedgerSymbolThesis"][];
+            /**
+             * Next Review
+             * Format: date
+             * @description A review's day when none is picked
+             */
+            next_review: string;
+        };
+        /**
+         * LedgerThesis
+         * @description One version of a symbol's thesis; it holds until the next.
+         */
+        LedgerThesis: {
+            /**
+             * Written
+             * Format: date
+             */
+            written: string;
+            /** Why */
+            why: string;
+            /** Sell When */
+            sell_when: string;
+            /**
+             * Review
+             * Format: date
+             */
+            review: string;
+        };
+        /** LedgerThesisIn */
+        LedgerThesisIn: {
+            /**
+             * Why
+             * @description Why it was bought
+             */
+            why: string;
+            /**
+             * Sell When
+             * @description What would make the user sell
+             * @default
+             */
+            sell_when: string;
+            /**
+             * Review
+             * @description When to look at it again; null: Settings > Portfolio's months on
+             */
+            review?: string | null;
+        };
+        /**
+         * LedgerTradeIn
+         * @description A buy or a sale typed with what the user has to say of it, saved together.
+         */
+        LedgerTradeIn: {
+            transaction: components["schemas"]["LedgerTransactionIn"];
+            thesis?: components["schemas"]["LedgerThesisIn"] | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** As Written */
+            as_written?: boolean | null;
         };
         /** LedgerTransaction */
         LedgerTransaction: {
@@ -25328,6 +25807,11 @@ export interface components {
              * @default 90
              */
             typed_days: number;
+            /**
+             * Thesis Months
+             * @default 12
+             */
+            thesis_months: number;
         };
         /** PortfolioTail */
         PortfolioTail: {
@@ -46732,6 +47216,270 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerIfSold"];
+                };
+            };
+        };
+    };
+    theses_api_ledger_theses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerTheses"];
+                };
+            };
+        };
+    };
+    write_thesis_api_ledger_theses__symbol__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerThesisIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_thesis_api_ledger_theses__symbol__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reviews_api_ledger_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerReview"][];
+                };
+            };
+        };
+    };
+    portfolio_rules_api_ledger_rules_get: {
+        parameters: {
+            query?: {
+                currency?: "ILS" | "USD";
+                index?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerRules"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_rule_api_ledger_rules__rule__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule: "weight" | "pace" | "held" | "back" | "thesis" | "fee" | "rise" | "fall";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_rules_api_ledger_rules_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerBroken"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_answer_api_ledger_answers_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_trade_api_ledger_trades_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerTradeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerTransaction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

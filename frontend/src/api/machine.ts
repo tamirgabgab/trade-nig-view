@@ -3,7 +3,7 @@ import { runJob, type JobWatch } from './jobs.ts';
 import { sameRule, useRuleQuery } from './ruleQuery.ts';
 
 /**
- * A watcher's state machine on a symbol (LK15, ADR 0242), `POST /api/machine`: its state after each
+ * A watcher's state machine on a symbol (LK15, ADR 0243), `POST /api/machine`: its state after each
  * bar's close and how often each state and row was reached; and `POST /api/machine/followed`, what
  * followed each state, a background job on the Event study's engine. A saved watcher's machine or
  * a draft's.

@@ -1,8 +1,8 @@
 # Phase RM — Real money: decisions on the real portfolio
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
-  0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236), RM7 (ADR 0234) and RM8
-  (ADR 0238) are done; the next is RM9.
+  0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236), RM7 (ADR 0234), RM8
+  (ADR 0238) and RM9 (ADR 0242) are done; the next is RM10.
   Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
@@ -304,6 +304,41 @@ What follows from them, decided while planning:
 - **The disposition measure has an exact test**: how many of the sales would be at a gain had they been picked at random from what
   was held on each day. It says by itself when there are too few.
 
+## Answers (2026-12-23, before RM9)
+1. **A thesis is offered, not asked for:** a buy typed for a symbol with none offers it and can go without; Holdings says which
+   symbols have one. A file's buys ask nothing.
+2. **A broken rule is marked, and its reason asked** in the form (one line, kept beside it); it never stops a row. A file's rows are
+   marked, and their reason can be written later.
+3. **The rules:** eight, each with a switch and a number: a symbol's share after a buy (20%), buys a month (3), days held before a
+   sale (90), days before a buy back (30), no buy with no thesis, the commission's share (0.5%), no buy after a rise of 20% in a
+   month, no sale after the index fell 10% in a month.
+4. **The trades before a rule** are shown, apart from those since it.
+5. **What breaking a rule cost:** each trade against the index 1, 3, 6 and 12 months on, the kept against the broken, from 10 on
+   each side.
+6. **The review:** a year on, in Today; no Telegram.
+7. **At a sale** the thesis is shown, in the simulator too, and the form asks whether this is the reason written; the answers are
+   counted in Decisions.
+8. **The link to the Trade plan's journal** (25): not in this round; on the list of proposals.
+
+Decided without a question (the design, reviewed before any code):
+- **A thesis is a symbol's**, over all the accounts, kept in versions: an edit, or **Still holds**, writes a new one, and the ones
+  before it stay with their days. It can be written before anything is bought. A first version later than the first buy says so.
+- **A trade** is what an account bought, or sold, of a symbol on a day, as RM8's sale: an order filled in three rows is one buy.
+- **A rule has a history too**: switched on, changed or off on a day. A trade is judged by the rule as it was on the trade's day;
+  one from before it (or from days it was off) by today's number, and counted apart. A changed number does not rewrite the past.
+- **All are off at first**: a rule nobody chose is not a personal one.
+- **Their numbers** are read at the trade's day: the share at that day's close, over the whole portfolio, as the Risk tab's rule;
+  days held from the newest lot the sale took (first in, first out); the month's rise and fall to the close before the trade. The
+  index of the last rule is SPY always, whatever index the tab compares with.
+- **The sign** is the trade's: a buy's is the symbol less the index, a sale's the index less the symbol, so a plus is a trade that
+  paid. Broken less kept has the interval, over both groups together, with overlapping months counted as less (RM8's kernel).
+  A trade in the index itself has none.
+- **The commission rule costs what was paid above the limit**, in shekels: what a commission did to the later price is nothing.
+- **The answers are kept by the trade** (account, day, symbol, side), beside the transactions and not in them: they stay when a file
+  is imported again, and `GET /ledger/transactions`, which Claude reads with XY16's switch on, does not have them. No Claude tool
+  reads a thesis, a rule or a reason.
+- **Where:** theses in Holdings, the rules in Decisions; the review's length in Settings › Portfolio. `app.db` version 17.
+
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
   Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss
@@ -337,7 +372,7 @@ What follows from them, decided while planning:
   the VaR take New York's day before for Tel Aviv, or months? Answered above.
 - **RM7:** the index (the S&P 500 in dollars, in shekels, or a mix); from when the frozen portfolio starts? Answered above.
 - **RM8:** against what a sale is judged (the index, or what was bought with its money)? Answered above.
-- **RM9:** is a thesis asked at every buy, or offered? Does a broken rule only mark, or ask first?
+- **RM9:** is a thesis asked at every buy, or offered? Does a broken rule only mark, or ask first? Answered above.
 - **RM10:** do unvested shares count, and at what share? Which goals?
 
 ## Sources
@@ -360,3 +395,6 @@ What follows from them, decided while planning:
 ## Proposals for a later round
 - **Form 1324** (asked in RM3, 2026-12-22): the dividends and interest from abroad of accounts with no withholding, by the
   form's columns, with the foreign tax credited up to Israel's.
+- **A real transaction linked to its journal decision** (25, put off by the user before RM9, 2026-12-23): the planned entry, units and
+  day beside the real ones, for the trades planned in the Trade plan; kept on the ledger's side, since the chat's `journal` tool
+  reads the journal without XY16's switch.

@@ -52,6 +52,7 @@ from app.storage.ledger import SCHEMA_V12 as LEDGER_SCHEMA_V12
 from app.storage.ledger import SCHEMA_V13 as LEDGER_SCHEMA_V13
 from app.storage.ledger import SCHEMA_V14 as LEDGER_SCHEMA_V14
 from app.storage.ledger import SCHEMA_V15 as LEDGER_SCHEMA_V15
+from app.storage.ledger import SCHEMA_V17 as LEDGER_SCHEMA_V17
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +154,13 @@ def _v16_state_machines(conn: sqlite3.Connection) -> None:
     code from before LK14, which drops an alert it cannot read, off the file."""
 
 
+def _v17_ledger_theses(conn: sqlite3.Connection) -> None:
+    """RM9 (ADR 0242): a symbol's thesis, the user's own rules and what the user said of a trade
+    (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V17:
+        conn.execute(statement)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -169,6 +177,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v14_ledger_stand_ins,
     _v15_ledger_fund_fees,
     _v16_state_machines,
+    _v17_ledger_theses,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

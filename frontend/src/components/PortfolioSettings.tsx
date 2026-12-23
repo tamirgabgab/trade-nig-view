@@ -1,5 +1,6 @@
 import {
   ABOVE,
+  WHOLE,
   GUARD_RULE_IDS,
   GUARD_RULES,
   PORTFOLIO_RANGES,
@@ -49,7 +50,9 @@ export function PortfolioSettings() {
       {...bounds(f.key)}
       step={f.step}
       onCommit={(v) => {
-        set({ portfolio: { ...p, [f.key]: v } satisfies Knobs });
+        // The server refuses the whole settings for a fraction of a day or a month.
+        const kept = WHOLE.has(f.key) ? Math.round(v) : v;
+        set({ portfolio: { ...p, [f.key]: kept } satisfies Knobs });
       }}
     />
   );
@@ -132,6 +135,16 @@ export function PortfolioSettings() {
         <p className={styles.hint}>
           Telegram&apos;s message says that a rule was crossed and nothing else: no amount, no
           security and no account. It needs Settings › Notifications&apos; Telegram.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Theses</legend>
+        <div className={styles.fields}>
+          {field({ key: 'thesis_months', label: 'Review a thesis after', unit: 'months', step: 1 })}
+        </div>
+        <p className={styles.hint}>
+          The day offered when a thesis is written, and when it still holds. From that day Today
+          asks to look at it again; no message is sent.
         </p>
       </fieldset>
     </>

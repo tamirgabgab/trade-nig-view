@@ -1063,7 +1063,7 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   the way; it fires on entering a state, and the Watch board shows each symbol's (2026-12-23, ADR 0240)
 - [x] LK15 — State machines seen and checked: the drawing with the state on a bar and how often each row moved it, a lane
   of states, what followed each state as the Event study measures it, and the machine changed in its drawing in the
-  watcher's form (2026-12-23, ADR 0242)
+  watcher's form (2026-12-23, ADR 0243)
 - [ ] LK16 — The close: learn pages, the guide, the review, one combined demo
 
 ### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21)
@@ -1086,7 +1086,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
   (2026-12-22, ADR 0234)
 - [x] RM8 — After each sale, the disposition measure, and what it all costs (2026-12-23, ADR 0238)
-- [ ] RM9 — A thesis per holding, personal rules, a transaction linked to its journal decision
+- [x] RM9 — A thesis per holding, and rules of one's own with what breaking them cost (2026-12-23, ADR 0242); the link to the
+  Trade plan's journal was left out by the user and is on the list of proposals
 - [ ] RM10 — The whole exposure with the employer's shares, and dated goals
 - [ ] RM11 — The close: learn pages, the guide, the review, the walkthrough, one demo
 

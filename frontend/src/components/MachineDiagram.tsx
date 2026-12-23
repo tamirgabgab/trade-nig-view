@@ -22,7 +22,7 @@ interface Drag {
 }
 
 /**
- * A state machine as a drawing (LK15, ADR 0242): its states one under another, in each its rows with
+ * A state machine as a drawing (LK15, ADR 0243): its states one under another, in each its rows with
  * how often each moved it on, and an arrow from a row to the state it leads to, dashed for a time
  * limit. The state it is in stands out, and the row that moved it on the bar shown. A click on a
  * line picks it. With `onWire` it is edited: a row's arrow is dragged from the row's end to a state.

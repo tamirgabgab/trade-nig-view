@@ -1,13 +1,16 @@
 import { errorText } from '../api/client.ts';
 import {
   useLedgerSales,
+  useSaveAnswer,
   type LedgerAccount,
   type LedgerCurrency,
   type LedgerSales,
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
+import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
+import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
@@ -16,6 +19,8 @@ type Mean = LedgerSales['means'][number];
 type Sale = LedgerSales['sales'][number];
 type After = Sale['after'][number];
 type Habit = LedgerSales['habits'][number];
+
+const count = (v: number) => format(v, 'count');
 
 const VERDICTS: Record<Habit['verdict'], string> = {
   few: 'Not enough yet to tell',
@@ -86,6 +91,38 @@ function Gaps({
       </td>
     );
   });
+}
+
+/** Whether a sale was for the reason its thesis has (RM9): asked by the form, answered here too. */
+function AsWritten({ sale }: { sale: Sale }) {
+  const save = useSaveAnswer();
+  if (!sale.sell_when) return '—';
+  const now = save.isPending ? save.variables.as_written : sale.as_written;
+  return (
+    <select
+      className={shell.input}
+      aria-label={`For the reason you wrote: ${sale.symbol}, ${formatDay(sale.day)}`}
+      title={sale.sell_when}
+      value={now == null ? '' : String(now)}
+      onChange={(e) => {
+        const v = e.target.value;
+        const { account_id, day, symbol } = sale;
+        const as_written = v === '' ? null : v === 'true';
+        save.mutate(
+          { account_id, day, symbol, side: 'sell', as_written },
+          {
+            onError: (error) => {
+              useUiStore.getState().showError(errorText(error));
+            },
+          },
+        );
+      }}
+    >
+      <option value="">Not answered</option>
+      <option value="true">Yes</option>
+      <option value="false">No</option>
+    </select>
+  );
 }
 
 function Habits({ habits }: { habits: Habit[] }) {
@@ -176,6 +213,8 @@ export function PastSales({
   if (data === undefined) return <p className={styles.note}>Reading the sales…</p>;
   const index = data.index ?? 'the index';
   const months = data.sales[0]?.after.map((a) => a.months) ?? [];
+  const written = data.sales.filter((s) => s.sell_when);
+  const said = (yes: boolean) => count(written.filter((s) => s.as_written === yes).length);
   const named = account === null && new Set(data.sales.map((s) => s.account_id)).size > 1;
   return (
     <>
@@ -234,6 +273,12 @@ export function PastSales({
               the same thing, so the range counts them as less. A sale whose money went back into
               the same symbol is left out here.
             </p>
+            {written.length > 0 && (
+              <p className={styles.note}>
+                Sold for the reason you had written: {said(true)} yes, {said(false)} no,{' '}
+                {count(written.filter((s) => s.as_written === null).length)} not answered.
+              </p>
+            )}
             <div className={styles.preview}>
               <table className={planner.table} aria-label="Each sale">
                 <thead>
@@ -258,6 +303,11 @@ export function PastSales({
                     <th scope="col" rowSpan={2} className={styles.num}>
                       Estimated tax
                     </th>
+                    {written.length > 0 && (
+                      <th scope="col" rowSpan={2}>
+                        For the reason you wrote
+                      </th>
+                    )}
                     <th scope="colgroup" colSpan={months.length}>
                       Against what you bought
                     </th>
@@ -289,6 +339,11 @@ export function PastSales({
                       </td>
                       <td className={styles.num}>{money(s.fee, currency)}</td>
                       <td className={styles.num}>{money(s.tax, currency)}</td>
+                      {written.length > 0 && (
+                        <td>
+                          <AsWritten sale={s} />
+                        </td>
+                      )}
                       <Gaps after={s.after} against="into" name="what you bought" />
                       <Gaps after={s.after} against="index" name={index} />
                     </tr>
