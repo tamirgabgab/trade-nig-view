@@ -104,7 +104,7 @@ test('quiet in a field, a dialog and a replay, with the list closed, and where S
     .getByRole('menu', { name: 'Open below' })
     .getByRole('menuitemcheckbox', { name: 'Watchlist' })
     .click();
-  const panel = page.getByRole('region', { name: 'Forecast' });
+  const panel = page.locator('section[aria-labelledby="sidebar-title"]');
   await panel.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
   await expect(list(page)).toBeVisible();
   const scrolled = () =>
