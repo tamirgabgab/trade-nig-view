@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 import { useUiStore, type View } from '../store/uiStore.ts';
 import { ActionMenu } from './ActionMenu.tsx';
@@ -15,12 +16,25 @@ const PAGES = RAIL_ENTRIES.filter((e) => e.group === 'Pages');
 export function PageChip() {
   const view = useUiStore((s) => s.view);
   const page = PAGES.find((p) => p.id === view);
+  // Another page picked in the menu: the next page's chip takes the focus over (ER7).
+  const pickedRef = useRef(false);
   // A chip of its own per page: a menu left open by a hotkey's or Back's move does not come back.
-  return page ? <Chip key={page.id} page={page} /> : null;
+  return page ? <Chip key={page.id} page={page} pickedRef={pickedRef} /> : null;
 }
 
-function Chip({ page }: { page: (typeof PAGES)[number] }) {
+function Chip({
+  page,
+  pickedRef,
+}: {
+  page: (typeof PAGES)[number];
+  pickedRef: RefObject<boolean>;
+}) {
   const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
+  useEffect(() => {
+    if (!pickedRef.current) return;
+    pickedRef.current = false;
+    wrapperRef.current?.querySelector('button')?.focus();
+  }, [pickedRef, wrapperRef]);
   const Icon = page.icon;
   return (
     <div ref={wrapperRef} className={menuStyles.wrapper}>
@@ -56,6 +70,7 @@ function Chip({ page }: { page: (typeof PAGES)[number] }) {
               radio: true,
               checked: p === page,
               onSelect: () => {
+                pickedRef.current = p !== page;
                 useUiStore.getState().setView(p.id as View);
               },
             };
