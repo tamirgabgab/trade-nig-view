@@ -460,12 +460,12 @@ describe('a watcher’s state machine (LK14)', () => {
     await open(user);
     const box = (name: string) => screen.getByRole('textbox', { name });
     await create(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Idle: row 1 is empty');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Idle, row 1 is empty');
     await user.type(box('Idle row 1 condition'), 'close > open');
     await user.click(screen.getByRole('button', { name: 'Add a state' }));
     await user.clear(box('State 2 name'));
     await user.type(box('State 2 name'), 'Hold');
-    await user.click(screen.getByRole('button', { name: 'Add a row to State 1' }));
+    await user.click(screen.getByRole('button', { name: 'Add row to State 1' }));
     await user.type(box('State 1 row 1 condition'), 'close > @entry_high');
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'State 1 row 1 goes to' }),

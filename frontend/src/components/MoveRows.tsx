@@ -73,7 +73,7 @@ export function MoveRows({
       {moves.length < MOST.moves && (
         <Button
           size="sm"
-          aria-label={`Add a row to ${label}`}
+          aria-label={`Add row to ${label}`}
           onClick={() => {
             onChange([...moves, { when: '', to: states[0]?.id ?? null }]);
           }}

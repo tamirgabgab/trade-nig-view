@@ -123,7 +123,7 @@ export async function toMachine(draft: MachineDraft, interval: Interval): Promis
   const moves = (rows: MoveDraft[], state: string) =>
     Promise.all(
       rows.map(async (m, i) => {
-        const what = `${state}: row ${String(i + 1)}`;
+        const what = `${state}, row ${String(i + 1)}`;
         return { when: await text(m.when, what), to: target(m.to, what) };
       }),
     );
@@ -137,11 +137,11 @@ export async function toMachine(draft: MachineDraft, interval: Interval): Promis
           limit: s.limit,
           ring: s.ring,
           moves: await moves(s.moves, s.name),
-          after: target(s.after, `${s.name}: its time limit`),
+          after: target(s.after, `${s.name}, its time limit,`),
           remember: await Promise.all(
             s.remember.map(async (r, k) => ({
               name: r.name,
-              expr: await text(r.expr, `${s.name}: remembered value ${String(k + 1)}`),
+              expr: await text(r.expr, `${s.name}, remembered value ${String(k + 1)}`),
             })),
           ),
         };

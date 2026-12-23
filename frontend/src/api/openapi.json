@@ -61755,7 +61755,6 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,15}$",
             "title": "Name"
           },
           "expr": {
@@ -72704,7 +72703,6 @@
             },
             "type": "array",
             "maxItems": 6,
-            "minItems": 1,
             "title": "Start"
           },
           "states": {
@@ -72713,7 +72711,6 @@
             },
             "type": "array",
             "maxItems": 8,
-            "minItems": 1,
             "title": "States"
           },
           "cancel": {

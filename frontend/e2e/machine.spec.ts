@@ -33,11 +33,13 @@ test('LK14: a template’s machine: its form, its place on the Watch board, a co
 
   // The full editor knows what the states remember.
   await second.getByRole('button', { name: 'Edit State 2 row 1 condition' }).click();
-  const editor = page.getByRole('dialog', { name: 'State 2 row 1 condition' });
+  const editor = page.getByRole('dialog', { name: 'Expression', exact: true });
   const text = editor.getByRole('textbox', { name: 'Expression text' });
   await text.fill('close > @to');
-  await expect(editor.getByRole('option', { name: '@top' })).toBeVisible();
-  await text.press('Enter');
+  await expect(
+    editor.getByRole('list', { name: 'Suggestions' }).getByRole('button', { name: '@top' }),
+  ).toBeVisible();
+  await text.press('Tab');
   await expect(text).toHaveValue('close > @top');
   await expect(editor.getByRole('group', { name: 'Schematic of the expression' })).toContainText(
     '@top',
@@ -79,7 +81,7 @@ test('LK14: a machine written by hand; what is missing or wrong is said by its p
   const box = (name: string) => dialog.getByRole('textbox', { name, exact: true });
   const create = dialog.getByRole('button', { name: 'Create watcher' });
   await create.click();
-  await expect(dialog.getByRole('alert')).toHaveText('Idle: row 1 is empty');
+  await expect(dialog.getByRole('alert')).toHaveText('Idle, row 1 is empty');
   await box('Idle row 1 condition').fill('close > @entry_low');
   await expect(dialog.getByRole('group', { name: 'Idle', exact: true })).toContainText('Column 9');
   await box('Idle row 1 condition').fill('close > open');
@@ -93,5 +95,5 @@ test('LK14: a machine written by hand; what is missing or wrong is said by its p
   await dialog.getByRole('button', { name: 'Remove state 1' }).click();
   await expect(dialog.getByRole('combobox', { name: 'Idle row 1 goes to' })).toHaveValue('');
   await create.click();
-  await expect(dialog.getByRole('alert')).toContainText('Idle: row 1 went to a state that is');
+  await expect(dialog.getByRole('alert')).toContainText('Idle, row 1 went to a state that is');
 });

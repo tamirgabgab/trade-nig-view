@@ -26,7 +26,7 @@ describe('the draft of a state machine (LK14)', () => {
     const without = withoutState(draft, second.id);
     expect(without.states.map((s) => s.name)).toEqual(['Breakout', 'Continuation']);
     await expect(toMachine(without, '1D')).rejects.toThrow(
-      'Breakout: row 1 went to a state that is removed: pick another',
+      'Breakout, row 1 went to a state that is removed: pick another',
     );
     const again = withState(without);
     expect(again.states.at(-1)).toMatchObject({ name: 'State 4', after: IDLE, limit: 20 });
@@ -34,7 +34,7 @@ describe('the draft of a state machine (LK14)', () => {
 
   it('says which field is empty', async () => {
     const draft = newMachine();
-    await expect(toMachine(draft, '1D')).rejects.toThrow('Idle: row 1 is empty');
+    await expect(toMachine(draft, '1D')).rejects.toThrow('Idle, row 1 is empty');
     const started = { ...draft, start: [{ when: 'close > open', to: 1 }] };
     expect((await toMachine(started, '1D')).cancel).toBeNull();
     const nameless = { ...started, states: started.states.map((s) => ({ ...s, name: ' ' })) };

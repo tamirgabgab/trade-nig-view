@@ -4,9 +4,17 @@ it."""
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.analysis.expr import MAX_LENGTH
 
@@ -38,8 +46,18 @@ class Remember(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,15}$")
+    name: str
     expr: Text
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, name: str) -> str:
+        if re.fullmatch(r"[a-z][a-z0-9_]{0,15}", name) is None:
+            raise ValueError(
+                f"@{name}: a remembered value's name is small letters, digits and _, a letter "
+                "first, 16 at the most"
+            )
+        return name
 
 
 class MachineState(BaseModel):
@@ -72,14 +90,16 @@ class StateMachine(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    start: list[Move] = Field(min_length=1, max_length=MAX_MOVES)
-    states: list[MachineState] = Field(min_length=1, max_length=MAX_STATES)
+    start: list[Move] = Field(max_length=MAX_MOVES)
+    states: list[MachineState] = Field(max_length=MAX_STATES)
     cancel: Text | None = Field(
         default=None, description="In every state but Idle, read first: back to Idle"
     )
 
     @model_validator(mode="after")
     def _whole(self) -> Self:
+        if not self.states or not self.start:
+            raise ValueError(f"{IDLE} needs a row, and a state for it to go to")
         names = [IDLE, *(s.name for s in self.states)]
         if len({n.casefold() for n in names}) < len(names):
             raise ValueError(f"two states have the same name ({IDLE} is always there)")

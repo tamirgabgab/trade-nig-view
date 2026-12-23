@@ -150,7 +150,7 @@ def _compiled(text: str, interval: Interval) -> Machine:
 
     def moves(name: str, body: Sequence[Move], names: Mapping[str, bool]) -> tuple[Way, ...]:
         return tuple(
-            Way(one(f"{name}, move {k}", m.when, "bool", names), index[m.to])
+            Way(one(f"{name}, row {k}", m.when, "bool", names), index[m.to])
             for k, m in enumerate(body, 1)
         )
 

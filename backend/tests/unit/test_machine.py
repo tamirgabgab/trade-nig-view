@@ -125,7 +125,10 @@ def _state(name: str, **more: Any) -> dict[str, Any]:
         ({"states": [_state("A", remember=[{"name": "low_since", "expr": "close"}])]},
          "remembered by itself"),
         ({"states": [_state("A", remember=[{"name": "x", "expr": "close"}] * 2)]}, "twice"),
-        ({"states": [_state("A", remember=[{"name": "X", "expr": "close"}])]}, "name"),
+        ({"states": [_state("A", remember=[{"name": "X", "expr": "close"}])]},
+         "@X: a remembered value's name is small letters"),
+        ({"states": []}, "Idle needs a row, and a state"),
+        ({"start": [], "states": [_state("A")]}, "Idle needs a row"),
     ],
 )  # fmt: skip
 def test_a_machine_it_refuses(body: dict[str, Any], why: str) -> None:
@@ -139,8 +142,8 @@ def test_a_machine_it_refuses(body: dict[str, Any], why: str) -> None:
         ({"cancel": "close"}, "Cancel: a number is not true or false"),
         ({"cancel": "close < @stop"}, "Cancel: @stop is not remembered here; remembered: @entry_c"),
         ({"start": [{"when": "close > @entry_high", "to": "Breakout"}]},
-         "Idle, move 1: @entry_high: only a state machine's own"),
-        ({"start": [{"when": "close >", "to": "Breakout"}]}, "col 8: Idle, move 1: "),
+         "Idle, row 1: @entry_high: only a state machine's own"),
+        ({"start": [{"when": "close >", "to": "Breakout"}]}, "col 8: Idle, row 1: "),
         # Pullback may be reached from Idle, where there is no level
         ({"start": [*PULLBACK["start"], {"when": "close > 11", "to": "Pullback"}],
           "cancel": None,
