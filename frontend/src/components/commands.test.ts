@@ -51,4 +51,28 @@ describe('the palette before anything is typed (UX5)', () => {
       'Turn on log scale',
     ]);
   });
+
+  it('lists what ran last first, as it is now and only there (FL1)', () => {
+    const commands = [
+      command('Switch to dark theme', { id: 'theme', group: 'View', featured: true }),
+      command('Show keyboard shortcuts', {
+        id: 'shortcuts',
+        group: 'View',
+        hint: '?',
+        featured: true,
+      }),
+      command('Go to markets', { id: 'go-markets', group: 'View', featured: true }),
+      command('Apple Inc.', { id: 'symbol-AAPL', group: 'Symbols' }),
+    ];
+    // A template deleted since is dropped; the theme's label is today's.
+    const recent = ['symbol-AAPL', 'template-add-Gone', 'theme', 'shortcuts'];
+    expect(filterCommands(commands, ' ', recent).map((c) => [c.group, c.label, c.hint])).toEqual([
+      ['Recent', 'Apple Inc.', 'Symbols'],
+      ['Recent', 'Switch to dark theme', 'View'],
+      ['Recent', 'Show keyboard shortcuts', '?'],
+      ['View', 'Go to markets', undefined],
+    ]);
+    // Typed: the search as without them.
+    expect(filterCommands(commands, 'go', recent)).toEqual(filterCommands(commands, 'go'));
+  });
 });

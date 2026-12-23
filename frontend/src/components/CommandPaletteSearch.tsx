@@ -1,5 +1,7 @@
 import { Search } from 'lucide-react';
+import { useState } from 'react';
 
+import { useUiStore } from '../store/uiStore.ts';
 import { filterCommands, type Command } from './commands.ts';
 import styles from './IndicatorsDialog.module.css';
 import { SearchDialog, type SearchGroup } from './SearchDialog.tsx';
@@ -21,8 +23,10 @@ export function CommandPaletteSearch({
   onClose: () => void;
 }) {
   const commands = usePaletteCommands();
+  // As the palette opened: a pick does not move the rows of the list that closes.
+  const [recent] = useState(() => useUiStore.getState().recentCommands);
   // Commands are rebuilt per render (cheap), so this is new per render too: fine at ~100 items.
-  const search = (query: string) => grouped(filterCommands(commands, query));
+  const search = (query: string) => grouped(filterCommands(commands, query, recent));
   return (
     <SearchDialog
       title="Command palette"
@@ -41,6 +45,8 @@ export function CommandPaletteSearch({
       )}
       onPick={(command) => {
         onClose();
+        // An indicator's own commands are of this chart only: not kept (FL1).
+        if (command.group !== 'On the chart') useUiStore.getState().noteCommand(command.id);
         command.run();
       }}
       onClose={onClose}
