@@ -29,6 +29,14 @@ const NO_CHART = {
 
 type Span = readonly [number, number];
 
+/** A block that was given a value: `id` in the drawing `from`, `now` in the next one, `to`. */
+interface Given {
+  id: number;
+  from: string;
+  now: number;
+  to: string;
+}
+
 /**
  * The schematic under the text of the full editor (LK12), with its values on the chart's symbol at
  * the chart's last bar (a replay's: its cursor), read as what is edited reads its own bars. The
@@ -96,15 +104,17 @@ export function ExpressionSchematic({
 
   const key = drawn?.lines.join('\n');
   // Not the drawing of the step before, whose blocks and places are others.
-  const current = key === [text, ...draft.loose].join('\n');
+  const asked = [text, ...draft.loose].join('\n');
+  const current = key === asked;
   const inText = current && text === draft.text;
   // The parts of a saved expression stand where its $name does: the text alone does not tell them.
   const [picked, setPicked] = useState<{ id: number; key: string; span: string } | null>(null);
-  // The block that is given a value has the same place in the next drawing: its fields stay while
-  // that one is read, with the focus, what is typed in them and the buttons under them.
-  const [given, setGiven] = useState<number | null>(null);
+  // The fields of a block that was given a value stay while the next drawing is read, with the
+  // focus, what is typed in them and the buttons under them.
+  const [given, setGiven] = useState<Given | null>(null);
+  const kept = !current && given?.from === key && given?.to === asked ? given : null;
   const selected = !current
-    ? given
+    ? (kept?.id ?? null)
     : picked?.key === key && picked.span === String(span)
       ? picked.id
       : inText
@@ -133,16 +143,17 @@ export function ExpressionSchematic({
       </p>
     );
   const edit = async (change: SchematicEdit) => {
-    if (!draft.busy) setGiven(change.do === 'give' ? change.block : null);
-    const got = await draft.edit(change);
+    const got = await draft.edit(kept === null ? change : { ...change, block: kept.now });
     if (got === null) return;
     setOpened(null);
-    if (document.activeElement instanceof HTMLTextAreaElement) return; // on to the text already
-    refocus.current = true;
     const { text: made, drawn: shown, loose: apart } = got.step;
+    const next = [shown, ...apart].join('\n');
+    if (change.do === 'give' && got.block !== null && key !== undefined)
+      setGiven({ id: kept?.id ?? change.block, from: key, now: got.block, to: next });
+    if (document.activeElement instanceof HTMLTextAreaElement) return; // on to the text already
     const end: Span = [made.length, made.length];
-    if (got.block !== null)
-      setPicked({ id: got.block, key: [shown, ...apart].join('\n'), span: String(end) });
+    if (got.block !== null) setPicked({ id: got.block, key: next, span: String(end) });
+    refocus.current = true;
     onPick(end);
   };
   const open = (pin: PinRef) => {
@@ -230,7 +241,7 @@ export function ExpressionSchematic({
           id={selected}
           blocks={blocks}
           onPin={(pin) => {
-            open({ block: selected, pin });
+            open({ block: kept?.now ?? selected, pin });
           }}
           onEdit={(change) => void edit(change)}
         />

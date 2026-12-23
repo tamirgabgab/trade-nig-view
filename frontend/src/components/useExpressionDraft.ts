@@ -21,7 +21,7 @@ interface Change {
   block: number | null;
 }
 
-/** A change on its way: a value given to a block, or another one (null). */
+/** A change on its way: a value given to a block (its place in the last step), or another one (null). */
 interface Going {
   gives: number | null;
   done: Promise<Change | null>;
@@ -52,7 +52,8 @@ export function caretAfter(at: number, from: string, to: string): number {
 
 /** The text and the drawing of an expression with one undo for both. `onText`: a change of the
  *  drawing is about to rewrite the text. While one is on its way (`busy`) nothing else changes, but
- *  for the block that is given a value, which keeps its place: its next change waits its turn. */
+ *  for the block that is given a value: its next change waits its turn, and goes to the place that
+ *  the one before left the block at (two blocks that became equal are one). */
 export function useExpressionDraft(text: string, onText?: (from: string, to: string) => void) {
   const [history, setHistory] = useState<History>(() => ({
     past: [],
@@ -141,14 +142,19 @@ export function useExpressionDraft(text: string, onText?: (from: string, to: str
     const done =
       before === null
         ? send(now, change)
-        : before.done.then((made) => (made === null ? null : send(made.step, change)));
-    going.current = { gives: change.do === 'give' ? change.block : null, done };
+        : before.done.then((made) =>
+            made === null
+              ? null
+              : send(made.step, { ...change, block: made.block ?? change.block }),
+          );
+    const mine: Going = { gives: change.do === 'give' ? change.block : null, done };
+    going.current = mine;
     setBusy(true);
     const made = await done;
-    if (going.current.done === done) {
+    if (going.current === mine) {
       going.current = null;
       setBusy(false);
-    }
+    } else if (going.current.gives !== null) going.current.gives = made?.block ?? null;
     return made;
   };
   return {

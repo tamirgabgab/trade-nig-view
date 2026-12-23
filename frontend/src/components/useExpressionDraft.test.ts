@@ -132,6 +132,32 @@ describe('useExpressionDraft (LK13)', () => {
     expect(result.current.undo).toBeNull();
   });
 
+  it('gives the next value to the place the one before left the block at', async () => {
+    // Two averages that became equal are one block: the second one's place is the first one's.
+    const asked: number[] = [];
+    stubApi({
+      '/api/schematic/edit': (_url, init) => {
+        const { edit } = JSON.parse(init?.body as string) as { edit: { block: number } };
+        asked.push(edit.block);
+        const text = `close > sma(20) and high < sma(${String(asked.length)})`;
+        return jsonResponse({ text, draft: [], whole: true, block: asked.length === 1 ? 1 : 3 });
+      },
+    });
+    const { result } = renderHook(() => useExpressionDraft('close > sma(20) and high < sma(50)'));
+    act(() => {
+      result.current.accept('close > sma(20) and high < sma(50)');
+    });
+    const give = (block: number) => ({ do: 'give', block, pin: 0, text: '20' }) as const;
+    await act(async () => {
+      const first = result.current.edit(give(4));
+      const second = result.current.edit(give(4));
+      await first;
+      const third = result.current.edit(give(1)); // its place after the first
+      await Promise.all([second, third]);
+    });
+    expect(asked).toEqual([4, 1, 3]);
+  });
+
   it('keeps the caret where it is in what did not change', () => {
     const [from, to] = ['rsi(14) < 30 and close > open', 'rsi(7) < 30 and close > open'];
     expect(caretAfter(3, from, to)).toBe(3);
