@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { Interval } from './bars.ts';
 import { apiGet, apiPost, checked, type Schemas } from './client.ts';
-import { useRuleQuery } from './ruleQuery.ts';
+import { sameRule, useRuleQuery } from './ruleQuery.ts';
 
 /**
  * The gate schematic (LK12, ADR 0233), `POST /api/schematic`: a rule as blocks and wires, each
@@ -42,9 +42,6 @@ export const useTemplates = (interval: Interval) =>
     staleTime: Infinity,
   });
 
-/** Another part of the same symbol's bars. */
-const step = (a: SchematicBody, b: SchematicBody) =>
-  a.symbol === b.symbol && JSON.stringify(a.of) === JSON.stringify(b.of);
 const always = () => true;
 
 /** The schematic of `body`. Another text's drawing stays until this one's is in, where the text is
@@ -53,6 +50,6 @@ export const useSchematic = (body: SchematicBody | null, live: boolean, draft = 
   useRuleQuery<SchematicBody, Schematic>('/schematic', body, {
     live,
     has: 'blocks',
-    keeps: draft ? always : step,
-    step,
+    keeps: draft ? always : sameRule,
+    step: sameRule,
   });

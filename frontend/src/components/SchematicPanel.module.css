@@ -16,6 +16,11 @@
   font-weight: 600;
 }
 
+/* A machine's bar and what it did (LK15): as high whatever it did, so the drawing stays put. */
+.step {
+  min-height: calc(2lh + var(--space-1));
+}
+
 /* Two lines, so a click does not move the text under it. */
 .readout {
   min-height: 2lh;

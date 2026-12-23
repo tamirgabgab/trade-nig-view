@@ -3,10 +3,23 @@ import { useState } from 'react';
 
 import { apiPost, checked } from './client.ts';
 
-const WHAT = { '/plane': 'phase plane', '/schematic': 'schematic' } as const;
+const WHAT = {
+  '/plane': 'phase plane',
+  '/schematic': 'schematic',
+  '/machine': 'state machine',
+} as const;
 
 /** A closed bar brings its values without a new bar on the chart. */
 const REFRESH_MS = 60_000;
+
+interface OfRule {
+  symbol?: string | null;
+  of: unknown;
+}
+
+/** Another part of the same symbol's bars. */
+export const sameRule = (a: OfRule, b: OfRule) =>
+  a.symbol === b.symbol && JSON.stringify(a.of) === JSON.stringify(b.of);
 
 /**
  * What the backend reads of a rule on the chart's bars (the phase plane, the schematic); `body`

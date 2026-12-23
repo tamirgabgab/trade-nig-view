@@ -41,6 +41,18 @@ export interface MachineDraft {
   cancel: string;
 }
 
+/** A state's name, or its number while it has none ('?': it is removed). */
+export function nameOf(draft: MachineDraft, id: Target): string {
+  if (id === IDLE) return IDLE_NAME;
+  const name = draft.states.find((s) => s.id === id)?.name;
+  return name === undefined ? '?' : name.trim() || `State ${String(id)}`;
+}
+
+/** Whether a row of the state `from` (`limit`: its time limit) may go to `to`: Idle is not left for
+ *  Idle, and a time limit leaves its state. */
+export const mayGo = (from: number, to: number, limit: boolean): boolean =>
+  from !== to || (!limit && from !== IDLE);
+
 /** `draft` with one more state, which nothing goes to yet. */
 export function withState(draft: MachineDraft): MachineDraft {
   const id = Math.max(IDLE, ...draft.states.map((s) => s.id)) + 1;

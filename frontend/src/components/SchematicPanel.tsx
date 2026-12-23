@@ -3,19 +3,18 @@ import { type SchematicBody, useSchematic } from '../api/schematic.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useSchematicStore } from '../store/schematicStore.ts';
-import { Button } from './Button.tsx';
 import forecast from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
-import { showInterval } from './openLanes.ts';
 import { RuleEdit } from './RuleEdit.tsx';
+import { RuleMachine } from './RuleMachine.tsx';
 import { RuleOptions } from './RuleOptions.tsx';
-import { idOf, readRule, targetOf, useRules } from './ruleTarget.ts';
+import { RuleReads } from './RuleReads.tsx';
 import { RuleSchematic } from './RuleSchematic.tsx';
+import { idOf, readRule, targetOf, useRules } from './ruleTarget.ts';
 import styles from './SchematicPanel.module.css';
 import { inWords, valueOf } from './schematicText.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
-import { barsRead } from './useLogicLanes.ts';
 
 /** The chart's bars asked for at once: the crosshair moves inside them without another request. */
 const CHUNK = 512;
@@ -23,7 +22,8 @@ const CHUNK = 512;
 /**
  * The Schematic tab (LK12, ADR 0233): a watcher's rule or an Expression indicator's as gates and
  * wires, with every value on the bar under the chart's crosshair, else on the last one (a bar
- * replay's: its cursor). A rule on another interval shows its last closed bar.
+ * replay's: its cursor). A rule on another interval shows its last closed bar. A state machine
+ * (LK15) is drawn as its states.
  */
 export function SchematicPanel() {
   const zone = useDisplayTimeZone();
@@ -67,7 +67,11 @@ export function SchematicPanel() {
             ? { replay: { time: barSeconds(newest.time), interval: series.interval } }
             : {}),
         };
-  const { data: read, error, isFetching } = useSchematic(body, !replay);
+  const watcher =
+    target?.kind === 'watcher' ? rules.watchers.find((a) => a.id === target.alertId) : undefined;
+  const machine =
+    watcher?.body.rule.kind === 'watcher' ? (watcher.body.rule.machine ?? null) : null;
+  const { data: read, error, isFetching } = useSchematic(machine === null ? body : null, !replay);
   const drawn = body === null ? undefined : read;
   const message = rule?.missing ?? (drawn === undefined ? error?.message : undefined);
 
@@ -77,8 +81,6 @@ export function SchematicPanel() {
   const bar = time[at];
   const root = drawn?.blocks[drawn.root];
   const result = root === undefined ? '' : inWords(valueOf(root, at, decimals));
-  const reads =
-    drawn === undefined || series === null ? null : barsRead(drawn, drawn.interval, series);
 
   if (target === null)
     return (
@@ -107,11 +109,26 @@ export function SchematicPanel() {
           <RuleEdit key={idOf(target)} target={target} rules={rules} interval={series.interval} />
         )}
       </div>
-      {message !== undefined ? (
+      {machine !== null && watcher !== undefined && series !== null ? (
+        <RuleMachine
+          key={watcher.id}
+          watcher={watcher}
+          machine={machine}
+          body={
+            body === null
+              ? null
+              : { ...body, symbol: series.symbol, of: { kind: 'watcher', alert_id: watcher.id } }
+          }
+          hovered={same && hovered !== null ? (bars[hovered] ?? null) : null}
+          live={!replay}
+          series={series}
+          decimals={decimals}
+        />
+      ) : message !== undefined ? (
         <p className={forecast.empty} role="alert">
           {message}
         </p>
-      ) : drawn === undefined || reads === null || series === null ? (
+      ) : drawn === undefined || series === null ? (
         <Skeleton label="Drawing the rule…" />
       ) : (
         <div className={forecast.section}>
@@ -126,23 +143,7 @@ export function SchematicPanel() {
             {result !== '' && ` · ${result}`}
             {at >= drawn.closed && ' · still forming'}
           </p>
-          <p className={forecast.note}>
-            {`${series.symbol}, ${reads.reads}${reads.note === null ? '' : ` (${reads.note})`}`}
-          </p>
-          {!same && (
-            <p className={forecast.note}>
-              This chart shows {series.interval} bars, so the values are those of the rule’s last
-              closed bar.{' '}
-              <Button
-                size="sm"
-                onClick={() => {
-                  showInterval(drawn.interval);
-                }}
-              >
-                Show {drawn.interval} bars
-              </Button>
-            </p>
-          )}
+          <RuleReads read={drawn} series={series} />
           <RuleSchematic
             key={`${idOf(target)} ${drawn.lines.join('\n')}`}
             drawn={drawn}

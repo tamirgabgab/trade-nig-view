@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { barSeconds } from '../chart/visibleRange.ts';
 import type { Bar } from './bars.ts';
 import { apiPost, isRecord, type Schemas } from './client.ts';
+import { sameRule } from './ruleQuery.ts';
 
 /**
  * The Logic analyzer (LK9, ADR 0221), `POST /api/lanes`: a watcher's rule or an Expression
@@ -23,9 +24,6 @@ function parseLanes(body: unknown): Lanes {
 /** A closed bar brings its mark and its values without a new bar on the chart (a day's bar closes
  *  hours before the next one starts). */
 const REFRESH_MS = 60_000;
-
-const sameRule = (a: LanesBody, b: LanesBody) =>
-  a.symbol === b.symbol && JSON.stringify(a.of) === JSON.stringify(b.of);
 
 /** The lanes of `body` (null: nothing asked). `fired`: the watcher's newest firing, so a new one
  *  is read at once; `live` false (a replay): not read again. */

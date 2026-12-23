@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
-import { type HorizonStats, type StudyResult, useStudyActions } from '../api/eventResearch.ts';
+import { type StudyResult, useStudyActions } from '../api/eventResearch.ts';
 import { useSymbols } from '../api/market.ts';
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
@@ -18,14 +18,9 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
+import { pct, range, rate, stat } from './studyText.ts';
 
-const pct = (x: number | null | undefined) => format(x, 'fraction', { signed: true });
-const rate = (x: number | null | undefined) => format(x, 'fraction');
-const stat = (x: number | null | undefined) => format(x, 'stat');
 const count = (n: number) => format(n, 'count');
-/** A count and its word, the count through `format` (1,300 dates). */
-const range = (b: HorizonStats['mean_ci'], show = pct) =>
-  b == null ? '' : ` (${show(b.low)} to ${show(b.high)})`;
 
 /** The study's answer (NT5): each horizon's numbers, the average path, the occurrences (a click
  *  opens the chart at that bar), the CSV files and Watch this. */
