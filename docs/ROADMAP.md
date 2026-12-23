@@ -1061,7 +1061,9 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   over the drawing and the text; a watcher edited as a copy (2026-12-23, ADR 0237)
 - [x] LK14 — State machines: a watcher of named states with their rows, time limits, a cancel and prices remembered on
   the way; it fires on entering a state, and the Watch board shows each symbol's (2026-12-23, ADR 0240)
-- [ ] LK15 — State machines seen: the live diagram, a lane of states, and the coverage over the history
+- [x] LK15 — State machines seen and checked: the drawing with the state on a bar and how often each row moved it, a lane
+  of states, what followed each state as the Event study measures it, and the machine changed in its drawing in the
+  watcher's form (2026-12-23, ADR 0242)
 - [ ] LK16 — The close: learn pages, the guide, the review, one combined demo
 
 ### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21)

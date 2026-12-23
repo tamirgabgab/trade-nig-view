@@ -1,32 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 import { expectAccessible, freshStart } from './fixtures.ts';
+import { lineOf, pullArrow, watchMachine } from './machines.ts';
 
 // LK15 (ADR 0242): a state machine as a drawing, its lane and its counts over the history.
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const TEMPLATES = JSON.parse(
-  readFileSync(join(HERE, '../src/components/machineTemplates.json'), 'utf8'),
-) as { id: string; label: string; machine: object }[];
-
-/** A watcher of the template `id`'s machine. */
-async function watch(page: Page, id: string, scope: object = {}) {
-  const machine = TEMPLATES.find((t) => t.id === id)?.machine;
-  const rule = { kind: 'watcher', filters: { groups: [] }, machine, interval: '1D', scope };
-  const data = { symbol: 'AAPL', title: 'Steps', trigger: 'every', rule };
-  const made = await page.request.post('/api/alerts', { data });
-  expect(made.ok(), await made.text()).toBe(true);
-}
-
-/** A line of a drawing: `1 0`, the first row of its first state. */
-const line = (drawing: Locator, part: string) => drawing.locator(`[data-part="${part}"]`);
 /** The number at a line's right end. */
 const count = async (drawing: Locator, part: string) =>
-  Number((await line(drawing, part).locator('span').last().textContent())?.replace(',', ''));
+  Number((await lineOf(drawing, part).locator('span').last().textContent())?.replace(',', ''));
 
 test.afterEach(async ({ page }) => {
   const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
@@ -39,7 +20,7 @@ test('LK15: a machine on a bar and over the history, and its states as a lane', 
   page,
 }) => {
   await freshStart(page);
-  await watch(page, 'breakout_pullback', { universe: 'trading' });
+  await watchMachine(page, 'breakout_pullback', { scope: { universe: 'trading' } });
   await page.keyboard.press('Alt+Shift+8');
   const row = page
     .getByRole('region', { name: 'Watch board rows' })
@@ -91,41 +72,29 @@ test('LK15: a copy of it is edited in its drawing: an arrow pulled to another st
   page,
 }) => {
   await freshStart(page);
-  await watch(page, 'breakout_pullback');
+  await watchMachine(page, 'breakout_pullback');
   await page.keyboard.press('Alt+Shift+8');
   await page.getByRole('button', { name: 'Schematic: Steps on AAPL' }).click();
   await page.locator('#side-panel').getByRole('button', { name: 'Edit a copy' }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit a copy of a watcher' });
   const drawing = dialog.getByRole('group', { name: 'State machine' });
-  await expect(line(drawing, '1 0')).toContainText('148');
+  await expect(lineOf(drawing, '1 0')).toContainText('148');
 
   // The row's end is taken, and let go on another state: there its arrow leads.
-  const pull = async (part: string, to: string) => {
-    await line(drawing, part).scrollIntoViewIfNeeded();
-    const [from, box] = await Promise.all([
-      line(drawing, part).locator('xpath=../span').boundingBox(),
-      drawing.locator(`[data-state="${to}"]`).boundingBox(),
-    ]);
-    if (from === null || box === null) throw new Error(`no ${part} or ${to} on screen`);
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
-    await page.mouse.up();
-  };
   const target = dialog.getByRole('combobox', { name: 'State 2 row 1 goes to' });
-  await pull('2 0', '0');
+  await pullArrow(page, drawing, '2 0', '0');
   await expect(target).toHaveValue('0');
   await expect(dialog.getByText('No counts yet. Continuation: nothing goes to it')).toBeVisible();
-  await pull('2 0', '3');
+  await pullArrow(page, drawing, '2 0', '3');
   await expect(target).toHaveValue('3');
-  await expect(line(drawing, '1 0')).toContainText('148');
+  await expect(lineOf(drawing, '1 0')).toContainText('148');
 
   // A row that is new: pulled from “Add a row”, it leads there and waits for its condition.
-  await pull('3 add', '2');
+  await pullArrow(page, drawing, '3 add', '2');
   await expect(dialog.getByRole('combobox', { name: 'State 3 row 1 goes to' })).toHaveValue('2');
   const when = dialog.getByRole('textbox', { name: 'State 3 row 1 condition' });
   await expect(when).toBeFocused();
   await when.fill('low < @top');
-  await expect(line(drawing, '3 0')).toContainText(/\d+$/); // counted
+  await expect(lineOf(drawing, '3 0')).toContainText(/\d+$/); // counted
   await expectAccessible(page, 'the state machine form with its drawing');
 });

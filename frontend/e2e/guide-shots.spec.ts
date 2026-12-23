@@ -26,6 +26,7 @@ import {
   taxYear,
 } from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
+import { lineOf, watchMachine } from './machines.ts';
 
 /**
  * The user guide's screenshots (docs/guide/img), taken on the E2E data at 1280 px and twice the
@@ -136,6 +137,7 @@ test('the watcher dialog', async ({ page }) => {
 });
 
 test('a state machine watcher', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1040 }); // the drawing and the fields under it
   await freshStart(page);
   await openTab(page, 'Alerts');
   await page.getByRole('tab', { name: 'Watchers' }).click();
@@ -143,10 +145,13 @@ test('a state machine watcher', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Create watcher' });
   await dialog.getByRole('combobox', { name: 'Watcher rule kind' }).selectOption('machine');
   await dialog.getByRole('combobox', { name: 'Watcher template' }).selectOption({ index: 1 });
-  await expect(dialog.getByRole('group', { name: 'State 2', exact: true })).toContainText(
+  const drawing = dialog.getByRole('group', { name: 'State machine' });
+  await expect(lineOf(drawing, '1 0')).toContainText(/\d+$/); // counted
+  await lineOf(drawing, '1 0').click();
+  await expect(dialog.getByRole('group', { name: 'State 1', exact: true })).toContainText(
     'A price',
   );
-  await dialog.getByRole('group', { name: 'State 1', exact: true }).evaluate((e) => {
+  await drawing.evaluate((e) => {
     e.scrollIntoView();
   });
   await page.mouse.move(0, 0);
@@ -274,6 +279,25 @@ test('the Schematic', async ({ page }) => {
     await page.screenshot(shot('schematic'));
   } finally {
     await page.request.delete(`/api/alerts/${made.id}`);
+  }
+});
+
+test('the Schematic of a state machine', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await freshStart(page);
+  const id = await watchMachine(page, 'breakout_pullback', { title: 'Breakout and pullback' });
+  try {
+    await openTab(page, 'Alerts');
+    await page.getByRole('tab', { name: 'Watchers' }).click();
+    await page.getByRole('button', { name: 'Logic analyzer: Breakout and pullback' }).click();
+    await openTab(page, 'Schematic');
+    const side = page.locator('#side-panel');
+    await expect(side.getByText(/^Counted on AAPL/)).toBeVisible();
+    await lineOf(side, '1 0').click();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('schematic-machine'));
+  } finally {
+    await page.request.delete(`/api/alerts/${id}`);
   }
 });
 

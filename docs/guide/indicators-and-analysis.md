@@ -907,7 +907,31 @@ logic circuit: prices and indicators come in on the left, the result comes out o
 - **How to use it:** when a rule did not fire, put the crosshair on that bar and follow the wires back from the result: the
   first gate whose inputs are not what you meant is where to look.
 
+![The Schematic tab of a state machine: four states one under another with the arrows between them, the state it is in with a thick frame, the number of times each row moved it, and the table of how often each state was reached; its states are a lane under the chart](img/schematic-machine.png)
+
+**A [state machine](learn:guide-chart#state-machines)** (LK15) is drawn as its states:
+
+- **Where it is:** the state after the bar under the crosshair closed (else the last closed bar) has a thick frame, with how
+  long it has been there and the bars left to its time limit. On a bar that moved it, the line over the drawing says from
+  where and by what (**Entered on this bar from Breakout, by row 1**), and that row and its arrow are marked. What it remembers stands
+  beside each `@name`. The bar still forming moves nothing yet.
+- **How often:** the number beside a row is how many times it moved the machine, over the closed bars ChartLab has of the
+  symbol (the newest 200,000), or up to a replay's bar. The table has, for each state, the times it was entered, the share of the
+  bars in it, and its median and longest stay; Idle's are the times the machine went back to it. **Click a line** to read it whole
+  under the drawing. Look at the count before you believe a state late in the story: 160 starts may end in 12 of it.
+- **What followed:** **Measure what followed** asks how the price moved after each state was entered, as the
+  [Event study](learn:guide-research#events) does: in at the next bar's open, out at the close so many bars on (**After**; the
+  list is Settings › Quant's), net of the backtests' costs, on the **Side** you pick. Beside it stand every other bar's mean (**All bars**), the
+  **Edge** over it with its 95 % range, and **q**. A state with fewer cases than Settings › Quant's minimum says **Too few** and
+  no number. A case whose bars overlap the one before is not counted, so there may be fewer cases than entries.
+- **Symbols:** a watcher of a watchlist or a universe can be measured on all of its symbols together: a few cases on each become
+  enough. The counts of all of them stand above the answer, with how many are in each state now.
+- **Every measure is a trial:** each state and horizon is counted among the conditions tried on that set, with the Event
+  study's own. Change the machine and measure again often enough, and one version looks good by luck.
+- **Edit a copy** opens the same drawing in Create watcher, where it can be changed.
+
 What it does not tell you:
+- What followed a state is not a backtest: it has no stop, no target and no size.
 - A rule that is true is not yet an alert: the re-arm and the cooldown are in
   [the Logic analyzer](learn:guide-chart#the-logic-analyzer), which also shows the bars before this one.
 - A block that remembers (`latch`, `then`, `within`) can be true while everything that goes into it now is not: its value

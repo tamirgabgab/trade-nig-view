@@ -1,6 +1,6 @@
 # Phase LK — Looking differently: new indicators, gates and the conditions seen (plan)
 
-- Status: **in progress** (2026-12-23): LK1 to LK14 done (`docs/ROADMAP.md`).
+- Status: **in progress** (2026-12-23): LK1 to LK15 done (`docs/ROADMAP.md`).
 - Asked for by the user on 2026-12-21: more indicators that look at a stock another way and can be followed, and
   better alerts on several indicators at once (logic gates and mathematics over indicators, numbers and a visual
   that shows when the conditions cross). Of 19 proposals the user picked 13: 1, 2, 3, 4, 6, 8 (indicators), 9, 10,
@@ -195,4 +195,6 @@ Nine of the eleven as recommended; the third and the fifth are wider.
 - **The diagram** (`MachineDiagram.tsx`) is boxes in HTML with the arrows in one drawing beside them, laid out by arithmetic
   (`machineLayout.ts`, no library): a line's height is fixed, so nothing moves as the crosshair does. The tab and the form
   draw it from the same draft (`machineDraft.ts`).
+- **The form** (`MachineFields.tsx`) has the drawing over the fields of what is picked in it. Its counts are the draft's
+  (`useDraftMachine.ts`): the whole rule goes to `POST /api/machine` a moment after a change.
 - ADR 0242 has the reasons.

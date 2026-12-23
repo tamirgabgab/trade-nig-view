@@ -547,6 +547,7 @@ def _good() -> dict[str, Any]:
                 "marks": [{"at": 0, "kind": "swallowed"}, {"at": 2, "kind": "fired"}],
             },
         ),
+        "/machine": (200, _over_history()),
         "/plane": (200, _plane()),
         "/schematic": (
             200,
@@ -914,6 +915,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1756 [LK8]", "in sigma; 1 not read since the update"),
         ("1899 [LK14]", "3 rows of state machines: 1 in Idle, 1 on their way with 1 remembered"),
         ("1899 [LK14]", "1 not known yet"),
+        ("1913 [LK15]", "2 state machines over 800 bars: 18 entries, each left once; 2 states n"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
@@ -966,7 +968,7 @@ def _board_rows() -> list[dict[str, Any]]:
         {"symbol": "AAPL", "interval": "1D", "conditions": [], "groups": []},  # a strategy's
         # State machines' (LK14): the lanes, the plane and the schematic are not asked for them.
         row(1, above, below, alert_id="m1", bar=1_796_947_200, machine=_stands()),
-        row(None, alert_id="m1", bar=1_796_947_200, groups=[], machine={"state": "Idle"}),
+        row(None, alert_id="m1", bar=None, groups=[], machine={"state": "Idle"}),
         row(None, alert_id="m1", bar=1_796_947_200, groups=[], machine={"state": None}),
     ]
 
@@ -975,6 +977,25 @@ def _stands() -> dict[str, Any]:
     level = {"name": "level", "value": 101.5, "price": True}
     return {
         "state": "Pullback", "bars": 3, "left": 17, "after": "Idle", "remembered": [level],
+    }  # fmt: skip
+
+
+def _over_history() -> dict[str, Any]:
+    """That state machine's 400 bars: Idle, Pullback (in it since the last bar) and one it never
+    reached."""
+    none = {"bars": 0, "entries": 0, "moves": [0], "cancelled": 0, "timed_out": 0, "here": 0}
+    return {
+        "states": "101",
+        "steps": [{"remembered": [{"name": "level", "value": 101.5, "price": True}]}],
+        "coverage": {
+            "bars": 400, "unknown": 10,
+            "states": [
+                {**none, "name": "Idle", "bars": 330, "entries": 8, "moves": [9]},
+                {**none, "name": "Pullback", "bars": 60, "entries": 9, "moves": [0, 2],
+                 "cancelled": 1, "timed_out": 5, "here": 1},
+                {**none, "name": "Continuation"},
+            ],
+        },
     }  # fmt: skip
 
 
@@ -1017,6 +1038,8 @@ def _held() -> Change:
 
 #: Where the Watch board's first state machine stands.
 MACHINE = ("/board", "rows", 5, "machine")
+#: How often it was in each of its states (LK15).
+COUNTED = ("/machine", "coverage")
 #: The tax papers' one row.
 PAPER_ROW = ("/ledger/tax-papers", "tables", 0, "rows", 0)
 
@@ -1311,7 +1334,13 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1899 [LK14]", _set(*MACHINE, "state", to="Gone"), "FAIL", "its watcher does not have"),
     ("1899 [LK14]", _set(*MACHINE, "left", to=16), "FAIL", "are not its time limit"),
     ("1899 [LK14]", _set(*MACHINE, "after", to="Gone"), "FAIL", "leads elsewhere"),
-    ("1899 [LK14]", _set(*MACHINE, "remembered", 0, "value", to=None), "FAIL", "value is missing"),
+    ("1913 [LK15]", _set("/board", "rows", to=_board_rows()[:5]), "SKIP", "no watcher with a sta"),
+    ("1913 [LK15]", _set("/machine", "states", to="100"), "FAIL", "its state is not the board's"),
+    ("1913 [LK15]", _set("/machine", "states", to="10-"), "FAIL", "its state is not the board's"),
+    ("1913 [LK15]", _set(*MACHINE, "remembered", 0, "value", to=None), "FAIL", "value is missing"),
+    ("1913 [LK15]", _set(*COUNTED, "unknown", to=9), "FAIL", "a bar was not counted once"),
+    ("1913 [LK15]", _set(*COUNTED, "states", 1, "here", to=0), "FAIL", "are not its exits"),
+    ("1913 [LK15]", _set("/machine", "states", to="001"), "FAIL", "the lane is not the drawing's"),
     ("1765 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1765 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
     ("1765 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),

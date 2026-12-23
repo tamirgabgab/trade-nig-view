@@ -379,7 +379,8 @@ net of costs, against the same symbols' other bars and against random times.
 - **Save as** and **Save the study:** keeps the answer by name (50 at most); **Saved studies** opens one with its
   question back in the form; **Delete the saved study** removes the one named.
 - A study of the past, not a promise: each condition tried on a set is one more trial, and with enough of them one
-  passes by chance. More in [Multiple testing](learn:multiple-testing).
+  passes by chance. What followed a [state machine](learn:guide-chart#state-machines)'s states is measured the same way and
+  counted among them. More in [Multiple testing](learn:multiple-testing).
 
 ## Agent
 

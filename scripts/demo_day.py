@@ -1566,7 +1566,7 @@ def _schematic(api: Api) -> str:
 
 def _machines(api: Api) -> str:
     """The state machines (LK14) on the Watch board: each symbol's state is one of its watcher's,
-    its bars and those left are the state's time limit, and what it remembers has a value."""
+    and its bars and those left are the state's time limit."""
     rows = [r for r in api.get("/board")["rows"] if r.get("machine") is not None]
     if not rows:
         raise Skip("no watcher with a state machine was checked yet")
@@ -1589,12 +1589,51 @@ def _machines(api: Api) -> str:
             f"{at}: the bars in the state and those left are not its time limit",
         )
         need(stands["after"] == state["after"], f"{at}: the time limit leads elsewhere")
-        need(all(v["value"] is not None for v in stands["remembered"]), f"{at}: a value is missing")
         remembered += len(stands["remembered"])
     return (
         f"{fmt(len(rows), 'count')} rows of state machines: {fmt(idle, 'count')} in Idle, "
         f"{fmt(len(rows) - idle - unknown, 'count')} on their way with "
         f"{fmt(remembered, 'count')} remembered values, {fmt(unknown, 'count')} not known yet"
+    )
+
+
+def _machine_history(api: Api) -> str:
+    """The state machines (LK15) over their history: on a Watch board row's bar the state is the
+    board's with its remembered values, each state was left as often as it was entered but for the
+    stay that is still open, and the Logic analyzer's lane has the same states."""
+    rows = [r for r in api.get("/board")["rows"] if r.get("machine") is not None and r["bar"]]
+    if not rows:
+        raise Skip("no watcher with a state machine was checked yet")
+    bars = entered = never = 0
+    for r in rows[:LANE_ROWS]:
+        at, stands = f"{r['symbol']} {r['interval']}", r["machine"]
+        rule = {"symbol": r["symbol"], "of": {"kind": "watcher", "alert_id": r["alert_id"]}}
+        start = r["bar"] - BENCHMARK_DAYS * DAY_S
+        to = {"time": r["bar"], "interval": r["interval"]}
+        out = api.post("/machine", {**rule, "start": start, "to": to})
+        counted = out["coverage"]
+        if stands["state"] is not None:  # the whole history may tell a state the check could not
+            on = out["states"][-1]
+            is_boards = on != "-" and counted["states"][int(on)]["name"] == stands["state"]
+            need(is_boards, f"{at}: its state is not the board's")
+            for v in stands["remembered"]:
+                kept = {k["name"]: k["value"] for k in out["steps"][-1]["remembered"]}
+                missing = v["value"] is None
+                need(missing == (kept[v["name"]] is None), f"{at}: a value is missing")
+        told = sum(s["bars"] for s in counted["states"]) + counted["unknown"]
+        need(told == counted["bars"], f"{at}: a bar was not counted once")
+        for s in counted["states"][1:]:  # Idle was not entered where the history begins in it
+            left = sum(s["moves"]) + s["cancelled"] + s["timed_out"]
+            need(s["entries"] == left + s["here"], f"{at}: a state's entries are not its exits")
+            entered += s["entries"]
+            never += s["entries"] == 0
+        lane = api.post("/lanes", {**rule, "start": start, "end": r["bar"]})["lanes"][0]
+        need(lane["states"] == out["states"], f"{at}: the lane is not the drawing's states")
+        bars += counted["bars"]
+    return (
+        f"{fmt(min(len(rows), LANE_ROWS), 'count')} state machines over {fmt(bars, 'count')} bars: "
+        f"{fmt(entered, 'count')} entries, each left once; {fmt(never, 'count')} states never "
+        "reached"
     )
 
 
@@ -1652,6 +1691,7 @@ CHECKS: list[Check] = [
     Check("1883 [RM8]", "After each sale: the averages against the list", _past_sales),
     Check("1884 [RM8]", "What it costs: each year, and the commissions of Decisions", _costs),
     Check("1899 [LK14]", "the state machines on the Watch board", _machines),
+    Check("1913 [LK15]", "the state machines over their history", _machine_history),
 ]
 
 

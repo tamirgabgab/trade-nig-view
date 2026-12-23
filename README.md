@@ -688,6 +688,12 @@ user's machine.
   ring, with the way it came. The Watch board shows each symbol's state, the bars left in it, what it remembers and
   how far the next step is. Three templates: a breakout, its pullback and the continuation; a squeeze, its release and a
   confirmation; oversold, steadying and back over an average.
+- A state machine seen and checked (LK15, ADR 0242): the Schematic tab draws its states with the rows in them, the arrows
+  between them, the state it is in on the bar under the crosshair and how many times each row moved it over the whole
+  history; the Logic analyzer shows its states as a lane. A button measures what followed each state as the Event study does,
+  net of costs against every other bar, on the symbol or on all of the watcher's, and counts it as a trial. In the watcher's
+  form the same drawing is changed: a click opens a state's fields, an arrow is pulled to another state, and the counts
+  follow.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees

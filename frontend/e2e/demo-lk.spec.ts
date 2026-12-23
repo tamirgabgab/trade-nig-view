@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { demoStep, saveDemo } from './demo.ts';
 import { block, freshStart, openTab } from './fixtures.ts';
 import { foldOf, GATE, LANES } from './guideWalk.ts';
+import { lineOf, pullArrow, watchMachine } from './machines.ts';
 
 /**
  * Phase LK's demo (OP3): each round's steps on the E2E data, as the screen shows them.
@@ -800,6 +801,7 @@ test('a watcher that is a state machine (LK14)', async ({ page }) => {
   await page.getByRole('tab', { name: 'Watchers' }).click();
   await page.getByRole('button', { name: 'Create watcher' }).first().click();
   const form = page.getByRole('dialog', { name: 'Create watcher' });
+  const drawing = form.getByRole('group', { name: 'State machine' });
   await demoStep(
     page,
     '1896',
@@ -809,6 +811,7 @@ test('a watcher that is a state machine (LK14)', async ({ page }) => {
       await form
         .getByRole('combobox', { name: 'Watcher template' })
         .selectOption({ label: 'Breakout, pullback, continuation (20-bar high)' });
+      await lineOf(drawing, '3').click();
       await expect(form.getByRole('textbox', { name: 'State 3 name' })).toHaveValue('Continuation');
       await expect(form.getByRole('checkbox', { name: 'State 3 rings on entering' })).toBeChecked();
       await expect(form.getByRole('combobox', { name: 'Watcher trigger' })).toBeHidden();
@@ -819,6 +822,7 @@ test('a watcher that is a state machine (LK14)', async ({ page }) => {
     '1897',
     'A condition reads what a state remembered: @top is the high before the pullback',
     async () => {
+      await lineOf(drawing, '2 0').click();
       await form.getByRole('button', { name: 'Edit State 2 row 1 condition' }).click();
       const editor = page.getByRole('dialog', { name: 'Expression', exact: true });
       const text = editor.getByRole('textbox', { name: 'Expression text' });
@@ -861,5 +865,92 @@ test('a watcher that is a state machine (LK14)', async ({ page }) => {
     };
     for (const { id, title } of alerts)
       if (title.startsWith('Breakout, pullback')) await page.request.delete(`/api/alerts/${id}`);
+  }
+});
+
+test('a state machine seen, checked and changed in its drawing (LK15)', async ({ page }) => {
+  await freshStart(page);
+  const id = await watchMachine(page, 'breakout_pullback', { title: 'Breakout and pullback' });
+  const panel = page.locator('#side-panel');
+  const drawing = panel.getByRole('group', { name: 'State machine on AAPL' });
+  try {
+    await demoStep(
+      page,
+      '1908',
+      'The Schematic tab draws a state machine: beside each row, how many times it moved it in 25 years',
+      async () => {
+        await page.keyboard.press('Alt+Shift+8');
+        await page
+          .getByRole('button', { name: 'Schematic: Breakout and pullback on AAPL' })
+          .click();
+        await expect(panel.getByText(/^Counted on AAPL: 6,500 closed bars/)).toBeVisible();
+        await lineOf(drawing, '1 0').click();
+        await expect(
+          panel.getByText(/to Pullback: 148 of the 163 times it left Breakout/),
+        ).toBeVisible();
+      },
+    );
+    await demoStep(
+      page,
+      '1909',
+      'Under the crosshair: the state after that bar, how long it is in it, and the row that moved it',
+      async () => {
+        const box = await page.getByTestId('chart-canvas').boundingBox();
+        if (box === null) throw new Error('no chart');
+        const step = panel.getByText(/^Entered on this bar from/);
+        for (let x = box.width - 90; x > 40 && !(await step.isVisible()); x -= 5)
+          await page.mouse.move(box.x + x, box.y + 100);
+        await expect(step).toBeVisible();
+        await expect(drawing.locator('[aria-current="true"]')).toContainText('entered now');
+      },
+    );
+    await demoStep(
+      page,
+      '1910',
+      'What followed each state, as the Event study measures it: under 20 cases it says Too few',
+      async () => {
+        await panel.getByRole('button', { name: 'Measure what followed' }).click();
+        const followed = panel.getByRole('table', { name: /^What followed/ });
+        await expect(followed.getByRole('row').filter({ hasText: 'Continuation' })).toBeVisible();
+      },
+    );
+    await demoStep(
+      page,
+      '1911',
+      'Its states as a lane under the chart, with a mark on each entry that rings',
+      async () => {
+        await page.keyboard.press('Alt+Shift+8');
+        await page
+          .getByRole('button', { name: 'Logic analyzer: Breakout and pullback on AAPL' })
+          .click();
+        const lane = page.getByRole('region', { name: 'Logic analyzer' }).locator('[data-lane]');
+        await expect(lane).toHaveCount(1);
+        await expect(lane.locator('[data-state]')).toHaveText(
+          /^(Idle|Breakout|Pullback|Continuation)$/,
+        );
+      },
+    );
+    await demoStep(
+      page,
+      '1912',
+      'A copy changed in its drawing: an arrow pulled to another state, and the counts follow',
+      async () => {
+        await panel.getByRole('button', { name: 'Edit a copy' }).click();
+        const form = page.getByRole('dialog', { name: 'Edit a copy of a watcher' });
+        const edited = form.getByRole('group', { name: 'State machine' });
+        await expect(lineOf(edited, '1 0')).toContainText('148');
+        await pullArrow(page, edited, '1 0', '3');
+        await expect(form.getByRole('combobox', { name: 'State 1 row 1 goes to' })).toHaveValue(
+          '3',
+        );
+        await expect(form.getByText('No counts yet. Pullback: nothing goes to it')).toBeVisible();
+        await pullArrow(page, edited, '1 0', '2');
+        await expect(lineOf(edited, '1 0')).toContainText('148');
+        await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(form).toBeHidden();
+      },
+    );
+  } finally {
+    await page.request.delete(`/api/alerts/${id}`);
   }
 });

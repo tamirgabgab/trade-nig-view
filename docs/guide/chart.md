@@ -316,11 +316,24 @@ A rule of rows says what is true now. A state machine (LK14, ADR 0240) follows a
 the level it broke, then went on. Each part is a **state** with a name, and the watcher tells you when a symbol enters
 one of those you mark.
 
-![A state machine in Create watcher: the Breakout state with the row that leaves it, its time limit and the level it
-remembers, and the Pullback state after it](img/watcher-machine.png)
+![A state machine in Create watcher: its states as boxes with the arrows between them and how often each row moved it, and under the drawing the fields of the Breakout state, which is picked](img/watcher-machine.png)
 
 - **Write one:** Create watcher › **Rule** › **A state machine**. Start from a **Template**: **Breakout, pullback,
   continuation**; **Squeeze, release, confirmation**; **Oversold, steadying, recovery**.
+- **The drawing** (LK15) has a box for each state. In it are its rows in the order they are read, its time limit (the
+  clock) and what it remembers; a bell marks a state that rings. An arrow leads from a row to the state it goes to, dashed
+  from a time limit. **Cancel** has a box of its own.
+- **Click a line** and its fields open under the drawing, with the cursor in them: only the picked state's are there.
+  **Add a row** in a box adds one to that state, **Add a state** a state.
+- **Pull an arrow:** the small circle at a row's right end is the arrow's end. Pull it to another state and the row goes
+  there; pull the circle of **Add a row** for a new row that goes there. An amber circle has no arrow: its state was removed. **go to**
+  in the fields does the same, with the keyboard too.
+- **The number beside a row** is how many times it moved the machine on the chart's symbol, over the closed bars ChartLab
+  has of it (the newest 200,000), counted again a moment after each change. **0** is a row that never did. The line under
+  the drawing tells more of the picked one (**148 of the 163 times it left Breakout**), or why there are no counts yet
+  (**Idle, row 1 is empty**). In a [bar replay](#bar-replay) nothing after its bar is counted.
+- **How often each state was reached, and what followed** opens the counts as a table, and measures what the price did
+  after each state: see [Schematic](learn:guide-indicators-and-analysis#schematic).
 - **Idle** is where the machine waits. Its rows are the start: **When** an [expression](#expressions) is true, **go to** a
   state. Once it is on its way the start is not read again.
 - **A state** (**Add a state**, up to 8, besides Idle) has:
@@ -352,7 +365,9 @@ remembers, and the Pullback state after it](img/watcher-machine.png)
   high. Nor may one that goes round its states without Idle while a condition reads a value from its start: let one of
   them lead back to Idle.
 - **After a split or a dividend** the remembered prices are worked out again from their bars.
-- The [Logic analyzer](#the-logic-analyzer), the Phase plane and the Schematic draw rows, so they are off for a state machine.
+- **Once it is saved,** the [Schematic](learn:guide-indicators-and-analysis#schematic) tab shows its drawing with the state it is
+  in, and the [Logic analyzer](#the-logic-analyzer) its states as a lane under the chart. The Phase plane shows two of a rule's
+  numbers, so it is off for a state machine.
 
 ### Follow-ups
 
@@ -532,6 +547,10 @@ nothing in the rule, its log or its messages changes.
   interval:** the lanes give way to **It reads 1D bars; this chart shows 1W** and **Show 1D bars** (which ends a bar replay, since it locks the
   interval). When the chart is adjusted
   otherwise, or hides extended hours that the rule reads, the header says so with **Match its bars**.
+- **A [state machine](#state-machines)** (LK15) has one lane: its states. A cell is one stay in a state, with the state's
+  name; it starts anew when the machine enters the same state again, and is red where the state is not known yet.
+  **▲** and **△** stand where it entered a state that rings. At the left is the state after the close of the bar under the
+  pointer; on a bar still forming, the one the last closed bar left it in.
 - In a [bar replay](#bar-replay) the lanes and firings stop at the replay's bar. A number has no lanes: compare it
   (`rsi(14) < 30`).
 
@@ -1075,7 +1094,8 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   firing: see [the Logic analyzer](#the-logic-analyzer).
 - **Phase plane** (the scatter button) shows two of the rule's numbers against each other on that symbol, with the region
   where the rule is true: see [Phase plane](learn:guide-indicators-and-analysis#phase-plane).
-- **Schematic** (the circuit button) draws the rule as gates and wires with their values on that symbol: see
+- **Schematic** (the circuit button) draws the rule as gates and wires with their values on that symbol, or a state
+  machine as its states: see
   [Schematic](learn:guide-indicators-and-analysis#schematic).
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
   its state at the next check without firing on what it missed. **Mute** and **Unmute** hold every Telegram
