@@ -203,6 +203,8 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       active: true,
       rule: ruleOf(written, states),
       ...(telegram !== null && { telegram }),
+      ...(original?.body.paused_symbols && { paused_symbols: original.body.paused_symbols }),
+      ...(original?.body.muted_symbols && { muted_symbols: original.body.muted_symbols }),
       // A strategy takes its side and exits from its file; it has no exit condition here.
       ...(followUp !== null && {
         follow_up: kind === 'strategy' ? { ...followUp, exit: 'none', exit_expr: null } : followUp,

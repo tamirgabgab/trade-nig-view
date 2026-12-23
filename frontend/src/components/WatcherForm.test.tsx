@@ -190,6 +190,8 @@ describe('Create watcher (NT2)', () => {
       trigger: 'every' as const,
       active: true,
       telegram: true,
+      paused_symbols: ['MSFT'], // on the Watch board (LK16)
+      muted_symbols: ['NVDA'],
       rule: {
         kind: 'watcher' as const,
         filters: {

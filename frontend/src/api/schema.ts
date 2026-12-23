@@ -7477,6 +7477,16 @@ export interface components {
             follow_up?: components["schemas"]["FollowUpPlan"] | null;
             /** @description The study a watcher came from (NT5's Watch this) */
             research?: components["schemas"]["ResearchLink"] | null;
+            /**
+             * Paused Symbols
+             * @description Watcher: symbols paused on the live board (NT6; left out while empty)
+             */
+            paused_symbols?: string[];
+            /**
+             * Muted Symbols
+             * @description Watcher: symbols whose firings skip Telegram (NT6; left out while empty)
+             */
+            muted_symbols?: string[];
             /** Id */
             id: string;
             /** Created At */
@@ -7538,16 +7548,6 @@ export interface components {
             states?: {
                 [key: string]: components["schemas"]["WatchState"];
             };
-            /**
-             * Paused Symbols
-             * @description Watcher: symbols paused on the live board (NT6; left out while empty)
-             */
-            paused_symbols?: string[];
-            /**
-             * Muted Symbols
-             * @description Watcher: symbols whose firings skip Telegram (NT6; left out while empty)
-             */
-            muted_symbols?: string[];
         };
         /** AlertIn */
         AlertIn: {
@@ -7597,6 +7597,16 @@ export interface components {
             follow_up?: components["schemas"]["FollowUpPlan"] | null;
             /** @description The study a watcher came from (NT5's Watch this) */
             research?: components["schemas"]["ResearchLink"] | null;
+            /**
+             * Paused Symbols
+             * @description Watcher: symbols paused on the live board (NT6; left out while empty)
+             */
+            paused_symbols?: string[];
+            /**
+             * Muted Symbols
+             * @description Watcher: symbols whose firings skip Telegram (NT6; left out while empty)
+             */
+            muted_symbols?: string[];
         };
         /**
          * AlertSettings

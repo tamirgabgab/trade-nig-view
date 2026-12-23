@@ -619,6 +619,16 @@ class AlertIn(BaseModel):
         description="The study a watcher came from (NT5's Watch this)",
         exclude_if=omit_null,
     )
+    paused_symbols: list[str] = Field(
+        default_factory=list[str],
+        description="Watcher: symbols paused on the live board (NT6; left out while empty)",
+        exclude_if=lambda v: not v,
+    )
+    muted_symbols: list[str] = Field(
+        default_factory=list[str],
+        description="Watcher: symbols whose firings skip Telegram (NT6; left out while empty)",
+        exclude_if=lambda v: not v,
+    )
 
     @model_validator(mode="after")
     def _research(self) -> Self:
@@ -710,16 +720,6 @@ class Alert(AlertIn):
     states: dict[str, WatchState] = Field(
         default_factory=dict[str, WatchState],
         description="Watcher: each symbol's state (left out while empty)",
-        exclude_if=lambda v: not v,
-    )
-    paused_symbols: list[str] = Field(
-        default_factory=list[str],
-        description="Watcher: symbols paused on the live board (NT6; left out while empty)",
-        exclude_if=lambda v: not v,
-    )
-    muted_symbols: list[str] = Field(
-        default_factory=list[str],
-        description="Watcher: symbols whose firings skip Telegram (NT6; left out while empty)",
         exclude_if=lambda v: not v,
     )
 

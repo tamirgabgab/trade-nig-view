@@ -19935,6 +19935,22 @@
             ],
             "description": "The study a watcher came from (NT5's Watch this)"
           },
+          "paused_symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Paused Symbols",
+            "description": "Watcher: symbols paused on the live board (NT6; left out while empty)"
+          },
+          "muted_symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Muted Symbols",
+            "description": "Watcher: symbols whose firings skip Telegram (NT6; left out while empty)"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -20053,22 +20069,6 @@
             "type": "object",
             "title": "States",
             "description": "Watcher: each symbol's state (left out while empty)"
-          },
-          "paused_symbols": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Paused Symbols",
-            "description": "Watcher: symbols paused on the live board (NT6; left out while empty)"
-          },
-          "muted_symbols": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Muted Symbols",
-            "description": "Watcher: symbols whose firings skip Telegram (NT6; left out while empty)"
           }
         },
         "additionalProperties": false,
@@ -20218,6 +20218,22 @@
               }
             ],
             "description": "The study a watcher came from (NT5's Watch this)"
+          },
+          "paused_symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Paused Symbols",
+            "description": "Watcher: symbols paused on the live board (NT6; left out while empty)"
+          },
+          "muted_symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Muted Symbols",
+            "description": "Watcher: symbols whose firings skip Telegram (NT6; left out while empty)"
           }
         },
         "additionalProperties": false,
