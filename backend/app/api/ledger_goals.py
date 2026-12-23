@@ -179,18 +179,20 @@ class _Past:
             warnings if exempt else [*warnings, *no_cost(unknown)],
         )
 
-    def stocks(
-        self, awards: Sequence[emp.Award], got: Shares, day: date, equity: Equity
-    ) -> list[engine.Stock]:
-        """The employer's shares held today, sold on ``day``."""
+    def stocks(self, got: Shares, day: date, equity: Equity) -> list[engine.Stock] | str:
+        """The employer's shares held today, sold on ``day``, or why one cannot be followed."""
         terms = terms_of(equity)
-        rate = self.work_rate(sold_today([*awards], self.today, got, equity)[0], equity)
+        rate = self.work_rate(sold_today(self.today, got, equity)[0], equity)
         out: list[engine.Stock] = []
-        for c in self.portfolio(got.vested_lines).columns:
+        p = self.portfolio(got.vested_lines)
+        if p.excluded:
+            name, _, why = p.excluded[0]
+            return f"The employer's {name} cannot be followed. {why}"
+        for c in p.columns:
             prices = self.today.market.price_of(c.name)
             assert prices is not None  # noqa: S101 - it was valued
             lots: list[tuple[float, float, float, bool]] = []
-            for a in awards:
+            for a in got.awards:
                 if a.symbol != c.name:
                     continue
                 known = emp.reference(a, prices)
@@ -278,8 +280,7 @@ def goals(
     desk = Desk(store, universe, service, macro, settings)
     desk.need_dollars()
     today = desk.today
-    awards = store.awards()
-    got = shares(awards, today)
+    got = shares(store, today)
     past = _Past(desk, store)
     saved = store.goals()
     employer = sum(p.value for p in got.vested_lines)
@@ -288,8 +289,8 @@ def goals(
         values[p.account_id] += p.value
     out: list[LedgerGoal] = []
     for g in saved:
-        stocks = past.stocks(awards, got, g.day, settings.equity) if g.employer else []
-        found = past.outlook(g, stocks, settings)
+        stocks = past.stocks(got, g.day, settings.equity) if g.employer else []
+        found = stocks if isinstance(stocks, str) else past.outlook(g, stocks, settings)
         out.append(
             LedgerGoal(
                 **asdict(g),
@@ -318,7 +319,7 @@ def goals(
             *(f"{name}: in more than one goal, and counted whole in each" for name in shared),
             *dict.fromkeys(
                 [
-                    *([*got.warnings, *unknown_references(awards, today, got)] if counted else []),
+                    *([*got.warnings, *unknown_references(today, got)] if counted else []),
                     *today.warnings,
                 ]
             ),

@@ -30,9 +30,10 @@ in place of :math:`R`: the dollar's for the part in dollars, the CPI's for the r
 
 **The tax on the day**: nothing in an exempt account; else the gains rate on
 ``capital_gains.taxable`` of each account's :math:`(P, C, \hat C)`, the losses of one against the
-others by the user's rules, and the surtax with a yearly income, in shekels of today. The
-employer's units pay section 102's (``employer.parts``), the work part at the rate it would pay
-today. Restoring the mix is not taxed on the way, and dividends are counted before their tax.
+others by the user's rules, and the surtax with a yearly income (the employer's work part on top
+of it), in shekels of today. The employer's units pay section 102's (``employer.parts``), the work
+part at the rate it would pay today. Restoring the mix is not taxed on the way, and dividends are
+counted before their tax.
 
 **Reached**: what is left, in shekels of today (or as it is, for a goal in fixed shekels), is at
 least the amount.
@@ -254,7 +255,9 @@ class Ends:
     indexed: tuple[FloatArray, FloatArray]
     exempt: FloatArray
     stock: FloatArray
+    #: The work income, and what it pays.
     work: FloatArray
+    work_tax: FloatArray
     capital: FloatArray
     level: FloatArray
 
@@ -265,17 +268,18 @@ class Ends:
         gains = np.maximum(result, 0.0).sum(axis=0) + np.maximum(self.capital, 0.0)
         losses = np.minimum(result, 0.0).sum(axis=0) if taxes.set_off else 0.0
         pool = np.maximum(gains + losses, 0.0)
-        owed = taxes.gains_rate * pool + self.work
+        owed = taxes.gains_rate * pool + self.work_tax
         if taxes.income is not None:
-            owed = owed + surtax(pool / self.level, taxes.income, taxes.year) * self.level
+            income = taxes.income + self.work / self.level
+            owed = owed + surtax(pool / self.level, income, taxes.year) * self.level
         net = p.sum(axis=0) + self.stock - owed
         return net / self.level if linked else net
 
 
-def surtax(capital: FloatArray, income: float, year: int) -> FloatArray:
+def surtax(capital: FloatArray, income: FloatArray, year: int) -> FloatArray:
     """``tax.surtax`` of many amounts: what ``capital`` income adds to the surtax of ``year``."""
     t = tax_year(year)
-    room = max(t.surtax_threshold - income, 0.0)
+    room = np.maximum(t.surtax_threshold - income, 0.0)
     return t.surtax_rate * np.maximum(capital - room, 0.0) + t.capital_surtax_rate * np.maximum(
         capital - t.surtax_threshold, 0.0
     )
@@ -311,7 +315,7 @@ def ends(
     value, value_d, cost, cost_d, idx, idx_d = (
         np.array(r).reshape(len(pots), len(index)) for r in rows
     )
-    held, work, capital = np.zeros((3, len(index)))
+    held, work, work_tax, capital = np.zeros((4, len(index)))
     for stock in stocks:
         price = stock.price * np.prod(stock.growth[index] * lift, axis=1)[:, None]
         x = stock.rate * (np.prod(dollar, axis=1) if stock.dollar else 1.0)
@@ -319,7 +323,9 @@ def ends(
         cap = np.where(stock.after, np.maximum(stock.reference - stock.paid, 0.0), np.inf)
         w = np.clip(gain, 0.0, cap)
         held += price[:, 0] * stock.units.sum() * x
-        work += (w @ stock.units) * x * stock.work_rate
+        earned = (w @ stock.units) * x
+        work += earned
+        work_tax += earned * stock.work_rate
         capital += ((gain - w) @ stock.units) * x
     return Ends(
         (value, value_d),
@@ -328,6 +334,7 @@ def ends(
         np.array([p.exempt for p in pots], dtype=bool),
         held,
         work,
+        work_tax,
         capital,
         level,
     )

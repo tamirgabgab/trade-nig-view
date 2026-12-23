@@ -34,6 +34,7 @@ from app.indicators.espp_price import rsu_reference
 from app.ledger import employer as emp
 from app.ledger.allocation import Position, groups_of
 from app.ledger.book import UNITS_RTOL
+from app.ledger.guard import State
 from app.ledger.performance import STALE_DAYS
 from app.models import equity as eq
 from app.models.bars import SECONDS_PER_DAY, date_to_ts, ts_to_date
@@ -41,6 +42,7 @@ from app.models.settings import Equity
 from app.models.synthetic import is_pair
 from app.planner.deposits import add_months
 from app.planner.equity_lots import espp_lots
+from app.storage.ledger import LedgerStore
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -70,6 +72,7 @@ class LedgerVest(BaseModel):
 
 class LedgerAward(LedgerAwardIn):
     id: int
+    saved: date = Field(description="A split after it is counted in the units, price and `sold`")
     held: float = Field(description="Vested and not sold")
     unvested: float
     value: float | None = Field(description="Of `held`, in shekels; null: no price")
@@ -122,6 +125,8 @@ class LedgerProposedAwards(BaseModel):
 class Shares:
     """The awards valued today: each one's units, and the shares as positions."""
 
+    #: In today's units, after the splits since each was saved.
+    awards: list[emp.Award]
     held: dict[int, float]
     unvested: dict[int, float]
     #: Each symbol's price in shekels (none: no price).
@@ -131,9 +136,27 @@ class Shares:
     warnings: list[str]
 
 
-def shares(awards: list[emp.Award], today: Today) -> Shares:
+def _after_splits(store: LedgerStore, today: date) -> tuple[list[emp.Award], list[str]]:
+    """The awards in today's units, by the splits the last daily check read (RM4), and what to say
+    of them."""
+    state = store.guard_state()
+    splits = {} if state is None else State.model_validate_json(state).splits
+    out: list[emp.Award] = []
+    told: list[str] = []
+    for a in store.awards():
+        now = emp.after_splits(a, splits.get(a.symbol, ()), today)
+        if now != a:
+            told.append(
+                f"{a.symbol} {a.day.isoformat()}: split since you saved it, so its {a.units:g} "
+                f"units are counted as {now.units:g}"
+            )
+        out.append(now)
+    return out, told
+
+
+def shares(store: LedgerStore, today: Today) -> Shares:
     """What the awards are today; a symbol is one position of what is held and one of the rest."""
-    warnings: list[str] = []
+    awards, warnings = _after_splits(store, today.day)
     held = {a.id: sum(n for _, n in emp.held(a, today.day)) for a in awards}
     unvested = {a.id: a.units - emp.vested(a, today.day) for a in awards}
     price: dict[str, float] = {}
@@ -170,13 +193,13 @@ def shares(awards: list[emp.Award], today: Today) -> Shares:
                         tradable=True,
                     )
                 )
-    return Shares(held, unvested, price, *lines, warnings)
+    return Shares(awards, held, unvested, price, *lines, warnings)
 
 
-def unknown_references(awards: list[emp.Award], today: Today, got: Shares) -> list[str]:
+def unknown_references(today: Today, got: Shares) -> list[str]:
     """Names the held awards with no reference value, whose whole gain counts as work income."""
     out: list[str] = []
-    for a in awards:
+    for a in got.awards:
         prices = today.market.price_of(a.symbol)
         if prices is not None and got.held[a.id] > 0 and emp.reference(a, prices) is None:
             out.append(
@@ -191,12 +214,10 @@ def terms_of(equity: Equity) -> emp.Terms:
     return emp.Terms(e.track, e.period_start, e.offering_months)
 
 
-def sold_today(
-    awards: list[emp.Award], today: Today, got: Shares, equity: Equity
-) -> tuple[float, float]:
+def sold_today(today: Today, got: Shares, equity: Equity) -> tuple[float, float]:
     """The work income and the capital gain of selling all that is held today."""
     work = capital = 0.0
-    for a in awards:
+    for a in got.awards:
         prices = today.market.price_of(a.symbol)
         if prices is None or a.symbol not in got.price:
             continue
@@ -207,8 +228,9 @@ def sold_today(
     return work, capital
 
 
-def _besides(desk: Desk) -> float:
-    """The capital income of this year if the whole portfolio were sold too."""
+def _besides(desk: Desk) -> tuple[float, float]:
+    """The capital income of this year if the whole portfolio were sold too, and the loss it would
+    leave unused (none when the rules set no loss off)."""
     everything = [
         (seller, seller.sell(seller.held.units, line.price))
         for key, seller in desk.sellers.items()
@@ -216,7 +238,8 @@ def _besides(desk: Desk) -> float:
     ]
     year = desk.day.year
     rows = desk.base.years(year, desk.counted(everything, desk.day).sold)
-    return next((y.capital for y in rows if y.year == year), 0.0)
+    set_off = desk.base.rules.set_off
+    return next(((y.capital, y.left * set_off) for y in rows if y.year == year), (0.0, 0.0))
 
 
 def _next(a: emp.Award, today: date) -> LedgerVest | None:
@@ -228,9 +251,8 @@ def employer_shares(
     store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
 ) -> LedgerEmployer:
     """The awards today, their tax if what is held were sold, and the exposure to the employer."""
-    awards = store.awards()
     income = settings.portfolio.yearly_income_ils
-    if not awards:
+    if not store.awards():
         return LedgerEmployer(
             awards=[],
             value=0,
@@ -246,14 +268,15 @@ def employer_shares(
     desk = Desk(store, universe, service, macro, settings)
     desk.need_dollars()
     today, equity = desk.today, settings.equity
-    got = shares(awards, today)
-    work, capital = sold_today(awards, today, got, equity)
+    got = shares(store, today)
+    work, capital = sold_today(today, got, equity)
+    besides, unused = _besides(desk)
     owed = emp.tax(
         work,
-        capital,
+        capital - unused,
         income if income > 0 else None,
         today.day.year,
-        besides=_besides(desk) if income > 0 else 0.0,
+        besides=besides,
         points=equity.points,
         insurance=equity.insurance,
     )
@@ -272,7 +295,7 @@ def employer_shares(
                 capital_from=emp.capital_from(a, terms),
                 next_vest=_next(a, today.day),
             )
-            for a in awards
+            for a in got.awards
         ],
         value=value,
         unvested_value=sum(p.value for p in got.unvested_lines),
@@ -289,7 +312,7 @@ def employer_shares(
             )
             for r in emp.exposure(today.lines, got.vested_lines, got.unvested_lines)
         ],
-        warnings=[*got.warnings, *unknown_references(awards, today, got)],
+        warnings=[*got.warnings, *unknown_references(today, got)],
     )
 
 
@@ -305,7 +328,11 @@ def _award(body: LedgerAwardIn, universe: Universe, award_id: int = 0) -> emp.Aw
         raise LedgerRefusedError(f"{body.day.isoformat()} has not come yet")
     price = 0.0 if body.kind == "rsu" else body.price
     award = emp.Award(
-        id=award_id, **body.model_dump(exclude={"symbol", "price"}), symbol=info.symbol, price=price
+        id=award_id,
+        **body.model_dump(exclude={"symbol", "price"}),
+        symbol=info.symbol,
+        price=price,
+        saved=today,
     )
     if award.sold > emp.vested(award, today) * (1 + UNITS_RTOL):
         raise LedgerRefusedError(

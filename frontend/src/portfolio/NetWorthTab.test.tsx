@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { format } from '../components/formatNumber.ts';
+import { localToday } from '../components/lessonsView.ts';
 import { captureScenario } from '../planner/scenarioState.ts';
 import { HOME_RESULT, TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -41,13 +42,18 @@ const NO_SHARES = {
 };
 
 /** The routes, with the home requests sent and the performance queries asked. */
-function stub(scenarios = [{ name: 'Mine', revision: 1 }], sold = IF_SOLD, employer = NO_SHARES) {
+function stub(
+  scenarios = [{ name: 'Mine', revision: 1 }],
+  sold = IF_SOLD,
+  employer = NO_SHARES,
+  performance = PERFORMANCE,
+) {
   const homes: unknown[] = [];
   const asked: string[] = [];
   stubApi({
     '/api/ledger/performance': (url) => {
       asked.push(url.search);
-      return Promise.resolve(jsonResponse(PERFORMANCE));
+      return Promise.resolve(jsonResponse(performance));
     },
     '/api/ledger/if-sold': { body: sold },
     '/api/ledger/employer': { body: employer },
@@ -152,4 +158,23 @@ test('the employer’s vested shares are in, before and after their tax; the res
   await shows(/not vested yet, not counted/, '₪300.00');
   expect(screen.getByText('ACME has no price')).toBeInTheDocument();
   expect(screen.getByText(/The chart is without the employer’s shares/)).toBeInTheDocument();
+});
+
+test('the employer’s shares are there with no account of value yet (RM10)', async () => {
+  const none = { ...PERFORMANCE, days: [], value: [], invested: [], growth: [] };
+  const sold = { ...IF_SOLD, value: 0, fees: 0, tax: 0, after_tax: 0, whole: [] };
+  const shares = { ...NO_SHARES, awards: [{}], value: 400, tax: 150, after_tax: 250 };
+  stub([{ name: 'Mine', revision: 1 }], sold, shares, none);
+  renderWithQuery(<NetWorthTab />);
+  // With the apartment as it is today.
+  const last = HOME_RESULT.path.filter((p) => p.date <= localToday()).at(-1);
+  if (last === undefined) throw new Error('no apartment today');
+  await waitFor(() => {
+    expect(today().getByRole('row', { name: /^Net worth/ })).toHaveTextContent(
+      format(last.value - last.balance + 400, 'money', { currency: '₪' }),
+    );
+  });
+  expect(today().getByRole('row', { name: /^Portfolio ₪/ })).toHaveTextContent('₪0.00');
+  expect(screen.queryByRole('region', { name: 'Net worth chart' })).toBeNull();
+  expect(screen.queryByText(/No value yet/)).toBeNull();
 });

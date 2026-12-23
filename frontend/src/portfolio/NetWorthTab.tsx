@@ -1,6 +1,7 @@
 import { errorText } from '../api/client.ts';
 import { useLedgerIfSold, useLedgerPerformance } from '../api/ledger.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
+import { localToday } from '../components/lessonsView.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
@@ -25,10 +26,12 @@ export function NetWorthTab() {
   const days = portfolio.data?.days ?? [];
   const value = portfolio.data?.value ?? [];
   const total = netWorth(days, value, path);
-  const last = path.filter((p) => p.date <= (days.at(-1) ?? '')).at(-1);
+  const last = path.filter((p) => p.date <= (days.at(-1) ?? localToday())).at(-1);
+  const now = total.at(-1) ?? (last === undefined ? 0 : last.value - last.balance);
   const sold = useLedgerIfSold(useTaxKey());
   const employer = useEmployer();
   const shares = employer.data?.awards.length ? employer.data : undefined;
+  const valued = days.length > 0;
   const error = portfolio.error ?? home.error ?? sold.error ?? employer.error;
   return (
     <div aria-label="Net worth">
@@ -47,16 +50,16 @@ export function NetWorthTab() {
         </p>
       )}
       {home.data === null && <p className={styles.warning}>This scenario has no apartment.</p>}
-      {portfolio.data !== undefined && days.length === 0 && (
+      {portfolio.data !== undefined && !valued && shares === undefined && (
         <p className={styles.note}>No value yet: add a deposit, a trade or a balance.</p>
       )}
-      {days.length > 0 && (
+      {portfolio.data !== undefined && (valued || shares !== undefined) && (
         <>
           <table className={planner.table} aria-label="Net worth today">
             <tbody>
               <tr>
                 <th scope="row">Portfolio</th>
-                <td className={styles.num}>{ils(value.at(-1))}</td>
+                <td className={styles.num}>{ils(value.at(-1) ?? 0)}</td>
               </tr>
               {last !== undefined && (
                 <>
@@ -78,7 +81,7 @@ export function NetWorthTab() {
               )}
               <tr>
                 <th scope="row">Net worth</th>
-                <td className={styles.num}>{ils((total.at(-1) ?? 0) + (shares?.value ?? 0))}</td>
+                <td className={styles.num}>{ils(now + (shares?.value ?? 0))}</td>
               </tr>
               {sold.data !== undefined && (
                 <>
@@ -148,25 +151,28 @@ export function NetWorthTab() {
                 {w}
               </p>
             ))}
-          <section className={styles.section} aria-label="Net worth chart">
-            {shares !== undefined && (
-              <p className={styles.note}>
-                The chart is without the employer’s shares: the days you sold some are not recorded.
-              </p>
-            )}
-            <EquityChart
-              time={days}
-              equity={total}
-              held={value}
-              split={null}
-              capital={value[0] ?? 1}
-              height={280}
-              zone={zone}
-              label="Net worth (ILS)"
-              heldLabel="Portfolio"
-              drawdown={false}
-            />
-          </section>
+          {valued && (
+            <section className={styles.section} aria-label="Net worth chart">
+              {shares !== undefined && (
+                <p className={styles.note}>
+                  The chart is without the employer’s shares: the days you sold some are not
+                  recorded.
+                </p>
+              )}
+              <EquityChart
+                time={days}
+                equity={total}
+                held={value}
+                split={null}
+                capital={value[0] ?? 1}
+                height={280}
+                zone={zone}
+                label="Net worth (ILS)"
+                heldLabel="Portfolio"
+                drawdown={false}
+              />
+            </section>
+          )}
         </>
       )}
     </div>

@@ -31,6 +31,7 @@ from app.errors import ChartLabError, DataUnavailableError
 from app.ledger import book
 from app.ledger.book import Currency, Kind, LedgerError, OversoldError, Rate, Txn
 from app.ledger.csv_import import ColumnMapping, ParsedRow, parse, table
+from app.ledger.employer import Award
 from app.ledger.guard import first_trades, missing_splits
 from app.macro.service import MacroService
 from app.models.symbols import SymbolInfo
@@ -702,13 +703,14 @@ def delete_mapping(name: str, store: Store) -> Response:
 
 
 def yahoo_splits(
-    universe: Universe, service: BarService, txns: Sequence[Txn]
+    universe: Universe, service: BarService, txns: Sequence[Txn], awards: Sequence[Award] = ()
 ) -> tuple[dict[str, list[tuple[date, float]]], list[str]]:
-    """Yahoo's splits of each symbol ever held since its first trade, and the symbols it did not
-    give."""
+    """Yahoo's splits of each symbol ever held since its first trade, and of the employer's since
+    they were saved; and the symbols it did not give."""
     oldest: dict[str, date] = {}
-    for (_, symbol), t in first_trades(txns).items():
-        oldest[symbol] = min(t.day, oldest.get(symbol, t.day))
+    since = [(symbol, t.day) for (_, symbol), t in first_trades(txns).items()]
+    for symbol, day in [*since, *((a.symbol, a.saved) for a in awards)]:
+        oldest[symbol] = min(day, oldest.get(symbol, day))
     splits: dict[str, list[tuple[date, float]]] = {}
     warnings: list[str] = []
     for symbol, first in oldest.items():

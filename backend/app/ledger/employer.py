@@ -13,8 +13,8 @@ gain is work income. An award with no :math:`R` (no closes before it) counts the
 income. Under section 3(i) the discount was taxed at the purchase, and :math:`S - R` is capital.
 
 With :math:`W` and :math:`K` the parts of everything held (:math:`K` no less than 0: a loss is not
-counted as a saving), :math:`Y` the yearly income and :math:`G` the capital income of a year in
-which the whole portfolio is sold too,
+counted as a saving, and less the loss that selling the whole portfolio too leaves unused),
+:math:`Y` the yearly income and :math:`G` the capital income of that year,
 
 .. math:: T(Y, W, G + K) - T(Y, 0, G)
 
@@ -24,8 +24,9 @@ income typed it is :math:`47\%\,W + 25\%\,K`, the top rate with no surtax.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Literal
 
@@ -60,6 +61,8 @@ class Award:
     cliff_months: int = eq.CLIFF_MONTHS
     vest_every: int = eq.VEST_EVERY
     sold: float = 0.0
+    #: The day its units and price count as of: the last save.
+    saved: date = date.max
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +72,12 @@ class Terms:
     track: eq.Track = eq.TRACK
     period_start: eq.PeriodStart = eq.PERIOD_START
     offering_months: int = eq.OFFERING_MONTHS
+
+
+def after_splits(a: Award, splits: Sequence[tuple[date, float]], today: date) -> Award:
+    """``a`` in today's units and price: a split since it was saved is in the closes already."""
+    ratio = math.prod(r for day, r in splits if a.saved < day <= today)
+    return replace(a, units=a.units * ratio, sold=a.sold * ratio, price=a.price / ratio)
 
 
 def tranches(a: Award) -> list[tuple[date, float]]:

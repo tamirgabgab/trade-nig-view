@@ -116,14 +116,15 @@ under the holdings and are in no account.
 
 - **Add a grant or a purchase**: an **RSU grant** (its day, units and how it vests) or an **ESPP purchase** (its day,
   units and the price you paid for a unit). The symbol must be one ChartLab knows. Type units and prices as they count
-  today, after any split. **Units sold so far** come off the oldest ones.
+  today, after any split; a split after you saved one is counted by itself, and a line says so. **Units sold so far** come off the oldest ones.
 - **Fill from the Equity tab** proposes the grants and the purchases your plan in the
   [Planner](learn:guide-planner#equity) would have given by today. Tick the ones that are right and press **Add**. They are
   computed from that form, so check them against the trustee's statement, and **Edit** what differs.
 - A row shows what vested and is **Held**, its value, what is **Not vested**, the **Next vest**, and the day the **24
   months end**: from then on the rise above the price at the grant is a capital gain, by section 102.
 - Under the table: the tax if you sold all of it today and what would be left. The part that counts as work income is
-  taxed on top of the yearly income in [Settings › Tax](learn:guide-settings#tax); with none typed, at the top rate. The
+  taxed on top of the yearly income in [Settings › Tax](learn:guide-settings#tax); with none typed, at the top rate. A loss
+  the rest of the portfolio would leave is set against the shares' capital gain, as in one sale of everything. The
   track and the months are Settings › Equity's. It is an estimate, not tax advice.
 - What has not vested is lost if you leave, so it is in no total.
 

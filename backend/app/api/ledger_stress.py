@@ -263,7 +263,7 @@ def portfolio_stress(
     saved = saved_stand_ins(store)
     lines, warnings = today.lines, today.warnings
     if employer:
-        mine = shares(store.awards(), today)
+        mine = shares(store, today)
         lines = [*lines, *mine.vested_lines]
         warnings = list(dict.fromkeys([*mine.warnings, *warnings]))
     held: dict[str, tuple[float, Currency]] = {}

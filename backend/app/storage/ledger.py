@@ -216,7 +216,8 @@ SCHEMA_V18 = (
     vest_years   INTEGER NOT NULL,
     cliff_months INTEGER NOT NULL,
     vest_every   INTEGER NOT NULL,
-    sold         REAL NOT NULL
+    sold         REAL NOT NULL,
+    saved        TEXT NOT NULL
 )""",
     """CREATE TABLE IF NOT EXISTS ledger_goals (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -234,7 +235,7 @@ _COLUMNS = (
     "to_amount, value_date, note, import_id"
 )
 _GOAL = "name, day, amount, linked, deposit, accounts, employer"
-_AWARD = "kind, symbol, day, units, price, vest_years, cliff_months, vest_every, sold"
+_AWARD = "kind, symbol, day, units, price, vest_years, cliff_months, vest_every, sold, saved"
 #: Sees every transaction as a change would leave them; raises to refuse the change.
 Check = Callable[[list[Txn]], None]
 
@@ -357,6 +358,7 @@ def _award(a: Award) -> tuple[Any, ...]:
         a.cliff_months,
         a.vest_every,
         a.sold,
+        a.saved.isoformat(),
     )
 
 
@@ -410,7 +412,7 @@ class LedgerStore:
         """The account with its transactions and imports; False when there is none. The account
         dimension's targets (kept by name) go too when they name it: without its line they no
         longer sum to 100, and a plan on them would sell the rest. A goal goes on with its other
-        accounts."""
+        accounts, and with no deposit when there is none."""
         with self._lock, self._conn:
             name = self._conn.execute(
                 "SELECT name FROM ledger_accounts WHERE id = ?", (account_id,)
@@ -425,7 +427,8 @@ class LedgerStore:
             ).fetchall():
                 kept = [a for a in json.loads(raw) if a != account_id]
                 self._conn.execute(
-                    "UPDATE ledger_goals SET accounts = ? WHERE id = ?", (json.dumps(kept), goal_id)
+                    "UPDATE ledger_goals SET accounts = ?, deposit = deposit * ? WHERE id = ?",
+                    (json.dumps(kept), bool(kept), goal_id),
                 )
             gone = self._conn.execute("DELETE FROM ledger_accounts WHERE id = ?", (account_id,))
             for table in (
@@ -930,14 +933,15 @@ class LedgerStore:
             rows = self._conn.execute(
                 f"SELECT id, {_AWARD} FROM ledger_awards ORDER BY day, id"  # noqa: S608
             ).fetchall()
-        return [Award(r[0], r[1], r[2], date.fromisoformat(r[3]), *r[4:]) for r in rows]
+        day = date.fromisoformat
+        return [Award(*r[:3], day(r[3]), *r[4:-1], saved=day(r[-1])) for r in rows]
 
     def add_awards(self, awards: Sequence[Award]) -> None:
         """Written together, their ids ignored."""
         with self._lock, self._conn:
             self._conn.executemany(
                 f"INSERT INTO ledger_awards ({_AWARD}) "  # noqa: S608 - fixed names
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [_award(a) for a in awards],
             )
 
@@ -946,7 +950,7 @@ class LedgerStore:
         with self._lock, self._conn:
             done = self._conn.execute(
                 f"UPDATE ledger_awards SET ({_AWARD}) = "  # noqa: S608 - fixed names
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
+                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
                 (*_award(a), a.id),
             )
         return done.rowcount > 0

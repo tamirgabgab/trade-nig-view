@@ -339,13 +339,16 @@ def read(
 ) -> guard.Reading | None:
     """The rules on ``session`` by its closes, and the ledger's health now, as the page lists it (a
     price typed today counts); None with an empty ledger. A symbol whose splits Yahoo did not give
-    now keeps the ones of the last check (``splits``)."""
-    today = Today(store, universe, service, macro, session)
-    if not today.txns:
+    now keeps the ones of the last check (``splits``), which the employer's shares are read by
+    too."""
+    today, awards = Today(store, universe, service, macro, session), store.awards()
+    if not today.txns and not awards:
         return None
     s, now = settings.portfolio, Today(store, universe, service, macro)
-    fresh, _ = yahoo_splits(universe, service, now.txns)
+    fresh, _ = yahoo_splits(universe, service, now.txns, awards)
     splits = {**splits, **fresh}
+    if not today.txns:
+        return guard.Reading({}, {}, [], {}, splits)
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
     dollars = any("USD" in dict(p.groups["currency"]) for p in today.lines)
     if dollars and not today.market.known:  # a dollar counted as a shekel: what was told of stays

@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.data.corporate_actions import Event
+
 DAY = date(2026, 11, 20)
 RSU = {"kind": "rsu", "symbol": "AAPL", "day": "2023-05-15", "units": 160}
 ESPP = {"kind": "espp", "symbol": "AAPL", "day": "2026-05-29", "units": 20, "price": 50}
@@ -194,3 +196,47 @@ def test_an_old_price_of_the_employers_is_said(
         monkeypatch.setattr(f"app.api.{name}.israel_today", lambda: date(2026, 11, 28))
     # SPY's is as old, and is the portfolio's to say.
     assert read(client)["warnings"] == ["AAPL: price carried from 2026-11-20"]
+
+
+def test_a_split_since_an_award_was_saved_is_counted(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no transaction in the ledger too: the daily check reads the employer's symbols."""
+    award(client, RSU | {"sold": 10}, ESPP)
+    before = read(client)
+    ahead = date(2026, 11, 24)
+    events = [Event("split", DAY, 3.0), Event("split", date(2026, 11, 23), 2.0)]
+
+    def actions(*_: object) -> tuple[list[Event], None]:
+        return events, None
+
+    monkeypatch.setattr("app.data.bar_service.BarService.yahoo_actions", actions)
+    assert client.post("/api/ledger/guard/check").status_code == 200
+    assert read(client) == before  # the day it was saved is in its units, and one ahead is not yet
+    for name in ("ledger_allocation", "ledger_employer"):
+        monkeypatch.setattr(f"app.api.{name}.israel_today", lambda: ahead)
+    got = read(client)
+    grant, bought = got["awards"]
+    assert (grant["units"], grant["sold"], grant["held"]) == (320, 20, 260)
+    assert (bought["units"], bought["price"]) == (40, 25)
+    assert got["value"] == pytest.approx(2 * before["value"], rel=0.05)  # the dollar moved
+    assert "its 160 units are counted as 320" in got["warnings"][0]
+    fixed = {k: grant[k] for k in ("kind", "symbol", "day", "units", "sold")}
+    url = f"/api/ledger/awards/{grant['id']}"
+    assert client.put(url, json=fixed).status_code == 204
+    assert read(client)["awards"][0]["units"] == 320  # saved after the split: as it is
+
+
+def test_a_loss_of_the_portfolio_is_set_off_first(client: TestClient) -> None:
+    """Units bought dear: selling all of it leaves a loss that the shares' capital gain uses."""
+    portfolio(client)
+    award(client, RSU | {"day": "2016-05-15"})
+    alone = read(client)
+    assert alone["capital"] > 0
+    body = {"account_id": 1, "day": "2025-01-06", "currency": "USD", "kind": "buy"}
+    dear = body | {"symbol": "AAPL", "units": 1, "price": 1_000_000}
+    assert client.post("/api/ledger/transactions", json=dear).status_code == 201
+    joint = read(client)
+    assert joint["capital"] == alone["capital"]
+    assert joint["tax"] == pytest.approx(0.47 * joint["work"])
+    assert alone["tax"] > joint["tax"]

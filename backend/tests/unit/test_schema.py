@@ -960,6 +960,8 @@ def test_rm10_version_17_gains_the_awards_and_the_goals(tmp_path: Path) -> None:
         assert store.delete_goal(2)
         assert store.goals() == [replace(home, id=1, amount=6e5)]
         assert store.delete_account(1)
-        assert store.goals()[0].accounts == (2,)
+        assert (store.goals()[0].accounts, store.goals()[0].deposit) == ((2,), 1500)
+        assert store.delete_account(2)
+        assert (store.goals()[0].accounts, store.goals()[0].deposit) == ((), 0)
     finally:
         store.close()

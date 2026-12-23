@@ -22,8 +22,12 @@ the user picks, an amount after tax in today's shekels, and the employer's share
   is computed from a plan, so the user checks it against the trustee's statement.
 - **The tax if sold today** is section 102's, tranche by tranche, by Settings › Equity's track and months, on top of the yearly
   income of Settings › Tax and of selling the whole portfolio too. With no income typed the work part is taxed at the top
-  rate, and the screen says so. A capital loss of theirs saves no tax here.
+  rate, and the screen says so. The loss that sale would leave unused is set against their capital gain; a capital loss of
+  theirs saves no tax here.
 - **Under section 3(i)** a purchase's reference counts as paid: its discount was taxed at the purchase.
+- **A split after an award was saved** is counted when it is read: the closes are rescaled by it, so units left as typed would
+  be worth a fraction. The splits are the ones the daily check (ADR 0228) reads for the ledger, a line names each, and the
+  record stays as typed until it is saved again.
 - **What has not vested** is in no total: it is lost by leaving.
 - **The exposure table** has three columns (the portfolio, with what vested, with everything) and five rows: the employer, its
   sector, its currency, the largest holding and the five largest. A fund is not looked into.
@@ -55,7 +59,8 @@ the user picks, an amount after tax in today's shekels, and the employer's share
 ## Consequences
 - What the goal's odds leave out: the tax of restoring the mix every month, the tax of the dividends on the way, the fee of
   selling, and interest on shekel cash. All but the last flatter the odds a little; the screen says all four.
-- A holding with no path stays at its value, and one with an unknown cost in shekels has no gain to tax. Both are warned of.
+- A holding with no path stays at its value, and one with an unknown cost in shekels has no gain to tax. Both are warned of. An
+  employer's share with no path leaves its goal without odds and says why: it may be most of what serves it.
 - With a way of 10 years, 26 years of past hold about 2.6 separate spans, and the screen says how many. Under one, it calls the odds a sketch.
 - **The US assets against $60,000 (ADR 0228) stay without the employer's shares.** That ADR left them to this round; the user
   was offered it and did not pick it. The row goes on saying what it counts.

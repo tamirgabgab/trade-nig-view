@@ -43533,6 +43533,12 @@
             "type": "integer",
             "title": "Id"
           },
+          "saved": {
+            "type": "string",
+            "format": "date",
+            "title": "Saved",
+            "description": "A split after it is counted in the units, price and `sold`"
+          },
           "held": {
             "type": "number",
             "title": "Held",
@@ -43590,6 +43596,7 @@
           "day",
           "units",
           "id",
+          "saved",
           "held",
           "unvested",
           "value",

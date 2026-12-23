@@ -3,13 +3,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.ledger_stress import portfolio_of
 from app.ledger import goals as engine
+from app.ledger.allocation import Position
+from app.ledger.stress import Portfolio
 from tests.api.test_ledger_employer import RSU, award, portfolio, setting
 
 DAY = date(2026, 11, 20)
@@ -175,3 +179,26 @@ def test_refusals_and_deleting(client: TestClient) -> None:
     assert (left["accounts"], left["reason"]) == ([], "No account serves it")
     assert client.delete(f"/api/ledger/goals/{left['id']}").status_code == 204
     assert read(client)["goals"] == []
+
+
+def test_shares_that_cannot_be_followed_leave_no_odds(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Their value is in what serves the goal, so odds without them would be another goal's."""
+    portfolio(client)
+    award(client, RSU)
+    goal(client, name="With", employer=True)
+    goal(client, name="Without")
+
+    def cut(lines: Sequence[Position], today: Any, saved: Any) -> Portfolio:
+        p = portfolio_of(lines, today, saved)
+        if any(x.account_id == 0 for x in lines):
+            p.columns.clear()
+            p.excluded.append(("AAPL", 1.0, "No daily prices and no stand-in: choose one"))
+        return p
+
+    monkeypatch.setattr("app.api.ledger_goals.portfolio_of", cut)
+    both, alone = read(client)["goals"]
+    assert both["outlook"] is None
+    assert "The employer's AAPL cannot be followed. No daily prices" in both["reason"]
+    assert alone["outlook"] is not None

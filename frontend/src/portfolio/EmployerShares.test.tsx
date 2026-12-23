@@ -10,6 +10,7 @@ import { ExposureTable } from './ExposureTable.tsx';
 import { awardIn } from './ledgerView.ts';
 
 const RSU: LedgerEmployer['awards'][number] = {
+  saved: '2026-11-20',
   id: 1,
   kind: 'rsu',
   symbol: 'ACME',

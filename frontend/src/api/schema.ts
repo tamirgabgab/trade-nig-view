@@ -18239,6 +18239,12 @@ export interface components {
             /** Id */
             id: number;
             /**
+             * Saved
+             * Format: date
+             * @description A split after it is counted in the units, price and `sold`
+             */
+            saved: string;
+            /**
              * Held
              * @description Vested and not sold
              */

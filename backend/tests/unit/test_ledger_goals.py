@@ -114,7 +114,7 @@ def scalar(
     pool = max(gains + max(capital, 0.0) + (losses if taxes.set_off else 0.0), 0.0)
     owed = taxes.gains_rate * pool + (shares[0].work_rate * work if shares else 0.0)
     if taxes.income is not None:
-        owed += tax.surtax(taxes.income, pool / level, taxes.year) * level
+        owed += tax.surtax(taxes.income + work / level, pool / level, taxes.year) * level
     left = sum(values) + held - owed
     return left / level if goal.linked else left
 
@@ -281,7 +281,7 @@ def test_a_world_does_not_depend_on_how_many_there_are() -> None:
 
 @given(income=st.floats(0, 3_000_000), capital=st.floats(0, 5_000_000))
 def test_the_surtax_is_the_ledgers(income: float, capital: float) -> None:
-    got = g.surtax(np.array([capital]), income, 2026)[0]
+    got = g.surtax(np.array([capital]), np.array([income]), 2026)[0]
     assert got == pytest.approx(tax.surtax(income, capital, 2026), abs=1e-6)
 
 
