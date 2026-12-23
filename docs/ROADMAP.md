@@ -926,6 +926,9 @@ Paper only. The questions before NT1 are at the end of the plan.
 - [x] NT6 — The live board: every watcher and symbol, its state and its distance to firing (ADR 0169, 2026-12-14)
 - [x] NT7 — The research agent: it searches, tests honestly and proposes watchers (ADR 0170, 2026-12-14)
 - [x] NT8 — The close: the guide, the learn pages, a review, one combined demo (ADR 0171, 2026-12-15)
+- [x] NT8 follow-up — Two fixes that move numbers, found in LK15 and decided by the user (2026-12-23): a follow-up
+  entered outside the regular hours pays Settings' assumed spread and not 0 (ADR 0167 amended); the event study and the
+  research agent read the research universe adjusted for dividends (ADRs 0168 and 0170 amended)
 - NT9 — Future, not scheduled: an always-on host (a small computer at home or a rented server), so alerts work with
   the computer off; written down for later at the user's request (2026-12-12)
 

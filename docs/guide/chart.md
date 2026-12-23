@@ -391,9 +391,9 @@ no account, no order; a record of what fired, not advice.
   (the next bar's open), by the backtester's fills: a gap through the stop fills at the open, and a bar that touches
   both takes the stop.
 - **Costs:** Settings › Backtests' commission and slippage on each side, and half the spread: Alpaca's measured one
-  where it exists, else Settings' assumption, which the trade shows. Returns in % gross and net, and in R when it has
-  a stop; a unit's money amount only with Settings' **Money amounts in messages**. Bars are unadjusted: a split is
-  followed by its ratio and a dividend is added as a payout.
+  where it exists (intraday bars, in the regular hours), else Settings' assumption, which the trade shows. Returns in
+  % gross and net, and in R when it has a stop; a unit's money amount only with Settings' **Money amounts in
+  messages**. Bars are unadjusted: a split is followed by its ratio and a dividend is added as a payout.
 - **Check-ins:** to Telegram through the same outbox as the alerts (quiet hours, the day's limit), at Settings'
   delays counted in trading time from the firing (1h, 1d, 1w at first), and one at the exit: `AAPL, Moving averages
   lined up, fired 14/12 10:31: entry 231.20; now 236.10, +2.12% gross, +2.02% net; SPY +0.40% over the same time;

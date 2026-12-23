@@ -21,7 +21,8 @@ left out and asked of the calendar's refresher ("N symbols have no events yet").
 **The set.** Symbols by name, a watchlist, the trading universe, or QB4's research universe
 (daily bars from the cache only): every member since 2016, an occurrence and a baseline bar only
 while the symbol was in the index on that day (point in time); the past members without bars here
-are counted (survivorship). Each symbol's closed bars, adjusted. One symbol's failure is its note.
+are counted (survivorship). Each symbol's closed bars, and a benchmark's, adjusted for dividends,
+as the watcher Watch this makes reads them. One symbol's failure is its note.
 
 **Costs**: Settings > Backtests' commission (a coin's own) and slippage, and
 a half spread a side: the measured one at each bar where a spread table exists (intraday, in the
@@ -65,6 +66,7 @@ from app.api.trials import record
 from app.backtest.market import close_times, last_closed, session_hours
 from app.backtest.measured import TableSpread
 from app.backtest.signals import IndicatorSource
+from app.data.adjust import dividend_adjust
 from app.data.alerts import Alert, AlertIn, AlertService, WatcherRule, WatchScope
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import AFTER_HOURS_S, PRE_MARKET_S, BarService, BarsResult
@@ -613,6 +615,8 @@ class EventResearch:
                 except (ChartLabError, ValueError) as e:
                     left.append(LeftOut(symbol=m.info.symbol, reason=f"no data: {_why(e)}"))
                     continue
+            else:
+                frame = dividend_adjust(frame)
             at = last_closed(frame.time, Interval.D1, m.info, now)
             if at < 1:  # an entry needs a next bar
                 left.append(LeftOut(symbol=m.info.symbol, reason="no closed bars yet"))
@@ -726,7 +730,7 @@ class EventResearch:
                 cached = self._service.cached(info, interval)
                 if cached is None:
                     raise EventStudyError(f"No cached bars of {symbol}")
-                return cached.frame
+                return dividend_adjust(cached.frame)
             return self._service.get_bars(
                 symbol, interval, limit=EVERYTHING, seconds=True, positive=False
             ).frame

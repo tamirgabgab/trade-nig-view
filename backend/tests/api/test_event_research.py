@@ -238,6 +238,35 @@ def test_the_research_universe_waits_for_load_then_reads_its_members(
     assert max(o["time"] for o in again["occurrences"] if o["symbol"] == "AAPL") > aapl[0]["time"]
 
 
+def test_a_research_member_is_read_as_the_same_symbol_by_name(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Adjusted for dividends, the benchmark too, as in every other set and as the watcher Watch
+    this makes reads them: the same occurrences, at the same entries and returns."""
+    service = cast(BarService, cast(FastAPI, e2e_client.app).state.bar_service)
+    assert e2e_client.post("/api/research-universe/load").status_code == 204
+
+    def cached(info: Any, *_: Any) -> Any:
+        return None if info.symbol == "GONE" else service.daily(info)
+
+    monkeypatch.setattr(service, "cached", cached)
+    against = {"benchmark": "SPY", "show": "slope", "slope_length": 20}
+    beating = {"left": {"indicator": 0, "output": "slope"}, "op": "gt", "right": {"value": 0}}
+    body = {
+        "filters": {
+            "indicators": [{"id": "rel_strength", "params": against}],
+            "groups": [{"rows": [beating]}],
+        },
+        "horizons": [1, 21],
+        "regime": False,
+    }
+    members = ["AAPL", "JPM", "MSFT", "NVDA"]  # in the index since before SPY's first bar here
+    named = _run(e2e_client, **body, set={"kind": "symbols", "symbols": members})
+    research = _run(e2e_client, **body, set={"kind": "research"})
+    assert {o["symbol"] for o in research["occurrences"]} == set(members)
+    assert research["occurrences"] == named["occurrences"]
+
+
 # --- The instants and the signals ---------------------------------------------------------------
 
 

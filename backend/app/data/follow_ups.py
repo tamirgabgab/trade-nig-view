@@ -16,8 +16,8 @@ A research watcher's reads the research universe's cached daily bars, as the wat
 
 **Costs.** Frozen at the entry: Settings > Backtests' commission (a coin's own) and slippage, and a
 half spread a side: the measured one at the entry's bar where a spread table exists (intraday bars
-of a sampled symbol), else Settings' assumption for its market (US, TASE, coins). Paper only:
-nothing here reaches an account or an order.
+of a sampled symbol, in the regular hours), else Settings' assumption for its market (US, TASE,
+coins). Paper only: nothing here reaches an account or an order.
 """
 
 from __future__ import annotations
@@ -644,7 +644,8 @@ class FollowUpService:
         measured = None
         if spread is not None and t.interval.is_intraday:
             halves = spread.halves(info, times)
-            measured = None if halves is None else float(halves[0][e])
+            if halves is not None and halves[0][e] > 0:  # 0 outside the regular hours: not sampled
+                measured = float(halves[0][e])
         b = s.backtests
         cost = b.crypto_cost_pct if market == "coin" else b.cost_pct
         return t.model_copy(

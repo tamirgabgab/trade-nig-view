@@ -355,7 +355,8 @@ net of costs, against the same symbols' other bars and against random times.
 - **Run the study:** a background job with its progress and **Cancel**. The same inputs on the same bars answer from
   the cache. The horizons (in bars) and the least occurrences a horizon needs are Settings › Quant's
   [Event studies](learn:guide-settings#quant); the costs are the backtests' (Settings › Backtests), with the spread as
-  the follow-ups measure it (NT4). A symbol that fails is left out with its reason; the run goes on.
+  the follow-ups measure it (NT4). Prices are adjusted for dividends on every set. A symbol that fails is left out
+  with its reason; the run goes on.
 - **The answer:** the symbols studied, the occurrences, the costs, the tests (the FDR's family, the bootstrap's draws
   and blocks, the conditions tried on this set so far) and the survivorship note. With a sweep, **Variant** picks the
   value shown.

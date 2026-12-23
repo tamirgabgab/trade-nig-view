@@ -113,6 +113,8 @@ price, a bar or a symbol's data, and it can only keep or drop templates of the s
 - The space is closed and simple by design: a condition outside the six templates is never found.
 - The holdout is fixed per set, side and horizon: it grows with new days, and an old holdout that has judged many
   finalists makes every new q harder.
+- A run on the research universe before 2026-12-23 read its prices without the dividends. Its proposals keep the numbers
+  they were made with, and what it tried stays counted.
 - A set of several symbols typed in cannot be watched as is; the agent refuses it with the event study's text.
 - The search runs in a worker process and can take minutes on the research universe.
 

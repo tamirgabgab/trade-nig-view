@@ -32,8 +32,9 @@ $$
 | $s$ | the side: $+1$ long, $-1$ short | ±1 |
 | $g$ | the gross return; the net $r$ adds the [follow-up](learn:follow-up)'s commission, slippage and half spreads | a fraction |
 
-A window that ends past the last bar is open and not counted. MFE and MAE are the best and the worst gross return
-held over the window.
+Prices are adjusted for splits and dividends on every set, an indicator's benchmark too, so a dividend inside a window
+is not a loss. A window that ends past the last bar is open and not counted. MFE and MAE are the best and the worst
+gross return held over the window.
 
 **Baseline.** Every eligible bar of the same symbols, net, the same way. Its mean on symbol $j$ is $\bar b_j$.
 
@@ -116,6 +117,7 @@ The study's trials are counted in their own family ("event-study"). A condition 
 
 - An illustration of the past: survivorship is handled only in the research universe (members as they were);
   other sets are the symbols as they are now.
+- A study of the research universe saved before 2026-12-23 read its prices without the dividends: run it again.
 - A set of several symbols typed in cannot be watched as is: save them as a watchlist first.
 - A window around a calendar event is not a watcher's condition, so Watch this is off for it.
 - Every swept value and horizon is one more test: the q counts them, so sweeping widely costs findings.

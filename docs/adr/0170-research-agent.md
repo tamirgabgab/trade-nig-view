@@ -1,6 +1,7 @@
 # ADR 0170 — The research agent: a closed space searched, a holdout it never sees, survivors proposed as watchers (NT7)
 
-- Status: Accepted (2026-12-14)
+- Status: Accepted (2026-12-14). Amended 2026-12-23 with ADR 0168: the research universe's prices are adjusted for
+  dividends (below)
 - Round: NT7 (`docs/NT_PLAN.md`); the user's answers are in "Answers (2026-12-14, before NT7)". Builds on ADR 0168
   (NT5's event study: the reading of a set, the costs, episodes, the bootstrap), ADR 0167 (NT4's follow-ups and the
   research link), ADR 0165 and 0166 (watchers and expressions), ADR 0149 and 0155 (QB3's family tests, QB8's
@@ -63,3 +64,9 @@ what it must count.
 - Only daily bars; one horizon per run; no stops or targets in the follow-up the card shows.
 - Additions only: `test_nt7_unchanged.py` (every alert kind, the NT2/NT3 watchers, the follow-ups, NT5's study, NT6's
   board, the trials and the settings document) reads as before; no indicator, golden model or number changed.
+
+## Amendment (2026-12-23, the user's decision)
+The agent reads its set through NT5's reader, so ADR 0168's amendment holds here: on the research universe the search
+and the holdout now read prices adjusted for dividends, as the watcher Approve makes does. The runs and the proposals
+made before keep their numbers, and every candidate they tried stays counted in the trials and in the holdout's family:
+nothing is reset, since a holdout that was read cannot be unread.
