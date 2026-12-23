@@ -42,9 +42,11 @@ in `docs/LK_PLAN.md`.
   - A machine whose start is true on every bar may never be known: where it is depends on when it began. That is the
     definition, and the guide says so.
 - **What a watcher keeps is one bar:** the last on which the machine was in Idle, or, while it has not been there, the bar
-  from which its ways came together. Each check walks again from there on bars read again. The state, its age and its prices follow from the bars, so a restart changes nothing, and a split or a
-  dividend moves the remembered prices with the others. The rejected way, keeping the state and its prices, would leave an old
-  price behind after an adjustment.
+  from which its ways came together. A kept bar further back than all the time limits in a row gives way to a nearer one
+  that tells the same state, so a machine that is never in Idle again does not read more bars on each check. Each check
+  walks again from the kept bar on bars read again. The state, its age and its prices follow from the bars, so a restart
+  changes nothing, and a split or a dividend moves the remembered prices with the others. The rejected way, keeping the
+  state and its prices, would leave an old price behind after an adjustment.
 - **It fires on entering a state marked Ring on entering.** The message has the state, the way to it and the named values:
   `Continuation (Idle → Breakout → Pullback → Continuation); level 101.50; top 104.20`. Held for, Re-arm and Cooldown are not
   offered: the states say when it fires. Several entries since the last check are one message, as for a rule of rows.
