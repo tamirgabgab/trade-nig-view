@@ -17,7 +17,7 @@ test('one name for a symbol, and one menu for it in every list', async ({ page }
   await demoStep(
     page,
     '1938',
-    'Today › Movers: BTC by its short name, the company in full, a line of 20 closes',
+    'Today › Movers: SPX and BTC by their short names, the company in full, a line of 20 closes',
     async () => {
       await page.getByRole('button', { name: 'Open today' }).click();
       const movers = page
@@ -26,7 +26,9 @@ test('one name for a symbol, and one menu for it in every list', async ({ page }
       const nvidia = movers.getByRole('button', { name: /^NVDA/ });
       await expect(nvidia).toContainText('NVIDIA');
       await expect(nvidia.locator('svg path, svg polyline').first()).toBeVisible();
+      await expect(movers.getByRole('button', { name: /^SPX/ })).toBeVisible();
       await expect(movers.getByRole('button', { name: /^BTC/ })).toBeVisible();
+      await expect(movers).not.toContainText('^GSPC');
       await expect(movers).not.toContainText('BTC-USD');
     },
   );
