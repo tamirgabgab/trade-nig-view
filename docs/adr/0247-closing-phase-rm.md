@@ -48,12 +48,12 @@ twelve answers are in the plan.
 - **One new page**, *Goals and the employer's shares*, with every number of its example computed by the app's code in a test.
 - **The notes of the Portfolio page** are about two lines each. Every warning and number of a run stayed; the rest is in the guide.
 
-### The review of the phase
-Four tracks (the tax; risk and stress; decisions, costs and rules; the employer and the goals) and the seams between them, each a
-`code-review` at high over the code as it stands: 52 findings. 50 are fixed, with a test wherever something computes or acts (four
-needed only a sentence in the app and the guide). One was no defect: an employer's symbol always reads as the ledger's, since only
-indexes, futures and currencies have another name on screen. One is a question of law, open below. The code review of the round's own
-changes found five more, all fixed. What moved a number, by the user's answer fixed and told:
+### The review of the phase Four tracks (the tax; risk and stress; decisions, costs and rules; the employer and the goals)
+and the seams between them, each a `code-review` at high over the code as it stands: 52 findings. 50 are fixed, with a test
+wherever something computes or acts (four needed only a sentence in the app and the guide). One was no defect: an employer's
+symbol always reads as the ledger's, since only indexes, futures and currencies have another name on screen. One is a
+question of law, open below. The code review of the round's own changes found five more, and one over those fixes four, three
+of them in a rule it then put back (below); all are fixed. What moved a number, by the user's answer fixed and told:
 
 | What | Before | Now |
 |---|---|---|
@@ -65,7 +65,7 @@ changes found five more, all fixed. What moved a number, by the user's answer fi
 | Decisions after tax, with interest in a fund kept by its balances | 375,988.50 | 376,870.00 |
 | "Tax on sales" of a year with interest only | ₪1,000 | ₪0 |
 | A dividend in shekels from abroad with nothing withheld | ₪0 owed | ₪250 of ₪1,000 |
-| A fund of ₪100 on a day its basket rose 10% and ₪90 were taken out | ₪11 left | ₪20 left; the day is +10% in both |
+| The day's return of a fund of ₪100, its basket up 10%, with ₪90 taken out | +10% | +1%; ₪11 are left in both |
 | The tax in Decisions' after-tax line, with $9,000 of interest typed for tomorrow | ₪8,816 | ₪1,211 |
 
 - **A world's months join in a circle.** Blocks that could not pass the last month drew the first and the newest months less than the
@@ -73,11 +73,14 @@ changes found five more, all fixed. What moved a number, by the user's answer fi
   months, 0.5 at 312. The Planner's block draw has the same rule and was not touched.
 - **A day's money in is at its start, its money out at its end.** This replaces ADR 0191's rule of both at the start, which left almost
   nothing to divide by on a day that took almost everything out. The same money in the index and the portfolio left untouched count it
-  the same way, and a fund's basket moves the money that leaves on the day it leaves: the code review of the round found the three of
-  them still by the old rule (100 in the index, 50 out on a day of +2%: a gap of −1.92% against the index itself).
+  the same way (100 in the index, 50 out on a day of +2%, was a gap of −1.92% against the index itself).
+- **A fund that follows a basket keeps ADR 0191's order**, both flows at the day's start. With the withdrawal at its end, money moved
+  from one fund to another earned the day twice, and a fund taken out whole kept the day's move for good, below 0 on a day of a fall.
+  The price is the fund's return on a day of a withdrawal: only what stayed moved, and it is divided by all there was. The next balance
+  typed puts it right.
 - **A split and a price are in the same terms.** A typed price counts the splits up to its own day, a bar those up to the day it was
-  read, and a split typed ahead waits for its day. A typed price keeps the splits it was put in the terms of, so an account that sold
-  before a split another account typed keeps its past.
+  read, and a split typed ahead waits for its day. A typed price keeps the splits it was put in the terms of, each on the day the
+  account itself booked it (a row of the same ratio within a week), so one that sold before the split keeps its past too.
 - **The day's VaR holds only what moves by the day**: typed prices and stopped ones are left out and named.
 - **The plan where no Israeli tax is withheld** keeps the tax in cash for the year, instead of taking it out at the sale and changing
   dollars for it.

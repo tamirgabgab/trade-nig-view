@@ -15,6 +15,8 @@ from app.ledger.book import Currency, Kind, Txn, normalize
 from app.planner.xirr import xirr
 
 D0 = date(2026, 1, 1)
+#: A dollar at one shekel on two days.
+ONE = np.ones(2)
 
 
 def _days(n: int) -> list[date]:
@@ -348,15 +350,34 @@ def test_a_deposit_day_in_a_fund_returns_the_baskets_return() -> None:
     assert perf.daily_returns(value, flow)[1] == pytest.approx(0.10, rel=1e-12)
 
 
-def test_a_withdrawal_day_in_a_fund_returns_the_baskets_return() -> None:
-    """The review of RM11: 90 of 100 taken out on a day of +10% earned that day too: 20 are left,
-    and the day is +10% (taken out before the basket moved, it read +1%)."""
-    txns = [_t(0, "balance", "ILS", amount=100), _t(1, "withdrawal", "ILS", amount=90)]
+@pytest.mark.parametrize("to", [1, 2])
+def test_money_moved_between_funds_earns_its_day_once(to: int) -> None:
+    """The review of RM11: 1,000 moved on a day of +10% to a fund of the same basket, or out and
+    back into the same one, are 1,100 and +10% (the money out at the day's end read +20%)."""
     basket = perf.Basket((("IDX", 1.0),))
-    v, x, _ = _run(txns, {"IDX": _prices([10, 11], "ILS")}, 2, account=_fund(basket))
-    value, flow = perf.in_view(v, x, "ILS")
-    assert value[1] == pytest.approx(20)
+    txns = [
+        _t(0, "balance", "ILS", amount=1_000),
+        _t(1, "withdrawal", "ILS", amount=1_000),
+        _t(1, "deposit", "ILS", account=to, amount=1_000),
+    ]
+    prices = {"IDX": _prices([10, 11], "ILS")}
+    parts = [
+        perf.values(perf.Account(i, "study_fund", "ILS", basket), txns, _days(2), prices.get, ONE)
+        for i in (1, 2)
+    ]
+    value, flow = perf.in_view(perf.together(parts, 2), ONE, "ILS")
+    assert value[1] == pytest.approx(1_100)
     assert perf.daily_returns(value, flow)[1] == pytest.approx(0.10, rel=1e-12)
+
+
+@pytest.mark.parametrize("close", [9, 11])
+def test_a_fund_taken_out_whole_is_worth_nothing(close: float) -> None:
+    """The review of RM11: at the day's end the basket's move of the day stayed behind for good,
+    100 below 0 or above it."""
+    txns = [_t(0, "balance", "ILS", amount=1_000), _t(1, "withdrawal", "ILS", amount=1_000)]
+    basket = perf.Basket((("IDX", 1.0),))
+    v, _, _ = _run(txns, {"IDX": _prices([10, close, 12], "ILS")}, 3, account=_fund(basket))
+    assert v.ils.tolist() == [1_000, 0, 0]
 
 
 def test_a_balance_in_the_other_currency_is_anchored_in_its_own() -> None:
@@ -404,6 +425,23 @@ def test_a_typed_price_holds_in_an_account_that_sold_before_the_split() -> None:
     ]
     v, _, _ = _run(txns, {"OWN": typed}, 5)
     assert v.ils.tolist() == [10_000] * 5
+
+
+def test_a_typed_price_holds_in_an_account_that_booked_the_split_on_another_day() -> None:
+    """The review of RM11: the 10:1 split of day 1 is booked here on day 3, and the days between
+    were a tenth. The 2:1 one of day 4 came after the last unit was sold."""
+    splits = [
+        _t(1, "split", "ILS", account=2, symbol="OWN", ratio=10),
+        _t(4, "split", "ILS", account=2, symbol="OWN", ratio=2),
+    ]
+    typed = perf.typed_prices([(D0, 100.0)], splits, "ILS")
+    txns = [
+        _t(0, "opening_lot", "ILS", symbol="OWN", units=10, amount=900),
+        _t(3, "split", "ILS", symbol="OWN", ratio=10),
+        _t(3, "sell", "ILS", symbol="OWN", units=100, amount=1_000),
+    ]
+    v, _, _ = _run(txns, {"OWN": typed}, 6)
+    assert v.ils.tolist() == [1_000] * 6
 
 
 def test_a_split_the_bars_do_not_count_yet_changes_no_value() -> None:

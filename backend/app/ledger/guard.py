@@ -47,7 +47,7 @@ from app.display import fmt
 from app.ledger.allocation import Position
 from app.ledger.book import TRADES, Book, Currency, Txn, ordered
 from app.ledger.employer import Award, splits_since
-from app.ledger.performance import STALE_DAYS, Account, PriceOf, by_balances
+from app.ledger.performance import SPLIT_DAYS, STALE_DAYS, Account, PriceOf, by_balances
 from app.ledger.securities import Security
 from app.models.settings import GuardRule
 
@@ -59,8 +59,6 @@ US_LIMIT = 60_000.0
 US_BAND = 0.05 * US_LIMIT
 #: Cash this far below 0 (in its currency) is a missing row, not rounding.
 CASH_SLACK = 1.0
-#: A split typed this near Yahoo's day is it (``_booked``).
-SPLIT_DAYS = 7
 #: The daily check: this long after the close (the day's bars are out), asked every quarter of an
 #: hour, and with what there is once a bar is missing this long (a halted symbol, no network).
 GRACE_S = 1800.0

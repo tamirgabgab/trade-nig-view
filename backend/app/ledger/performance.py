@@ -17,15 +17,16 @@ its day, after the day's deposits); between balances a basket moves it (``Basket
 to 7) or, without one, it stays (a step). Each day, in this order:
 
 .. math::
-    V_t = (V_{t-1} + D_t (1 - \\phi))\\,(1 + \\textstyle\\sum_i w_i r_{i,t})\\,(1 - \\mu)^{1/365.25}
-          - W_t - \\text{fees}_t
+    V_t = (V_{t-1} + D_t (1 - \\phi) - W_t)\\,(1 + \\textstyle\\sum_i w_i r_{i,t})
+          \\,(1 - \\mu)^{1/365.25} - \\text{fees}_t
 
 with fixed weights :math:`w_i` rebalanced daily, each member's return :math:`r_{i,t}` from its
 dividend-adjusted close (a fund reinvests), in the account's currency with a hedged share :math:`h`
 of a foreign member's currency move removed, the yearly management fee :math:`\\mu` taken by
 calendar day (the Planner takes it as :math:`1 - (1-\\mu)^{1/12}` a month), and the deposit fee
-:math:`\\phi` off each deposit. A balance replaces the estimate; its gap is the return of the
-anchor's day.
+:math:`\\phi` off each deposit. Both flows are at the day's start: money moved from one fund to
+another earns the day once, and a fund whose whole value is taken out is 0. A balance replaces the
+estimate; its gap is the return of the anchor's day.
 
 **Flows** (external): a deposit, a withdrawal, an opening lot at its cost, and the first balance of
 an account that held nothing. Buys, sells, dividends, fees, taxes and conversions are inside.
@@ -71,6 +72,8 @@ from app.planner.xirr import DAYS_PER_YEAR, xirr
 FloatArray = NDArray[np.float64]
 #: A close older than this many days is carried and flagged.
 STALE_DAYS = 7
+#: Two rows of one ratio this near each other are one split: brokers book it on their own days.
+SPLIT_DAYS = 7
 #: A hole of more days than this in a history: what is before it is not used, and a history that
 #: ended longer ago is not measured. Tel Aviv's autumn holidays take 8.
 MAX_GAP = 14
@@ -208,12 +211,30 @@ def _put_into_holding(t: Txn) -> list[tuple[Currency, float]]:
     return [*_flows_of(t), *((c, -amount) for c, amount in book.cash_moves(t))]
 
 
+def _booked_on(split: Txn, own: Sequence[Txn]) -> date:
+    """The day an account with the rows ``own`` booked another's ``split``: its own row of it,
+    else the split's."""
+    return next(
+        (
+            t.day
+            for t in own
+            if abs((t.day - split.day).days) <= SPLIT_DAYS
+            and math.isclose(t.ratio or 1.0, split.ratio or 1.0, rel_tol=0.01)
+        ),
+        split.day,
+    )
+
+
 def split_factor(splits: Iterable[Txn], prices: Prices, day: date) -> float:
     """What a close of ``prices`` is multiplied by to be a unit's of ``day``: the ``splits`` after
     it that the prices count, and one over those by then that they do not yet. Typed prices count
-    their own: an account that sold before a split has no row of it."""
+    their own, each on the day this account booked it: one that sold before a split has no row."""
     read = prices.read or date.max
-    each = [(t.day, t.ratio or 1.0) for t in (prices.splits if prices.typed else splits)]
+    own = list(splits)
+    if prices.typed:
+        each = [(_booked_on(t, own), t.ratio or 1.0) for t in prices.splits]
+    else:
+        each = [(t.day, t.ratio or 1.0) for t in own]
     counted = math.prod(r for d, r in each if day < d <= read)
     return counted / math.prod(r for d, r in each if read < d <= day)
 
@@ -422,20 +443,22 @@ def balances(
         n = d.toordinal()
         today = by_day.get(d, [])
         held = v > EMPTY  # before the day's flows: an empty account's first balance is money in
-        # Money in at the day's start and out at its end, as the time-weighted return takes them.
-        for t in (t for t in today if t.kind == "deposit"):
-            v += own(t, t.amount or 0.0, i) * deposit_kept
-            out.flow(t.currency, i, t.amount or 0.0)
+        for t in today:  # the flows at the day's start (module docstring)
+            amount = t.amount or 0.0
+            if t.kind == "deposit":
+                v += own(t, amount, i) * deposit_kept
+                out.flow(t.currency, i, amount)
+            elif t.kind == "withdrawal":
+                v -= own(t, amount, i)
+                out.flow(t.currency, i, -amount)
         if v > EMPTY and basket is not None:
             v *= (1.0 + _basket_return(members, n, c, x, i, basket.hedged, late, d)) * daily_fee
         for t in today:
             amount = t.amount or 0.0
-            if t.kind in ("fee", "tax", "withdrawal"):
+            if t.kind in ("fee", "tax"):
                 v -= own(t, amount, i)
             elif t.kind in ("dividend", "interest"):
                 v += own(t, amount - t.tax, i)
-            if t.kind == "withdrawal":
-                out.flow(t.currency, i, -amount)
         for t in (t for t in today if t.kind == "balance"):  # the end of its day
             amount = t.amount or 0.0
             if held:
