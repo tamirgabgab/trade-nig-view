@@ -29,6 +29,9 @@
 | LK-11 | Stochastic RSI did not load the history K's and D's averages read: with a long smoothing the first bars were blank although they had bars before them | LK3 | Only those bars, no longer empty; the defaults do not move | `f06172b6` |
 | LK-12 | A new watcher offered an indicator's marks (the Chandelier Exit's Buy / Sell, a cross) as a number. A mark has a value on its own bar only, so the row was never false in between: the watcher fired once and did not re-arm. A rule that reads one already keeps it | LK3 × NT2 | No | `aa130901` |
 | LK-13 | Five sentences of the learn pages were wrong: the Klinger page's expression was one the language refuses, the Chaikin Oscillator above 0 is not "rising faster", both lines of the rotation do not turn after the price, a gap does count in the Vortex's movements, and Choppiness can pass 100 by more than a little | LK1, LK2, LK5 | Text only | `abbde4c8` |
+| LK-14 | A machine that goes from state to state without Idle and reads a value from a state's start (a stop and reverse, limits of 250) stayed "Not known yet" and never rang, on 299 of 299 daily checks, while the Logic analyzer knew it on each of them; Pause and Resume lost a state that was known. A check's bars do not tell such a machine, so it is asked once of the whole history | LK14 × LK15 | No; such a watcher now fires | `42393b78` |
+| LK-15 | The other way round: a machine with limits of 250 was not known on any of 6,500 daily bars in the Logic analyzer and in the coverage, while the Watch board, on its tail, knew it. The ways followed were capped at 1,000 over all the bars; the cap is 5,000 | LK15 × LK14 | No; the lane and the coverage are no longer empty | `beacbeda` |
+| LK-16 | **Edit a copy**, and Undo of a deleted watcher, dropped the symbols paused and muted on the Watch board, so a paused symbol began to ring | LK13 × NT6 | No | `bc08170e` |
 
 ## Kept, with the reason
 
@@ -66,4 +69,9 @@
 - The 23 indicators: 920 random sets of parameters (the warm-up the registry states is exact, except Stochastic RSI at
   length 2); 22 agree to $10^{-6}$ between the chart's history and the readers' tail at their defaults, and the
   rolling Sharpe as in LK-2; the worked examples of 19 pages were computed again and match.
+- The checks of the alerts: 11 watchers of before the phase over 130 days (200 firings, the same as before it); 110 random
+  watchers (738 firings, each a mark of the Logic analyzer); about 800 random machines, the state kept from check to
+  check against the whole history's; restarts, closed days and a watchlist that changes; the demo day's six checks of
+  the phase on 5m, 15m, 1h, daily and weekly bars. Not covered: extended hours, and a machine on an intraday history
+  that is still being filled.
 - Editing a copy, undo and redo, two windows, the limits, switching while a request is on its way, the keyboard.

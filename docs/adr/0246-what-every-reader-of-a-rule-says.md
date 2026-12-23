@@ -44,6 +44,20 @@ rules, bar by bar. Where they did not, one of them was wrong, and some of the fi
 - **A mark is not a number a new watcher is offered.** An indicator's marks (the Chandelier Exit's Buy / Sell, a cross) have a value
   on their own bar only: between two of them a row is undecided and never false, so a watcher on one fired once and did not re-arm.
   A stored rule keeps its row, and the screener and a strategy, which do not re-arm, still offer them.
+- **A machine that is new here takes its state from the whole history when its tail does not tell it.** A machine that goes from one
+  state to the other without Idle, and whose conditions read a value from the state's start (a stop and reverse), may not come
+  together on a check's bars. With no state to go on from, each check asked the same bars again: it stayed "Not known yet" and never
+  rang (299 of 299 daily checks), while the Logic analyzer, on all the bars, knew it on each of them. The first check of a symbol, one
+  after Resume and one after a long gap now read once more, up to 20,000 bars, when their bars do not tell; so does a machine that is
+  still not known, once after ChartLab starts, which mends the ones saved before. Daily bars are then whole.
+  What happened on them is history and fires nothing, and from then on the kept state is enough.
+  - Rejected: reading more on every check of a machine that is never known.
+  - Limit: on intraday bars 20,000 is a year of 5m. A machine that even this does not tell stays not known.
+- **5,000 ways are followed, not 1,000.** A machine with limits of 250 was not known on any bar of 26 years, while the Watch board, on
+  its tail, knew it: the count is of all the ways over the bars, not of those open together. At 3,000 and more the
+  same machine is known from bar 700 on; the walk over 6,500 bars costs up to a second, once.
+- **The symbols paused or muted on the Watch board are part of the watcher's settings.** They now go with a copy and come back with an
+  undone delete; both lost them, and a symbol that was paused began to ring.
 - **The region of the Phase plane is the rule itself.** The plane is now held to a reference: move the last bar to each
   place and evaluate the rule. Three things differed. Inside its band a Schmitt trigger gives what it gave before, and is undecided
   when nothing is known before; the plane held the whole trigger. `rose` and `fell` have a region like a crossing's: only when the
@@ -55,4 +69,4 @@ rules, bar by bar. Where they did not, one of them was wrong, and some of the fi
   the log holds exactly the firings the Logic analyzer marks. It runs six rules in CI, and as many as asked by hand; the round
   ran about 400.
 - A stored watcher is not touched. One on an intraday rolling Sharpe, or one that looks back over `Age (days)`, may from now on fire on
-  other bars.
+  other bars. A stored machine that was "Not known yet" may be known, and ring, from the next bar on.

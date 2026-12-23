@@ -371,9 +371,8 @@ one of those you mark.
 - **Not known yet** on the [Watch board](#the-watch-board): the machine's state depends on what came before the bars that
   were read, and ChartLab does not guess it. It follows every state the machine could be in, and from the first bar on which
   they have all come together, in Idle or in one state entered on the same bar, the state is known, and only then can it
-  fire. A machine whose start is true on every bar may never get there: write a start that happens, a crossing or a new
-  high. Nor may one that goes round its states without Idle while a condition reads a value from its start: let one of
-  them lead back to Idle.
+  fire. When the bars of a check do not tell it, a new machine is read once over the whole history (up to 20,000 bars). One whose
+  start is true on every bar may still never be known: write a start that happens, a crossing or a new high.
 - **After a split or a dividend** the remembered prices are worked out again from their bars.
 - **Once it is saved,** the [Schematic](learn:guide-indicators-and-analysis#schematic) tab shows its drawing with the state it is
   in, and the [Logic analyzer](#the-logic-analyzer) its states as a lane under the chart. The Phase plane shows two of a rule's

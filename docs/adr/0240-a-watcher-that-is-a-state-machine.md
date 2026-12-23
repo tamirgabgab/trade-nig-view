@@ -39,7 +39,7 @@ in `docs/LK_PLAN.md`.
     two states that go to each other by a remembered price was then never known, so it would never have rung.
   - Rejected: waiting for Idle alone. A Long and a Short that go to each other at each crossing are never surely in Idle,
     and would never have rung (found in the round's review).
-  - At most 1,000 ways are followed. A machine with more is not known on those bars.
+  - At most 5,000 ways are followed (1,000 until LK16, ADR 0246). A machine with more is not known on those bars.
   - Only a value that is still read keeps ways apart (`State.holds`). One that no condition reads on any way onward is
     left out of the message and the board where it is not known; it does not hide the state.
   - A machine whose start is true on every bar may never be known: where it is depends on when it began. So may one that
@@ -53,7 +53,8 @@ in `docs/LK_PLAN.md`.
   2. **From the state,** when Idle is further back. What it has remembered since is taken again from the bars. When the
      entry's bar has another close than the one read then, the prices were adjusted: the bars are asked first (`settle`),
      and only where they do not tell the state are its prices multiplied by the closes' ratio.
-  3. **From the bars alone,** for a new watcher or after a gap longer than the bars read.
+  3. **From the bars alone,** for a new watcher or after a gap longer than the bars read. When they do not tell the state, it is
+     asked once of the whole history (LK16, ADR 0246).
   - The number of bars read is therefore fixed by the machine: its longest look-back's tail and every limit in a row.
   - Limit: in the second case, where the bars do not tell the state, a remembered value that the language does not mark as a
     price (`close - 2 * atr(14)`) is not rescaled by an adjustment.
