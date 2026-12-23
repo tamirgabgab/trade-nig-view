@@ -106,7 +106,12 @@ export const ADVANCE_LOSSES: readonly (readonly [AdvanceLosses, string])[] = [
 ];
 
 /** The numbers with no fraction. */
-const WHOLE = new Set<Numeric>(['bought_back_days', 'advance_remind_days', 'typed_days']);
+export const WHOLE = new Set<Numeric>([
+  'bought_back_days',
+  'advance_remind_days',
+  'typed_days',
+  'thesis_months',
+]);
 
 function ranged(key: Numeric, v: unknown): number {
   const [lo, hi] = PORTFOLIO_RANGES[key];

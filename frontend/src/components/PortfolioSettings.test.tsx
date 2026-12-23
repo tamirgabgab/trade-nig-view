@@ -26,3 +26,13 @@ test('each rule has its switch, the three that matter on at first, and Telegram 
   await user.click(screen.getByRole('checkbox', { name: 'Telegram too' }));
   expect(portfolio().guard_telegram).toBe(true);
 });
+
+test('a part of a month or of a day is kept whole, as the server takes them (RM9)', async () => {
+  const user = userEvent.setup();
+  render(<PortfolioSettings />);
+  const months = screen.getByRole('spinbutton', { name: 'Review a thesis after' });
+  await user.clear(months);
+  await user.type(months, '5.6{Enter}');
+  expect(portfolio().thesis_months).toBe(6);
+  expect(months).toHaveValue(6);
+});

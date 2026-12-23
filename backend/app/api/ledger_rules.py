@@ -9,9 +9,10 @@ writes any of these, no Telegram message names one, and nothing here advises or 
 
 from __future__ import annotations
 
+import sys
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Literal
@@ -25,7 +26,7 @@ from app.api.ledger import (
     LedgerTransaction,
     LedgerTransactionIn,
     Store,
-    add_transaction,
+    save,
     symbol_info,
     typed,
 )
@@ -40,17 +41,18 @@ from app.ledger.book import Txn
 from app.ledger.rules import RuleName, Side
 from app.models.settings import AppSettings
 from app.planner.deposits import add_months
-from app.storage.ledger import LedgerStore
+from app.storage.ledger import LedgerStore, Words
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
 Symbol = Annotated[str, Path(min_length=1, max_length=40)]
 
 
-def _real(store: LedgerStore) -> list[Txn]:
-    """The real accounts' transactions: a Model portfolio has no thesis and keeps no rule."""
+def _real(store: LedgerStore, end: date) -> list[Txn]:
+    """The real accounts' transactions to ``end`` (one typed ahead has not happened yet): a Model
+    portfolio has no thesis and keeps no rule."""
     models = {a.id for a in store.accounts() if a.kind == "model"}
-    return [t for t in store.transactions() if t.account_id not in models]
+    return [t for t in store.transactions() if t.account_id not in models and t.day <= end]
 
 
 # Theses
@@ -107,7 +109,7 @@ def _review(body: LedgerThesisIn, settings: AppSettings) -> date:
 
 @router.get("/theses", response_model=LedgerTheses)
 def theses(store: Store, settings: Settings) -> LedgerTheses:
-    written, txns = store.theses(), _real(store)
+    written, txns = store.theses(), _real(store, israel_today())
     held = {h.symbol for h in book.run(txns, lambda _: None).holdings.values() if h.lots}
     bought: dict[str, date] = {}
     for t in reversed(book.ordered(txns)):
@@ -135,14 +137,15 @@ def theses(store: Store, settings: Settings) -> LedgerTheses:
     )
 
 
-@router.post("/theses/{symbol}", status_code=HTTPStatus.NO_CONTENT)
+# A symbol may have a slash (BRK/B).
+@router.post("/theses/{symbol:path}", status_code=HTTPStatus.NO_CONTENT)
 def write_thesis(symbol: Symbol, body: LedgerThesisIn, store: Store, settings: Settings) -> None:
     """A new version of the symbol's thesis: written, edited, or the same text for another year."""
     review = _review(body, settings)
     store.add_thesis(symbol.strip().upper(), body.why, body.sell_when, review)
 
 
-@router.delete("/theses/{symbol}", status_code=HTTPStatus.NO_CONTENT)
+@router.delete("/theses/{symbol:path}", status_code=HTTPStatus.NO_CONTENT)
 def delete_thesis(symbol: Symbol, store: Store) -> Response:
     """Every version of it (the page asks first)."""
     if not store.delete_thesis(symbol.strip().upper()):
@@ -263,26 +266,28 @@ def _facts(
     return own.Facts(world, share, {s: israel_today() for s in written} | first)
 
 
-def _days(txns: Sequence[Txn]) -> list[date]:
-    typed_days = [t.day for t in txns]
-    return perf.calendar(min(typed_days), max([israel_today(), *typed_days]))
+def _days(txns: Sequence[Txn], end: date) -> list[date]:
+    return perf.calendar(min(t.day for t in txns), end)
 
 
 def _side(
-    judged: Sequence[own.Judged], gaps: Mapping[tuple[own.Key, int], float], world: aft.World | None
+    rule: RuleName,
+    judged: Sequence[own.Judged],
+    gaps: Mapping[tuple[own.Key, int], float],
+    world: aft.World | None,
 ) -> LedgerRuleTrades:
-    """One rule's trades of one side of its day."""
+    """The trades of ``rule`` on one side of its day."""
     out = LedgerRuleTrades(
         kept=sum(j.broke is False for j in judged),
         broke=sum(j.broke is True for j in judged),
         unread=sum(j.broke is None for j in judged),
     )
-    if any(j.rule == "fee" for j in judged) and world is not None:
+    if rule == "fee":
         out.over = sum(
             (j.trade.fee - j.limit / 100 * j.trade.amount)
             * world.cash(j.trade.currency, j.trade.day)
             for j in judged
-            if j.broke
+            if j.broke and world is not None
         )
         return out  # a commission is no reason for what the price did later
     for months in aft.HORIZONS:
@@ -310,14 +315,15 @@ def portfolio_rules(
 ) -> LedgerRules:
     """Every rule with the trades of every real account that kept and broke it, and what breaking it
     cost. A rule that is off has its limit and nothing more."""
-    history, txns = _history(store), _real(store)
+    today = israel_today()
+    history, txns = _history(store), _real(store, today)
     info = symbol_info(universe, index.strip().upper())
     judged: list[own.Judged] = []
     gaps: dict[tuple[own.Key, int], float] = {}
     warnings: list[str] = []
     world: aft.World | None = None
     if any(v and v[-1].limit is not None for v in history.values()) and txns:
-        days = _days(txns)
+        days = _days(txns, today)
         m = market(store, universe, service, macro, days)
         if info is not None and m.price_of(info.symbol) is None:
             info = None
@@ -351,8 +357,8 @@ def portfolio_rules(
                 first=rule.first,
                 least=rule.least,
                 most=rule.most,
-                since=_side([j for j in mine if j.since], gaps, world),
-                before=_side([j for j in mine if not j.since], gaps, world),
+                since=_side(name, [j for j in mine if j.since], gaps, world),
+                before=_side(name, [j for j in mine if not j.since], gaps, world),
             )
         )
     said = store.answers()
@@ -404,7 +410,8 @@ def check_rules(
 ) -> list[LedgerBroken]:
     """The rules a buy or a sale not saved yet would break, with the rows of its trade that are;
     only rules that were on that day. Nothing is written."""
-    txn = typed(body.transaction, store)
+    # The last of its day, as it will be once it is saved: its number in the month is by the order.
+    txn = replace(typed(body.transaction, store), id=sys.maxsize)
     accounts = {a.id: a.kind for a in store.accounts()}
     history = _history(store)
     if (
@@ -413,8 +420,9 @@ def check_rules(
         or all(own.in_force(v, txn.day) is None for v in history.values())
     ):
         return []
-    txns = [*_real(store), txn]
-    days = _days(txns)
+    end = max(israel_today(), txn.day)
+    txns = [*_real(store, end), txn]
+    days = _days(txns, end)
     m = market(store, universe, service, macro, days)
     facts = _facts(store, txns, days, m, [txn.symbol or ""] if body.thesis else ())
     key = (txn.account_id, txn.day, txn.symbol, txn.kind)
@@ -463,22 +471,16 @@ class LedgerTradeIn(BaseModel):
 def add_trade(
     body: LedgerTradeIn, store: Store, universe: Symbols, settings: Settings
 ) -> LedgerTransaction:
-    """The transaction as ``POST /ledger/transactions`` saves it, then the words; a transaction the
-    ledger refuses saves none of them."""
+    """The transaction as ``POST /ledger/transactions`` saves it, with the words: all or none."""
     t = typed(body.transaction, store)
     if t.kind not in ("buy", "sell") or t.symbol is None:
         raise LedgerRefusedError("Only a buy or a sale has a thesis or a reason")
-    # Before the row: a review's day refused after it would leave the trade without its words.
-    thesis = body.thesis
-    review = None if thesis is None else _review(thesis, settings)
-    saved = add_transaction(body.transaction, store, universe)
-    if thesis is not None and review is not None:
-        store.add_thesis(t.symbol, thesis.why, thesis.sell_when, review)
+    one = body.thesis
+    thesis = None if one is None else (one.why, one.sell_when, _review(one, settings))
     said: dict[str, str | bool | None] = {}
     if body.reason:
         said["reason"] = body.reason
     if body.as_written is not None:
         said["as_written"] = body.as_written
-    if said:
-        store.save_answer((t.account_id, t.day, t.symbol, t.kind), said)
-    return saved
+    key = (t.account_id, t.day, t.symbol, t.kind)
+    return save(t, store, universe, Words(key, thesis, said))

@@ -269,6 +269,16 @@ class ThesisRow:
 TradeKey = tuple[int, date, str, Literal["buy", "sell"]]
 
 
+@dataclass(frozen=True, slots=True)
+class Words:
+    """What the user says of a trade as they save it: a new version of its symbol's thesis (why,
+    sell_when, review), if one is written, and what :meth:`LedgerStore.save_answer` takes."""
+
+    trade: TradeKey
+    thesis: tuple[str, str, date] | None
+    said: Mapping[str, str | bool | None]
+
+
 class DuplicateNameError(Exception):
     """An account of that name exists."""
 
@@ -397,10 +407,11 @@ class LedgerStore:
         txns: Sequence[Txn],
         check: Check,
         imported: tuple[int, str, dict[str, object]] | None = None,
+        words: Words | None = None,
     ) -> tuple[list[int], int | None]:
         """Write ``txns`` (their ids ignored) once ``check`` passes on every transaction with them;
-        ``imported`` (account, file name, mapping) records them as one import. The new ids, and the
-        import's."""
+        ``imported`` (account, file name, mapping) records them as one import, and ``words`` is
+        saved with them or not at all. The new ids, and the import's."""
         with self._lock:
             check([*self._all(), *txns])
             with self._conn:
@@ -414,6 +425,11 @@ class LedgerStore:
                     )
                     import_id = int(cur.lastrowid or 0)
                 ids = [self._insert(t, import_id) for t in txns]
+                if words is not None:
+                    if words.thesis is not None:
+                        self._insert_thesis(words.trade[2], *words.thesis)
+                    if words.said:
+                        self._update_answer(words.trade, words.said)
         return ids, import_id
 
     def _insert(self, t: Txn, import_id: int | None) -> int:
@@ -776,11 +792,14 @@ class LedgerStore:
 
     def add_thesis(self, symbol: str, why: str, sell_when: str, review: date) -> None:
         with self._lock, self._conn:
-            self._conn.execute(
-                "INSERT INTO ledger_theses (symbol, written, why, sell_when, review) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (symbol, self._clock(), why, sell_when, review.isoformat()),
-            )
+            self._insert_thesis(symbol, why, sell_when, review)
+
+    def _insert_thesis(self, symbol: str, why: str, sell_when: str, review: date) -> None:
+        self._conn.execute(
+            "INSERT INTO ledger_theses (symbol, written, why, sell_when, review) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (symbol, self._clock(), why, sell_when, review.isoformat()),
+        )
 
     def delete_thesis(self, symbol: str) -> bool:
         """Every version of it."""
@@ -824,17 +843,20 @@ class LedgerStore:
 
     def save_answer(self, trade: TradeKey, said: Mapping[str, str | bool | None]) -> None:
         """What is in ``said`` (``reason``, ``as_written``); the other stays."""
-        key = (trade[0], trade[1].isoformat(), *trade[2:])
         with self._lock, self._conn:
-            self._conn.execute(
-                "INSERT OR IGNORE INTO ledger_answers (account_id, day, symbol, side) "
-                "VALUES (?, ?, ?, ?)",
-                key,
-            )
-            for column in ("reason", "as_written"):
-                if column in said:
-                    self._conn.execute(
-                        f"UPDATE ledger_answers SET {column} = ? "  # noqa: S608 - fixed names
-                        "WHERE account_id = ? AND day = ? AND symbol = ? AND side = ?",
-                        (said[column], *key),
-                    )
+            self._update_answer(trade, said)
+
+    def _update_answer(self, trade: TradeKey, said: Mapping[str, str | bool | None]) -> None:
+        key = (trade[0], trade[1].isoformat(), *trade[2:])
+        self._conn.execute(
+            "INSERT OR IGNORE INTO ledger_answers (account_id, day, symbol, side) "
+            "VALUES (?, ?, ?, ?)",
+            key,
+        )
+        for column in ("reason", "as_written"):
+            if column in said:
+                self._conn.execute(
+                    f"UPDATE ledger_answers SET {column} = ? "  # noqa: S608 - fixed names
+                    "WHERE account_id = ? AND day = ? AND symbol = ? AND side = ?",
+                    (said[column], *key),
+                )

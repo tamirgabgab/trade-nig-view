@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { LedgerAccount, LedgerRules } from '../api/ledger.ts';
@@ -90,6 +90,9 @@ const DATA: LedgerRules = {
 
 let sent: { path: string; body: unknown }[] = [];
 
+/** What an answer waits for before it is saved. */
+let answered = Promise.resolve();
+
 function show(data: LedgerRules) {
   sent = [];
   let now = data;
@@ -104,7 +107,11 @@ function show(data: LedgerRules) {
       url.search === '?currency=ILS&index=SPY' ? jsonResponse(now) : jsonResponse({}, 500),
     '/api/ledger/rules/fee': put({ ...data, rules: [WEIGHT, on] }),
     '/api/ledger/rules/weight': put(),
-    '/api/ledger/answers': put(),
+    '/api/ledger/answers': (url, init) =>
+      put()(url, init).then(async (r) => {
+        await answered;
+        return r;
+      }),
   });
   renderWithQuery(<MyRules accounts={ACCOUNTS} currency="ILS" index="SPY" />);
 }
@@ -180,6 +187,34 @@ test('a trade that broke a rule, and why, written later', async () => {
       },
     ]);
   });
+});
+
+test('what is typed while a reason is being saved is not lost', async () => {
+  const user = userEvent.setup();
+  let saved = () => {};
+  answered = new Promise((done) => {
+    saved = done;
+  });
+  show(DATA);
+  const why = await screen.findByRole('textbox', { name: /^Why: Buy of AAA/ });
+  await user.type(why, ', and');
+  await user.tab();
+  await user.type(why, ' more');
+  await act(async () => {
+    saved();
+    await answered;
+  });
+  await waitFor(() => {
+    expect(why).toHaveValue('Sure of it, and more');
+  });
+  await user.tab();
+  await waitFor(() => {
+    expect(sent.map((s) => (s.body as { reason: string }).reason)).toEqual([
+      'Sure of it, and',
+      'Sure of it, and more',
+    ]);
+  });
+  answered = Promise.resolve();
 });
 
 test('a rule is switched on at the limit offered, changed and switched off', async () => {

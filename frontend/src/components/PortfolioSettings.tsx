@@ -1,5 +1,6 @@
 import {
   ABOVE,
+  WHOLE,
   GUARD_RULE_IDS,
   GUARD_RULES,
   PORTFOLIO_RANGES,
@@ -49,7 +50,9 @@ export function PortfolioSettings() {
       {...bounds(f.key)}
       step={f.step}
       onCommit={(v) => {
-        set({ portfolio: { ...p, [f.key]: v } satisfies Knobs });
+        // The server refuses the whole settings for a fraction of a day or a month.
+        const kept = WHOLE.has(f.key) ? Math.round(v) : v;
+        set({ portfolio: { ...p, [f.key]: kept } satisfies Knobs });
       }}
     />
   );

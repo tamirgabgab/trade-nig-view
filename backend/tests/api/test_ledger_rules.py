@@ -3,6 +3,7 @@ on the synthetic E2E prices: AAPL since 2001, SPY since 2021 and the dollar's ra
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
@@ -250,6 +251,50 @@ def test_a_row_is_checked_before_it_is_saved(
     assert len(get(e2e_client, "transactions")) == 2
 
 
+def test_a_buy_typed_now_is_the_last_of_its_day(e2e_client: TestClient) -> None:
+    usd = account(e2e_client, "Broker")
+    today = israel_today().isoformat()
+    add(e2e_client, usd, "deposit", today, amount=10_000)
+    switch(e2e_client, "pace", 1)
+    add(e2e_client, usd, "buy", today, symbol="AAPL", units=1, price=100)
+    body = {"transaction": trade(usd, "buy", today, "SPY", 1, 100)}
+    [got] = send(e2e_client, "POST", "rules/check", body, status=200)
+    send(e2e_client, "POST", "trades", body, status=201)
+    [breach] = get(e2e_client, "rules")["breaches"]
+    assert (got["number"], breach["symbol"], breach["broken"]) == (2, "SPY", [got])
+
+
+def test_a_row_typed_ahead_has_not_happened_yet(
+    e2e_client: TestClient, at: Callable[[str], None]
+) -> None:
+    usd = account(e2e_client, "Broker")
+    today = israel_today()
+    ahead = (today + timedelta(days=40)).isoformat()
+    add(e2e_client, usd, "deposit", "2024-01-02", amount=10_000)
+    near = (add_months(today, -1) + timedelta(days=5)).isoformat()  # a month on: five days ahead
+    add(e2e_client, usd, "buy", near, symbol="AAPL", units=1, price=100)
+    at("2024-01-01")
+    switch(e2e_client, "pace", 1)
+    as_is = get(e2e_client, "rules")
+    add(e2e_client, usd, "buy", ahead, symbol="SPY", units=1, price=100)
+    assert get(e2e_client, "rules") == as_is
+    assert sum(c["kept"] for r in as_is["rules"] for c in r["since"]["costs"]) == 0
+    assert [s["symbol"] for s in get(e2e_client, "theses")["symbols"]] == ["AAPL"]
+    # Typed for the same day, it is checked on what is there by then.
+    body = {"transaction": trade(usd, "buy", ahead, "AAPL", 1, 100)}
+    [got] = send(e2e_client, "POST", "rules/check", body, status=200)
+    assert (got["rule"], got["number"]) == ("pace", 2)
+
+
+def test_the_commission_rule_has_a_sum_from_its_first_day(e2e_client: TestClient) -> None:
+    usd = account(e2e_client, "Broker")
+    switch(e2e_client, "fee", 0.5)
+    for _ in range(2):  # an empty ledger, then no trade since the rule
+        fee = one(e2e_client, "fee")
+        assert (fee["since"]["over"], fee["since"]["costs"]) == (0, [])
+        add(e2e_client, usd, "deposit", "2024-01-02", amount=10_000)
+
+
 # What the user said
 
 
@@ -291,6 +336,29 @@ def test_a_refused_trade_saves_none_of_its_words(e2e_client: TestClient) -> None
     body = {"transaction": cash | {"amount": 5}, "reason": "x"}
     send(e2e_client, "POST", "trades", body, status=422)
     assert get(e2e_client, "transactions") == []
+    assert get(e2e_client, "theses")["symbols"] == []
+
+
+def test_a_trade_whose_words_fail_is_not_saved_either(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    usd = account(e2e_client, "Broker")
+
+    def full(*_: Any) -> None:
+        raise sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(LedgerStore, "_update_answer", full)
+    body = {"transaction": trade(usd, "buy", "2024-07-03", "AAPL", 4, 100), "thesis": WHY}
+    with pytest.raises(sqlite3.OperationalError):
+        e2e_client.post("/api/ledger/trades", json=body | {"reason": "Sure of it"})
+    assert get(e2e_client, "transactions") == []
+    assert get(e2e_client, "theses")["symbols"] == []
+
+
+def test_a_symbol_with_a_slash(e2e_client: TestClient) -> None:
+    send(e2e_client, "POST", "theses/BRK%2Fb", WHY)
+    assert [s["symbol"] for s in get(e2e_client, "theses")["symbols"]] == ["BRK/B"]
+    send(e2e_client, "DELETE", "theses/BRK%2FB")
     assert get(e2e_client, "theses")["symbols"] == []
 
 

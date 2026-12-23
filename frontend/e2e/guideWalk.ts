@@ -730,6 +730,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('tab', { name: 'Holdings' }).click();
     const theses = region.getByRole('table', { name: 'Theses' });
     await theses.getByText('Still cheap').waitFor();
+    // The reload says the walk's strategy draft is back, for a few seconds.
+    await page.getByRole('button', { name: 'Discard', exact: true }).waitFor({ state: 'hidden' });
     await collect('Portfolio: theses');
     await region.getByRole('button', { name: 'Edit the thesis of AAPL' }).click();
     await page.getByRole('dialog', { name: 'Thesis of AAPL' }).waitFor();

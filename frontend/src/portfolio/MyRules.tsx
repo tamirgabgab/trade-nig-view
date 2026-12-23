@@ -153,13 +153,14 @@ function Reason({ breach, name }: { breach: Breach; name: string }) {
           setTyped(e.target.value);
         }}
         onBlur={() => {
-          if (typed === null || typed.trim() === breach.reason) return;
+          if (typed === null || (!save.isPending && typed.trim() === breach.reason)) return;
           const { account_id, day, symbol, side } = breach;
           save.mutate(
             { account_id, day, symbol, side, reason: typed },
             {
+              // What was typed while it was being saved stays, to be saved when it is left.
               onSuccess: () => {
-                setTyped(null);
+                setTyped((now) => (now === typed ? null : now));
               },
             },
           );

@@ -5358,8 +5358,7 @@ export interface paths {
         put?: never;
         /**
          * Add Trade
-         * @description The transaction as ``POST /ledger/transactions`` saves it, then the words; a transaction the
-         *     ledger refuses saves none of them.
+         * @description The transaction as ``POST /ledger/transactions`` saves it, with the words: all or none.
          */
         post: operations["add_trade_api_ledger_trades_post"];
         delete?: never;

@@ -42,6 +42,7 @@ test('the messages: an unknown rule is dropped, an empty list is every rule off 
       guard_telegram: 'yes',
       guard_band_pct: 21,
       typed_days: 0,
+      thesis_months: 1.5,
     }),
   ).toEqual(PORTFOLIO_DEFAULTS);
 });
