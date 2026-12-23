@@ -9,7 +9,7 @@ import {
   type Interval,
 } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
-import { HIGHER_INTERVALS, useIndicatorList } from '../api/indicators.ts';
+import { HIGHER_INTERVALS, useIndicatorList, type OutputInfo } from '../api/indicators.ts';
 import { useScreenFields } from '../api/screens.ts';
 import { useWatchlists } from '../api/watchlists.ts';
 import { RuleGroups } from '../screener/RuleGroups.tsx';
@@ -144,9 +144,15 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const withExtended = extendedHoursOn(true, interval, true);
   // The daily fields are a daily bar's: on other bars only the price is one (the bar's close).
   const options = fieldOptions(fields).filter((f) => daily || f.id === 'price');
-  const indicators = all.filter(
-    (i) => !UNWATCHABLE.has(i.id) && (isIntraday(interval) || !i.intradayOnly),
-  );
+  const sides = groups.flatMap((g) => g.rows.flatMap((r) => [r.left, r.right]));
+  // A mark (Buy, a cross) has a value on its own bar only: a row on it is never false between two
+  // of them, so it would fire once and not re-arm. A rule that reads one already keeps it.
+  const watched = (id: string, o: OutputInfo) =>
+    o.plot !== 'markers' ||
+    sides.some((s) => s.kind === 'indicator' && s.id === id && s.output === o.name);
+  const indicators = all
+    .filter((i) => !UNWATCHABLE.has(i.id) && (isIntraday(interval) || !i.intradayOnly))
+    .map((i) => ({ ...i, outputs: i.outputs.filter((o) => watched(i.id, o)) }));
   const longer = research
     ? []
     : HIGHER_INTERVALS.filter((h) => INTERVALS.indexOf(h) > INTERVALS.indexOf(interval));
