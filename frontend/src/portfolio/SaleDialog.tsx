@@ -5,21 +5,27 @@ import {
   useLedgerAccounts,
   useLedgerHoldings,
   useLedgerSale,
+  useLedgerTheses,
+  useRuleCheck,
   type LedgerSale,
   type LedgerSaleTax,
 } from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { format } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
+import { localToday } from '../components/lessonsView.ts';
 import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { usePresence, type OverlayAttrs } from '../components/usePresence.ts';
 import planner from '../planner/Planner.module.css';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SaleOf } from '../store/uiStore.ts';
 import { holdingId, money, nearSale, sellable, sign, unitsText } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
+import { RulesBroken } from './RulesBroken.tsx';
+import { thesisOf } from './rulesView.ts';
 import { useTaxKey } from './useTaxKey.ts';
 
 const ils = (v: number) => money(v, 'ILS');
@@ -256,9 +262,44 @@ function WhatStays({ sale }: { sale: LedgerSale }) {
   );
 }
 
+/** What the user wrote of the symbol, and their rules selling it today breaks (RM9). */
+function OwnWords({ sale }: { sale: LedgerSale }) {
+  const theses = useLedgerTheses(useSettingsStore((s) => s.portfolio.thesis_months)).data;
+  const thesis = thesisOf(theses, sale.symbol);
+  const broken = useRuleCheck({
+    account_id: sale.account_id,
+    kind: 'sell',
+    day: localToday(),
+    currency: sale.currency,
+    symbol: sale.symbol,
+    units: sale.units,
+    amount: sale.gross,
+    fee: sale.fee,
+    tax: 0,
+    note: '',
+  });
+  return (
+    <>
+      {thesis !== undefined && (
+        <p className={styles.note} aria-label="Your thesis" dir="auto">
+          You bought {sale.symbol} because: {thesis.why}
+          {thesis.sell_when !== '' && (
+            <>
+              <br />
+              You wrote that this would make you sell: {thesis.sell_when}
+            </>
+          )}
+        </p>
+      )}
+      <RulesBroken broken={broken} />
+    </>
+  );
+}
+
 function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<number, string> }) {
   return (
     <>
+      <OwnWords sale={sale} />
       <p className={styles.note} aria-label="The sale">
         {unitsText(sale.units)} of {unitsText(sale.held)} units at{' '}
         {money(sale.price, sale.currency)}

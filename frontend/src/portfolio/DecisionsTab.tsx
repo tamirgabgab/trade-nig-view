@@ -18,6 +18,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
 import { CURRENCIES, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
+import { MyRules } from './MyRules.tsx';
 import { PastSales } from './PastSales.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
@@ -498,6 +499,7 @@ export function DecisionsTab({
           <Years data={data} currency={currency} />
         </>
       )}
+      <MyRules accounts={accounts} currency={currency} index={index} />
     </div>
   );
 }

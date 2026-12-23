@@ -7,8 +7,8 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * the surtax, what a loss bought back is to the tax and within how many days, the smallest
  * saving of the year-end list (RM2), the losses the half-year advance counts and the days Today
  * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0228), with
- * their band, Telegram and the days a typed balance or price holds. Every number is a percent but
- * the shekels and the days.
+ * their band, Telegram and the days a typed balance or price holds; and the months until a thesis
+ * is due a look (RM9). Every number is a percent but the shekels, the days and the months.
  */
 export type PortfolioSettings = Required<Schemas['PortfolioSettings']>;
 export type TaxBase = PortfolioSettings['tax_base'];
@@ -54,6 +54,7 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   guard_band_pct: 1,
   guard_telegram: false,
   typed_days: 90,
+  thesis_months: 12,
 };
 
 /** Each number's range (the backend's), the least excluded where `ABOVE` says. */
@@ -73,6 +74,7 @@ export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
   warn_drift_pct: [0, 100],
   guard_band_pct: [0, 20],
   typed_days: [1, 3650],
+  thesis_months: [1, 120],
 };
 export const ABOVE = new Set<Numeric>([
   'max_fee_pct',

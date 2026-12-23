@@ -91,7 +91,7 @@ export const useLedgerSplits = (enabled: boolean) =>
   });
 
 /** The reads that price and tax every holding, or walk years of days. */
-const HEAVY = ['if-sold', 'year-end', 'health', 'var', 'sales'];
+const HEAVY = ['if-sold', 'year-end', 'health', 'var', 'sales', 'rules'];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */
@@ -591,4 +591,102 @@ export const usePlan = () =>
       await savedNow(); // it reads the saved Settings › Portfolio and Tax
       return apiPost('/ledger/plan', body, (b) => checked(b, 'trades', 'plan') as LedgerPlan);
     },
+  });
+
+/* RM9 (ADR 0241): why each symbol was bought, the user's own rules, and what they said of a trade.
+   Apart from the transactions, which Claude reads with XY16's switch on: it never reads these. */
+export type LedgerTheses = Schemas['LedgerTheses'];
+export type LedgerThesisIn = Schemas['LedgerThesisIn'];
+export type LedgerRules = Schemas['LedgerRules'];
+export type LedgerBroken = Schemas['LedgerBroken'];
+type Answer = Schemas['LedgerAnswerIn'];
+/** What is left out stays as it was saved. */
+export type LedgerAnswerIn = Pick<Answer, 'account_id' | 'day' | 'symbol' | 'side'> &
+  Partial<Pick<Answer, 'reason' | 'as_written'>>;
+export type LedgerTradeIn = Schemas['LedgerTradeIn'];
+
+export const useLedgerTheses = (months: number) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'theses', months],
+    queryFn: withSettings('/theses', (b) => checked(b, 'symbols', 'theses') as LedgerTheses),
+  });
+
+/** The held symbols whose thesis is due a look; `today` asks again on another day. */
+export const useLedgerReviews = (today: string) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'reviews', today],
+    queryFn: get('/reviews', list<Schemas['LedgerReview']>('reviews')),
+  });
+
+const thesisPath = (symbol: string) => `/ledger/theses/${encodeURIComponent(symbol)}`;
+
+export const useWriteThesis = () =>
+  useLedgerMutation(async ({ symbol, thesis }: { symbol: string; thesis: LedgerThesisIn }) => {
+    await savedNow(); // a review with no day is Settings' months on
+    return apiPost(thesisPath(symbol), thesis, () => undefined);
+  });
+
+export const useDeleteThesis = () =>
+  useLedgerMutation((symbol: string) => apiDelete(thesisPath(symbol)));
+
+export const useLedgerRules = (asked: Pick<DecisionsAsked, 'currency' | 'index'>) => {
+  const query = queryOf(asked);
+  return useQuery({
+    queryKey: [...LEDGER_KEY, 'rules', query],
+    queryFn: get(`/rules?${query}`, (b) => checked(b, 'rules', 'rules') as LedgerRules),
+    placeholderData: keepPreviousData,
+  });
+};
+
+/** A change of what is said, not of the ledger: it waits for `reads` and refreshes no other. */
+function useWords<A>(fn: (arg: A) => Promise<unknown>, reads: string[]) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () =>
+      Promise.all(reads.map((r) => client.invalidateQueries({ queryKey: [...LEDGER_KEY, r] }))),
+  });
+}
+
+export const useSaveRule = () =>
+  useWords(
+    ({ rule, value }: { rule: LedgerBroken['rule']; value: number | null }) =>
+      apiPut(`/ledger/rules/${rule}`, { value }, () => undefined),
+    ['rules'],
+  );
+
+export const useSaveAnswer = () =>
+  useWords(
+    (body: LedgerAnswerIn) => apiPut('/ledger/answers', body, () => undefined),
+    ['rules', 'sales'],
+  );
+
+/** The rules a trade not saved yet would break; `thesis`: one is written with it. None while it is
+ *  not complete, or refused (saving it says why). Its key is not the ledger's: a saved trade is not
+ *  asked about again on top of itself. */
+export const useRuleCheck = (
+  transaction: LedgerTransactionIn | null,
+  thesis = false,
+): readonly LedgerBroken[] => {
+  const { data } = useQuery({
+    queryKey: ['rule-check', transaction, thesis],
+    queryFn: () =>
+      apiPost('/ledger/rules/check', { transaction, thesis }, list<LedgerBroken>('rules')),
+    enabled: transaction !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+    gcTime: 0,
+  });
+  return transaction === null ? [] : (data ?? []);
+};
+
+/** A buy or a sale with the words typed with it, in one request. */
+export const useAddTrade = () =>
+  useLedgerMutation(async (body: LedgerTradeIn) => {
+    await savedNow();
+    return apiPost(
+      '/ledger/trades',
+      body,
+      (b) => checked(b, 'id', 'transaction') as LedgerTransaction,
+    );
   });

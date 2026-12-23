@@ -163,3 +163,11 @@
 [data-off='true'] {
   color: var(--color-error-text);
 }
+
+/* RM9: a row's few actions, side by side. */
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}

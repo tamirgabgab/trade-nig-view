@@ -134,6 +134,16 @@ export function PortfolioSettings() {
           security and no account. It needs Settings › Notifications&apos; Telegram.
         </p>
       </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Theses</legend>
+        <div className={styles.fields}>
+          {field({ key: 'thesis_months', label: 'Review a thesis after', unit: 'months', step: 1 })}
+        </div>
+        <p className={styles.hint}>
+          The day offered when a thesis is written, and when it still holds. From that day Today
+          asks to look at it again; no message is sent.
+        </p>
+      </fieldset>
     </>
   );
 }

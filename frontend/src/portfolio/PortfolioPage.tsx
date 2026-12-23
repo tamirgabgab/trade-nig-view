@@ -48,6 +48,7 @@ import { PricesDialog } from './PricesDialog.tsx';
 import { RiskTab } from './RiskTab.tsx';
 import { StressTab } from './StressTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
+import { Theses } from './Theses.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -73,7 +74,8 @@ const TABS = [
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
- *  only with XY16's switch on. The Holdings tab: the ledger's health (RM4), units and cost; the
+ *  only with XY16's switch on. The Holdings tab: the ledger's health (RM4), units and cost, and
+ *  why each was bought (RM9); the
  *  Performance tab: values and returns (XY13); the Decisions tab: the same money elsewhere (RM7). */
 export function PortfolioPage({ className }: { className: string | undefined }) {
   const accounts = useLedgerAccounts();
@@ -453,6 +455,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                       </tbody>
                     </table>
                   </section>
+
+                  <Theses />
 
                   <section className={styles.section} aria-label="Cash and balances">
                     <h2 className={styles.heading}>Cash and balances</h2>

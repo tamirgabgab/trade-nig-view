@@ -250,3 +250,53 @@ test('a refusal says why, and nothing is asked for an empty amount (RM1)', async
   expect(screen.getByText('Type the units above 0.')).toBeInTheDocument();
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+test('what you wrote of the symbol and the rules selling it now breaks (RM9)', async () => {
+  const checks: unknown[] = [];
+  stubApi({
+    '/api/ledger/accounts': { body: ACCOUNTS },
+    '/api/ledger/holdings': {
+      body: {
+        holdings: [{ ...HOLDING, account_id: 1, units: 10 }],
+        cash: [],
+        balances: [],
+        warnings: [],
+      },
+    },
+    '/api/ledger/sale': (_url, init) =>
+      jsonResponse(answer(JSON.parse(init?.body as string) as LedgerSaleIn)),
+    '/api/ledger/theses': {
+      body: {
+        symbols: [
+          {
+            symbol: 'AAPL',
+            held: true,
+            bought: '2025-01-02',
+            versions: [
+              { written: '2025-01-02', why: 'Cheap', sell_when: 'Dear', review: '2027-01-02' },
+            ],
+          },
+        ],
+        next_review: '2027-12-23',
+      },
+    },
+    '/api/ledger/rules/check': (_url, init) => {
+      checks.push(JSON.parse(init?.body as string));
+      return jsonResponse([{ rule: 'held', number: 30, limit: 90, since: true }]);
+    },
+  });
+  open();
+  expect(await screen.findByLabelText('Your thesis')).toHaveTextContent(
+    'You bought AAPL because: CheapYou wrote that this would make you sell: Dear',
+    { normalizeWhitespace: true },
+  );
+  expect(await screen.findByRole('status', { name: 'Your rules it breaks' })).toHaveTextContent(
+    'This breaks a rule of yours:Held 30 days (at least 90)',
+  );
+  expect(checks).toMatchObject([
+    {
+      transaction: { account_id: 1, kind: 'sell', symbol: 'AAPL', units: 10, amount: 2000, fee: 3 },
+      thesis: false,
+    },
+  ]);
+});

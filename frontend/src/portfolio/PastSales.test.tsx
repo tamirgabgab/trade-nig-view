@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import type { LedgerAccount, LedgerSales } from '../api/ledger.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -25,6 +26,8 @@ const DATA: LedgerSales = {
         { months: 1, sold: 0.1, into: 0.1, index: 0.02 },
         { months: 3, sold: null, into: null, index: null },
       ],
+      sell_when: null,
+      as_written: null,
     },
     {
       day: '2024-03-04',
@@ -39,6 +42,8 @@ const DATA: LedgerSales = {
         { months: 1, sold: 0.05, into: 0.08, index: 0.01 },
         { months: 3, sold: 0.2, into: null, index: 0.3 },
       ],
+      sell_when: null,
+      as_written: null,
     },
   ],
   means: [
@@ -179,4 +184,34 @@ test('no sale: said, with no table; an account asks for its own', async () => {
   expect(await screen.findByText('No sale in the ledger yet.')).toBeVisible();
   expect(screen.queryByRole('table')).toBeNull();
   expect(asked).toEqual(['?account_id=2&currency=ILS&index=SPY']);
+});
+
+test('a sale of a symbol with a thesis is asked whether it was for the reason written', async () => {
+  const user = userEvent.setup();
+  const [bbb, aaa] = DATA.sales as [LedgerSales['sales'][number], LedgerSales['sales'][number]];
+  const sent: unknown[] = [];
+  let yes = false;
+  const sales = () => [
+    { ...bbb, sell_when: '' },
+    { ...aaa, sell_when: 'Dear', as_written: yes || null },
+  ];
+  stubApi({
+    '/api/ledger/sales': () => jsonResponse({ ...DATA, sales: sales() }),
+    '/api/ledger/answers': (_, init) => {
+      sent.push(JSON.parse(init?.body as string));
+      yes = true;
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+  });
+  renderWithQuery(<PastSales account={null} accounts={ACCOUNTS} currency="ILS" index="SPY" />);
+  expect(await screen.findByText(/reason you had written: 0 yes, 0 no, 1 not/)).toBeVisible();
+  const [asked, ...others] = screen.getAllByRole('combobox');
+  expect(others).toEqual([]); // a thesis that does not say what would make the user sell
+  expect(asked).toHaveAccessibleName('For the reason you wrote: AAA, 04/03/2024');
+  await user.selectOptions(asked as HTMLElement, 'Yes');
+  expect(await screen.findByText(/1 yes, 0 no, 0 not answered/)).toBeVisible();
+  // The reason of a broken rule is not in it: it stays as it was saved.
+  expect(sent).toEqual([
+    { account_id: 1, day: '2024-03-04', symbol: 'AAA', side: 'sell', as_written: true },
+  ]);
 });

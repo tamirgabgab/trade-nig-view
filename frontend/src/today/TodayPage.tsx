@@ -1,7 +1,7 @@
 import { Sunrise } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
-import { useLedgerAdvanceDue } from '../api/ledger.ts';
+import { useLedgerAdvanceDue, useLedgerReviews } from '../api/ledger.ts';
 import { useToday, type Today } from '../api/today.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -351,6 +351,23 @@ function AdvanceDue() {
   );
 }
 
+/** The held symbols whose thesis is due a look (RM9), by name: this page shows them anyway. */
+function ThesesDue() {
+  const due = useLedgerReviews(useNow(60_000).toDateString()).data ?? [];
+  if (due.length === 0) return null;
+  return (
+    <button
+      type="button"
+      className={`${styles.row} ${styles.yearEnd}`}
+      onClick={() => {
+        ui().openPage('portfolio', 'holdings');
+      }}
+    >
+      Does what you wrote when you bought them still hold? {due.map((d) => d.symbol).join(', ')}
+    </button>
+  );
+}
+
 const empty = (d: Today) =>
   d.fired.length +
     d.accounts.length +
@@ -399,6 +416,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
       <PageBackdrop>
         <div className={styles.body}>
           <AdvanceDue />
+          <ThesesDue />
           <YearEnd />
           {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
           {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}

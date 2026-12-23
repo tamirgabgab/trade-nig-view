@@ -57,6 +57,10 @@ const DEFAULTS: Record<string, () => Route> = {
   '/api/assistant': () => ({ body: { enabled: false, models: [] } }),
   '/api/research': () => ({ body: [] }),
   '/api/ideas': () => ({ body: [] }),
+  // No thesis and no rule of the user's own (RM9) unless a test stubs its own.
+  '/api/ledger/theses': () => ({ body: { symbols: [], next_review: '2099-01-05' } }),
+  '/api/ledger/reviews': () => ({ body: [] }),
+  '/api/ledger/rules/check': () => ({ body: [] }),
   // No corporate-actions check (as without Alpaca) unless a test stubs its own.
   '/api/data-quality/actions': () => () => Promise.resolve(new Response(null, { status: 204 })),
   // No backfill and no stored checks (as with OFFLINE=1) unless a test stubs its own.
