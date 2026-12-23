@@ -22,9 +22,6 @@ const COLUMNS = [
   's-score',
 ];
 
-/** The columns with a definition. */
-const TERMS = new Set(['R²', 'Half-life', 's-score']);
-
 const cells = (r: ResidualRow) => [
   r.benchmark,
   format(r.beta_market, 'ratio'),
@@ -109,7 +106,7 @@ export function ResidualsTab({ onEtfs }: { onEtfs: () => void }) {
                   <th scope="col">Stock</th>
                   {COLUMNS.map((c) => (
                     <th key={c} scope="col">
-                      {TERMS.has(c) ? <Term>{c}</Term> : c}
+                      <Term>{c}</Term>
                     </th>
                   ))}
                 </tr>

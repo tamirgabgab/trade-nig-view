@@ -817,7 +817,7 @@ test('the changed settings', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByRole('tab', { name: 'Appearance' }).click();
   await dialog.getByRole('combobox', { name: 'Density' }).selectOption('comfortable');
-  await dialog.getByRole('combobox', { name: 'Text size' }).selectOption('115');
+  await dialog.getByRole('combobox', { name: 'Text size' }).selectOption('1.1');
   await dialog.getByRole('tab', { name: 'General' }).click();
   await dialog.getByRole('combobox', { name: 'Messages stay' }).selectOption('10');
   await dialog.getByRole('checkbox', { name: 'Changed only' }).check();

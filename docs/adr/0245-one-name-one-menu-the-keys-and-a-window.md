@@ -50,8 +50,8 @@ presses would empty that list of the symbols the user looked for.
   history. It asks for the one symbol's quote.
 - *A window of its own*: `dev.ps1` reads which browser opens the user's links and, for Edge, Chrome and Brave, starts it
   with `--app=`. Anything else, and any failure on the way, opens the address as before. The origin stays
-  http://localhost:5173, so nothing the browser keeps is lost. A manifest names the window and its icon; there is no
-  service worker.
+  http://localhost:5173, so nothing the browser keeps is lost. The window takes its name and icon
+  from the page; there is no manifest and no service worker.
 - *A page on a second screen*: the palette's **Open … in a new window**. Windows of one app share the settings and the
   data and nothing else. A window that has shown only pages never saves the layout, which it would do from an older copy.
 - *A hidden window goes on asking* for alerts, the paper accounts' notes, the inbox, a leaderboard's and the backfill's

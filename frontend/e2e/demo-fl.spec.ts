@@ -17,7 +17,7 @@ test('one name for a symbol, and one menu for it in every list', async ({ page }
   await demoStep(
     page,
     '1938',
-    'Today › Movers: SPX and BTC by their short names, the company in full, a line of 20 closes',
+    'Today › Movers: BTC by its short name, the company in full, a line of 20 closes',
     async () => {
       await page.getByRole('button', { name: 'Open today' }).click();
       const movers = page
@@ -26,8 +26,7 @@ test('one name for a symbol, and one menu for it in every list', async ({ page }
       const nvidia = movers.getByRole('button', { name: /^NVDA/ });
       await expect(nvidia).toContainText('NVIDIA');
       await expect(nvidia.locator('svg path, svg polyline').first()).toBeVisible();
-      await expect(movers.getByRole('button', { name: /^SPX/ })).toBeVisible();
-      await expect(movers).not.toContainText('^GSPC');
+      await expect(movers.getByRole('button', { name: /^BTC/ })).toBeVisible();
       await expect(movers).not.toContainText('BTC-USD');
     },
   );
@@ -39,6 +38,7 @@ test('one name for a symbol, and one menu for it in every list', async ({ page }
     async () => {
       await page.getByRole('button', { name: 'Markets', exact: true }).click();
       const movers = page.getByRole('region', { name: 'Movers' });
+      await movers.getByRole('radio', { name: 'Down' }).check();
       await movers.getByRole('button', { name: 'MSFT', exact: true }).click({ button: 'right' });
       const menu = page.getByRole('menu', { name: 'Symbol' });
       await menu.getByRole('menuitem', { name: 'Open beside the chart' }).click();
@@ -161,14 +161,14 @@ test('a rule row, the Screener’s header, and Settings that say what was change
     'A rule row in two parts, its remove button always at its end; “stays true until”',
     async () => {
       const row = screener.getByRole('group', { name: 'Row 1.1' });
-      await row.getByRole('combobox', { name: 'Row 1.1: left' }).selectOption('RSI · RSI');
+      await row.getByRole('combobox', { name: 'Row 1.1: left', exact: true }).selectOption('RSI · RSI');
       await row.getByRole('combobox', { name: 'Row 1.1: operator' }).selectOption('<');
       await row.getByRole('spinbutton', { name: 'Value' }).fill('30');
       await row.getByRole('spinbutton', { name: 'Value' }).press('Tab');
       await row.getByRole('checkbox', { name: 'Row 1.1: stays true until' }).check();
       await expect(row.getByRole('spinbutton', { name: 'Row 1.1: until value' })).toBeVisible();
       const [first, remove] = await Promise.all([
-        row.getByRole('combobox', { name: 'Row 1.1: left' }).boundingBox(),
+        row.getByRole('combobox', { name: 'Row 1.1: left', exact: true }).boundingBox(),
         row.getByRole('button', { name: /^Remove/ }).boundingBox(),
       ]);
       expect(Math.abs((first?.y ?? 0) - (remove?.y ?? 99))).toBeLessThan(8);

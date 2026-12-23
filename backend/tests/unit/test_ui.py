@@ -24,7 +24,6 @@ def _dist(root: Path) -> Path:
     dist = root / "dist"
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("<!doctype html><title>ChartLab</title>", encoding="utf-8")
-    (dist / "manifest.webmanifest").write_text("{}", encoding="utf-8")
     (dist / "assets" / "index-abc123.js").write_text("export {};", encoding="utf-8")
     (dist / "assets" / "index-abc123.css").write_text("body{}", encoding="utf-8")
     return dist
@@ -56,9 +55,6 @@ def test_the_hashed_assets_are_kept_with_their_types(
     assert js.headers["content-type"] == "text/javascript"
     assert js.headers["cache-control"] == "public, max-age=31536000, immutable"
     assert page.get("/assets/index-abc123.css").headers["content-type"] == "text/css"
-    manifest = page.get("/manifest.webmanifest")  # the installed window's (FL1, ADR 0245)
-    assert manifest.headers["content-type"] == "application/manifest+json"
-    assert manifest.headers["cache-control"] == "no-cache"  # its name has no hash
 
 
 def test_the_api_and_its_404_are_unchanged(page: TestClient) -> None:

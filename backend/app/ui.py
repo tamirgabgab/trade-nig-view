@@ -31,7 +31,6 @@ _TYPES = {
     ".woff2": "font/woff2",
     ".woff": "font/woff",
     ".ttf": "font/ttf",
-    ".webmanifest": "application/manifest+json",
 }
 
 
