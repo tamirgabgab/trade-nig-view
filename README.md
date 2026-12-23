@@ -364,7 +364,8 @@ user's machine.
   never "sell".
 - **Papers for the tax return** (RM3, ADR 0225): for an account whose broker withholds no Israeli tax, each half-year's
   report with its estimated advance and the losses it counts (by the guidance, lenient or strict, Settings › Tax), and
-  every lot sold by Form 1325's columns, to download as CSV or print. Mark a half-year as reported, with what you paid,
+  every lot sold by Form 1325's columns, and the year's income from abroad by Form 1324's lines (dividends, interest on
+  cash and the sales, RM11, ADR 0247), to download as CSV or print. Mark a half-year as reported, with what you paid,
   to see what is left of the year's tax. 31 January and 31 July are in the Calendar, and Today says when a report is
   near. An estimate to copy from: nothing is filed, sent or paid.
 - **The portfolio's guard** (RM4, ADR 0228): once a day, after New York's close, a rule of yours that was crossed writes
@@ -684,7 +685,8 @@ user's machine.
 - **Your employer's shares, and goals** (RM10, ADR 0244): RSU grants and ESPP purchases held with a trustee, filled from the
   Equity tab or typed, with the tax by section 102 if sold today; how much of everything depends on the employer, with what
   vested and with everything; and the odds that what you hold reaches an amount by a day, after tax and in today's shekels, by
-  the past as it was and with a cautious average, with the monthly deposit that gives 80%. Claude does not read any of it.
+  the past as it was and with a cautious average, with the monthly deposit that gives 80%, and the way there on a chart (RM11,
+  ADR 0247). The formulas are in the learn page *Goals and the employer's shares*. Claude does not read any of it.
 - The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
   up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is
