@@ -172,6 +172,9 @@ user's machine.
 - **The chart's extras** (ER5, ADR 0235): a chart's own background from its right-click menu, kept in the layout
   (As in Settings by default); a snapshot with the background under it, as the screen shows it (the camera menu's
   With the background, remembered); and in a bar replay every chart's watermark says REPLAY and the date it shows.
+- **Backgrounds behind the pages, and Terminal mode** (ER6, ADR 0239): Settings › Appearance can lay the chart's
+  background behind Today's and Markets' cards too, softly and only between them; on Amber terminal, Terminal mode
+  writes the numbers in a monospace font and draws the candles in amber, rising ones hollow.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or

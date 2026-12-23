@@ -339,7 +339,7 @@ test('a background behind Today and Markets, and Terminal mode on Amber terminal
 
   await demoStep(
     page,
-    '1871',
+    '1889',
     'Settings › Appearance › Behind Today and Markets too: the dots show between Markets’ cards, never in them',
     async () => {
       // The page's left margin beside Sectors, and the inside of the Breadth card.
@@ -376,7 +376,7 @@ test('a background behind Today and Markets, and Terminal mode on Amber terminal
 
   await demoStep(
     page,
-    '1872',
+    '1890',
     'Ghost history: it stays behind the chart, Settings says so, and Markets has no background',
     async () => {
       await appearance(page, async (dialog) => {
@@ -395,7 +395,7 @@ test('a background behind Today and Markets, and Terminal mode on Amber terminal
 
   await demoStep(
     page,
-    '1873',
+    '1891',
     'Amber terminal › Terminal mode: the numbers in a monospace font, the candles amber, rising ones hollow',
     async () => {
       await appearance(page, async (dialog) => {
@@ -426,7 +426,7 @@ test('a background behind Today and Markets, and Terminal mode on Amber terminal
 
   await demoStep(
     page,
-    '1874',
+    '1892',
     'Dark again: Terminal mode rests, the candles are green and red, the numbers in the text’s font',
     async () => {
       await appearance(page, async (dialog) => {

@@ -1106,7 +1106,8 @@ the plan.
   real data (2026-12-22, ADR 0231)
 - [x] ER5 — The chart's extras: a replay watermark, a background per chart (in the layout), a snapshot with its
   background (2026-12-22, ADR 0235)
-- [ ] ER6 — Only if the user says yes to Q1 or Q3: a background behind Today and Markets; Amber terminal's own mode
+- [x] ER6 — A background behind Today and Markets (the still kinds, between the cards, at half strength); Amber
+  terminal's Terminal mode, monospace numbers and amber candles (2026-12-23, ADR 0239)
 - [ ] ER7 — The close: the guide checked, the demo walkthrough complete, a review of the phase
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)

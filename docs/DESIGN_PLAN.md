@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231); ER5 done (2026-12-22, ADR 0235). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231); ER5 done (2026-12-22, ADR 0235); ER6 done (2026-12-23, ADR 0239). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
@@ -567,3 +567,10 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
   right-click menu's "Background of this chart…" opens a dialog with the gallery and "As in Settings" first (A), in
   the menu with one chart alone too. The snapshot: a checkbox "With the background" in the camera menu, off at first
   and remembered, for Alt+S and the chart's Copy chart image too (A).
+- **Before ER6 (2026-12-23), all six the recommendation.** Q1 yes: a checkbox "Behind Today and Markets too" under
+  the chart background, off at first, showing Settings' background at half strength (at most 6 %), the still kinds
+  only, on Today and Markets only. Q3 yes: a "Terminal mode" checkbox shown under the theme only while Amber terminal
+  is the preset (or Follow Windows' At night), off at first, the saved Numbers font and candle colours untouched; in
+  the Candles type a rising candle is a bright outline with no fill and a falling one filled dim, the other types by
+  brightness only; only the chart goes amber (gains and losses written as numbers keep green and red); and the
+  numbers monospace, as Numbers font → Monospace.

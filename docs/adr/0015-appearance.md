@@ -34,6 +34,8 @@ backgrounds, plus their own image. Animated backgrounds were proposed and not ta
   plays; one still frame under `prefers-reduced-motion`.
 - **Snapshots** fill the theme background under the transparent canvas; the watermark is in the image, the other
   backdrop layers are not (amended by ADR 0235: the camera menu's With the background puts them in).
+- **Only behind the chart** (amended by ADR 0239: Behind Today and Markets too lays the still ones under those pages'
+  cards, at half strength).
 - **Quiet volume** (the default): the bottom 15 % of the price pane at 0.2 opacity (was 20 % at 0.35).
 - **The bottom bar spans the sidebar's column too** (`'left bottom bottom'`): the learn drawer ends at the bottom bar,
   and the sidebar's symbol card no longer shows below it (reaching the window's bottom instead hid the bottom bar's

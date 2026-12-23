@@ -159,7 +159,7 @@ class Appearance(BaseModel):
     accent: Accent = "theme"
     text_scale: TextScale = 1
     backdrop: Backdrop = "solid"
-    #: ER6: the background behind Today's and Markets' cards too (the static kinds, at half strength).
+    #: ER6: the background behind Today's and Markets' cards too (still kinds, half strength).
     page_backdrop: bool = False
     #: ER6: on Amber terminal, monospace numbers and amber candles (rising ones hollow).
     terminal_mode: bool = False
