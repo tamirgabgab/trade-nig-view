@@ -470,7 +470,8 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   decides what is from abroad, not the exchange or the currency: an Israeli company that trades in New York is
   Israeli. ChartLab suggests both, and marks the row **Not checked** until you change it or press **Confirm all**; a
   suggestion counts in the tax as it is. It knows an Israeli company in New York only when its Tel Aviv ticker is in
-  the app's list, so check the ones you hold.
+  the app's list, so check the ones you hold. The common foreign funds (`VOO`, `CSPX.L`) are suggested as foreign also
+  when you typed them in shekels; the ones of London (`.L`) are Irish, so their country is **Another country**.
 
   ![The securities and their issuers](img/portfolio-securities.png)
 

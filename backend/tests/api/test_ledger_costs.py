@@ -80,10 +80,12 @@ def test_a_fund_with_no_fee_is_not_known_and_never_0(e2e_client: TestClient) -> 
 
 
 def test_a_fund_the_app_has_no_bars_of_is_still_a_fund(e2e_client: TestClient) -> None:
-    """VOO is not in the trading universe, so its issuer is a share until the user says otherwise,
-    and its fee is in the list: a fund here, also when the user confirmed the share."""
+    """VOO is not in the trading universe, and its fee is in the list: suggested as an American
+    fund, and a fund here also when the user confirmed a share."""
     usd = account(e2e_client, "Broker")
     add(e2e_client, usd, "opening_lot", "2024-02-05", symbol="VOO", units=3, price=400)
+    [suggested] = e2e_client.get("/api/ledger/income").json()["securities"]
+    assert (suggested["kind"], suggested["country"], suggested["checked"]) == ("fund", "US", False)
     for _ in range(2):
         [voo] = read(e2e_client)["funds"]
         assert (voo["symbol"], voo["fee_pct"], voo["checked"]) == ("VOO", 0.03, False)

@@ -39,10 +39,11 @@ after a year; over 30, ±3.2% and ±23%. When the sales' months overlap, the pla
   marked Not checked until the user confirms or types it. The file was gathered from what a web search says of each source,
   and the pages themselves could not be opened from where it was written; four funds whose sources disagreed are not in it.
   No fee is "not known", said by name, and never 0. A symbol of the list is a fund whatever its issuer says: 30 of the 77,
-  VOO among them, are not in the trading universe, and Income & tax suggests a share for a symbol it does not know. That
-  suggestion stays as it is: for a row typed in shekels another one would move the estimated tax and the US assets, which is
-  the user's to decide. A Tel Aviv fund's fee is its manager's and its trustee's; the variable fee is a cap both ways and
-  not a charge.
+  VOO among them, are not in the trading universe, and Income & tax suggested a share for a symbol it does not know.
+  From 2026-12-23, by the user's decision, those 30 are suggested as foreign funds whatever currency they were typed in:
+  Irish for the five of London (`.L`), American for the rest. It can move the estimated tax and the US assets of a security
+  not confirmed yet; one already confirmed keeps the user's word. A Tel Aviv fund's fee is its manager's and its
+  trustee's; the variable fee is a cap both ways and not a charge.
 - **Routes of their own**, `GET /ledger/sales`, `GET /ledger/costs` and `PUT /ledger/fund-fees`: the Claude tool
   `portfolio_income` reads `/ledger/income`. No Claude tool reads the new ones.
 
