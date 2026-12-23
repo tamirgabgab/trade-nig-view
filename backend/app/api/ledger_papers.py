@@ -1,6 +1,7 @@
 """``/api/ledger/tax-papers``, ``/advances`` and ``/advance-due`` (RM3, ADR 0225): Form 1325's rows
 of the sales no Israeli tax was withheld from, the half-year's report with its advance, and the
-half-years the user marked as reported (``app.ledger.advance``).
+half-years the user marked as reported (``app.ledger.advance``); and the year's income from abroad
+in those accounts by Form 1324's lines (RM11, ADR 0247, ``app.ledger.form1324``).
 
 Nothing is filed, sent or paid here, and the taxpayer's name and file number are never asked for.
 Personal, as the ledger: no Claude tool reads these.
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 from http import HTTPStatus
-from typing import Annotated, NamedTuple
+from typing import Annotated, Literal, NamedTuple
 
 from fastapi import APIRouter, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -30,10 +31,12 @@ from app.api.ledger_allocation import (
     withholding,
 )
 from app.api.ledger_performance import engine_accounts
+from app.data.issuers import Country
 from app.ledger import advance as adv
-from app.ledger import tax
+from app.ledger import form1324, tax
 from app.ledger.advance import HalfNo
 from app.ledger.bought_back import AGORA
+from app.models.settings import AppSettings
 from app.planner.capital_gains import Paid, YearResults, settle
 from app.storage.ledger import LedgerStore, TermsRow
 
@@ -103,17 +106,40 @@ class LedgerPaperAccount(BaseModel):
     assumed: bool = Field(description="By its currency: not set in Fees & tax")
 
 
+class LedgerAbroadLine(BaseModel):
+    """A line of Form 1324 for one country, in shekels."""
+
+    income_field: int = Field(description="The income's field in the form for 2025")
+    tax_field: int = Field(description="The field of the tax paid abroad")
+    kind: Literal["dividends", "interest", "sales"]
+    country: Country | None = Field(description="null: the ledger does not know it")
+    symbols: list[str]
+    gross: float = Field(description="Of sales, the total of their proceeds")
+    set_off: float = Field(description="The year's loss set against it")
+    income: float = Field(description="`gross` less `set_off`")
+    withheld: float | None = Field(description="Tax withheld abroad; null: not in the ledger")
+
+
+class LedgerAbroad(BaseModel):
+    """The year's income from abroad in the accounts with no Israeli tax withheld."""
+
+    lines: list[LedgerAbroadLine]
+    income: float = Field(description="Without the sales, as the form's total")
+    withheld: float
+
+
 class LedgerTaxPapers(BaseModel):
     year: int
     years: list[int] = Field(
-        description="The years with such sales or a half-year marked, the one asked for and the "
-        "one whose report is near"
+        description="The years with such sales or income, or a half-year marked, the one asked "
+        "for and the one whose report is near"
     )
     rate_pct: float
     losses: adv.Losses
     carried_in: float = Field(description="The loss carried into the year")
     halves: list[LedgerHalfYear]
     tables: list[LedgerPaperTable]
+    abroad: LedgerAbroad
     accounts: list[LedgerPaperAccount]
     notes: list[str] = Field(description="What to check in the rows")
     warnings: list[str]
@@ -204,6 +230,59 @@ def _notes(lines: list[_Line], base: tax.TaxBase) -> list[str]:
     return out
 
 
+KINDS: dict[form1324.Fields, Literal["dividends", "sales"]] = {
+    form1324.DIVIDENDS: "dividends",
+    form1324.SALES: "sales",
+}
+
+
+def _abroad(
+    year: tax.TaxYear | None,
+    ground: Ground,
+    lines: list[_Line],
+    withholds: dict[int, bool],
+    settings: AppSettings,
+) -> LedgerAbroad:
+    """``year``'s income from abroad by the form's lines; ``lines`` the pieces sold in it."""
+    base, own = ground.base, settings.portfolio
+    found: list[form1324.Line] = []
+    if year is not None:
+        mine = [d for d in base.dividends if d.day.year == year.year]
+        found = form1324.lines(
+            [
+                (d, spared)
+                for d, spared in zip(mine, year.spared, strict=True)
+                if d.issuer.abroad and not withholds[d.account_id]
+            ],
+            [i for i in base.interest if i.day.year == year.year and not withholds[i.account_id]],
+            [
+                (p.symbol, ground.known[p.symbol].issuer.country, x.row.proceeds)
+                for x in lines
+                if x.abroad and (p := x.row.piece) and x.row.proceeds is not None
+            ],
+            {"USD": own.interest_usd_tax_pct, "ILS": own.interest_ils_tax_pct},
+        )
+    income = [x for x in found if x.fields != form1324.SALES]
+    return LedgerAbroad(
+        lines=[
+            LedgerAbroadLine(
+                income_field=x.fields[0],
+                tax_field=x.fields[1],
+                kind=KINDS.get(x.fields, "interest"),
+                country=x.country,
+                symbols=sorted(x.symbols),
+                gross=x.gross,
+                set_off=x.set_off,
+                income=x.income,
+                withheld=x.withheld,
+            )
+            for x in found
+        ],
+        income=sum(x.income for x in income),
+        withheld=sum(x.withheld or 0.0 for x in income),
+    )
+
+
 def _table(half: HalfNo, abroad: bool, lines: list[_Line], ground: Ground) -> LedgerPaperTable:
     return LedgerPaperTable(
         half=half,
@@ -247,7 +326,7 @@ def tax_papers(
     today = Today(store, universe, service, macro)
     ix, warnings = indexes(macro, today.market, "law")
     ground = taxed(today, store, settings, ix)
-    withholds, saved = withholding(store), store.terms()
+    withholds, saved = today.withholds, store.terms()
     rows, counted = [r for r in ground.rows if not r.exempt], ground.recorded
     upcoming = adv.report_year(today.day, settings.portfolio.advance_remind_days)
     chosen = year or upcoming
@@ -267,6 +346,11 @@ def tax_papers(
     marked = store.advances()
     # A marked half-year stays within reach when its sales are gone: its payment still counts.
     years = {x.half.year for x in lines} | {y for y, _ in marked} | {chosen, upcoming}
+    years |= {
+        d.day.year
+        for d in (*(d for d in ground.base.dividends if d.issuer.abroad), *ground.base.interest)
+        if not withholds[d.account_id]
+    }
     lines = sorted(
         (x for x in lines if x.half.year == chosen),
         key=lambda x: (x.row.piece.day, x.row.piece.symbol, x.row.piece.buy_day),
@@ -283,7 +367,8 @@ def tax_papers(
         for h in halves
     ]
     base = ground.base
-    carried = next((y.carried_in for y in base.years(chosen) if y.year == chosen), 0.0)
+    of_year = next((y for y in base.years(chosen) if y.year == chosen), None)
+    carried = 0.0 if of_year is None else of_year.carried_in
     how = settings.portfolio.advance_losses
     tables = [
         _table(h.half, abroad, of, ground)
@@ -321,6 +406,7 @@ def tax_papers(
             )
         ],
         tables=tables,
+        abroad=_abroad(of_year, ground, lines, withholds, settings),
         accounts=[
             LedgerPaperAccount(
                 account_id=a,
@@ -350,10 +436,11 @@ def delete_advance(year: Year, half: HalfPath, store: Store) -> Response:
 
 def sales_not_withheld(store: LedgerStore, half: adv.Half) -> int:
     """The sales of ``half`` in taxed accounts with no tax withheld."""
-    terms, withholds = account_terms(store), withholding(store)
+    rows = store.accounts()
+    terms, withholds = account_terms(store, rows), withholding(store, rows)
     accounts = {
         a.id
-        for a in engine_accounts(store).values()
+        for a in engine_accounts(store, rows).values()
         if not (a.model or terms[a.id].exempt or withholds[a.id])
     }
     return sum(

@@ -407,7 +407,7 @@ def balances(
             amount = t.amount or 0.0
             if t.kind in ("fee", "tax"):
                 v -= own(t, amount, i)
-            elif t.kind == "dividend":
+            elif t.kind in ("dividend", "interest"):
                 v += own(t, amount - t.tax, i)
         for t in (t for t in today if t.kind == "balance"):  # the end of its day
             amount = t.amount or 0.0

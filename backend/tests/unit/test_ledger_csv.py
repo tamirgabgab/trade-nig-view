@@ -64,6 +64,21 @@ def test_a_hebrew_file_reads_in_every_encoding_excel_writes(encoding: str) -> No
     assert all(r.txn is None or r.txn.account_id == 7 for r in rows)
 
 
+def test_interest_shown_negative_is_interest_paid() -> None:
+    """RM11: what cash earned is interest, and what a debit balance cost is a fee."""
+    text = "Date,Type,Amount,Tax\n05/01/2026,Credit,12.5,3\n06/01/2026,Credit,(4.2),\n"
+    mapping = ColumnMapping(
+        columns={"day": "Date", "kind": "Type", "amount": "Amount", "tax": "Tax"},
+        kinds={"Credit": "interest"},
+        currency="USD",
+    )
+    earned, paid = (r.txn for r in parse(table(text.encode()), mapping, account_id=1))
+    assert earned is not None
+    assert (earned.kind, earned.symbol, earned.amount, earned.tax) == ("interest", None, 12.5, 3)
+    assert paid is not None
+    assert (paid.kind, paid.amount) == ("fee", 4.2)
+
+
 def test_a_semicolon_file_with_decimal_commas_and_agorot() -> None:
     text = "Date;Type;Symbol;Qty;Price\n05.01.26;buy;LUMI.TA;10;3250,5\n"
     mapping = ColumnMapping(

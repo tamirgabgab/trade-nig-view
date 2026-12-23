@@ -62,7 +62,7 @@ def _walk(rng: np.random.Generator, n: int, start: float, vol: float = 0.02) -> 
 def _random_ledger(rng: np.random.Generator, n: int) -> list[Txn]:
     """Two accounts of securities (one's symbol trades in dollars and is held in shekels) and a
     fund: buys (some with no deposit), sells down to nothing, a split, dividends, conversions,
-    fees and taxes, a late deposit, an unpriced holding, an opening lot."""
+    fees, interest and taxes, a late deposit, an unpriced holding, an opening lot."""
     txns = [
         _t(0, "deposit", amount=float(rng.uniform(1000, 9000))),
         _t(1, "opening_lot", symbol="OLD", units=7, amount=350, fee=3),
@@ -72,6 +72,7 @@ def _random_ledger(rng: np.random.Generator, n: int) -> list[Txn]:
         _t(5, "deposit", "ILS", 3, amount=700),
         _t(int(rng.integers(6, n)), "balance", "ILS", 3, amount=900),
         _t(int(rng.integers(6, n)), "fee", "ILS", 2, amount=12),
+        _t(int(rng.integers(6, n)), "interest", amount=float(rng.uniform(1, 20)), tax=0.5),
         _t(int(rng.integers(6, n)), "tax", amount=float(rng.uniform(-20, 20))),
         _t(int(rng.integers(6, n)), "deposit", amount=400),
         _t(
@@ -375,6 +376,7 @@ def test_doing_nothing_leaves_no_gap() -> None:
             _t(50, "dividend", symbol="AAA", amount=30, tax=7.5),
             _t(55, "dividend", "ILS", 2, symbol="TLV", amount=5, tax=1),
             _t(60, "fee", "ILS", 2, amount=11),
+            _t(65, "interest", amount=7, tax=1),
         ]
         got, _ = _untouched(txns, prices, 20, n, x, (BROKER, SECOND))
         assert got.ahead == pytest.approx(0.0, abs=1e-7)
@@ -720,6 +722,9 @@ def test_a_carried_loss_is_the_indexs_too() -> None:
     plain = dec.index_sold(rows, 200.0, ABROAD, _base(), ix, day)[1]
     carried = replace(_base(), carried=(400.0, D0.year))
     assert plain == pytest.approx(250)
+    # The ledger's interest on cash is not the index's.
+    cash = _base(interest=[tax.Interest(D0, 1000, 0, 0.25)])
+    assert dec.index_sold(rows, 200.0, ABROAD, cash, ix, day)[1] == plain
     assert dec.index_sold(rows, 200.0, ABROAD, carried, ix, day)[1] == pytest.approx(150)
 
 

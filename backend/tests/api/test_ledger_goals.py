@@ -110,6 +110,28 @@ def test_a_goals_odds_and_the_deposit_it_needs(client: TestClient) -> None:
     assert strict["outlook"]["cautious_real"] == pytest.approx(0.01)
 
 
+def test_the_way_to_a_goal_ends_at_its_odds(client: TestClient) -> None:
+    portfolio(client)
+    award(client, RSU)
+    goal(client, employer=True, deposit=100)
+    [got] = read(client)["goals"]
+    for cautious, name in ((False, "history"), (True, "cautious")):
+        way = client.get(f"/api/ledger/goals/{got['id']}/path", params={"cautious": cautious})
+        assert way.status_code == 200, way.text
+        path, odds = way.json(), got["outlook"][name]
+        assert (path["days"][0], path["days"][-1]) == ("2026-11-20", "2030-11-20")
+        assert len(path["days"]) == 25
+        assert [path[k][-1] for k in ("low", "median", "high")] == [
+            odds[k] for k in ("low", "median", "high")
+        ]
+        assert path["low"][0] == path["high"][0] < got["value"]
+    assert client.get("/api/ledger/goals/77/path").status_code == 404
+    goal(client, name="Gone", day="2026-11-20")
+    gone = next(g for g in read(client)["goals"] if g["name"] == "Gone")
+    way = client.get(f"/api/ledger/goals/{gone['id']}/path")
+    assert (way.status_code, "passed" in way.text) == (422, True)
+
+
 def test_an_exempt_account_pays_nothing_and_a_fund_with_no_basket_stands_still(
     client: TestClient,
 ) -> None:

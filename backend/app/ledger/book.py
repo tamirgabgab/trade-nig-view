@@ -21,9 +21,10 @@ its buy day (the last published on or before it: ``app.planner.data.FxSeries.on`
 share as the lot shrinks; a shekel lot's is its cost. Unknown when that day has no rate.
 
 **Cash** per account and currency: a deposit and a sell's net proceeds :math:`A - f` add, a
-withdrawal, a fee, a tax and a buy's :math:`A + f` take away; a dividend adds its gross less the tax
-withheld; a conversion (``fx``) takes its amount and commission in one currency and adds
-``to_amount`` in the other. A balance (a fund's value on a day) is not a cash flow.
+withdrawal, a fee, a tax and a buy's :math:`A + f` take away; a dividend and an interest received
+(RM11) add their gross less the tax withheld; a conversion (``fx``) takes its amount and commission
+in one currency and adds ``to_amount`` in the other. A balance (a fund's value on a day) is not a
+cash flow.
 """
 
 from __future__ import annotations
@@ -44,6 +45,7 @@ Kind = Literal[
     "buy",
     "sell",
     "dividend",
+    "interest",
     "deposit",
     "withdrawal",
     "fee",
@@ -149,12 +151,12 @@ def normalize(t: Txn, price: float | None = None) -> Txn:  # noqa: PLR0911 - one
         )
     if t.kind == "split":
         return replace(base, symbol=symbol, ratio=_positive(t.ratio, "The split ratio"))
-    if t.kind == "dividend":
-        gross = _positive(t.amount, "The gross dividend")
+    if t.kind in ("dividend", "interest"):
+        gross = _positive(t.amount, f"The gross {t.kind}")
         tax = _not_negative(t.tax, "The tax withheld")
         if tax > gross:
-            raise LedgerError("The tax withheld is more than the gross dividend")
-        return replace(base, symbol=symbol, amount=gross, tax=tax)
+            raise LedgerError(f"The tax withheld is more than the gross {t.kind}")
+        return replace(base, symbol=symbol if t.kind == "dividend" else None, amount=gross, tax=tax)
     if t.kind == "fx":
         if t.to_currency is None or t.to_currency == t.currency:
             raise LedgerError("A conversion needs the other currency")
@@ -291,7 +293,7 @@ def cash_moves(t: Txn) -> list[tuple[Currency, float]]:  # noqa: PLR0911 - one k
             return [(t.currency, -(amount + t.fee))]
         case "sell":
             return [(t.currency, amount - t.fee)]
-        case "dividend":
+        case "dividend" | "interest":
             return [(t.currency, amount - t.tax)]
         case "fx":
             return [

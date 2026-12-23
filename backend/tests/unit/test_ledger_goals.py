@@ -41,7 +41,7 @@ def stock(rng: np.random.Generator) -> g.Stock:
         units=np.array([10.0, 5.0, 8.0]),
         paid=np.array([0.0, 50.0, 0.0]),
         reference=np.array([80.0, 70.0, np.inf]),
-        after=np.array([True, True, False]),
+        capital_from=np.array([d.toordinal() for d in (TODAY, date(2027, 6, 1), date.max)]),
         price=100.0,
         rate=3.5,
         growth=growth(rng, 0.02, 0.09),
@@ -103,10 +103,12 @@ def scalar(
     held = 0.0
     for q, s in zip(prices, shares, strict=True):
         x = s.rate * (dollar if s.dollar else 1.0)
-        for n, paid, reference, after in zip(s.units, s.paid, s.reference, s.after, strict=True):
+        for n, paid, reference, since in zip(
+            s.units, s.paid, s.reference, s.capital_from, strict=True
+        ):
             gain = q - paid
             w = max(gain, 0.0)
-            if after:
+            if goal.day.toordinal() >= since:
                 w = min(w, max(reference - paid, 0.0))
             held += n * q * x
             work += n * w * x
@@ -136,7 +138,9 @@ def test_every_world_is_the_scalar_models(linked: bool, taxes: g.Taxes, day: dat
     h = g.months_until(TODAY, day)
     index = g.drawn(N, g.BLOCK, h, 25, g.SEED)
     for shift in (0.0, -0.004):
-        e = g.ends(accounts, shares, months, index, shift, linked=linked, indexed=taxes.indexed)
+        e = g.ends(
+            accounts, shares, months, index, shift, day, linked=linked, indexed=taxes.indexed
+        )
         got = e.left(goal.deposit, taxes, linked=linked)
         want = [
             scalar(goal, accounts, shares, months, taxes, shift, w, goal.deposit) for w in range(25)
@@ -153,7 +157,19 @@ def outlook(
     index: np.ndarray | None = None,
     worlds: int = 200,
 ) -> g.Outlook:
-    got = g.outlook(
+    return g.outlook(drawn(goal, accounts, months, shares, taxes, index, worlds), wanted=0.8)
+
+
+def drawn(
+    goal: g.Goal,
+    accounts: list[g.Pot],
+    months: g.Months,
+    shares: list[g.Stock] | None = None,
+    taxes: g.Taxes = TAXES,
+    index: np.ndarray | None = None,
+    worlds: int = 200,
+) -> g.Drawn:
+    got = g.draw(
         goal,
         TODAY,
         accounts,
@@ -162,11 +178,50 @@ def outlook(
         months,
         taxes,
         cautious=0.03,
-        wanted=0.8,
         worlds=worlds,
     )
-    assert isinstance(got, g.Outlook), got
+    assert isinstance(got, g.Drawn), got
     return got
+
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_the_way_is_the_scalar_models_sold_on_each_day(linked: bool) -> None:
+    """Each point is the tenth, the middle and the ninth tenth of the golden model's worlds, as if
+    its day were the goal's; the last one is the odds' own."""
+    rng = np.random.default_rng(11)
+    months, accounts, shares = past(rng), pots(rng), [stock(rng)]
+    taxes = replace(TAXES, income=650_000.0)
+    goal = g.Goal(1, "Home", date(2030, 2, 10), 400_000, linked, deposit=1_500)
+    w = drawn(goal, accounts, months, shares, taxes, growth(rng, 0.006), worlds=25)
+    odds = g.outlook(w, wanted=0.8)
+    assert odds.cautious.low < odds.history.low
+    for cautious, end in ((False, odds.history), (True, odds.cautious)):
+        got = g.path(w, cautious=cautious)
+        assert (got.days[0], got.days[-1]) == (TODAY, goal.day)
+        assert got.days == sorted(set(got.days))
+        assert len(got.days) == g.POINTS + 1
+        assert (got.low[-1], got.median[-1], got.high[-1]) == (end.low, end.median, end.high)
+        assert got.low[0] == got.high[0]  # sold today, every world is the same
+        for i, day in enumerate(got.days):
+            then = replace(goal, day=day)
+            shift = w.shift if cautious else 0.0
+            left = [
+                scalar(then, accounts, list(w.stocks), months, taxes, shift, k, goal.deposit)
+                for k in range(25)
+            ]
+            want = np.quantile(left, (0.1, 0.5, 0.9))
+            np.testing.assert_allclose((got.low[i], got.median[i], got.high[i]), want, rtol=1e-9)
+
+
+def test_a_near_goals_way_has_a_point_a_month() -> None:
+    rng = np.random.default_rng(12)
+    goal = g.Goal(1, "x", date(2027, 1, 25), 1)
+    got = g.path(drawn(goal, pots(rng), past(rng)), cautious=False)
+    assert got.days == [TODAY, date(2026, 12, 20), date(2027, 1, 25)]
+    # Less than a month ahead: today, and the day itself.
+    near = g.path(drawn(replace(goal, day=date(2026, 12, 1)), pots(rng), past(rng)), cautious=False)
+    assert near.days == [TODAY, date(2026, 12, 1)]
+    assert near.low[0] == near.high[1]
 
 
 def test_with_no_swings_the_deposit_is_the_annuitys() -> None:
@@ -242,7 +297,7 @@ def test_what_has_no_outlook_says_why() -> None:
     months, pot = past(rng), pots(rng)[0]
 
     def why(goal: g.Goal, accounts: list[g.Pot], m: g.Months = months) -> str:
-        got = g.outlook(goal, TODAY, accounts, [], np.ones(N), m, TAXES, cautious=0.03, wanted=0.8)
+        got = g.draw(goal, TODAY, accounts, [], np.ones(N), m, TAXES, cautious=0.03)
         assert isinstance(got, str)
         return got
 
@@ -270,7 +325,8 @@ def test_a_larger_deposit_never_leaves_less(
     months, accounts = past(rng), pots(rng)
     taxes = replace(TAXES, income=income, set_off=set_off)
     index = g.drawn(N, g.BLOCK, 100, 20, g.SEED)
-    e = g.ends(accounts, [stock(rng)], months, index, 0.0, linked=linked, indexed=True)
+    day = date(2035, 1, 1)
+    e = g.ends(accounts, [stock(rng)], months, index, 0.0, day, linked=linked, indexed=True)
     a, b = (e.left(d, taxes, linked=linked) for d in (deposit, deposit + more))
     assert (b >= a - 1e-6).all()
 

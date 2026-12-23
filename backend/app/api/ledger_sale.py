@@ -23,7 +23,6 @@ from app.api.ledger_allocation import (
     Settings,
     Symbols,
     Today,
-    account_terms,
     indexes,
     not_modelled,
     risk_note,
@@ -176,7 +175,7 @@ class Desk:
         self.base = self.ground.base
         self.day = self.today.day
         lots = book.run(self.today.txns, self.today.market.rate).holdings
-        self.terms = account_terms(store)
+        self.terms = self.today.terms
         #: The holdings of the accounts that trade, in the ledger's order.
         self.lines: dict[tuple[int, str], alloc.Position] = {}
         self.sellers: dict[tuple[int, str], Seller] = {}

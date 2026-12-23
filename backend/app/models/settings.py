@@ -1693,6 +1693,10 @@ class PortfolioSettings(BaseModel):
     tax_base: Literal["law", "nominal"] = "law"
     #: This year's taxable income besides the portfolio, for the surtax (RM1); 0: not counted.
     yearly_income_ils: float = Field(default=0.0, ge=0, le=1_000_000_000)
+    #: The tax on interest from cash (RM11): dollars count as linked, to the dollar; shekels that
+    #: are not linked (the 2025 annual-return guide, fields 21 to 23).
+    interest_usd_tax_pct: float = Field(default=25.0, ge=0, le=100)
+    interest_ils_tax_pct: float = Field(default=15.0, ge=0, le=100)
     #: A loss whose symbol was bought again near its sale (RM2): counted, counted and marked, or
     #: not counted; None: as ``Planner.losses`` has it (``bought_back.rule_of``).
     bought_back: Literal["count", "mark", "exclude"] | None = None

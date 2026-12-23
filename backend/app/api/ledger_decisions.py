@@ -287,7 +287,8 @@ def decisions(
     """The period's profit by what made it, and the same money elsewhere: in the index (the taxed
     accounts' with its dividends taxed), and in the portfolio as it was the day before the period;
     then every calendar year."""
-    items = engine_accounts(store)
+    rows = store.accounts()  # once: an account deleted meanwhile is in all of it, or in none
+    items = engine_accounts(store, rows)
     if account_id is not None and account_id not in items:
         raise LedgerNotFoundError(f"No account {account_id}")
     chosen = perf.accounts_of(items, account_id)
@@ -304,7 +305,7 @@ def decisions(
         return out
     m = market(store, universe, service, macro, days_of(txns))
     rate = settings.planner.dividend_tax_pct / 100
-    terms = account_terms(store)
+    terms = account_terms(store, rows)
     info = symbol_info(universe, index.strip().upper())
     prices = None if info is None else from_bars(service, info)
     c = _Compared(

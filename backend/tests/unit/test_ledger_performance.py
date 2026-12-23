@@ -254,6 +254,18 @@ def test_a_basket_moves_a_fund_between_balances_with_its_fees_and_the_dollar() -
     assert anchor.estimate == pytest.approx(want[3] * (1 + 0.6 * local) * fee, rel=1e-12)
 
 
+def test_interest_is_a_return_and_not_money_put_in() -> None:
+    """RM11: 1,000 in cash that earned 30 less 4 of tax is 1,026, in an account and in a fund."""
+    interest = _t(2, "interest", "ILS", amount=30, tax=4)
+    broker = perf.Account(1, "brokerage", "ILS")
+    deposit, balance = (_t(0, k, "ILS", amount=1_000) for k in ("deposit", "balance"))
+    for account, start in ((broker, deposit), (_fund(perf.Basket((), cash=1)), balance)):
+        v, x, _ = _run([start, interest], {}, 4, account=account)
+        value, flow = perf.in_view(v, x, "ILS")
+        np.testing.assert_allclose(value, [1_000, 1_000, 1_026, 1_026])
+        np.testing.assert_allclose(flow, [1_000, 0, 0, 0])
+
+
 def test_a_basket_member_with_no_bar_yet_adds_nothing_and_is_flagged() -> None:
     days = np.array([(D0 + timedelta(days=k)).toordinal() for k in (2, 3)])
     late = perf.Prices(days, np.array([10.0, 11.0]), np.array([10.0, 11.0]), "ILS")

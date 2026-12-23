@@ -27,9 +27,17 @@ missing up to the dividend rate, :math:`\max(0, d - \text{tax}/\text{gross})`. T
 tax is the gains rate times the taxable amount. A manual carried loss (from before the ledger)
 enters its year.
 
+**In an account with no Israeli tax withheld** (RM11, ADR 0247) Israel's part of a dividend from
+abroad is still to pay, less what the losses took of it; an account with tax withheld paid it
+there. **Interest on cash** pays there :math:`\max(0, r_c - \text{tax}/\text{gross})` of its
+gross, :math:`r_c` the rate of its currency (Settings > Tax: 25% in dollars, whose index is the
+dollar, 15% on shekels that are not linked; the 2025 annual-return guide, fields 21 to 23). No
+loss is set against it: the guide allows that for the interest of securities only (field 15).
+
 **The surtax** (section 121B, RM1, ADR 0218), only with the user's yearly income besides the
 portfolio :math:`W` (Settings > Tax), from the year it was typed for: with :math:`H` the year's
-threshold and :math:`K` the year's taxable gains and the dividends no loss was set against,
+threshold and :math:`K` the year's taxable gains, its interest and the dividends no loss was set
+against,
 
 .. math::
     3\%\,\big[(W + K - H)^+ - (W - H)^+\big] + 2\%\,(K - H)^+
@@ -149,6 +157,22 @@ class Dividend:
     israeli_rate: float
     issuer: Issuer
     account_id: int = 0
+    symbol: str = ""
+    #: Its account withheld no Israeli tax: ``israeli_rate`` of it is still to pay.
+    owed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Interest:
+    """Interest on cash, in shekels at its day's rate, with the rate still to pay in Israel (0 in
+    an account that withholds it)."""
+
+    day: date
+    gross: float
+    withheld: float
+    israeli_rate: float
+    account_id: int = 0
+    currency: str = "ILS"
 
 
 def israeli_rate(
@@ -185,13 +209,21 @@ class TaxYear:
     surtax: float | None = None
     #: The loss nothing used by the year's end, its own and the carried one, carried on or not.
     left: float = 0.0
-    #: What the surtax counts: the taxable gains and the dividends no loss was set against.
+    #: What the surtax counts: the taxable gains, the interest and the dividends no loss was set
+    #: against.
     capital: float = 0.0
+    #: Interest on cash, before tax.
+    interest: float = 0.0
+    #: Israel's tax on the dividends and the interest whose account withheld none, after the losses.
+    owed: float = 0.0
+    #: The loss set against each of the year's dividends, in the order they were given.
+    spared: tuple[float, ...] = ()
 
     @property
     def due(self) -> float:
-        """The year's tax with the dividend tax it returns and the surtax."""
-        return self.tax - self.refund + (self.surtax or 0.0)
+        """The year's tax with what its dividends and interest still owe, the dividend tax it
+        returns and the surtax."""
+        return self.tax + self.owed - self.refund + (self.surtax or 0.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,6 +251,7 @@ def years(
     last_year: int,
     rules: LossRules = LAW,
     income: Income | None = None,
+    interest: Sequence[Interest] = (),
 ) -> list[TaxYear]:
     """Every tax year from the first with an event (or the carried loss's) to ``last_year``:
     ``paid`` the ledger's tax rows (day, shekels), ``carried`` a loss from before the ledger and
@@ -233,7 +266,7 @@ def years(
     paid_by: dict[int, float] = {}
     for day, amount in paid:
         paid_by[day.year] = paid_by.get(day.year, 0.0) + amount
-    seen = {*taxed, *unknown, *paid_by, *(d.day.year for d in dividends)}
+    seen = {*taxed, *unknown, *paid_by, *(d.day.year for d in (*dividends, *interest))}
     if carried is not None and carried[0] > 0:
         seen.add(carried[1])
     if not seen:
@@ -253,11 +286,13 @@ def years(
             dividend_rate,
             rules,
         )
-        received = sum(d.gross for d in mine)
+        cash = [i for i in interest if i.day.year == year]
+        received, earned = sum(d.gross for d in mine), sum(i.gross for i in cash)
         # A rule that returns no dividend tax leaves the dividends taxed whole.
-        spared = closed.against_dividends if rules.dividends else 0.0
+        spared = closed.spared if rules.dividends and rules.set_off else (0.0,) * len(mine)
+        both = list(zip(mine, spared, strict=True))
         # A loss that used every dividend leaves 0, or a rounding error below it.
-        capital = max(closed.taxable + received - spared, 0.0)
+        capital = max(closed.taxable + received - sum(spared), 0.0) + earned
         out.append(
             TaxYear(
                 year=year,
@@ -268,7 +303,7 @@ def years(
                 dividends=received,
                 withheld=sum(d.withheld for d in mine),
                 against_dividends=closed.against_dividends,
-                refund=closed.refund,
+                refund=sum(s * d.israeli_rate for d, s in both if not d.owed),
                 taxable=closed.taxable,
                 tax=closed.taxable * gains_rate,
                 carried_out=closed.carried,
@@ -279,6 +314,10 @@ def years(
                 else surtax(income.amount, capital, year),
                 left=closed.left if rules.set_off else -losses,
                 capital=capital,
+                interest=earned,
+                owed=sum((d.gross - s) * d.israeli_rate for d, s in both if d.owed)
+                + sum(i.gross * i.israeli_rate for i in cash),
+                spared=spared,
             )
         )
         loss = closed.carried
@@ -291,7 +330,7 @@ class Added:
 
     year: int
     tax: float
-    #: Its parts: the gains' tax, the dividend tax a used loss no longer returns, the surtax.
+    #: Its parts: the gains' tax, the dividend tax a used loss no longer takes off, the surtax.
     gains: float
     dividends: float
     surtax: float | None
@@ -313,6 +352,7 @@ class Taxed:
     dividend_rate: float
     rules: LossRules = LAW
     income: Income | None = None
+    interest: Sequence[Interest] = ()
 
     def years(self, last_year: int, sold: Sequence[Sold] = ()) -> list[TaxYear]:
         """The tax years (:func:`years`), with ``sold`` sold as well."""
@@ -326,6 +366,7 @@ class Taxed:
             last_year,
             self.rules,
             self.income,
+            self.interest,
         )
 
     def added(self, year: int, sold: Sequence[Sold]) -> Added:
@@ -340,7 +381,7 @@ class Taxed:
             year,
             after.due - before.due,
             after.tax - before.tax,
-            before.refund - after.refund,
+            (before.refund - before.owed) - (after.refund - after.owed),
             None if after.surtax is None or before.surtax is None else after.surtax - before.surtax,
             after.carried_out,
             after.left - before.left,

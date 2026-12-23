@@ -29,10 +29,10 @@ alpha: ``xirr`` of the same carried flows. Withdrawals can take more than the in
 cash, the ledger's later splits, the ledger's dividends in proportion to the units kept of the ones
 that earned them (held at the close before the ex day), and the bars' dividends after tax only
 while the ledger no longer held the security. Its growth is the index of the formula above: money
-put in later buys the same mix. The account fees, and a dividend earned before the period, are the
-same shekels on both sides: they are in cash, beside the growth (:attr:`Pool.cash`), and money put
-in for a fee the cash did not cover pays it there too, and buys nothing (:func:`_paid`). A ``tax``
-row is left out, as the tax of a sale it never made.
+put in later buys the same mix. The account fees, the interest on cash and a dividend earned before
+the period are the same shekels on both sides: they are in cash, beside the growth
+(:attr:`Pool.cash`), and money put in for a fee the cash did not cover pays it there too, and buys
+nothing (:func:`_paid`). A ``tax`` row is left out, as the tax of a sale it never made.
 
 **Evidence** (:func:`evidence`), on the differences :math:`d_m` of :math:`n` full calendar months'
 time-weighted returns:
@@ -378,7 +378,7 @@ def untouched_ledger(
     held = {s for _, s in then.holdings}
     splits = [t for t in later if t.kind == "split" and t.symbol in held]
     rows += splits
-    alike = [t for t in later if t.kind == "fee"]
+    alike = [t for t in later if t.kind in ("fee", "interest")]
     kept: dict[str, FloatArray] = {}
     for (_, s), h in then.holdings.items():
         kept[s] = np.full(len(days), h.units)
@@ -613,6 +613,10 @@ def index_sold(
         kept = tax.israeli_rate(t.currency, paid, t.tax, base.dividend_rate, issuer)
         dividends.append(tax.Dividend(t.day, paid * rate, t.tax * rate, kept, issuer))
     taxed = replace(
-        base, pieces=[(p.day, v, issuer.abroad) for p, v in pieces], dividends=dividends, paid=()
+        base,
+        pieces=[(p.day, v, issuer.abroad) for p, v in pieces],
+        dividends=dividends,
+        interest=(),
+        paid=(),
     )
     return gross * x, owed(taxed, day, ())

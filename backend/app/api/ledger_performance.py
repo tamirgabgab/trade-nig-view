@@ -32,7 +32,7 @@ from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_pair
 from app.planner.data import FxSeries, official_usd_ils, rate_on
 from app.planner.deposits import EPOCH, day_number
-from app.storage.ledger import BasketRow, LedgerStore
+from app.storage.ledger import AccountRow, BasketRow, LedgerStore
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -239,14 +239,14 @@ def _prices_of(
     return price_of
 
 
-def engine_accounts(store: LedgerStore) -> dict[int, perf.Account]:
-    """Every account as the engine takes it, with its basket."""
+def engine_accounts(store: LedgerStore, rows: Sequence[AccountRow]) -> dict[int, perf.Account]:
+    """Every account of ``rows`` as the engine takes it, with its basket."""
     baskets = store.baskets()
     return {
         a.id: perf.Account(
             a.id, a.kind, a.currency, None if a.id not in baskets else _engine(baskets[a.id])
         )
-        for a in store.accounts()
+        for a in rows
     }
 
 
@@ -328,7 +328,7 @@ def performance(
     portfolio is never in that total), its returns by period against ``benchmark``, the gap at
     each balance, and the warnings (a holding at cost or at a carried price, a basket member with
     no bar, no dollar rate)."""
-    items = engine_accounts(store)
+    items = engine_accounts(store, store.accounts())
     if account_id is not None and account_id not in items:
         raise LedgerNotFoundError(f"No account {account_id}")
     chosen = perf.accounts_of(items, account_id)

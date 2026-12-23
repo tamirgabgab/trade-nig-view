@@ -192,9 +192,10 @@ def test_cash_moves_by_kind_and_currency() -> None:
         t(8, "withdrawal", 7, amount=100, symbol=None),
         t(9, "opening_lot", 0, units=1, amount=50),
         t(10, "balance", 9, amount=12345, symbol=None),
+        t(11, "interest", 8, amount=30, tax=4, symbol=None),
     ]
     book = run(txns, _no_rate)
-    usd = 10_000 - 1007 + 597 + 15 - 2 + 4 - 1001 - 100
+    usd = 10_000 - 1007 + 597 + 15 - 2 + 4 - 1001 - 100 + 26
     assert book.cash == {(1, "USD"): pytest.approx(usd), (1, "ILS"): 3600}
     assert book.balances[1].amount == 12345
     assert cash_moves(txns[8]) == []
@@ -226,11 +227,15 @@ def test_the_shekel_cost_is_each_lots_rate_of_its_buy_day() -> None:
 def test_normalize_refuses_what_a_kind_needs_and_completes_a_trade() -> None:
     assert normalize(Txn(1, 1, D0, "buy", "USD", " aaa ", units=4), price=2.5).amount == 10
     assert normalize(Txn(1, 1, D0, "buy", "USD", "AAA", units=4, amount=11), price=2.5).amount == 11
+    # Interest on cash is of no security.
+    assert normalize(Txn(1, 1, D0, "interest", "USD", "AAA", amount=3)).symbol is None
     bad = [
         Txn(1, 1, D0, "buy", "USD", None, units=1, amount=1),
         Txn(1, 1, D0, "buy", "USD", "A", units=0, amount=1),
         Txn(1, 1, D0, "buy", "USD", "A", units=1),
         Txn(1, 1, D0, "dividend", "USD", "A", amount=1, tax=2),
+        Txn(1, 1, D0, "interest", "USD", amount=1, tax=2),
+        Txn(1, 1, D0, "interest", "USD", amount=0),
         Txn(1, 1, D0, "fx", "USD", amount=1, to_currency="USD", to_amount=1),
         Txn(1, 1, D0, "split", "USD", "A", ratio=0),
         Txn(1, 1, D0, "tax", "USD", amount=0),

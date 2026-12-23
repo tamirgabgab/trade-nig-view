@@ -5307,6 +5307,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/goals/{goal_id}/path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goal Path
+         * @description What a goal's accounts leave after tax on the way to its day (RM11): the odds' worlds.
+         */
+        get: operations["goal_path_api_ledger_goals__goal_id__path_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/goals/{goal_id}": {
         parameters: {
             query?: never;
@@ -10061,7 +10081,7 @@ export interface components {
              * @description A value of the kind column to a transaction kind (case and spaces ignored); a value that is a kind's own name needs no entry; tax_refund: a tax with its amount below 0
              */
             kinds?: {
-                [key: string]: ("opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance") | "tax_refund";
+                [key: string]: ("opening_lot" | "buy" | "sell" | "dividend" | "interest" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance") | "tax_refund";
             };
             /**
              * Day First
@@ -17979,6 +17999,69 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
+        /**
+         * LedgerAbroad
+         * @description The year's income from abroad in the accounts with no Israeli tax withheld.
+         */
+        LedgerAbroad: {
+            /** Lines */
+            lines: components["schemas"]["LedgerAbroadLine"][];
+            /**
+             * Income
+             * @description Without the sales, as the form's total
+             */
+            income: number;
+            /** Withheld */
+            withheld: number;
+        };
+        /**
+         * LedgerAbroadLine
+         * @description A line of Form 1324 for one country, in shekels.
+         */
+        LedgerAbroadLine: {
+            /**
+             * Income Field
+             * @description The income's field in the form for 2025
+             */
+            income_field: number;
+            /**
+             * Tax Field
+             * @description The field of the tax paid abroad
+             */
+            tax_field: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dividends" | "interest" | "sales";
+            /**
+             * Country
+             * @description null: the ledger does not know it
+             */
+            country: ("IL" | "US" | "other") | null;
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Gross
+             * @description Of sales, the total of their proceeds
+             */
+            gross: number;
+            /**
+             * Set Off
+             * @description The year's loss set against it
+             */
+            set_off: number;
+            /**
+             * Income
+             * @description `gross` less `set_off`
+             */
+            income: number;
+            /**
+             * Withheld
+             * @description Tax withheld abroad; null: not in the ledger
+             */
+            withheld: number | null;
+        };
         /** LedgerAccount */
         LedgerAccount: {
             /** Name */
@@ -19090,6 +19173,29 @@ export interface components {
             history: components["schemas"]["LedgerGoalOdds"];
             cautious: components["schemas"]["LedgerGoalOdds"];
         };
+        /**
+         * LedgerGoalPath
+         * @description What is left after tax if all is sold on each day, in the amount's own shekels.
+         */
+        LedgerGoalPath: {
+            /**
+             * Days
+             * @description From today to the goal's
+             */
+            days: string[];
+            /**
+             * Low
+             * @description A tenth of the worlds are below it
+             */
+            low: number[];
+            /** Median */
+            median: number[];
+            /**
+             * High
+             * @description A tenth are above it
+             */
+            high: number[];
+        };
         /** LedgerGoals */
         LedgerGoals: {
             /** Goals */
@@ -19669,12 +19775,20 @@ export interface components {
         LedgerMonth: {
             /** Month */
             month: string;
-            /** Gross */
+            /**
+             * Gross
+             * @description Dividends
+             */
             gross: number;
             /** Withheld */
             withheld: number;
             /** Net */
             net: number;
+            /**
+             * Interest
+             * @description Interest on cash, after the tax withheld from it
+             */
+            interest: number;
         };
         /** LedgerMove */
         LedgerMove: {
@@ -20912,7 +21026,7 @@ export interface components {
             year: number;
             /**
              * Years
-             * @description The years with such sales or a half-year marked, the one asked for and the one whose report is near
+             * @description The years with such sales or income, or a half-year marked, the one asked for and the one whose report is near
              */
             years: number[];
             /** Rate Pct */
@@ -20931,6 +21045,7 @@ export interface components {
             halves: components["schemas"]["LedgerHalfYear"][];
             /** Tables */
             tables: components["schemas"]["LedgerPaperTable"][];
+            abroad: components["schemas"]["LedgerAbroad"];
             /** Accounts */
             accounts: components["schemas"]["LedgerPaperAccount"][];
             /**
@@ -20972,6 +21087,16 @@ export interface components {
             /** Unknown */
             unknown: number;
             /**
+             * Interest
+             * @description Interest on cash, before tax
+             */
+            interest: number;
+            /**
+             * Owed
+             * @description Israel's tax on dividends from abroad and on interest in the accounts with no Israeli tax withheld, after the losses set against the dividends
+             */
+            owed: number;
+            /**
              * Surtax
              * @description What the portfolio adds to it; null: not counted for the year
              */
@@ -20993,7 +21118,7 @@ export interface components {
             advance_paid: number;
             /**
              * Left To Pay
-             * @description The year's tax, with the surtax and less the dividend tax returned, less `tax_paid` and `advance_paid`; below 0: a refund
+             * @description The year's tax, with `owed` and the surtax, less the dividend tax returned, `tax_paid` and `advance_paid`; below 0: a refund
              */
             left_to_pay: number;
         };
@@ -21152,7 +21277,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+            kind: "opening_lot" | "buy" | "sell" | "dividend" | "interest" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
             /**
              * Currency
              * @enum {string}
@@ -21209,7 +21334,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+            kind: "opening_lot" | "buy" | "sell" | "dividend" | "interest" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
             /**
              * Currency
              * @enum {string}
@@ -26239,6 +26364,16 @@ export interface components {
              * @default 0
              */
             yearly_income_ils: number;
+            /**
+             * Interest Usd Tax Pct
+             * @default 25
+             */
+            interest_usd_tax_pct: number;
+            /**
+             * Interest Ils Tax Pct
+             * @default 15
+             */
+            interest_ils_tax_pct: number;
             /** Bought Back */
             bought_back?: ("count" | "mark" | "exclude") | null;
             /**
@@ -47932,6 +48067,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_path_api_ledger_goals__goal_id__path_get: {
+        parameters: {
+            query?: {
+                /** @description With the lower mean */
+                cautious?: boolean;
+            };
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerGoalPath"];
+                };
             };
             /** @description Validation Error */
             422: {

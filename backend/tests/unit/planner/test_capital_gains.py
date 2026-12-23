@@ -4,6 +4,8 @@ index) and Circular 22/2002's layers (first in, first out, with the CPI)."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from hypothesis import given
@@ -75,8 +77,8 @@ def test_circular_22_2002_first_in_first_out_without_inflation() -> None:
 def test_a_year_sets_off_carries_and_returns_dividend_tax() -> None:
     # A gain uses the carried loss first.
     gain = YearResults(gains=1_000.0)
-    assert settle(gain, 300.0, [], 0.25) == settle(gain, 300.0, [Paid(50.0, 0.25)], 0.25)
     year = settle(gain, 300.0, [], 0.25)
+    assert replace(year, spared=(0.0,)) == settle(gain, 300.0, [Paid(50.0, 0.25)], 0.25)
     assert (year.taxable, year.carried, year.used) == (700.0, 0.0, 300.0)
     # A loss returns the year's dividend tax, the most taxed first, and carries the rest.
     loss = YearResults(losses=-1_000.0)
@@ -84,6 +86,7 @@ def test_a_year_sets_off_carries_and_returns_dividend_tax() -> None:
     assert (year.taxable, year.against_dividends) == (0.0, 800.0)
     assert year.refund == pytest.approx(500 * 0.25 + 300 * 0.10)
     assert year.carried == pytest.approx(400.0)
+    assert year.spared == (300.0, 500.0)  # of each dividend, in the order given
     # Above 25 % on dividends (a substantial shareholder) the loss is only carried.
     year = settle(loss, 0.0, [Paid(500.0, 0.30)], 0.30)
     assert (year.refund, year.carried) == (0.0, 1_000.0)
