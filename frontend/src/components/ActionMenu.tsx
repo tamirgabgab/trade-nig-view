@@ -98,6 +98,10 @@ export function ActionMenu({
     }
   };
 
+  // A menu with a toggle or a choice keeps a column for the tick on every row, as desktop menus
+  // do (ER7): the labels line up, and an unticked toggle has its empty place.
+  const ticks = items.some((item) => item.checked !== undefined || item.radio === true);
+
   return (
     <div
       ref={ref}
@@ -137,11 +141,13 @@ export function ActionMenu({
               setActive(index);
             }}
           >
+            {ticks && (
+              <span className={styles.check} aria-hidden="true">
+                {item.checked === true && <Check size={14} />}
+              </span>
+            )}
             {item.icon}
             <span className={styles.itemLabel}>{item.label}</span>
-            {item.checked === true && (
-              <Check size={14} className={styles.check} aria-hidden="true" />
-            )}
             {item.hint !== undefined && <span className={styles.hint}>{item.hint}</span>}
             {item.shortcut !== undefined && <kbd className={styles.shortcut}>{item.shortcut}</kbd>}
           </button>
