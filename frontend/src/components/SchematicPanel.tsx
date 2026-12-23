@@ -61,16 +61,13 @@ export function SchematicPanel() {
   // By their time: the rule may have more bars than the chart between two of its (extended hours).
   const from = same ? bars[Math.max(last - (chunk + 1) * CHUNK + 1, 0)] : undefined;
   const body: SchematicBody | null =
-    series === null || rule?.of == null || to === undefined || newest === undefined
+    series === null || rule?.of == null || to === undefined
       ? null
       : {
           symbol: series.symbol,
           of: rule.of,
           to: { time: barSeconds(to.time), interval: series.interval },
           ...(from === undefined ? {} : { start: Math.max(barSeconds(from.time), 0) }),
-          ...(replay
-            ? { replay: { time: barSeconds(newest.time), interval: series.interval } }
-            : {}),
         };
   const watcher =
     target?.kind === 'watcher' ? rules.watchers.find((a) => a.id === target.alertId) : undefined;

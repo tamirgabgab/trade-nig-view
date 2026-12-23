@@ -343,23 +343,6 @@ def test_a_stopped_run_is_not_stored(api: TestClient, monkeypatch: pytest.Monkey
             },
             "no output",
         ),
-        (
-            {
-                "groups": [
-                    {
-                        "rows": [
-                            {
-                                "left": {"field": "age_days"},
-                                "op": "lt",
-                                "right": {"value": 2},
-                                "until": 6,
-                            }
-                        ]
-                    }
-                ]
-            },
-            "counted to now",
-        ),
     ],
 )
 def test_refusals(api: TestClient, change: dict[str, Any], says: str) -> None:

@@ -26,15 +26,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.analysis.expr_eval import BARS_SINCE, PREFIX, Compiled, Context, Values
-from app.analysis.screen import (
-    FIELDS,
-    REGIMES,
-    Fields,
-    check_age,
-    expressions,
-    indicator_label,
-    judge,
-)
+from app.analysis.screen import FIELDS, REGIMES, Fields, expressions, indicator_label, judge
 from app.analysis.watch import operand_label
 from app.api.deps import get_bar_service, get_universe, get_watchlists
 from app.api.ideas import why
@@ -167,10 +159,6 @@ def check(filters: ScreenFilters) -> Checked:
         if ind.interval is not None:
             check_higher(spec, ind.interval, DAILY)
         specs.append(spec)
-    try:
-        check_age(filters)
-    except ValueError as e:
-        raise InvalidScreenError(str(e)) from None
     names = [set(s.rule_outputs()) for s in specs]
     for group in filters.groups:
         for row in group.rows:

@@ -55,7 +55,8 @@ def test_change_gap_and_age() -> None:
     assert got["change_pct"][-1] == pytest.approx(100 * (12.1 / 11 - 1), rel=1e-12)
     assert got["gap_pct"][-1] == pytest.approx(100 * (11.5 / 11 - 1), rel=1e-12)
     assert np.isnan(got["change_pct"][0])
-    assert got["age_days"][-1] == pytest.approx(0.5)
+    # A bar that a newer one followed is as old as it was when it closed (LK16).
+    assert got["age_days"] == pytest.approx([0, 0, 0.5])
     assert got["price"][-1] == 12.1
 
 

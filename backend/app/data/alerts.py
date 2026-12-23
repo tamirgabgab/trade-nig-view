@@ -89,7 +89,7 @@ from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Compiled, Values
 from app.analysis.machine import Machine, compiled
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
-from app.analysis.screen import FIELDS, check_age, expressions
+from app.analysis.screen import FIELDS, expressions
 from app.analysis.session_clock import parse_time
 from app.analysis.transforms import Transform
 from app.analysis.watch import (
@@ -1006,19 +1006,9 @@ class AlertService:
         except (ChartLabError, ValueError):
             pass
 
-    @staticmethod
-    def _check_new(rule: Rule) -> None:
-        """What only a new watcher is refused for: in the model, a stored one would be dropped."""
-        if isinstance(rule, WatcherRule):
-            try:
-                check_age(rule.filters, rule.hold_bars)
-            except ValueError as e:
-                raise AlertRuleError(str(e)) from None
-
     def _new(self, body: AlertIn) -> Alert:
         """``body`` checked against its symbol, as a new alert (not stored yet)."""
         rule = body.rule
-        self._check_new(rule)
         if isinstance(rule, BreakRule) or (isinstance(rule, WatcherRule) and not rule.scope.single):
             return self._new_listed(body)
         info = self._bars.resolve(body.symbol)

@@ -70479,17 +70479,6 @@
             ],
             "title": "Draft",
             "description": "An expression being edited: its loose parts (missing: it is not edited)"
-          },
-          "replay": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ChartBar"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A bar replay's bar: a bar's age is counted to its close, not now"
           }
         },
         "additionalProperties": false,

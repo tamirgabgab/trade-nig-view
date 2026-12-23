@@ -30595,8 +30595,6 @@ export interface components {
              * @description An expression being edited: its loose parts (missing: it is not edited)
              */
             draft?: string[] | null;
-            /** @description A bar replay's bar: a bar's age is counted to its close, not now */
-            replay?: components["schemas"]["ChartBar"] | null;
         };
         /** SchematicResponse */
         SchematicResponse: {

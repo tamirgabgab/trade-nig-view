@@ -67,9 +67,6 @@ class SchematicRequest(BaseModel):
         default=None, max_length=schematic_edit.MAX_LOOSE,
         description="An expression being edited: its loose parts (missing: it is not edited)",
     )  # fmt: skip
-    replay: ChartBar | None = Field(
-        default=None, description="A bar replay's bar: a bar's age is counted to its close, not now"
-    )
 
 
 class SchematicResponse(BaseModel):
@@ -141,11 +138,7 @@ def gate_schematic(
             raise LanesError("A watcher's rule is read on a symbol")
         if body.draft is not None:
             raise LanesError("A watcher's rule is edited as a copy")
-        replay = body.replay
-        read = lanes.read_watcher(
-            of, body.symbol, service, alerts, sector_index(universe), clock,
-            None if replay is None else lambda info: replay.closed_by(info, clock),
-        )  # fmt: skip
+        read = lanes.read_watcher(of, body.symbol, service, alerts, sector_index(universe), clock)
         result = read.result
         window = window_of(result, body.start, body.to, clock)
         drawn = schematic.rule(

@@ -36,8 +36,8 @@ with its text, so that it can later be edited as one (LK13).
   bars the gates are drawn with no values, and the line under them says why.
 - **The bar under the crosshair**, else the last one (the user's choice). The page asks for the rule's bars between two
   of the chart's, 512 of the chart's at a time, so the crosshair moves inside them without a request. It asks by time,
-  as a watcher on extended hours has more bars than the chart there (an answer holds at most the last 2,000). In a
-  replay a bar's age is counted to the replay's bar, as in the Phase plane. A rule on another interval than the chart's
+  as a watcher on extended hours has more bars than the chart there (an answer holds at most the last 2,000). A past
+  bar's age is 0, as when it closed (ADR 0246). A rule on another interval than the chart's
   shows its last bar that had closed, and offers its own interval: a value of a longer bar under a shorter one's
   crosshair would look like a value of that moment.
 - **ANSI symbols** (the user's choice) for AND, OR, XOR and NOT; every other block is a box with its name and pins.

@@ -140,25 +140,24 @@ def test_a_watchers_own_held_stands_over_the_rule_the_board_shows(
 
 
 @pytest.mark.usefixtures("at", "service")
-def test_a_replays_clock_is_the_rules(e2e_client: TestClient, clock: list[float]) -> None:
+def test_a_past_bar_is_as_old_as_when_it_closed(e2e_client: TestClient, clock: list[float]) -> None:
+    """The newest closed bar alone ages (LK16, ADR 0246): in the lanes, the plane and the drawing."""
     result = _daily(e2e_client)
-    clock[0] = _after_close(result, 3060)
-    rows = [{"left": {"field": "age_days"}, "op": "lt", "right": {"value": 5}}]
-    made = _watch(e2e_client, filters={"indicators": [], "groups": [{"op": "and", "rows": rows}]})
+    clock[0] = _after_close(result, 3060)  # an hour
+    rows = [{"left": {"field": "age_days"}, "op": "lt", "right": {"value": 0.01}}]
+    filters = {"indicators": [], "groups": [{"op": "and", "rows": rows}]}
+    made = _watch(e2e_client, filters=filters, hold_bars=5)
 
-    def last(to: int, **more: Any) -> str:
+    def last(to: int) -> str:
         bar = {"time": int(result.frame.time[to]), "interval": "1D"}
-        got = drawn(e2e_client, watcher(made), to=bar, **more)
+        got = drawn(e2e_client, watcher(made), to=bar)
         return got["blocks"][got["root"]]["states"]
 
-    replay = {"time": int(result.frame.time[3000]), "interval": "1D"}
-    # A bar is as old as it was on the replay's day, also under a crosshair before it.
-    assert last(3000, replay=replay) == "1"
-    assert last(2950, replay=replay) == "0"
-    # With no replay it is as old as it is now, as in the lanes.
-    assert (last(3000), last(3060)) == ("0", "1")
     states = lanes(e2e_client, watcher(made))["lanes"][0]["states"]
-    assert (states[3000 - 3061], states[-1]) == ("0", "1")
+    assert states[-60:] == "1" * 59 + "0"
+    assert (last(3000), last(3059), last(3060)) == ("1", "1", "0")
+    met = e2e_client.post("/api/plane", json={"symbol": "AAPL", "of": watcher(made), "bars": 60})
+    assert met.json()["met"] == "1" * 59 + "0"
 
 
 def test_a_symbol_with_no_extended_hours_is_read_without_them(e2e_client: TestClient) -> None:
