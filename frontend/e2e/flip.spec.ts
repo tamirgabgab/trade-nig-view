@@ -98,8 +98,12 @@ test('quiet in a field, a dialog and a replay, with the list closed, and where S
   await page.getByRole('button', { name: 'Exit replay' }).click();
 
   // A click on the text of a panel that scrolls: Space pages it, as in any page.
-  const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
-  await rail.getByRole('button', { name: 'Show forecast' }).click({ modifiers: ['Shift'] });
+  await openTab(page, 'Forecast');
+  await page.getByRole('button', { name: 'Open below' }).click();
+  await page
+    .getByRole('menu', { name: 'Open below' })
+    .getByRole('menuitemcheckbox', { name: 'Watchlist' })
+    .click();
   const panel = page.getByRole('region', { name: 'Forecast' });
   await panel.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
   await expect(list(page)).toBeVisible();
@@ -117,7 +121,7 @@ test('quiet in a field, a dialog and a replay, with the list closed, and where S
   await at(page, 'AAPL');
 
   // The list not on screen: nothing to go through.
-  await openTab(page, 'Forecast');
+  await page.getByRole('button', { name: 'Close Watchlist' }).click();
   await expect(list(page)).toHaveCount(0);
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('Space');
