@@ -210,6 +210,9 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
   },
 ];
 
+/** The rail's five pages (Today, Calendar, Screener, Watch board, Portfolio). */
+export const RAIL_PAGES = RAIL_ENTRIES.filter((e) => e.group === 'Pages');
+
 /** The pinned entries in the rail's order: by group, and inside a group as pinned. */
 export function railOrder(pinned: readonly RailItem[]): RailEntry[] {
   return RAIL_GROUPS.flatMap((group) =>

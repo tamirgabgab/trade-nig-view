@@ -18,10 +18,6 @@ import { formatPrice } from './formatNumber.ts';
 import { usePastOrigin } from './useChartForecast.ts';
 import type { OverlayAttrs } from './usePresence.ts';
 
-/** Approximate menu size, to keep it inside the window near the right and bottom edges. */
-const MENU_WIDTH = 200;
-const MENU_HEIGHT = 320;
-
 interface ChartContextMenuProps {
   at: { x: number; y: number; price: number | null };
   decimals: number;
@@ -205,8 +201,8 @@ export function ChartContextMenu({
       onClose={onClose}
       style={{
         position: 'fixed',
-        left: Math.min(at.x, window.innerWidth - MENU_WIDTH),
-        top: Math.min(at.y, window.innerHeight - MENU_HEIGHT),
+        left: at.x,
+        top: at.y,
       }}
     />
   );

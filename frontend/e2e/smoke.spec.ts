@@ -266,6 +266,16 @@ test('right-click opens the chart menu', async ({ page }) => {
   );
 });
 
+test('a menu opened by the window’s right edge stays inside the window (ER7)', async ({ page }) => {
+  const row = page.locator('tr[data-symbol="AAPL"]');
+  const box = await row.boundingBox();
+  if (box === null) throw new Error('no AAPL row in the watchlist');
+  await row.click({ button: 'right', position: { x: box.width - 4, y: box.height / 2 } });
+  const menu = await page.getByRole('menu', { name: 'Symbol' }).boundingBox();
+  if (menu === null) throw new Error('no menu');
+  expect(menu.x + menu.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+});
+
 test('the side panel and the learn panel widen by a drag on their left edge, and stay so', async ({
   page,
 }) => {
