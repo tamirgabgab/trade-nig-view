@@ -212,7 +212,7 @@ after it, less what the symbol you sold made in the same months. Above 0, sellin
 - **What you bought** is what the same account bought up to 30 days after the sale, in order, until the sale's money is
   used. The rest counts as cash, money you took out too. **The index** is the one in **Compare with**.
 - **Each sale** lists where its money went, its commission, its **Estimated tax** (what it added to its year when it was
-  made; below 0 it took tax off) and the gaps. Point at a gap for the two returns behind it. The returns are before tax and
+  made; below 0 it took tax off; none for a Model portfolio) and the gaps. Point at a gap for the two returns behind it. The returns are before tax and
   commissions, from close to close, with the dividends in.
 - **The sales together** has an average from 10 sales. Sales close in time share the same market, so the **95% range**
   counts them as less than separate: **Apart** says how many have months of their own. While 0 is inside the range, the
