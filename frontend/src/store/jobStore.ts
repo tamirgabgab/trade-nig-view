@@ -41,7 +41,7 @@ export const useJobStore = create<JobState>()((set, get) => ({
     set((s) => ({ runs: s.runs.filter((r) => r.id !== id) }));
     if (done === null) return;
     chime('run');
-    notifyHidden('runs', `ChartLab: ${run.label}`, done, `chartlab-run-${id}`);
+    void notifyHidden('runs', `ChartLab: ${run.label}`, done, `chartlab-run-${id}`);
     if (!run.here()) useUiStore.getState().showAction(done, 'Show', run.show);
   },
 }));

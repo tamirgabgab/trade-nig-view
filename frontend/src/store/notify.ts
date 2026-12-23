@@ -69,16 +69,47 @@ export function chime(event: SoundEvent, id?: number): void {
   });
 }
 
-/** A browser notification of `kind` while the tab is hidden; whether one was shown. */
-export function notifyHidden(
+const VISIBLE = 'chartlab-visible';
+
+/** Hold a Web Lock while this window is visible, so a hidden one knows the user is looking at
+ *  ChartLab in another (FL1, ADR 0245). Returns the stop function. */
+export function holdWhileVisible(): () => void {
+  if (!('locks' in navigator)) return () => undefined;
+  let release: (() => void) | null = null;
+  const update = () => {
+    release?.();
+    release = null;
+    if (document.hidden) return;
+    void navigator.locks.request(VISIBLE, { mode: 'shared' }, () =>
+      document.hidden
+        ? undefined
+        : new Promise<void>((done) => {
+            release = done;
+          }),
+    );
+  };
+  update();
+  document.addEventListener('visibilitychange', update);
+  return () => {
+    document.removeEventListener('visibilitychange', update);
+    release?.();
+  };
+}
+
+/** A browser notification of `kind` while every ChartLab window is hidden; whether one was shown. */
+export async function notifyHidden(
   kind: keyof Notify,
   title: string,
   body: string,
   tag: string,
-): boolean {
+): Promise<boolean> {
   if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted')
     return false;
   if (!useSettingsStore.getState().general.notify[kind]) return false;
+  if ('locks' in navigator) {
+    const { held } = await navigator.locks.query();
+    if (held?.some((lock) => lock.name === VISIBLE)) return false;
+  }
   new Notification(title, { body, tag });
   return true;
 }

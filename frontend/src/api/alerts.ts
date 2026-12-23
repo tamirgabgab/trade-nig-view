@@ -305,7 +305,7 @@ export function useAlertFirings(): void {
     const rung = on('sound')[0];
     if (rung !== undefined) chime('alert', rung.seq);
     for (const f of on('browser'))
-      notifyHidden(
+      void notifyHidden(
         'alerts',
         `ChartLab alert: ${symbolName(f.symbol)}`,
         f.title,
