@@ -226,6 +226,20 @@ def operand(side: ScreenOperand, fields_at: int) -> Operand:
     return Operand(value=side.value, values=side.values)
 
 
+def check_age(filters: ScreenFilters, hold_bars: int = 1) -> None:
+    """Refuse (ValueError) a rule that would read a bar's age on past bars: ``age_days`` is counted
+    to the run, so an older bar is always older than it was when it closed (LK16, ADR 0246)."""
+    for group in filters.groups:
+        for row in group.rows:
+            if (hold_bars > 1 or row.until is not None) and any(
+                side.field == "age_days" for side in row.sides
+            ):
+                raise ValueError(
+                    "Age (days) is counted to now, so it cannot be read on past bars: use it "
+                    "without `until`, in a rule held for 1 bar"
+                )
+
+
 TRUE = Operand(value=1.0)
 
 

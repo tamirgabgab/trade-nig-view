@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from app.analysis.watch import WatchState, step
 from app.backtest.market import close_times
 from app.data import alerts as alerts_module
-from app.data.alerts import AlertService
+from app.data.alerts import Alert, AlertService
 from app.data.bar_service import BarService, BarsResult
 from app.models.bars import Interval
 from app.models.settings import Notifications
@@ -33,6 +33,11 @@ ABOVE = {
         {"left": {"field": "price"}, "op": "gt", "right": {"indicator": 0, "output": "ma"}},
     ]}],
 }  # fmt: skip
+
+#: A bar's age, counted to now (LK16): read on the newest bar alone.
+FRESH: dict[str, Any] = {"groups": [{"rows": [
+    {"left": {"field": "age_days"}, "op": "lt", "right": {"value": 2}},
+]}]}  # fmt: skip
 
 
 class Revealed:
@@ -253,6 +258,9 @@ def test_the_cap_refuses_a_save_over_it(
          "whole history"),
         ({"extended": True}, "extended hours are on 1m to 30m bars"),
         ({"filters": {"groups": []}}, "at least one row"),
+        ({"filters": FRESH, "hold_bars": 2}, "a rule held for 1 bar"),
+        ({"filters": {"groups": [{"rows": [{**FRESH["groups"][0]["rows"][0], "until": 6}]}]}},
+         "without `until`"),
     ],
 )  # fmt: skip
 def test_rules_a_watcher_refuses(
@@ -265,6 +273,16 @@ def test_rules_a_watcher_refuses(
     )
     assert refused.status_code == 422
     assert says in refused.text
+
+
+def test_a_stored_watcher_held_on_a_bars_age_is_not_lost(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """Refused when it is made (LK16), kept when an older version stored it."""
+    clock[0] = _after_close(_daily(e2e_client), 3000)
+    made = _watch(e2e_client, filters=FRESH)
+    old = {**made, "rule": {**made["rule"], "hold_bars": 5}}
+    assert Alert.model_validate(old).rule.model_dump()["hold_bars"] == 5
 
 
 def test_pausing_and_resuming_takes_the_state_afresh(
