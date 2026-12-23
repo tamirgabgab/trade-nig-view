@@ -36,6 +36,20 @@ describe('apiGet', () => {
     });
   });
 
+  it('says why a body is refused in the backend’s own words, not a library’s', async () => {
+    const refused = (msg: string) => ({
+      title: 'Unprocessable Content',
+      status: 422,
+      detail: 'Request validation failed',
+      code: 'validation_error',
+      errors: [{ loc: ['body'], msg, type: 'value_error' }],
+    });
+    stubFetchJson(422, refused('Value error, Hold: nothing goes to it'));
+    await expect(apiGet('/bars', parseHealth)).rejects.toThrow('Hold: nothing goes to it');
+    stubFetchJson(422, refused('Input should be a valid integer'));
+    await expect(apiGet('/bars', parseHealth)).rejects.toThrow('Request validation failed');
+  });
+
   it('rejects a body that does not match the expected shape', async () => {
     stubFetchJson(200, { status: 'ok' });
 

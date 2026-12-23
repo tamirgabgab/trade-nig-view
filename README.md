@@ -681,6 +681,11 @@ user's machine.
   what fits there, a wire is dragged from a block to an input, and the marked block's operator and parameters are under the
   drawing. A block taken out leaves an empty input, and the text follows once the drawing is whole; one undo goes over
   both. **Edit a copy** opens a watcher's whole rule in its form and saves a new one, the original paused.
+- A watcher that is a state machine (LK14, ADR 0240): named states in a form, each with the conditions that leave it, a time
+  limit and prices to remember (`level`, read later as `@level`), and one cancel. It fires on entering the states marked to
+  ring, with the way it came. The Watch board shows each symbol's state, the bars left in it, what it remembers and
+  how far the next step is. Three templates: a breakout, its pullback and the continuation; a squeeze, its release and a
+  confirmation; oversold, steadying and back over an average.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees

@@ -43,6 +43,7 @@ export const boardRow = (over: Partial<WatchRow> & Pick<WatchRow, 'symbol'>): Wa
   checked_at: 1_765_000_100,
   next_check: 1_765_086_400,
   reason: null,
+  machine: null,
   paused: false,
   muted: false,
   telegram: true,

@@ -31,6 +31,9 @@ import { Button } from './Button.tsx';
 import { FollowUpFields } from './FollowUpFields.tsx';
 import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
+import { fromMachine, newMachine, toMachine } from './machineDraft.ts';
+import { MachineFields } from './MachineFields.tsx';
+import machines from './machineTemplates.json';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberField } from './NumberField.tsx';
 import { StrategyWatchFields, type WatchedStrategy } from './StrategyWatchFields.tsx';
@@ -41,6 +44,7 @@ import styles from './WatcherDialog.module.css';
 
 type Scope = WatcherSeed['scope'];
 type Trigger = 'rearm' | 'every';
+type Kind = 'rows' | 'machine' | 'strategy';
 
 const SYMBOL = '';
 const UNIVERSE = '\u0000trading';
@@ -66,7 +70,8 @@ const scopeOf = (key: string): Scope =>
  * Create a watcher (NT2, ADR 0165): LP9's groups on each closed bar of an interval, over the
  * chart's symbol, a watchlist or the trading universe. It fires when the rule turns true (never on
  * history) or once it held for so many bars in a row (LK7), again after so many bars without it
- * (re-arm) or on every turn, with a cooldown in bars.
+ * (re-arm) or on every turn, with a cooldown in bars. Its rule can be a state machine instead (LK14,
+ * ADR 0240), which fires on entering the states marked to ring.
  * Opened from Watch this screen, it starts from the screener's groups and symbols; from a watcher's
  * Edit a copy (LK13), from its whole rule, and can pause it.
  */
@@ -101,11 +106,16 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const [scope, setScope] = useState(seed === null ? SYMBOL : scopeKey(seed.scope));
   const [interval, setInterval] = useState<Interval>(copied?.interval ?? '1D');
   const [groups, setGroups] = useState<Group[]>(
-    seed === null || copied?.strategy != null ? [newGroup()] : fromFilters(seed.filters),
+    seed === null || copied?.strategy != null || copied?.machine != null
+      ? [newGroup()]
+      : fromFilters(seed.filters),
   );
-  // Rows of conditions, or a Python file's entry (NT3).
-  const [kind, setKind] = useState<'rows' | 'strategy'>(
-    copied?.strategy == null ? 'rows' : 'strategy',
+  // Rows of conditions, a state machine (LK14), or a Python file's entry (NT3).
+  const [kind, setKind] = useState<Kind>(
+    copied?.strategy != null ? 'strategy' : copied?.machine != null ? 'machine' : 'rows',
+  );
+  const [machine, setMachine] = useState(() =>
+    copied?.machine == null ? newMachine() : fromMachine(copied.machine),
   );
   const [strategy, setStrategy] = useState<WatchedStrategy>({
     name: '',
@@ -150,12 +160,16 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       title.trim() ||
       (kind === 'strategy'
         ? strategy.name
-        : WATCHER_TEMPLATES.find((t) => t.id === template)?.label.split(' (')[0]) ||
+        : [...WATCHER_TEMPLATES, ...machines]
+            .find((t) => t.id === template)
+            ?.label.split(' (')[0]) ||
       'Watcher';
     setBusy(true);
     let written: Group[];
+    let states: Awaited<ReturnType<typeof toMachine>> | null;
     try {
-      written = kind === 'strategy' ? [] : await withSavedWrittenOut(groups, interval); // full text
+      written = kind === 'rows' ? await withSavedWrittenOut(groups, interval) : []; // full text
+      states = kind === 'machine' ? await toMachine(machine, interval) : null;
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -164,19 +178,20 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     const body: AlertBody = {
       symbol,
       title: name,
-      trigger,
+      trigger: kind === 'machine' ? 'every' : trigger, // its states say when it fires
       active: true,
       rule: {
         kind: 'watcher',
         filters: toFilters(written),
         ...(kind === 'strategy' && { strategy }),
+        ...(states !== null && { machine: states }),
         interval,
         adjusted: copied?.adjusted ?? true,
         extended: extended && withExtended,
         scope: scopeOf(scope),
         hold_bars: kind === 'rows' ? holdBars : 1,
         rearm_bars: rearmBars,
-        cooldown,
+        cooldown: kind === 'machine' ? 0 : cooldown,
       },
       ...(telegram !== null && { telegram }),
       // A strategy takes its side and exits from its file; it has no exit condition here.
@@ -235,15 +250,17 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               className={panel.control}
               value={kind}
               onChange={(e) => {
-                setKind(e.target.value === 'strategy' ? 'strategy' : 'rows');
+                setKind(e.target.value as Kind);
+                setTemplate('');
                 setError(null);
               }}
             >
               <option value="rows">Conditions and expressions</option>
+              <option value="machine">A state machine</option>
               <option value="strategy">A Python strategy</option>
             </select>
           </label>
-          {kind === 'rows' && (
+          {kind !== 'strategy' && (
             <label>
               Template
               <select
@@ -251,16 +268,19 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
                 className={panel.control}
                 value={template}
                 onChange={(e) => {
-                  const picked = WATCHER_TEMPLATES.find((t) => t.id === e.target.value);
-                  setTemplate(e.target.value);
-                  if (picked === undefined) return;
-                  setGroups(picked.groups());
+                  const id = e.target.value;
+                  const rows = WATCHER_TEMPLATES.find((t) => t.id === id);
+                  const states = machines.find((t) => t.id === id);
+                  setTemplate(id);
+                  if (rows !== undefined) setGroups(rows.groups());
+                  else if (states !== undefined) setMachine(fromMachine(states.machine));
+                  else return;
                   setInterval('1D');
                   setError(null);
                 }}
               >
                 <option value="">Your own rule</option>
-                {WATCHER_TEMPLATES.map((t) => (
+                {(kind === 'rows' ? WATCHER_TEMPLATES : machines).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label}
                   </option>
@@ -331,6 +351,16 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         </div>
         {kind === 'strategy' ? (
           <StrategyWatchFields value={strategy} onChange={setStrategy} />
+        ) : kind === 'machine' ? (
+          <MachineFields
+            value={machine}
+            onChange={(next) => {
+              setMachine(next);
+              setError(null);
+            }}
+            interval={interval}
+            extended={extended && withExtended}
+          />
         ) : (
           <RuleGroups
             groups={groups}
@@ -346,61 +376,64 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             extended={extended && withExtended}
           />
         )}
-        <div className={styles.row}>
-          <label>
-            Fire
-            <select
-              aria-label="Watcher trigger"
-              className={panel.control}
-              value={trigger}
-              onChange={(e) => {
-                setTrigger(e.target.value === 'every' ? 'every' : 'rearm');
-              }}
-            >
-              <option value="rearm">When it turns true, re-arming</option>
-              <option value="every">Every time it turns true</option>
-            </select>
-          </label>
-          {kind === 'rows' && (
+        {kind !== 'machine' && (
+          <div className={styles.row}>
+            <label>
+              Fire
+              <select
+                aria-label="Watcher trigger"
+                className={panel.control}
+                value={trigger}
+                onChange={(e) => {
+                  setTrigger(e.target.value === 'every' ? 'every' : 'rearm');
+                }}
+              >
+                <option value="rearm">When it turns true, re-arming</option>
+                <option value="every">Every time it turns true</option>
+              </select>
+            </label>
+            {kind === 'rows' && (
+              <NumberField
+                label="Held for (bars)"
+                value={holdBars}
+                min={1}
+                max={250}
+                step={1}
+                onCommit={(v) => {
+                  setHoldBars(Math.round(v));
+                }}
+              />
+            )}
+            {trigger === 'rearm' && (
+              <NumberField
+                label="Re-arm after (bars)"
+                value={rearmBars}
+                min={1}
+                max={50}
+                step={1}
+                onCommit={(v) => {
+                  setRearmBars(Math.round(v));
+                }}
+              />
+            )}
             <NumberField
-              label="Held for (bars)"
-              value={holdBars}
-              min={1}
-              max={250}
+              label="Cooldown (bars)"
+              value={cooldown}
+              min={0}
+              max={500}
               step={1}
               onCommit={(v) => {
-                setHoldBars(Math.round(v));
+                setCooldown(Math.round(v));
               }}
             />
-          )}
-          {trigger === 'rearm' && (
-            <NumberField
-              label="Re-arm after (bars)"
-              value={rearmBars}
-              min={1}
-              max={50}
-              step={1}
-              onCommit={(v) => {
-                setRearmBars(Math.round(v));
-              }}
-            />
-          )}
-          <NumberField
-            label="Cooldown (bars)"
-            value={cooldown}
-            min={0}
-            max={500}
-            step={1}
-            onCommit={(v) => {
-              setCooldown(Math.round(v));
-            }}
-          />
-        </div>
+          </div>
+        )}
         <FollowUpFields
           value={followUp}
           onChange={setFollowUp}
           watcher
-          rows={kind === 'rows'}
+          rows={kind !== 'strategy'}
+          states={kind === 'machine'}
           strategy={kind === 'strategy'}
         />
         <label className={panel.check}>
@@ -426,10 +459,10 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           </label>
         )}
         <p className={form.hint}>
-          Checked when each {interval} bar closes on each symbol, while ChartLab runs. It fires when
-          the rule turns true: a new or resumed watcher takes the bars so far without firing, and a
-          bar that closed while ChartLab was off fires once, marked late. Held for 3 bars, it fires
-          on the third bar in a row the rule is true.{' '}
+          Checked when each {interval} bar closes on each symbol, while ChartLab runs.{' '}
+          {kind === 'machine'
+            ? 'It fires on entering a state that is marked to ring: a new or resumed watcher works out from the bars so far where it stands, without firing, and a bar that closed while ChartLab was off fires late, marked so.'
+            : 'It fires when the rule turns true: a new or resumed watcher takes the bars so far without firing, and a bar that closed while ChartLab was off fires once, marked late. Held for 3 bars, it fires on the third bar in a row the rule is true.'}{' '}
           {research
             ? `The research universe is checked once after each NYSE session, from ${notifications.research_at} (Settings › Notifications, in Settings › Dates’ zone), once its members have the session’s bar; it needs Sectors › Universe › Load.`
             : daily

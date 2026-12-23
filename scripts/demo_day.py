@@ -1442,12 +1442,22 @@ def _watch_board(api: Api) -> str:
     )
 
 
+def _rule_rows(api: Api) -> list[dict[str, Any]]:
+    """The Watch board's rows whose rule can be drawn: read, and not a state machine's (LK14)."""
+    rows = [
+        r
+        for r in api.get("/board")["rows"]
+        if r["groups"] and r["bar"] is not None and r.get("machine") is None
+    ]
+    if not rows:
+        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    return rows
+
+
 def _logic_analyzer(api: Api) -> str:
     """The Logic analyzer (LK9) on the Watch board's rows: the rule's lane on a row's last closed
     bar is the board's verdict, and a firing is marked in the log where the log has it."""
-    rows = [r for r in api.get("/board")["rows"] if r["groups"] and r["bar"] is not None]
-    if not rows:
-        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    rows = _rule_rows(api)
     log = api.get("/alerts")["log"]
     fired = would = swallowed = 0
     for r in rows[:LANE_ROWS]:
@@ -1482,13 +1492,9 @@ def _phase_plane(api: Api) -> str:
     """The phase plane (LK10) on the Watch board's rows: the last bar's point is in the shaded
     region when the board says that the rule holds, and only then. A rule by the age of its bar is
     left out: the board read it at the check, the plane at the bar."""
-    rows = [
-        r
-        for r in api.get("/board")["rows"]
-        if r["groups"] and r["bar"] is not None and "Age (days)" not in str(r["conditions"])
-    ]
+    rows = [r for r in _rule_rows(api) if "Age (days)" not in str(r["conditions"])]
     if not rows:
-        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+        raise Skip("no watcher's row was read but those by the age of a bar")
     drawn = inside = blocked = 0
     for r in rows[:LANE_ROWS]:
         at = f"{r['symbol']} {r['interval']}"
@@ -1528,9 +1534,7 @@ def _phase_plane(api: Api) -> str:
 def _schematic(api: Api) -> str:
     """The schematic (LK12) on the Watch board's rows: the block of the whole rule is the rule's
     lane on every bar of the drawing, and the board's verdict on the last one."""
-    rows = [r for r in api.get("/board")["rows"] if r["groups"] and r["bar"] is not None]
-    if not rows:
-        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    rows = _rule_rows(api)
     blocks = wires = bars = 0
     for r in rows[:LANE_ROWS]:
         at = f"{r['symbol']} {r['interval']}"
@@ -1557,6 +1561,40 @@ def _schematic(api: Api) -> str:
     return (
         f"{fmt(min(len(rows), LANE_ROWS), 'count')} rows drawn, {fmt(blocks, 'count')} blocks and "
         f"{fmt(wires, 'count')} wires: the whole rule is its lane on {fmt(bars, 'count')} bars"
+    )
+
+
+def _machines(api: Api) -> str:
+    """The state machines (LK14) on the Watch board: each symbol's state is one of its watcher's,
+    its bars and those left are the state's time limit, and what it remembers has a value."""
+    rows = [r for r in api.get("/board")["rows"] if r.get("machine") is not None]
+    if not rows:
+        raise Skip("no watcher with a state machine was checked yet")
+    rules = {a["id"]: a["rule"] for a in api.get("/alerts")["alerts"]}
+    unknown = idle = remembered = 0
+    for r in rows:
+        at, stands = f"{r['symbol']} {r['interval']}", r["machine"]
+        if stands["state"] is None:
+            unknown += 1
+            continue
+        if stands["state"] == "Idle":
+            idle += 1
+            continue
+        states = rules[r["alert_id"]]["machine"]["states"]
+        named: dict[str, Any] = {s["name"]: s for s in states}
+        need(stands["state"] in named, f"{at}: a state its watcher does not have")
+        state = named[stands["state"]]
+        need(
+            stands["left"] >= 1 and stands["bars"] + stands["left"] == state["limit"],
+            f"{at}: the bars in the state and those left are not its time limit",
+        )
+        need(stands["after"] == state["after"], f"{at}: the time limit leads elsewhere")
+        need(all(v["value"] is not None for v in stands["remembered"]), f"{at}: a value is missing")
+        remembered += len(stands["remembered"])
+    return (
+        f"{fmt(len(rows), 'count')} rows of state machines: {fmt(idle, 'count')} in Idle, "
+        f"{fmt(len(rows) - idle - unknown, 'count')} on their way with "
+        f"{fmt(remembered, 'count')} remembered values, {fmt(unknown, 'count')} not known yet"
     )
 
 
@@ -1613,6 +1651,7 @@ CHECKS: list[Check] = [
     Check("1868 [RM6]", "the VaR on the past and the reverse stress", _tested_var),
     Check("1883 [RM8]", "After each sale: the averages against the list", _past_sales),
     Check("1884 [RM8]", "What it costs: each year, and the commissions of Decisions", _costs),
+    Check("1899 [LK14]", "the state machines on the Watch board", _machines),
 ]
 
 

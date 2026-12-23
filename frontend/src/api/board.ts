@@ -9,6 +9,7 @@ import { apiGet, apiPut, isRecord, type Schemas } from './client.ts';
  * sends the last event's id, and the server goes on from there (or sends a snapshot again).
  */
 export type WatchRow = Schemas['WatchRow'];
+export type MachineStands = Schemas['MachineStands'];
 export type BoardCondition = Schemas['BoardCondition'];
 export type BoardPrice = Schemas['BoardPrice'];
 export type TelegramState = Schemas['TelegramState'];

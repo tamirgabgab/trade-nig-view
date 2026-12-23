@@ -243,6 +243,8 @@ def read_watcher(
         raise LanesError("Only a watcher has lanes: this alert has no rows")
     if rule.strategy is not None:
         raise LanesError("A Python strategy has no rows to open")
+    if rule.machine is not None:
+        raise LanesError("A state machine has states, not rows: the Watch board shows where it is")
 
     def bars(name: str, interval: Interval) -> BarsResult:
         own = alerts.research_bars(name, rule, EVERYTHING)

@@ -1059,7 +1059,8 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   crosshair, 1:1 with its text, beside the chart and in the expression editor (a view, 2026-12-22, ADR 0233)
 - [x] LK13 — The gate schematic edited: blocks added, connected, changed and removed in the full editor with one undo
   over the drawing and the text; a watcher edited as a copy (2026-12-23, ADR 0237)
-- [ ] LK14 — State machines: named states, transitions, time limits; a watcher on a state, each symbol's state on the board
+- [x] LK14 — State machines: a watcher of named states with their rows, time limits, a cancel and prices remembered on
+  the way; it fires on entering a state, and the Watch board shows each symbol's (2026-12-23, ADR 0240)
 - [ ] LK15 — State machines seen: the live diagram, a lane of states, and the coverage over the history
 - [ ] LK16 — The close: learn pages, the guide, the review, one combined demo
 

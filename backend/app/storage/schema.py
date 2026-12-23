@@ -147,6 +147,12 @@ def _v15_ledger_fund_fees(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
 
 
+def _v16_state_machines(conn: sqlite3.Connection) -> None:
+    """LK14 (ADR 0240): a watcher's rule may be a state machine, and its symbols' states keep the
+    machine's last bar in Idle. No table changes and no document is rewritten: the version keeps
+    code from before LK14, which drops an alert it cannot read, off the file."""
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -162,6 +168,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v13_ledger_guard,
     _v14_ledger_stand_ins,
     _v15_ledger_fund_fees,
+    _v16_state_machines,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

@@ -23,8 +23,9 @@ import { PageEmpty } from '../components/PageEmpty.tsx';
 import { formatBarTime, formatEventTime } from '../components/formatClock.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
-import { NO_LANES, openWatcherLanes } from '../components/openLanes.ts';
-import { NO_PLANE, NO_SCHEMATIC, openPlane, openSchematic } from '../components/openPlane.ts';
+import { openWatcherLanes } from '../components/openLanes.ts';
+import { openPlane, openSchematic } from '../components/openPlane.ts';
+import { noRows } from '../components/ruleTarget.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
@@ -52,6 +53,7 @@ import {
   type Filters,
   type SortKey,
 } from './boardView.ts';
+import { MachineStanding } from './MachineStanding.tsx';
 import styles from './WatchBoard.module.css';
 
 const HIDDEN_KEY = 'chartlab.board.hidden';
@@ -379,6 +381,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                 row={(i) => {
                   const r = rows[i];
                   if (r === undefined) return null;
+                  const without = noRows(r.strategy, r.machine != null);
                   return (
                     <tr key={r.key} className={r.state === 'fired' ? styles.fired : undefined}>
                       {shown.map(([c]) => (
@@ -387,10 +390,10 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                       <td className={styles.rowActions}>
                         <IconButton
                           label={`Logic analyzer: ${r.title} on ${r.symbol}`}
-                          tooltip={r.strategy ? NO_LANES : 'Logic analyzer'}
+                          tooltip={without ?? 'Logic analyzer'}
                           icon={<ChartNoAxesGantt size={14} />}
                           tooltipSide="left"
-                          disabled={r.strategy}
+                          disabled={without !== null}
                           onClick={() => {
                             // The watcher may be newer than the alerts the page holds.
                             void client.invalidateQueries({ queryKey: ALERTS_KEY });
@@ -399,10 +402,10 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                         />
                         <IconButton
                           label={`Phase plane: ${r.title} on ${r.symbol}`}
-                          tooltip={r.strategy ? NO_PLANE : 'Phase plane'}
+                          tooltip={without ?? 'Phase plane'}
                           icon={<ChartScatter size={14} />}
                           tooltipSide="left"
-                          disabled={r.strategy}
+                          disabled={without !== null}
                           onClick={() => {
                             void client.invalidateQueries({ queryKey: ALERTS_KEY });
                             openPlane({ kind: 'watcher', alertId: r.alert_id }, r.symbol);
@@ -410,10 +413,10 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                         />
                         <IconButton
                           label={`Schematic: ${r.title} on ${r.symbol}`}
-                          tooltip={r.strategy ? NO_SCHEMATIC : 'Schematic'}
+                          tooltip={without ?? 'Schematic'}
                           icon={<CircuitBoard size={14} />}
                           tooltipSide="left"
-                          disabled={r.strategy}
+                          disabled={without !== null}
                           onClick={() => {
                             void client.invalidateQueries({ queryKey: ALERTS_KEY });
                             openSchematic({ kind: 'watcher', alertId: r.alert_id }, r.symbol);
@@ -451,11 +454,19 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                   {detail.title} · {detail.symbol} · {detail.interval} bars
                 </h3>
                 {detail.reason != null && <p className={planner.note}>{detail.reason}</p>}
+                {detail.machine != null && (
+                  <MachineStanding
+                    machine={detail.machine}
+                    decimals={detail.decimals ?? undefined}
+                  />
+                )}
                 {(detail.conditions ?? []).length === 0 ? (
                   <p className={planner.note}>
                     {detail.strategy
                       ? 'A Python strategy: its state only, no conditions to measure.'
-                      : 'No conditions read yet.'}
+                      : detail.machine != null
+                        ? 'No row leaves this state.'
+                        : 'No conditions read yet.'}
                   </p>
                 ) : (
                   <table className={planner.table} aria-label="Conditions">

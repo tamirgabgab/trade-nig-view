@@ -67,7 +67,8 @@ def check_expression(body: ExpressionCheckRequest, store: Store) -> ExpressionCh
     """Check ``text`` for ``interval``'s bars: an error is a 200 with ``ok`` false, its column
     and message (the editor checks as the user types)."""
     try:
-        c = compile_expression(body.text, body.interval, saved_in(store))
+        names = dict.fromkeys(body.remembered, True)
+        c = compile_expression(body.text, body.interval, saved_in(store), names)
     except ExpressionError as e:
         return ExpressionCheck(ok=False, column=e.column, message=e.message)
     return ExpressionCheck(ok=True, text=c.text, kind=c.kind, lookback=c.lookback, price=c.price)

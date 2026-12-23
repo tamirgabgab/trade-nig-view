@@ -118,6 +118,40 @@ describe('the Watch board', () => {
     expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'plane' });
   });
 
+  it('shows where a state machine stands and what it remembers; it has no lanes (LK14)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatchBoard className={undefined} />);
+    const machine = {
+      state: 'Pullback',
+      bars: 3,
+      left: 17,
+      after: 'Idle',
+      remembered: [{ name: 'level', value: 101.5, price: true }],
+    };
+    act(() => {
+      stream().emit('snapshot', boardSnapshot([{ ...A, machine }]));
+    });
+    const row = await screen.findByRole('row', { name: /AAPL/ });
+    expect(row).toHaveTextContent('Pullback (17 bars left)');
+    for (const view of ['Logic analyzer', 'Phase plane', 'Schematic'])
+      expect(
+        within(row).getByRole('button', { name: `${view}: Above SMA on AAPL` }),
+      ).toBeDisabled();
+    await user.click(within(row).getByRole('button', { name: 'Pullback (17 bars left)' }));
+    expect(screen.getByText(/In Pullback, entered 3 bars ago/)).toHaveTextContent(
+      'After 17 more bars it goes to Idle.',
+    );
+    expect(
+      within(screen.getByRole('table', { name: 'Remembered values' })).getByRole('row', {
+        name: '@level 101.50',
+      }),
+    ).toBeInTheDocument();
+    act(() => {
+      stream().emit('snapshot', boardSnapshot([{ ...A, machine: { state: null } }]));
+    });
+    expect(await screen.findByText(/Its state is not known yet/)).toBeInTheDocument();
+  });
+
   it('opens a row as a schematic on its symbol; a Python strategy has none (LK12)', async () => {
     const user = userEvent.setup();
     renderWithQuery(<WatchBoard className={undefined} />);

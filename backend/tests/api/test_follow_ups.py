@@ -139,7 +139,7 @@ def test_a_watcher_without_a_plan_follows_settings_and_off_takes_none(
         (
             {"kind": "price", "direction": "crossing_up", "level": 200},
             {"exit": "rule_false"},
-            "a rows watcher's",
+            "needs a watcher with rows or a state machine",
         ),
         (
             {"kind": "watcher", "filters": ABOVE},

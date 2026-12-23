@@ -103,6 +103,21 @@ class WatchState(BaseModel):
         description="A strategy watcher on both sides (NT3): the short entry's own state",
         exclude_if=lambda v: v is None,
     )
+    since: int | None = Field(
+        default=None,
+        description="A state machine's (LK14): the bar from which each check walks again (null: "
+        "its state is not known, or no machine)",
+        exclude_if=lambda v: v is None,
+    )
+    idle: bool = Field(
+        default=False,
+        description="It was in Idle at the close of ``since``; otherwise the ways it could have "
+        "gone from there come together",
+        exclude_if=lambda v: not v,
+    )
+    away: int = Field(
+        default=0, ge=0, description="The bars since ``since``", exclude_if=lambda v: v == 0
+    )
 
 
 class Swallowed(NamedTuple):

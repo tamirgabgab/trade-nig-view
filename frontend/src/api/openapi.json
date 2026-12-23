@@ -32760,6 +32760,17 @@
           "interval": {
             "$ref": "#/components/schemas/Interval",
             "default": "1D"
+          },
+          "remembered": {
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "type": "array",
+            "maxItems": 37,
+            "title": "Remembered",
+            "description": "A state machine's names (LK14) that it may read as @name",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -49479,6 +49490,126 @@
         ],
         "title": "LuckResponse"
       },
+      "MachineStands": {
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "null: not known. The bars read do not tell it: more than one is possible"
+          },
+          "bars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bars",
+            "description": "Closed bars since it was entered (null: Idle, or not known)"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "Bars before its time limit"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After",
+            "description": "Where it goes then"
+          },
+          "remembered": {
+            "items": {
+              "$ref": "#/components/schemas/Remembered"
+            },
+            "type": "array",
+            "title": "Remembered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "MachineStands",
+        "description": "Where a watcher's machine stands at the last closed bar (NT6's board)."
+      },
+      "MachineState": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Moves",
+            "description": "Read in their order"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "description": "The most bars it stays",
+            "default": 20
+          },
+          "after": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "After",
+            "description": "Where it goes when they have passed",
+            "default": "Idle"
+          },
+          "ring": {
+            "type": "boolean",
+            "title": "Ring",
+            "description": "Entering it fires the watcher",
+            "default": false
+          },
+          "remember": {
+            "items": {
+              "$ref": "#/components/schemas/Remember"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Remember"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MachineState"
+      },
       "MacroHistory": {
         "properties": {
           "id": {
@@ -51911,6 +52042,30 @@
           "buy_and_hold"
         ],
         "title": "MonthRow"
+      },
+      "Move": {
+        "properties": {
+          "when": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "When"
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "when",
+          "to"
+        ],
+        "title": "Move",
+        "description": "``when`` a true/false expression holds, go ``to`` a state."
       },
       "MoveOut": {
         "properties": {
@@ -62332,6 +62487,59 @@
           "measured"
         ],
         "title": "RelationsSummary"
+      },
+      "Remember": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "expr": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Expr"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "expr"
+        ],
+        "title": "Remember",
+        "description": "A number taken on the bar a state is entered, read later as ``@name``."
+      },
+      "Remembered": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "null: it had no value on the entry's bar"
+          },
+          "price": {
+            "type": "boolean",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "price"
+        ],
+        "title": "Remembered"
       },
       "Remove": {
         "properties": {
@@ -73224,6 +73432,48 @@
         "title": "StartTabs",
         "description": "The tab each page opens on (\"last\": the one open before)."
       },
+      "StateMachine": {
+        "properties": {
+          "start": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Start"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/MachineState"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "States"
+          },
+          "cancel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel",
+            "description": "In every state but Idle, read first: back to Idle"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "states"
+        ],
+        "title": "StateMachine",
+        "description": "Every state but Idle, which is always there: ``start`` is what leaves it."
+      },
       "StatsBlock": {
         "properties": {
           "n": {
@@ -81358,6 +81608,17 @@
             "description": "A Python strategy (NT3): no rows",
             "default": false
           },
+          "machine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineStands"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A state machine (LK14): where it stands; the conditions are its state's moves"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -81640,6 +81901,31 @@
               }
             ],
             "description": "A strategy watcher on both sides (NT3): the short entry's own state"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "A state machine's (LK14): the bar from which each check walks again (null: its state is not known, or no machine)"
+          },
+          "idle": {
+            "type": "boolean",
+            "title": "Idle",
+            "description": "It was in Idle at the close of ``since``; otherwise the ways it could have gone from there come together",
+            "default": false
+          },
+          "away": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Away",
+            "description": "The bars since ``since``",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -81808,6 +82094,17 @@
               }
             ],
             "description": "A Python strategy's entry instead of rows (NT3; the filters then empty)"
+          },
+          "machine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateMachine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A state machine instead of rows (LK14): it fires on entering a state marked to ring"
           }
         },
         "additionalProperties": false,

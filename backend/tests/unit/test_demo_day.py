@@ -525,7 +525,17 @@ def _good() -> dict[str, Any]:
                     {"alert_id": "w1", "symbol": "AAPL", "bar": "2026-12-11"},
                     {"alert_id": "w1", "symbol": "AAPL", "bar": "2019-01-02"},  # long before
                     {"alert_id": "w1", "symbol": SECRET_SYMBOL, "bar": "2026-12-10"},
-                ]
+                ],
+                "alerts": [
+                    {
+                        "id": "m1",
+                        "rule": {
+                            "machine": {
+                                "states": [{"name": "Pullback", "limit": 20, "after": "Idle"}]
+                            }
+                        },
+                    }
+                ],
             },
         ),
         "/lanes": (
@@ -900,8 +910,10 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
         ("1724 [LK5]", "on 2026-12-11 (101.00, 99.00); your 2 watchlists: 2 of 4 symbols placed"),
         ("1740 [LK7]", "a plain loop's on 5 days; on 2 of them RSI was between"),
-        ("1756 [LK8]", "3 rows read: 1 hold, 2 with the condition that blocks, 1 of them measured"),
+        ("1756 [LK8]", "4 rows read: 1 hold, 3 with the condition that blocks, 2 of them measured"),
         ("1756 [LK8]", "in sigma; 1 not read since the update"),
+        ("1899 [LK14]", "3 rows of state machines: 1 in Idle, 1 on their way with 1 remembered"),
+        ("1899 [LK14]", "1 not known yet"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
@@ -952,7 +964,18 @@ def _board_rows() -> list[dict[str, Any]]:
         row(1, above, then),
         row(None, above, groups=[]),
         {"symbol": "AAPL", "interval": "1D", "conditions": [], "groups": []},  # a strategy's
+        # State machines' (LK14): the lanes, the plane and the schematic are not asked for them.
+        row(1, above, below, alert_id="m1", bar=1_796_947_200, machine=_stands()),
+        row(None, alert_id="m1", bar=1_796_947_200, groups=[], machine={"state": "Idle"}),
+        row(None, alert_id="m1", bar=1_796_947_200, groups=[], machine={"state": None}),
     ]
+
+
+def _stands() -> dict[str, Any]:
+    level = {"name": "level", "value": 101.5, "price": True}
+    return {
+        "state": "Pullback", "bars": 3, "left": 17, "after": "Idle", "remembered": [level],
+    }  # fmt: skip
 
 
 def _plane() -> dict[str, Any]:
@@ -992,6 +1015,8 @@ def _held() -> Change:
     return change
 
 
+#: Where the Watch board's first state machine stands.
+MACHINE = ("/board", "rows", 5, "machine")
 #: The tax papers' one row.
 PAPER_ROW = ("/ledger/tax-papers", "tables", 0, "rows", 0)
 
@@ -1266,7 +1291,7 @@ CASES: list[tuple[str, Change, str, str]] = [
         "1803 [LK10]",
         _set("/board", "rows", 0, "conditions", to=[{"label": "Age (days) < 5.00", "met": True}]),
         "SKIP",
-        "no watcher's row was read",
+        "but those by the age of a bar",
     ),
     ("1803 [LK10]", _set("/plane", "met", to="00"), "FAIL", "verdict is not the board's"),
     ("1803 [LK10]", _set("/plane", "region", to=[]), "FAIL", "disagree on the last bar"),
@@ -1282,6 +1307,11 @@ CASES: list[tuple[str, Change, str, str]] = [
     ),
     ("1846 [LK12]", _set("/schematic", "time", to=["a", "b"]), "FAIL", "share no bar"),
     ("1846 [LK12]", _held(), "PASS", "the whole rule is its lane on 2 bars"),
+    ("1899 [LK14]", _set("/board", "rows", to=_board_rows()[:5]), "SKIP", "no watcher with a sta"),
+    ("1899 [LK14]", _set(*MACHINE, "state", to="Gone"), "FAIL", "its watcher does not have"),
+    ("1899 [LK14]", _set(*MACHINE, "left", to=16), "FAIL", "are not its time limit"),
+    ("1899 [LK14]", _set(*MACHINE, "after", to="Gone"), "FAIL", "leads elsewhere"),
+    ("1899 [LK14]", _set(*MACHINE, "remembered", 0, "value", to=None), "FAIL", "value is missing"),
     ("1765 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1765 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
     ("1765 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),

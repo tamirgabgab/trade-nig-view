@@ -16,13 +16,17 @@ export function FollowUpFields({
   onChange,
   watcher = false,
   rows = false,
+  states = false,
   strategy = false,
 }: {
   value: FollowUpPlan | null;
   onChange: (plan: FollowUpPlan | null) => void;
   watcher?: boolean;
-  /** A rows watcher: its rule turning false, or an expression, can end the trade. */
+  /** A rows watcher or a state machine: its rule turning false, or an expression, can end the
+   *  trade. */
   rows?: boolean;
+  /** A state machine: its rule is false in the states that do not ring. */
+  states?: boolean;
   strategy?: boolean;
 }) {
   const defaults = useSettingsStore((s) => s.notifications.follow_up.plan);
@@ -59,6 +63,7 @@ export function FollowUpFields({
           plan={value}
           onChange={onChange}
           exits={rows ? ['none', 'rule_false', 'expression'] : ['none']}
+          states={states}
           strategy={strategy}
         />
       )}

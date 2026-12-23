@@ -144,7 +144,7 @@ def through_the_api(client: TestClient) -> None:
 
 def rules(client: TestClient) -> None:
     """A watcher and a saved screen with LK7's groups (at least k, a score), a row with ``until``
-    and the watcher's ``hold_bars``."""
+    and the watcher's ``hold_bars``; and a watcher that runs a state machine (LK14)."""
     rsi = {"indicator": 0, "output": "rsi"}
     price = {"field": "price"}
     filters: dict[str, object] = {
@@ -177,8 +177,23 @@ def rules(client: TestClient) -> None:
     alert = {"symbol": "AAA", "title": "Synthetic", "trigger": "rearm", "active": False} | {
         "rule": rule
     }
+    machine = {
+        "start": [{"when": "cross_above(close, sma(20))", "to": "Above"}],
+        "states": [
+            {
+                "name": "Above",
+                "moves": [{"when": "close > @level", "to": "Higher"}],
+                "limit": 10,
+                "remember": [{"name": "level", "expr": "highest(high, 5)"}],
+            },
+            {"name": "Higher", "limit": 5, "ring": True},
+        ],
+        "cancel": "close < @entry_low",
+    }
+    states = {"kind": "watcher", "filters": {"groups": []}, "machine": machine}
     for response in (
         client.post("/api/alerts", json=alert),
+        client.post("/api/alerts", json={**alert, "trigger": "every", "rule": states}),
         client.put(
             "/api/screens/Synthetic",
             json={"revision": 0, "source": {"watchlist": "Synthetic"}, "filters": filters},

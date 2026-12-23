@@ -47,12 +47,21 @@ export function checked(body: unknown, field: string, what: string): Record<stri
   return body;
 }
 
+/** The backend's own words for why a body is refused (a validator's), not "validation failed". */
+function reason(body: Record<string, unknown>): string | undefined {
+  const errors: unknown = body['errors'];
+  const first: unknown = Array.isArray(errors) ? errors[0] : undefined;
+  const said = isRecord(first) && typeof first['msg'] === 'string' ? first['msg'] : '';
+  return said.startsWith(OURS) ? said.slice(OURS.length) : undefined;
+}
+const OURS = 'Value error, ';
+
 function toProblem(status: number, statusText: string, body: unknown): Problem {
   if (isRecord(body) && typeof body['detail'] === 'string') {
     return {
       title: typeof body['title'] === 'string' ? body['title'] : statusText,
       status,
-      detail: body['detail'],
+      detail: reason(body) ?? body['detail'],
       code: typeof body['code'] === 'string' ? body['code'] : 'unknown',
       field: typeof body['field'] === 'string' ? body['field'] : undefined,
       fix:

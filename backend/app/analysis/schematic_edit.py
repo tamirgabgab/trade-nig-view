@@ -39,6 +39,7 @@ from app.analysis.expr import (
     Unary,
     parse,
     text_of,
+    tokenize,
 )
 from app.analysis.expr_eval import HOLES, NAMES, PRICES, SOURCES, Kind, compile_expression
 from app.analysis.schematic import RESULT, Block, Pin, draft
@@ -346,7 +347,7 @@ class _Drawing:
                 )
             case op if op in (*COMPARISONS, "+", "-", "*", "/", "**"):
                 return Binary(op, read[0], read[1], 0)
-            case op if op in NAMES:
+            case op if op in NAMES or op.startswith("@"):  # @: a state machine remembers it
                 return Name(op, 0)
             case _:
                 name, _, output = b.op.partition(".")
@@ -405,7 +406,8 @@ def edited(texts: Sequence[str], edit: Edit, saved: Saved | None) -> Edited:
             raise SchematicEditError("This makes a loose part a number: type it where it goes into")
         whole = HOLE.search(written[0]) is None
         if whole:
-            compile_expression(written[0], Interval.MIN1, saved)
+            names = {t.text[1:]: True for t in tokenize(written[0]) if t.text.startswith("@")}
+            compile_expression(written[0], Interval.MIN1, saved, names)
     except ExpressionError as e:  # its column is in a text that nobody typed
         raise SchematicEditError(e.message) from None
     way = d.way(changed)

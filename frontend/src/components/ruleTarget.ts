@@ -48,8 +48,16 @@ export const clockOf = (params: Params) => ({
   zone: String(params['zone'] ?? 'auto'),
 });
 
-/** A watcher whose rule has rows (a Python strategy has none). */
-const hasRows = (a: Alert) => a.body.rule.kind === 'watcher' && a.body.rule.strategy == null;
+/** Why a watcher has no lanes, plane or schematic: its rule has no rows (null: it has). */
+export const noRows = (strategy: boolean, machine: boolean): string | null =>
+  strategy
+    ? 'A Python strategy has no rows to show'
+    : machine
+      ? 'A state machine has states, not rows: the Watch board shows where it is'
+      : null;
+
+const hasRows = ({ body: { rule } }: Alert) =>
+  rule.kind === 'watcher' && noRows(rule.strategy != null, rule.machine != null) === null;
 
 /** Every rule a panel can show: the watchers and the chart's expressions. */
 export function useRules() {

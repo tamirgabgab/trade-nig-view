@@ -16,7 +16,7 @@ looked up in fixed tables (``app.analysis.expr_eval``).
     power   := postfix ("**" unary)?          (right-associative: 2 ** 3 ** 2 = 2 ** 9)
     postfix := atom ("." NAME)?               (an indicator's output: bb(20, 2).upper)
     atom    := NUMBER | "true" | "false" | STRING | NAME | NAME "(" args? ")" | "$" NAME
-             | "(" expr ")"
+             | "@" NAME | "(" expr ")"
     args    := arg ("," arg)*
     arg     := NAME "=" atom-or-unary | expr
 
@@ -28,6 +28,8 @@ condition that holds from ``a``'s bar to ``b``'s; it takes all of ``c and d``, a
 
 ``$name`` is a saved expression, replaced by its own tree when the text is parsed (a cycle is
 refused). A comparison does not chain (``a < b < c`` is an error: write ``a < b and b < c``).
+``@name`` is a value that a state machine remembers (LK14): a name like another, which only the
+machine's own conditions know.
 
 **Limits** (``MAX_LENGTH`` characters, ``MAX_DEPTH`` levels, ``MAX_NODES`` nodes, saved
 expressions included): checked while parsing, before any recursion goes deeper, so a huge or
@@ -223,8 +225,8 @@ def tokenize(text: str) -> list[Token]:  # noqa: PLR0912, PLR0915 - one branch a
                 )
             out.append(Token("num", text[i:j], col))
             i = j
-        elif _is_name_start(c):
-            j = i
+        elif _is_name_start(c) or c == "@":
+            j = i + 1
             while j < n and _is_name_char(text[j]):
                 j += 1
             out.append(Token("name", text[i:j], col))
