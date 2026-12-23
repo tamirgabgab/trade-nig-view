@@ -630,7 +630,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: prices of a symbol with no bars');
     await page.keyboard.press('Escape');
     // RM1: a sale tried out, in units and for an amount.
-    await region.getByRole('button', { name: 'Simulate a sale of AAPL' }).click();
+    await region.getByRole('button', { name: 'Simulate sale of AAPL' }).click();
     const sale = page.getByRole('dialog', { name: 'Simulate a sale: AAPL' });
     await sale.getByRole('table', { name: 'What stays' }).waitFor();
     await collect('Portfolio: a simulated sale');

@@ -57,11 +57,11 @@ test('one name for a symbol, and one menu for it in every list', async ({ page }
       await page.getByRole('button', { name: 'Markets', exact: true }).click();
       await page
         .getByRole('region', { name: 'Movers' })
-        .getByRole('button', { name: 'NVDA', exact: true })
+        .getByRole('button', { name: 'JPM', exact: true })
         .click({ button: 'right' });
       await page.getByRole('menuitem', { name: 'Create alert…' }).click();
-      const form = page.getByRole('dialog', { name: 'Create alert on NVDA' });
-      const last = present(dailyRows('NVDA.csv').at(-1), 'NVDA bars').close;
+      const form = page.getByRole('dialog', { name: 'Create alert on JPM' });
+      const last = present(dailyRows('JPM.csv').at(-1), 'JPM bars').close;
       await expect(form.getByLabel('Level')).toHaveValue(price(last));
       await expect(page).toHaveURL(/#\/markets/);
       await page.keyboard.press('Escape');
@@ -161,7 +161,9 @@ test('a rule row, the Screener’s header, and Settings that say what was change
     'A rule row in two parts, its remove button always at its end; “stays true until”',
     async () => {
       const row = screener.getByRole('group', { name: 'Row 1.1' });
-      await row.getByRole('combobox', { name: 'Row 1.1: left', exact: true }).selectOption('RSI · RSI');
+      await row
+        .getByRole('combobox', { name: 'Row 1.1: left', exact: true })
+        .selectOption('RSI · RSI');
       await row.getByRole('combobox', { name: 'Row 1.1: operator' }).selectOption('<');
       await row.getByRole('spinbutton', { name: 'Value' }).fill('30');
       await row.getByRole('spinbutton', { name: 'Value' }).press('Tab');

@@ -453,7 +453,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                               {!h.model && (
                                 <Button
                                   size="sm"
-                                  aria-label={`Simulate a sale of ${h.symbol}`}
+                                  aria-label={`Simulate sale of ${h.symbol}`}
                                   onClick={() => {
                                     useUiStore
                                       .getState()

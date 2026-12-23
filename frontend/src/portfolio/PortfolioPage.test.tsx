@@ -396,7 +396,7 @@ test('a holding shows its value, gain and tax if sold, and opens the simulator (
   });
   expect(row).toHaveTextContent('−₪170.33');
   expect(row).toHaveTextContent('−₪42.58');
-  await user.click(within(row).getByRole('button', { name: 'Simulate a sale of AAPL' }));
+  await user.click(within(row).getByRole('button', { name: 'Simulate sale of AAPL' }));
   expect(useUiStore.getState()).toMatchObject({
     modal: 'sale',
     sale: { symbol: 'AAPL', row: '1-AAPL' },

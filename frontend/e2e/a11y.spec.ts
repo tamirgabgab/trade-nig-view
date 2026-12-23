@@ -188,6 +188,7 @@ test('Today, a rule row, a term’s definition, the changed settings and the hol
   await expect(page.getByRole('group', { name: /^Movers · / })).toBeVisible();
   await expectAccessible(page, 'today');
 
+  await page.getByRole('button', { name: 'Chart', exact: true }).click();
   await openTab(page, 'Screener');
   const screener = page.getByRole('region', { name: 'Screener' });
   await screener.getByRole('combobox', { name: 'Row 1.1: operator' }).selectOption('<');
@@ -196,6 +197,7 @@ test('Today, a rule row, a term’s definition, the changed settings and the hol
   await expect(screener.getByRole('table', { name: 'Screen results' })).toBeVisible();
   await expectAccessible(page, 'screener: a rule row and its results');
 
+  await page.getByRole('button', { name: 'Chart', exact: true }).click();
   await openTab(page, 'Portfolio');
   await expect(page.getByRole('table', { name: /^Holdings/ })).toBeVisible();
   await expectAccessible(page, 'portfolio: the holdings');

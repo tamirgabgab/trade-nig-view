@@ -274,7 +274,7 @@ function Simulate({ row }: { row: LedgerHoldingKey }) {
   return (
     <Button
       size="sm"
-      aria-label={`Simulate a sale of ${row.symbol}`}
+      aria-label={`Simulate sale of ${row.symbol}`}
       onClick={() => {
         useUiStore.getState().openSale({ symbol: held.chart_symbol, row: holdingId(row) });
       }}
