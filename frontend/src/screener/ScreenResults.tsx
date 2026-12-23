@@ -8,8 +8,8 @@ import { csvFileName } from '../components/csv.ts';
 import { screenLeftOut, screenRows } from '../components/csvTables.ts';
 import { format } from '../components/formatNumber.ts';
 import { Sparkline } from '../components/Sparkline.tsx';
+import { SymbolButton } from '../components/SymbolButton.tsx';
 import { symbolName } from '../components/symbolName.ts';
-import backtest from '../components/BacktestPanel.module.css';
 import planner from '../planner/Planner.module.css';
 import styles from './Screener.module.css';
 import { KINDS, sortBy } from './screenValues.ts';
@@ -119,17 +119,7 @@ export function ScreenResults({
               {rows.map((r) => (
                 <tr key={r.symbol}>
                   <th scope="row">
-                    <button
-                      type="button"
-                      className={backtest.pick}
-                      title={`Open ${symbolName(r.symbol)} on the chart`}
-                      data-symbol-menu={r.symbol}
-                      onClick={() => {
-                        onOpen(r.symbol);
-                      }}
-                    >
-                      {symbolName(r.symbol)}
-                    </button>
+                    <SymbolButton symbol={r.symbol} onOpen={onOpen} />
                   </th>
                   <td>
                     <Sparkline values={r.spark ?? []} />
