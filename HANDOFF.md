@@ -1693,7 +1693,7 @@
 
 **‏ER6, רקע מאחורי Today ו-Markets, ו-Terminal mode (‏ADR 0239)**
 צעדים 1889 עד 1892 נמצאים בסרטון של ER (`frontend/e2e/demo-er.spec.ts`), ושם הם גם נבדקים: ב-1889 ‏**Behind Today and Markets too** עם Dots, והפיקסלים משתנים בשוליים ליד Sectors ולא בתוך הכרטיס Breadth; ב-1890 ‏Ghost history לא מגיע לעמוד, ו-Settings כותב "This one is drawn behind the chart only"; ב-1891 ‏Amber terminal עם **Terminal mode**: המספרים ב-monospace, והנרות בענבר בהיר ועמום, בלי ירוק על הגרף; ב-1892 ‏Dark שוב: הנרות ירוקים ואדומים.
-1893. **[ידני]** ‏[ER6] על Windows, עם הנתונים שלך: ‏Settings › Appearance › **Behind Today and Markets too**, ולנסות Dots, ‏Topo lines ו-**My image**. לשפוט ב-Markets וב-Today אם הרקע בין הכרטיסים נעים או מפריע, ואם הוא נשאר עדין גם בבהירות של המסך שלך.
+1893. **[ידני]** ‏[ER6] על Windows, עם הנתונים שלך: ‏Settings › Appearance › **Behind Today and Markets too**, ולנסות Dots, ‏Topo lines ו-**My image**. לשפוט ב-Markets וב-Today אם הרקע בין הכרטיסים נעים או מפריע, אם השורות שמחוץ לכרטיסים (‏"Nothing new in: …") קריאות עליו, ואם הוא נשאר עדין גם בבהירות של המסך שלך.
 1894. **[ידני]** ‏[ER6] ‏Amber terminal עם **Terminal mode**, על הנתונים שלך: לשפוט אם קל להבדיל בין נר עולה (חלול ובהיר) לנר יורד (מלא ועמום), גם ב-grid של ארבעה גרפים וגם ב-1m עם נרות דקים, ואם המספרים ב-monospace נראים טוב.
 1895. **[ידני]** ‏[ER6] ‏**Follow Windows** עם **At night** = Amber terminal ו-**Terminal mode** מסומן: להעביר את Windows בין כהה לבהיר ולבדוק שהמצב נדלק ונכבה עם הערכה, ושצבעי הנרות שבחרת ב-Settings › Chart חוזרים ביום.
 
@@ -1771,21 +1771,23 @@
   - **שני שדות בהגדרות:** ‏`Appearance.page_backdrop` ו-`terminal_mode` (‏false), ב-store, בסנכרון וב-snapshots של מסמך ההגדרות. בלי שינוי ב-`app.db`.
   - **הרקע של העמוד:** ‏`PageBackdrop` עוטף את הגוף של Today ושל Markets במסגרת מבודדת (`isolation`), והרקע של Settings יושב מתחת לתוכן, כך שהכרטיסים האטומים מכסים אותו ורק הרווחים ביניהם מראים אותו. חצי עוצמה (‏opacity 0.5), ‏My image לכל היותר 6% לפי ה-Dim. רק הסוגים השקטים (`PAGE_BACKDROPS`): ‏Gradient, ‏Topo lines, ארבעת הדפוסים ו-My image. ‏Ghost, ‏Regime, ‏Ticker, ‏Drifting candles ו-Aurora נשארים בגרף, ו-Settings אומר את זה.
   - ‏**Terminal mode:** ‏`useTerminal()` (המתג, וגם Amber terminal על המסך), ‏`data-terminal` על השורש, ו-monospace למספרים כש-Numbers font הוא Same as the text. לנרות ולווליום יש עכשיו מפתחות משלהם ב-theme, ‏`candleUp`/`candleDown` (‏`--color-chart-up`/`down`: צבעי הרווח וההפסד, אבל `#ffc04d` ו-`#8f6b2e` תחת `[data-theme='amber'][data-terminal]`). ‏`ChartDisplay.hollowUp` מרוקן את הגוף של נר עולה ב-Candles. ב-Settings › Chart צבעי הנרות מושבתים עם הסבר, וחוזרים כשהמצב כבוי.
-- **ה-pipeline (‏`9b9b0ac..753bd27`):**
+- **ה-pipeline (‏`9b9b0ac..fac2dd6`, ואחר כך התיקונים `fac2dd6..753bd27`):**
   - ‏**ponytail ‏full:** אין מה לחתוך. כל חלק משמש פעם אחת (`PAGE_BACKDROPS` משרת גם את העמוד וגם את הרמז, ‏`upBody` את הסדרה ואת הנרות הזמניים).
   - ‏**code-review ‏high:** שלושה ממצאים, כולם תוקנו, עם בדיקות:
     - נר אחרון עולה ב-Terminal mode העלים את קו המחיר ואת התווית על הציר, כי הספרייה צובעת אותם בצבע הגוף, שהוא שקוף. עכשיו `paintPriceLine` נותן להם את צבע המסגרת כשהגוף ריק. זה מתקן גם את סוג **Hollow candles**, שבו התווית נעלמה תמיד אחרי נר עולה (באג ישן).
     - הרקע **Drifting candles** לא התעדכן כשמדליקים או מכבים את Terminal mode. עכשיו המצב חלק ממפתח הצביעה שלו, והנרות שלו בצבעי הנרות.
     - ‏Terminal mode צבע בענבר גם את האזורים והתגיות של כלי ה-position, את סימני העסקאות ואת ה-signals של האסטרטגיה, בניגוד להחלטה "רק הנרות, ה-Bars וה-Volume". עכשיו ל-theme יש `candleUp`/`candleDown` נפרדים, ו-`up`/`down` נשארים ירוק ואדום.
+  - ‏**code-review ‏high פעם שנייה, על התיקונים (`fac2dd6..753bd27`):** ממצא אחד, תוקן עם בדיקה: התווית על הציר צבועה לפי הנר האחרון **שנראה**, לא האחרון בנתונים, אז בגלילה לאחור היא קיבלה צבע לא נכון או נעלמה. עכשיו `paintPriceLine` מחשב לפי הנר האחרון שנראה, ושוב בכל גלילה (צבע אחד לקו ולתווית, אז בגלילה הקו של המחיר האחרון מקבל את הצבע של התווית). לבדיקה של ה-Drifting candles נוספה בדיקת יחידה עם canvas מזויף (נכשלת בלי התיקון), וגם בדיקה לסוג Hollow.
   - ‏**simplify** לא רץ: התיקונים הוסיפו getter ומתודה אחת, בלי כפילות.
 - **בדיקות:**
   - יחידה: ‏`PageBackdrop` (חדש), ‏`AppearanceSettings` (חדש: התיבה והרמז, ‏Terminal mode רק על Amber, ביד או בלילה), ‏`appearanceStores`, ‏`ChartEngine` (גוף ריק, ‏heikin_ashi, תווית המחיר על גוף ריק, צבעי הנרות מול צבעי הרווח), ‏`seriesData` (‏`fadeFrom` עם `upBody`), ‏`theme` (שני הטוקנים בנפרד), ‏`ChartSettings` (הצבעים מושבתים).
   - ‏E2E: ‏`demo-er.spec.ts` צעדים 1889 עד 1892 (פיקסלים: הרקע בשוליים ולא בתוך Breadth; ‏`chartInk` סופר פיקסלים אטומים בענבר בהיר, בענבר עמום ובירוק על ה-canvas של הגרף), שלוש פעמים ברצף בלי כישלון. גם guide-coverage, ‏a11y, ‏backdrops, ‏backdrop-gallery, ‏themes, ‏smoke, ‏interface, ‏page-charts, ‏chart-defaults, ‏digits ו-demo-ut עברו.
-  - אחרי המיזוג עם RM8 ו-LK13 (‏`schema.ts` שנוצר מחדש זהה למה שמוזג): ‏frontend ‏413 קבצים, ‏3,220 בדיקות; ‏lint, ‏typecheck ו-prettier נקיים. backend ממוקד: ‏367 בדיקות (ההגדרות, ה-layouts, המדריך וה-fixture של `app.db`), ‏ruff, ‏format ו-pyright נקיים. ה-backend המלא לא הסתיים כאן (3% אחרי 17 דקות לצד ה-E2E) ונעצר; הוא רץ ב-CI ב-6 shards, והשינוי בו הוא שני שדות במודל ההגדרות.
+  - אחרי המיזוג עם RM8 ו-LK13 (‏`schema.ts` שנוצר מחדש זהה למה שמוזג): ‏frontend ‏413 קבצים, ‏3,220 בדיקות (ואחרי הסבב השני של הסקירה ‏components ו-chart: ‏238 קבצים, ‏1,623 בדיקות); ‏lint, ‏typecheck ו-prettier נקיים. backend ממוקד: ‏367 בדיקות (ההגדרות, ה-layouts, המדריך וה-fixture של `app.db`), ‏ruff, ‏format ו-pyright נקיים. ה-backend המלא לא הסתיים כאן (3% אחרי 17 דקות לצד ה-E2E) ונעצר; הוא רץ ב-CI ב-6 shards, והשינוי בו הוא שני שדות במודל ההגדרות.
 - **מספרי הדמו:** ‏LK13 תפס את 1871 עד 1874 ב-`demo-lk.spec.ts` ו-RM8 את 1878 עד 1888 במקביל, אז הצעדים של ER6 הם 1889 עד 1895.
 - **המדריך:** ‏`settings.md` (‏Terminal mode תחת Theme, ‏Behind Today and Markets too תחת Chart background, וצבעי הנרות ב-Chart). ב-`controls.json` התיבה של הרקע נבדקת ב-walk, ו-Terminal mode ידני (מופיע רק על Amber). לא צולמו מחדש תמונות: התיבה החדשה מתחת לגלריה, מחוץ לחיתוך של `settings-backdrops.png`.
 - **ה-look matrix:** נוספו Markets ו-Today מעל כל רקע שקט ב-Dark וב-Light (28 תמונות), ו-Terminal mode בגרף וב-Markets. בצילומים הרקע רק ברווחים, והכרטיסים אטומים.
-- **מגבלות:** הרקע של העמוד הוא של Settings, גם כשלגרף יש רקע משלו (ADR 0235). ה-legend של הגרף (אחוז השינוי) נשאר ירוק ואדום, לפי ההחלטה.
+- **מגבלות:** הרקע של העמוד הוא של Settings, גם כשלגרף יש רקע משלו (ADR 0235). ה-legend של הגרף (אחוז השינוי) נשאר ירוק ואדום, לפי ההחלטה. השורות שמחוץ לכרטיסים (ב-Today ‏"Nothing new in: …", וב-Markets הטעינה וה-"Still downloading") יושבות על הרקע, כמו הטקסט על הגרף.
+- **שינוי שנראה גם מחוץ ל-ER6:** בסוג **Hollow candles** התווית של המחיר על הציר נראית עכשיו גם אחרי נר עולה (קודם היא נעלמה).
 
 ### 2026-12-23 — ‏Phase RM: ‏RM8, אחרי המכירה, והעלויות
 - **לפני הסבב:** שמונה שאלות בעברית. התשובות ב-`docs/RM_PLAN.md` ("Answers (2026-12-22, before RM8)").

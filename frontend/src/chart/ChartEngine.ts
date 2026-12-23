@@ -1726,9 +1726,8 @@ export class ChartEngine {
 
   private renderMain(): void {
     this.main.applyOptions({ priceFormat: { type: 'price', ...priceFormat(this.decimals) } });
-    const points = this.mainPoints(0);
-    this.main.setData(points);
-    this.paintPriceLine(points.at(-1));
+    this.main.setData(this.mainPoints(0));
+    this.paintPriceLine();
     this.baseValue = null;
     this.renderBaseline();
   }
@@ -1778,16 +1777,23 @@ export class ChartEngine {
   }
 
   /**
-   * The last price's line and axis label take the last bar's body colour (the library's way), so
-   * an empty body would hide them (a hollow candle, Terminal mode's rising one): its outline then.
+   * The last price's axis label (and line) take the body of the last bar in view (the library's
+   * way), so an empty body would hide them: a hollow candle, Terminal mode's rising one (ER6). They
+   * take its outline then. Scrolled back, the line at the newest price shares the label's colour.
    */
-  private paintPriceLine(last: object | undefined): void {
-    // A line's point has none of these fields: its line keeps its own colour.
-    const point = last as Partial<ColoredCandlePoint> | undefined;
-    const rising =
-      point?.open !== undefined && point.close !== undefined && point.close >= point.open;
-    const body = point?.color ?? (rising ? this.upBody : undefined);
-    const color = body === HOLLOW ? (point?.borderColor ?? this.theme.candleUp) : '';
+  private paintPriceLine(): void {
+    const last = this.bars.length - 1;
+    const range = this.chart.timeScale().getVisibleLogicalRange();
+    const i = range === null ? last : Math.min(last, Math.floor(range.to));
+    const bar = this.bars[i];
+    const reference = (this.bars[i - 1] ?? bar)?.close ?? 0;
+    const { candleUp, candleDown } = this.theme;
+    let color = '';
+    if (bar !== undefined && this.chartType === 'hollow' && bar.close > bar.open) {
+      color = bar.close >= reference ? candleUp : candleDown; // toHollowCandles' outline
+    } else if (bar !== undefined && this.upBody === HOLLOW && bar.close >= bar.open) {
+      color = candleUp;
+    }
     if (color === this.priceLineColor) return;
     this.priceLineColor = color;
     this.main.applyOptions({ priceLineColor: color });
@@ -1811,7 +1817,7 @@ export class ChartEngine {
     // From the bar before: a hollow candle takes its colour from the previous close.
     const point = this.mainPoints(Math.max(0, index - 1)).at(-1);
     if (point !== undefined) this.main.update(point);
-    this.paintPriceLine(point);
+    this.paintPriceLine();
     return bar;
   }
 
@@ -1856,6 +1862,7 @@ export class ChartEngine {
 
   private readonly handleRangeChange = (range: LwcLogicalRange | null): void => {
     this.renderBaseline();
+    this.paintPriceLine();
     const value = range === null ? null : { from: range.from, to: range.to };
     for (const listener of this.rangeListeners) listener(value);
   };

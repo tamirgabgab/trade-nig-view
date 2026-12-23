@@ -14,7 +14,8 @@ at first (2026-12-23, every answer the recommendation).
 - **The page background** (Q1): Settings › Appearance › **Behind Today and Markets too** (`Appearance.page_backdrop`,
   false). `PageBackdrop` wraps each page's body in an isolated frame and lays Settings' chart background beneath its
   content, so the cards, opaque, cover it and only the gaps between them show it. Nothing changes inside a card, a
-  table or a form.
+  table or a form; the few lines outside a card (Today's "Nothing new in: …", Markets' loading and downloading
+  notes) sit on it, as their text does on the chart's.
   - Half the chart's strength (the layer at 0.5 opacity: about 6 % where the chart's are about 12 %); **My image** at
     most 6 % whatever its Dim (`min(0.5, 0.06 / (1 − dim))`).
   - The still kinds only (`PAGE_BACKDROPS`: Gradient, the four patterns, Topo lines and My image): Ghost and Regime
@@ -37,9 +38,10 @@ at first (2026-12-23, every answer the recommendation).
     strategy's signals: `ChartTheme.up`/`down` stay `--color-up`/`--color-down`, because in a number the colour is a
     sign beside the minus. The candle colours picked under Chart wait (their pickers greyed) and come back when it is
     off.
-  - **The last price's line and axis label**: the library colours them with the last bar's body, which an empty body
-    no longer has, so `paintPriceLine` gives them the outline's colour while the last body is empty. The same fixes
-    the Hollow candles type, whose rising body was always empty and so hid the label.
+  - **The last price's line and axis label**: the library colours them with the body of the last bar in view, which
+    an empty body no longer has, so `paintPriceLine` gives them that bar's outline colour while its body is empty,
+    again whenever the view scrolls (one colour serves both, so scrolled back the line at the newest price takes the
+    label's). The same fixes the Hollow candles type, whose rising body was always empty and so hid the label.
 
 ## Consequences
 - The profile allows a background behind Today's and Markets' gaps, at half strength, still kinds only.
