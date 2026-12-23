@@ -190,6 +190,18 @@ def test_a_way_back_to_an_earlier_state_is_settled() -> None:
     assert track.states.tolist() == [-1] * 12 + [0, 0]
 
 
+def test_the_first_bar_of_a_history_may_move_it() -> None:
+    """Nothing is known at the close before it, and that bar's close takes Idle and Up both to Up:
+    known from the first bar on, and not in Idle there."""
+    up = {"when": "close > 10", "to": "Up"}
+    body = {"start": [up], "states": [{"name": "Up", "limit": 3, "ring": True, "moves": [up]}]}
+    track = run(
+        compiled(StateMachine.model_validate(body), Interval.D1), context([11, 9, 9, 9.0, 9])
+    )
+    assert track.states.tolist() == [1, 1, 1, 0, 0]
+    assert track.steps == [(0, 1, MERGED, {}), (3, 0, LIMIT, {})]
+
+
 #: Long and Short go to each other at a crossing of 10, and Idle only starts the first.
 REVERSAL: dict[str, Any] = {
     "start": [{"when": "cross_above(close, 10)", "to": "Long"}],

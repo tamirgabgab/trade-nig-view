@@ -5,10 +5,13 @@ expression, and whatever is changed gives a draft that is drawn again, or is ref
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import numpy as np
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
+from app.analysis import expr
 from app.analysis.blocks import HOLE
 from app.analysis.expr import COMPARISONS, parse, text_of
 from app.analysis.expr_eval import Context, compile_expression
@@ -64,7 +67,9 @@ def test_the_blocks_are_the_expression(draw: Draw, seed: int, data: st.DataObjec
     first = data.draw(st.integers(0, 119))
     window = slice(first, data.draw(st.integers(first, 120)))
     s = expression(draw.text, None, Interval.D1, context(frame), window)
-    assert text_of(parse(written(s.blocks, s.root))) == text_of(parse(draw.text))
+    with patch.multiple(expr, MAX_LENGTH=100_000, MAX_DEPTH=200):  # each block in parentheses
+        again = parse(written(s.blocks, s.root))
+    assert text_of(again) == text_of(parse(draw.text))
     for i, b in enumerate(s.blocks):
         assert all(p.block is None or p.block < i for p in b.pins)
         for p in b.places:
@@ -179,9 +184,10 @@ def test_every_change_gives_a_draft_or_is_refused(
         s = draft(got.texts, saved.get)
         assert len(s.loose) == len(got.texts) - 1
         assert got.whole == (HOLE.search(got.texts[0]) is None)
-        # Nothing is lost but what was taken out.
-        lost = leaves(texts, saved) - leaves(got.texts, saved)
-        assert lost <= ({blocks[at].text} if what in ("remove", "give", "change") else set())
+        # Nothing is lost but what was taken out (a saved expression: with what is inside it).
+        lost, was = leaves(texts, saved) - leaves(got.texts, saved), blocks[at]
+        out = {was.text} | (leaves([was.text], saved) if was.op.startswith("$") else set[str]())
+        assert lost <= (out if what in ("remove", "give", "change") else set())
         if got.block is not None:
             new = s.blocks[got.block]
             assert new.edit is not None
