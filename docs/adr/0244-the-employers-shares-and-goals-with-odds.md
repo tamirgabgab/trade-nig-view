@@ -50,7 +50,7 @@ the user picks, an amount after tax in today's shekels, and the employer's share
   reaches the goal, found by halving. The one for 80% (Settings) is the 80th percentile of those: one pass, with no search
   over noisy odds.
 - **The tax on the day** is Settings › Tax's on each account's gain, indexed by the mix's own share of the dollar and the CPI,
-  with the losses of one account against the others. A study fund, a provident fund and a pension are exempt.
+  with the losses of one account against the others. The shares' work income stands under the surtax too. A study fund, a provident fund and a pension are exempt.
 - **How much past stands behind it** is said beside the odds, in months and in separate spans as long as the way to the goal.
 
 ### Both
