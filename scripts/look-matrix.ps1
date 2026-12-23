@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    The look matrix (ER0): every theme with every chart background, and every view in Dark and
-    Light, at 1440 x 900 on the E2E data (frontend/e2e/look-matrix.spec.ts), into
-    data/look-matrix/<label>/ (not in git).
+    The look matrix (ER0): every theme with every chart background, every view in Dark and Light,
+    the page backgrounds and Terminal mode, at 1440 x 900 on the E2E data
+    (frontend/e2e/look-matrix.spec.ts), into data/look-matrix/<label>/ (not in git).
 .EXAMPLE
     .\scripts\look-matrix.ps1 before-er1
 #>

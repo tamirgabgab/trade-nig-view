@@ -27,6 +27,10 @@ symbol**, the minute menu and the intervals, the chart type, **Indicators** and 
 and the layout (the chart only); then the theme, the keyboard shortcuts, **Notifications**, **Settings**, fullscreen, the snapshot
 (the chart only) and **More** (the chart, on a narrow window). Each group has its section below.
 
+**Menus.** The arrows move through a menu, `Enter` picks and `Esc` closes it. A menu with a setting that turns on
+and off (**With the background**, **Logarithmic scale**) or a choice of several (the chart type) keeps a column at
+the left of every row: a tick there marks what is on, and an empty place a setting that is off.
+
 **Narrow windows.** Under 1,440 px the chart's bar moves buttons into its **More** menu (`⋯`, at the right end),
 which holds exactly what the width leaves out:
 

@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -78,6 +79,16 @@ export function ActionMenu({
     };
   }, [onClose, anchor]);
 
+  // A menu opened at the pointer stays inside the window, however wide or tall its rows make it
+  // (the tick column, a larger Text size): it measures itself after each render.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el === null || style?.position !== 'fixed') return;
+    const { right, bottom, width, height } = el.getBoundingClientRect();
+    if (right > window.innerWidth) el.style.left = `${Math.max(0, window.innerWidth - width)}px`;
+    if (bottom > window.innerHeight) el.style.top = `${Math.max(0, window.innerHeight - height)}px`;
+  });
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const last = items.length - 1;
     const moves: Record<string, number> = {
@@ -97,6 +108,10 @@ export function ActionMenu({
       onClose(false);
     }
   };
+
+  // A menu with a toggle or a choice keeps a column for the tick on every row, as desktop menus
+  // do (ER7): the labels line up, and an unticked toggle has its empty place.
+  const ticks = items.some((item) => item.checked !== undefined || item.radio === true);
 
   return (
     <div
@@ -137,11 +152,13 @@ export function ActionMenu({
               setActive(index);
             }}
           >
+            {ticks && (
+              <span className={styles.check} aria-hidden="true">
+                {item.checked === true && <Check size={14} />}
+              </span>
+            )}
             {item.icon}
             <span className={styles.itemLabel}>{item.label}</span>
-            {item.checked === true && (
-              <Check size={14} className={styles.check} aria-hidden="true" />
-            )}
             {item.hint !== undefined && <span className={styles.hint}>{item.hint}</span>}
             {item.shortcut !== undefined && <kbd className={styles.shortcut}>{item.shortcut}</kbd>}
           </button>

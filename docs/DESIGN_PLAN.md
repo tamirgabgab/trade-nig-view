@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231); ER5 done (2026-12-22, ADR 0235); ER6 done (2026-12-23, ADR 0239). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **done (2026-12-23), the demo waiting for the user.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231); ER5 done (2026-12-22, ADR 0235); ER6 done (2026-12-23, ADR 0239); ER7 done (2026-12-23, ADR 0241): the review, with the look matrix before and after, is [ER_REVIEW.md](ER_REVIEW.md). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
@@ -527,6 +527,11 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
 
 - The guide's Appearance and Settings sections read against the screens; `demo-er.spec.ts` complete.
 - A short review of the phase: the look matrix before ER0 and after ER6, ER4's real-data findings, what is left.
+- **Done (2026-12-23):** [ER_REVIEW.md](ER_REVIEW.md). The answers before ER7: no eye step was done yet, so the
+  real-data findings wait for the demo (step 1831); the unticked toggle of ER5 fixed with a column for the tick on
+  every row of a menu with a toggle or a choice (of three: record it, that column, an empty box); the before and
+  after as small contact sheets in git; the eye steps merged and trimmed (the three look-matrix steps into one, the
+  halves a test checks cut, 1782 and 1821 closed by tests).
 
 ### ER: open questions for the user
 

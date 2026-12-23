@@ -149,8 +149,6 @@ type MenuAt = { x: number; y: number } & (
   { kind: 'row'; symbol: string; section: number } | { kind: 'section'; section: number }
 );
 
-const MENU_WIDTH = 240;
-
 /**
  * The shown watchlist (R6): its sections and symbols, prices from GET /api/quotes. Drag a row
  * to reorder or to another section; right-click a row or a section title for its menu.
@@ -515,7 +513,7 @@ export function Watchlist() {
           onClose={closeMenu}
           style={{
             position: 'fixed',
-            left: Math.min(menu.shown.x, window.innerWidth - MENU_WIDTH),
+            left: menu.shown.x,
             top: menu.shown.y,
           }}
         />

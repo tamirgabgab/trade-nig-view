@@ -70,7 +70,9 @@
 }
 
 .check {
+  display: inline-flex;
   flex: none;
+  width: 14px;
 }
 
 :root[data-reduced] .menu {
