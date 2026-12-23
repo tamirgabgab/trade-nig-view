@@ -1006,14 +1006,19 @@ class AlertService:
         except (ChartLabError, ValueError):
             pass
 
-    def _new(self, body: AlertIn) -> Alert:
-        """``body`` checked against its symbol, as a new alert (not stored yet)."""
-        rule = body.rule
-        if isinstance(rule, WatcherRule):  # not in the model: a stored one is not dropped for it
+    @staticmethod
+    def _check_new(rule: Rule) -> None:
+        """What only a new watcher is refused for: in the model, a stored one would be dropped."""
+        if isinstance(rule, WatcherRule):
             try:
                 check_age(rule.filters, rule.hold_bars)
             except ValueError as e:
                 raise AlertRuleError(str(e)) from None
+
+    def _new(self, body: AlertIn) -> Alert:
+        """``body`` checked against its symbol, as a new alert (not stored yet)."""
+        rule = body.rule
+        self._check_new(rule)
         if isinstance(rule, BreakRule) or (isinstance(rule, WatcherRule) and not rule.scope.single):
             return self._new_listed(body)
         info = self._bars.resolve(body.symbol)

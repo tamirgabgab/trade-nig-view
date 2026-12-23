@@ -193,6 +193,32 @@ XY_INDICATOR_PAGES: set[str] = {
     "williams-r",
     "roc",
 }
+#: Phase LK's indicators (LK1 to LK5, LK16): LP's template too.
+LK_INDICATOR_PAGES: set[str] = {
+    "accdist",
+    "chaikin-oscillator",
+    "chande-momentum",
+    "chandelier-exit",
+    "choppiness",
+    "cmf",
+    "coppock",
+    "drawdown",
+    "efficiency-ratio",
+    "efi",
+    "klinger",
+    "kst",
+    "relative-rotation",
+    "rolling-autocorrelation",
+    "rolling-kurtosis",
+    "rolling-sharpe",
+    "rolling-skewness",
+    "squeeze",
+    "stochastic-rsi",
+    "trix",
+    "ultimate-oscillator",
+    "volatility-of-volatility",
+    "vortex",
+}
 #: Sections whose formulas reuse the symbols the Formula section's tables already gave.
 REUSES_SYMBOLS = {"Worked example", "Where it comes from", "Evidence", "Decay"}
 SYMBOL_TABLE = "| Symbol | Meaning | Units / typical range |"
@@ -460,10 +486,21 @@ def test_xy_pages_are_registered() -> None:
     assert not XY_INDICATOR_PAGES & (V2_PAGES | QB_PAGES | XY_PAGES)
 
 
+def test_lk_pages_are_registered() -> None:
+    assert "rules-and-logic" in CONCEPT_PAGES  # the index, page by page
+    assert {spec.learn_slug for spec in CATALOG.values()} >= LK_INDICATOR_PAGES
+    index = (LEARN_DIR / "rules-and-logic.md").read_text(encoding="utf-8")
+    assert {page for _, page in _LINK.findall(index)} >= LK_INDICATOR_PAGES
+    enforced = V2_PAGES | QB_PAGES | NT_PAGES | XY_INDICATOR_PAGES
+    assert not LK_INDICATOR_PAGES & enforced
+
+
+LP_TEMPLATE = LP_PAGES | NT_PAGES | XY_PAGES | XY_INDICATOR_PAGES | LK_INDICATOR_PAGES
+
+
 @pytest.mark.parametrize(
     ("slug", "sections"),
-    [(s, QB_SECTIONS) for s in sorted(QB_PAGES)]
-    + [(s, LP_SECTIONS) for s in sorted(LP_PAGES | NT_PAGES | XY_PAGES | XY_INDICATOR_PAGES)],
+    [(s, QB_SECTIONS) for s in sorted(QB_PAGES)] + [(s, LP_SECTIONS) for s in sorted(LP_TEMPLATE)],
 )
 def test_qb_and_lp_pages_have_their_sections_and_a_symbol_table_for_every_formula(
     slug: str, sections: tuple[str, ...]
