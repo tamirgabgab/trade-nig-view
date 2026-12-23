@@ -18,6 +18,7 @@ from app.analysis.machine_watch import kept, rings, stands, tail, told, walk
 from app.analysis.watch import Entered, WatchState
 from app.models.bars import BarFrame, Interval
 from app.models.machines import MachineStands, StateMachine
+from tests.golden.harness import golden_frames
 
 #: A close above the last three highs, a fall back to that level, then a close over the pullback.
 PULLBACK: dict[str, Any] = {
@@ -391,3 +392,27 @@ def test_a_long_condition_stands_on_the_board() -> None:
     )
     assert shown.state == "Breakout"
     assert rule.conditions[0].label == f"→ Pullback: {long}"
+
+
+def test_a_machine_with_long_limits_is_known_over_a_long_history() -> None:
+    """Many ways are followed before they come together (LK16): over 1,000 of them on these bars,
+    and the lane was empty where the Watch board, on a tail, knew the state."""
+    up = "close > lag(highest(high, 20), 1)"
+    body: dict[str, Any] = {
+        "start": [{"when": up, "to": "Breakout"}],
+        "states": [
+            {"name": "Breakout", "limit": 250, "ring": True,
+             "remember": [{"name": "level", "expr": "lag(highest(high, 20), 1)"}],
+             "moves": [{"when": "low <= @level", "to": "Pullback"},
+                       {"when": up, "to": "Breakout"}]},
+            {"name": "Pullback", "limit": 250,
+             "moves": [{"when": "close < @level * 0.95", "to": "Idle"},
+                       {"when": "close > lag(@high_since, 1)", "to": "Continuation"}]},
+            {"name": "Continuation", "limit": 250, "ring": True,
+             "moves": [{"when": up, "to": "Breakout"},
+                       {"when": "close < @level", "to": "Pullback"}]},
+        ],
+    }  # fmt: skip
+    m = compiled(StateMachine.model_validate(body), Interval.D1)
+    track = run(m, Context(golden_frames()["data/AAPL"], lambda i, p: {}))
+    assert (track.states[1000:] != UNKNOWN).all()

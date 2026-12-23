@@ -59,7 +59,7 @@ UNKNOWN = -1
 CANCEL, LIMIT, MERGED = -1, -2, -3
 NO, YES, EITHER = 0, 1, 2
 #: The most ways :func:`settle` follows; a machine with more is not known on the bars read.
-MAX_WAYS = 1000
+MAX_WAYS = 5000
 
 #: What a way remembers, by name; None: a value from before the bars read.
 Kept = tuple[tuple[str, float | None], ...]
