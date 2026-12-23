@@ -48,7 +48,8 @@ twelve answers are in the plan.
 - **One new page**, *Goals and the employer's shares*, with every number of its example computed by the app's code in a test.
 - **The notes of the Portfolio page** are about two lines each. Every warning and number of a run stayed; the rest is in the guide.
 
-### The review of the phase Four tracks (the tax; risk and stress; decisions, costs and rules; the employer and the goals)
+### The review of the phase
+Four tracks (the tax; risk and stress; decisions, costs and rules; the employer and the goals)
 and the seams between them, each a `code-review` at high over the code as it stands: 52 findings. 50 are fixed, with a test
 wherever something computes or acts (four needed only a sentence in the app and the guide). One was no defect: an employer's
 symbol always reads as the ledger's, since only indexes, futures and currencies have another name on screen. One is a
