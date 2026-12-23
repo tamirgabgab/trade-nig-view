@@ -54,6 +54,7 @@ import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore, useSidePanelWidth } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
+import { holdWhileVisible } from './store/notify.ts';
 import { startSettingsSync } from './store/settingsSync.ts';
 import { useIndicatorPicks } from './store/indicatorPicksStore.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
@@ -228,6 +229,7 @@ export function App() {
   useEffect(() => startWorkspaceSync(), []);
   // The open layout is loaded from the backend, then saved after every change.
   useEffect(() => startLayoutSync(), []);
+  useEffect(() => holdWhileVisible(), []);
   // The settings and my defaults live in app.db (DEF0); the stores keep a local copy.
   useEffect(() => startSettingsSync(), []);
   // Symbol search's recent list: every symbol the chart opens, however it was picked (SA1), but
