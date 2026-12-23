@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 
 import type { Interval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
@@ -20,11 +20,12 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { redoes, undoes } from './keyTarget.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { ModalShell } from './ModalShell.tsx';
+import { RememberedNames } from './rememberedNames.ts';
 import type { ExpressionReads } from './ruleTarget.ts';
 import { caretAfter, useExpressionDraft } from './useExpressionDraft.ts';
 
-/** The word being typed before the caret (a name, or a saved one's `$name`). */
-const WORD = /[$A-Za-z_][A-Za-z0-9_]*$/;
+/** The word being typed before the caret (a name, a saved one's `$name`, a remembered `@name`). */
+const WORD = /[$@A-Za-z_][A-Za-z0-9_]*$/;
 const SHOWN = 10;
 /** The expression indicators read an expression: not one inside another (the backend refuses). */
 const OWN = new Set(['expr', 'expr_price']);
@@ -77,6 +78,7 @@ export function ExpressionEditor({
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const listed = useExpressions().data;
+  const remembered = useContext(RememberedNames);
   const indicators = (useIndicatorList().data ?? []).filter((i) => !OWN.has(i.id));
   const settled = useDebounced(draft, 300);
   const check = useExpressionCheck(settled, interval).data;
@@ -87,6 +89,7 @@ export function ExpressionEditor({
   const word = WORD.exec(draft.slice(0, caret))?.[0] ?? '';
   const words = [
     ...(listed?.expressions ?? []).map((e) => `$${e.name}`),
+    ...remembered.map((n) => `@${n}`),
     ...(listed?.functions ?? []).map((f) => `${f}(`),
     ...indicators.map((i) => `${i.id}(`),
     ...(listed?.names ?? []),

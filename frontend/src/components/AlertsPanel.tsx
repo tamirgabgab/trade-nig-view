@@ -29,8 +29,9 @@ import { FollowUpsTab } from './FollowUpsTab.tsx';
 import { formatBarTime } from './formatClock.ts';
 import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
-import { NO_LANES, openWatcherLanes } from './openLanes.ts';
-import { NO_PLANE, NO_SCHEMATIC, openPlane, openSchematic } from './openPlane.ts';
+import { openWatcherLanes } from './openLanes.ts';
+import { openPlane, openSchematic } from './openPlane.ts';
+import { noRows } from './ruleTarget.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
@@ -65,12 +66,18 @@ function watching(a: Alert): string | null {
         : rule.scope?.universe === 'research'
           ? 'the research universe, nightly'
           : a.symbol;
-  const file =
-    rule.strategy == null
-      ? ''
-      : ` · strategies/${rule.strategy.name}.py, ${rule.strategy.side} entry`;
-  return `${who} · ${rule.interval} bars${file}`;
+  const what =
+    rule.strategy != null
+      ? ` · strategies/${rule.strategy.name}.py, ${rule.strategy.side} entry`
+      : rule.machine != null
+        ? ` · a machine of ${plural(rule.machine.states.length, 'state')}`
+        : '';
+  return `${who} · ${rule.interval} bars${what}`;
 }
+
+/** Why its lanes, plane and schematic are off (null: they are on). */
+const without = ({ body: { rule } }: Alert) =>
+  rule.kind === 'watcher' ? noRows(rule.strategy != null, rule.machine != null) : null;
 
 const permissionNow = (): Permission =>
   'Notification' in window ? Notification.permission : 'unsupported';
@@ -224,8 +231,8 @@ export function AlertsPanel() {
                           type="button"
                           className={tree.action}
                           aria-label={`Logic analyzer: ${a.title}`}
-                          title={a.body.rule.strategy == null ? 'Logic analyzer' : NO_LANES}
-                          disabled={a.body.rule.strategy != null}
+                          title={without(a) ?? 'Logic analyzer'}
+                          disabled={without(a) !== null}
                           onClick={() => {
                             const { rule } = a.body;
                             if (rule.kind !== 'watcher') return;
@@ -244,8 +251,8 @@ export function AlertsPanel() {
                           type="button"
                           className={tree.action}
                           aria-label={`Phase plane: ${a.title}`}
-                          title={a.body.rule.strategy == null ? 'Phase plane' : NO_PLANE}
-                          disabled={a.body.rule.strategy != null}
+                          title={without(a) ?? 'Phase plane'}
+                          disabled={without(a) !== null}
                           onClick={() => {
                             openPlane(
                               { kind: 'watcher', alertId: a.id },
@@ -261,8 +268,8 @@ export function AlertsPanel() {
                           type="button"
                           className={tree.action}
                           aria-label={`Schematic: ${a.title}`}
-                          title={a.body.rule.strategy == null ? 'Schematic' : NO_SCHEMATIC}
-                          disabled={a.body.rule.strategy != null}
+                          title={without(a) ?? 'Schematic'}
+                          disabled={without(a) !== null}
                           onClick={() => {
                             openSchematic(
                               { kind: 'watcher', alertId: a.id },

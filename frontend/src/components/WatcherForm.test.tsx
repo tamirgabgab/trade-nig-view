@@ -6,6 +6,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import machines from './machineTemplates.json';
 import templates from './watcherTemplatesSaved.json';
 import { WatcherDialog } from './WatcherDialog.tsx';
 
@@ -363,5 +364,147 @@ describe('Create watcher’s follow-up (NT4)', () => {
       expect(posted).toHaveLength(1);
     });
     expect(posted[0]).toMatchObject({ follow_up: { on: false } });
+  });
+});
+
+describe('a watcher’s state machine (LK14)', () => {
+  const create = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+  };
+  const asked: unknown[] = [];
+  const open = async (user: ReturnType<typeof userEvent.setup>, copied: Alert | null = null) => {
+    asked.length = 0;
+    useUiStore.setState({ modal: 'watcher', watcherSeed: copied });
+    stubApi({
+      '/api/symbols': { body: [] },
+      '/api/indicators': { body: INDICATORS },
+      '/api/screens/fields': { body: FIELDS },
+      '/api/expressions/check': (_url, init) => {
+        asked.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ok: true, text: '', kind: 'bool', lookback: 1, price: false });
+      },
+      '/api/alerts': (_url, init) => {
+        posted.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ...PRICE_ALERT, note: null }, 201);
+      },
+    });
+    renderWithQuery(<WatcherDialog />);
+    if (copied === null)
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Watcher rule kind' }),
+        'machine',
+      );
+  };
+
+  it('creates a template’s machine: it fires on every entering, with no hold and no cooldown', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    expect(screen.queryByRole('combobox', { name: 'Watcher trigger' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: 'Cooldown (bars)' })).not.toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher template' }),
+      'breakout_pullback',
+    );
+    await waitFor(() => {
+      expect(asked).toContainEqual({
+        text: 'low <= @level',
+        interval: '1D',
+        remembered: expect.arrayContaining(['entry_low', 'level', 'top']) as unknown,
+      });
+    });
+    // The start reads nothing remembered.
+    await waitFor(() => {
+      expect(asked).toContainEqual({
+        text: 'close > lag(highest(high, 20), 1)',
+        interval: '1D',
+        remembered: [],
+      });
+    });
+    await create(user);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      title: 'Breakout, pullback, continuation',
+      trigger: 'every',
+      rule: {
+        filters: { groups: [] },
+        machine: machines[0]?.machine,
+        hold_bars: 1,
+        cooldown: 0,
+      },
+    });
+  });
+
+  it('opens a copy of a machine as it is', async () => {
+    const user = userEvent.setup();
+    const machine = machines[1]?.machine;
+    const rule = { kind: 'watcher', filters: { groups: [] }, interval: '4h', machine };
+    const copied = { ...PRICE_ALERT, id: 'w1', title: 'Squeeze', body: { rule } };
+    await open(user, copied as unknown as Alert);
+    expect(screen.getByRole('combobox', { name: 'Watcher rule kind' })).toHaveValue('machine');
+    expect(screen.getByRole('textbox', { name: 'State 2 name' })).toHaveValue('Release');
+    await user.click(screen.getByRole('checkbox', { name: /^Pause Squeeze/ }));
+    await create(user);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      title: 'Squeeze (copy)',
+      rule: { interval: '4h', machine: machines[1]?.machine },
+    });
+  });
+
+  it('is built by hand: a second state, a row to it, a value it remembers', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    const box = (name: string) => screen.getByRole('textbox', { name });
+    await create(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Idle: row 1 is empty');
+    await user.type(box('Idle row 1 condition'), 'close > open');
+    await user.click(screen.getByRole('button', { name: 'Add a state' }));
+    await user.clear(box('State 2 name'));
+    await user.type(box('State 2 name'), 'Hold');
+    await user.click(screen.getByRole('button', { name: 'Add a row to State 1' }));
+    await user.type(box('State 1 row 1 condition'), 'close > @entry_high');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'State 1 row 1 goes to' }),
+      'Hold',
+    );
+    await user.click(screen.getByRole('button', { name: 'Remember a value in State 2' }));
+    await user.type(box('State 2 remembered value 1 name'), 'stop');
+    await user.type(box('State 2 remembered value 1 expression'), '@low_since');
+    await user.click(screen.getByRole('checkbox', { name: 'State 2 rings on entering' }));
+    await user.type(box('Cancel condition'), 'close < @entry_low');
+    await create(user);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      rule: {
+        machine: {
+          start: [{ when: 'close > open', to: 'State 1' }],
+          states: [
+            {
+              name: 'State 1',
+              moves: [{ when: 'close > @entry_high', to: 'Hold' }],
+              limit: 20,
+              after: 'Idle',
+              ring: true,
+              remember: [],
+            },
+            {
+              name: 'Hold',
+              moves: [],
+              limit: 20,
+              after: 'Idle',
+              ring: true,
+              remember: [{ name: 'stop', expr: '@low_since' }],
+            },
+          ],
+          cancel: 'close < @entry_low',
+        },
+      },
+    });
   });
 });

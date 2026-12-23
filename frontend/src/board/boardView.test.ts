@@ -111,6 +111,16 @@ describe('the board view', () => {
     expect(conditionsText(boardRow({ symbol: 'A', strategy: true, met: null }))).toBe('Strategy');
   });
 
+  it('writes a state machine’s state, and that it fired on entering it (LK14)', () => {
+    const machine = { state: 'Pullback', bars: 3, left: 17, after: 'Idle', remembered: [] };
+    expect(stateText(boardRow({ symbol: 'A', machine }))).toBe('Pullback (17 bars left)');
+    expect(stateText(boardRow({ symbol: 'A', state: 'fired', machine }))).toBe(
+      'Fired · Pullback (17 bars left)',
+    );
+    expect(stateText(boardRow({ symbol: 'A', machine: { state: 'Idle' } }))).toBe('Idle');
+    expect(stateText(boardRow({ symbol: 'A', machine: { state: null } }))).toBe('Not known yet');
+  });
+
   it('says how many conditions are needed when they are not the rows that miss', () => {
     expect(conditionsText(boardRow({ symbol: 'A', total: 3, needed: 1 }))).toBe(
       '0 of 3 · needs 1 more',

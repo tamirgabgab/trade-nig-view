@@ -22,12 +22,15 @@ export function PlanFields({
   plan,
   onChange,
   exits = ['none'],
+  states = false,
   strategy = false,
 }: {
   plan: FollowUpPlan;
   onChange: (plan: FollowUpPlan) => void;
   /** The exit conditions offered (a rows watcher's; others have none). */
   exits?: readonly Exit[];
+  /** The rule is a state machine (LK14). */
+  states?: boolean;
   strategy?: boolean;
 }) {
   const set = (patch: Partial<FollowUpPlan>) => {
@@ -151,7 +154,7 @@ export function PlanFields({
               >
                 {EXITS.filter(([k]) => exits.includes(k)).map(([k, name]) => (
                   <option key={k} value={k}>
-                    {name}
+                    {k === 'rule_false' && states ? 'When it is in no state that rings' : name}
                   </option>
                 ))}
               </select>

@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { useContext } from 'react';
 
 import type { Interval } from './bars.ts';
 import { format } from '../components/formatNumber.ts';
+import { RememberedNames } from '../components/rememberedNames.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
 
 /**
@@ -18,10 +20,15 @@ export const MAX_EXPRESSION = 500;
 
 const path = (name: string) => `/expressions/${encodeURIComponent(name)}`;
 
-export const checkExpression = (text: string, interval: Interval, signal?: AbortSignal) =>
+const checkExpression = (
+  text: string,
+  interval: Interval,
+  remembered: readonly string[],
+  signal?: AbortSignal,
+) =>
   apiPost(
     '/expressions/check',
-    { text, interval },
+    { text, interval, remembered },
     (body) => checked(body, 'ok', 'expression check') as ExpressionCheck,
     signal === undefined ? {} : { signal },
   );
@@ -55,10 +62,12 @@ export async function writtenOut(
   interval: Interval,
   /** Check a text with no `$name` too (it is returned as typed). */
   always = false,
+  /** What a state machine's text may read as `@name` (LK14). */
+  remembered: readonly string[] = [],
 ): Promise<string> {
   const saved = text.includes('$');
   if (!saved && !always) return text;
-  const got = await checkExpression(text, interval);
+  const got = await checkExpression(text, interval, remembered);
   if (!got.ok || got.text == null) {
     const at = got.column == null ? '' : ` (column ${String(got.column)})`;
     throw new Error(`${text}${at}: ${got.message ?? 'not an expression'}`);
@@ -68,9 +77,10 @@ export async function writtenOut(
 
 /** The backend's check of `text` on `interval`, once it has stopped changing (null: empty). */
 export function useExpressionCheck(text: string, interval: Interval) {
+  const remembered = useContext(RememberedNames);
   return useQuery({
-    queryKey: [...EXPRESSIONS_KEY, 'check', text, interval],
-    queryFn: ({ signal }) => checkExpression(text, interval, signal),
+    queryKey: [...EXPRESSIONS_KEY, 'check', text, interval, remembered],
+    queryFn: ({ signal }) => checkExpression(text, interval, remembered, signal),
     enabled: text.trim() !== '',
     staleTime: Infinity,
   });

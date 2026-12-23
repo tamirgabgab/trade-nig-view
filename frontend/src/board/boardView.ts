@@ -3,6 +3,7 @@ import type {
   BoardCondition,
   BoardPrice,
   BoardState,
+  MachineStands,
   TelegramState,
   WatchRow,
 } from '../api/board.ts';
@@ -59,7 +60,17 @@ const TELEGRAM_LABEL: Record<string, string> = {
   offline: 'Offline',
 };
 
+/** Where a state machine stands (LK14): its state and the bars before the state's time limit. */
+export function machineText(m: MachineStands): string {
+  if (m.state === null) return 'Not known yet';
+  return m.left == null ? m.state : `${m.state} (${plural(m.left, 'bar')} left)`;
+}
+
 export function stateText(r: WatchRow): string {
+  if (r.machine != null) {
+    const at = machineText(r.machine);
+    return r.state === 'met' || r.state === 'not_met' ? at : `${STATE_LABEL[r.state]} · ${at}`;
+  }
   const left = r.state === 'cooling' && r.cool > 0 ? ` (${plural(r.cool, 'bar')} left)` : '';
   const parts = [STATE_LABEL[r.state] + left];
   if (r.hold_in != null) parts.push(`true now, held after ${plural(r.hold_in, 'more bar')}`);

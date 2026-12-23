@@ -4,9 +4,6 @@ import { useLaneStore } from '../store/laneStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 
-/** Why a watcher has no Logic analyzer: its rule is a Python file. */
-export const NO_LANES = 'A Python strategy has no rows to show as lanes';
-
 /** The chart at `interval`; a bar replay, which locks the interval, ends first. */
 export function showInterval(interval: Interval): void {
   const chart = useChartStore.getState();
