@@ -47,6 +47,7 @@ import { NetWorthTab } from './NetWorthTab.tsx';
 import { ACCOUNT_KINDS, BASKET_KINDS, holdingId, KIND_LABELS, money } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
+import { removeWithUndo } from './removeWithUndo.ts';
 import { PricesDialog } from './PricesDialog.tsx';
 import { RiskTab } from './RiskTab.tsx';
 import { StressTab } from './StressTab.tsx';
@@ -113,16 +114,11 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const failed = [accounts, holdings, transactions].find((q) => q.error !== null)?.error;
 
   const removeTxn = (t: LedgerTransaction) => {
-    deleteTxn.mutate(t.id, {
-      onSuccess: () => {
-        showToast(`Deleted the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`, () => {
-          addTxn.mutate(transactionIn(t));
-        });
-      },
-      onError: (e) => {
-        showToast(errorText(e));
-      },
-    });
+    removeWithUndo(
+      `Deleted the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`,
+      () => deleteTxn.mutateAsync(t.id),
+      () => addTxn.mutateAsync(transactionIn(t)),
+    );
   };
   const imported = (done: LedgerImported) => {
     showToast(

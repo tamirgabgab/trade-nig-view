@@ -1,3 +1,4 @@
+import { errorText } from '../api/client.ts';
 import type { LedgerEmployer } from '../api/ledger.ts';
 import { formatFraction } from '../components/formatNumber.ts';
 import planner from '../planner/Planner.module.css';
@@ -15,7 +16,14 @@ const NAMES: Record<LedgerEmployer['exposure'][number]['kind'], string> = {
 /** How much of everything the employer is (RM10, ADR 0244): the portfolio alone, with the shares
  *  that vested, and with those that did not. Nothing is shown with no employer's shares. */
 export function ExposureTable() {
-  const { data } = useEmployer();
+  const { data, error } = useEmployer();
+  if (error !== null) {
+    return (
+      <p className={styles.error} role="alert">
+        Exposure to your employer: {errorText(error)}
+      </p>
+    );
+  }
   if (data === undefined || data.exposure.length === 0) return null;
   return (
     <section className={styles.section} aria-label="Exposure to your employer">

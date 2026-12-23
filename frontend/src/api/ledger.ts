@@ -92,7 +92,17 @@ export const useLedgerSplits = (enabled: boolean) =>
   });
 
 /** The reads that price and tax every holding, or walk years of days. */
-const HEAVY = ['if-sold', 'employer', 'goals', 'year-end', 'health', 'var', 'sales', 'rules'];
+const HEAVY = [
+  'if-sold',
+  'employer',
+  'goals',
+  'goal path',
+  'year-end',
+  'health',
+  'var',
+  'sales',
+  'rules',
+];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */
@@ -757,7 +767,7 @@ export const useLedgerGoalPath = (id: number, cautious: boolean, settings: unkno
       `/goals/${String(id)}/path?cautious=${String(cautious)}`,
       (b) => checked(b, 'days', 'way to the goal') as Schemas['LedgerGoalPath'],
     ),
-    placeholderData: keepPreviousData,
+    // No placeholder: the other growth's way would stand under this one's name.
     retry: false,
   });
 

@@ -16,7 +16,6 @@ from app.ledger import goals as g
 from app.ledger import tax
 from app.ledger.stress import Column, Portfolio
 from app.planner.inflation import CpiPath
-from app.planner.paths import block_index
 
 TODAY = date(2026, 11, 20)
 TAXES = g.Taxes(0.25, set_off=True, income=None, year=2026)
@@ -80,7 +79,8 @@ def scalar(
     """What the world has on the day, by the docstring's words."""
     months = g.months_until(TODAY, goal.day)
     rng = np.random.default_rng((g.SEED, world))
-    order = [int(j) for j in block_index(rng, N, g.BLOCK)[:months]]
+    starts = rng.integers(0, N, math.ceil(months / g.BLOCK))
+    order = [(int(s) + k) % N for s in starts for k in range(g.BLOCK)][:months]
     values = [p.value for p in accounts]
     costs = [p.cost for p in accounts]
     indexed = [p.indexed for p in accounts]
@@ -113,10 +113,12 @@ def scalar(
             held += n * q * x
             work += n * w * x
             capital += n * (gain - w) * x
-    pool = max(gains + max(capital, 0.0) + (losses if taxes.set_off else 0.0), 0.0)
-    owed = taxes.gains_rate * pool + (shares[0].work_rate * work if shares else 0.0)
+    net = gains + (losses if taxes.set_off else 0.0)
+    ours = max(max(capital, 0.0) + min(net, 0.0), 0.0)  # section 102's, less an unused loss
+    pool = max(net, 0.0)
+    owed = taxes.gains_rate * pool + 0.25 * ours + (shares[0].work_rate * work if shares else 0.0)
     if taxes.income is not None:
-        owed += tax.surtax(taxes.income + work / level, pool / level, taxes.year) * level
+        owed += tax.surtax(taxes.income + work / level, (pool + ours) / level, taxes.year) * level
     left = sum(values) + held - owed
     return left / level if goal.linked else left
 
@@ -128,6 +130,7 @@ def scalar(
         TAXES,
         replace(TAXES, income=700_000.0),
         replace(TAXES, set_off=False, indexed=False, income=300_000.0),
+        replace(TAXES, gains_rate=0.3),
     ],
 )
 @pytest.mark.parametrize("day", [date(2026, 12, 20), date(2031, 6, 1), date(2041, 1, 1)])
@@ -302,7 +305,7 @@ def test_what_has_no_outlook_says_why() -> None:
         return got
 
     goal = g.Goal(1, "x", date(2030, 1, 1), 1)
-    assert "passed" in why(replace(goal, day=TODAY), [pot])
+    assert "has come" in why(replace(goal, day=TODAY), [pot])
     assert "No account" in why(goal, [])
     young = g.Months(months.first, months.dollar[:59], months.cpi[:59])
     assert "Only 59 whole months" in why(goal, [pot], young)
@@ -329,6 +332,29 @@ def test_a_larger_deposit_never_leaves_less(
     e = g.ends(accounts, [stock(rng)], months, index, 0.0, day, linked=linked, indexed=True)
     a, b = (e.left(d, taxes, linked=linked) for d in (deposit, deposit + more))
     assert (b >= a - 1e-6).all()
+
+
+@pytest.mark.parametrize("months", [3, 12, 100])
+def test_every_month_of_the_past_is_as_likely(months: int) -> None:
+    """The first and the newest months too, and for a goal less than a year ahead (RM11's review:
+    blocks that could not pass the end drew them less, and the worlds' average was not the one the
+    screen shows)."""
+    seen = np.bincount(g.drawn(N, g.BLOCK, months, 4000, g.SEED).ravel(), minlength=N)
+    each = 4000 * months / N
+    # A month is in a world's blocks about as a Poisson count: 5 of its deviations.
+    assert np.abs(seen - each).max() < 5 * math.sqrt(each)
+
+
+def test_the_worlds_grow_on_average_as_the_screen_says() -> None:
+    """A past that ends in a boom: history's average and the cautious one are the worlds' own."""
+    rng = np.random.default_rng(3)
+    months = past(rng)
+    boom = np.exp(np.where(np.arange(N) >= N - 12, 0.05, -0.002))
+    goal = g.Goal(1, "Home", date(2036, 11, 20), 1.0, linked=True)
+    w = drawn(goal, [g.Pot(1.0, 0.0, 0.0, boom, exempt=True)], months, worlds=2000)
+    real = np.log(boom / months.cpi)[w.index].mean()
+    assert 12 * real == pytest.approx(12 * w.mean, abs=0.004)
+    assert 12 * (real + w.shift) == pytest.approx(math.log(1.03), abs=0.004)
 
 
 def test_a_world_does_not_depend_on_how_many_there_are() -> None:

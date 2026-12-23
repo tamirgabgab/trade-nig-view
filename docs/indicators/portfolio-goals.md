@@ -27,7 +27,8 @@ $$
 | $f$ | a fund's yearly fee | fraction |
 
 **A world** is a possible future: blocks of 12 whole months of the past strung together up to the goal's day, the same months
-for every account, the dollar and the CPI. There are 2,000. What was put in and what it grew to:
+for every account, the dollar and the CPI. A block starts in any month, and one that passes the last goes on from the first, so
+every month is as likely as any other. There are 2,000. What was put in and what it grew to:
 
 $$
 P = V \prod_{m \le H} R_m + d \sum_{m=1}^{H} L_m \prod_{m < j \le H} R_j
@@ -74,7 +75,7 @@ $$
 | $R$ | the reference: the average close of the 30 trading days before an RSU's grant, or the close of an ESPP's purchase day | ₪ a unit |
 
 This is from the end of the 24 months on. Before it, all of $S - E$ is work income. The work part pays the rate of your income tax
-bracket, the capital part the capital-gains rate.
+bracket, the capital part 25 %, whatever Settings › Tax has for the accounts' gains.
 
 ## Defaults
 
@@ -135,8 +136,9 @@ tax.
 - The worlds are made of the past of what you hold *today*. You chose it knowing how it did, so By history flatters it.
 - Whole years are strung together, so a fall longer than a year is broken at random: the worst decades are rarer than they were.
 - A few separate spans say little. Under one, the screen calls the odds a sketch.
-- Not counted: the tax of going back to the mix every month, the tax on dividends on the way, the fee of selling, and interest on
-  shekel cash. All but the last flatter the odds a little.
+- Not counted: the tax of going back to the mix every month, the tax on dividends on the way, the fee of selling, interest on
+  shekel cash, and a loss carried from before. All but the last two flatter the odds a little.
+- An account kept by its balances has no known gain so far: when it is not exempt, no tax is counted on that gain, and a line says so.
 - 2,000 worlds: odds of 80 % are right to about two points as a count, which says nothing about the past being a guide.
 - The employer's shares count as of the units you typed. A split after that is warned of and not applied by itself.
 - Section 102 is by the trustee's capital-gains track. The other tracks and a grant before a company was listed are not here.
@@ -146,6 +148,6 @@ tax.
 
 - The goals (`backend/app/ledger/goals.py`) and the employer's shares (`backend/app/ledger/employer.py`): ADR 0244 (RM10); the way to
   a goal: ADR 0247 (RM11).
-- The blocks of the past: the stationary and block bootstrap of Politis and Romano (1994), as the Planner draws its worlds.
+- The blocks of the past, joined in a circle: the circular block bootstrap of Politis and Romano (1992).
 - Section 102 and the 24 months: [the Equity tab's pages](learn:section-102) and their sources.
 - The stand-ins: [Risk and tax](learn:portfolio-risk-tax), from the Stress tab.

@@ -15,6 +15,7 @@ import { GoalDialog } from './GoalDialog.tsx';
 import { GoalPath } from './GoalPath.tsx';
 import { goalIn, money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { removeWithUndo } from './removeWithUndo.ts';
 import { useEmployerKey } from './useEmployer.ts';
 
 const ils = (v: number | null) => money(v, 'ILS');
@@ -49,11 +50,6 @@ function Goal({
   const wanted = useSettingsStore((s) => s.portfolio.goal_odds_pct);
   const save = useSaveGoal();
   const remove = useDeleteGoal();
-  const failed = {
-    onError: (e: Error) => {
-      useUiStore.getState().showError(errorText(e));
-    },
-  };
   const { outlook } = goal;
   const today = goal.linked ? ', in today’s shekels' : '';
   const rows =
@@ -137,14 +133,11 @@ function Goal({
           label={`Delete ${goal.name}`}
           icon={<Trash2 size={14} />}
           onClick={() => {
-            remove.mutate(goal.id, {
-              ...failed,
-              onSuccess: () => {
-                useUiStore.getState().showToast(`Deleted ${goal.name}`, () => {
-                  save.mutate({ id: null, goal: goalIn(goal) }, failed);
-                });
-              },
-            });
+            removeWithUndo(
+              `Deleted ${goal.name}`,
+              () => remove.mutateAsync(goal.id),
+              () => save.mutateAsync({ id: null, goal: goalIn(goal) }),
+            );
           }}
         />
       </div>
@@ -213,7 +206,7 @@ export function GoalsTab() {
                 ? ', with the surtax'
                 : ', with no surtax: no yearly income is typed'}
               . Not counted: the tax of going back to today’s mix every month, the tax on dividends,
-              the fee of selling, and interest on shekel cash.
+              the fee of selling, interest on shekel cash, and a loss carried from before.
             </p>
           )}
         </>

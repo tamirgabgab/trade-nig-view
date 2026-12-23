@@ -150,6 +150,7 @@ def test_a_correction_and_a_deletion(client: TestClient) -> None:
         ({"symbol": "NOPE1"}, "is not a symbol of ChartLab"),
         ({"day": "2026-11-21"}, "has not come yet"),
         ({"sold": 141}, "only 140 have vested"),
+        ({"kind": "espp", "price": 0}, "what a unit was bought for"),
     ],
 )
 def test_the_refusals_save_nothing(client: TestClient, bad: dict[str, Any], said: str) -> None:

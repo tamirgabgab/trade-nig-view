@@ -37,7 +37,7 @@ const GONE = {
   linked: false,
   deposit: 0,
   outlook: null,
-  reason: 'Its day has passed',
+  reason: 'Its day has come: move it ahead to see its odds',
   warnings: [],
 };
 const DATA: LedgerGoals = {
@@ -81,7 +81,8 @@ function stub(data: LedgerGoals, status = 204) {
     '/api/ledger/goals/1': write,
     '/api/ledger/goals/1/path': (url) => {
       ways.push(url.search);
-      return Promise.resolve(jsonResponse(WAY));
+      const answer = Promise.resolve(jsonResponse(WAY));
+      return url.search === '?cautious=true' ? new Promise(() => undefined) : answer;
     },
   });
   return sent;
@@ -111,7 +112,9 @@ test('a goal’s two odds, the deposit it needs and what they stand on (RM10)', 
   );
   expect(home.getByText(/no basket/)).toBeInTheDocument();
   const car = within(screen.getByRole('region', { name: 'Car' }));
-  expect(car.getByText('Not computed: Its day has passed')).toBeInTheDocument();
+  expect(
+    car.getByText('Not computed: Its day has come: move it ahead to see its odds'),
+  ).toBeInTheDocument();
   expect(car.getByText('After tax. ₪100,000.00 serves it today.')).toBeInTheDocument();
   expect(car.queryByRole('table')).toBeNull();
   expect(screen.getByText(/in more than one goal/)).toBeInTheDocument();
@@ -175,6 +178,8 @@ test('the way to a goal is computed when it is opened, by either average (RM11)'
   await waitFor(() => {
     expect(ways).toEqual(['?cautious=false', '?cautious=true']);
   });
+  // While it is computed: never history's numbers under the cautious name (RM11's review).
+  expect(screen.queryByRole('img', { name: /The way to Home/ })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Hide the way to Home' }));
   expect(screen.queryByRole('img', { name: /The way to Home/ })).toBeNull();
 });
@@ -208,5 +213,33 @@ test('a deleted goal comes back with Undo (RM10)', async () => {
       ['DELETE', '/api/ledger/goals/1', null],
       ['POST', '/api/ledger/goals', goalIn(HOME)],
     ]);
+  });
+});
+
+test('an Undo that is refused says so, the row long gone from the screen (RM11)', async () => {
+  const user = userEvent.setup();
+  let left = DATA;
+  stubApi({
+    '/api/ledger/goals': (_url, init) =>
+      Promise.resolve(
+        init?.method === 'POST'
+          ? jsonResponse({ title: 'Refused', detail: 'A goal stands on real accounts' }, 422)
+          : jsonResponse(left),
+      ),
+    '/api/ledger/goals/1': () => {
+      left = { ...DATA, goals: [GONE] };
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+  });
+  useUiStore.setState({ toast: null });
+  renderWithQuery(<GoalsTab />);
+  await user.click(await screen.findByRole('button', { name: 'Delete Home' }));
+  await waitFor(() => {
+    expect(screen.queryByRole('button', { name: 'Delete Home' })).toBeNull();
+    expect(useUiStore.getState().toast?.message).toBe('Deleted Home');
+  });
+  useUiStore.getState().toast?.action?.run();
+  await waitFor(() => {
+    expect(useUiStore.getState().toast?.message).toMatch(/A goal stands on real accounts/);
   });
 });

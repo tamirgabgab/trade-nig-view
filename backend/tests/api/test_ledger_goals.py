@@ -10,10 +10,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import ledger_goals
 from app.api.ledger_stress import portfolio_of
+from app.errors import DataUnavailableError
 from app.ledger import goals as engine
 from app.ledger.allocation import Position
 from app.ledger.stress import Portfolio
+from app.storage.ledger import LedgerStore
 from tests.api.test_ledger_employer import RSU, award, portfolio, setting
 
 DAY = date(2026, 11, 20)
@@ -129,7 +132,7 @@ def test_the_way_to_a_goal_ends_at_its_odds(client: TestClient) -> None:
     goal(client, name="Gone", day="2026-11-20")
     gone = next(g for g in read(client)["goals"] if g["name"] == "Gone")
     way = client.get(f"/api/ledger/goals/{gone['id']}/path")
-    assert (way.status_code, "passed" in way.text) == (422, True)
+    assert (way.status_code, "move it ahead" in way.text) == (422, True)
 
 
 def test_an_exempt_account_pays_nothing_and_a_fund_with_no_basket_stands_still(
@@ -147,6 +150,32 @@ def test_an_exempt_account_pays_nothing_and_a_fund_with_no_basket_stands_still(
     [moves] = read(client)["goals"]
     assert moves["warnings"] == []
     assert moves["outlook"]["history"]["low"] < moves["outlook"]["history"]["high"]
+
+
+def test_a_taxed_fund_kept_by_its_balances_says_its_gain_is_not_taxed(client: TestClient) -> None:
+    """RM11's review: its odds were called after tax with no word on the gain nobody knows."""
+    fund = study_fund(client)
+    goal(client, accounts=[fund])
+    said = "Study is kept by its balances: the gain in it so far is not known"
+    assert not any(said in w for w in read(client)["goals"][0]["warnings"])
+    taxed = {"fee_min": 0, "fee_pct": 0, "tax_exempt": False}
+    assert client.put(f"/api/ledger/accounts/{fund}/terms", json=taxed).status_code < 300
+    assert any(said in w for w in read(client)["goals"][0]["warnings"])
+
+
+def test_sold_today_the_employers_shares_pay_what_their_own_screen_says(
+    client: TestClient,
+) -> None:
+    """RM11's review: with another gains rate in Settings a goal taxed them by it, and Holdings by
+    section 102's 25%."""
+    award(client, RSU)
+    setting(client, "planner", gains_tax_pct=30.0)
+    goal(client, accounts=[], employer=True)
+    [got] = read(client)["goals"]
+    way = client.get(f"/api/ledger/goals/{got['id']}/path").json()
+    shares = client.get("/api/ledger/employer").json()
+    assert shares["capital"] > 0
+    assert way["low"][0] == pytest.approx(shares["after_tax"])
 
 
 def test_the_employers_shares_serve_a_goal_only_when_asked(client: TestClient) -> None:
@@ -176,10 +205,51 @@ def test_one_goal_with_no_outlook_does_not_fail_the_others(
     goal(client, name="Gone", day="2026-11-20")
     goal(client)
     gone, home = read(client)["goals"]
-    assert (gone["outlook"], gone["reason"]) == (None, "Its day has passed")
+    assert (gone["outlook"], gone["reason"]) == (
+        None,
+        "Its day has come: move it ahead to see its odds",
+    )
     assert home["outlook"] is not None
     monkeypatch.setattr(engine, "MIN_MONTHS", 71)
     assert "Only 65 whole months" in read(client)["goals"][1]["reason"]
+
+
+def test_dollar_shares_with_no_rate_stop_only_the_goals_they_serve(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fund = study_fund(client)
+    award(client, RSU)
+    goal(client, name="With", accounts=[fund], employer=True)
+    goal(client, name="Without", accounts=[fund])
+
+    def none(*_: Any) -> None:
+        raise DataUnavailableError("No rate")
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", none)
+    both, alone = read(client)["goals"]
+    assert (both["outlook"], both["reason"]) == (
+        None,
+        "No Bank of Israel dollar rate: AAPL is in dollars",
+    )
+    assert alone["outlook"] is not None
+
+
+def test_the_way_to_a_goal_whose_account_is_deleted_on_the_way(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The goal is read after the accounts, so it names none that is gone."""
+    portfolio(client)
+    goal(client)
+    [got] = read(client)["goals"]
+    built = ledger_goals.Desk
+
+    def desk(store: LedgerStore, *rest: Any) -> Any:
+        store.delete_account(1)
+        return built(store, *rest)
+
+    monkeypatch.setattr(ledger_goals, "Desk", desk)
+    way = client.get(f"/api/ledger/goals/{got['id']}/path")
+    assert (way.status_code, "No account serves it" in way.text) == (422, True)
 
 
 def test_refusals_and_deleting(client: TestClient) -> None:

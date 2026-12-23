@@ -719,7 +719,7 @@ between them by what each holds. An account in two goals is counted whole in eac
   goal they hold. With two or three, the odds are rough.
 - On the goal's day everything is sold and taxed by [Settings › Tax](learn:guide-settings#tax); a study fund, a provident
   fund and a pension are exempt. On the way, going back to today's mix every month is not taxed, dividends are counted
-  before their tax, and shekel cash earns nothing.
+  before their tax, shekel cash earns nothing, and a loss carried from earlier years is not used.
 - The employer's shares are not taken to go on rising as they did: they get the average growth of SPY, with their own
   swings.
 - The formulas, with a worked example: [Goals and the employer's shares](learn:portfolio-goals).

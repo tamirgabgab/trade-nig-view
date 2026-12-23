@@ -7,9 +7,11 @@ dollar's growth, :math:`k` the share of it the holding carries, :math:`s_0` the 
 has no path (both earn nothing) and :math:`\phi = (1 - f)^{1/12}` a fund's yearly fee. The CPI's
 growth :math:`c_j` is of the same month. Whole months only, from :data:`stress.FIRST` on.
 
-**A world** strings blocks of those months together (``paths.block_index``), the same months for
-every account, the dollar and the CPI, up to the goal's day :math:`H` months from today. World
-:math:`i` is drawn from (seed, :math:`i`) alone.
+**A world** strings blocks of those months together, the same months for every account, the dollar
+and the CPI, up to the goal's day :math:`H` months from today. A block starts in any month of the
+past, and one that passes the last month goes on from the first: every month is as likely as any
+other, so the worlds grow on average as the past did. World :math:`i` is drawn from (seed,
+:math:`i`) alone.
 
 **Two means.** With :math:`M_j` the growth of everything the goal has, by its values today,
 :math:`\mu = \frac1n\sum_j \ln(M_j / c_j)` is history's, :math:`e^{12\mu} - 1` a year above prices.
@@ -31,8 +33,9 @@ in place of :math:`R`: the dollar's for the part in dollars, the CPI's for the r
 **The tax on the day**: nothing in an exempt account; else the gains rate on
 ``capital_gains.taxable`` of each account's :math:`(P, C, \hat C)`, the losses of one against the
 others by the user's rules, and the surtax with a yearly income (the employer's work part on top
-of it), in shekels of today. The employer's units pay section 102's (``employer.parts``), the work
-part at the rate it would pay today. Restoring the mix is not taxed on the way, and dividends are
+of it), in shekels of today. The employer's units pay section 102's (``employer.parts``): the work
+part at the rate it would pay today, and the capital part, less the loss the accounts leave unused,
+at that section's own 25%. Restoring the mix is not taxed on the way, and dividends are
 counted before their tax.
 
 **Reached**: what is left, in shekels of today (or as it is, for a goal in fixed shekels), is at
@@ -61,9 +64,9 @@ from app.ledger.stress import FIRST, Portfolio
 from app.models.bars import FloatArray, IntArray
 from app.planner.capital_gains import taxable
 from app.planner.deposits import add_months
+from app.planner.equity_rules import CAPITAL_RATE
 from app.planner.income_tax import tax_year
 from app.planner.inflation import CpiPath
-from app.planner.paths import block_index
 
 #: The fewest whole months a goal's worlds are drawn from.
 MIN_MONTHS = 60
@@ -240,9 +243,11 @@ def whole(first: int, end: date, series: Sequence[FloatArray]) -> slice:
 
 def drawn(n: int, block: int, months: int, worlds: int, seed: int) -> IntArray:
     """The past's month each world takes in each of its ``months``: (worlds, months)."""
-    return np.array(
-        [block_index(np.random.default_rng((seed, i)), n, block)[:months] for i in range(worlds)]
-    ).reshape(worlds, months)
+    blocks = -(-months // block)
+    starts = np.array(
+        [np.random.default_rng((seed, i)).integers(0, n, blocks) for i in range(worlds)]
+    ).reshape(worlds, blocks, 1)
+    return ((starts + np.arange(block)) % n).reshape(worlds, -1)[:, :months]
 
 
 def _carried(steps: FloatArray) -> tuple[FloatArray, FloatArray]:
@@ -273,13 +278,15 @@ class Ends:
         """What each world has on the day after tax, with ``d`` a month."""
         p, c, i = (a + d * b for a, b in (self.value, self.cost, self.indexed))
         result = np.where(self.exempt[:, None], 0.0, taxable(p, c, i))
-        gains = np.maximum(result, 0.0).sum(axis=0) + np.maximum(self.capital, 0.0)
+        gains = np.maximum(result, 0.0).sum(axis=0)
         losses = np.minimum(result, 0.0).sum(axis=0) if taxes.set_off else 0.0
         pool = np.maximum(gains + losses, 0.0)
-        owed = taxes.gains_rate * pool + self.work_tax
+        unused = np.minimum(gains + losses, 0.0)
+        shares = np.maximum(np.maximum(self.capital, 0.0) + unused, 0.0)
+        owed = taxes.gains_rate * pool + CAPITAL_RATE * shares + self.work_tax
         if taxes.income is not None:
             income = taxes.income + self.work / self.level
-            owed = owed + surtax(pool / self.level, income, taxes.year) * self.level
+            owed = owed + surtax((pool + shares) / self.level, income, taxes.year) * self.level
         net = p.sum(axis=0) + self.stock - owed
         return net / self.level if linked else net
 
@@ -414,7 +421,7 @@ def draw(
     """The goal's worlds, or why there are none. ``cautious``: a yearly growth above prices;
     ``index_growth``: the index's shekel growth in the past's months, for the employer's share."""
     if goal.day <= today:
-        return "Its day has passed"
+        return "Its day has come: move it ahead to see its odds"
     n = len(past)
     if n < MIN_MONTHS:
         return (

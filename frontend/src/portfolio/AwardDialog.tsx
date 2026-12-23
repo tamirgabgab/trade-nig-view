@@ -33,7 +33,7 @@ export function AwardDialog({
   const [counted, setCounted] = useState(false);
   const [typed, setTyped] = useState<Record<NumberField, string>>({
     units: award === null ? '' : String(award.units),
-    price: String(award?.price ?? 0),
+    price: award?.kind === 'espp' ? String(award.price) : '',
     sold: String(award?.sold ?? 0),
     vest_years: String(award?.vest_years ?? rsu.vest_years),
     cliff_months: String(award?.cliff_months ?? rsu.cliff_months),
@@ -76,9 +76,10 @@ export function AwardDialog({
             day,
             units: Number(typed.units),
             price: kind === 'espp' ? Number(typed.price) : 0,
-            vest_years: Number(typed.vest_years),
-            cliff_months: Number(typed.cliff_months),
-            vest_every: every,
+            // A purchase has no vesting: a field that is not on screen is not sent as it was left.
+            vest_years: kind === 'rsu' ? Number(typed.vest_years) : rsu.vest_years,
+            cliff_months: kind === 'rsu' ? Number(typed.cliff_months) : rsu.cliff_months,
+            vest_every: kind === 'rsu' ? every : rsu.vest_every,
             sold: Number(typed.sold),
           };
           const done = { onSuccess: onClose };
@@ -172,7 +173,13 @@ export function AwardDialog({
           <Button
             variant="primary"
             type="submit"
-            disabled={isPending || symbol.trim() === '' || day === '' || !(Number(typed.units) > 0)}
+            disabled={
+              isPending ||
+              symbol.trim() === '' ||
+              day === '' ||
+              !(Number(typed.units) > 0) ||
+              (kind === 'espp' && !(Number(typed.price) > 0))
+            }
           >
             Save shares
           </Button>

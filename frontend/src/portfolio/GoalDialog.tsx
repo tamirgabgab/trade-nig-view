@@ -37,6 +37,7 @@ export function GoalDialog({
     accounts.filter((a) => chosen.includes(a.id)).reduce((sum, a) => sum + a.monthly, 0),
   );
   const deposit = typed ?? String(usual);
+  const [tomorrow] = useState(() => localToday(new Date(Date.now() + 86_400_000)));
   const save = useSaveGoal();
   const first = useRef<HTMLInputElement>(null);
   return (
@@ -83,7 +84,7 @@ export function GoalDialog({
         </label>
         <div className={styles.field}>
           <span>By</span>
-          <DateField label="By" value={day} min={localToday()} onChange={setDay} />
+          <DateField label="By" value={day} min={tomorrow} onChange={setDay} />
         </div>
         <label className={styles.field}>
           Amount after tax (₪)
