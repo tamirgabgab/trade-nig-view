@@ -70,13 +70,17 @@ export function ExpressionSchematic({
             : { to: { time: barSeconds(last.time), interval: series.interval } }),
         };
   const { data: read, error } = useSchematic(body, false, true);
-  // The symbol has no such bars: the gates need none.
+  // The symbol has no such bars: the gates need none. They stay while the next text is read, which
+  // has no answer before it to show.
+  const [gates, setGates] = useState(false);
+  const without = error !== null || (gates && read === undefined);
+  if (gates !== without) setGates(without);
   const { data: alone, error: broken } = useSchematic(
-    error === null || body === null ? null : { of: body.of, symbol: null, draft: body.draft ?? [] },
+    !gates || body === null ? null : { of: body.of, symbol: null, draft: body.draft ?? [] },
     false,
     true,
   );
-  const drawn = error === null ? read : alone;
+  const drawn = gates ? alone : read;
   const root = drawn?.root ?? 0;
   const loose = drawn?.loose ?? NONE;
   const blocks = useMemo(() => {

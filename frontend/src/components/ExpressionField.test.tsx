@@ -222,10 +222,16 @@ describe('ExpressionField (NT3)', () => {
   });
 
   it('draws the gates with no values when the symbol has no such bars, and says why', async () => {
-    const { block } = await editorWith(TEXT, { interval: '1m' });
+    const { user, area, block } = await editorWith(TEXT, { interval: '1m' });
     expect(await screen.findByText(/^The gates of the expression\. No values: /)).toHaveTextContent(
       'No 1m bars of AAPL',
     );
+    expect(await block(/^rsi\(14\) > 60$/)).toBeInTheDocument();
+    // The drawing stays as the text goes on (`block` looks in the same one).
+    await user.type(area, ' and true');
+    await waitFor(() => {
+      expect(drawn.at(-1)?.of).toMatchObject({ text: `${TEXT} and true` });
+    });
     expect(await block(/^rsi\(14\) > 60$/)).toBeInTheDocument();
   }, 15_000);
 
