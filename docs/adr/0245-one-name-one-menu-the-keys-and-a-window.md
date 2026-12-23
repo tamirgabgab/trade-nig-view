@@ -53,10 +53,10 @@ presses would empty that list of the symbols the user looked for.
   http://localhost:5173, so nothing the browser keeps is lost. The window takes its name and icon
   from the page; there is no manifest and no service worker.
 - *A page on a second screen*: the palette's **Open … in a new window**. Windows of one app share the settings and the
-  data and nothing else. A window that has shown only pages holds an older copy of the chart: it saves only what was
-  chosen in it, field by field on top of the stored layout, and takes the rest from there. So a symbol clicked in it does
-  not undo the indicators another window added meanwhile, and an indicator applied from the chat over a page is kept.
-  Two windows that both show the chart are as before: the last to save wins.
+  data and nothing else. A window opened on a page holds an older copy of the chart: it saves only what was
+  chosen in it, field by field on top of the stored layout, and takes the rest from there each time its chart is shown.
+  So a symbol clicked in it does not undo the indicators another window added meanwhile, and an indicator applied from
+  the chat over a page is kept. Windows whose chart is on screen are as before: the last to save wins.
 - *A hidden window goes on asking* for alerts, the paper accounts' notes, the inbox, a leaderboard's and the backfill's
   progress (`refetchIntervalInBackground`). ADR 0105's rule about a hidden *page* of the app stands: that one stops.
 - *One window rings*: of the windows open on one browser, the first to take a lock (`navigator.locks`) plays an event's
