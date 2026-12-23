@@ -3,6 +3,8 @@ import type {
   LedgerAccount,
   LedgerAwardIn,
   LedgerCurrency,
+  LedgerGoal,
+  LedgerGoalIn,
   LedgerHolding,
   LedgerKind,
   LedgerPreview,
@@ -295,3 +297,14 @@ export const awardIn = ({
   vest_every,
   sold,
 });
+
+/** What is saved of a goal (RM10). */
+export const goalIn = ({
+  name,
+  day,
+  amount,
+  linked,
+  deposit,
+  accounts,
+  employer,
+}: LedgerGoal): LedgerGoalIn => ({ name, day, amount, linked, deposit, accounts, employer });

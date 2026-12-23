@@ -38,6 +38,7 @@ import { AllocationTab } from './AllocationTab.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
 import { DecisionsTab } from './DecisionsTab.tsx';
 import { EmployerShares } from './EmployerShares.tsx';
+import { GoalsTab } from './GoalsTab.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
@@ -60,8 +61,6 @@ type Open =
   | { dialog: 'basket'; account: LedgerAccount }
   | { dialog: 'terms'; account: LedgerAccount }
   | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
-type Tab =
-  'holdings' | 'performance' | 'decisions' | 'allocation' | 'risk' | 'stress' | 'income' | 'worth';
 const TABS = [
   ['holdings', 'Holdings'],
   ['performance', 'Performance'],
@@ -71,13 +70,16 @@ const TABS = [
   ['stress', 'Stress'],
   ['income', 'Income & tax'],
   ['worth', 'Net worth'],
+  ['goals', 'Goals'],
 ] as const;
+type Tab = (typeof TABS)[number][0];
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
- *  only with XY16's switch on. The Holdings tab: the ledger's health (RM4), units and cost, and
- *  why each was bought (RM9); the
- *  Performance tab: values and returns (XY13); the Decisions tab: the same money elsewhere (RM7). */
+ *  only with XY16's switch on. The Holdings tab: the ledger's health (RM4), units and cost, the
+ *  employer's shares (RM10) and why each holding was bought (RM9); the Performance tab: values and
+ *  returns (XY13); the Decisions tab: the same money elsewhere (RM7); the Goals tab: the odds of an
+ *  amount by a day (RM10). */
 export function PortfolioPage({ className }: { className: string | undefined }) {
   const accounts = useLedgerAccounts();
   const holdings = useLedgerHoldings();
@@ -286,6 +288,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 <IncomeTab />
               ) : tab === 'worth' ? (
                 <NetWorthTab />
+              ) : tab === 'goals' ? (
+                <GoalsTab />
               ) : (
                 <>
                   <LedgerHealth

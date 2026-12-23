@@ -147,6 +147,23 @@ export function PortfolioSettings() {
           asks to look at it again; no message is sent.
         </p>
       </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Goals</legend>
+        <div className={styles.fields}>
+          {field({ key: 'goal_odds_pct', label: 'Odds a goal should have', unit: '%', step: 5 })}
+          {field({
+            key: 'goal_real_pct',
+            label: 'Cautious yearly growth above prices',
+            unit: '%',
+            step: 0.5,
+          })}
+        </div>
+        <p className={styles.hint}>
+          The Goals tab shows the monthly deposit that gives these odds. Its cautious row keeps the
+          past’s swings but not its luck: the average growth is this one, unless the past’s was
+          lower.
+        </p>
+      </fieldset>
     </>
   );
 }

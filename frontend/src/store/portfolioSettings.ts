@@ -55,6 +55,8 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   guard_telegram: false,
   typed_days: 90,
   thesis_months: 12,
+  goal_odds_pct: 80,
+  goal_real_pct: 3,
 };
 
 /** Each number's range (the backend's), the least excluded where `ABOVE` says. */
@@ -75,6 +77,8 @@ export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
   guard_band_pct: [0, 20],
   typed_days: [1, 3650],
   thesis_months: [1, 120],
+  goal_odds_pct: [50, 99],
+  goal_real_pct: [0, 20],
 };
 export const ABOVE = new Set<Numeric>([
   'max_fee_pct',

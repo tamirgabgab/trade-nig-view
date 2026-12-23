@@ -92,7 +92,7 @@ export const useLedgerSplits = (enabled: boolean) =>
   });
 
 /** The reads that price and tax every holding, or walk years of days. */
-const HEAVY = ['if-sold', 'employer', 'year-end', 'health', 'var', 'sales', 'rules'];
+const HEAVY = ['if-sold', 'employer', 'goals', 'year-end', 'health', 'var', 'sales', 'rules'];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */
@@ -734,3 +734,27 @@ export const useSaveAward = () =>
 
 export const useDeleteAward = () =>
   useLedgerMutation((id: number) => apiDelete(`/ledger/awards/${String(id)}`));
+
+/* RM10 (ADR 0244): the dated goals. Claude never reads them. */
+export type LedgerGoals = Schemas['LedgerGoals'];
+export type LedgerGoal = Schemas['LedgerGoal'];
+export type LedgerGoalIn = Schemas['LedgerGoalIn'];
+
+export const useLedgerGoals = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'goals', settings],
+    queryFn: withSettings('/goals', (b) => checked(b, 'goals', 'goals') as LedgerGoals),
+    placeholderData: keepPreviousData,
+    retry: false, // its refusal is the answer
+  });
+
+/** Adds a goal, or saves it in place of the one of `id`. */
+export const useSaveGoal = () =>
+  useLedgerMutation(({ id, goal }: { id: number | null; goal: LedgerGoalIn }) =>
+    id === null
+      ? apiPost('/ledger/goals', goal, () => undefined)
+      : apiPut(`/ledger/goals/${String(id)}`, goal, () => undefined),
+  );
+
+export const useDeleteGoal = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/goals/${String(id)}`));

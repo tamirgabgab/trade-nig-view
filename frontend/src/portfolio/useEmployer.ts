@@ -2,15 +2,11 @@ import { useLedgerEmployer } from '../api/ledger.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useTaxKey } from './useTaxKey.ts';
 
-/** The employer's shares (RM10), asked again when a setting their tax reads changes. */
-export function useEmployer() {
+/** The settings the tax of the employer's shares reads (RM10), Settings › Tax's too: in the key of
+ *  every query with them. */
+export function useEmployerKey() {
   const { espp, points, insurance } = useSettingsStore((s) => s.equity);
-  return useLedgerEmployer([
-    ...useTaxKey(),
-    espp.track,
-    espp.period_start,
-    espp.offering_months,
-    points,
-    insurance,
-  ]);
+  return [...useTaxKey(), espp.track, espp.period_start, espp.offering_months, points, insurance];
 }
+
+export const useEmployer = () => useLedgerEmployer(useEmployerKey());
