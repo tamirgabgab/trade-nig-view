@@ -133,7 +133,11 @@
     "^Portfolio › Holdings › Theses › (?:(?:Write|Edit|Delete) the thesis of [^›]+|The thesis of [^›]+ still holds)$": "guide-portfolio#theses",
     "^(?:Thesis of [^›]+|Write a thesis) › (?:Open its guide section|Close|Symbol|Why I buy it|What would make me sell|Look at it again on|Choose Look at it again on on a calendar|Cancel|Save thesis)$": "guide-portfolio#theses",
     "^Portfolio › Decisions › After each sale › For the reason you wrote: [^›]+$": "guide-portfolio#after-each-sale",
-    "^Portfolio › Decisions › My rules › Why: (?:Buy|Sale) of [^›]+$": "guide-portfolio#my-rules"
+    "^Portfolio › Decisions › My rules › Why: (?:Buy|Sale) of [^›]+$": "guide-portfolio#my-rules",
+    "^Portfolio › Holdings › Employer’s shares › (?:Edit|Delete) [^›]+$": "guide-portfolio#shares-from-your-employer",
+    "^(?:Add employer’s shares|Edit [^›]+ (?:RSU|ESPP) of [^›]+|Fill from the Equity tab) › ": "guide-portfolio#shares-from-your-employer",
+    "^Portfolio › Goals › [^›]+ › (?:Edit|Delete) [^›]+$": "guide-portfolio#goals",
+    "^(?:Add a goal|Edit Home) › ": "guide-portfolio#goals"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -2056,6 +2060,14 @@
     "Settings › Chart › Markers on the bars › My real trades and average cost": "guide-settings#chart",
     "Settings › Keys & privacy › Claude and the real portfolio › Let Claude read my real portfolio": "guide-settings#keys-privacy",
     "Portfolio › Portfolio views › Net worth": "guide-portfolio#net-worth",
+    "Portfolio › Portfolio views › Goals": "guide-portfolio#goals",
+    "Portfolio › Goals › Add a goal": "guide-portfolio#goals",
+    "Portfolio › Goals › Change goal settings": "guide-portfolio#goals",
+    "Portfolio › Holdings › Employer’s shares › Add a grant or a purchase": "guide-portfolio#shares-from-your-employer",
+    "Portfolio › Holdings › Employer’s shares › Fill from the Equity tab": "guide-portfolio#shares-from-your-employer",
+    "Portfolio › Stress › With your employer’s shares": "guide-portfolio#stress",
+    "Settings › Portfolio › Goals › Odds a goal should have": "guide-settings#portfolio",
+    "Settings › Portfolio › Goals › Cautious yearly growth above prices": "guide-settings#portfolio",
     "Portfolio › Net worth › Apartment": "guide-portfolio#net-worth",
     "Portfolio › Net worth › Net worth chart › Scale": "guide-portfolio#net-worth",
     "Portfolio › Holdings › Theses › Write a thesis of another symbol": "guide-portfolio#theses",

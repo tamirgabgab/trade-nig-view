@@ -1088,7 +1088,7 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM8 — After each sale, the disposition measure, and what it all costs (2026-12-23, ADR 0238)
 - [x] RM9 — A thesis per holding, and rules of one's own with what breaking them cost (2026-12-23, ADR 0242); the link to the
   Trade plan's journal was left out by the user and is on the list of proposals
-- [ ] RM10 — The whole exposure with the employer's shares, and dated goals
+- [x] RM10 — The whole exposure with the employer's shares, and dated goals (2026-12-23, ADR 0244)
 - [ ] RM11 — The close: learn pages, the guide, the review, the walkthrough, one demo
 
 ### Phase ER — Appearance and backgrounds (planned 2026-12-22; done 2026-12-23, demo pending)

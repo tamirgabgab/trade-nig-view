@@ -335,6 +335,8 @@ def _goal(body: LedgerGoalIn, store: LedgerStore, goal_id: int = 0) -> engine.Go
         raise LedgerRefusedError("A goal stands on real accounts of the ledger")
     if not accounts and not body.employer:
         raise LedgerRefusedError("Choose an account, or the employer's shares")
+    if not accounts and body.deposit > 0:
+        raise LedgerRefusedError("A deposit goes into an account: choose one, or type 0")
     if engine.months_until(israel_today(), body.day) > 12 * YEARS_AHEAD:
         raise LedgerRefusedError(f"A goal is at most {YEARS_AHEAD} years ahead")
     name = body.name.strip()

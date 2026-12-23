@@ -619,6 +619,8 @@ its own (**Fees & tax** on the Portfolio page); the rates, the capital gain's ba
   crossed, with no amount, security or account.
 - **Theses:** **Review a thesis after** (12 months): how long until [Today](learn:guide-chart#today) asks whether a
   [thesis](learn:guide-portfolio#theses) still holds, when you pick no day of your own.
+- **Goals:** **Odds a goal should have** (80%), for the monthly deposit the [Goals tab](learn:guide-portfolio#goals) shows,
+  and **Cautious yearly growth above prices** (3%), the average its cautious odds take when the past's was higher.
 
 ## Tax
 

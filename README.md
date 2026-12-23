@@ -674,6 +674,10 @@ user's machine.
   buy, shown at a sale, and asked about again after a year. Eight rules you can switch on (a security's largest share, buys a
   month, days held, a thesis first, and more): a trade that breaks one is marked and asked why, never stopped; and what
   breaking them cost against the index, once there are enough trades to say. Claude does not read any of it.
+- **Your employer's shares, and goals** (RM10, ADR 0244): RSU grants and ESPP purchases held with a trustee, filled from the
+  Equity tab or typed, with the tax by section 102 if sold today; how much of everything depends on the employer, with what
+  vested and with everything; and the odds that what you hold reaches an amount by a day, after tax and in today's shekels, by
+  the past as it was and with a cautious average, with the monthly deposit that gives 80%. Claude does not read any of it.
 - The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
   up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is

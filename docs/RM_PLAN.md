@@ -2,7 +2,7 @@
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
   0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236), RM7 (ADR 0234), RM8
-  (ADR 0238) and RM9 (ADR 0242) are done; the next is RM10.
+  (ADR 0238), RM9 (ADR 0242) and RM10 (ADR 0244) are done; the next is RM11.
   Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
@@ -366,10 +366,11 @@ Decided without a question (the design, reviewed before any code):
   The deposits are split by what the accounts are worth today, and rise with prices when the goal does.
 - **The cautious odds** move every month by the same amount, so that the yearly return above prices is Settings' (3% at first), and never above the
   history's. The employer's share has the index's mean in both, as in ES5.
-- **The tax on the day** is each account's: none in an exempt one, else a quarter of the gain over the cost, indexed by the dollar and
-  the CPI as the law does (`capital_gains.taxable`), losses set against gains, and the surtax when an income is typed.
-- **The deposit a goal needs** is exact, not searched over odds: what is left on the day only rises with the deposit, so each world has the
-  least deposit that reaches the goal, and the one for 80% (Settings) is their 80th percentile.
+- **The tax on the day** is each account's: none in an exempt one, else Settings › Tax's rate on the gain over the cost, indexed by the
+  mix's own share of the dollar and the CPI (`capital_gains.taxable`), losses set against gains, and the surtax when an income is
+  typed. Restoring the mix on the way is not taxed, and dividends are counted before their tax.
+- **The deposit a goal needs** is not searched over noisy odds: what is left on the day only rises with the deposit, so each world has
+  the least deposit that reaches the goal (by halving), and the one for 80% (Settings) is their 80th percentile.
 - **How much history** stands behind it is said beside the odds: 26 years hold about 2.6 separate decades.
 - **Where:** the awards in Holdings, the exposure in Allocation, the goals in a tab of their own. `app.db` version 18.
   No Claude tool reads an award or a goal.

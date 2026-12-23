@@ -162,6 +162,7 @@ def test_refusals_and_deleting(client: TestClient) -> None:
     assert "real accounts" in goal(client, 422, accounts=[2])
     assert "real accounts" in goal(client, 422, accounts=[77])
     assert "Choose an account" in goal(client, 422, accounts=[])
+    assert "goes into an account" in goal(client, 422, accounts=[], employer=True, deposit=1)
     assert "at most 60 years" in goal(client, 422, day="2087-01-01")
     assert "Name the goal" in goal(client, 422, name=" ")
     goal(client, 422, amount=0)

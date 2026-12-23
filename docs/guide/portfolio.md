@@ -11,7 +11,7 @@ chat's "this screen" names only the page. The **Holdings** tab shows units and c
 value by day and the returns; **Allocation** the weights against your targets and a rebalancing plan; **Risk** the
 rules you set, the US assets, the idle cash and the value at risk; **Stress** what a crisis would do to your holdings;
 **Income & tax** the dividends and the capital-gains tax by year; **Net worth** the portfolio with an apartment and its
-mortgage.
+mortgage; **Goals** the odds that it reaches an amount by a day.
 
 ![The Portfolio page](img/portfolio.png)
 
@@ -106,6 +106,30 @@ fixes it:
   The daily check reads them ([Risk](#risk)); **Check splits** reads them now.
 - **Add deposit**: an account's cash below 0, so a deposit or a conversion was not typed.
 - **Add balance**: a fund whose last balance is more than 90 days old.
+
+### Shares from your employer
+
+RSU grants and ESPP purchases are held with a trustee and appear in no broker's file, so they have a table of their own
+under the holdings and are in no account.
+
+![The employer's shares](img/portfolio-employer.png)
+
+- **Add a grant or a purchase**: an **RSU grant** (its day, units and how it vests) or an **ESPP purchase** (its day,
+  units and the price you paid for a unit). The symbol must be one ChartLab knows. Type units and prices as they count
+  today, after any split. **Units sold so far** come off the oldest ones.
+- **Fill from the Equity tab** proposes the grants and the purchases your plan in the
+  [Planner](learn:guide-planner#equity) would have given by today. Tick the ones that are right and press **Add**. They are
+  computed from that form, so check them against the trustee's statement, and **Edit** what differs.
+- A row shows what vested and is **Held**, its value, what is **Not vested**, the **Next vest**, and the day the **24
+  months end**: from then on the rise above the price at the grant is a capital gain, by section 102.
+- Under the table: the tax if you sold all of it today and what would be left. The part that counts as work income is
+  taxed on top of the yearly income in [Settings › Tax](learn:guide-settings#tax); with none typed, at the top rate. The
+  track and the months are Settings › Equity's. It is an estimate, not tax advice.
+- What has not vested is lost if you leave, so it is in no total.
+
+The shares are also in [the exposure](#exposure-to-your-employer), in [Net worth](#net-worth), and in [Stress](#stress) and a
+[goal](#goals) when you ask for them. Claude does not read them or the goals, also with **Let Claude read my real
+portfolio** on.
 
 ### Theses
 
@@ -343,6 +367,14 @@ is never in it), **By** **Holding**, **Asset type**, **Sector**, **Currency** or
   its currency by the share the fund does not hedge.
 - The asset type and the sector come from the universe; a symbol with none is **Unclassified**.
 
+### Exposure to your employer
+
+With [shares from your employer](#shares-from-your-employer), a table under the allocation shows how much of everything
+depends on it: the employer's own shares, its sector, its currency, the largest holding and the five largest together.
+**The portfolio** is without the employer's shares, **With what vested** adds those that are yours, and **With everything**
+adds those that have not vested too. The values are before tax. What a fund holds of the employer inside it is not looked
+into.
+
 ## Targets
 
 **Edit targets** keeps a set of target weights for the dimension shown: a percent for each group held (it starts at
@@ -445,6 +477,8 @@ tax](learn:portfolio-risk-tax) has the formulas). It is an estimate: nothing is 
 - **Your period from** and **To** add a row for days of your own.
 - **Each holding** opens an episode's holdings, the largest loss first, with what stood for each.
 - An episode with prices for less than half of your securities is not computed, and says so.
+- **With your employer's shares** adds [those that vested](#shares-from-your-employer) to every table of the tab, before the
+  tax of selling them. It is there only when you have some.
 
 ### A month's shock
 
@@ -638,6 +672,38 @@ apartment the apartment's value less the mortgage's balance.
   tax, selling costs and early-repayment fee (from the Planner's scenario). The portfolio's tax is of selling
   everything together, on top of the year's sales; when losses would save tax, a note says how much and it is not
   added. A fund and a holding with no price stay at their whole value, and are listed.
+- **Employer's shares, vested** are in the net worth of today, and their tax in **If all were sold today**. Those **not
+  vested yet** have a line of their own and are not counted. The chart is without them: the days you sold some are not
+  recorded.
+
+## Goals
+
+The **Goals** tab takes an amount you want by a day and says how likely what you hold is to get there. It is an estimate,
+not advice.
+
+![The Goals tab](img/portfolio-goals.png)
+
+**Add a goal** has a **Name**, the day (**By**), the **Amount after tax**, the **Deposit a month**, and **What serves it**: the
+accounts, and your employer's vested shares if you tick them. **In today's shekels** (on at first) raises the amount and
+the deposit with prices. The deposit starts as the last 12 months' average into the accounts you tick, and is split
+between them by what each holds. An account in two goals is counted whole in each, with a warning.
+
+- The odds come from 2,000 possible futures. Each one strings together whole years of the past of what you hold today,
+  with the dollar and the prices of the same months. A holding with a short past uses its
+  [stand-in](#what-stands-for-a-young-holding).
+- **By history** takes the past as it was. **Cautious** keeps its swings but lowers the average growth to 3% a year above
+  prices, or leaves it when it was already lower.
+- **Odds** is the share of futures that reach the amount. **One in ten ends below** and **above** say how wide the range is,
+  and the **Deposit** column the monthly deposit that gives 80% odds.
+- **Change goal settings** opens the 80% and the 3% ([Settings › Portfolio](learn:guide-settings#portfolio)).
+- A line under the table says how many months of past there are, and how many separate spans as long as the way to the
+  goal they hold. With two or three, the odds are rough.
+- On the goal's day everything is sold and taxed by [Settings › Tax](learn:guide-settings#tax); a study fund, a provident
+  fund and a pension are exempt. On the way, going back to today's mix every month is not taxed, dividends are counted
+  before their tax, and shekel cash earns nothing.
+- The employer's shares are not taken to go on rising as they did: they get the average growth of SPY, with their own
+  swings.
+- A goal that cannot be computed says why, and the others are still shown.
 
 ## The ledger elsewhere
 
