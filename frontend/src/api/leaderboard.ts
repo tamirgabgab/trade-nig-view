@@ -35,6 +35,7 @@ export const useLeaderboard = (profile: ProfileId, sector: string | null = null)
     placeholderData: keepPreviousData,
     // While any profile's run goes on: this one's progress, or the moment the other one ends.
     refetchInterval: (query) => (query.state.data?.running ? POLL_MS : false),
+    refetchIntervalInBackground: true, // its end is told while the window is hidden (FL1)
   });
 
 /** Start the profile's run, or resume the last one if it stopped with the same choices. */

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { symbolName } from '../components/symbolName.ts';
 import { ALERT_KINDS, channelsOf, type AlertKind } from '../store/notificationSettings.ts';
 import { chime, notifyHidden } from '../store/notify.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -215,6 +216,7 @@ export function useAlerts(enabled = true) {
     queryKey: ALERTS_KEY,
     queryFn: ({ signal }) => apiGet('/alerts', parseAlerts, { signal }),
     refetchInterval: every,
+    refetchIntervalInBackground: true, // a hidden window rings and notifies too (FL1)
     enabled,
   });
 }
@@ -304,7 +306,7 @@ export function useAlertFirings(): void {
     for (const f of on('browser'))
       notifyHidden(
         'alerts',
-        `ChartLab alert: ${f.symbol}`,
+        `ChartLab alert: ${symbolName(f.symbol)}`,
         f.title,
         `chartlab-alert-${String(f.seq)}`,
       );

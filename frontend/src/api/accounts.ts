@@ -160,6 +160,7 @@ export function useAccountNotes(): void {
         (b) => need(b, 'log', 'notes') as Schemas['Notes'],
       ),
     refetchInterval: pollMs,
+    refetchIntervalInBackground: true, // a hidden window rings and notifies too (FL1)
   });
   const data = notes.data;
   useEffect(() => {
