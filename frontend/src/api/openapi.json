@@ -14426,6 +14426,189 @@
         }
       }
     },
+    "/api/ledger/employer": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Employer Shares",
+        "description": "The awards today, their tax if what is held were sold, and the exposure to the employer.",
+        "operationId": "employer_shares_api_ledger_employer_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEmployer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/awards": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Add Awards",
+        "description": "Saved together, or none of them.",
+        "operationId": "add_awards_api_ledger_awards_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/LedgerAwardIn"
+                },
+                "type": "array",
+                "maxItems": 200,
+                "minItems": 1,
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/awards/{award_id}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Award",
+        "operationId": "save_award_api_ledger_awards__award_id__put",
+        "parameters": [
+          {
+            "name": "award_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Award Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerAwardIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Award",
+        "operationId": "delete_award_api_ledger_awards__award_id__delete",
+        "parameters": [
+          {
+            "name": "award_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Award Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/awards/proposed": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Proposed Awards",
+        "description": "The grants and the purchases the Equity tab's form had by today, for the user to correct and\nsave: nothing is written, and nothing is taken as sold.",
+        "operationId": "proposed_awards_api_ledger_awards_proposed_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquityPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerProposedAwards"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/theses": {
       "get": {
         "tags": [
@@ -15005,6 +15188,18 @@
               "default": "year",
               "title": "Over"
             }
+          },
+          {
+            "name": "employer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "With the employer's vested shares, before their tax (RM10)",
+              "default": false,
+              "title": "Employer"
+            },
+            "description": "With the employer's vested shares, before their tax (RM10)"
           }
         ],
         "responses": {
@@ -43132,6 +43327,228 @@
         "title": "LedgerAnswerIn",
         "description": "What is sent is saved; the other stays."
       },
+      "LedgerAward": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rsu",
+              "espp"
+            ],
+            "title": "Kind"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The grant's or the purchase's"
+          },
+          "units": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Units"
+          },
+          "price": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Price",
+            "description": "Paid a unit, in the share's currency (an RSU's: 0)",
+            "default": 0.0
+          },
+          "vest_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Vest Years",
+            "description": "An RSU's, as below",
+            "default": 4
+          },
+          "cliff_months": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Cliff Months",
+            "default": 12
+          },
+          "vest_every": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              12
+            ],
+            "title": "Vest Every",
+            "description": "Months between tranches",
+            "default": 3
+          },
+          "sold": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Sold",
+            "description": "Units sold so far, the oldest",
+            "default": 0.0
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "held": {
+            "type": "number",
+            "title": "Held",
+            "description": "Vested and not sold"
+          },
+          "unvested": {
+            "type": "number",
+            "title": "Unvested"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Of `held`, in shekels; null: no price"
+          },
+          "unvested_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unvested Value"
+          },
+          "capital_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Capital From",
+            "description": "The day the 24 months end: sold before it, the whole gain is work income"
+          },
+          "next_vest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerVest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "symbol",
+          "day",
+          "units",
+          "id",
+          "held",
+          "unvested",
+          "value",
+          "unvested_value",
+          "capital_from",
+          "next_vest"
+        ],
+        "title": "LedgerAward"
+      },
+      "LedgerAwardIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rsu",
+              "espp"
+            ],
+            "title": "Kind"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The grant's or the purchase's"
+          },
+          "units": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Units"
+          },
+          "price": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Price",
+            "description": "Paid a unit, in the share's currency (an RSU's: 0)",
+            "default": 0.0
+          },
+          "vest_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Vest Years",
+            "description": "An RSU's, as below",
+            "default": 4
+          },
+          "cliff_months": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Cliff Months",
+            "default": 12
+          },
+          "vest_every": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              12
+            ],
+            "title": "Vest Every",
+            "description": "Months between tranches",
+            "default": 3
+          },
+          "sold": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Sold",
+            "description": "Units sold so far, the oldest",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "symbol",
+          "day",
+          "units"
+        ],
+        "title": "LedgerAwardIn",
+        "description": "An RSU grant or an ESPP purchase, in units and prices as they count today (after splits)."
+      },
       "LedgerBalance": {
         "properties": {
           "account_id": {
@@ -44018,6 +44435,80 @@
         ],
         "title": "LedgerDecisions"
       },
+      "LedgerEmployer": {
+        "properties": {
+          "awards": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerAward"
+            },
+            "type": "array",
+            "title": "Awards"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Of what vested and is held, before tax"
+          },
+          "unvested_value": {
+            "type": "number",
+            "title": "Unvested Value",
+            "description": "Lost if the user leaves: in no total"
+          },
+          "work": {
+            "type": "number",
+            "title": "Work",
+            "description": "Of selling what is held today, the work income"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "And the capital gain"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "Section 102's, on top of the yearly income and of the whole portfolio's sale"
+          },
+          "after_tax": {
+            "type": "number",
+            "title": "After Tax"
+          },
+          "income_known": {
+            "type": "boolean",
+            "title": "Income Known",
+            "description": "A yearly income is typed (Settings > Tax); without one the work income is taxed at the top rate"
+          },
+          "exposure": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerExposureRow"
+            },
+            "type": "array",
+            "title": "Exposure"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "awards",
+          "value",
+          "unvested_value",
+          "work",
+          "capital",
+          "tax",
+          "after_tax",
+          "income_known",
+          "exposure",
+          "warnings"
+        ],
+        "title": "LedgerEmployer",
+        "description": "In shekels, by today's closes."
+      },
       "LedgerEpisode": {
         "properties": {
           "id": {
@@ -44226,6 +44717,81 @@
           "amount_ils"
         ],
         "title": "LedgerExpected"
+      },
+      "LedgerExposureCell": {
+        "properties": {
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Of everything in the column"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The holding, in the largest one's row"
+          }
+        },
+        "type": "object",
+        "required": [
+          "share",
+          "name"
+        ],
+        "title": "LedgerExposureCell"
+      },
+      "LedgerExposureRow": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "employer",
+              "sector",
+              "currency",
+              "largest",
+              "top5"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "cells": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LedgerExposureCell"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Cells",
+            "description": "The portfolio alone, with what vested, with everything; null: nothing there"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "cells"
+        ],
+        "title": "LedgerExposureRow"
       },
       "LedgerFund": {
         "properties": {
@@ -46493,6 +47059,30 @@
           "price"
         ],
         "title": "LedgerPrice"
+      },
+      "LedgerProposedAwards": {
+        "properties": {
+          "awards": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerAwardIn"
+            },
+            "type": "array",
+            "title": "Awards"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "awards",
+          "warnings"
+        ],
+        "title": "LedgerProposedAwards"
       },
       "LedgerReverse": {
         "properties": {
@@ -49432,6 +50022,25 @@
           "tested"
         ],
         "title": "LedgerVarWalked"
+      },
+      "LedgerVest": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "units"
+        ],
+        "title": "LedgerVest"
       },
       "LedgerYearEnd": {
         "properties": {

@@ -309,6 +309,17 @@ class RsuResult:
     skipped: int
 
 
+def vest_dates(grant: IntArray, plan: RsuPlan) -> tuple[IntArray, IntArray]:
+    r"""The days (UTC epoch seconds) the equal tranches of a ``grant`` made then vest on, and how
+    many each day has: tranche :math:`j` of :math:`J = 12Y/f` (:math:`f` months apart) on
+    :math:`\max(g + f(j+1), g + \text{cliff})`."""
+    cliff = int(add_months(grant, plan.cliff_months)[0])
+    vests = [max(int(add_months(grant, plan.vest_every * (j + 1))[0]), cliff)
+             for j in range(12 * plan.vest_years // plan.vest_every)]  # fmt: skip
+    dates, tranches = np.unique(vests, return_counts=True)
+    return dates.astype(np.int64), tranches.astype(np.int64)
+
+
 def rsu_lots(time: IntArray, source: FloatArray, plan: RsuPlan) -> RsuResult:
     r"""The vests of ``plan`` over the daily bars ``time``/``source``: grant :math:`g` on
     ``start`` plus :math:`12g` months, made while it is on or before the last bar; its value
@@ -320,7 +331,6 @@ def rsu_lots(time: IntArray, source: FloatArray, plan: RsuPlan) -> RsuResult:
     24 months run from its grant (102, the deposit with the trustee); it pays nothing, and its 102
     reference value is :math:`A_g`."""
     day = time // SECONDS_PER_DAY
-    count = 12 * plan.vest_years // plan.vest_every
     first = np.array([plan.start], dtype=np.int64)
     rows: list[tuple[int, float, float, int]] = []  # bar, shares, A, grant
     unvested = 0.0
@@ -334,11 +344,9 @@ def rsu_lots(time: IntArray, source: FloatArray, plan: RsuPlan) -> RsuResult:
             skipped += 1
             continue
         shares = plan.grant if plan.grant_in == "shares" else plan.grant / a
-        cliff = int(add_months(grant, plan.cliff_months)[0])
-        vests = [max(int(add_months(grant, plan.vest_every * (j + 1))[0]), cliff)
-                 for j in range(count)]  # fmt: skip
-        dates, tranches = np.unique(vests, return_counts=True)
+        dates, tranches = vest_dates(grant, plan)
         bars = np.searchsorted(time, dates, side="left")
+        count = int(tranches.sum())
         for b, n in zip(bars.tolist(), tranches.tolist(), strict=True):
             if b >= len(time):
                 unvested += shares * n / count

@@ -386,8 +386,9 @@ def test_a_day_is_israels() -> None:
 
 
 def test_nothing_claude_reads_has_the_users_words(client: TestClient) -> None:
-    """With XY16's switch on too: no portfolio tool's endpoint is one of RM9's, and none of RM9's
-    models is in what one takes or answers with."""
+    """With XY16's switch on too: no portfolio tool's endpoint is one of RM9's (theses, rules and
+    answers) or RM10's (the employer's shares), and none of their models is in what one takes or
+    answers with."""
     spec = cast("FastAPI", client.app).openapi()
     schemas = spec["components"]["schemas"]
 
@@ -406,11 +407,12 @@ def test_nothing_claude_reads_has_the_users_words(client: TestClient) -> None:
                 models(v, seen)
         return seen
 
-    mine = ("theses", "reviews", "rules", "answers", "trades")
+    mine = ("theses", "reviews", "rules", "answers", "trades", "employer", "awards", "proposed")
     words = models([v for p, v in spec["paths"].items() if p.split("/")[-1] in mine], set())
     words -= models(spec["paths"]["/api/ledger/transactions"], set())
     words |= {"LedgerThesisIn", "LedgerCheckIn", "LedgerPastSale"}
     assert {"LedgerThesis", "LedgerBreach", "LedgerAnswerIn", "LedgerTradeIn"} <= words
+    assert {"LedgerAward", "LedgerExposureCell", "LedgerProposedAwards"} <= words
     endpoints = [t.endpoint for t in catalog.listed(True).values() if "/ledger" in t.endpoint]
     assert len(endpoints) >= 10
     for endpoint in endpoints:

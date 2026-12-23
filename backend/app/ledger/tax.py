@@ -185,6 +185,8 @@ class TaxYear:
     surtax: float | None = None
     #: The loss nothing used by the year's end, its own and the carried one, carried on or not.
     left: float = 0.0
+    #: What the surtax counts: the taxable gains and the dividends no loss was set against.
+    capital: float = 0.0
 
     @property
     def due(self) -> float:
@@ -254,6 +256,8 @@ def years(
         received = sum(d.gross for d in mine)
         # A rule that returns no dividend tax leaves the dividends taxed whole.
         spared = closed.against_dividends if rules.dividends else 0.0
+        # A loss that used every dividend leaves 0, or a rounding error below it.
+        capital = max(closed.taxable + received - spared, 0.0)
         out.append(
             TaxYear(
                 year=year,
@@ -270,11 +274,11 @@ def years(
                 carried_out=closed.carried,
                 tax_paid=paid_by.get(year, 0.0),
                 unknown=unknown.get(year, 0),
-                # A loss that used every dividend leaves 0, or a rounding error below it.
                 surtax=None
                 if income is None or year < income.since
-                else surtax(income.amount, max(closed.taxable + received - spared, 0.0), year),
+                else surtax(income.amount, capital, year),
                 left=closed.left if rules.set_off else -losses,
+                capital=capital,
             )
         )
         loss = closed.carried

@@ -279,7 +279,7 @@ class EquityPlanResponse(Noted):
 
 
 @dataclass(frozen=True, slots=True)
-class _Bars:
+class Stock:
     time: IntArray
     close: FloatArray
     rate: FloatArray
@@ -313,7 +313,7 @@ def boi_rate(
     return fx
 
 
-def load_stock(symbol: str, service: BarService, universe: Universe, fx: FxSeries | None) -> _Bars:
+def load_stock(symbol: str, service: BarService, universe: Universe, fx: FxSeries | None) -> Stock:
     try:
         info = asset_info(universe, AssetRequest(symbol))
     except PlanError as exc:
@@ -328,10 +328,10 @@ def load_stock(symbol: str, service: BarService, universe: Universe, fx: FxSerie
     keep = ~np.isnan(rate)  # the bars before the dollar rate's first day are left out
     if not keep.any():
         raise EquityPlanError(f"No daily bars for {info.symbol} with a shekel rate")
-    return _Bars(frame.time[keep], frame.close[keep], rate[keep], info.currency)
+    return Stock(frame.time[keep], frame.close[keep], rate[keep], info.currency)
 
 
-def _on(time: IntArray, other: _Bars) -> tuple[FloatArray, FloatArray]:
+def _on(time: IntArray, other: Stock) -> tuple[FloatArray, FloatArray]:
     """``other``'s close and rate on each of ``time``'s days (its last bar on or before)."""
     j = np.searchsorted(other.time // SECONDS_PER_DAY, time // SECONDS_PER_DAY, side="right") - 1
     ok = j >= 0
@@ -346,7 +346,7 @@ class _Plan:
 
     kind: Kind
     symbol: str
-    b: _Bars
+    b: Stock
     lots: Lots
     sale: Sale
     hold_years: int
@@ -388,7 +388,7 @@ def salary_of(body: EquityPlanRequest) -> Salary:
     return Salary(body.salary, body.growth_pct / 100, body.year, body.points, assumed(cpi_of(body)))
 
 
-def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[str]) -> _Plan:
+def _espp(e: EsppPlanIn, b: Stock, salary: Salary, idx: Stock, warnings: list[str]) -> _Plan:
     plan = espp_plan(e)
     dollars = b.currency == "USD"
     if e.limit and not dollars:
@@ -409,7 +409,7 @@ def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[st
 
 
 def _rsu(
-    u: RsuPlanIn, b: _Bars, salary: Salary, idx: _Bars, insurance: bool, warnings: list[str]
+    u: RsuPlanIn, b: Stock, salary: Salary, idx: Stock, insurance: bool, warnings: list[str]
 ) -> _Plan:
     plan = rsu_plan(u)
     r = rsu_lots(b.time, b.close, plan)

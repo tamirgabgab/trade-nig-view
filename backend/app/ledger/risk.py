@@ -26,7 +26,7 @@ largest holdings together. Each is shown with its number, crossed or not; the on
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -249,28 +249,35 @@ class Check:
         return self.value is not None and self.value > self.threshold
 
 
+def shares(
+    lines: Sequence[Position], dimension: Dimension, skip: Collection[str] = ()
+) -> dict[str, float]:
+    """Each group's share of all the ``lines``, but the groups in ``skip`` (empty: nothing held)."""
+    total = sum(p.value for p in lines)
+    if abs(total) <= EMPTY:
+        return {}
+    return {n: v / total for n, v in group_values(lines, dimension).items() if n not in skip}
+
+
+def top(holdings: Mapping[str, float]) -> list[str]:
+    """The :data:`TOP_N` largest, by name."""
+    return sorted(holdings, key=lambda n: -holdings[n])[:TOP_N]
+
+
 def weights(
     lines: Sequence[Position], r: PortfolioRisk
 ) -> dict[GuardRule, dict[str, float] | None]:
     """Each warning's number for every item (the five largest: one, by their names); None: it
     cannot be computed (no VaR)."""
-    total = sum(p.value for p in lines)
-
-    def share(dimension: Dimension, skip: set[str]) -> dict[str, float]:
-        if abs(total) <= EMPTY:
-            return {}
-        values = group_values(lines, dimension)
-        return {n: v / total for n, v in values.items() if n not in skip}
-
-    holdings = share("holding", {CASH})
-    top = sorted(holdings, key=lambda n: -holdings[n])[:TOP_N]
+    holdings = shares(lines, "holding", {CASH})
+    five = top(holdings)
     var = r.var_normal
     return {
         "holding": holdings,
-        "currency": share("currency", set()),
-        "sector": share("sector", {CASH, UNCLASSIFIED}),
+        "currency": shares(lines, "currency"),
+        "sector": shares(lines, "sector", {CASH, UNCLASSIFIED}),
         "var_share": None if var is None or var <= 0 else {x.name: x.normal / var for x in r.lines},
-        "top5": {", ".join(top): sum(holdings[n] for n in top)} if top else {},
+        "top5": {", ".join(five): sum(holdings[n] for n in five)} if five else {},
     }
 
 

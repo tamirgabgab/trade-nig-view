@@ -11,7 +11,8 @@ version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carrie
 version 10 :data:`SCHEMA_V10` (RM0's securities), version 12 :data:`SCHEMA_V12` (RM3's
 withholding and reported half-years), version 13 :data:`SCHEMA_V13` (RM4's US brokers and guard),
 version 14 :data:`SCHEMA_V14` (RM5's stand-ins), version 15 :data:`SCHEMA_V15` (RM8's fees of
-the funds) and version 17 :data:`SCHEMA_V17` (RM9's theses, rules and answers).
+the funds), version 17 :data:`SCHEMA_V17` (RM9's theses, rules and answers) and version 18
+:data:`SCHEMA_V18` (RM10's awards and goals).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from typing import Any, Literal, cast
 
 from app.data.issuers import Country, Issuer, IssuerKind
 from app.ledger.book import Currency, Kind, Txn
+from app.ledger.employer import Award
 from app.storage.documents import connect
 
 SCHEMA = (
@@ -199,10 +201,38 @@ SCHEMA_V17 = (
     PRIMARY KEY (account_id, day, symbol, side)
 )""",
 )
+#: RM10 (ADR 0244), schema version 18: the employer's shares, a row an RSU grant or an ESPP purchase
+#: (``app.ledger.employer.Award``), and the goals with the accounts that serve each
+#: (``app.ledger.goals.Goal``). No Claude tool reads either.
+SCHEMA_V18 = (
+    """CREATE TABLE IF NOT EXISTS ledger_awards (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind         TEXT NOT NULL CHECK (kind IN ('rsu', 'espp')),
+    symbol       TEXT NOT NULL,
+    day          TEXT NOT NULL,
+    units        REAL NOT NULL,
+    price        REAL NOT NULL,
+    vest_years   INTEGER NOT NULL,
+    cliff_months INTEGER NOT NULL,
+    vest_every   INTEGER NOT NULL,
+    sold         REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_goals (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    name     TEXT NOT NULL,
+    day      TEXT NOT NULL,
+    amount   REAL NOT NULL,
+    linked   INTEGER NOT NULL,
+    deposit  REAL NOT NULL,
+    accounts TEXT NOT NULL,
+    employer INTEGER NOT NULL
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
 )
+_AWARD = "kind, symbol, day, units, price, vest_years, cliff_months, vest_every, sold"
 #: Sees every transaction as a change would leave them; raises to refuse the change.
 Check = Callable[[list[Txn]], None]
 
@@ -308,6 +338,20 @@ def _txn(row: tuple[Any, ...]) -> Txn:
     )
 
 
+def _award(a: Award) -> tuple[Any, ...]:
+    return (
+        a.kind,
+        a.symbol,
+        a.day.isoformat(),
+        a.units,
+        a.price,
+        a.vest_years,
+        a.cliff_months,
+        a.vest_every,
+        a.sold,
+    )
+
+
 class LedgerStore:
     """Thread-safe (one lock) access to the ledger's tables."""
 
@@ -326,6 +370,7 @@ class LedgerStore:
                 *SCHEMA_V14,
                 *SCHEMA_V15,
                 *SCHEMA_V17,
+                *SCHEMA_V18,
             ):
                 self._conn.execute(statement)
 
@@ -860,3 +905,37 @@ class LedgerStore:
                     "WHERE account_id = ? AND day = ? AND symbol = ? AND side = ?",
                     (said[column], *key),
                 )
+
+    # The employer's shares (RM10)
+
+    def awards(self) -> list[Award]:
+        """By their days."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT id, {_AWARD} FROM ledger_awards ORDER BY day, id"  # noqa: S608
+            ).fetchall()
+        return [Award(r[0], r[1], r[2], date.fromisoformat(r[3]), *r[4:]) for r in rows]
+
+    def add_awards(self, awards: Sequence[Award]) -> None:
+        """Written together, their ids ignored."""
+        with self._lock, self._conn:
+            self._conn.executemany(
+                f"INSERT INTO ledger_awards ({_AWARD}) "  # noqa: S608 - fixed names
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [_award(a) for a in awards],
+            )
+
+    def save_award(self, a: Award) -> bool:
+        """In place of the award of its id; False when there is none."""
+        with self._lock, self._conn:
+            done = self._conn.execute(
+                f"UPDATE ledger_awards SET ({_AWARD}) = "  # noqa: S608 - fixed names
+                "(?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
+                (*_award(a), a.id),
+            )
+        return done.rowcount > 0
+
+    def delete_award(self, award_id: int) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_awards WHERE id = ?", (award_id,))
+        return gone.rowcount > 0

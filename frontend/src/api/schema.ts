@@ -5207,6 +5207,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/employer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Employer Shares
+         * @description The awards today, their tax if what is held were sold, and the exposure to the employer.
+         */
+        get: operations["employer_shares_api_ledger_employer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Awards
+         * @description Saved together, or none of them.
+         */
+        post: operations["add_awards_api_ledger_awards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/awards/{award_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Award */
+        put: operations["save_award_api_ledger_awards__award_id__put"];
+        post?: never;
+        /** Delete Award */
+        delete: operations["delete_award_api_ledger_awards__award_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/awards/proposed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proposed Awards
+         * @description The grants and the purchases the Equity tab's form had by today, for the user to correct and
+         *     save: nothing is written, and nothing is taken as sold.
+         */
+        post: operations["proposed_awards_api_ledger_awards_proposed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/theses": {
         parameters: {
             query?: never;
@@ -18071,6 +18150,128 @@ export interface components {
              */
             as_written?: boolean | null;
         };
+        /** LedgerAward */
+        LedgerAward: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rsu" | "espp";
+            /** Symbol */
+            symbol: string;
+            /**
+             * Day
+             * Format: date
+             * @description The grant's or the purchase's
+             */
+            day: string;
+            /** Units */
+            units: number;
+            /**
+             * Price
+             * @description Paid a unit, in the share's currency (an RSU's: 0)
+             * @default 0
+             */
+            price: number;
+            /**
+             * Vest Years
+             * @description An RSU's, as below
+             * @default 4
+             */
+            vest_years: number;
+            /**
+             * Cliff Months
+             * @default 12
+             */
+            cliff_months: number;
+            /**
+             * Vest Every
+             * @description Months between tranches
+             * @default 3
+             * @enum {integer}
+             */
+            vest_every: 1 | 3 | 12;
+            /**
+             * Sold
+             * @description Units sold so far, the oldest
+             * @default 0
+             */
+            sold: number;
+            /** Id */
+            id: number;
+            /**
+             * Held
+             * @description Vested and not sold
+             */
+            held: number;
+            /** Unvested */
+            unvested: number;
+            /**
+             * Value
+             * @description Of `held`, in shekels; null: no price
+             */
+            value: number | null;
+            /** Unvested Value */
+            unvested_value: number | null;
+            /**
+             * Capital From
+             * Format: date
+             * @description The day the 24 months end: sold before it, the whole gain is work income
+             */
+            capital_from: string;
+            next_vest: components["schemas"]["LedgerVest"] | null;
+        };
+        /**
+         * LedgerAwardIn
+         * @description An RSU grant or an ESPP purchase, in units and prices as they count today (after splits).
+         */
+        LedgerAwardIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rsu" | "espp";
+            /** Symbol */
+            symbol: string;
+            /**
+             * Day
+             * Format: date
+             * @description The grant's or the purchase's
+             */
+            day: string;
+            /** Units */
+            units: number;
+            /**
+             * Price
+             * @description Paid a unit, in the share's currency (an RSU's: 0)
+             * @default 0
+             */
+            price: number;
+            /**
+             * Vest Years
+             * @description An RSU's, as below
+             * @default 4
+             */
+            vest_years: number;
+            /**
+             * Cliff Months
+             * @default 12
+             */
+            cliff_months: number;
+            /**
+             * Vest Every
+             * @description Months between tranches
+             * @default 3
+             * @enum {integer}
+             */
+            vest_every: 1 | 3 | 12;
+            /**
+             * Sold
+             * @description Units sold so far, the oldest
+             * @default 0
+             */
+            sold: number;
+        };
         /** LedgerBalance */
         LedgerBalance: {
             /** Account Id */
@@ -18504,6 +18705,50 @@ export interface components {
              */
             warnings: string[];
         };
+        /**
+         * LedgerEmployer
+         * @description In shekels, by today's closes.
+         */
+        LedgerEmployer: {
+            /** Awards */
+            awards: components["schemas"]["LedgerAward"][];
+            /**
+             * Value
+             * @description Of what vested and is held, before tax
+             */
+            value: number;
+            /**
+             * Unvested Value
+             * @description Lost if the user leaves: in no total
+             */
+            unvested_value: number;
+            /**
+             * Work
+             * @description Of selling what is held today, the work income
+             */
+            work: number;
+            /**
+             * Capital
+             * @description And the capital gain
+             */
+            capital: number;
+            /**
+             * Tax
+             * @description Section 102's, on top of the yearly income and of the whole portfolio's sale
+             */
+            tax: number;
+            /** After Tax */
+            after_tax: number;
+            /**
+             * Income Known
+             * @description A yearly income is typed (Settings > Tax); without one the work income is taxed at the top rate
+             */
+            income_known: boolean;
+            /** Exposure */
+            exposure: components["schemas"]["LedgerExposureRow"][];
+            /** Warnings */
+            warnings: string[];
+        };
         /** LedgerEpisode */
         LedgerEpisode: {
             /** Id */
@@ -18588,6 +18833,34 @@ export interface components {
             currency: "ILS" | "USD";
             /** Amount Ils */
             amount_ils: number;
+        };
+        /** LedgerExposureCell */
+        LedgerExposureCell: {
+            /**
+             * Share
+             * @description Of everything in the column
+             */
+            share: number;
+            /**
+             * Name
+             * @description The holding, in the largest one's row
+             */
+            name: string | null;
+        };
+        /** LedgerExposureRow */
+        LedgerExposureRow: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "employer" | "sector" | "currency" | "largest" | "top5";
+            /** Name */
+            name: string | null;
+            /**
+             * Cells
+             * @description The portfolio alone, with what vested, with everything; null: nothing there
+             */
+            cells: (components["schemas"]["LedgerExposureCell"] | null)[];
         };
         /** LedgerFund */
         LedgerFund: {
@@ -19642,6 +19915,13 @@ export interface components {
              * @description In the holding's currency
              */
             price: number;
+        };
+        /** LedgerProposedAwards */
+        LedgerProposedAwards: {
+            /** Awards */
+            awards: components["schemas"]["LedgerAwardIn"][];
+            /** Warnings */
+            warnings: string[];
         };
         /** LedgerReverse */
         LedgerReverse: {
@@ -20952,6 +21232,16 @@ export interface components {
             stood_in: number;
             /** Tested */
             tested: components["schemas"]["LedgerVarTested"][];
+        };
+        /** LedgerVest */
+        LedgerVest: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Units */
+            units: number;
         };
         /** LedgerYearEnd */
         LedgerYearEnd: {
@@ -47208,6 +47498,152 @@ export interface operations {
             };
         };
     };
+    employer_shares_api_ledger_employer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEmployer"];
+                };
+            };
+        };
+    };
+    add_awards_api_ledger_awards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerAwardIn"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_award_api_ledger_awards__award_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                award_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerAwardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_award_api_ledger_awards__award_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                award_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proposed_awards_api_ledger_awards_proposed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquityPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerProposedAwards"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     theses_api_ledger_theses_get: {
         parameters: {
             query?: never;
@@ -47519,6 +47955,8 @@ export interface operations {
                 loss?: number;
                 loss_unit?: "percent" | "ils";
                 over?: "month" | "quarter" | "year";
+                /** @description With the employer's vested shares, before their tax (RM10) */
+                employer?: boolean;
             };
             header?: never;
             path?: never;

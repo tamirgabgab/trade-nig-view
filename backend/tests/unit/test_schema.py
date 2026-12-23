@@ -6,6 +6,7 @@ import multiprocessing
 import sqlite3
 import subprocess
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
@@ -877,7 +878,7 @@ def test_rm9_version_16_gains_the_theses_the_rules_and_the_answers(tmp_path: Pat
     tables = ("ledger_theses", "ledger_rules", "ledger_answers")
     assert [_sql(path, t) for t in tables] == [None] * 3
     before = _dump(path)[1]
-    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:17], commit="c0ffee", now=_now)
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:16], commit="c0ffee", now=_now)
     assert opened.version == 17
     assert opened.backup is not None
     assert opened.backup.path.name.startswith("app-v16-to-v17-")
@@ -908,5 +909,44 @@ def test_rm9_version_16_gains_the_theses_the_rules_and_the_answers(tmp_path: Pat
         assert store.answers() == {trade: ("Needed it", None)}
         assert store.delete_thesis("AAA")
         assert not store.delete_thesis("AAA")
+    finally:
+        store.close()
+
+
+def test_rm10_version_17_gains_the_awards_and_the_goals(tmp_path: Path) -> None:
+    """RM10's migration on the committed version 17 file: backed up, the two tables added as the
+    ledger makes them for a new file, every row of version 17 kept, and each written after."""
+    from app.ledger.employer import Award  # noqa: PLC0415
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v17.db").read_bytes())
+    assert file_version(path) == 17
+    tables = ("ledger_awards", "ledger_goals")
+    assert [_sql(path, t) for t in tables] == [None] * 2
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:17], commit="c0ffee", now=_now)
+    assert opened.version == 18
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v17-to-v18-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert [_sql(path, t) for t in tables] == [_sql(fresh, t) for t in tables]
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        assert store.awards() == []
+        late = Award(0, "espp", "AAA", date(2025, 5, 30), 20, 8.5)
+        early = Award(0, "rsu", "AAA", date(2024, 5, 15), 160, 0.0, 3, 6, 1, 10)
+        store.add_awards([late, early])
+        assert store.awards() == [replace(early, id=2), replace(late, id=1)]
+        assert store.save_award(replace(late, id=2, units=30))
+        assert not store.save_award(replace(late, id=3))
+        assert store.delete_award(1)
+        assert not store.delete_award(1)
+        assert store.awards() == [replace(late, id=2, units=30)]
     finally:
         store.close()

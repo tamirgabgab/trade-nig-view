@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store
 from app.api.ledger_allocation import Bars, Macro, Symbols, Today
+from app.api.ledger_employer import shares
 from app.api.ledger_guard import LedgerExcluded
 from app.api.ledger_performance import Symbol
 from app.ledger import reverse, stress
@@ -247,6 +248,9 @@ def portfolio_stress(
     loss: Annotated[float, Query(gt=0, description="To reverse from")] = 20,
     loss_unit: Literal["percent", "ils"] = "percent",
     over: Literal["month", "quarter", "year"] = "year",
+    employer: Annotated[
+        bool, Query(description="With the employer's vested shares, before their tax (RM10)")
+    ] = False,
 ) -> LedgerStress:
     """Today's holdings through past episodes (and a period from ``start`` to ``end``), a month's
     shock of SPY, the dollar or both, the likeliest way to lose ``loss`` over ``over``, and the
@@ -257,13 +261,17 @@ def portfolio_stress(
     if start is not None and end is not None and not start < end <= today.day:
         raise LedgerRefusedError("A period ends after it starts, and not after today")
     saved = saved_stand_ins(store)
+    lines, warnings = today.lines, today.warnings
+    if employer:
+        mine = shares(store.awards(), today)
+        lines, warnings = [*lines, *mine.vested_lines], [*mine.warnings, *warnings]
     held: dict[str, tuple[float, Currency]] = {}
-    for line in today.lines:
+    for line in lines:
         if line.symbol is not None:
             currency = stress.currency_of(line, today.market.price_of)
             value, _ = held.get(line.symbol, (0.0, currency))
             held[line.symbol] = (value + line.value, currency)
-    p = portfolio_of(today.lines, today, saved)
+    p = portfolio_of(lines, today, saved)
     spy, usd = (None if v is None else v / 100 for v in (spy_pct, usd_pct))
     shekels = loss_unit == "ils"
     back = reverse.reverse(p, loss if shekels else loss / 100, OVER[over], shekels=shekels)
@@ -284,7 +292,7 @@ def portfolio_stress(
             )
         )
     return LedgerStress(
-        total=sum(x.value for x in today.lines),
+        total=sum(x.value for x in lines),
         starts=stress.starts(p),
         episodes=[
             _episode(p, c.id, f"{c.name} ({c.region})", *stress.bounds(c.start, c.months))
@@ -304,7 +312,7 @@ def portfolio_stress(
         months=months,
         holdings=holdings,
         excluded=[LedgerExcluded(name=n, value=v, reason=r) for n, v, r in p.excluded],
-        warnings=today.warnings,
+        warnings=warnings,
     )
 
 
