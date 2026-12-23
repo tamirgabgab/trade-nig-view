@@ -157,6 +157,10 @@ $$
 \text{PGR} = \frac{\text{gains sold}}{\text{gains there were}}, \qquad \text{PLR} = \frac{\text{losses sold}}{\text{losses there were}}
 $$
 
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\text{PGR}$, $\text{PLR}$ | the share of the gains, and of the losses, that were sold, over the days of a sale | fraction, 0 to 1 |
+
 A blind pick of as many holdings on each day sells a hypergeometric number of gains. The exact sum over the days gives what
 it would have sold and the chance, both ways, of being as far from it as you were.
 
