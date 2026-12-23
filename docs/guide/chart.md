@@ -266,7 +266,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
 - **Edit a copy:** a watcher's rule does not change once it is made, since its log and its follow-ups' results are of
   that rule. This opens the form below with its whole rule and settings, under a new name; **Create watcher** saves a new
-  one, and the check box **Pause** (on) pauses the original, so that only the copy rings.
+  one, and the check box **Pause** (on) pauses the original, so that only the copy rings. The symbols it paused or muted on
+  the [Watch board](#the-watch-board) stay so in the copy while it watches the same symbols, and the form names them.
 - **Create watcher:**
   - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars (a [state
     machine](#state-machines) has its own three):
@@ -1115,8 +1116,9 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   the root mean square of the last 60 one-bar changes of the gap between the two sides, so it compares an RSI with a
   price; it says how far, not how likely. A condition with fewer than 61 bars, a clock, a counter or a flag (`hour`,
   `count`, `bars_since`, the Calendar indicator, the Squeeze's **on**) has no σ, and neither has an indicator on a
-  longer interval, which moves only when its own bar closes. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
-  **must cross back first**; a row that holds **until** a second number is measured against that one.
+  longer interval against a number, since it moves only when its own bar closes. An **=**, **is one of**, a sector and a regime have
+  no distance (—); a crossing already past says **must cross back first**; a row that holds **until** a second number is
+  measured against that one.
 - **Blocking** is found over the whole rule: the fewest conditions that still have to change, and among those choices
   the nearest; the farthest of them is the one that blocks. So **any of these (OR)** needs its nearest row, **at least so
   many** the nearest ones that are short, and **a score** the fewest that complete it. Inside a `not` (or with a negative

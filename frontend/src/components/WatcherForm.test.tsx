@@ -228,6 +228,13 @@ describe('Create watcher (NT2)', () => {
     expect(screen.getByRole('dialog', { name: 'Edit a copy of a watcher' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Watcher name' })).toHaveValue('Dip (copy)');
     expect(screen.getByRole('checkbox', { name: /^Pause Dip/ })).toBeChecked();
+    // A paused or muted row is of the same symbols only, and is said (LK16).
+    const rows = 'On the Watch board, as in the original: paused MSFT; muted NVDA.';
+    const watched = screen.getByRole('combobox', { name: 'Watcher symbols' });
+    await user.selectOptions(watched, 'The trading universe');
+    expect(screen.queryByText(rows)).toBeNull();
+    await user.selectOptions(watched, 'This symbol: MSFT');
+    expect(screen.getByText(rows)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create watcher' }));
     await waitFor(() => {
       expect(paused).toEqual([{ active: false }]);
