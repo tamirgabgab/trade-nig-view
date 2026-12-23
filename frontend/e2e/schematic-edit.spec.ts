@@ -83,8 +83,18 @@ test('LK13: a rule drawn from nothing: the lists, a wire, the block’s line, un
   await held.getByRole('textbox').press('Enter');
   await expect(text).toHaveValue('rsi(14) < 30 and held(close > sma(20), 3)');
   await block(drawing, 'rsi(14) < 30').click();
+  await expect(editor).toContainText('True or false, from');
+  // The check of the text comes back late, and the drawing under it stays where it is.
+  await page.route('**/api/expressions/check', async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  const top = async () => (await drawing.boundingBox())?.y;
+  const at = await top();
   await editor.getByRole('combobox', { name: 'Change to' }).selectOption('<=');
   await expect(text).toHaveValue('rsi(14) <= 30 and held(close > sma(20), 3)');
+  await expect(editor).not.toContainText('True or false, from');
+  expect(await top()).toBe(at);
 
   // Taken out, what fed it stays loose; its wire is dragged to the empty input.
   await block(drawing, 'held(close > sma(20), 3)').click();
@@ -98,6 +108,7 @@ test('LK13: a rule drawn from nothing: the lists, a wire, the block’s line, un
     .dragTo(drawing.getByRole('button', { name: 'Input 2 of rsi(14) <= 30 and _: empty' }));
   await expect(text).toHaveValue('rsi(14) <= 30 and close > sma(20)');
   await expect(editor).not.toContainText('loose part');
+  await page.unrouteAll({ behavior: 'wait' });
 
   // One history over the drawing and the text.
   await page.keyboard.press('Control+z');
