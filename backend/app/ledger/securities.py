@@ -2,8 +2,7 @@
 else what the universe suggests (``app.data.issuers``), marked not checked.
 
 A symbol the universe does not know is a share by its currency: shekels Israeli, dollars American,
-unless its ticker is known in Tel Aviv. One the list of the funds' fees has is a fund, and American
-in either currency: the universe knows every fund of Tel Aviv in that list (RM8).
+unless its ticker is known in Tel Aviv.
 """
 
 from __future__ import annotations
@@ -11,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from app.data.fund_fees import suggested
 from app.data.issuers import InfoOf, Issuer, issuer_of
 from app.ledger.book import Currency, Txn
 
@@ -31,8 +29,6 @@ class Security:
 def suggest(symbol: str, currency: Currency, info_of: InfoOf) -> Issuer:
     info = info_of(symbol) or (info_of(f"{symbol}.TA") if currency == "USD" else None)
     if info is None:
-        if symbol in suggested():
-            return Issuer("fund", "US")
         return Issuer("share", "IL" if currency == "ILS" else "US")
     return issuer_of(info, info_of)
 
