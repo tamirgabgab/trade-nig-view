@@ -86,7 +86,8 @@ In its own pane: **Strength** (blue) and **Momentum** (orange) around 100, and t
     both prices without theirs, so with **ADJ** on the indicator's number is another one.
   - **The currency.** The map takes a price in shekels to dollars before it is set against SPY. The indicator divides
     the two prices as they are, so its move leaves the exchange rate out.
-- **Moving averages lag.** Both lines turn after the price, by about half of $n$ and half of $m$.
+- **Moving averages lag.** A symbol that starts to lead crosses 100 only after a while, a part of $n$. The lines
+  themselves turn earlier than the relative price does: they fall as soon as its rise slows down, which is not yet a fall.
 - **No value** where the benchmark has no bar. The averages pass over such a bar and count the bars both have: a crypto
   against SPY on the 1h chart has values in SPY's hours only, and 63 bars are then about nine sessions.
 - **No own moves** for a pair that moved by the same return on every bar of the window: there is no volatility to
