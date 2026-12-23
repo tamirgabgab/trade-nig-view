@@ -82,6 +82,13 @@ def test_stoch_rsi_has_no_value_where_the_rsi_is_flat() -> None:
     assert np.isnan(out["k"]).all()
 
 
+def test_stoch_rsi_loads_the_history_its_smoothing_reads() -> None:
+    """The averages of K and D are read before the first bar shown, as the RSI's are (LK16)."""
+    spec = CATALOG["stoch_rsi"]
+    params = {**spec.defaults(), "k_smoothing": 400}
+    assert spec.lookback(params) >= spec.warmup(params) + 250
+
+
 def test_stoch_rsi_is_100_at_the_rsi_high() -> None:
     params = {
         "rsi_length": 2,

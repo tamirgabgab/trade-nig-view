@@ -197,7 +197,7 @@ class IndicatorSpec:
     #: values stay causal (Ichimoku's leading spans ahead, its lagging span back, ADR 0177).
     offsets: Callable[[Params], Mapping[str, int]] = no_offsets
     #: Reads the bars' volume with these parameters: on a symbol without volume its values are
-    #: NaN, and the chart says why (ADR 0177).
+    #: NaN, or 0 for a sum of signed volume (OBV, Klinger), and the chart says why (ADR 0177).
     needs_volume: Callable[[Params], bool] = reads_volume_ma
     #: Values only on intraday bars (session-anchored, e.g. VWAP); all NaN on daily and longer.
     intraday_only: bool = False
