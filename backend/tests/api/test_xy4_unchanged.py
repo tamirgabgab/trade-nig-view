@@ -41,6 +41,8 @@ def test_a_screener_run_reads_as_before(api: TestClient, monkeypatch: pytest.Mon
     regime = {"left": {"field": "regime"}, "op": "in", "right": {"values": [-1, 0, 1]}}
     got = run(api, body([{"op": "or", "rows": rows}, {"rows": [regime]}]))
     assert body([])["source"] == SOURCE
+    for row in got["rows"]:
+        del row["spark"]  # FL1 (ADR 0245) adds it: the rest reads as before
     assert got == near(_before("screen", got))
 
 

@@ -22,6 +22,13 @@ def test_offline_nothing_leaves_and_the_state_says_why(client: TestClient) -> No
     assert "OFFLINE" in refused.json()["detail"]
 
 
+def test_a_title_names_a_symbol_as_the_universe_does(client: TestClient) -> None:
+    app = client.app
+    assert isinstance(app, FastAPI)
+    name = app.state.notifier._name
+    assert (name("^IDX"), name("GONE")) == ("IDX", "GONE")  # unknown: its ticker, no error
+
+
 def test_a_test_message_and_a_refusal_without_the_secrets(
     client: TestClient, tmp_path: Path
 ) -> None:

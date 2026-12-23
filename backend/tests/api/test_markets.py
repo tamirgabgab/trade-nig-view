@@ -88,6 +88,7 @@ def test_a_stock_has_its_day_and_its_volume_against_the_sessions_before(overview
     assert msft["change"] == pytest.approx(closes[-1] / closes[-2] - 1, rel=1e-12)
     assert msft["volume_ratio"] == pytest.approx(volumes[-1] / volumes[-21:-1].mean(), rel=1e-12)
     assert msft["sector"] == "Information Technology"
+    assert msft["spark"] == closes[-20:]  # as an index tile's (FL1, ADR 0245)
 
 
 def test_each_market_has_the_breadth_of_the_sectors_page(
@@ -125,6 +126,12 @@ def test_a_stock_behind_its_market_keeps_its_own_last_bar(tmp_path: Path) -> Non
         body = client.get("/api/markets/overview").json()
     assert member(body, "JPM")["time"] == "2026-11-19"
     assert market(body, "US")["day"] == LAST.isoformat()
+
+
+def test_a_stock_without_bars_has_no_line(tmp_path: Path) -> None:
+    with edited(tmp_path, "JPM", lambda lines: lines[:1]) as client:
+        jpm = member(client.get("/api/markets/overview").json(), "JPM")
+    assert (jpm["last"], jpm["spark"]) == (None, [])
 
 
 def test_one_stock_ahead_is_not_its_markets_day(tmp_path: Path) -> None:

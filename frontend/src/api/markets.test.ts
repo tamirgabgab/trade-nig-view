@@ -25,6 +25,7 @@ const row = (symbol: string, over: Partial<StockRow> = {}): StockRow => ({
   returns: { '1W': 0.05 },
   sector: 'Information Technology',
   volumeRatio: 1.5,
+  spark: [],
   ...over,
 });
 
@@ -153,6 +154,11 @@ describe('parsers', () => {
     expect(body.markets[0]?.above200).toBeNull();
     expect(body.failed).toEqual(['XLF']);
     expect(() => parseOverview({ groups: [] })).toThrow();
+  });
+
+  it('reads a stock’s last closes, and none where the answer has none', () => {
+    const body = parseOverview({ groups: [{ members: [{ spark: [1, 2, 'x'] }, {}] }], news: {} });
+    expect(body.groups[0]?.members.map((m) => m.spark)).toEqual([[1, 2], []]);
   });
 
   it('reads the macro values, an error in place of one', () => {

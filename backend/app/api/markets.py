@@ -105,6 +105,7 @@ class StockRow(Returns):
         description=f"The last bar's volume over the mean of the {VOLUME_WINDOW} bars before "
         "it; a bar still forming counts its volume so far"
     )
+    spark: list[float] = Field(description=f"The last {SPARK} daily closes, oldest first")
 
 
 class MarketGroup(BaseModel):
@@ -236,6 +237,7 @@ def get_overview(
                 **_returns(info, frame).model_dump(),
                 sector=group.name,
                 volume_ratio=None if frame is None else volume_ratio(frame.volume),
+                spark=[] if frame is None else [float(c) for c in frame.close[-SPARK:]],
             )
             rows.append(row)
             if market == MARKET_NAMES["USD"]:

@@ -389,6 +389,13 @@ class FollowUpService:
         info = self._research.info(symbol) if research and self._research else None
         return info or self._bars.resolve(symbol)
 
+    def _name(self, symbol: str) -> str:
+        """Its short name (SPX for ^GSPC), its ticker outside the universe (FL1, ADR 0245)."""
+        try:
+            return self._bars.resolve(symbol).display
+        except ChartLabError:
+            return symbol
+
     def _new(
         self, fired: Fired, alert: Alert, plan: FollowUpPlan, side: str, f: FollowUpSettings
     ) -> ShadowTrade:
@@ -779,7 +786,7 @@ class FollowUpService:
         sign = _SIGNS.get(currency, f"{currency} ")
         entry = (t.entry or 0.0) * t.split
         head = (
-            f"{t.symbol}, {t.title}, fired {clock_text(t.fired_at, s.dates, now)}: "
+            f"{self._name(t.symbol)}, {t.title}, fired {clock_text(t.fired_at, s.dates, now)}: "
             f"entry {fmt(entry, 'price', decimals=decimals)}"
         )
         gross, net = t.gross or 0.0, t.net or 0.0
@@ -806,7 +813,8 @@ class FollowUpService:
         parts[0] = f"{parts[0]}, {moves}"
         if t.bench_return is not None:
             parts.append(
-                f"{t.benchmark} {fmt(t.bench_return, 'fraction', signed=True)} over the same time"
+                f"{self._name(t.benchmark)} {fmt(t.bench_return, 'fraction', signed=True)} "
+                "over the same time"
             )
         if t.best is not None and t.worst is not None:
             best, worst = (
