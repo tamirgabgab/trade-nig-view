@@ -5,6 +5,7 @@ import type { ChatProposal } from '../api/chat.ts';
 import { useIndicatorList } from '../api/indicators.ts';
 import { Button } from '../components/Button.tsx';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
@@ -112,7 +113,7 @@ function Card({ proposal: p }: { proposal: ChatProposal }) {
                 useChartStore.getState().setSymbol(symbol);
               }}
             >
-              Open {symbol}
+              Open {symbolName(symbol)}
             </Button>
           ) : (
             <Button

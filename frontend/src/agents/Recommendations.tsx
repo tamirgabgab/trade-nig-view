@@ -13,6 +13,7 @@ import { formatBarTime } from '../components/formatClock.ts';
 import { format } from '../components/formatNumber.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import { ProfilePicker } from '../components/ProfilePicker.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import { useChartStore } from '../store/chartStore.ts';
@@ -265,7 +266,7 @@ export function Recommendations() {
               {board.quiet} with nothing to do
               {Object.keys(board.skipped).length > 0 &&
                 ` · not read: ${Object.entries(board.skipped)
-                  .map(([s, why]) => `${s} (${why})`)
+                  .map(([s, why]) => `${symbolName(s)} (${why})`)
                   .join(', ')}`}
             </p>
             {ticket === undefined ? (
@@ -278,6 +279,7 @@ export function Recommendations() {
                       <button
                         type="button"
                         className={styles.item}
+                        data-symbol-menu={t.symbol}
                         aria-current={i === index ? 'true' : undefined}
                         tabIndex={i === index ? 0 : -1}
                         onClick={() => {
@@ -285,7 +287,7 @@ export function Recommendations() {
                         }}
                       >
                         <span className={styles.itemHead}>
-                          <strong>{t.symbol}</strong>
+                          <strong>{symbolName(t.symbol)}</strong>
                           <Badge tone={actionTone(t.action)}>{actionWord(t)}</Badge>
                           <span className={styles.ev} title="Expected value after costs">
                             EV {signedPercent(t.expected_value)}

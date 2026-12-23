@@ -1,5 +1,6 @@
 import type { Risk } from '../api/accounts.ts';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 import styles from './Agents.module.css';
 import { signedPercent } from './ticketText.ts';
 
@@ -36,7 +37,7 @@ export function RiskCard({ risk, when }: { risk: Risk; when: (t: number) => stri
         Exposure {format(risk.exposure_pct, 'percent')} (
         {limit(l.max_exposure_pct, (v) => `limit ${String(v)}%`)}){' · '}
         {risk.largest_symbol !== null
-          ? `${risk.largest_symbol} ${format(risk.largest_pct, 'percent')}`
+          ? `${symbolName(risk.largest_symbol)} ${format(risk.largest_pct, 'percent')}`
           : 'no symbol held'}{' '}
         ({limit(l.max_symbol_pct, (v) => `limit ${String(v)}% a symbol`)}) · {risk.positions}{' '}
         position(s) ({limit(l.max_positions, (v) => `limit ${String(v)}`)})

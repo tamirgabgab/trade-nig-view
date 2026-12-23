@@ -95,7 +95,9 @@ describe('EvaluationTab (AG5)', () => {
     expect(screen.getByText('Not enough yet (3 of 20 trades)')).toBeInTheDocument();
     expect(screen.getByText(/needs 20.00 months: about 19.50 more/)).toBeInTheDocument();
     expect(screen.getByText('Not enough yet (12 of 100 independent outcomes)')).toBeInTheDocument();
-    expect(screen.getByText(/Brier 0.241 against 0.248/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Brier' }).closest('p')).toHaveTextContent(
+      /^Brier 0.241 against 0.248/,
+    );
     expect(screen.getByText('Not enough yet (10 of 63 sessions)')).toBeInTheDocument();
     expect(screen.getByText(/2 of 5 practice sessions/)).toBeInTheDocument();
   });

@@ -3,6 +3,7 @@ import type { Review } from '../api/claudeReviews.ts';
 import { formatDay } from '../components/calendar.ts';
 import { usageText } from '../components/claudeUsage.ts';
 import { EventTime } from '../components/EventTime.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import styles from './Agents.module.css';
 import { statusText } from './reviewText.ts';
 
@@ -11,7 +12,9 @@ export function ReviewCard({ review: r, label }: { review: Review; label: string
   const info = useAssistantInfo();
   const legend = [
     ...Object.entries(r.records).map(([k, name]) => `record ${k.toUpperCase()}: ${name}`),
-    ...Object.entries(r.symbols).map(([k, symbol]) => `symbol ${k.toUpperCase()}: ${symbol}`),
+    ...Object.entries(r.symbols).map(
+      ([k, symbol]) => `symbol ${k.toUpperCase()}: ${symbolName(symbol)}`,
+    ),
   ];
   return (
     <article

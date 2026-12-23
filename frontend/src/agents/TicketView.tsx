@@ -6,6 +6,8 @@ import { MODELS, type TicketFilter } from '../api/metaFilter.ts';
 import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { format, formatPrice } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
+import { Term } from '../components/Term.tsx';
 import styles from './Agents.module.css';
 import { TicketCheck } from './TicketCheck.tsx';
 import { TicketWhy } from './TicketWhy.tsx';
@@ -45,7 +47,9 @@ const exitSet = (e: NonNullable<Ticket['exits']>) =>
 function Row({ term, value }: { term: string; value: string | null | undefined }) {
   return (
     <>
-      <dt>{term}</dt>
+      <dt>
+        <Term>{term}</Term>
+      </dt>
       <dd>{value ?? '—'}</dd>
     </>
   );
@@ -125,7 +129,7 @@ export function TicketView({
     <article className={styles.ticket} aria-labelledby="ticket-title">
       <header className={styles.ticketHead}>
         <h2 id="ticket-title" className={styles.ticketTitle}>
-          {t.symbol} <span className={styles.muted}>{t.name}</span>
+          {symbolName(t.symbol)} <span className={styles.muted}>{t.name}</span>
         </h2>
         <Badge tone={actionTone(t.action)}>{badgeText(t)}</Badge>
         {t.in_sample && (

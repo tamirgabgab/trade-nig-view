@@ -8,6 +8,8 @@ import type { ProfileId } from '../api/strategies.ts';
 import { formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
+import { Term } from '../components/Term.tsx';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { CalibrationCard } from './CalibrationCard.tsx';
@@ -135,7 +137,9 @@ export function FilterCard({
           <tbody>
             {rows.map(([name, value]) => (
               <tr key={name}>
-                <th scope="row">{name}</th>
+                <th scope="row">
+                  <Term>{name}</Term>
+                </th>
                 <td>{value(f.unfiltered_stats, f.trials)}</td>
                 <td>{value(f.filtered_stats, f.trials)}</td>
               </tr>
@@ -219,7 +223,7 @@ export function FilterCard({
               {[...f.trades].reverse().map((t, i) => (
                 <tr key={i}>
                   <th scope="row">{formatDay(t.day)}</th>
-                  <td>{t.symbol}</td>
+                  <td>{symbolName(t.symbol)}</td>
                   <td>{t.side === 1 ? 'Long' : 'Short'}</td>
                   <td>{signedPercent(100 * t.ret)}</td>
                   <td>{format(t.p, 'fraction')}</td>

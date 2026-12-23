@@ -715,7 +715,8 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
   - **Equity**, **Since start**, **Buy-and-hold** (the model's symbols at equal shares), **Open positions**,
     **Orders waiting** and **Expired unfilled**; the equity curve against buy-and-hold, "sold at the last closes"
     (**Scale:** **Auto**, **Linear** or **Log**); with limits, its **Risk** card; and the tabs **Positions**,
-    **Orders waiting** and **Journal**,
+    **Orders waiting** and **Journal** (a symbol in the first two charts it, and a right-click opens [its
+    menu](learn:guide-chart#the-symbol-menu)),
     and for a forward agent **Reconciliation** ([Reconciliation](#reconciliation)) and **Track record**
     ([Track record](#track-record)), its band also on its curve.
 - A run checks that nothing changed since the agent froze (its definition, its copy of the model, a Python

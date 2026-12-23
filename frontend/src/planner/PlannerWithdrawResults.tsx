@@ -243,12 +243,9 @@ export function PlannerWithdrawResults({
           <p className={styles.note}>
             The capital’s purchases are not known, so the cost share stands in for them. At 0% every
             sale is all gain: the least reaches the hand. At 100% all was bought on the first day,
-            so only the growth since is taxed: the most.{' '}
-            {fixed
-              ? 'A fixed net amount sells more the more is taxed, so the bounds differ in how long the money lasts.'
-              : target
-                ? 'A target’s amount is net of the tax, so the bounds differ in what is sold, and so in the balance, the income and when the plan fails.'
-                : 'A percent sells the same at any cost share: one balance, and bounds that differ only in the income.'}
+            so only the growth since is taxed: the most.
+            {target &&
+              ' A target’s amount is net of the tax, so the bounds differ in what is sold, and so in the balance, the income and when the plan fails.'}
             {home &&
               ' With an apartment, the bounds may also differ in when it is sold; a percent that must sell more than its twelfth to pay costs has a balance that depends on the cost share too.'}
           </p>

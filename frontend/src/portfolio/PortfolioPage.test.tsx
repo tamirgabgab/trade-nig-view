@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PortfolioPage } from './PortfolioPage.tsx';
@@ -50,6 +51,7 @@ const HOLDINGS = {
 };
 const CSV = 'תאריך,סוג,נייר,כמות,סכום\n05/01/2026,קנייה,AAPL,10,1000\n06/01/2026,העברה,AAPL,1,1\n';
 
+let held = HOLDINGS;
 let accounts: (typeof ACCOUNT)[] = [];
 let sent: { method: string; path: string; body: unknown }[] = [];
 
@@ -86,6 +88,7 @@ function preview(url: URL, init?: RequestInit) {
 }
 
 beforeEach(() => {
+  held = HOLDINGS;
   accounts = [ACCOUNT];
   sent = [];
   stubApi({
@@ -97,7 +100,7 @@ beforeEach(() => {
       }
       return jsonResponse(accounts);
     },
-    '/api/ledger/holdings': { body: HOLDINGS },
+    '/api/ledger/holdings': () => jsonResponse(held),
     '/api/ledger/if-sold': {
       body: {
         value: 3000,
@@ -180,6 +183,8 @@ describe('The Portfolio page (XY12)', () => {
     const row = within(table).getAllByRole('row')[1];
     expect(row).toHaveTextContent('AAPL');
     expect(row).toHaveTextContent('No bars');
+    // The chart cannot open it: text, not a button (FL1).
+    expect(within(table).queryByRole('button', { name: 'AAPL' })).not.toBeInTheDocument();
     expect(row).toHaveTextContent('$100.20');
     expect(row).toHaveTextContent('$1,002.00');
     expect(row).toHaveTextContent('₪317.03');
@@ -397,6 +402,18 @@ test('a holding shows its value, gain and tax if sold, and opens the simulator (
     sale: { symbol: 'AAPL', row: '1-AAPL' },
   });
   useUiStore.setState({ modal: null, sale: null });
+});
+
+test('a holding with bars opens on the chart under the symbol as typed (FL1)', async () => {
+  const typed = { symbol: 'btc', chart_symbol: 'BTC-USD', has_bars: true };
+  held = { ...HOLDINGS, holdings: HOLDINGS.holdings.map((h) => ({ ...h, ...typed })) };
+  renderWithQuery(<PortfolioPage className={undefined} />);
+  const table = await screen.findByRole('table', { name: 'Holdings' });
+  const button = await within(table).findByRole('button', { name: 'btc' });
+  expect(button).toHaveAttribute('data-symbol-menu', 'BTC-USD');
+  await userEvent.click(button);
+  expect(useChartStore.getState().symbol).toBe('BTC-USD');
+  expect(useUiStore.getState().view).toBe('chart');
 });
 
 test('a new account closes its dialog without waiting for the value if sold (RM1)', async () => {

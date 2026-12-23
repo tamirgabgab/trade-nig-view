@@ -1,5 +1,6 @@
 import type { Ticket } from '../api/agents.ts';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 
 /**
  * A recommendation's ticket in words (AG1b, ADR 0089): its action, the order in one sentence, the
@@ -96,14 +97,15 @@ const sideWord = (side: number) => (side === 1 ? 'long' : 'short');
 
 /** The key line: the order in one sentence. */
 export function keyLine(t: Ticket): string {
-  const held = t.held ? `the ${t.held.side} ${t.symbol}` : t.symbol;
+  const name = symbolName(t.symbol);
+  const held = t.held ? `the ${t.held.side} ${name}` : name;
   if (t.action === 'hold') return `Hold ${held}`;
   if (t.action === 'close') return `Close ${held} at the next open`;
   const order = t.order;
-  if (order === null) return t.symbol;
+  if (order === null) return name;
   const verb = t.side === 1 ? 'buy' : 'sell short';
   const units = t.size ? `${unitsNumber(t.size.units)} ` : '';
-  const entry = `${verb} ${units}${t.symbol} ${priceText(order, t.side)}`;
+  const entry = `${verb} ${units}${name} ${priceText(order, t.side)}`;
   return t.action === 'reverse'
     ? `Close ${held} at the next open, then ${entry}`
     : entry.replace(/^./, (c) => c.toUpperCase());

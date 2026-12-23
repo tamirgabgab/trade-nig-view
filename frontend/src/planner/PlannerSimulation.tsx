@@ -254,10 +254,8 @@ export function PlannerSimulation({
       <h2 className={styles.heading}>Risk</h2>
       <PlannerTable label="Risk" columns={columns} rows={ROWS} scroll />
       <p className={styles.note}>
-        Net worth on the way (the apartment’s value less its loan, plus the account’s market value)
-        is before any exit cost or tax. Regret, dominance and the certainty equivalent use the real
-        end values. Sharpe and Sortino use the net worth’s yearly returns, net of the money put in,
-        against zero; a last part of a year is left out.
+        Net worth on the way is before any exit cost or tax. Regret, dominance and the certainty
+        equivalent use the real end values; Sharpe and Sortino use yearly returns against zero.
       </p>
       <PlannerLearn page="risk-metrics">Risk metrics</PlannerLearn>
     </>

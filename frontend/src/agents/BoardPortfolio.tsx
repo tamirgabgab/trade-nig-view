@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Board } from '../api/agents.ts';
 import type { Schemas } from '../api/client.ts';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 import styles from './Agents.module.css';
 import { money, unitsNumber } from './ticketText.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -52,7 +53,7 @@ export function BoardPortfolio({ board }: { board: Board }) {
         <tbody>
           {p.allocations.map((a) => (
             <tr key={a.symbol}>
-              <th scope="row">{a.symbol}</th>
+              <th scope="row">{symbolName(a.symbol)}</th>
               <td>{a.asked_pct != null ? format(a.asked_pct, 'percent') : 'no forecast'}</td>
               <td>{format(a.amount, 'money')}</td>
               <td>{a.units != null ? unitsNumber(a.units) : '—'}</td>
