@@ -65,6 +65,8 @@ changes found five more, all fixed. What moved a number, by the user's answer fi
 | Decisions after tax, with interest in a fund kept by its balances | 375,988.50 | 376,870.00 |
 | "Tax on sales" of a year with interest only | ₪1,000 | ₪0 |
 | A dividend in shekels from abroad with nothing withheld | ₪0 owed | ₪250 of ₪1,000 |
+| A fund of ₪100 on a day its basket rose 10% and ₪90 were taken out | ₪11 left | ₪20 left; the day is +10% in both |
+| The tax in Decisions' after-tax line, with $9,000 of interest typed for tomorrow | ₪8,816 | ₪1,211 |
 
 - **A world's months join in a circle.** Blocks that could not pass the last month drew the first and the newest months less than the
   others, so the worlds grew by another average than the screen says. The gap shrinks with the history: about 2.6 points a year at 60
