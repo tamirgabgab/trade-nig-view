@@ -63,4 +63,18 @@ describe('useRovingToolbar (UX9)', () => {
     await user.keyboard('{Home}');
     expect(button('Cursor')).toHaveFocus();
   });
+
+  it.each(['Alt', 'Control', 'Shift', 'Meta'])(
+    'leaves a key with %s held to the shortcuts (Alt+↓ is the watchlist’s next, FL1)',
+    async (held) => {
+      const user = userEvent.setup();
+      const onMenu = vi.fn();
+      render(<Bar onMenu={onMenu} />);
+      const lines = screen.getByRole('button', { name: 'Lines' });
+      lines.focus();
+      await user.keyboard(`{${held}>}{ArrowDown}{ArrowUp}{Home}{End}{ArrowRight}{/${held}}`);
+      expect(lines).toHaveFocus();
+      expect(onMenu).not.toHaveBeenCalled();
+    },
+  );
 });

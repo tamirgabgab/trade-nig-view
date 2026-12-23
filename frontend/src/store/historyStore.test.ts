@@ -3,6 +3,7 @@ import { useChartStore } from './chartStore.ts';
 import { useDrawingStore } from './drawingStore.ts';
 import { MERGE_MS, recordHistory, useHistoryStore } from './historyStore.ts';
 import { useIndicatorStore } from './indicatorStore.ts';
+import { useWatchlistStore } from './watchlistStore.ts';
 
 const line = (id: string) =>
   newDrawing(
@@ -77,6 +78,44 @@ describe('history', () => {
     later();
     useDrawingStore.getState().add(line('b'));
     expect(history().future).toEqual([]);
+  });
+
+  it('keeps a run of flips through the watchlist one step, however long; a pick ends it (FL1)', () => {
+    const chart = useChartStore.getState;
+    // As WatchlistKeys lands on the row the keys have reached.
+    const flip = (symbol: string) => {
+      useWatchlistStore.setState({ ahead: symbol });
+      chart().setSymbol(symbol);
+      useWatchlistStore.setState({ ahead: null });
+      later();
+    };
+    for (const symbol of ['MSFT', 'NVDA', 'TSLA']) flip(symbol);
+    expect(history().past).toHaveLength(1);
+    history().undo();
+    expect(chart().symbol).toBe('AAPL');
+    history().redo();
+    expect(chart().symbol).toBe('TSLA');
+
+    // A symbol picked, and any other step, stands between two runs.
+    chart().setSymbol('AMD');
+    flip('INTC');
+    flip('ORCL');
+    useIndicatorStore.getState().add('ema', { length: 9 });
+    flip('IBM');
+    expect(history().past.map((e) => e.kind)).toEqual([
+      'chart',
+      'chart',
+      'chart',
+      'indicators',
+      'chart',
+    ]);
+    history().undo();
+    expect(chart().symbol).toBe('ORCL');
+    history().undo();
+    history().undo();
+    expect(chart().symbol).toBe('AMD');
+    history().undo();
+    expect(chart().symbol).toBe('TSLA');
   });
 
   it('waits while the drawings of a symbol switched back to are loading', () => {

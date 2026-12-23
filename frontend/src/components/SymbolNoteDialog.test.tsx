@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
@@ -89,6 +89,25 @@ describe('A symbol note (SA1)', () => {
     await vi.waitFor(() => {
       expect(screen.queryByTestId('symbol-note')).not.toBeInTheDocument();
     });
+  });
+
+  it('is added from the menu of its watchlist row, which has the focus again after (FL1)', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithQuery(
+      <>
+        <Watchlist />
+        <SymbolNoteDialog />
+      </>,
+    );
+    await screen.findByText('342.56');
+    const row = container.querySelector('[data-symbol="AAPL"]') as HTMLElement;
+    fireEvent.contextMenu(row);
+    await user.click(screen.getByRole('menuitem', { name: 'Add note…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Note on AAPL' });
+    await user.type(within(dialog).getByRole('textbox'), 'Watch 200');
+    await user.click(within(dialog).getByRole('button', { name: 'Save note' }));
+    expect(await within(row).findByRole('img', { name: 'Note: Watch 200' })).toBeInTheDocument();
+    expect(row).toHaveFocus();
   });
 
   it('marks its watchlist row, the note as the tooltip', async () => {

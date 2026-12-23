@@ -103,6 +103,92 @@ describe('Watchlist', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading prices');
   });
 
+  it('is a grid named by the list; a pair keeps its whole name, a SYN: symbol loses the prefix', async () => {
+    const synthetic = { ...SYMBOLS[1], type: 'synthetic', group: 'Synthetic', exchange: 'Pair' };
+    const symbols = [
+      ...SYMBOLS,
+      { ...synthetic, symbol: 'SYN:AAPL_TSLA', display: 'AAPL/TSLA', legs: ['AAPL', 'TSLA'] },
+      { ...synthetic, symbol: 'SYN:UPTREND', display: 'SYN:UPTREND' },
+    ];
+    const lists = defaultWatchlists();
+    lists.watchlists[0]?.sections.push({
+      title: 'Synthetic',
+      symbols: ['SYN:AAPL_TSLA', 'SYN:UPTREND'],
+    });
+    useWatchlistStore.setState({ active: 'Default' });
+    stubApi({
+      '/api/symbols': { body: symbols },
+      '/api/quotes': { body: QUOTES },
+      '/api/watchlists': { body: lists },
+    });
+    renderWithQuery(<Watchlist />);
+    expect(await rowFor('AAPL/TSLA')).toHaveAttribute('data-symbol', 'SYN:AAPL_TSLA');
+    expect(await rowFor('UPTREND')).toHaveAttribute('data-symbol', 'SYN:UPTREND');
+    expect(screen.getByRole('grid', { name: 'Default' })).toContainElement(await rowFor('SPX'));
+  });
+
+  it('opens a row’s menu: what can be done with the symbol, then what the list can do (FL1)', async () => {
+    useEquityStore.setState({ ...EQUITY_DEFAULTS });
+    useWatchlistStore.setState({ active: 'Default' });
+    const pair = {
+      ...SYMBOLS[1],
+      symbol: 'SYN:AAPL_TSLA',
+      display: 'AAPL/TSLA',
+      type: 'synthetic',
+    };
+    const lists = defaultWatchlists();
+    lists.watchlists[0]?.sections[0]?.symbols.push(pair.symbol);
+    stubApi({
+      '/api/symbols': { body: [...SYMBOLS, pair] },
+      '/api/quotes': { body: QUOTES },
+      '/api/watchlists': { body: lists },
+    });
+    renderWithQuery(<Watchlist />);
+    const labels = async (display: string) => {
+      fireEvent.contextMenu(await rowFor(display));
+      return screen.getAllByRole('menuitem').map((item) => item.textContent);
+    };
+    const shared = ['Open on the chart', 'Open beside the chart', 'Create alert…', 'Add note…'];
+    expect(await labels('SPX')).toEqual([
+      ...shared,
+      'Copy SPX',
+      'Set as the ESPP stock',
+      'Set as the RSU stock',
+      'Remove SPX from the watchlist',
+      'Move to Stocks',
+      'Move to Forex',
+    ]);
+    expect(screen.getByRole('menuitem', { name: 'Set as the ESPP stock' })).toHaveClass('divider');
+    expect(await labels('AAPL/TSLA')).toEqual([
+      ...shared,
+      'Copy AAPL/TSLA',
+      'Set as the ESPP stock',
+      'Set as the RSU stock',
+      'Remove AAPL/TSLA from the watchlist',
+      'Move to Stocks',
+      'Move to Forex',
+      'Edit AAPL/TSLA…',
+      'Delete AAPL/TSLA…',
+    ]);
+  });
+
+  it('gives the focus back to the menu’s row after Esc and after a pick (FL1)', async () => {
+    const user = userEvent.setup();
+    useChartStore.setState({ symbol: 'AAPL' });
+    stubApi({ '/api/symbols': { body: SYMBOLS }, '/api/quotes': { body: QUOTES } });
+    renderWithQuery(<Watchlist />);
+    const tsla = await rowFor('TSLA');
+    fireEvent.contextMenu(tsla);
+    expect(screen.getByRole('menuitem', { name: 'Open on the chart' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(tsla).toHaveFocus();
+    fireEvent.contextMenu(tsla);
+    await user.click(screen.getByRole('menuitem', { name: 'Open on the chart' }));
+    expect(tsla).toHaveFocus();
+    expect(useChartStore.getState().symbol).toBe('TSLA');
+  });
+
   it('offers a retry when the symbol list fails', async () => {
     stubApi({ '/api/symbols': { status: 500, body: { detail: 'boom', title: 'Error' } } });
     renderWithQuery(<Watchlist />);

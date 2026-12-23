@@ -6,13 +6,15 @@ import { useChartStore } from './chartStore.ts';
 import { useDrawingStore } from './drawingStore.ts';
 import { useIndicatorStore, type IndicatorInstance } from './indicatorStore.ts';
 import { useUiStore } from './uiStore.ts';
+import { useWatchlistStore } from './watchlistStore.ts';
 
 /**
  * The active chart's undo/redo history (R6; each chart keeps its own, G9): symbol and interval
  * switches, indicator changes and drawing changes, in the order they happened. Each step keeps
  * the state before and after (snapshots, not commands), so undo and redo just put one of them
  * back. Changes in quick succession of the same kind (a drag, typing a length) merge into one
- * step. A chat proposal's Apply (XY10) is one step of its own (`pushStep`): never merged with
+ * step; so does a run of flips through the watchlist, however long each symbol is looked at (FL1,
+ * ADR 0245). A chat proposal's Apply (XY10) is one step of its own (`pushStep`): never merged with
  * the change before or after it; an `action` step undoes what the stores above do not hold (an
  * alert, the screener's rows, the strategy), and `hooks` tell its card it was undone or redone.
  */
@@ -24,7 +26,7 @@ export interface StepHooks {
 }
 
 export type HistoryEntry = (
-  | { kind: 'chart'; before: ChartSnap; after: ChartSnap }
+  | { kind: 'chart'; before: ChartSnap; after: ChartSnap; flip?: true }
   | { kind: 'indicators'; before: IndicatorInstance[]; after: IndicatorInstance[] }
   | { kind: 'drawings'; symbol: string; before: Drawing[]; after: Drawing[] }
   | { kind: 'action'; undo: () => void; redo: () => void }
@@ -145,10 +147,12 @@ function record(entry: Exclude<HistoryEntry, { kind: 'action' }>, now: number): 
     const continues =
       last !== undefined &&
       last.kind === entry.kind &&
-      entry.kind !== 'chart' &&
       last.hooks === undefined &&
-      now - lastAt < MERGE_MS &&
-      (entry.kind !== 'drawings' || (last.kind === 'drawings' && last.symbol === entry.symbol));
+      (entry.kind === 'chart'
+        ? entry.flip === true && last.kind === 'chart' && last.flip === true
+        : now - lastAt < MERGE_MS &&
+          (entry.kind !== 'drawings' ||
+            (last.kind === 'drawings' && last.symbol === entry.symbol)));
     lastAt = now;
     const merged = continues ? ({ ...last, after: entry.after } as HistoryEntry) : entry;
     const past = continues ? [...s.past.slice(0, -1), merged] : [...s.past, merged];
@@ -165,6 +169,7 @@ export function recordHistory(now: () => number = Date.now): () => void {
         kind: 'chart',
         before: { symbol: prev.symbol, interval: prev.interval },
         after: { symbol: s.symbol, interval: s.interval },
+        ...(useWatchlistStore.getState().ahead === s.symbol ? { flip: true } : {}),
       },
       now(),
     );

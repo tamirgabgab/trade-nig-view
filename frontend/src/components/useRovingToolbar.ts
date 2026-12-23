@@ -33,6 +33,8 @@ export function useRovingToolbar(ref: RefObject<HTMLElement | null>): void {
       for (const e of all) e.tabIndex = e === event.target ? 0 : -1;
     };
     const onKey = (event: KeyboardEvent) => {
+      // A held modifier is another shortcut's (Alt+↓ is the watchlist's next): the plain keys only.
+      if (event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
       const all = stops(bar);
       const at = all.findIndex((e) => e === event.target);
       if (at === -1) return;
