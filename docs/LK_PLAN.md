@@ -115,6 +115,29 @@ Seven of the eight as recommended; the sixth is wider.
    confirmation; oversold, steadying and back over an average.
 8. **Where it is kept:** in its watcher. Used again or changed through **Edit a copy**; LK15 reads it from there.
 
+## Answers (2026-12-23, before LK15)
+Nine of the eleven as recommended; the third and the fifth are wider.
+
+1. **Where the diagram is:** the Schematic tab there is. When the rule is a machine it draws states instead of gates: the
+   same button in the Watch board and in Alerts, the same list of rules, the same following of the crosshair.
+2. **Its look:** a column of states. Each is a box with its conditions written in it and how often each happened; an arrow
+   goes from the row to the state it leads to, dashed for a time limit; the cancel is written once, under them. It is read
+   in a narrow panel with 8 states too.
+3. **Editing in the drawing too:** states added, arrows dragged and conditions changed, as in an expression's Schematic.
+4. **The lane:** the state's name on every bar, X where it is not known, and a mark on each entry that rings. The conditions
+   are the diagram's.
+5. **All of it in LK15**, no LK15b: tests, guide and demo once, at the end.
+6. **Edited in the watcher's form:** the diagram stands over the fields; a click on a state or a row opens its fields, a
+   dragged arrow changes where a row goes; both are the same draft. The tab leads there through **Edit a copy**: a running
+   watcher never changes.
+7. **What followed, as the Event study:** in at the next bar's open, out at the close a fixed number of bars on, net of
+   costs, against every other bar of the symbol. Its horizons and its least number of cases are Settings › Quant's.
+8. **The returns behind a button, each version recorded as a trial** in the Event study's count. The plain counts are
+   always shown.
+9. **The chart's symbol at once, and a button for all the watcher's symbols** (its watchlist or universe), added up.
+10. **Before saving too:** the counts are written on the form's drawing, a moment after each change, on the chart's symbol.
+11. **The form shows the fields of what is picked** in the drawing and nothing else; **Add a state** is under it.
+
 ## Design (LK12)
 - **The server cuts, the page draws.** `analysis/schematic.py` turns a rule into blocks and pins, `POST /api/schematic`
   answers them with their values on a window of bars, and the page lays them out. The parser is not written twice.
@@ -152,3 +175,24 @@ Seven of the eight as recommended; the sixth is wider.
 - **The form** (`MachineFields.tsx`) holds the states by number; the names a condition may read reach the ordinary expression
   field and its full editor through a React context (`rememberedNames.ts`).
 - ADR 0240 has the reasons.
+
+## Design (LK15)
+- **One run, three readers.** `analysis/machine_history.py` runs LK14's engine over a symbol's closed bars (the newest
+  200,000) and keeps the last few runs by what they read. The lane, the diagram and the counts are cut from that run, so
+  they agree with each other and with the Watch board.
+- **A bar's state is the one after its close.** The bar still forming has none: the diagram then stands at the last closed
+  bar and says so. A row that moved the machine is marked on the bar it moved it on: it belongs to the state before.
+- **Counted from the steps, never from runs of equal bars:** a row may lead to its own state, which is a new entry. The
+  state that a run is found in (its real entry is not known) is no entry; the stay that has not ended has no length and is
+  told apart. Entries, with the one found, are exits and the open stay.
+- **`POST /api/machine`** takes a saved watcher or a draft (the whole rule, so its bars and its symbols are read alike) and
+  answers a window of bars with the state of each, and the counts over the history up to a replay's bar.
+- **What followed** is a job on the Event study's engine as it is: one variant a state, its signal the bars that entered it,
+  its baseline the bars on which the state is known. Entries and counted cases stand side by side: an entry whose window
+  overlaps the one before, or that has no bar left in its session, is not counted.
+- **The lane** says a state by its number and lists the names, so no name is read as "not known", and it lists the bars on
+  which a state is entered again.
+- **The diagram** (`MachineDiagram.tsx`) is boxes in HTML with the arrows in one drawing beside them, laid out by arithmetic
+  (`machineLayout.ts`, no library): a line's height is fixed, so nothing moves as the crosshair does. The tab and the form
+  draw it from the same draft (`machineDraft.ts`).
+- ADR 0241 has the reasons.
