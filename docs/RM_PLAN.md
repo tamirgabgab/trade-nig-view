@@ -339,6 +339,41 @@ Decided without a question (the design, reviewed before any code):
   reads a thesis, a rule or a reason.
 - **Where:** theses in Holdings, the rules in Decisions; the review's length in Settings › Portfolio. `app.db` version 17.
 
+## Answers (2026-12-23, before RM10)
+1. **The employer's shares** are with the trustee and in no account of the ledger: counted beside it, with nothing twice.
+2. **Where they come from:** a record of its own in the Portfolio page, kept in `app.db`: the share, the grant's day, the units, the
+   vesting and what was sold. One button fills it from the Planner's Equity tab, and each grant can be corrected.
+3. **Not vested yet:** two numbers side by side, with what vested and with everything. A value and the net worth count only what vested.
+4. **Where they count:** a new exposure table (Allocation), Net worth before and after tax, and Stress behind a switch. The $60,000
+   rule stays without them, and its screen goes on saying so.
+5. **The return ahead of a goal:** two odds side by side, the portfolio's own history, and the same swings with a lower mean, set in
+   Settings › Portfolio.
+6. **Several goals:** each with the accounts picked for it; an account that serves two is warned of.
+7. **Reached** is after tax and in today's shekels; a goal can be a fixed sum instead.
+8. **The employer's shares in a goal:** by goal, off at first, and only what vested.
+
+Decided without a question (the design, reviewed before any code):
+- **An award** is one RSU grant or one ESPP purchase: units and price as they count today, after any split. An RSU's tranches and its
+  102 reference (the 30 days before the grant) are `equity_lots.rsu_lots`' own; an ESPP purchase's reference is its day's close. What
+  was sold comes off the oldest tranches.
+- **Its tax if sold today** is section 102's, by `equity_lots.split`, on top of Settings › Tax's yearly income and of the
+  portfolio's own gains if all of it were sold with them; with no income typed the work part is taxed at the top rate, and says so.
+- **The exposure table** has three columns, the portfolio, with what vested, and with everything: the employer, its sector, its currency, the
+  largest holding and the five largest.
+- **The net worth's chart** stays without the employer's shares: the days they were sold are not recorded.
+- **A goal's worlds** are drawn in blocks of months from the holdings' joint past (RM5's paths, stand-ins too), with the dollar and the
+  CPI of the same months. Each account keeps today's mix, restored every month, less its fund's fees; a fund with no basket stays at its value.
+  The deposits are split by what the accounts are worth today, and rise with prices when the goal does.
+- **The cautious odds** move every month by the same amount, so that the yearly return above prices is Settings' (3% at first), and never above the
+  history's. The employer's share has the index's mean in both, as in ES5.
+- **The tax on the day** is each account's: none in an exempt one, else a quarter of the gain over the cost, indexed by the dollar and
+  the CPI as the law does (`capital_gains.taxable`), losses set against gains, and the surtax when an income is typed.
+- **The deposit a goal needs** is exact, not searched over odds: what is left on the day only rises with the deposit, so each world has the
+  least deposit that reaches the goal, and the one for 80% (Settings) is their 80th percentile.
+- **How much history** stands behind it is said beside the odds: 26 years hold about 2.6 separate decades.
+- **Where:** the awards in Holdings, the exposure in Allocation, the goals in a tab of their own. `app.db` version 18.
+  No Claude tool reads an award or a goal.
+
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
   Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss
@@ -373,7 +408,7 @@ Decided without a question (the design, reviewed before any code):
 - **RM7:** the index (the S&P 500 in dollars, in shekels, or a mix); from when the frozen portfolio starts? Answered above.
 - **RM8:** against what a sale is judged (the index, or what was bought with its money)? Answered above.
 - **RM9:** is a thesis asked at every buy, or offered? Does a broken rule only mark, or ask first? Answered above.
-- **RM10:** do unvested shares count, and at what share? Which goals?
+- **RM10:** do unvested shares count, and at what share? Which goals? Answered above.
 
 ## Sources
 - Supreme Court, [7481/17 Kfar Saba Assessing Officer v. Segal](https://www.capitax.co.il/Attachments/7481-17.pdf)
