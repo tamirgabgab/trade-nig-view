@@ -294,7 +294,7 @@ function Blocks({ day }: { day: Today }) {
             <Row
               key={`h${String(h.account_id)}-${h.symbol}`}
               title="Open the portfolio"
-              symbol={h.symbol}
+              symbol={h.chart_symbol}
               go={page('portfolio')}
             >
               <span className={styles.main}>{h.symbol}</span>

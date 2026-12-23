@@ -48,6 +48,7 @@ const DAY = {
       {
         account_id: 1,
         symbol: 'VOO',
+        chart_symbol: 'VOO',
         currency: 'USD',
         units: 3,
         change_pct: -1,

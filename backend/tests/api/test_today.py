@@ -119,6 +119,22 @@ def test_the_ledger_lists_transactions_typed_after_since(client: TestClient) -> 
     assert later["added"] == []
 
 
+def test_a_holding_typed_by_its_short_name_acts_on_the_chart_s_symbol(
+    e2e_client: TestClient,
+) -> None:
+    account = e2e_client.post(
+        "/api/ledger/accounts", json={"name": "Coins", "currency": "USD", "kind": "brokerage"}
+    ).json()["id"]
+    e2e_client.post(
+        "/api/ledger/transactions",
+        json={"account_id": account, "currency": "USD", "kind": "buy", "symbol": "btc",
+              "units": 1, "price": 100, "day": "2026-01-06"},
+    )  # fmt: skip
+    (held,) = e2e_client.get("/api/today").json()["portfolio"]["holdings"]
+    assert (held["symbol"], held["chart_symbol"]) == ("BTC", "BTC-USD")
+    assert held["change_pct"] is not None
+
+
 def test_the_watchlists_movers_and_the_calendar_on_the_e2e_data(e2e_client: TestClient) -> None:
     got = e2e_client.get("/api/today").json()
     assert got["movers"], "the E2E watchlist has daily bars"
