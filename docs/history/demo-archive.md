@@ -928,7 +928,7 @@
    להשוות את `data\look-matrix\er1\chart` מול `er0`: ‏Gradient ו-Candles נראים עכשיו, אבל הנרות של הגרף עדיין נקראים קודם; ‏Ghost רך ולא נראה כמו סדרה שנייה. לשפוט ב-Dark, ב-Light וב-Paper.
    **נסגר (הוסר):** כמו 1761: הוחלף בצעד 1906.
 1782. **[ידני]** ‏[ER1] ‏**Motion**: **Reduced**, ‏Ticker tape עדיין דולק: ה-tape עומד ולא זז. להוסיף RSI (‏`/`, ‏rsi, ‏Enter): ה-tape נשאר בתחתית של פאנל המחיר ולא עובר לפאנל של ה-RSI.
-   **נסגר (בדיקה):** frontend/e2e/backdrops.spec.ts::a still tape (reduced motion) follows the price pane when an indicator pane opens (אותה תמונה של ה-tape אחרי שנייה וחצי, ואחרי שנפתח RSI ה-tape בתחתית פאנל המחיר); frontend/e2e/backdrops.spec.ts::one chart: the tape runs in its band (ב-Full ה-tape זז)
+   **נסגר (בדיקה):** frontend/e2e/backdrops.spec.ts::a still tape (reduced motion) follows the price pane when an indicator pane opens (אותה תמונה של ה-tape אחרי שנייה וחצי, ואחרי שנפתח RSI ה-tape בתחתית פאנל המחיר); frontend/e2e/backdrops.spec.ts::at 1440 px › one chart: the tape runs in its band, and the band goes back with another background (ב-Full ה-tape זז)
 1797. **[ידני]** ‏[ER2] ה-look matrix על Windows, אחרי:
    ```powershell
    cd $HOME\chartlab
@@ -941,10 +941,10 @@
 
 הצעדים שקוצרו ב-ER7, בנוסח שלהם לפני הקיצור (ב-HANDOFF נשאר רק מה שצריך עין):
 1798. **[ידני]** ‏[ER2] באפליקציה, על סימול אמיתי (למשל SPY, ‏1D, ‏**5Y**): ‏Settings › Appearance › **Chart background** › **Regime**. רצועות כחולות (מגמה) וכתומות (חזרה לממוצע) מאחורי הנרות, ושום דבר ב-legend. אחר כך להוסיף את האינדיקטור (‏`/`, ‏regime, ‏Enter): אותן רצועות, באותה עוצמה ולא כפולה. להסתיר אותו בעין שב-legend: הרקע חוזר.
-   **חלק נסגר (בדיקה):** frontend/e2e/backdrop-gallery.spec.ts::Regime: the trend tinted, off the legend, one tint with the indicator on, back when hidden
+   **נסגר (בדיקה):** החלק שבדיקה מאמתת, ובצעד שב-HANDOFF נשאר רק מה שצריך עין: frontend/e2e/backdrop-gallery.spec.ts::Regime: the trend tinted, off the legend, one tint with the indicator on, back when hidden
 1799. **[ידני]** ‏[ER2] הגלריה על Windows: לפתוח את Settings › Appearance, להגיע לאריחים ב-Tab ולעבור ביניהם בחצים. מסגרת הפוקוס נראית, והרקע של הגרף מאחורי הדיאלוג מתחלף עם כל חץ. לשפוט אם האריחים קריאים בגודל הטקסט שלך (‏**Text size**).
-   **חלק נסגר (בדיקה):** frontend/e2e/backdrop-gallery.spec.ts::the gallery: the arrows move through the tiles, each pattern drawn and kept
+   **נסגר (בדיקה):** החלק שבדיקה מאמתת, ובצעד שב-HANDOFF נשאר רק מה שצריך עין: frontend/e2e/backdrop-gallery.spec.ts::the gallery: the arrows move through the tiles, each pattern drawn and kept
 1832. **[ידני]** ‏[ER4] ה-chip על Windows: לפתוח כל אחד מחמשת העמודים מה-rail. אחרי Chart … Agents מופיע ה-chip עם השם של העמוד. ‏Tab עד ה-chip, ‏Enter, חצים ו-Enter עוברים לעמוד אחר; ‏Esc סוגר ומחזיר את הפוקוס ל-chip. אחר כך ‏Today אחרי יום של שימוש: לשפוט אם השורה "Nothing new in:" קריאה במקום הכרטיסים הריקים.
-   **חלק נסגר (בדיקה):** frontend/src/components/PageChip.test.tsx::works from the keyboard (נכשלה לפני התיקון של ER7: אחרי בחירה של עמוד הפוקוס הלך לאיבוד)
+   **נסגר (בדיקה):** החלק שבדיקה מאמתת, ובצעד שב-HANDOFF נשאר רק מה שצריך עין: frontend/src/components/PageChip.test.tsx::works from the keyboard: Enter opens it on the open page, the arrows and Enter go, Esc gives the focus back (ER7) (נכשלה לפני התיקון של ER7: אחרי בחירה של עמוד הפוקוס הלך לאיבוד)
 1895. **[ידני]** ‏[ER6] ‏**Follow Windows** עם **At night** = Amber terminal ו-**Terminal mode** מסומן: להעביר את Windows בין כהה לבהיר ולבדוק שהמצב נדלק ונכבה עם הערכה, ושצבעי הנרות שבחרת ב-Settings › Chart חוזרים ביום.
-   **חלק נסגר (בדיקה):** frontend/e2e/demo-er.spec.ts, צעד 1904 (‏Follow Windows עם Amber terminal בלילה ו-Terminal mode, ב-Windows מדומה)
+   **נסגר (בדיקה):** החלק שבדיקה מאמתת, ובצעד שב-HANDOFF נשאר רק מה שצריך עין: frontend/e2e/demo-er.spec.ts, צעד 1904 (‏Follow Windows עם Amber terminal בלילה ו-Terminal mode, ב-Windows מדומה)

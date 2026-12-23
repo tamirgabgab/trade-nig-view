@@ -25,14 +25,17 @@
   - the counts that had aged: README's "six themes", and the look matrix's description in `CLAUDE.md` and in its
     scripts.
 - **The guide's pictures**, retaken twice. A picture was kept only where it differed from the committed one by more
-  than the two takes differed from each other, and the difference was the interface, not the date. Of 114, 37 were
+  than the two takes differed from each other, and the difference was the interface, not the date. Of 114, 38 were
   kept:
   - the phase's own changes: the selected segment without its frame (ADR 0220's promise), the checkbox in the
     theme's accent (ER3), the page chip on Calendar and Screener (ER4);
   - what other rounds had changed and not retaken: the Schematic tab in the rail's menu, two new buttons on a
-    watcher's row, the label over the expression, the dialog's counts of indicators, the schema's number in About.
+    watcher's row, the label over the expression, the dialog's counts of indicators, the schema's number in About, and the Equity tab's worlds after the
+    surtax's fix (`0e4ab88`: the Hold path's median moved, the share of worlds 66.00% to 65.50%).
   - The other differences were the fixtures' calendar against today's date ("Half day tomorrow", a price's age, a
-    plan's end) and the clock, so those pictures stayed as they were.
+    plan's end) and the clock, so those pictures stayed as they were. On the desk's two pictures the panel is also
+    scrolled elsewhere: the desk's code has not changed since they were taken, and its News step reads the fixtures'
+    earnings date against today's (unknown once it has passed).
 - **The nightly runs since ER6**, whose Windows E2E job runs every spec.
 
 ## The review's findings

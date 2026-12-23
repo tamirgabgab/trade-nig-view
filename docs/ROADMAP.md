@@ -1110,8 +1110,8 @@ the plan.
 - [x] ER6 — A background behind Today and Markets (the still kinds, between the cards, at half strength); Amber
   terminal's Terminal mode, monospace numbers and amber candles (2026-12-23, ADR 0239)
 - [x] ER7 — The close: the guide checked, the demo walkthrough complete, a review of the phase with the look matrix
-  before and after ([ER_REVIEW.md](ER_REVIEW.md)); a column for the tick in the menus; the page chip keeps the focus
-  after a pick (2026-12-23)
+  before and after ([ER_REVIEW.md](ER_REVIEW.md)); a column for the tick in the menus, and a menu opened at the
+  pointer kept inside the window (ADR 0241); the page chip keeps the focus after a pick (2026-12-23)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
