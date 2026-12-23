@@ -3,7 +3,8 @@
 The Portfolio page's **Performance** tab measures your real holdings in two ways: how well the investments did
 (time-weighted) and how well your money did (money-weighted). It also splits a profit in shekels into what the prices
 made and what the dollar's move made, and moves a fund between the balances it reports with a basket. The **Decisions**
-tab puts the same money in an index, and in the portfolio you had, and says how much of the gap can be told from luck.
+tab puts the same money in an index, and in the portfolio you had, says how much of the gap can be told from luck, and
+follows what each sale's money made after it.
 
 ## What it answers
 
@@ -120,6 +121,49 @@ $$
 | $t_{0.975,\,n-1}$ | Student's t for a 95 % range | 2.20 at 12 months, 1.98 at 120 |
 | $Y$ | the years until the gap is twice its error | years |
 
+**After each sale.** A sale's money, after its commission, goes to the same account's buys of the next 30 days, in order,
+until it is used; the rest is cash. Units bought and sold in one day are money again by its close, and are left out. $h$
+months after the sale on day $s$:
+
+$$
+\text{sold}_h = \frac{G_{s+h}}{G_s} - 1, \qquad
+\text{into}_h = \sum_j w_j\,\frac{K_{b_j}}{K_s}\,\frac{G_{j,\,s+h}}{G_{j,\,b_j}} + \Big(1 - \sum_j w_j\Big)\frac{K_{s+h}}{K_s} - 1
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $G_t$, $G_{j,t}$ | the close with its dividends, of the symbol sold and of a symbol bought, in the view's currency | ₪, $ |
+| $w_j$ | the share of the sale's money that bought $j$, on day $b_j$, in the sale's currency | fraction, 0 to 1 |
+| $K_t$ | one unit of the sale's currency in the view's currency | 1, or shekels per dollar |
+
+The gap is $\text{into}_h - \text{sold}_h$, and the index's return less $\text{sold}_h$. Above 0, selling paid.
+
+**The average of $n$ gaps** $e_i$. Two sales a week apart followed for a year live through nearly the same market. So the
+interval counts them by how much of their months they share:
+
+$$
+\bar e \pm t_{0.975,\,m-1}\sqrt{\frac{m}{m-1}\,\frac{1}{n^2}\sum_{i,j}\max\Big(0,\,1 - \frac{|s_i - s_j|}{h}\Big)(e_i - \bar e)(e_j - \bar e)}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $n$ | the sales that are $h$ months old (at least 10) | sales |
+| $m$ | the sales whose months do not overlap (**apart**); with one there is no range | 1 to $n$ |
+
+**Gains sold more readily than losses.** On each day of a sale, each holding of that account is a gain or a loss: a sold
+one by its sale's price against its average cost, any other by the close of that day.
+
+$$
+\text{PGR} = \frac{\text{gains sold}}{\text{gains there were}}, \qquad \text{PLR} = \frac{\text{losses sold}}{\text{losses there were}}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\text{PGR}$, $\text{PLR}$ | the share of the gains, and of the losses, that were sold, over the days of a sale | fraction, 0 to 1 |
+
+A blind pick of as many holdings on each day sells a hypergeometric number of gains. The exact sum over the days gives what
+it would have sold and the chance, both ways, of being as far from it as you were.
+
 ## Defaults
 
 - **Currency:** ILS (USD shows the same values at each day's rate).
@@ -130,6 +174,7 @@ $$
   year. Decisions takes a day of your own too.
 - **Decisions:** SPY, its dividends after Settings › Planner's dividend tax, the funds in, no commission on the index's
   side.
+- **After each sale:** 1, 3, 6 and 12 months; an average from 10 sales; every sale of the ledger, whatever the period.
 
 ## Worked example
 
@@ -166,6 +211,19 @@ have ₪2,000:
 Over the 130 full months the gap was 4.52 % a year with a tracking error of 8.25 %: a 95 % range of −0.44 % to 9.48 %, and
 $(2 \times 8.25 / 4.52)^2 = 13.3$ years to tell. Eleven years of a large gap still cannot be told from luck.
 
+**After a sale.** You sold A for $1,000, bought B with $800 of it a week later and kept $200 in cash. Three months after the
+sale A is 10 % up, and B is 20 % up from the day you bought it:
+
+- what the money made: $0.8 \times 20\,\% + 0.2 \times 0\,\% = 16\,\%$;
+- the gap: $16 - 10 = 6\,\%$ of the money sold, before the sale's tax and commission.
+
+**The average.** Ten sales a year apart with gaps of 4, −6, 9, 1, 12, −3, 7, 2, −8 and 5 %: 2.30 % on average, and a 95 %
+range of −2.32 % to 6.92 %. Seven of the ten paid, and it still cannot be told from luck.
+
+**Gains and losses.** On each of 8 days you held 2 gains and 3 losses and sold one of the gains. PGR is $8/16 = 50\,\%$ and PLR
+is $0/24 = 0$. A blind pick would have sold $8 \times 2/5 = 3.2$ gains; the chance of all eight is $0.4^8 = 0.07\,\%$, twice
+that counting both ways. With 6 gains and 2 losses sold the chance is 9.96 %: not enough to tell.
+
 ## How to read it
 
 - **TWR** is the one to compare with a benchmark or with another manager: it ignores the timing of your deposits.
@@ -174,6 +232,10 @@ $(2 \times 8.25 / 4.52)^2 = 13.3$ years to tell. Eleven years of a large gap sti
   securities.
 - **Ahead** of the index with a range that has 0 in it: you have more money, and it does not yet say you choose better.
 - **Ahead of untouched** is about your trades alone: the same securities, left where they were.
+- **After each sale** above 0 on average, against what you bought: your switches paid, before their tax. Above 0 against the
+  index only: leaving was right, and the replacement was not.
+- **Gains are sold more readily** is a habit and not a loss by itself: it brings tax forward, and it costs money only if what
+  you sold went on to do better than what you kept.
 - A **Gap** on a fund's balance is how far the basket was from the fund's real value; a small gap means the basket
   describes the fund well.
 
@@ -187,6 +249,10 @@ $(2 \times 8.25 / 4.52)^2 = 13.3$ years to tell. Eleven years of a large gap sti
 - The portfolio left untouched takes the dividends from your ledger while you still hold the security and from the bars
   after you sold it. The tax of your sales is yours alone.
 - Two portfolios that move together (a low tracking error) are told apart sooner; a range from few months is wide.
+- After each sale reads closes and not your trades' prices, and follows what was bought as if it were still held. Money you
+  took out counts as cash. Your ledger does not say why you sold: a sale to pay for a car is judged like any other.
+- The averages of few sales are wide: with 10 of them, about ±5 % after a month and ±40 % after a year.
+- The habit of selling gains was measured on US accounts of 1987 to 1993; how much it costs is still argued about.
 - Dividends come in as cash on their day; a fund reinvests them through its members' adjusted closes.
 
 ## Where it comes from
@@ -194,6 +260,9 @@ $(2 \times 8.25 / 4.52)^2 = 13.3$ years to tell. Eleven years of a large gap sti
 - `backend/app/ledger/performance.py` (`daily_returns`, `mwr`, `split`, `balances`), the money-weighted return
   through the Planner's `xirr`; ADR 0191 (XY13).
 - `backend/app/ledger/decisions.py` (`contributions`, `same_money`, `untouched_growth`, `evidence`); ADR 0234 (RM7).
+- `backend/app/ledger/after_sale.py` (`sales`, `after`, `mean_of`, `habit`); ADR 0238 (RM8).
+- Odean, "Are Investors Reluctant to Realize Their Losses?" (1998), gains and losses sold; Newey and West (1987), the
+  weights of gaps that overlap.
 - Kaplan and Schoar, "Private Equity Performance: Returns, Persistence, and Capital Flows" (2005), the public-market
   equivalent; Gredil, Griffiths and Stucke, "Benchmarking Private Equity: The Direct Alpha Method" (2014).
 - The time-weighted return as the CFA Institute's GIPS standards define it (each sub-period between flows chained),

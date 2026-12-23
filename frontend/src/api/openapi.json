@@ -13897,6 +13897,80 @@
         }
       }
     },
+    "/api/ledger/costs": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Costs",
+        "description": "Every real account's costs by calendar year, up to today.",
+        "operationId": "portfolio_costs_api_ledger_costs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerCosts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/fund-fees": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Fund Fees",
+        "description": "Each fund's yearly fee in percent; null: back to the suggestion. The others stay.",
+        "operationId": "save_fund_fees_api_ledger_fund_fees_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "maximum": 10.0,
+                      "minimum": 0.0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "maxLength": 40,
+                  "minLength": 1
+                },
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/decisions": {
       "get": {
         "tags": [
@@ -14345,6 +14419,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LedgerIfSold"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/sales": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Past Sales",
+        "description": "Every sale of the ledger, 1, 3, 6 and 12 months on, and the means over them.",
+        "operationId": "past_sales_api_ledger_sales_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: every real account",
+              "title": "Account Id"
+            },
+            "description": "None: every real account"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ILS",
+                "USD"
+              ],
+              "type": "string",
+              "default": "ILS",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "default": "SPY",
+              "title": "Index"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerSales"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -15355,6 +15507,92 @@
           },
           "404": {
             "description": "No such alert or symbol (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schematic/edit": {
+      "post": {
+        "tags": [
+          "schematic"
+        ],
+        "summary": "Edit Schematic",
+        "description": "One change of a draft (module docstring).",
+        "operationId": "edit_schematic_api_schematic_edit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchematicEditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchematicEdited"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schematic/blocks": {
+      "get": {
+        "tags": [
+          "schematic"
+        ],
+        "summary": "Schematic Blocks",
+        "description": "Every block that can be added to an expression, and the saved expressions.",
+        "operationId": "schematic_blocks_api_schematic_blocks_get",
+        "parameters": [
+          {
+            "name": "interval",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Interval",
+              "description": "The bars the expression reads"
+            },
+            "description": "The bars the expression reads"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchematicBlocks"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -21499,6 +21737,17 @@
             ],
             "title": "Names",
             "description": "A regime's or a sector's name, by its value"
+          },
+          "edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Editing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A draft: null for the parts of a saved expression"
           }
         },
         "type": "object",
@@ -23472,6 +23721,34 @@
           "error"
         ],
         "title": "Cell"
+      },
+      "Change": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "change",
+            "title": "Do"
+          },
+          "op": {
+            "type": "string",
+            "title": "Op"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "op"
+        ],
+        "title": "Change",
+        "description": "Another operator, function or output in the block's place."
       },
       "Channels": {
         "properties": {
@@ -28909,6 +29186,46 @@
         ],
         "title": "EdgeIn",
         "description": "DT1's numbers of the drawing's last History Run (its `all` and `recent` groups)."
+      },
+      "Editing": {
+        "properties": {
+          "ops": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ops",
+            "description": "What it can be, itself included",
+            "default": []
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/Pin"
+            },
+            "type": "array",
+            "title": "More",
+            "description": "Its pins that are left out, by their defaults",
+            "default": []
+          },
+          "grows": {
+            "type": "boolean",
+            "title": "Grows",
+            "description": "It takes another input",
+            "default": false
+          },
+          "spare": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Spare",
+            "description": "The pins that can be taken out",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Editing",
+        "description": "What can be changed in a draft's block."
       },
       "Enough": {
         "properties": {
@@ -35837,6 +36154,41 @@
         "title": "General",
         "description": "How the app starts and tells the user things (DEF3, ADR 0123)."
       },
+      "Give": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "give",
+            "title": "Do"
+          },
+          "pin": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pin"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "pin"
+        ],
+        "title": "Give",
+        "description": "A parameter's value; ``pin``: among the block's pins, then those left out."
+      },
       "GlideIn": {
         "properties": {
           "weights": {
@@ -36184,6 +36536,29 @@
           "n"
         ],
         "title": "GroupStats"
+      },
+      "Grow": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "grow",
+            "title": "Do"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do"
+        ],
+        "title": "Grow",
+        "description": "Another input."
       },
       "HTTPValidationError": {
         "properties": {
@@ -41718,6 +42093,58 @@
         "type": "object",
         "title": "LedgerAdvanceIn"
       },
+      "LedgerAfter": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "sold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold"
+          },
+          "into": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Into",
+            "description": "What its money bought, the rest in cash"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "Null also when it is the index that was sold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "sold",
+          "into",
+          "index"
+        ],
+        "title": "LedgerAfter",
+        "description": "What each made since the sale; null: too early, or no price near a day."
+      },
       "LedgerAfterTax": {
         "properties": {
           "mine": {
@@ -42367,6 +42794,139 @@
         ],
         "title": "LedgerConversion"
       },
+      "LedgerCostYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "Its first day with anything held"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "commissions": {
+            "type": "number",
+            "title": "Commissions"
+          },
+          "conversions": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversions",
+            "description": "Their commissions, and against the Bank of Israel's rate (below 0: better than it); null: no rate is known"
+          },
+          "account_fees": {
+            "type": "number",
+            "title": "Account Fees"
+          },
+          "fund_fees": {
+            "type": "number",
+            "title": "Fund Fees",
+            "description": "Inside the prices of the funds held directly"
+          },
+          "management": {
+            "type": "number",
+            "title": "Management",
+            "description": "Of the accounts valued by their balances"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct",
+            "description": "Of the mean daily value; not carried to a year"
+          },
+          "dividend_tax": {
+            "type": "number",
+            "title": "Dividend Tax",
+            "description": "Withheld from the dividends, no part of the total"
+          },
+          "sales_tax": {
+            "type": "number",
+            "title": "Sales Tax",
+            "description": "The year's tax as Tax by year estimates it, less the dividend tax it returns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "start",
+          "end",
+          "commissions",
+          "conversions",
+          "account_fees",
+          "fund_fees",
+          "management",
+          "total",
+          "share_pct",
+          "dividend_tax",
+          "sales_tax"
+        ],
+        "title": "LedgerCostYear",
+        "description": "In shekels."
+      },
+      "LedgerCosts": {
+        "properties": {
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerCostYear"
+            },
+            "type": "array",
+            "title": "Years",
+            "description": "The newest first",
+            "default": []
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerFund"
+            },
+            "type": "array",
+            "title": "Funds",
+            "description": "Every fund ever held",
+            "default": []
+          },
+          "no_fee": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Fee",
+            "description": "The funds' accounts valued by their balances with no fee typed",
+            "default": []
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "LedgerCosts"
+      },
       "LedgerDecisionYear": {
         "properties": {
           "year": {
@@ -42772,6 +43332,102 @@
         ],
         "title": "LedgerExpected"
       },
+      "LedgerFund": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct",
+            "description": "Percent a year; null: not known"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "The user confirmed or typed it"
+          },
+          "suggested_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Pct"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "The page the suggestion is from"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The day the suggestion was gathered"
+          },
+          "yearly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly",
+            "description": "Shekels a year on what is held today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "fee_pct",
+          "checked",
+          "suggested_pct",
+          "source",
+          "as_of",
+          "yearly"
+        ],
+        "title": "LedgerFund"
+      },
       "LedgerGroup": {
         "properties": {
           "name": {
@@ -42849,6 +43505,76 @@
           "messages"
         ],
         "title": "LedgerGuardChecked"
+      },
+      "LedgerHabit": {
+        "properties": {
+          "december": {
+            "type": "boolean",
+            "title": "December",
+            "description": "With the sales of December"
+          },
+          "gains": {
+            "type": "integer",
+            "title": "Gains"
+          },
+          "gains_sold": {
+            "type": "integer",
+            "title": "Gains Sold"
+          },
+          "losses": {
+            "type": "integer",
+            "title": "Losses"
+          },
+          "losses_sold": {
+            "type": "integer",
+            "title": "Losses Sold"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "The days that left a choice"
+          },
+          "picked": {
+            "type": "integer",
+            "title": "Picked",
+            "description": "The gains sold on them"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected",
+            "description": "The gains a random pick would have sold on them"
+          },
+          "chance": {
+            "type": "number",
+            "title": "Chance",
+            "description": "Of a random pick as far from it"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "few",
+              "luck",
+              "gains",
+              "losses"
+            ],
+            "title": "Verdict"
+          }
+        },
+        "type": "object",
+        "required": [
+          "december",
+          "gains",
+          "gains_sold",
+          "losses",
+          "losses_sold",
+          "days",
+          "picked",
+          "expected",
+          "chance",
+          "verdict"
+        ],
+        "title": "LedgerHabit",
+        "description": "Gains and losses sold, of the ones held on the days of a sale."
       },
       "LedgerHalfYear": {
         "properties": {
@@ -43620,6 +44346,24 @@
         ],
         "title": "LedgerIncome"
       },
+      "LedgerInto": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "share"
+        ],
+        "title": "LedgerInto"
+      },
       "LedgerIssue": {
         "properties": {
           "kind": {
@@ -44072,6 +44816,77 @@
         ],
         "title": "LedgerPaperTable",
         "description": "The sales of one form: a half-year, with the issuers in Israel or abroad."
+      },
+      "LedgerPastSale": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Before its commission, in the view's currency"
+          },
+          "into": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerInto"
+            },
+            "type": "array",
+            "title": "Into",
+            "description": "What its money bought; the rest: cash"
+          },
+          "back": {
+            "type": "boolean",
+            "title": "Back",
+            "description": "Most of it bought the same symbol: not in the means"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax",
+            "description": "What it added to its year's estimated tax when it was made (below 0: took off it); null: a cost is not known, or a Model portfolio, which owes none"
+          },
+          "after": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerAfter"
+            },
+            "type": "array",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "account_id",
+          "symbol",
+          "amount",
+          "into",
+          "back",
+          "fee",
+          "tax",
+          "after"
+        ],
+        "title": "LedgerPastSale"
       },
       "LedgerPathPart": {
         "properties": {
@@ -45444,6 +46259,141 @@
         ],
         "title": "LedgerSaleTax",
         "description": "The sale in one tax year."
+      },
+      "LedgerSales": {
+        "properties": {
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "Its display name; null: no prices"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPastSale"
+            },
+            "type": "array",
+            "title": "Sales",
+            "description": "The newest first",
+            "default": []
+          },
+          "means": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSalesMean"
+            },
+            "type": "array",
+            "title": "Means",
+            "default": []
+          },
+          "min_sales": {
+            "type": "integer",
+            "title": "Min Sales",
+            "description": "From which a mean is given",
+            "default": 10
+          },
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerHabit"
+            },
+            "type": "array",
+            "title": "Habits",
+            "default": []
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "LedgerSales"
+      },
+      "LedgerSalesMean": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "against": {
+            "type": "string",
+            "enum": [
+              "into",
+              "index"
+            ],
+            "title": "Against"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "The sales that got there"
+          },
+          "windows": {
+            "type": "integer",
+            "title": "Windows",
+            "description": "Of them, sales whose months do not overlap"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "Of the 95% interval"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "told": {
+            "type": "boolean",
+            "title": "Told",
+            "description": "The interval leaves 0 out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "against",
+          "n",
+          "windows",
+          "mean",
+          "low",
+          "high",
+          "told"
+        ],
+        "title": "LedgerSalesMean",
+        "description": "The mean gap; null: too few sales got there."
       },
       "LedgerSame": {
         "properties": {
@@ -56051,6 +57001,31 @@
             ],
             "title": "Key",
             "description": "The parameter's name, when written with it"
+          },
+          "takes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "number",
+                  "bool"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takes",
+            "description": "A draft: what can come in (null: either, or a parameter)"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "A draft: a parameter's values, as written",
+            "default": []
           }
         },
         "type": "object",
@@ -56058,7 +57033,7 @@
           "read"
         ],
         "title": "Pin",
-        "description": "What a block takes: a wire from another block, or a value written in the rule."
+        "description": "What a block takes: a wire from another block, or a value written in the rule. In a draft it\nmay have neither: an empty pin."
       },
       "Place": {
         "properties": {
@@ -61358,6 +62333,28 @@
         ],
         "title": "RelationsSummary"
       },
+      "Remove": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "remove",
+            "title": "Do"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do"
+        ],
+        "title": "Remove"
+      },
       "Rename": {
         "properties": {
           "title": {
@@ -66327,6 +67324,131 @@
         ],
         "title": "ScheduleRow"
       },
+      "SchematicBlocks": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Template"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blocks"
+        ],
+        "title": "SchematicBlocks"
+      },
+      "SchematicEditRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "draft": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Draft",
+            "default": []
+          },
+          "edit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Wire"
+              },
+              {
+                "$ref": "#/components/schemas/Remove"
+              },
+              {
+                "$ref": "#/components/schemas/Change"
+              },
+              {
+                "$ref": "#/components/schemas/Give"
+              },
+              {
+                "$ref": "#/components/schemas/Grow"
+              },
+              {
+                "$ref": "#/components/schemas/Spare"
+              },
+              {
+                "$ref": "#/components/schemas/WriteOut"
+              }
+            ],
+            "title": "Edit",
+            "discriminator": {
+              "propertyName": "do",
+              "mapping": {
+                "change": "#/components/schemas/Change",
+                "give": "#/components/schemas/Give",
+                "grow": "#/components/schemas/Grow",
+                "remove": "#/components/schemas/Remove",
+                "spare": "#/components/schemas/Spare",
+                "wire": "#/components/schemas/Wire",
+                "write_out": "#/components/schemas/WriteOut"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "edit"
+        ],
+        "title": "SchematicEditRequest",
+        "description": "One change of a draft; its blocks are numbered as ``/api/schematic`` draws the texts."
+      },
+      "SchematicEdited": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The expression after the change"
+          },
+          "draft": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Draft",
+            "description": "Its loose parts"
+          },
+          "whole": {
+            "type": "boolean",
+            "title": "Whole",
+            "description": "It has no empty pin: it is an expression again"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block",
+            "description": "The block that was added or changed, in the new drawing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "draft",
+          "whole",
+          "block"
+        ],
+        "title": "SchematicEdited"
+      },
       "SchematicRequest": {
         "properties": {
           "of": {
@@ -66384,6 +67506,24 @@
             ],
             "title": "Start",
             "description": "The first bar: UTC epoch seconds (missing: the last alone)"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft",
+            "description": "An expression being edited: its loose parts (missing: it is not edited)"
           },
           "replay": {
             "anyOf": [
@@ -66459,7 +67599,15 @@
           "root": {
             "type": "integer",
             "title": "Root",
-            "description": "The block that is the whole rule"
+            "description": "The block that is the whole rule (a draft's: its Result)"
+          },
+          "loose": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Loose",
+            "description": "A draft's loose parts: the last block of each, in their lines' order"
           }
         },
         "type": "object",
@@ -66471,7 +67619,8 @@
           "closed",
           "lines",
           "blocks",
-          "root"
+          "root",
+          "loose"
         ],
         "title": "SchematicResponse"
       },
@@ -71416,6 +72565,35 @@
         ],
         "title": "SourceRow"
       },
+      "Spare": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "spare",
+            "title": "Do"
+          },
+          "pin": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "pin"
+        ],
+        "title": "Spare",
+        "description": "An input taken out."
+      },
       "Spent": {
         "properties": {
           "key": {
@@ -75891,6 +77069,61 @@
           "state"
         ],
         "title": "TelegramState"
+      },
+      "Template": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What is added, with an empty pin for each input"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The same as it is shown"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "In words"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "number",
+              "bool"
+            ],
+            "title": "Kind",
+            "description": "What it gives"
+          },
+          "takes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "number",
+                "bool"
+              ]
+            },
+            "type": "array",
+            "title": "Takes",
+            "description": "What its inputs take, in their order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "text",
+          "label",
+          "name",
+          "kind",
+          "takes"
+        ],
+        "title": "Template",
+        "description": "A block to add: a text with empty pins."
       },
       "TemplateDocument": {
         "properties": {
@@ -81337,6 +82570,67 @@
         ],
         "title": "WindowRequest"
       },
+      "Wire": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "wire",
+            "title": "Do"
+          },
+          "pin": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pin"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "A block that is in the drawing"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "In the language"
+          },
+          "between": {
+            "type": "boolean",
+            "title": "Between",
+            "description": "What came in goes into the text's first pin of its kind",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "pin"
+        ],
+        "title": "Wire",
+        "description": "What comes into a pin: another block, a text (its own new blocks), or nothing."
+      },
       "WithdrawManyResponse": {
         "properties": {
           "warnings": {
@@ -82718,6 +84012,29 @@
           "worth"
         ],
         "title": "WorthPoint"
+      },
+      "WriteOut": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "write_out",
+            "title": "Do"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do"
+        ],
+        "title": "WriteOut",
+        "description": "A saved expression's parts in its place."
       },
       "YearRow": {
         "properties": {

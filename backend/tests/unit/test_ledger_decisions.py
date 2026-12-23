@@ -626,6 +626,13 @@ def test_the_t_quantile_is_the_tables(df: int, t: float) -> None:
     assert dec.t_quantile(0.975, df) == pytest.approx(t, abs=2e-5)
 
 
+@pytest.mark.parametrize(
+    ("df", "t"), [(1, 12.7062), (2, 4.30265), (3, 3.18245), (4, 2.77645), (6, 2.44691)]
+)
+def test_the_t_quantile_of_few_degrees_of_freedom(df: int, t: float) -> None:
+    assert dec.t_quantile(0.975, df) == pytest.approx(t, abs=1e-2)
+
+
 def test_only_full_months_count() -> None:
     """From 10 January 2024 to 20 April: February and March; none with a day not invested."""
     n = (date(2024, 4, 20) - date(2024, 1, 10)).days + 1

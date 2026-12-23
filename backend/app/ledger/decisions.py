@@ -485,8 +485,13 @@ class Evidence:
 
 
 def t_quantile(p: float, df: int) -> float:
-    """Student's t quantile by its expansion around the normal's (Abramowitz and Stegun 26.7.5):
-    within 0.0002 from 11 degrees of freedom on."""
+    """Student's t quantile: exact at 1 and 2 degrees of freedom, else by its expansion around the
+    normal's (Abramowitz and Stegun 26.7.5): at 0.975 within 0.01 from 3 on, and within 0.0002 from
+    11 on."""
+    if df == 1:
+        return math.tan(math.pi * (p - 0.5))
+    if df == 2:  # noqa: PLR2004
+        return (2 * p - 1) / math.sqrt(2 * p * (1 - p))
     z = NormalDist().inv_cdf(p)
     terms = (
         (z**3 + z) / 4,

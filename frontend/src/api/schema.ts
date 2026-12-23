@@ -4979,6 +4979,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Costs
+         * @description Every real account's costs by calendar year, up to today.
+         */
+        get: operations["portfolio_costs_api_ledger_costs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/fund-fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Fund Fees
+         * @description Each fund's yearly fee in percent; null: back to the suggestion. The others stay.
+         */
+        put: operations["save_fund_fees_api_ledger_fund_fees_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/decisions": {
         parameters: {
             query?: never;
@@ -5159,6 +5199,26 @@ export interface paths {
          *     after it. A fund and a holding with no price stay at their whole value, and are listed.
          */
         get: operations["if_sold_api_ledger_if_sold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past Sales
+         * @description Every sale of the ledger, 1, 3, 6 and 12 months on, and the means over them.
+         */
+        get: operations["past_sales_api_ledger_sales_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5540,6 +5600,46 @@ export interface paths {
          * @description A rule's blocks and wires, and the blocks' values (module docstring).
          */
         post: operations["gate_schematic_api_schematic_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schematic/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit Schematic
+         * @description One change of a draft (module docstring).
+         */
+        post: operations["edit_schematic_api_schematic_edit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schematic/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schematic Blocks
+         * @description Every block that can be added to an expression, and the saved expressions.
+         */
+        get: operations["schematic_blocks_api_schematic_blocks_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8249,6 +8349,8 @@ export interface components {
             names?: {
                 [key: string]: string;
             } | null;
+            /** @description A draft: null for the parts of a saved expression */
+            edit?: components["schemas"]["Editing"] | null;
         };
         /** BoardCalibration */
         BoardCalibration: {
@@ -9052,6 +9154,24 @@ export interface components {
             metrics: components["schemas"]["Metrics"] | null;
             /** Error */
             error: string | null;
+        };
+        /**
+         * Change
+         * @description Another operator, function or output in the block's place.
+         */
+        Change: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "change";
+            /** Op */
+            op: string;
         };
         /**
          * Channels
@@ -11567,6 +11687,36 @@ export interface components {
              * @description Null: not measured
              */
             pbo?: number | null;
+        };
+        /**
+         * Editing
+         * @description What can be changed in a draft's block.
+         */
+        Editing: {
+            /**
+             * Ops
+             * @description What it can be, itself included
+             * @default []
+             */
+            ops: string[];
+            /**
+             * More
+             * @description Its pins that are left out, by their defaults
+             * @default []
+             */
+            more: components["schemas"]["Pin"][];
+            /**
+             * Grows
+             * @description It takes another input
+             * @default false
+             */
+            grows: boolean;
+            /**
+             * Spare
+             * @description The pins that can be taken out
+             * @default []
+             */
+            spare: number[];
         };
         /**
          * Enough
@@ -14811,6 +14961,29 @@ export interface components {
             rail?: components["schemas"]["Rail"];
         };
         /**
+         * Give
+         * @description A parameter's value; ``pin``: among the block's pins, then those left out.
+         */
+        Give: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "give";
+            /** Pin */
+            pin: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /**
          * GlideIn
          * @description The mix's weights moving to a target by the end (TY4): each deposit buys its day's
          *     weights, a yearly rebalance its year end's.
@@ -14971,6 +15144,22 @@ export interface components {
             mean_net?: number | null;
             /** Hit Rate */
             hit_rate?: number | null;
+        };
+        /**
+         * Grow
+         * @description Another input.
+         */
+        Grow: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "grow";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -17416,6 +17605,26 @@ export interface components {
             paid?: number | null;
         };
         /**
+         * LedgerAfter
+         * @description What each made since the sale; null: too early, or no price near a day.
+         */
+        LedgerAfter: {
+            /** Months */
+            months: number;
+            /** Sold */
+            sold: number | null;
+            /**
+             * Into
+             * @description What its money bought, the rest in cash
+             */
+            into: number | null;
+            /**
+             * Index
+             * @description Null also when it is the index that was sold
+             */
+            index: number | null;
+        };
+        /**
          * LedgerAfterTax
          * @description Both sides sold today with no commission, less the tax of every sale up to it.
          */
@@ -17712,6 +17921,87 @@ export interface components {
             /** Received */
             received: number;
         };
+        /**
+         * LedgerCostYear
+         * @description In shekels.
+         */
+        LedgerCostYear: {
+            /** Year */
+            year: number;
+            /**
+             * Start
+             * Format: date
+             * @description Its first day with anything held
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Commissions */
+            commissions: number;
+            /**
+             * Conversions
+             * @description Their commissions, and against the Bank of Israel's rate (below 0: better than it); null: no rate is known
+             */
+            conversions: number | null;
+            /** Account Fees */
+            account_fees: number;
+            /**
+             * Fund Fees
+             * @description Inside the prices of the funds held directly
+             */
+            fund_fees: number;
+            /**
+             * Management
+             * @description Of the accounts valued by their balances
+             */
+            management: number;
+            /** Total */
+            total: number;
+            /**
+             * Share Pct
+             * @description Of the mean daily value; not carried to a year
+             */
+            share_pct: number | null;
+            /**
+             * Dividend Tax
+             * @description Withheld from the dividends, no part of the total
+             */
+            dividend_tax: number;
+            /**
+             * Sales Tax
+             * @description The year's tax as Tax by year estimates it, less the dividend tax it returns
+             */
+            sales_tax: number;
+        };
+        /** LedgerCosts */
+        LedgerCosts: {
+            /**
+             * Years
+             * @description The newest first
+             * @default []
+             */
+            years: components["schemas"]["LedgerCostYear"][];
+            /**
+             * Funds
+             * @description Every fund ever held
+             * @default []
+             */
+            funds: components["schemas"]["LedgerFund"][];
+            /**
+             * No Fee
+             * @description The funds' accounts valued by their balances with no fee typed
+             * @default []
+             */
+            no_fee: string[];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
         /** LedgerDecisionYear */
         LedgerDecisionYear: {
             /** Year */
@@ -17884,6 +18174,40 @@ export interface components {
             /** Amount Ils */
             amount_ils: number;
         };
+        /** LedgerFund */
+        LedgerFund: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Fee Pct
+             * @description Percent a year; null: not known
+             */
+            fee_pct: number | null;
+            /**
+             * Checked
+             * @description The user confirmed or typed it
+             */
+            checked: boolean;
+            /** Suggested Pct */
+            suggested_pct: number | null;
+            /**
+             * Source
+             * @description The page the suggestion is from
+             */
+            source: string | null;
+            /**
+             * As Of
+             * @description The day the suggestion was gathered
+             */
+            as_of: string | null;
+            /**
+             * Yearly
+             * @description Shekels a year on what is held today
+             */
+            yearly: number | null;
+        };
         /** LedgerGroup */
         LedgerGroup: {
             /** Name */
@@ -17921,6 +18245,50 @@ export interface components {
              * @description Written to the notification centre
              */
             messages: number;
+        };
+        /**
+         * LedgerHabit
+         * @description Gains and losses sold, of the ones held on the days of a sale.
+         */
+        LedgerHabit: {
+            /**
+             * December
+             * @description With the sales of December
+             */
+            december: boolean;
+            /** Gains */
+            gains: number;
+            /** Gains Sold */
+            gains_sold: number;
+            /** Losses */
+            losses: number;
+            /** Losses Sold */
+            losses_sold: number;
+            /**
+             * Days
+             * @description The days that left a choice
+             */
+            days: number;
+            /**
+             * Picked
+             * @description The gains sold on them
+             */
+            picked: number;
+            /**
+             * Expected
+             * @description The gains a random pick would have sold on them
+             */
+            expected: number;
+            /**
+             * Chance
+             * @description Of a random pick as far from it
+             */
+            chance: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "few" | "luck" | "gains" | "losses";
         };
         /**
          * LedgerHalfYear
@@ -18298,6 +18666,13 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** LedgerInto */
+        LedgerInto: {
+            /** Symbol */
+            symbol: string;
+            /** Share */
+            share: number;
+        };
         /** LedgerIssue */
         LedgerIssue: {
             /**
@@ -18507,6 +18882,42 @@ export interface components {
             gain: number;
             /** Loss */
             loss: number;
+        };
+        /** LedgerPastSale */
+        LedgerPastSale: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Amount
+             * @description Before its commission, in the view's currency
+             */
+            amount: number;
+            /**
+             * Into
+             * @description What its money bought; the rest: cash
+             */
+            into: components["schemas"]["LedgerInto"][];
+            /**
+             * Back
+             * @description Most of it bought the same symbol: not in the means
+             */
+            back: boolean;
+            /** Fee */
+            fee: number;
+            /**
+             * Tax
+             * @description What it added to its year's estimated tax when it was made (below 0: took off it); null: a cost is not known, or a Model portfolio, which owes none
+             */
+            tax: number | null;
+            /** After */
+            after: components["schemas"]["LedgerAfter"][];
         };
         /**
          * LedgerPathPart
@@ -19095,6 +19506,78 @@ export interface components {
              * @description `tax` if no loss at risk counted
              */
             tax_without: number;
+        };
+        /** LedgerSales */
+        LedgerSales: {
+            /**
+             * Index
+             * @description Its display name; null: no prices
+             */
+            index?: string | null;
+            /**
+             * Sales
+             * @description The newest first
+             * @default []
+             */
+            sales: components["schemas"]["LedgerPastSale"][];
+            /**
+             * Means
+             * @default []
+             */
+            means: components["schemas"]["LedgerSalesMean"][];
+            /**
+             * Min Sales
+             * @description From which a mean is given
+             * @default 10
+             */
+            min_sales: number;
+            /**
+             * Habits
+             * @default []
+             */
+            habits: components["schemas"]["LedgerHabit"][];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
+        /**
+         * LedgerSalesMean
+         * @description The mean gap; null: too few sales got there.
+         */
+        LedgerSalesMean: {
+            /** Months */
+            months: number;
+            /**
+             * Against
+             * @enum {string}
+             */
+            against: "into" | "index";
+            /**
+             * N
+             * @description The sales that got there
+             */
+            n: number;
+            /**
+             * Windows
+             * @description Of them, sales whose months do not overlap
+             */
+            windows: number;
+            /** Mean */
+            mean: number | null;
+            /**
+             * Low
+             * @description Of the 95% interval
+             */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /**
+             * Told
+             * @description The interval leaves 0 out
+             */
+            told: boolean;
         };
         /**
          * LedgerSame
@@ -23746,7 +24229,8 @@ export interface components {
         };
         /**
          * Pin
-         * @description What a block takes: a wire from another block, or a value written in the rule.
+         * @description What a block takes: a wire from another block, or a value written in the rule. In a draft it
+         *     may have neither: an empty pin.
          */
         Pin: {
             /**
@@ -23774,6 +24258,17 @@ export interface components {
              * @description The parameter's name, when written with it
              */
             key?: string | null;
+            /**
+             * Takes
+             * @description A draft: what can come in (null: either, or a parameter)
+             */
+            takes?: ("number" | "bool") | null;
+            /**
+             * Options
+             * @description A draft: a parameter's values, as written
+             * @default []
+             */
+            options: string[];
         };
         /**
          * Place
@@ -26316,6 +26811,19 @@ export interface components {
             /** Measured */
             measured: number;
         };
+        /** Remove */
+        Remove: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "remove";
+        };
         /** Rename */
         Rename: {
             /** Title */
@@ -28633,6 +29141,49 @@ export interface components {
              */
             rate: number;
         };
+        /** SchematicBlocks */
+        SchematicBlocks: {
+            /** Blocks */
+            blocks: components["schemas"]["Template"][];
+        };
+        /**
+         * SchematicEditRequest
+         * @description One change of a draft; its blocks are numbered as ``/api/schematic`` draws the texts.
+         */
+        SchematicEditRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Draft
+             * @default []
+             */
+            draft: string[];
+            /** Edit */
+            edit: components["schemas"]["Wire"] | components["schemas"]["Remove"] | components["schemas"]["Change"] | components["schemas"]["Give"] | components["schemas"]["Grow"] | components["schemas"]["Spare"] | components["schemas"]["WriteOut"];
+        };
+        /** SchematicEdited */
+        SchematicEdited: {
+            /**
+             * Text
+             * @description The expression after the change
+             */
+            text: string;
+            /**
+             * Draft
+             * @description Its loose parts
+             */
+            draft: string[];
+            /**
+             * Whole
+             * @description It has no empty pin: it is an expression again
+             */
+            whole: boolean;
+            /**
+             * Block
+             * @description The block that was added or changed, in the new drawing
+             */
+            block: number | null;
+        };
         /** SchematicRequest */
         SchematicRequest: {
             /** Of */
@@ -28649,6 +29200,11 @@ export interface components {
              * @description The first bar: UTC epoch seconds (missing: the last alone)
              */
             start?: number | null;
+            /**
+             * Draft
+             * @description An expression being edited: its loose parts (missing: it is not edited)
+             */
+            draft?: string[] | null;
             /** @description A bar replay's bar: a bar's age is counted to its close, not now */
             replay?: components["schemas"]["ChartBar"] | null;
         };
@@ -28688,9 +29244,14 @@ export interface components {
             blocks: components["schemas"]["Block"][];
             /**
              * Root
-             * @description The block that is the whole rule
+             * @description The block that is the whole rule (a draft's: its Result)
              */
             root: number;
+            /**
+             * Loose
+             * @description A draft's loose parts: the last block of each, in their lines' order
+             */
+            loose: number[];
         };
         /** ScoreboardResponse */
         ScoreboardResponse: {
@@ -30858,6 +31419,24 @@ export interface components {
              */
             q: number | null;
         };
+        /**
+         * Spare
+         * @description An input taken out.
+         */
+        Spare: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "spare";
+            /** Pin */
+            pin: number;
+        };
         /** Spent */
         Spent: {
             /**
@@ -32758,6 +33337,40 @@ export interface components {
              * @default false
              */
             capped: boolean;
+        };
+        /**
+         * Template
+         * @description A block to add: a text with empty pins.
+         */
+        Template: {
+            /** Group */
+            group: string;
+            /**
+             * Text
+             * @description What is added, with an empty pin for each input
+             */
+            text: string;
+            /**
+             * Label
+             * @description The same as it is shown
+             */
+            label: string;
+            /**
+             * Name
+             * @description In words
+             */
+            name: string;
+            /**
+             * Kind
+             * @description What it gives
+             * @enum {string}
+             */
+            kind: "number" | "bool";
+            /**
+             * Takes
+             * @description What its inputs take, in their order
+             */
+            takes: ("number" | "bool")[];
         };
         /** TemplateDocument */
         TemplateDocument: {
@@ -35113,6 +35726,40 @@ export interface components {
              */
             start: string;
         };
+        /**
+         * Wire
+         * @description What comes into a pin: another block, a text (its own new blocks), or nothing.
+         */
+        Wire: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "wire";
+            /** Pin */
+            pin: number;
+            /**
+             * Source
+             * @description A block that is in the drawing
+             */
+            source?: number | null;
+            /**
+             * Text
+             * @description In the language
+             */
+            text?: string | null;
+            /**
+             * Between
+             * @description What came in goes into the text's first pin of its kind
+             * @default false
+             */
+            between: boolean;
+        };
         /** WithdrawManyResponse */
         WithdrawManyResponse: {
             /**
@@ -35744,6 +36391,22 @@ export interface components {
             date: string;
             /** Worth */
             worth: number;
+        };
+        /**
+         * WriteOut
+         * @description A saved expression's parts in its place.
+         */
+        WriteOut: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "write_out";
         };
         /** YearRow */
         YearRow: {
@@ -45282,6 +45945,59 @@ export interface operations {
             };
         };
     };
+    portfolio_costs_api_ledger_costs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerCosts"];
+                };
+            };
+        };
+    };
+    save_fund_fees_api_ledger_fund_fees_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     decisions_api_ledger_decisions_get: {
         parameters: {
             query?: {
@@ -45548,6 +46264,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerIfSold"];
+                };
+            };
+        };
+    };
+    past_sales_api_ledger_sales_get: {
+        parameters: {
+            query?: {
+                /** @description None: every real account */
+                account_id?: number | null;
+                currency?: "ILS" | "USD";
+                index?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerSales"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -46270,6 +47020,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_schematic_api_schematic_edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchematicEditRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchematicEdited"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schematic_blocks_api_schematic_blocks_get: {
+        parameters: {
+            query: {
+                /** @description The bars the expression reads */
+                interval: components["schemas"]["Interval"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchematicBlocks"];
+                };
             };
             /** @description Validation Error */
             422: {

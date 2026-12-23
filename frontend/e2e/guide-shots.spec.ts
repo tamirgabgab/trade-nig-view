@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
 import {
+  block,
   claudeOn,
   clearDrawings,
   clearLedger,
@@ -20,6 +21,7 @@ import {
   seedLedger,
   seedDecisions,
   seedPapers,
+  seedSales,
   seedYearEnd,
   taxYear,
 } from './ledgerSeed.ts';
@@ -254,6 +256,32 @@ test('the Schematic', async ({ page }) => {
   } finally {
     await page.request.delete(`/api/alerts/${made.id}`);
   }
+});
+
+test('an expression changed as a drawing', async ({ page }) => {
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('/');
+  await page.keyboard.type('expression');
+  const found = page.getByRole('dialog', { name: 'Indicators' });
+  await expect(found.getByRole('option').first()).toContainText('Expression');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+  await page.getByRole('button', { name: 'Edit Expression', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Expression', exact: true });
+  await editor
+    .getByRole('textbox', { name: 'Expression text' })
+    .fill('rsi(14) < 30 and close > sma(20) and held(volume > mean(volume, 20), 2)');
+  const drawing = editor.getByRole('group', { name: 'Schematic of the expression' });
+  await block(drawing, 'held(volume > mean(volume, 20), 2)').click();
+  await page.keyboard.press('Delete');
+  await expect(editor).toContainText('1 loose part');
+  await editor.getByRole('button', { name: 'Remove the loose parts' }).click();
+  await block(drawing, 'rsi(14) < 30').click();
+  await expect(editor.getByRole('combobox', { name: 'Change to' })).toBeVisible();
+  await editor.getByRole('textbox', { name: 'Expression text' }).scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('schematic-editing'));
 });
 
 test('the chat panel', async ({ page }) => {
@@ -550,6 +578,23 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Year by year' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-decisions'));
+    // RM8: eleven sales, and what they and the funds cost.
+    await clearLedger(page);
+    await seedSales(page);
+    await page.reload();
+    await region.getByRole('tab', { name: 'Decisions' }).click();
+    await region.getByRole('table', { name: 'Each sale' }).waitFor();
+    await page.mouse.move(0, 0);
+    await region
+      .getByRole('region', { name: 'After each sale' })
+      .screenshot(shot('portfolio-after-sales'));
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    await region.getByRole('table', { name: "Funds' yearly fees" }).waitFor();
+    await page.mouse.move(0, 0);
+    await region.getByRole('region', { name: 'What it costs' }).screenshot(shot('portfolio-costs'));
+    await region
+      .getByRole('region', { name: "Funds' yearly fees" })
+      .screenshot(shot('portfolio-fund-fees'));
   } finally {
     await clearLedger(page);
   }

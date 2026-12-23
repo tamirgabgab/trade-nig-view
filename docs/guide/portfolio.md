@@ -202,6 +202,28 @@ portfolio left untouched, on the months of all the years together.
   long: a gap of 3% a year with an error of 10% needs 44 years.
 - Under 12 full months there is no yearly number, only **Not enough yet**.
 
+### After each sale
+
+Was it right to sell? Every sale of the ledger, whatever the period above, 1, 3, 6 and 12 months on: what its money made
+after it, less what the symbol you sold made in the same months. Above 0, selling paid.
+
+![After each sale](img/portfolio-after-sales.png)
+
+- **What you bought** is what the same account bought up to 30 days after the sale, in order, until the sale's money is
+  used. The rest counts as cash, money you took out too. **The index** is the one in **Compare with**.
+- **Each sale** lists where its money went, its commission, its **Estimated tax** (what it added to its year when it was
+  made; below 0 it took tax off; none for a Model portfolio) and the gaps. Point at a gap for the two returns behind it. The returns are before tax and
+  commissions, from close to close, with the dividends in.
+- **The sales together** has an average from 10 sales. Sales close in time share the same market, so the **95% range**
+  counts them as less than separate: **Apart** says how many have months of their own. While 0 is inside the range, the
+  average **Cannot be told from luck**.
+- A sale whose money went mostly back into the same symbol is marked **bought back** and left out of the averages. A sale of
+  the index itself has no gap from it.
+
+**Are gains sold more readily than losses?** On each day of a sale, how many of the account's gains were sold and how many of
+its losses, against each holding's average cost. Beside it is what a blind pick of as many holdings would have sold. The
+second row leaves December out, when losses are sold for the tax.
+
 ### What made the profit
 
 The profit of the Performance tab, line by line: each holding (sold ones too) with its price, the dollar, its dividends
@@ -454,6 +476,31 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 
 - **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
   **Remove** takes it out.
+
+## What it costs
+
+Also in **Income & tax**: what all your real accounts cost each year, in shekels, and its share of what you held on an
+average day. A part of a year is not carried to a whole one.
+
+![What it costs](img/portfolio-costs.png)
+
+- **Commissions** of every trade, and the **Account fees** you entered.
+- **Conversions**: their commissions, and what they lost against the Bank of Israel's rate of the day. Below 0: a better
+  rate than it.
+- **Fees inside the funds**: a fund takes its yearly fee out of its own price, so no row of the ledger shows it. It is
+  computed from each day's value and the fee of today, for the earlier years too, and is in your returns already.
+- **Management fees** of the accounts valued by their balances, from [their baskets](#a-basket-for-a-fund).
+- **Apart**, and not in the total: the tax withheld from dividends, and the year's estimated tax on sales. They come with a
+  profit.
+
+A fund whose fee is not known, and an account whose basket has no management fee, are named above the note: they are not in
+the total, and are not counted as free.
+
+**Funds' yearly fees** has each fund you ever held. The app suggests a fee for the common ones, with the page it is from
+(open it and check), and marks it **Not checked** until you type one or press **Confirm all fees**. An emptied field goes back
+to the suggestion. A Tel Aviv fund's fee is its management fee and its trustee's, without a variable fee.
+
+![The funds' yearly fees](img/portfolio-fund-fees.png)
 
 ## The year-end list
 

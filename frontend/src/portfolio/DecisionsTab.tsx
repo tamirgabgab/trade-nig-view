@@ -18,6 +18,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
 import { CURRENCIES, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
+import { PastSales } from './PastSales.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -325,8 +326,8 @@ function Years({ data, currency }: { data: LedgerDecisions; currency: LedgerCurr
 
 /**
  * Did the decisions add value (RM7, ADR 0234): the same money in an index and in the portfolio left
- * untouched, both after tax, whether the gap can be told from luck, what made the profit, and every
- * calendar year. An account, or every real one; no Claude tool reads it.
+ * untouched, both after tax, whether the gap can be told from luck, what followed each sale (RM8),
+ * what made the profit, and every calendar year. An account, or every real one; no Claude tool reads it.
  */
 export function DecisionsTab({
   account,
@@ -492,6 +493,7 @@ export function DecisionsTab({
               its own error.
             </p>
           </section>
+          <PastSales account={account} accounts={accounts} currency={currency} index={index} />
           <Contributions data={data} currency={currency} accounts={accounts} />
           <Years data={data} currency={currency} />
         </>

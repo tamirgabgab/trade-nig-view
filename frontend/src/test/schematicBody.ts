@@ -26,7 +26,9 @@ export function blockOf(
     text,
     kind: null,
     pins: pins.map((p) =>
-      typeof p === 'number' ? { block: p, read: true } : { text: p, read: true },
+      typeof p === 'number'
+        ? { block: p, read: true, options: [] }
+        : { text: p, read: true, options: [] },
     ),
     places,
     ...more,
@@ -59,8 +61,8 @@ export function schematicOf(body: SchematicBody, time: (string | number)[] = [])
       {
         ...cut('latch', 'latch(rsi(14) < 30, rsi(14) > 60)', [1, 2], bits('-')),
         pins: [
-          { block: 1, read: true, role: 'S' },
-          { block: 2, read: true, role: 'R' },
+          { block: 1, read: true, role: 'S', options: [] },
+          { block: 2, read: true, role: 'R', options: [] },
         ],
       },
       cut('close', 'close', [], number('close', 23)),
@@ -69,5 +71,6 @@ export function schematicOf(body: SchematicBody, time: (string | number)[] = [])
       cut('and', TEXT, [3, 6], bits('0')),
     ],
     root: 7,
+    loose: [],
   };
 }

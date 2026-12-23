@@ -25,14 +25,14 @@
   color: var(--color-accent-text);
 }
 
-.button[aria-disabled='true'] {
+:is(.button:disabled, .button[aria-disabled='true']) {
   color: var(--color-text-muted);
   cursor: default;
 }
 
-/* Features of a later round: clearly weaker than live controls, with a small "soon" dot. The
+/* Clearly weaker than live controls; a feature of a later round also has a small "soon" dot. The
    tooltip is a child, so it stays fully opaque. */
-.button[aria-disabled='true'] > :not(.tooltip) {
+:is(.button:disabled, .button[aria-disabled='true']) > :not(.tooltip) {
   opacity: 0.5;
 }
 
@@ -48,7 +48,7 @@
   opacity: 0.8;
 }
 
-.button[aria-disabled='true']:hover {
+:is(.button:disabled, .button[aria-disabled='true']):hover {
   background: transparent;
 }
 

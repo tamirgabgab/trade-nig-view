@@ -829,3 +829,37 @@ def test_rm5_version_13_gains_the_stand_ins(tmp_path: Path) -> None:
         assert store.stand_ins() == {}
     finally:
         store.close()
+
+
+def test_rm8_version_14_gains_the_funds_fees(tmp_path: Path) -> None:
+    """RM8's migration on the committed version 14 file: backed up, the table added as the ledger
+    makes it for a new file, every row of version 14 kept, and a fee saved, replaced and forgotten
+    after."""
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v14.db").read_bytes())
+    assert file_version(path) == 14
+    assert _sql(path, "ledger_fund_fees") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:14], commit="c0ffee", now=_now)
+    assert opened.version == 15
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v14-to-v15-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert _sql(path, "ledger_fund_fees") == _sql(fresh, "ledger_fund_fees")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        assert store.fund_fees() == {}
+        store.save_fund_fees({"VOO": 0.03, "SPY": 0.09})
+        store.save_fund_fees({"SPY": 0.0945, "QQQ": None})
+        assert store.fund_fees() == {"VOO": 0.03, "SPY": 0.0945}
+        store.save_fund_fees({"VOO": None})
+        assert store.fund_fees() == {"SPY": 0.0945}
+    finally:
+        store.close()

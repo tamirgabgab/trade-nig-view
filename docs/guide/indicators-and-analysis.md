@@ -900,7 +900,10 @@ logic circuit: prices and indicators come in on the left, the result comes out o
   parts it hides). A saved expression (`$name`) starts folded, and so do the deep parts of a rule of more than about 30
   blocks.
 - **Zoom:** the two magnifiers; **Fit the schematic** goes back to the panel's width. Drag the drawing to move it.
-- **While you write:** the [full editor](learn:guide-chart#expressions) of an expression has the same drawing under its text.
+- **Change it:** **Edit rule** opens the [full editor](learn:guide-chart#expressions) on the chart's expression, where the
+  same drawing is under the text and can be changed: blocks are added, connected and removed. The chart changes at
+  **Use expression**. For a watcher the button is **Edit a copy**
+  ([Watchers](learn:guide-chart#watchers)): the pen beside an expression in one of its rows opens the same editor.
 - **How to use it:** when a rule did not fire, put the crosshair on that bar and follow the wires back from the result: the
   first gate whose inputs are not what you meant is where to look.
 

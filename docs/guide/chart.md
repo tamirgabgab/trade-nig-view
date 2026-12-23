@@ -249,8 +249,11 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   **Your watchers**, each with what it watches and on which bars
   (**watchlist Tech · 1D bars**), its [Logic analyzer](#the-logic-analyzer), its
   [Phase plane](learn:guide-indicators-and-analysis#phase-plane), its
-  [Schematic](learn:guide-indicators-and-analysis#schematic), Pause or Resume and Delete (with Undo), and its note
+  [Schematic](learn:guide-indicators-and-analysis#schematic), **Edit a copy**, Pause or Resume and Delete (with Undo), and its note
   (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
+- **Edit a copy:** a watcher's rule does not change once it is made, since its log and its follow-ups' results are of
+  that rule. This opens the form below with its whole rule and settings, under a new name; **Create watcher** saves a new
+  one, and the check box **Pause** (on) pauses the original, so that only the copy rings.
 - **Create watcher:**
   - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars:
     **Moving averages lined up** (SMA or EMA 20 > 50 > 200, each above its value 5 bars ago), **Golden cross** (SMA 50
@@ -407,6 +410,25 @@ code.
   **Use expression** puts it in the field; **Cancel** and Esc leave the field as it was. Under the text its gates and
   wires are drawn as you type, with their values on the last bar of the chart's symbol: the part at the caret is marked in
   the drawing, and a click on a block marks its text ([Schematic](learn:guide-indicators-and-analysis#schematic)).
+- **Change it as a drawing:** the drawing in the full editor can be edited, and the text follows.
+
+![The full editor: a text, and under it its drawing with an AND gate that has one empty input, a dashed ring, and the marked block's own line with its operator and its two inputs](img/schematic-editing.png)
+
+  - **Add a block:** click an empty input (a dashed ring) or a wire. The list has only what fits there. Search it by a
+    name or in words (**crosses**, **average**), or type a number or a piece of text as it is. On a wire,
+    **On this wire** puts the block before what is there (a `not`, a `held`), and **Instead** replaces it.
+  - **Connect:** drag from the dot at a block's right to an input; the inputs that take it light up. A number goes only
+    where a number is read, and a true/false only where a condition is.
+  - **The marked block's line,** under the drawing: **Change to** another operator or function that takes the same (`<` to
+    `>=`), its inputs, **Add input** and **Remove** on a gate, and its lengths and levels. A saved expression is one
+    block; **Write it out** puts its parts in its place.
+  - **Remove block,** or Delete: its input stays empty and what fed it stays as a loose part, to wire elsewhere.
+    **Remove the loose parts** clears them.
+  - **Until every input is filled** the text does not change, and **Use expression** takes the text above the drawing. While
+    the text is wrong the drawing waits for it.
+  - **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go over the typing and the drawing together.
+  - **Keyboard:** the arrows move between the blocks, and Tab goes on to the marked block's line, where everything the
+    mouse does can be done.
 - **Saved expressions:** write `$trend` in another expression. A screen or a watcher stores the text written out
   when it is saved, so a later change to `trend` changes none of them; one that names itself, directly or through
   others, is refused.

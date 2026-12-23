@@ -17,6 +17,7 @@ import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { Costs } from './Costs.tsx';
 import { money, nearSale } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { TaxPapers } from './TaxPapers.tsx';
@@ -44,7 +45,8 @@ function byYear(months: LedgerIncome['months']) {
  * The real portfolio's income and tax by year (XY15, ADR 0194): the dividends received by year
  * and month, the ones the calendar expects on today's units, and the capital-gains tax by year,
  * estimated as the Planner sets losses off (a summary to read, not a filing), with the loss
- * carried from before the ledger. RM3: the papers of the sales with no tax withheld.
+ * carried from before the ledger. RM3: the papers of the sales with no tax withheld. RM8: what it
+ * all costs a year, and the funds' own fees.
  */
 export function IncomeTab() {
   const query = useLedgerIncome(useTaxKey());
@@ -177,6 +179,7 @@ export function IncomeTab() {
           <YearEndList said={data.warnings} />
           <TaxYears data={data} />
           <TaxPapers said={data.warnings} />
+          <Costs said={data.warnings} />
           <Securities saved={data.securities} />
         </>
       )}

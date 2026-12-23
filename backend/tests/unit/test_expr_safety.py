@@ -13,7 +13,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.analysis import expr, expr_eval
+from app.analysis import blocks, expr, expr_eval, schematic, schematic_edit
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import compile_expression
 from app.models.bars import Interval
@@ -105,10 +105,10 @@ def test_token_soup_compiles_or_fails_as_an_expression_error(parts: list[str]) -
 
 def test_the_modules_never_evaluate_a_text() -> None:
     forbidden = re.compile(
-        r"\b(eval|exec|compile|getattr|setattr|__import__|literal_eval|importlib)\s*\(|"
+        r"(?<!\bre\.)\b(eval|exec|compile|getattr|setattr|__import__|literal_eval|importlib)\s*\(|"
         r"^\s*(import|from)\s+ast\b",
         re.MULTILINE,
     )
-    for module in (expr, expr_eval):
+    for module in (expr, expr_eval, blocks, schematic, schematic_edit):
         source = Path(module.__file__ or "").read_text(encoding="utf-8")
         assert not forbidden.search(source), module.__name__

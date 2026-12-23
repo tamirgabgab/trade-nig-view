@@ -7,6 +7,7 @@ import { Button } from './Button.tsx';
 import forecast from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { showInterval } from './openLanes.ts';
+import { RuleEdit } from './RuleEdit.tsx';
 import { RuleOptions } from './RuleOptions.tsx';
 import { idOf, readRule, targetOf, useRules } from './ruleTarget.ts';
 import { RuleSchematic } from './RuleSchematic.tsx';
@@ -102,6 +103,9 @@ export function SchematicPanel() {
             {rule?.missing != null && <option value={idOf(target)}>Not found</option>}
           </select>
         </label>
+        {series !== null && (
+          <RuleEdit key={idOf(target)} target={target} rules={rules} interval={series.interval} />
+        )}
       </div>
       {message !== undefined ? (
         <p className={forecast.empty} role="alert">

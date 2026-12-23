@@ -91,7 +91,7 @@ export const useLedgerSplits = (enabled: boolean) =>
   });
 
 /** The reads that price and tax every holding, or walk years of days. */
-const HEAVY = ['if-sold', 'year-end', 'health', 'var'];
+const HEAVY = ['if-sold', 'year-end', 'health', 'var', 'sales'];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */
@@ -351,6 +351,35 @@ export const useLedgerDecisions = (asked: DecisionsAsked, settings: unknown) => 
       before?.queryKey.includes(whose) === true ? last : undefined,
   });
 };
+
+/* RM8 (ADR 0238): each sale against what its money bought, what the portfolio costs a year, and
+   the funds' own fees. */
+export type LedgerSales = Schemas['LedgerSales'];
+export type LedgerCosts = Schemas['LedgerCosts'];
+export type LedgerFund = Schemas['LedgerFund'];
+
+export const useLedgerSales = (
+  asked: Pick<DecisionsAsked, 'account_id' | 'currency' | 'index'>,
+  settings: unknown,
+) => {
+  const query = queryOf(asked);
+  return useQuery({
+    queryKey: [...LEDGER_KEY, 'sales', query, settings],
+    queryFn: withSettings(`/sales?${query}`, (b) => checked(b, 'sales', 'sales') as LedgerSales),
+  });
+};
+
+export const useLedgerCosts = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'costs', settings],
+    queryFn: withSettings('/costs', (b) => checked(b, 'funds', 'costs') as LedgerCosts),
+  });
+
+/** Each fund's yearly fee in percent; null: back to the suggestion. */
+export const useSaveFundFees = () =>
+  useLedgerMutation((body: Record<string, number | null>) =>
+    apiPut('/ledger/fund-fees', body, () => undefined),
+  );
 
 /* RM4 (ADR 0228): the ledger's health, and the daily check run now. */
 export type LedgerIssue = Schemas['LedgerIssue'];

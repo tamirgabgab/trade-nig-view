@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { Alert } from '../api/alerts.ts';
 import { isRecord, type Schemas } from '../api/client.ts';
 import { NARROW_QUERY, NO_SPLIT_QUERY } from '../components/useMediaQuery.ts';
 
@@ -31,6 +32,9 @@ export interface WatcherSeed {
   filters: Schemas['ScreenFilters'];
   scope: Schemas['WatchScope'];
 }
+
+/** What the Create watcher dialog starts from: a screen, or a watcher to edit a copy of (LK13). */
+export type WatcherStart = WatcherSeed | Alert;
 
 /** A question before an action (Settings › General › Confirm: Always, DEF3). */
 export interface Ask {
@@ -171,9 +175,9 @@ export interface UiState {
   alertDrawing: string | null;
   /** Create alert on a drawing's line (LP5). */
   openDrawingAlert: (id: string) => void;
-  /** What the Create watcher dialog opens with (Watch this screen, NT2), or null. */
-  watcherSeed: WatcherSeed | null;
-  openWatcher: (seed?: WatcherSeed) => void;
+  /** What the Create watcher dialog opens with (Watch this screen, NT2; Edit a copy), or null. */
+  watcherSeed: WatcherStart | null;
+  openWatcher: (seed?: WatcherStart) => void;
   /** The holding whose sale is tried out (RM1): of the first account that holds it without one. */
   sale: SaleOf | null;
   openSale: (sale: SaleOf) => void;

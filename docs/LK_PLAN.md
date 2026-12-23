@@ -1,6 +1,6 @@
 # Phase LK — Looking differently: new indicators, gates and the conditions seen (plan)
 
-- Status: **in progress** (2026-12-22): LK1 to LK12 done (`docs/ROADMAP.md`).
+- Status: **in progress** (2026-12-22): LK1 to LK13 done (`docs/ROADMAP.md`).
 - Asked for by the user on 2026-12-21: more indicators that look at a stock another way and can be followed, and
   better alerts on several indicators at once (logic gates and mathematics over indicators, numbers and a visual
   that shows when the conditions cross). Of 19 proposals the user picked 13: 1, 2, 3, 4, 6, 8 (indicators), 9, 10,
@@ -80,6 +80,41 @@ All four as recommended.
    `score` and the memory functions are boxes with a name and pins (S, R, Q).
 4. **One indicator read twice:** one block whose wire splits; a click on it marks all its places in the text.
 
+## Answers (2026-12-22, before LK13)
+All five as recommended.
+
+1. **Where:** in the full expression editor, where the text and the drawing stand together. The Schematic tab gets an
+   Edit button that opens it on the same expression. The chart changes at Use expression only; Cancel undoes everything.
+2. **A watcher that exists:** a copy. **Edit a copy** opens the watcher's form filled with its whole rule and settings, and
+   saves a new watcher; the first keeps its log and its follow-ups' results, with a check box to pause it.
+3. **What of a watcher's rule is edited in the drawing:** its expressions. Its rows and groups are edited in the form, as
+   today, and the drawing of the whole rule stays a view.
+4. **A block taken out** leaves an empty pin where it was read, and what went into it stays in the drawing as a loose part.
+   The text does not change until the drawing is whole.
+5. **How a block is added:** from the pin. A click on an empty pin or a wire opens a searched list of what fits its kind; on a
+   wire the block goes in between. A wire is also dragged from a block to a pin, and everything works from the keyboard.
+
+## Answers (2026-12-23, before LK14)
+Seven of the eight as recommended; the sixth is wider.
+
+1. **How it is written:** a form. A new kind in Create watcher: a list of named states, each with rows "when <expression>
+   go to <state>", the conditions written in the ordinary expression field and its full editor. The diagram is LK15's.
+2. **The start condition true again on the way:** the machine goes on; the start is read in Idle only. A restart is a row
+   that the user adds to a state. Where the bars that are read do not tell the state, it is **not known** until every state
+   that it could be in has become one.
+3. **What fires:** entering a state that is marked **Ring on entering**; more than one may be. The message has the state's
+   name, the way to it and the remembered prices. No Re-arm and no Held for.
+4. **A time limit is required** on every state but Idle: 20 bars at first, up to 250, and the state it goes to at its end
+   (Idle at first).
+5. **Cancel:** one optional condition for the whole machine, read first in every state but Idle; then the state's rows in
+   their order, then the time limit. At most one transition a bar. A cancel of one state is a row that goes to Idle.
+6. **Remembered prices, both kinds:** values with a name, taken on entering a state (`level = highest(high, 20)`, read as
+   `@level`), and automatic ones: the close, high and low of the bar it entered on, and the high and the low since.
+   After a split or a dividend they are worked out again from their bar.
+7. **Templates:** three, as examples of writing: a breakout, a pullback and its continuation; a squeeze, its release and a
+   confirmation; oversold, steadying and back over an average.
+8. **Where it is kept:** in its watcher. Used again or changed through **Edit a copy**; LK15 reads it from there.
+
 ## Design (LK12)
 - **The server cuts, the page draws.** `analysis/schematic.py` turns a rule into blocks and pins, `POST /api/schematic`
   answers them with their values on a window of bars, and the page lays them out. The parser is not written twice.
@@ -92,3 +127,14 @@ All four as recommended.
   passes a column has a place in it, heights by pooling neighbours, a track for each turning wire.
 - **A rule of more than 30 blocks** starts with its deep parts folded.
 - ADR 0233 has the reasons.
+
+## Design (LK13)
+- **The page never writes the language.** `POST /api/schematic/edit` takes a draft and one change and answers the texts
+  after it; `analysis/schematic_edit.py` changes the blocks and writes the expression from them.
+- **A draft is texts:** the expression, with `_number` and `_truth` for the empty pins, and one text for each loose part. No
+  other compile knows those names, so nothing unfinished can be saved.
+- **The pin's list** is `GET /api/schematic/blocks` (`analysis/blocks.py`): texts with empty pins, so what each gives and takes
+  is the compiler's answer.
+- **One undo** over the typing and the drawing (`useExpressionDraft.ts`).
+- **A watcher is copied** through its own form, which can pause the original.
+- ADR 0237 has the reasons.

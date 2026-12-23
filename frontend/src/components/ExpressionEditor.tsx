@@ -16,10 +16,12 @@ import { useIndicatorList } from '../api/indicators.ts';
 import { Button } from './Button.tsx';
 import styles from './ExpressionField.module.css';
 import { ExpressionSchematic } from './ExpressionSchematic.tsx';
-import { useDebounced } from './lab/useDebounced.ts';
 import panel from './IndicatorSettingsPanel.module.css';
+import { redoes, undoes } from './keyTarget.ts';
+import { useDebounced } from './lab/useDebounced.ts';
 import { ModalShell } from './ModalShell.tsx';
 import type { ExpressionReads } from './ruleTarget.ts';
+import { caretAfter, useExpressionDraft } from './useExpressionDraft.ts';
 
 /** The word being typed before the caret (a name, or a saved one's `$name`). */
 const WORD = /[$A-Za-z_][A-Za-z0-9_]*$/;
@@ -30,8 +32,9 @@ const OWN = new Set(['expr', 'expr_price']);
 /**
  * The full editor of an expression (NT3): a wide text with completion of the language's names
  * (from the backend), the indicators and the saved expressions; the live check; and the saved
- * expressions themselves (insert one as `$name`, save this text under a name, delete one). It is
- * not a form: Enter here never submits the dialog it was opened from.
+ * expressions themselves (insert one as `$name`, save this text under a name, delete one). Under
+ * the text its drawing, which changes it too (LK13): one undo goes back over both. It is not a
+ * form: Enter here never submits the dialog it was opened from.
  */
 export function ExpressionEditor({
   text,
@@ -46,7 +49,8 @@ export function ExpressionEditor({
   /** The bars its drawing is read on, where they are not the chart's (null: none, LK12). */
   reads: ExpressionReads | null;
   want: 'bool' | 'any';
-  onApply: (text: string) => void;
+  /** A promise that fails keeps the editor open, with the reason. */
+  onApply: (text: string) => void | Promise<void>;
   onClose: () => void;
 }) {
   const client = useQueryClient();
@@ -60,8 +64,15 @@ export function ExpressionEditor({
     area.current?.focus();
     area.current?.setSelectionRange(at, at);
   });
-  const [draft, setDraft] = useState(text);
   const [[caret, end], setSpan] = useState<readonly [number, number]>([text.length, text.length]);
+  const drawing = useExpressionDraft(text, (from, to) => {
+    const typing = area.current;
+    if (typing === null || document.activeElement !== typing) return;
+    const at = caretAfter(typing.selectionStart, from, to);
+    setSpan([at, at]);
+    placed.current = at;
+  });
+  const draft = drawing.text;
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,8 +82,7 @@ export function ExpressionEditor({
   const check = useExpressionCheck(settled, interval).data;
   const line = checkLine(check, want);
   // The schematic keeps the last text that was an expression.
-  const [drawn, setDrawn] = useState<string | null>(null);
-  if (check?.ok === true && drawn !== settled) setDrawn(settled);
+  if (check?.ok === true && drawing.ahead && settled === draft) drawing.accept(settled);
 
   const word = WORD.exec(draft.slice(0, caret))?.[0] ?? '';
   const words = [
@@ -88,13 +98,24 @@ export function ExpressionEditor({
     const start = caret - replace;
     const next = `${draft.slice(0, start)}${piece}${draft.slice(caret)}`.slice(0, MAX_EXPRESSION);
     const at = Math.min(start + piece.length, next.length);
-    setDraft(next);
+    drawing.type(next, true);
     setSpan([at, at]);
     placed.current = at;
   };
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: EXPRESSIONS_KEY });
     await client.invalidateQueries({ queryKey: ['/schematic'] }); // a $name's text is not in its key
+  };
+  const use = async () => {
+    // A parameter that was left by this very click is on its way.
+    const last = drawing.sent();
+    const got = last === null ? { text: draft } : await last;
+    if (got === null) return; // refused, and the drawing says why
+    try {
+      await onApply(got.text);
+    } catch (e) {
+      setError(errorText(e));
+    }
   };
   const save = async () => {
     const key = name.trim();
@@ -127,7 +148,21 @@ export function ExpressionEditor({
       guide="guide-chart#expressions"
       className={styles.dialog}
     >
-      <div className={styles.body}>
+      <div
+        className={styles.body}
+        tabIndex={-1} // a click between its fields keeps the keys here
+        onKeyDown={(e) => {
+          // A letter on a block is not the app's symbol search under the editor.
+          const bare = !e.ctrlKey && !e.metaKey && !e.altKey;
+          if (bare && e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation();
+          const run = undoes(e) ? drawing.undo : redoes(e) ? drawing.redo : undefined;
+          // A one-line field (a parameter, the name) has its own undo.
+          if (run === undefined || (e.target as Element).tagName === 'INPUT') return;
+          e.preventDefault();
+          e.stopPropagation(); // not the chart's undo
+          run?.();
+        }}
+      >
         <label>
           Expression
           <textarea
@@ -135,10 +170,11 @@ export function ExpressionEditor({
             className={styles.text}
             aria-label="Expression text"
             value={draft}
+            readOnly={drawing.busy}
             maxLength={MAX_EXPRESSION}
             spellCheck={false}
             onChange={(e) => {
-              setDraft(e.target.value);
+              drawing.type(e.target.value);
               setSpan([e.target.selectionStart, e.target.selectionEnd]);
             }}
             onSelect={(e) => {
@@ -169,24 +205,23 @@ export function ExpressionEditor({
             ))}
           </ul>
         )}
-        {line !== null && draft.trim() !== '' && (
-          <p className={line.wrong ? styles.wrong : styles.check} aria-live="polite">
-            {line.text}
-          </p>
-        )}
-        {drawn !== null && draft.trim() !== '' && (
-          <ExpressionSchematic
-            text={drawn}
-            interval={interval}
-            reads={reads}
-            span={drawn === draft ? [caret, end] : null}
-            onPick={(span, moved) => {
-              setSpan(span);
-              area.current?.setSelectionRange(...span);
-              if (!moved) area.current?.focus();
-            }}
-          />
-        )}
+        {/* Its place is kept while a text is checked: the drawing under it must not move, or a wire
+            that is being dragged lands on another input. */}
+        <p className={line?.wrong === true ? styles.wrong : styles.check} aria-live="polite">
+          {(draft.trim() !== '' && line?.text) || '\u00a0'}
+        </p>
+        <ExpressionSchematic
+          draft={drawing}
+          wrong={drawing.ahead && settled === draft && check?.ok === false}
+          interval={interval}
+          reads={reads}
+          want={want}
+          span={[caret, end]}
+          onPick={(span) => {
+            setSpan(span);
+            area.current?.setSelectionRange(...span);
+          }}
+        />
         <p className={styles.check}>
           Prices, volume, any indicator (sma(20), bb(20, 2).upper), numbers, hour, minute, weekday,
           month, days_to(&quot;holiday&quot;); + − * / **, comparisons, and, or, not; lag, change,
@@ -260,12 +295,7 @@ export function ExpressionEditor({
         )}
         <div className={styles.actions}>
           <Button onClick={onClose}>Cancel</Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              onApply(draft);
-            }}
-          >
+          <Button variant="primary" onClick={() => void use()}>
             Use expression
           </Button>
         </div>
