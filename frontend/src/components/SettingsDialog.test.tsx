@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
@@ -14,7 +14,9 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { useLaneLooks } from '../store/laneLooks.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { PendingAsk } from './PendingAsk.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
+import { SECTIONS } from './settingsIndex.ts';
 
 const RISK = { position: 5000, side: 'short', level: 0.95 } as const;
 
@@ -24,7 +26,9 @@ beforeEach(() => {
   useSettingsStore.setState(useSettingsStore.getInitialState());
   useThemeStore.setState(useThemeStore.getInitialState());
   useMyDefaults.setState(useMyDefaults.getInitialState());
-  useUiStore.setState({ modal: 'settings', toast: null });
+  useDrawingStore.setState(useDrawingStore.getInitialState());
+  useIndicatorPicks.setState(useIndicatorPicks.getInitialState());
+  useUiStore.setState({ modal: 'settings', settingsSection: null, toast: null, ask: null });
 });
 
 afterEach(() => {
@@ -172,6 +176,178 @@ describe('SettingsDialog (DEF0)', () => {
     });
     expect(useThemeStore.getState().theme).toBe('dark');
     expect(useSettingsStore.getState().general.confirm).toBe('bulk');
+  });
+
+  it('stands the sections under headings that no tab name and no arrow key meets (FL1)', async () => {
+    renderWithQuery(<SettingsDialog />);
+    for (const name of ['Display', 'Data & analysis', 'Money', 'Automation', 'Defaults & app']) {
+      expect(screen.getByText(name)).toHaveAttribute('aria-hidden', 'true');
+    }
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(SECTIONS.length);
+    for (const [i, [, name]] of SECTIONS.entries()) expect(tabs[i]).toHaveAccessibleName(name);
+    screen.getByRole('tab', { name: 'General' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('tab', { name: 'Appearance' })).toHaveFocus();
+  });
+
+  it('marks a section with a changed setting and counts them beside Reset section (FL1)', () => {
+    renderWithQuery(<SettingsDialog />);
+    const marked = () =>
+      screen
+        .getAllByRole('tab')
+        .filter((tab) => tab.querySelector('[aria-hidden="true"]') !== null)
+        .map((tab) => tab.textContent);
+    expect(marked()).toEqual([]);
+    const { planner, set } = useSettingsStore.getState();
+    act(() => {
+      useThemeStore.getState().setTheme('paper');
+      set({ planner: { ...planner, gains_tax_pct: 30 } }); // the Planner's part, shown on Tax
+      useMyDefaults.getState().save('risk', RISK);
+      useDrawingStore.setState({ magnet: 'weak' });
+    });
+    expect(marked()).toEqual(['Appearance', 'Tax', 'Indicators & drawings']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Appearance' }));
+    expect(screen.getByText('1 setting here differs from the app’s defaults.')).toBeVisible();
+    act(() => {
+      set({ density: 'comfortable' });
+    });
+    expect(screen.getByText('2 settings here differ from the app’s defaults.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
+    expect(screen.queryByText(/here differ/)).toBeNull();
+    act(() => {
+      useDrawingStore.setState({ magnet: 'off' });
+    });
+    expect(marked()).toEqual(['Tax']);
+  });
+
+  it('Changed only lists what differs, narrowed by the search, until a section is opened (FL1)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<SettingsDialog />);
+    const box = () => screen.getByRole('checkbox', { name: 'Changed only' });
+    const rows = () =>
+      within(screen.getByRole('list', { name: 'Changed settings' }))
+        .getAllByRole('listitem')
+        .map((row) => row.textContent);
+    await user.click(box());
+    expect(screen.getByText('Every setting is at the app’s default.')).toBeVisible();
+    const { planner, chart, set } = useSettingsStore.getState();
+    act(() => {
+      set({
+        planner: { ...planner, gains_tax_pct: 30, worlds: 700 },
+        chart: { ...chart, smallChart: null },
+        textScale: 1.1,
+      });
+    });
+    expect(rows()).toEqual([
+      'Text size · AppearanceReset',
+      'Small chart · ChartReset',
+      'Worlds · PlannerReset',
+      'Gains tax · TaxReset',
+    ]);
+    expect(screen.getByText('4 settings differ from the app’s defaults.')).toBeVisible();
+    await user.type(screen.getByRole('searchbox'), 'tax');
+    expect(rows()).toEqual(['Gains tax · TaxReset']);
+    await user.type(screen.getByRole('searchbox'), 'es');
+    expect(screen.getByText('No changed setting matches “taxes”.')).toBeVisible();
+
+    await user.clear(screen.getByRole('searchbox'));
+    await user.click(screen.getByRole('button', { name: 'Gains tax · Tax' }));
+    expect(box()).not.toBeChecked();
+    expect(screen.getByRole('tab', { name: 'Tax' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(box());
+    await user.click(screen.getByRole('tab', { name: 'Chart' }));
+    expect(box()).not.toBeChecked();
+    expect(screen.getByLabelText('Grid lines')).toBeVisible();
+  });
+
+  it('opens on a section, not on the last search or filter; a link to a section clears them (FL1)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<SettingsDialog />);
+    const filter = async () => {
+      await user.type(screen.getByRole('searchbox'), 'zone');
+      await user.click(screen.getByRole('checkbox', { name: 'Changed only' }));
+    };
+    const cleared = () => {
+      expect(screen.getByRole('searchbox')).toHaveValue('');
+      expect(screen.getByRole('checkbox', { name: 'Changed only' })).not.toBeChecked();
+    };
+    await filter();
+    act(() => {
+      useUiStore.getState().closeModal('settings');
+    });
+    act(() => {
+      useUiStore.getState().openModal('settings');
+    });
+    cleared();
+    expect(screen.getByLabelText('Start-up view')).toBeVisible();
+    await filter();
+    act(() => {
+      useUiStore.getState().openSettingsSection('dates');
+    });
+    cleared();
+    expect(screen.getByLabelText('Date format')).toBeVisible();
+  });
+
+  it('Reset puts one setting back with Undo, and the focus on the next row’s (FL1)', async () => {
+    const user = userEvent.setup();
+    const { set } = useSettingsStore.getState();
+    set({ textScale: 1.1, density: 'comfortable', volume: false });
+    renderWithQuery(<SettingsDialog />);
+    await user.click(screen.getByRole('checkbox', { name: 'Changed only' }));
+    await user.click(screen.getByRole('button', { name: 'Reset Text size' }));
+    expect(useSettingsStore.getState()).toMatchObject({
+      textScale: 1,
+      density: 'comfortable',
+      volume: false,
+    });
+    expect(screen.queryByRole('button', { name: 'Text size · Appearance' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reset Density' })).toHaveFocus();
+    expect(useUiStore.getState().toast?.message).toBe('Text size is back to the app’s default.');
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    expect(useSettingsStore.getState().textScale).toBe(1.1);
+    await user.click(screen.getByRole('button', { name: 'Reset Volume' })); // the last row
+    expect(screen.getByRole('button', { name: 'Reset Density' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Reset Density' }));
+    await user.click(screen.getByRole('button', { name: 'Reset Text size' }));
+    expect(screen.getByRole('checkbox', { name: 'Changed only' })).toHaveFocus();
+    expect(screen.getByText('Every setting is at the app’s default.')).toBeVisible();
+  });
+
+  it('a search result that differs has its own Reset too (FL1)', async () => {
+    useSettingsStore.getState().set({ lastPriceLine: false });
+    renderWithQuery(<SettingsDialog />);
+    await userEvent.type(screen.getByRole('searchbox'), 'line');
+    const resets = screen.getAllByRole('button', { name: /^Reset .*line/i });
+    expect(resets.map((b) => b.getAttribute('aria-label'))).toEqual(['Reset Last price line']);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Last price line' }));
+    expect(useSettingsStore.getState().lastPriceLine).toBe(true);
+    expect(screen.getByRole('button', { name: 'Last price line · Chart' })).toBeVisible();
+  });
+
+  it('under Ask before: Always, one setting’s Reset asks first (FL1)', async () => {
+    const user = userEvent.setup();
+    const { general, set } = useSettingsStore.getState();
+    set({ general: { ...general, confirm: 'always' }, volume: false });
+    renderWithQuery(
+      <>
+        <SettingsDialog />
+        <PendingAsk />
+      </>,
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Changed only' }));
+    const reset = () => screen.getByRole('button', { name: 'Reset Volume' });
+    await user.click(reset());
+    const ask = () => screen.getByRole('alertdialog', { name: 'Reset Volume?' });
+    await user.click(within(ask()).getByRole('button', { name: 'Cancel' }));
+    expect(useSettingsStore.getState().volume).toBe(false);
+    await user.click(reset());
+    await user.click(within(ask()).getByRole('button', { name: 'Reset' }));
+    expect(useSettingsStore.getState().volume).toBe(true);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reset Ask before' })).toHaveFocus();
   });
 
   it('General sets where the app opens, the start-up chart, messages, sounds and notifications', () => {

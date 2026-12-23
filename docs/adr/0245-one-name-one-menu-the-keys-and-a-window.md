@@ -62,7 +62,7 @@ presses would empty that list of the symbols the user looked for.
 **Settings.** `settingsIndex.ts` is one list of every setting: its name on screen, its section and its path in the
 document. The search, the dot beside a section that differs from the app's defaults, **Changed only**, one setting's
 **Reset** and the Tax section's reset read it. A test fails on a setting that is neither in the list nor named as one
-that is no setting (favourites, folds, the last look). The sections stand under five headings in the order they had.
+that is no setting (favourites, what was last seen or used). The sections stand under five headings in the order they had.
 
 **Smaller parts.**
 - `Tabs` takes `groups` (a first tab and its group's name), drawn outside the accessibility tree: one list, one Tab
