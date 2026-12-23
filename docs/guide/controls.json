@@ -113,7 +113,7 @@
     "^Import CSV › Kind “[^”]+”$": "guide-portfolio#importing-a-csv",
     "^Import CSV › Import [\\d,]+ rows$": "guide-portfolio#importing-a-csv",
     "^Add transaction › Amount received in (?:ILS|USD)$": "guide-portfolio#transactions",
-    "^Portfolio › Holdings › Transactions › Delete the (?:opening lot|buy|sell|dividend|deposit|withdrawal|fee|tax paid|split|conversion|balance) of \\d{4}-\\d{2}-\\d{2}$": "guide-portfolio#transactions",
+    "^Portfolio › Holdings › Transactions › Delete the (?:opening lot|buy|sell|dividend|interest|deposit|withdrawal|fee|tax paid|split|conversion|balance) of \\d{4}-\\d{2}-\\d{2}$": "guide-portfolio#transactions",
     "^Portfolio › Holdings › Holdings › [\\^A-Z0-9.=-]+$": "guide-portfolio#holdings-and-cost",
     "^Portfolio › Holdings › Holdings › Prices of [^›]+$": "guide-portfolio#your-own-prices",
     "^Portfolio › Holdings › Ledger health › (?:Type a price|Open data quality|Add split|Show the shares|Add deposit|Add balance): [^›]+$": "guide-portfolio#ledger-health",
