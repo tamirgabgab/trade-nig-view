@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import csv
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -104,6 +104,20 @@ def test_the_fields_against_the_fixtures_rows(api: TestClient) -> None:
     assert [c["key"] for c in result["columns"]][:3] == ["price", "age_days", "change_pct"]
     # The index has no volume: an OR with a price row still passes it, its volume empty.
     assert hit["^GSPC"]["values"]["volume"] is None
+
+
+def test_a_hits_line_is_its_last_20_closed_closes(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """FL1 (ADR 0245): of the run's own bars, so never the one still forming (ADR 0161)."""
+    watchlist(api, ["AAPL"])
+    closes = rows_of("AAPL")["close"].tolist()
+    (hit,) = run(api, body([]))["rows"]
+    assert (hit["time"], hit["spark"]) == ("2026-11-20", pytest.approx(closes[-20:], rel=1e-12))
+    # 11:00 in New York on the last bar's day.
+    monkeypatch.setattr(screens_module, "now", lambda: datetime(2026, 11, 20, 16, tzinfo=UTC))
+    (hit,) = run(api, body([]))["rows"]
+    assert (hit["time"], hit["spark"]) == ("2026-11-19", pytest.approx(closes[-21:-1], rel=1e-12))
 
 
 def test_the_percentile_and_regime_are_b5s(api: TestClient) -> None:
@@ -272,6 +286,21 @@ def test_saved_screens(budget: Budget, api: TestClient) -> None:
     assert api.delete("/api/screens/Dear", params={"revision": 4}).status_code == 204
     assert [s["name"] for s in api.get("/api/screens").json()["screens"]] == ["New"]
     assert api.delete("/api/screens/Gone", params={"revision": 1}).status_code == 404
+
+
+def test_a_result_stored_before_the_line_still_lists(api: TestClient) -> None:
+    """FL1 (ADR 0245) added `spark` to a row: one stored before it has none until run again."""
+    watchlist(api, ["AAPL", "MSFT"])
+    screen = body([])
+    api.put("/api/screens/S", json={**screen, "revision": 0})
+    result = run(api, {**screen, "name": "S"})
+    store = cast("FastAPI", api.app).state.screen_results
+    stored = store.get("S")[1]
+    for row, listed in zip(stored["result"]["rows"], result["rows"], strict=True):
+        del row["spark"]
+        listed["spark"] = []
+    store.put_all({"S": stored})
+    assert api.get("/api/screens").json()["screens"][0]["result"] == result
 
 
 def test_a_stopped_run_is_not_stored(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -28,6 +28,7 @@ const row = (symbol: string, change: number, over: Partial<StockRow> = {}): Stoc
   returns: { '1W': change * 2 },
   sector: 'Information Technology',
   volumeRatio: 1,
+  spark: [],
   ...over,
 });
 

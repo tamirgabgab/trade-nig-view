@@ -14,7 +14,8 @@ have yet is queued for [the backfill](learn:guide-data#the-backfill) and fills i
   its period while you are in another view.
 - Status lines: "Still downloading: …" lists the symbols on their way; "No daily bars could be loaded for …" lists
   the ones whose download failed.
-- A click on any symbol on the page charts it and switches to the Chart view.
+- A click on any symbol on the page charts it and switches to the Chart view; a right-click opens [its
+  menu](learn:guide-chart#the-symbol-menu).
 
 ## Index tiles
 
@@ -58,7 +59,7 @@ One market at a time, five stocks.
 - **List:** **Up** and **Down** rank the stocks by the day's change at 1D, or by their total return over the
   card's period; **Volume** ignores the period and ranks the last bar's volume against the mean of the 20 bars
   before it ("so far" while the day's bar is still forming: a partial day against full days).
-- **A symbol** in the table: charts it.
+- **A symbol** in the table: charts it. Beside it, a line of its last 20 daily closes, whatever the period.
 
 ## Breadth
 

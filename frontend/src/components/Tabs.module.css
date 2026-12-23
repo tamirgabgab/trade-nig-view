@@ -36,3 +36,26 @@
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: calc(-1 * var(--focus-width));
 }
+
+/* A group of tabs (FL1, ADR 0245): a line and the group's name before its first tab. */
+.group {
+  flex: none;
+  align-self: center;
+  margin-left: var(--space-1);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* Below 1280px the name goes and the line stays. */
+@media (max-width: 1279px) {
+  .group {
+    width: 1px;
+    padding: 0;
+    overflow: hidden;
+  }
+}

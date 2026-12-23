@@ -1,6 +1,6 @@
 # ADR 0158 — Pair symbols (a ratio or a spread of two market symbols), the indexed scale and Baseline (LP7)
 
-- Status: Accepted (2026-12-12)
+- Status: Accepted (2026-12-12); amended by ADR [0245](0245-one-name-one-menu-the-keys-and-a-window.md) (a pair's name)
 - Round: LP7 (`docs/LP_PLAN.md`); the user's answers are in "Answers (2026-12-12, before LP7)", question 8 among
   them. Builds on ADR 0031 to 0034 (synthetic symbols), ADR 0129 (one dollar rate), ADR 0105 and 0120 (numbers on
   screen) and ADR 0015 (the chart engine).

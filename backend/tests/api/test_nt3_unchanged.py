@@ -148,6 +148,9 @@ def test_a_saved_screen_and_its_result_read_as_before(
     listed = api.get("/api/screens").json()
     for s in listed["screens"]:
         s.pop("updated_at", None)
+    for r in (result, *(s["result"] for s in listed["screens"])):
+        for row in r["rows"]:
+            del row["spark"]  # FL1 (ADR 0245) adds it: the rest reads as before
     got = {
         "result": result,
         "listed": listed,

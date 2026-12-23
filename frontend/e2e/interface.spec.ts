@@ -29,7 +29,7 @@ test('the gain/loss pair, the density and the fonts reach the app at once, and a
 }) => {
   const html = page.locator('html');
   // SPX's day in the watchlist and on Markets' tiles: a gain.
-  const gain = page.getByRole('cell', { name: '+0.38%' });
+  const gain = page.getByRole('gridcell', { name: '+0.38%' });
   await expect.poll(() => colorOf(gain)).toBe(GREEN_TEXT);
   const look = await section(page, 'Appearance');
   await look.getByRole('combobox', { name: 'Gain and loss colors' }).selectOption('reverse');

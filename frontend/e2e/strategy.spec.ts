@@ -122,6 +122,15 @@ test('C0: a calendar rule built in the editor, filled at its own open and close'
   await exit.getByRole('combobox', { name: /exit when 1\.1: value/ }).selectOption('Wed');
   await exit.getByRole('combobox', { name: 'Long: exit when fill' }).selectOption('close');
   await page.screenshot({ path: 'test-results/strategy-editor.png' });
+  // Every field stays inside the panel (FL1).
+  expect(
+    await tab.evaluate(
+      (panel) =>
+        [panel, ...panel.querySelectorAll('*')].filter(
+          (e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'auto',
+        ).length,
+    ),
+  ).toBe(0);
 
   await tab.getByRole('button', { name: 'Done editing' }).click();
   await expect(tab.getByRole('list', { name: 'Long rules' })).toContainText('weekday = Mon');

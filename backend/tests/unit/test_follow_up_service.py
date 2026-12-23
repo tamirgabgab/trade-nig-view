@@ -331,6 +331,25 @@ def test_check_ins_and_the_exit_are_lines_without_buy_or_sell(setup: Any) -> Non
     assert "+1.92% net, +0.19 R" in x.sent[2][2]  # the stop gives R
 
 
+def test_a_line_says_the_short_names_and_links_the_ticker(setup: Any) -> None:
+    """FL1 (ADR 0245): ^GSPC reads SPX, as on the screens; a symbol gone from the universe while
+    its trade is open, its ticker."""
+    x, times = setup, setup.times
+    x.box[0] = _settings(follow_up={"check_ins": ["1d", "2d"]})
+    for symbol, name in (("AAPL", "SPX"), ("SPY", "BTC")):
+        x.bars.infos[symbol] = US.model_copy(update={"symbol": symbol, "display": name})
+    alert = _watcher({"horizon": 10})
+    x.s.fired([(_fired(alert, times, 20), alert)])
+    _step(x, _closes(times, 21) + 60)
+    del x.bars.infos["AAPL"]
+    _step(x, _closes(times, 22) + 60)
+    known, gone = (line[2] for line in x.sent)
+    assert known.startswith("SPX, Moving averages lined up, fired ")
+    assert "; BTC +0.41% over the same time" in known
+    assert gone.startswith("AAPL, Moving averages lined up, fired ")
+    assert [line[3] for line in x.sent] == ["AAPL", "AAPL"]
+
+
 def test_a_muted_row_sends_no_check_in_or_exit_but_is_still_followed(setup: Any) -> None:
     """NT8's answer: Mute silences the row's Telegram, the follow-up's lines too."""
     x, times = setup, setup.times

@@ -18,14 +18,19 @@ The background picture of **My image** stays in this browser only (it is large).
 ## Search, reset, export and import
 
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
-  that section.
-- **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
-  **Market data**, **Calculations**, **Backtests**, **Quant**, **Planner**, **Equity**, **Portfolio**, **Tax**, **Agents**, **Claude**, **Indicators &
-  drawings**, **My defaults**, **Storage**, **Keys & privacy** and **About** (↑ and ↓ move between them; a short
-  window scrolls the list). The header's `?` opens the section of this chapter that is shown.
+  that section. One that differs from the app's default also has its own **Reset**, with **Undo**.
+- **Changed only**, beside the search: every setting that differs from the app's default, in every section, each with its
+  **Reset**. With a word typed, only the changed settings it finds. Opening a section turns it off.
+- **The sections**, down the left: **General**; then **Display**: **Appearance**, **Chart**, **Numbers**, **Dates & time**
+  and **Currency**; **Data & analysis**: **Day trading**, **Market data**, **Calculations**, **Backtests** and **Quant**;
+  **Money**: **Planner**, **Equity**, **Portfolio** and **Tax**; **Automation**: **Agents**, **Claude** and
+  **Notifications**; **Defaults & app**: **Indicators & drawings**, **My defaults**, **Storage**, **Keys & privacy** and
+  **About** (↑ and ↓ move between them; a short window scrolls the list). A dot after a section's name says that
+  something in it differs from the app's defaults, which also happens when an update changes a default. The header's
+  `?` opens the section of this chapter that is shown.
 - **Reset section** (every section but My defaults and About): that section's settings back to the
-  app's defaults. **Undo** in the message puts them back. Indicators & drawings keeps its favourites, the recently
-  added indicators and my defaults.
+  app's defaults; the line beside it counts the ones that differ. **Undo** in the message puts them back. Indicators &
+  drawings keeps its favourites, the recently added indicators and my defaults.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
 - **Export…:** saves `chartlab-settings.json`, the settings and my defaults (not your layouts, drawings or
@@ -47,17 +52,18 @@ The background picture of **My image** stays in this browser only (it is large).
   default); your indicators and drawings stay. A bar replay never comes back.
 - **Ask before:** **Never (Undo only)**, **Bulk removals only** (the default: Remove all drawings or indicators),
   or **Always (single removals, resets and loads too)**: removing one indicator, drawing or alert, deleting a
-  default of mine, **Reset section** and **Reset all**, and the Planner's **Reset inputs** and scenario loads ask
-  first. **Undo** stays in the message either way. Permanent deletes always ask.
+  default of mine, one setting's **Reset**, **Reset section** and **Reset all**, and the Planner's **Reset inputs** and
+  scenario loads ask first. **Undo** stays in the message either way. Permanent deletes always ask.
 - **Messages stay:** 3, 5 (the default), 8, 10 or 15 seconds, or **Until closed** (a × closes it). A message with
   **Undo** or **Show** stays at least 5 seconds.
 - **Sounds:** short tones, off by default, each with its own switch: **Alert fired** (two rising tones), **Long
   run finished** (two falling tones) and **New recommendations** (one tone). **Volume**, and **Test sound** to
   hear it. The paper accounts' events have none.
 - **Browser notifications (while ChartLab is hidden):** **Alerts**, **Paper accounts** and **New
-  recommendations** (on by default) and **Long runs finished** (off), shown only while ChartLab is in a background
-  tab. **Allow notifications** asks the browser once; if it was refused, allow them in the site's settings (the
-  icon left of the address); the switches keep their state meanwhile.
+  recommendations** (on by default) and **Long runs finished** (off), shown only while ChartLab's window is minimised or
+  its tab is not the open one. **Allow notifications** asks the browser once; if it was refused, allow them in the
+  site's settings (the icon left of the address; a window of its own has them in its `⋯` menu); the switches keep
+  their state meanwhile. With several windows open, one of them rings.
 - **Side panel tabs** (UT2): **Names beside the rail’s icons** (as the rail's **Show names**), then each group of
   the rail with a tick per button: the ticked ones are on the rail, the others under its **More tabs**. **Move … up**
   and **Move … down** order the pinned buttons inside their group. A right-click on the rail pins and unpins too.

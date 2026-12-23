@@ -54913,6 +54913,14 @@
             ],
             "title": "Time",
             "description": "The last bar (UTC s)"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "The last 20 daily closes, oldest first"
           }
         },
         "type": "object",
@@ -54921,7 +54929,8 @@
           "last",
           "change",
           "change_pct",
-          "time"
+          "time",
+          "spark"
         ],
         "title": "Mover"
       },
@@ -70888,6 +70897,14 @@
             "type": "object",
             "title": "Values",
             "description": "By column key"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "The closes of its last 20 closed daily bars, oldest first; [] in a result stored before FL1 (ADR 0245)"
           }
         },
         "type": "object",
@@ -76585,6 +76602,14 @@
             ],
             "title": "Volume Ratio",
             "description": "The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "The last 20 daily closes, oldest first"
           }
         },
         "type": "object",
@@ -76598,7 +76623,8 @@
           "change",
           "returns",
           "sector",
-          "volume_ratio"
+          "volume_ratio",
+          "spark"
         ],
         "title": "StockRow"
       },

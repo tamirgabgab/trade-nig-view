@@ -801,6 +801,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         offline=live_settings.offline,
         active=lambda: sum(a.active for a in app.state.alerts.snapshot().alerts),
         decimals=lambda symbol: getattr(app.state.universe.resolve(symbol), "decimals", None),
+        name=lambda symbol: getattr(app.state.universe.resolve(symbol), "display", symbol),
     )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     feed = research_feed(app.state.research_universe, app.state.backfill, app.state.bar_service)

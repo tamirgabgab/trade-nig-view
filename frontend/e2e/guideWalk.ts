@@ -550,6 +550,14 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     const region = page.getByRole('region', { name: view, exact: true });
     await region.waitFor();
     await collect(view);
+    // A symbol's menu (FL1), on one of the movers.
+    if (view === 'Markets')
+      await visit('the symbol menu', () =>
+        region
+          .getByRole('region', { name: 'Movers' })
+          .getByRole('button', { name: 'AAPL', exact: true })
+          .click({ button: 'right' }),
+      );
     for (const tab of await region.getByRole('tab').all()) {
       await tab.click();
       await collect(`${view}: ${(await tab.textContent()) ?? ''}`);

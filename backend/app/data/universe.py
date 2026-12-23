@@ -83,14 +83,23 @@ class Universe:
         if found is None and self._added is not None:
             found = self._added.info(key)
         if found is None and self._extra is not None:
-            return self._extra.info(key)
-        return found
+            found = self._extra.info(key)
+        return None if found is None else self._named(found)
+
+    def _named(self, info: SymbolInfo) -> SymbolInfo:
+        """A pair by its legs' short names (``SPX/QQQ``, not ``^GSPC/QQQ``), a leg the universe
+        does not know by its ticker (FL1, ADR 0245)."""
+        if info.legs is None:
+            return info
+        a, b = (s if (leg := self.resolve(s)) is None else leg.display for s in info.legs)
+        sign = info.display[len(info.legs[0])]
+        return info.model_copy(update={"display": f"{a}{sign}{b}"})
 
     def search(self, query: str = "", group: str | None = None) -> list[SymbolInfo]:
         """Case-insensitive substring search over symbol, display name and full name."""
         needle = query.strip().lower()
         results: list[SymbolInfo] = []
-        extra = [] if self._extra is None else self._extra.infos()
+        extra = [] if self._extra is None else [self._named(i) for i in self._extra.infos()]
         for info in (*self.downloaded(), *extra):
             if group is not None and info.group.lower() != group.lower():
                 continue

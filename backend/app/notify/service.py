@@ -333,12 +333,13 @@ class Notifier:
         offline: Callable[[], bool] = lambda: False,
         active: Callable[[], int] = lambda: 0,
         decimals: Callable[[str], int | None] = lambda _: None,
+        name: Callable[[str], str] = lambda symbol: symbol,
         clock: Callable[[], float] = time.time,
         rng: random.Random | None = None,
     ) -> None:
         self._outbox, self._client, self._settings = outbox, client, settings
         self._offline, self._active, self._clock = offline, active, clock
-        self._decimals = decimals
+        self._decimals, self._name = decimals, name
         self._rng = rng or random.Random()  # noqa: S311 - jitter, not cryptography
         handed = outbox.meta("handed_seq")
         self._handed_at_start = None if handed is None else int(handed)
@@ -368,6 +369,7 @@ class Notifier:
                 if alert.telegram if alert.telegram is not None else rings:
                     body: dict[str, object] = fired.model_dump(mode="json")
                     body["decimals"] = self._decimals(fired.symbol)  # the symbol's tick
+                    body["name"] = self._name(fired.symbol)  # its short name (FL1, ADR 0245)
                     if late:
                         body["handed_late"] = True
                     drop = n.quiet_drop and quiet_end(fired.time, n, zone) is not None
@@ -395,7 +397,7 @@ class Notifier:
             (
                 key,
                 at,
-                {"follow_up": text, "symbol": symbol},
+                {"follow_up": text, "symbol": symbol, "name": self._name(symbol)},
                 "dropped" if n.quiet_drop and quiet_end(at, n, zone) is not None else "pending",
             )
             for key, at, text, symbol in lines
@@ -585,8 +587,8 @@ class Notifier:
             quiet = f"{n.quiet_from} to {n.quiet_to}"
             title = f"ChartLab: {fmt(len(batch), 'count')} {what} while quiet ({quiet})"
         elif len(batch) == 1:
-            symbol = head["symbol"] if follow else Fired.model_validate(head).symbol
-            title = f"ChartLab {'follow-up' if follow else 'alert'}: {symbol}"
+            name = head.get("name") or head["symbol"]  # none in a row queued before FL1
+            title = f"ChartLab {'follow-up' if follow else 'alert'}: {name}"
         else:
             title = f"ChartLab: {fmt(len(batch), 'count')} {what}"
         return compose(title, lines)

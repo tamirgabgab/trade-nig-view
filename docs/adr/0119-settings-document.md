@@ -1,6 +1,6 @@
 # ADR 0119 — The settings document: one `AppSettings` in `app.db`, a local copy, and my defaults (DEF0)
 
-- Status: Accepted (2026-12-06).
+- Status: Accepted (2026-12-06); amended by ADR [0245](0245-one-name-one-menu-the-keys-and-a-window.md) (the settings' index).
 
 ## Context
 Phase DEF (`docs/DEF_PLAN.md`) gathers the app's preferences in one Settings dialog and adds the user's own

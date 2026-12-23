@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import get_args
 
 import pytest
@@ -8,6 +9,8 @@ from pydantic import ValidationError
 from app.config import REPO_ROOT
 from app.data.universe import Universe
 from app.models.symbols import Sector, SymbolInfo
+from app.models.synthetic import PairDefinition
+from app.storage.synthetic import SyntheticSymbols
 
 REAL_UNIVERSE = REPO_ROOT / "backend" / "config" / "universe.toml"
 
@@ -62,6 +65,16 @@ def test_duplicate_display_names_are_rejected() -> None:
     b = SymbolInfo(symbol="B", display="X", name="b", type="stock", group="S", exchange="E")
     with pytest.raises(ValueError, match="Duplicate"):
         Universe([a, b])
+
+
+def test_a_pairs_leg_the_universe_does_not_know_keeps_its_ticker(tmp_path: Path) -> None:
+    store = SyntheticSymbols(tmp_path / "app.db")
+    store.put(PairDefinition(a="GONE", b="^GSPC"), 0)
+    store.close()  # read from its index
+    universe = Universe.load(REAL_UNIVERSE).with_extra(store)
+    (listed,) = universe.search("gone")
+    assert (listed.symbol, listed.display) == ("SYN:GONE_^GSPC", "GONE/SPX")
+    assert universe.resolve("SYN:GONE_^GSPC") == listed
 
 
 def test_sessions_spanning_midnight_have_a_session_start() -> None:

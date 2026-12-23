@@ -332,7 +332,7 @@ test('demo LK7: gates, a band and a rule that held', async ({ page }) => {
       await row.getByRole('combobox', { name: 'Row 1.1: operator' }).selectOption('<');
       await row.getByRole('spinbutton', { name: 'Value' }).fill('60');
       await row.getByRole('spinbutton', { name: 'Value' }).press('Tab');
-      await row.getByRole('checkbox', { name: 'Row 1.1: until' }).check();
+      await row.getByRole('checkbox', { name: 'Row 1.1: stays true until' }).check();
       await expect(row.getByRole('spinbutton', { name: 'Row 1.1: until value' })).toHaveValue('66');
       await row.getByRole('spinbutton', { name: 'Row 1.1: until value' }).fill('75');
       await row.getByRole('spinbutton', { name: 'Row 1.1: until value' }).press('Tab');
