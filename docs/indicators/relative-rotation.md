@@ -82,7 +82,8 @@ In its own pane: **Strength** (blue) and **Momentum** (orange) around 100, and t
 - **The map can show another number** for the same symbol, for one of three reasons:
   - **Another benchmark.** A watchlist's map is against SPY; Auto here is the sector's ETF. Choose SPY to compare.
   - **Dividends.** The map's default is a total return. The indicator reads the chart's prices: with **ADJ** on it
-    is the map's total return, and with it off the map's price return.
+    is the map's total return, and with it off the map's price return. An index pays no dividend: the map then takes
+    both prices without theirs, so with **ADJ** on the indicator's number is another one.
   - **The currency.** The map takes a price in shekels to dollars before it is set against SPY. The indicator divides
     the two prices as they are, so its move leaves the exchange rate out.
 - **Moving averages lag.** Both lines turn after the price, by about half of $n$ and half of $m$.
