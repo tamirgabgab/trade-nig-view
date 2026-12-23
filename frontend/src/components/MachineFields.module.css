@@ -26,13 +26,39 @@
   max-width: 100%;
 }
 
+.line:not(.move) > * {
+  align-self: center;
+}
+
+/* The expression takes the room that is left, down to a line of its own in a narrow dialog. */
+.move {
+  align-items: start;
+  width: 100%;
+}
+
+.move > :nth-child(2) {
+  flex: 1 1 32ch;
+}
+
+.move > :nth-child(2) > input {
+  flex: 1;
+}
+
+.move > .word,
+.move > .inline {
+  min-height: var(--size-control);
+}
+
 .inline {
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
+  white-space: nowrap;
 }
 
 .word {
+  display: inline-flex;
+  align-items: center;
   color: var(--color-text-muted);
 }
 

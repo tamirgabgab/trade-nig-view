@@ -87,7 +87,7 @@ export function MachineFields({
             <Plus size={14} /> Add a state
           </Button>
         )}
-        <div className={styles.line}>
+        <div className={`${styles.line} ${styles.move}`}>
           <span className={styles.word}>Cancel, from any state back to Idle, when</span>
           <ExpressionField
             value={value.cancel}

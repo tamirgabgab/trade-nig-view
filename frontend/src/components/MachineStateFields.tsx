@@ -111,7 +111,7 @@ export function MachineStateFields({
       {state.remember.map((r, i) => {
         const name = `${label} remembered value ${String(i + 1)}`;
         return (
-          <div key={i} className={styles.line} role="group" aria-label={name}>
+          <div key={i} className={`${styles.line} ${styles.move}`} role="group" aria-label={name}>
             <label className={styles.inline}>
               Remember @
               <input

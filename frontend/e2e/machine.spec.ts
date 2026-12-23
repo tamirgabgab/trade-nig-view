@@ -29,6 +29,8 @@ test('LK14: a template’s machine: its form, its place on the Watch board, a co
   await expect(second).toContainText('A price');
   await expect(dialog.getByText('unknown', { exact: false })).toBeHidden();
   await page.screenshot({ path: 'test-results/machine-form.png' });
+  await dialog.getByRole('textbox', { name: 'Cancel condition' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/machine-form-2.png' });
   await expectAccessible(page, 'the state machine form');
 
   // The full editor knows what the states remember.

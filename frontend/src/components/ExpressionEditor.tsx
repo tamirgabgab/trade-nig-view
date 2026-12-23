@@ -225,6 +225,11 @@ export function ExpressionEditor({
             area.current?.setSelectionRange(...span);
           }}
         />
+        {remembered.length > 0 && (
+          <p className={styles.check}>
+            Remembered by the state machine: {remembered.map((n) => `@${n}`).join(', ')}.
+          </p>
+        )}
         <p className={styles.check}>
           Prices, volume, any indicator (sma(20), bb(20, 2).upper), numbers, hour, minute, weekday,
           month, days_to(&quot;holiday&quot;); + − * / **, comparisons, and, or, not; lag, change,

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useContext } from 'react';
 
 import type { Interval } from './bars.ts';
-import { format } from '../components/formatNumber.ts';
+import { format, plural } from '../components/formatNumber.ts';
 import { RememberedNames } from '../components/rememberedNames.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
 
@@ -99,5 +99,5 @@ export function checkLine(
   if (want === 'bool' && check.kind !== 'bool')
     return { wrong: true, text: 'A number is not true or false: compare it (e.g. > 0)' };
   const what = check.kind === 'bool' ? 'True or false' : check.price ? 'A price' : 'A number';
-  return { wrong: false, text: `${what}, from ${format(check.lookback, 'count')} bars` };
+  return { wrong: false, text: `${what}, from ${plural(check.lookback, 'bar')}` };
 }
