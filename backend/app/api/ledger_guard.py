@@ -343,12 +343,11 @@ def read(
     splits: guard.Splits,
 ) -> guard.Reading | None:
     """The rules on ``session`` by its closes, and the ledger's health now, as the page lists it (a
-    price typed today counts); None with an empty ledger, or with the employer's shares and no
-    account: the page has nothing to show. A symbol whose splits Yahoo did not give
+    price typed today counts); None with an empty ledger. A symbol whose splits Yahoo did not give
     now keeps the ones of the last check (``splits``), which the employer's shares are warned by
     too."""
     today, awards = Today(store, universe, service, macro, session), store.awards()
-    if not today.txns and not (awards and today.accounts):
+    if not today.txns and not awards:
         return None
     s, now = settings.portfolio, Today(store, universe, service, macro)
     fresh, _ = yahoo_splits(universe, service, now.txns, awards)
@@ -359,7 +358,9 @@ def read(
     speaks: list[GuardRule] = [r for r in GUARD_RULES if r in s.guard_rules]
     if not today.txns:  # the employer's shares alone: no other rule has a number
         only: list[GuardRule] = [r for r in speaks if r == "health"]
-        return guard.Reading({"health": health}, _limits(s), only, told, splits)
+        # With no account the page shows nothing of them: what was told stays, and nothing is.
+        shown = health if today.accounts else None
+        return guard.Reading({"health": shown}, _limits(s), only, told, splits)
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
     dollars = any("USD" in dict(p.groups["currency"]) for p in today.lines)
     if dollars and not today.market.known:  # a dollar counted as a shekel: what was told of stays

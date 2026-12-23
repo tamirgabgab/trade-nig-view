@@ -190,7 +190,8 @@ It is an estimate, not tax advice; **Not computed** lists what it leaves out.
 **Check splits** reads Yahoo's splits of each symbol since its first trade and lists the ones the ledger does not
 have yet. **Add split** opens the form with the split filled in, for you to confirm. A split after you sold everything
 is listed too: it changes no units, but Yahoo's closes before it are in its terms, so without it the days you held the
-security are worth a fraction of what they were (or a multiple, after a reverse split).
+security are worth a fraction of what they were (or a multiple, after a reverse split). A split since you saved your
+[employer's shares](#shares-from-your-employer) is listed in words: their units are yours to correct there.
 
 ## Value and returns
 

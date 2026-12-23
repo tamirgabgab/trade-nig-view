@@ -427,5 +427,6 @@ def test_nothing_claude_reads_has_the_users_words(client: TestClient) -> None:
     assert len(endpoints) >= 10
     for endpoint in endpoints:
         method, path = endpoint.split(" ", 1)
-        assert not set(path.split("/")) & set(mine)
+        # The health and Check splits name the employer's symbols too (RM10).
+        assert not set(path.split("/")) & {*mine, "health", "splits"}
         assert not models(spec["paths"][f"/api{path}"][method.lower()], set()) & words, endpoint

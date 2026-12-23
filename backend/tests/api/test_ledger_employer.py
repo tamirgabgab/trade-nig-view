@@ -233,12 +233,10 @@ def test_a_split_since_an_award_was_saved_is_warned_of(
     assert (told(), health()) == ([], [])
     both = ["AAPL of 2023-05-15", "AAPL of 2026-05-29"]
     assert client.post("/api/ledger/guard/check").json() == {"messages": 0}  # no page to show it
-    assert told() == []
-    client.post("/api/ledger/accounts", json=account)
+    first = client.post("/api/ledger/accounts", json=account).json()["id"]
     for messages in (1, 0):  # told once, and an empty answer forgets nothing
         assert client.post("/api/ledger/guard/check").json() == {"messages": messages}
-        assert told() == both
-        assert health() == [("award_split", "AAPL", "2026-11-23", 2.0)]
+        assert (told(), health()) == (both, [("award_split", "AAPL", "2026-11-23", 2.0)])
         answers.reverse()
     assert "a split of AAPL is not in your employer's shares" in client.get("/api/inbox").text
     splits = client.get("/api/ledger/splits").json()
@@ -256,9 +254,15 @@ def test_a_split_since_an_award_was_saved_is_warned_of(
     answers.reverse()
     (failed,) = client.get("/api/ledger/splits").json()["warnings"]
     assert failed.startswith("AAPL: Yahoo gave no bars")
-    edit(1, symbol="SPY")  # another symbol: its units are typed today
+    client.delete(f"/api/ledger/accounts/{first}")  # with no account what was told of is kept
+    assert client.post("/api/ledger/guard/check").json() == {"messages": 0}
+    client.post("/api/ledger/accounts", json=account)
+    assert client.post("/api/ledger/guard/check").json() == {"messages": 0}
+    assert told() == both[1:]
+    edit(1, symbol="SPY")
+    assert read(client)["awards"][1]["saved"] == DAY.isoformat()
+    edit(1, saved=after.isoformat())
     assert (told(), health()) == ([], [])
-    assert read(client)["awards"][1]["saved"] == after.isoformat()
 
 
 def test_a_loss_of_the_portfolio_is_set_off_first(client: TestClient) -> None:

@@ -18315,7 +18315,7 @@ export interface components {
             sold: number;
             /**
              * Saved
-             * @description The day the units and the price count as of (a split after it is warned of); null: today, and for a correction of the same symbol the day it had
+             * @description The day the units and the price count as of (a split after it is warned of); null: today, and for a correction the day it had
              */
             saved?: string | null;
         };
