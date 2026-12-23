@@ -442,3 +442,61 @@ test('a background behind Today and Markets, and Terminal mode on Amber terminal
     },
   );
 });
+
+test('the menus: a column for the tick; Terminal mode follows Windows (ER7)', async ({ page }) => {
+  await freshStart(page);
+  await page.setViewportSize({ width: 1440, height: 800 }); // the camera is in the bar from 1440 px
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+
+  await demoStep(
+    page,
+    '1903',
+    'Camera menu: With the background has its place for the tick, empty while off, ticked when on',
+    async () => {
+      await page.getByRole('button', { name: 'Take a snapshot' }).click();
+      const option = page.getByRole('menuitemcheckbox', { name: 'With the background' });
+      const download = page.getByRole('menuitem', { name: 'Download PNG' });
+      const tick = option.locator(':scope > span[aria-hidden="true"] svg');
+      const labelLeft = async (name: string) =>
+        (await page.getByRole('menu').getByText(name, { exact: true }).boundingBox())?.x;
+      // The labels line up: the action keeps the same empty column as the toggle.
+      expect(await labelLeft('With the background')).toBe(await labelLeft('Download PNG'));
+      await expect(download.locator(':scope > span[aria-hidden="true"]')).toBeEmpty();
+      await expect(option).not.toBeChecked();
+      await expect(tick).toHaveCount(0);
+      await option.click(); // the menu stays open for the picture
+      await expect(option).toBeChecked();
+      await expect(tick).toHaveCount(1);
+      await option.click();
+      await expect(tick).toHaveCount(0);
+      await page.keyboard.press('Escape');
+    },
+  );
+
+  await demoStep(
+    page,
+    '1904',
+    'Follow Windows, At night Amber terminal with Terminal mode: on while the system is dark, off by day',
+    async () => {
+      const [bright, dim, green] = ['#ffc04d', '#8f6b2e', '#089981'];
+      const html = page.locator('html');
+      await page.emulateMedia({ colorScheme: 'light' });
+      await appearance(page, async (dialog) => {
+        await dialog.getByLabel('At night').selectOption('amber');
+        await dialog.getByRole('checkbox', { name: 'Follow Windows' }).check();
+        await dialog.getByRole('checkbox', { name: 'Terminal mode' }).check();
+      });
+      await expect(html).not.toHaveAttribute('data-terminal');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expect(html).toHaveAttribute('data-theme', 'amber');
+      await expect(html).toHaveAttribute('data-terminal', '');
+      await expect
+        .poll(() => chartInk(page, [bright, dim, green]))
+        .toEqual([expect.any(Number), expect.any(Number), 0]);
+      await page.emulateMedia({ colorScheme: 'light' });
+      await expect(html).not.toHaveAttribute('data-terminal');
+      await expect.poll(async () => (await chartInk(page, [green, dim]))[0]).toBeGreaterThan(200);
+      expect((await chartInk(page, [dim]))[0]).toBe(0);
+    },
+  );
+});
