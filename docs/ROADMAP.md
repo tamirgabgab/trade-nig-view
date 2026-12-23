@@ -1088,7 +1088,7 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [ ] RM10 — The whole exposure with the employer's shares, and dated goals
 - [ ] RM11 — The close: learn pages, the guide, the review, the walkthrough, one demo
 
-### Phase ER — Appearance and backgrounds (planned 2026-12-22)
+### Phase ER — Appearance and backgrounds (planned 2026-12-22; done 2026-12-23, demo pending)
 Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase ER): a UX/UI review of how the app
 looks and of its backgrounds (findings ER-F1 to ER-F8), with fixes and additions. No number moves; the backgrounds
 stay behind the chart canvas unless Q1 says otherwise. The models per round and the questions before each are in
@@ -1109,7 +1109,9 @@ the plan.
   background (2026-12-22, ADR 0235)
 - [x] ER6 — A background behind Today and Markets (the still kinds, between the cards, at half strength); Amber
   terminal's Terminal mode, monospace numbers and amber candles (2026-12-23, ADR 0239)
-- [ ] ER7 — The close: the guide checked, the demo walkthrough complete, a review of the phase
+- [x] ER7 — The close: the guide checked, the demo walkthrough complete, a review of the phase with the look matrix
+  before and after ([ER_REVIEW.md](ER_REVIEW.md)); a column for the tick in the menus; the page chip keeps the focus
+  after a pick (2026-12-23)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
