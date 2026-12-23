@@ -94,6 +94,27 @@ All five as recommended.
 5. **How a block is added:** from the pin. A click on an empty pin or a wire opens a searched list of what fits its kind; on a
    wire the block goes in between. A wire is also dragged from a block to a pin, and everything works from the keyboard.
 
+## Answers (2026-12-23, before LK14)
+Seven of the eight as recommended; the sixth is wider.
+
+1. **How it is written:** a form. A new kind in Create watcher: a list of named states, each with rows "when <expression>
+   go to <state>", the conditions written in the ordinary expression field and its full editor. The diagram is LK15's.
+2. **The start condition true again on the way:** the machine goes on; the start is read in Idle only. A restart is a row
+   that the user adds to a state. Where the bars that are read do not tell the state, it is **not known** until every state
+   that it could be in has become one.
+3. **What fires:** entering a state that is marked **Ring on entering**; more than one may be. The message has the state's
+   name, the way to it and the remembered prices. No Re-arm and no Held for.
+4. **A time limit is required** on every state but Idle: 20 bars at first, up to 250, and the state it goes to at its end
+   (Idle at first).
+5. **Cancel:** one optional condition for the whole machine, read first in every state but Idle; then the state's rows in
+   their order, then the time limit. At most one transition a bar. A cancel of one state is a row that goes to Idle.
+6. **Remembered prices, both kinds:** values with a name, taken on entering a state (`level = highest(high, 20)`, read as
+   `@level`), and automatic ones: the close, high and low of the bar it entered on, and the high and the low since.
+   After a split or a dividend they are worked out again from their bar.
+7. **Templates:** three, as examples of writing: a breakout, a pullback and its continuation; a squeeze, its release and a
+   confirmation; oversold, steadying and back over an average.
+8. **Where it is kept:** in its watcher. Used again or changed through **Edit a copy**; LK15 reads it from there.
+
 ## Design (LK12)
 - **The server cuts, the page draws.** `analysis/schematic.py` turns a rule into blocks and pins, `POST /api/schematic`
   answers them with their values on a window of bars, and the page lays them out. The parser is not written twice.
