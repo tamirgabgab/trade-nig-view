@@ -236,6 +236,31 @@ def test_a_new_or_resumed_symbol_takes_its_state_from_the_whole_history(
     assert fired
 
 
+def test_a_machine_saved_as_not_known_asks_the_history_after_a_restart(
+    e2e_client: TestClient,
+    service: AlertService,
+    clock: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A watcher of before LK16: it is known from the next bar on, and that bar may fire."""
+    result = _daily(e2e_client)
+    m: Any = compiled(StateMachine.model_validate(STOP), Interval.D1)
+    track, n = run(m, Context(result.frame, lambda i, p: {})), len(result.frame)
+    ring = next(track.steps[k].at for k in rings(m, track, n - 199))
+    asked = service._asked  # pyright: ignore[reportPrivateUsage]
+    with monkeypatch.context() as old:
+        old.setattr("app.data.alerts.HISTORY_BARS", 1000)
+        clock[0] = _after_close(result, ring - 1)
+        _watch(e2e_client, STOP)
+        assert _check(service) == []
+        assert _rows(e2e_client)[0]["machine"]["state"] is None
+    asked.clear()  # a restart
+    clock[0] = _after_close(result, ring)
+    assert [f.bar for f in _check(service)] == [_day(result, ring)]
+    assert _rows(e2e_client)[0]["machine"]["state"] == m.states[track.states[ring]].name
+    assert "missed more bars" not in (service.snapshot().alerts[0].note or "")
+
+
 def test_a_gap_is_told_and_does_not_fire_when_the_history_tells_the_state(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:

@@ -856,6 +856,7 @@ class AlertService:
         self._ring: dict[str, bool] = {}  # a check's watchers' Telegram switch
         self._sides: dict[tuple[str, str], tuple[str, ...]] = {}  # a check's strategy sides
         self._checked_files: dict[Path, int] = {}  # a file's mtime its lookahead check passed at
+        self._asked: set[tuple[str, str]] = set()  # machines that asked the whole history
         self._members: dict[str, SymbolInfo] = {}  # the research members of the nightly check
         self._started = clock()  # a watcher's bar that closed before this is late
         self._turn: dict[tuple[str, Interval, bool, bool, int], BarsResult] = {}
@@ -1962,12 +1963,12 @@ class AlertService:
         state: WatchState | None,
         cutoff: float,
         now: float,
-        *,
-        history: bool = False,
+        gap: bool | None = None,
     ) -> tuple[WatchState, Fired | None, bool] | None:
         """One symbol: its new state, its firing and whether a gap was longer than the bars read
-        (None: no new closed bar). ``history``: once more, on :data:`HISTORY_BARS`, for a state
-        machine that is new here (or back from a gap) and that the bars of a check do not tell."""
+        (None: no new closed bar). ``gap`` is given when it is read once more, on
+        :data:`HISTORY_BARS`: a state machine that the bars of a check do not tell."""
+        history = gap is not None
         module = None if rule.strategy is None else self._module(rule.strategy)
         plan = self._exit_plan(alert)
         found = None if plan is None else exit_filters(plan)
@@ -1993,7 +1994,7 @@ class AlertService:
         closed = result.frame.take(slice(0, at + 1))
         times = closed.time
         self._view = {"info": info, "bar": int(times[-1]), "close": float(closed.close[-1])}
-        gap = state is not None and (history or state.checked < int(times[0]))
+        gap = gap or (not history and state is not None and state.checked < int(times[0]))
         trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
 
         def first_new(start: WatchState | None) -> int:
@@ -2064,9 +2065,11 @@ class AlertService:
             if machine is not None:
                 whole = len(result.frame) < tail + CATCH_UP_BARS
                 track = machine_watch.walk(machine, inputs.ctx, state, whole=whole)
-                lost = track.states[-1] == machine_watch.UNKNOWN and (state is None or gap)
-                if lost and not whole and not history:
-                    return self._watch_one(alert, rule, symbol, state, cutoff, now, history=True)
+                if fresh and not (whole or history) and track.states[-1] == machine_watch.UNKNOWN:
+                    key = (alert.id, symbol)  # new here, back from a gap, or saved as not known
+                    if state is None or gap or key not in self._asked:
+                        self._asked.add(key)
+                        return self._watch_one(alert, rule, symbol, state, cutoff, now, gap)
                 return self._machine_one(
                     alert, machine, track, inputs, info, state, exits,
                     first_new(state) if fresh else None, gap, now,
