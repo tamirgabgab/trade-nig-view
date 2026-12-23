@@ -30,7 +30,9 @@ from app.api.ledger_allocation import (
     taxed,
 )
 from app.api.ledger_decisions import DEFAULT_INDEX
+from app.api.ledger_performance import market
 from app.ledger import after_sale as aft
+from app.ledger import performance as perf
 from app.ledger.bought_back import Row
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
@@ -67,7 +69,7 @@ class LedgerPastSale(BaseModel):
     fee: float
     tax: float | None = Field(
         description="What it added to its year's estimated tax when it was made (below 0: took "
-        "off it); null: a cost is not known"
+        "off it); null: a cost is not known, or a Model portfolio, which owes none"
     )
     after: list[LedgerAfter]
 
@@ -159,15 +161,20 @@ def past_sales(
     today = Today(store, universe, service, macro, israel_today())
     if account_id is not None and account_id not in today.accounts:
         raise LedgerNotFoundError(f"No account {account_id}")
-    txns = [t for t in today.txns if account_id in (None, t.account_id)]
+    model = account_id is not None and today.accounts[account_id].model
+    every = [t for t in store.transactions() if t.day <= today.day] if model else today.txns
+    txns = [t for t in every if account_id in (None, t.account_id)]
+    days, m = today.days, today.market
+    if model and txns:  # a Model portfolio is not in the real ledger: days of its own, and no tax
+        days = perf.calendar(min(t.day for t in txns), today.day)
+        m = market(store, universe, service, macro, days)
     info = symbol_info(universe, index.strip().upper())
-    m = today.market
     if info is None or m.price_of(info.symbol) is None:
         info = None
     out = LedgerSales(index=None if info is None else info.display or info.symbol)
     if info is None:
         out.warnings.append(f"No bars of the index {index}")
-    world = aft.World(today.days, m.x, m.price_of, currency)
+    world = aft.World(days, m.x, m.price_of, currency)
     sales = aft.sales(txns, world)
     if not sales:
         return out
@@ -175,14 +182,15 @@ def past_sales(
     by_account = {s.account_id: [t for t in txns if t.account_id == s.account_id] for s in sales}
     splits = {a: [t for t in mine if t.kind == "split"] for a, mine in by_account.items()}
 
-    added = _taxes(taxed(today, store, settings, indexes(macro, m, settings.portfolio.tax_base)[0]))
+    ix, _ = indexes(macro, m, settings.portfolio.tax_base)
+    added = {} if model else _taxes(taxed(today, store, settings, ix))
     gaps: dict[Leg, list[tuple[date, float]]] = defaultdict(list)
     for s in reversed(sales):
         # Of the index itself, holding the index is no other choice.
         other = None if info is None or info.symbol == s.symbol else info.symbol
         then = aft.after(s, world, other, splits[s.account_id])
         one = world.cash(s.currency, s.day)
-        tax = added[s.account_id, s.day, s.symbol]
+        tax = added.get((s.account_id, s.day, s.symbol))
         ils = 1.0 if currency == "ILS" else world.cash("ILS", s.day)
         share: dict[str, float] = defaultdict(float)
         for i in s.into:

@@ -4,9 +4,10 @@ index, 1, 3, 6 and 12 months on; and whether gains were sold more readily than l
 **A sale** is everything sold of a symbol in an account on a day. Its money, after the commission,
 goes to the same account's buys from that day to :data:`INTO_DAYS` after it, in the ledger's order
 (the earlier sale first, a buy's money counted once), in the sale's currency at the rate of the
-buy's day; the rest is cash in it. With :math:`w_j` of the money in the symbol :math:`j` on the day
-:math:`b_j`, :math:`G` a close with its dividends and :math:`C` the sale's currency, both in the
-view's currency,
+buy's day; the rest is cash in it. Units sold on the day they were bought were bought before their
+own sale: its money did not pay for them. With :math:`w_j` of the money in the symbol :math:`j` on
+the day :math:`b_j`, :math:`G` a close with its dividends and :math:`C` the sale's currency, both in
+the view's currency,
 
 .. math::
     \text{sold}_h = \frac{G_{s+h}}{G_s} - 1, \qquad
@@ -30,9 +31,10 @@ In simulation it holds the truth in 94% to 100% of the runs, the plain interval 
 **Gains and losses sold** (Odean 1998). On each day an account sold, each holding it had at the
 close before is a gain or a loss: a sold one by its sale's price against its average cost, any other
 by that day's close. ``PGR`` is the gains sold of the gains there were, ``PLR`` the same of the
-losses; a day with one holding is left out. **By chance** (:func:`habit`): had as many been picked
-at random from what was held, the gains sold on a day are hypergeometric; their exact sum over the
-days gives the mean and the two-sided chance of what was done.
+losses; a day with one holding, or that sold none of them (a unit bought and sold in it), is left
+out. **By chance** (:func:`habit`): had as many been picked at random from what was held, the gains
+sold on a day are hypergeometric; their exact sum over the days gives the mean and the two-sided
+chance of what was done.
 """
 
 from __future__ import annotations
@@ -136,7 +138,7 @@ class World:
         return worth[1] / worth[0]
 
 
-def sales(txns: Iterable[Txn], world: World) -> list[Sale]:
+def sales(txns: Sequence[Txn], world: World) -> list[Sale]:
     """Every sale, in the ledger's order, with what its money bought."""
     out: dict[tuple[int, date, str], Sale] = {}
     buys: list[Txn] = []
@@ -148,16 +150,25 @@ def sales(txns: Iterable[Txn], world: World) -> list[Sale]:
             sale.fee += t.fee
         elif t.kind == "buy":
             buys.append(t)
+    # Of each day's buys of a symbol, the units its sales of the day took.
+    taken: dict[tuple[int, date, str], float] = defaultdict(float)
+    for p in book.run(txns, lambda _: None).sold:
+        if p.buy_day == p.day:
+            taken[p.account_id, p.day, p.symbol] += p.units
     # In each sale's own currency: its money waits in it until a buy.
     whole = {k: s.amount - s.fee for k, s in out.items() if s.amount > s.fee}
     left = dict(whole)
     for t in buys:
         cost = ((t.amount or 0.0) + t.fee) * world.cash(t.currency, t.day)
+        own, units = (t.account_id, t.day, t.symbol or ""), t.units or 0.0
+        before = min(taken[own], units)
+        taken[own] -= before
+        kept = cost * (1.0 - before / units)
         for k, money in left.items():
             if k[0] != t.account_id or not 0 <= (t.day - k[1]).days <= INTO_DAYS:
                 continue
             one = world.cash(out[k].currency, t.day)
-            took = min(cost / one, money)
+            took = min((min(cost, kept) if k == own else cost) / one, money)
             if took > EMPTY:
                 out[k].into.append(Into(t.symbol or "", t.day, took / whole[k]))
                 left[k] -= took
@@ -250,7 +261,7 @@ class Choice:
 
 
 def choices(txns: Sequence[Txn], world: World) -> list[Choice]:
-    """Every day an account (its ``txns``) sold while it held two or more (module docstring)."""
+    """Every day an account (its ``txns``) sold one of two or more (module docstring)."""
     out: list[Choice] = []
     sold: dict[date, dict[str, list[Txn]]] = defaultdict(lambda: defaultdict(list))
     splits = [t for t in txns if t.kind == "split"]
@@ -272,7 +283,7 @@ def choices(txns: Sequence[Txn], world: World) -> list[Choice]:
                 else:
                     c.losses += 1
                     c.losses_sold += mine is not None
-            if c.gains + c.losses > 1:
+            if c.sold and c.gains + c.losses > 1:
                 out.append(c)
         before = [
             replace(h, lots=[replace(lot) for lot in h.lots])

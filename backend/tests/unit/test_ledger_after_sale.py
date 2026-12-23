@@ -95,6 +95,32 @@ def test_a_sale_whose_money_went_back_into_it() -> None:
     assert not back(40.0)
 
 
+def test_units_sold_on_the_day_they_were_bought_were_not_bought_with_the_sale() -> None:
+    """The ledger has no hours, so a day's buys come first; only what the day's sales left of them
+    can be the money coming back. Another sale's money can have bought them."""
+
+    def into(held: float, bought: float, sold: float) -> list[float]:
+        txns = [
+            _t(0, "opening_lot", symbol="A", units=max(held, 1e-6), amount=1.0),
+            _t(10, "buy", symbol="A", units=bought / 2, amount=50.0 * bought),
+            _t(10, "buy", symbol="A", units=bought / 2, amount=50.0 * bought),
+            _t(10, "sell", symbol="A", units=sold, amount=100.0 * sold),
+        ]
+        return [i.share for i in aft.sales(txns, _world({}))[0].into]
+
+    assert into(0, 10, 10) == [pytest.approx(1e-7, abs=1e-6)]  # in and out in a day
+    assert sum(into(10, 10, 10)) == pytest.approx(1.0)  # the old units went, the new ones came
+    assert sum(into(6, 10, 10)) == pytest.approx(0.6)  # 4 of the new ones went too
+    day_trade = [
+        _t(0, "opening_lot", symbol="B", units=1, amount=1.0),
+        _t(10, "sell", symbol="B", units=1, amount=1000.0),
+        _t(10, "buy", symbol="A", units=10, amount=1000.0),
+        _t(10, "sell", symbol="A", units=10, amount=1000.0),
+    ]
+    b, a = aft.sales(day_trade, _world({}))
+    assert ([(i.symbol, i.share) for i in b.into], a.into, a.back) == ([("A", 1.0)], [], False)
+
+
 @given(st.integers(0, 10_000), st.sampled_from(["ILS", "USD"]), st.sampled_from(["ILS", "USD"]))
 def test_the_returns_match_a_scalar_model_of_units_and_cash(
     seed: int, view: perf.View, currency: Currency
@@ -309,6 +335,16 @@ def test_a_day_with_one_holding_says_nothing() -> None:
     assert aft.choices(txns, _world({})) == []
     got = aft.habit([])
     assert (got.days, got.expected, got.chance, got.verdict) == (0, 0.0, 1.0, "few")
+
+
+def test_a_day_that_sold_only_what_it_bought_says_nothing() -> None:
+    txns = [
+        _t(0, "opening_lot", symbol="A", units=1, amount=50.0),
+        _t(0, "opening_lot", symbol="B", units=1, amount=200.0),
+        _t(50, "buy", symbol="E", units=1, amount=1.0),
+        _t(50, "sell", symbol="E", units=1, amount=9.0),
+    ]
+    assert aft.choices(txns, _world({s: _bars(np.full(N, 100.0)) for s in "ABE"})) == []
 
 
 def _every_pick(days: list[aft.Choice]) -> dict[int, float]:

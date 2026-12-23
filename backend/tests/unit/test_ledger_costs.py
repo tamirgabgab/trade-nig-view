@@ -125,6 +125,20 @@ def test_the_commissions_and_fees_are_the_ones_taken_off_the_profit() -> None:
     )
 
 
+def test_the_days_after_everything_was_taken_out_do_not_dilute_the_value() -> None:
+    txns = [
+        _t(0, "deposit", amount=1_000.0),
+        _t(188, "fee", amount=10.0),  # 5 January 2025
+        _t(188, "withdrawal", amount=990.0),
+    ]
+    [_, second], _ = _years(txns, [BROKER], {})
+    assert (second.start, second.end) == (date(2025, 1, 1), DAYS[-1])
+    assert second.value == pytest.approx(4_000.0)
+    assert second.share == pytest.approx(0.01)
+    [_, after], _ = _years([*txns[:1], _t(100, "withdrawal", amount=1_000.0)], [BROKER], {})
+    assert (after.value, after.total, after.share) == (0.0, 0.0, None)
+
+
 def test_nothing_held_costs_nothing() -> None:
     assert _years([], [], {})[0] == []
     empty = costs.Year(D0, D0, 0.0, commissions=3.0)

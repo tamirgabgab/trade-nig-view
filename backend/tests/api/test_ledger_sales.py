@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.ledger_allocation import israel_today
 from tests.api.test_ledger_decisions import account, add
 
 
@@ -136,3 +137,27 @@ def test_an_index_and_a_symbol_with_no_bars(e2e_client: TestClient) -> None:
         "No bars of the index NOTHERE",
         "No close near a day of a comparison: NOPRICE",
     ]
+
+
+def test_a_model_portfolio_has_its_own_sales_and_owes_no_tax(e2e_client: TestClient) -> None:
+    model = account(e2e_client, "Plan", "model")
+    add(e2e_client, model, "opening_lot", "2022-02-07", symbol="AAPL", units=9, price=100)
+    add(e2e_client, model, "sell", "2024-03-04", symbol="AAPL", units=9, price=160)
+    [sale] = read(e2e_client, account_id=model)["sales"]
+    assert (sale["symbol"], sale["tax"]) == ("AAPL", None)
+    assert all(a["sold"] is not None for a in sale["after"])
+    assert read(e2e_client)["sales"] == []  # never in the real total
+
+
+def test_a_row_typed_ahead_brings_no_length_forward(e2e_client: TestClient) -> None:
+    today = israel_today()
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "opening_lot", "2024-02-05", symbol="AAPL", units=9, price=100)
+    sold = today - timedelta(days=25)
+    add(e2e_client, usd, "sell", sold.isoformat(), symbol="AAPL", units=3, price=160)
+    ahead = today + timedelta(days=14)
+    add(e2e_client, usd, "sell", ahead.isoformat(), symbol="AAPL", units=3, price=160)
+    got = read(e2e_client)
+    [sale] = got["sales"]
+    assert {a[k] for a in sale["after"] for k in ("sold", "into", "index")} == {None}
+    assert not [w for w in got["warnings"] if "comparison" in w]

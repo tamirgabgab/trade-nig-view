@@ -17,7 +17,9 @@ after a year; over 30, ±3.2% and ±23%. When the sales' months overlap, the pla
 - **A sale** is everything sold of a symbol in an account on a day. Its money goes to the same account's buys up to 30 days
   after it, in the ledger's order, each buy's money counted once; the rest is cash in the sale's currency
   (`app/ledger/after_sale.py`). The shares are of the sale's currency at the rate of the buy's day, so they do not depend on
-  the currency of the view.
+  the currency of the view. The ledger has days and no hours: units sold on the day they were bought were bought before
+  their own sale, so its money did not pay for them, and a day that sold nothing else is no day of the habit.
+- **A Model portfolio** has its sales too, on days of its own, and no tax.
 - **1, 3, 6 and 12 months on**, the symbol sold, what was bought and the index (the one picked in Decisions), from close to
   close with dividends. Not the trades' prices: the bars are adjusted for splits that the ledger does not know of once the
   symbol is sold. Before tax, with the commission and the tax beside it. The tax is what the sale added to its year on top
@@ -31,11 +33,13 @@ after a year; over 30, ±3.2% and ±23%. When the sales' months overlap, the pla
   is said when no outcome of those days could have been told from luck.
 - **What it costs** (`app/ledger/costs.py`), by calendar year in shekels: commissions, conversions against the Bank of
   Israel's rate, account fees, the fees inside the funds, the management fees of the accounts of balances; the total and its
-  share of the mean daily value. The dividend tax and the estimated tax on sales stand apart, outside the total.
+  share of the mean value of the days with anything held. The dividend tax and the estimated tax on sales stand apart, outside the total.
 - **A fund's fee** is a suggestion of `config/fund_fees.toml` (77 funds, each with its source and the day it was gathered),
   marked Not checked until the user confirms or types it. The file was gathered from what a web search says of each source,
   and the pages themselves could not be opened from where it was written; four funds whose sources disagreed are not in it.
-  No fee is "not known", said by name, and never 0. A Tel Aviv fund's fee is its manager's and its trustee's; the variable
+  No fee is "not known", said by name, and never 0. A symbol of the list is a fund whatever its issuer says: 30 of the 77,
+  VOO among them, are not in the trading universe, where Income & tax took every unknown symbol for a share. It now suggests
+  a fund for them, which moves no tax (only an Israeli fund has a rule of its own). A Tel Aviv fund's fee is its manager's and its trustee's; the variable
   fee is a cap both ways and not a charge.
 - **Routes of their own**, `GET /ledger/sales`, `GET /ledger/costs` and `PUT /ledger/fund-fees`: the Claude tool
   `portfolio_income` reads `/ledger/income`. No Claude tool reads the new ones.

@@ -42,13 +42,15 @@ function yearText({ year, start, end }: Year) {
 function Fee({ fund, onSave }: { fund: LedgerFund; onSave: (fee: number | null) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const commit = () => {
-    if (draft === null) return;
-    const typed = draft.trim();
-    const why = typed === '' ? null : rangeProblem(Number(typed), { min: 0, max: MOST });
+  const commit = ({ validity }: HTMLInputElement) => {
+    if (draft === null && !validity.badInput) return;
+    const typed = draft ?? '';
+    // Half a number ("-", "1e") reads as empty too, and is no wish to forget the fee.
+    const fee = validity.badInput ? NaN : Number(typed);
+    const why = rangeProblem(fee, { min: 0, max: MOST });
     setProblem(why);
     if (why !== null) return;
-    if (typed !== '' || fund.checked) onSave(typed === '' ? null : Number(typed));
+    if (typed !== '' || fund.checked) onSave(typed === '' ? null : fee);
     setDraft(null);
   };
   return (
@@ -64,9 +66,11 @@ function Fee({ fund, onSave }: { fund: LedgerFund; onSave: (fee: number | null) 
         setDraft(e.target.value);
         setProblem(null);
       }}
-      onBlur={commit}
+      onBlur={(e) => {
+        commit(e.currentTarget);
+      }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') commit();
+        if (e.key === 'Enter') commit(e.currentTarget);
         if (e.key === 'Escape') {
           setDraft(null);
           setProblem(null);

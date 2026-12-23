@@ -30,11 +30,11 @@ from app.planner.xirr import DAYS_PER_YEAR
 
 @dataclass(slots=True)
 class Year:
-    """A year's costs, from its first day with anything held to its last."""
+    """A year's costs, from its first day with anything held to its end, or to today."""
 
     start: date
     end: date
-    #: The mean daily value.
+    #: The mean daily value of the days with anything held.
     value: float
     commissions: float = 0.0
     conversions: float = 0.0
@@ -97,11 +97,12 @@ def by_year(
         a = max(first, at.get(date(y, 1, 1), 0))
         end = at.get(date(y, 12, 31), len(days) - 1)
         span = slice(a, end + 1)
+        held = value[span][value[span] > perf.EMPTY]
         out.append(
             Year(
                 days[a],
                 days[end],
-                float(value[span].mean()),
+                float(held.mean()) if len(held) else 0.0,
                 fund_fees=float(inside[span].sum()),
                 management=float(managed[span].sum()),
             )

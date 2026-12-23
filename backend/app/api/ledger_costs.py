@@ -25,6 +25,7 @@ from app.api.ledger_allocation import (
     israel_today,
     taxed,
 )
+from app.api.ledger_performance import BASKET_KINDS
 from app.data.fund_fees import suggested
 from app.ledger import costs, income
 from app.ledger import performance as perf
@@ -69,7 +70,7 @@ class LedgerCosts(BaseModel):
     years: list[LedgerCostYear] = Field(default=[], description="The newest first")
     funds: list[LedgerFund] = Field(default=[], description="Every fund ever held")
     no_fee: list[str] = Field(
-        default=[], description="The accounts valued by their balances with no fee typed"
+        default=[], description="The funds' accounts valued by their balances with no fee typed"
     )
     warnings: list[str] = []
 
@@ -91,11 +92,12 @@ def portfolio_costs(
     held = perf.together(parts.values(), len(days)).holdings
     funds: list[LedgerFund] = []
     for s, x in ground.known.items():
-        if x.issuer.kind != "fund":
+        if x.issuer.kind != "fund" and s not in listed:
             continue
         hint = listed.get(s)
         fee = saved.get(s, None if hint is None else hint.pct)
-        now = float(perf.in_view(held[s], m.x, "ILS")[0][-1])
+        # Never held: only its dividends are in the ledger.
+        now = float(perf.in_view(held[s], m.x, "ILS")[0][-1]) if s in held else 0.0
         funds.append(
             LedgerFund(
                 symbol=s,
@@ -144,7 +146,8 @@ def portfolio_costs(
         no_fee=[
             today.names[a.id]
             for a in accounts
-            if perf.by_balances(a, [t for t in txns if t.account_id == a.id])
+            if a.kind in BASKET_KINDS
+            and perf.by_balances(a, [t for t in txns if t.account_id == a.id])
             and (a.basket is None or a.basket.fee_balance == a.basket.fee_deposit == 0)
         ],
         warnings=warnings,

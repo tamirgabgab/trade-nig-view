@@ -79,6 +79,34 @@ def test_a_fund_with_no_fee_is_not_known_and_never_0(e2e_client: TestClient) -> 
     assert (fund["fee_pct"], fund["yearly"], fund["source"]) == (None, None, None)
 
 
+def test_a_fund_the_app_has_no_bars_of_is_still_a_fund(e2e_client: TestClient) -> None:
+    """VOO is not in the trading universe, and its fee is in the list: a fund, also when the user
+    had confirmed the share the app once took it for."""
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "opening_lot", "2024-02-05", symbol="VOO", units=3, price=400)
+    income = e2e_client.get("/api/ledger/income", params={"fetch": False}).json()
+    [row] = income["securities"]
+    assert (row["kind"], row["country"], row["checked"]) == ("fund", "US", False)
+    for _ in range(2):
+        [voo] = read(e2e_client)["funds"]
+        assert (voo["symbol"], voo["fee_pct"], voo["checked"]) == ("VOO", 0.03, False)
+        issuer = {"VOO": {"kind": "share", "country": "US"}}
+        assert e2e_client.put("/api/ledger/securities", json=issuer).status_code == 204
+
+
+def test_accounts_of_balances(e2e_client: TestClient) -> None:
+    """A dividend of a fund typed in one holds no unit of it; a savings account has no basket to
+    type a fee in."""
+    study = account(e2e_client, "Study", "study_fund", currency="ILS")
+    add(e2e_client, study, "balance", "2024-02-05", amount=1000)
+    add(e2e_client, study, "dividend", "2024-05-06", symbol="SPY", amount=10)
+    cash = account(e2e_client, "Savings", "cash", currency="ILS")
+    add(e2e_client, cash, "balance", "2024-02-05", amount=1000)
+    got = read(e2e_client)
+    assert [(f["symbol"], f["yearly"]) for f in got["funds"]] == [("SPY", 0)]
+    assert got["no_fee"] == ["Study"]
+
+
 def test_a_basket_with_a_fee_is_known(e2e_client: TestClient) -> None:
     held(e2e_client)
     fund = next(

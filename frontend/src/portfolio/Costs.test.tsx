@@ -121,6 +121,18 @@ test('a fee is typed, refused past its bound, and emptied back to the suggestion
   expect(saved).toEqual([{ VOO: 0.04 }, { VOO: null }]);
 });
 
+test('half a number is refused, and the fee that was confirmed stays', async () => {
+  const saved = show({ ...DATA, funds: [{ ...FUND, fee_pct: 0.04, checked: true }] });
+  const user = userEvent.setup();
+  const fee = await screen.findByRole('spinbutton', { name: 'Yearly fee of VOO' });
+  await user.clear(fee);
+  // As a browser reports "-" or "1e"; jsdom has no such text in a number field.
+  Object.defineProperty(fee, 'validity', { value: { badInput: true } });
+  await user.tab();
+  expect(screen.getByText('Enter a number from 0 to 10.')).toBeVisible();
+  expect(saved).toEqual([]);
+});
+
 test('Confirm all takes the suggestions and leaves a fee that is not known', async () => {
   const saved = show(DATA);
   const user = userEvent.setup();
