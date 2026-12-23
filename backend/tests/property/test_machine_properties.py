@@ -175,6 +175,10 @@ BACK = 8  # how far back a check looks for the state that it keeps: over the lon
 
 
 IN_IDLE = Settled(0, 0, {})
+#: The scalar model in Idle before the first bar, which may move it: one of the ways that a run
+#: which does not know its state follows. (In Idle at that bar's close is not one of them when every
+#: way leaves it there.)
+BEFORE = -1
 
 
 def frame_of(steps: list[int]) -> BarFrame:
@@ -260,7 +264,8 @@ def test_a_tail_is_not_known_or_the_whole_historys(
 ) -> None:
     frame = frame_of(bars)
     m = machine(body)
-    states, steps = golden(body, lists(frame))
+    states, steps = golden(body, lists(frame), BEFORE)
+    states = states[1:]
     cut = data.draw(st.integers(0, len(bars) - 8), label="cut")
     part = run(m, context(frame.take(slice(cut, None))), begin=m.lookback - 1)
     known = np.flatnonzero(part.states != UNKNOWN)
@@ -288,8 +293,9 @@ def test_checks_walk_the_same_way_on_whatever_they_read(
     it is known, is known in every later check."""
     frame = frame_of(bars)
     m = machine(body)
-    states, steps = golden(body, lists(frame))
     was = data.draw(st.booleans(), label="known")
+    states, steps = golden(body, lists(frame), 0 if was else BEFORE)
+    states = states[-len(bars) :]
     state = WatchState(checked=0, since=0) if was else None
     done, scale = 0, 1.0
     while done < len(bars) - 1:
