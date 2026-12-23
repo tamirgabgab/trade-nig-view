@@ -625,6 +625,25 @@ describe('ChartEngine', () => {
     expect(main?.applyOptions).toHaveBeenLastCalledWith({ priceLineColor: FALLBACK_THEME.up });
     chart.setLastPrice(90); // it falls: a filled body again, the library's own colour
     expect(main?.applyOptions).toHaveBeenLastCalledWith({ priceLineColor: '' });
+    // Scrolled back, the label is the last bar in view's: bar 0 rises, bar 1 falls.
+    const scroll = (to: number) => {
+      lwc.state.visible = { from: 0, to };
+      lwc.state.rangeHandler?.({ from: 0, to });
+    };
+    scroll(0.6);
+    expect(main?.applyOptions).toHaveBeenLastCalledWith({ priceLineColor: FALLBACK_THEME.up });
+    scroll(1.2);
+    expect(main?.applyOptions).toHaveBeenLastCalledWith({ priceLineColor: '' });
+  });
+
+  it("gives a Hollow candle's outline to the last price's label, which its empty body hid", () => {
+    const { engine: chart } = engine();
+    chart.setChartType('hollow');
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    // Bar 2 closes above its open (an empty body) and above bar 1's close (the up outline).
+    expect(lwc.state.series.at(-1)?.applyOptions).toHaveBeenLastCalledWith({
+      priceLineColor: FALLBACK_THEME.up,
+    });
   });
 
   it("draws the price and the volume in the candles' colours, not the gains' (ER6)", () => {
