@@ -1092,7 +1092,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM9 — A thesis per holding, and rules of one's own with what breaking them cost (2026-12-23, ADR 0242); the link to the
   Trade plan's journal was left out by the user and is on the list of proposals
 - [x] RM10 — The whole exposure with the employer's shares, and dated goals (2026-12-23, ADR 0244)
-- [ ] RM11 — The close: learn pages, the guide, the review, the walkthrough, one demo
+- [ ] RM11 — The close (after FL1): Form 1324 with interest in the ledger, a goal's fan chart, the review of the whole phase,
+  a learn page, the guide, one short demo
 
 ### Phase ER — Appearance and backgrounds (planned 2026-12-22; done 2026-12-23, demo pending)
 Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase ER): a UX/UI review of how the app
@@ -1122,10 +1123,10 @@ the plan.
 ### Phase FL — Flow: one name, one menu, the keys (planned 2026-12-23)
 Asked for by the user on 2026-12-23 ([FL_PLAN.md](FL_PLAN.md)): a second UX/UI review, all of it in one round without
 the two findings that need his real data. No number moves.
-- [ ] FL1 — One short name a symbol on every screen; the same symbol menu in every list; the watchlist flipped by the
+- [x] FL1 — One short name a symbol on every screen; the same symbol menu in every list; the watchlist flipped by the
   keys; a live title and a window of its own, and any page in a second window; the rule row and the Screener's header;
   Settings with headings, a mark on what was changed and a Reset for each; Sectors' tabs in groups; sparklines in the
-  movers and the Screener; a term's definition on hover; Recent in Ctrl+K; the longest explanations shortened
+  movers and the Screener; a term's definition on hover; Recent in Ctrl+K; the longest explanations shortened (2026-12-23, ADR 0245)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
