@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { block, crosshairTo, freshStart, openTab } from './fixtures.ts';
+import { block, crosshairTo, freshStart, openLearnPage, openTab } from './fixtures.ts';
 import { foldOf, GATE, LANES } from './guideWalk.ts';
 import { lineOf, pullArrow, watchMachine } from './machines.ts';
 
@@ -953,4 +953,67 @@ test('a state machine seen, checked and changed in its drawing (LK15)', async ({
   } finally {
     await page.request.delete(`/api/alerts/${id}`);
   }
+});
+
+test('the close of the phase: the page to start from, and two repairs (LK16)', async ({ page }) => {
+  await freshStart(page);
+  await demoStep(
+    page,
+    '1955',
+    'The page to start from: one rule through every screen of the phase, step by step',
+    async () => {
+      await openLearnPage(page, 'rules and logic');
+      const learn = page.getByRole('complementary', { name: /^Rules and logic/ });
+      await expect(learn).toContainText('One rule, four pictures');
+      await page.keyboard.press('Escape');
+    },
+  );
+  await demoStep(
+    page,
+    '1956',
+    'In the drawing of an expression, a block’s fields take one value after another',
+    async () => {
+      await addIndicator(page, 'expression', 'Expression');
+      const legend = pane(page, 'Expr');
+      await legend.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+      await page.getByRole('button', { name: 'Edit Expression', exact: true }).click();
+      const editor = page.getByRole('dialog', { name: 'Expression', exact: true });
+      const text = editor.getByRole('textbox', { name: 'Expression text' });
+      await text.fill('macd(12, 26, 9).macd > 0');
+      const drawing = editor.getByRole('group', { name: 'Schematic of the expression' });
+      await block(drawing, 'macd(12, 26, 9).macd').click();
+      await editor.getByRole('textbox', { name: 'Fast length' }).fill('8');
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('30', { delay: 120 });
+      await editor.getByRole('button', { name: 'Use expression' }).click();
+      await expect(page.getByRole('textbox', { name: 'Expression', exact: true })).toHaveValue(
+        'macd(8, 30, 9).macd > 0',
+      );
+      await page.keyboard.press('Escape');
+    },
+  );
+  await demoStep(
+    page,
+    '1957',
+    'A deleted watcher that is put back keeps its lanes’ names, and the open Logic analyzer',
+    async () => {
+      const made = await page.request.post('/api/alerts', { data: LANES });
+      expect(made.ok()).toBe(true);
+      await page.keyboard.press('Alt+Shift+8');
+      await page.getByRole('button', { name: `Logic analyzer: ${LANES.title} on AAPL` }).click();
+      const lanes = page.getByRole('region', { name: 'Logic analyzer' });
+      await lanes.getByRole('button', { name: 'Edit lane: any of' }).click();
+      await page
+        .getByRole('dialog', { name: /^Edit lane: / })
+        .getByLabel('Name')
+        .fill('Dip');
+      await page.keyboard.press('Escape');
+      await openTab(page, 'Alerts');
+      await page.getByRole('tab', { name: 'Watchers' }).click();
+      await page.getByRole('button', { name: `Delete ${LANES.title}` }).click();
+      await expect(lanes).toContainText('This watcher is not in your alerts');
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await expect(foldOf(lanes, 'Dip')).toBeVisible();
+    },
+  );
 });
