@@ -1,6 +1,6 @@
 # ADR 0168 — The first research: an event study of any condition, expression, time window or event (NT5)
 
-- Status: Accepted (2026-12-14)
+- Status: Accepted (2026-12-14). Amended 2026-12-23: the research universe's prices are adjusted for dividends (below)
 - Round: NT5 (`docs/NT_PLAN.md`); the user's answers are in "Answers (2026-12-14, before NT5)". Builds on ADR 0165
   (watchers), ADR 0166 (expressions), ADR 0167 (follow-ups), ADR 0161 (LP9's groups), ADR 0147 (QB3's family and
   FDR), ADR 0122 (DT1's random bar), ADR 0150 (LP1's calendar) and ADR 0148 (QB4's research universe).
@@ -50,3 +50,11 @@ net of costs, against the same bars without X and against chance, with every tri
 - A study of the past, not a promise; with enough conditions tried one passes by chance, which the trials count
   makes visible. A Stop waits for the study a worker is in. The UTC day is the cluster: a session across UTC
   midnight would split its day.
+
+## Amendment (2026-12-23, the user's decision)
+The research universe's bars, and an indicator's benchmark on that set, were read from the cache as they are: adjusted
+for splits and not for dividends, although the study said "adjusted". A dividend inside a window counted as a loss, in
+the occurrences and in the baseline alike, and a condition could turn true on the ex-date alone. They are now adjusted
+for dividends, as every other set's are and as the watcher Watch this makes reads them. A run asked again reads new
+bars, so it is a new study with a new id; a study saved by name, and the study a watcher's record is set against, keep
+their numbers.
