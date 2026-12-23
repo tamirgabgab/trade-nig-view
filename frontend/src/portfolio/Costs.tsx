@@ -43,13 +43,12 @@ function Fee({ fund, onSave }: { fund: LedgerFund; onSave: (fee: number | null) 
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const commit = ({ validity }: HTMLInputElement) => {
-    if (draft === null && !validity.badInput) return;
     const typed = draft ?? '';
     // Half a number ("-", "1e") reads as empty too, and is no wish to forget the fee.
     const fee = validity.badInput ? NaN : Number(typed);
     const why = rangeProblem(fee, { min: 0, max: MOST });
     setProblem(why);
-    if (why !== null) return;
+    if (why !== null || draft === null) return;
     if (typed !== '' || fund.checked) onSave(typed === '' ? null : fee);
     setDraft(null);
   };
@@ -72,6 +71,8 @@ function Fee({ fund, onSave }: { fund: LedgerFund; onSave: (fee: number | null) 
       onKeyDown={(e) => {
         if (e.key === 'Enter') commit(e.currentTarget);
         if (e.key === 'Escape') {
+          // Half a number is not in the value, so React would leave its text.
+          if (e.currentTarget.validity.badInput) e.currentTarget.value = '';
           setDraft(null);
           setProblem(null);
         }

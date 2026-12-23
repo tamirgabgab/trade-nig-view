@@ -153,5 +153,7 @@ def test_the_list_of_fees_names_its_sources() -> None:
         assert fee.source.startswith("https://")
     # Every fund of the trading universe, but the ones whose sources disagree.
     universe = Universe.load(REPO_ROOT / "backend" / "config" / "universe.toml")
+    # One of Tel Aviv that it did not know would be taken for an American fund.
+    assert all(universe.resolve(s) for s in listed if s.endswith(".TA"))
     funds = {s.symbol for s in universe.symbols if s.type == "etf"}
     assert funds - listed.keys() == {"UUP", "HRL-F4.TA", "MTF-F115.TA"}

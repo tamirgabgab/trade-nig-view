@@ -17,8 +17,8 @@ after a year; over 30, ±3.2% and ±23%. When the sales' months overlap, the pla
 - **A sale** is everything sold of a symbol in an account on a day. Its money goes to the same account's buys up to 30 days
   after it, in the ledger's order, each buy's money counted once; the rest is cash in the sale's currency
   (`app/ledger/after_sale.py`). The shares are of the sale's currency at the rate of the buy's day, so they do not depend on
-  the currency of the view. The ledger has days and no hours: units sold on the day they were bought were bought before
-  their own sale, so its money did not pay for them, and a day that sold nothing else is no day of the habit.
+  the currency of the view. The ledger has days and no hours: units bought and sold in one day are
+  money again by its close, so no sale's money is in them, and a day that sold nothing else is no day of the habit.
 - **A Model portfolio** has its sales too, on days of its own, and no tax.
 - **1, 3, 6 and 12 months on**, the symbol sold, what was bought and the index (the one picked in Decisions), from close to
   close with dividends. Not the trades' prices: the bars are adjusted for splits that the ledger does not know of once the
@@ -39,7 +39,7 @@ after a year; over 30, ±3.2% and ±23%. When the sales' months overlap, the pla
   and the pages themselves could not be opened from where it was written; four funds whose sources disagreed are not in it.
   No fee is "not known", said by name, and never 0. A symbol of the list is a fund whatever its issuer says: 30 of the 77,
   VOO among them, are not in the trading universe, where Income & tax took every unknown symbol for a share. It now suggests
-  a fund for them, which moves no tax (only an Israeli fund has a rule of its own). A Tel Aviv fund's fee is its manager's and its trustee's; the variable
+  an American fund for them. In dollars that moves no tax; one typed in shekels was an Israeli share until now. A Tel Aviv fund's fee is its manager's and its trustee's; the variable
   fee is a cap both ways and not a charge.
 - **Routes of their own**, `GET /ledger/sales`, `GET /ledger/costs` and `PUT /ledger/fund-fees`: the Claude tool
   `portfolio_income` reads `/ledger/income`. No Claude tool reads the new ones.

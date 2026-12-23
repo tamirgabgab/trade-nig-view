@@ -17853,7 +17853,7 @@ export interface components {
             funds: components["schemas"]["LedgerFund"][];
             /**
              * No Fee
-             * @description The accounts valued by their balances with no fee typed
+             * @description The funds' accounts valued by their balances with no fee typed
              * @default []
              */
             no_fee: string[];
@@ -18774,7 +18774,7 @@ export interface components {
             fee: number;
             /**
              * Tax
-             * @description What it added to its year's estimated tax when it was made (below 0: took off it); null: a cost is not known
+             * @description What it added to its year's estimated tax when it was made (below 0: took off it); null: a cost is not known, or a Model portfolio, which owes none
              */
             tax: number | null;
             /** After */

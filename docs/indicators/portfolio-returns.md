@@ -122,7 +122,8 @@ $$
 | $Y$ | the years until the gap is twice its error | years |
 
 **After each sale.** A sale's money, after its commission, goes to the same account's buys of the next 30 days, in order,
-until it is used; the rest is cash. (Units bought and sold in one day were bought before their own sale.) $h$ months after the sale on day $s$:
+until it is used; the rest is cash. Units bought and sold in one day are money again by its close, and are left out. $h$
+months after the sale on day $s$:
 
 $$
 \text{sold}_h = \frac{G_{s+h}}{G_s} - 1, \qquad

@@ -95,9 +95,9 @@ def test_a_sale_whose_money_went_back_into_it() -> None:
     assert not back(40.0)
 
 
-def test_units_sold_on_the_day_they_were_bought_were_not_bought_with_the_sale() -> None:
-    """The ledger has no hours, so a day's buys come first; only what the day's sales left of them
-    can be the money coming back. Another sale's money can have bought them."""
+def test_units_sold_on_the_day_they_were_bought_are_no_sales() -> None:
+    """By the day's close they are money again: only what the day's sales left of its buys took a
+    sale's money."""
 
     def into(held: float, bought: float, sold: float) -> list[float]:
         txns = [
@@ -111,14 +111,25 @@ def test_units_sold_on_the_day_they_were_bought_were_not_bought_with_the_sale() 
     assert into(0, 10, 10) == [pytest.approx(1e-7, abs=1e-6)]  # in and out in a day
     assert sum(into(10, 10, 10)) == pytest.approx(1.0)  # the old units went, the new ones came
     assert sum(into(6, 10, 10)) == pytest.approx(0.6)  # 4 of the new ones went too
-    day_trade = [
-        _t(0, "opening_lot", symbol="B", units=1, amount=1.0),
-        _t(10, "sell", symbol="B", units=1, amount=1000.0),
-        _t(10, "buy", symbol="A", units=10, amount=1000.0),
-        _t(10, "sell", symbol="A", units=10, amount=1000.0),
+    # Two day trades did not pay for each other, nor another sale of the day for them.
+    day = [
+        _t(0, "opening_lot", symbol="C", units=1, amount=1.0),
+        _t(10, "sell", symbol="C", units=1, amount=1000.0),
+        *(_t(10, "buy", symbol=s, units=10, amount=1000.0) for s in "AB"),
+        *(_t(10, "sell", symbol=s, units=10, amount=1010.0) for s in "AB"),
     ]
-    b, a = aft.sales(day_trade, _world({}))
-    assert ([(i.symbol, i.share) for i in b.into], a.into, a.back) == ([("A", 1.0)], [], False)
+    assert [(s.symbol, s.into) for s in aft.sales(day, _world({}))] == [
+        ("C", []),
+        ("A", []),
+        ("B", []),
+    ]
+    # An opening lot of the day goes first: what was bought after it is the money coming back.
+    opened = [
+        _t(10, "opening_lot", symbol="A", units=10, amount=500.0),
+        _t(10, "sell", symbol="A", units=10, amount=1000.0),
+        _t(10, "buy", symbol="A", units=10, amount=1000.0),
+    ]
+    assert aft.sales(opened, _world({}))[0].back
 
 
 @given(st.integers(0, 10_000), st.sampled_from(["ILS", "USD"]), st.sampled_from(["ILS", "USD"]))

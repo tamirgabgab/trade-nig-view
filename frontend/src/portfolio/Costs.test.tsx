@@ -127,10 +127,29 @@ test('half a number is refused, and the fee that was confirmed stays', async () 
   const fee = await screen.findByRole('spinbutton', { name: 'Yearly fee of VOO' });
   await user.clear(fee);
   // As a browser reports "-" or "1e"; jsdom has no such text in a number field.
-  Object.defineProperty(fee, 'validity', { value: { badInput: true } });
+  const half = vi.spyOn(fee as HTMLInputElement, 'validity', 'get');
+  half.mockReturnValue({ badInput: true } as ValidityState);
   await user.tab();
   expect(screen.getByText('Enter a number from 0 to 10.')).toBeVisible();
+  await user.type(fee, '{Escape}');
+  half.mockRestore();
+  expect(fee).toHaveValue(0.04);
   expect(saved).toEqual([]);
+});
+
+test('an unknown fee left empty after half a number is no error', async () => {
+  show({ ...DATA, funds: [UNKNOWN] });
+  const user = userEvent.setup();
+  const fee = await screen.findByRole('spinbutton', { name: 'Yearly fee of ACWI' });
+  const half = vi.spyOn(fee as HTMLInputElement, 'validity', 'get');
+  half.mockReturnValue({ badInput: true } as ValidityState);
+  await user.click(fee);
+  await user.tab();
+  expect(screen.getByText('Enter a number from 0 to 10.')).toBeVisible();
+  half.mockRestore();
+  await user.click(fee);
+  await user.tab();
+  expect(screen.queryByText('Enter a number from 0 to 10.')).toBeNull();
 });
 
 test('Confirm all takes the suggestions and leaves a fee that is not known', async () => {

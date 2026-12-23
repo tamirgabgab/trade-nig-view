@@ -79,11 +79,16 @@ def test_a_fund_with_no_fee_is_not_known_and_never_0(e2e_client: TestClient) -> 
     assert (fund["fee_pct"], fund["yearly"], fund["source"]) == (None, None, None)
 
 
-def test_a_fund_the_app_has_no_bars_of_is_still_a_fund(e2e_client: TestClient) -> None:
+@pytest.mark.parametrize("currency", ["USD", "ILS"])
+def test_a_fund_the_app_has_no_bars_of_is_still_a_fund(
+    e2e_client: TestClient, currency: str
+) -> None:
     """VOO is not in the trading universe, and its fee is in the list: a fund, also when the user
-    had confirmed the share the app once took it for."""
-    usd = account(e2e_client, "Broker")
-    add(e2e_client, usd, "opening_lot", "2024-02-05", symbol="VOO", units=3, price=400)
+    had confirmed the share the app once took it for. American also at an Israeli bank: a loss is
+    not set against an Israeli fund's dividends."""
+    own = account(e2e_client, "Broker", currency=currency)
+    lot = {"symbol": "VOO", "units": 3, "price": 400, "currency": currency}
+    add(e2e_client, own, "opening_lot", "2024-02-05", **lot)
     income = e2e_client.get("/api/ledger/income", params={"fetch": False}).json()
     [row] = income["securities"]
     assert (row["kind"], row["country"], row["checked"]) == ("fund", "US", False)

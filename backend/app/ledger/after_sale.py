@@ -4,10 +4,10 @@ index, 1, 3, 6 and 12 months on; and whether gains were sold more readily than l
 **A sale** is everything sold of a symbol in an account on a day. Its money, after the commission,
 goes to the same account's buys from that day to :data:`INTO_DAYS` after it, in the ledger's order
 (the earlier sale first, a buy's money counted once), in the sale's currency at the rate of the
-buy's day; the rest is cash in it. Units sold on the day they were bought were bought before their
-own sale: its money did not pay for them. With :math:`w_j` of the money in the symbol :math:`j` on
-the day :math:`b_j`, :math:`G` a close with its dividends and :math:`C` the sale's currency, both in
-the view's currency,
+buy's day; the rest is cash in it. Units sold on the day they were bought are no sale's: by its
+close they are money again. With :math:`w_j` of the money in the symbol :math:`j` on the day
+:math:`b_j`, :math:`G` a close with its dividends and :math:`C` the sale's currency, both in the
+view's currency,
 
 .. math::
     \text{sold}_h = \frac{G_{s+h}}{G_s} - 1, \qquad
@@ -142,6 +142,8 @@ def sales(txns: Sequence[Txn], world: World) -> list[Sale]:
     """Every sale, in the ledger's order, with what its money bought."""
     out: dict[tuple[int, date, str], Sale] = {}
     buys: list[Txn] = []
+    #: Of each day's buys of a symbol, the units its sales of the day took.
+    taken: dict[tuple[int, date, str], float] = defaultdict(float)
     for t in book.ordered(txns):
         if t.kind == "sell":
             key = (t.account_id, t.day, t.symbol or "")
@@ -150,8 +152,8 @@ def sales(txns: Sequence[Txn], world: World) -> list[Sale]:
             sale.fee += t.fee
         elif t.kind == "buy":
             buys.append(t)
-    # Of each day's buys of a symbol, the units its sales of the day took.
-    taken: dict[tuple[int, date, str], float] = defaultdict(float)
+        elif t.kind == "opening_lot":  # sold before the day's buys, and is none of them
+            taken[t.account_id, t.day, t.symbol or ""] -= t.units or 0.0
     for p in book.run(txns, lambda _: None).sold:
         if p.buy_day == p.day:
             taken[p.account_id, p.day, p.symbol] += p.units
@@ -159,16 +161,15 @@ def sales(txns: Sequence[Txn], world: World) -> list[Sale]:
     whole = {k: s.amount - s.fee for k, s in out.items() if s.amount > s.fee}
     left = dict(whole)
     for t in buys:
-        cost = ((t.amount or 0.0) + t.fee) * world.cash(t.currency, t.day)
-        own, units = (t.account_id, t.day, t.symbol or ""), t.units or 0.0
-        before = min(taken[own], units)
-        taken[own] -= before
-        kept = cost * (1.0 - before / units)
+        key, units = (t.account_id, t.day, t.symbol or ""), t.units or 0.0
+        gone = min(max(taken[key], 0.0), units)
+        taken[key] -= gone
+        cost = ((t.amount or 0.0) + t.fee) * world.cash(t.currency, t.day) * (1.0 - gone / units)
         for k, money in left.items():
             if k[0] != t.account_id or not 0 <= (t.day - k[1]).days <= INTO_DAYS:
                 continue
             one = world.cash(out[k].currency, t.day)
-            took = min((min(cost, kept) if k == own else cost) / one, money)
+            took = min(cost / one, money)
             if took > EMPTY:
                 out[k].into.append(Into(t.symbol or "", t.day, took / whole[k]))
                 left[k] -= took
