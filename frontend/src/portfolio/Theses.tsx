@@ -46,7 +46,7 @@ export function Theses() {
   if (data === undefined) return null;
   const failed = {
     onError: (e: Error) => {
-      showToast(errorText(e));
+      useUiStore.getState().showError(errorText(e));
     },
   };
   const askDelete = (symbol: string) => {

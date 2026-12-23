@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { LedgerAccount, LedgerSales } from '../api/ledger.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PastSales } from './PastSales.tsx';
 
@@ -214,4 +215,19 @@ test('a sale of a symbol with a thesis is asked whether it was for the reason wr
   expect(sent).toEqual([
     { account_id: 1, day: '2024-03-04', symbol: 'AAA', side: 'sell', as_written: true },
   ]);
+});
+
+test('an answer that was not saved says so (RM9)', async () => {
+  const user = userEvent.setup();
+  const sale = { ...DATA.sales[0], sell_when: 'Dear', as_written: null };
+  stubApi({
+    '/api/ledger/sales': () => jsonResponse({ ...DATA, sales: [sale] }),
+    '/api/ledger/answers': () => jsonResponse({ detail: 'The database is locked' }, 500),
+  });
+  renderWithQuery(<PastSales account={null} accounts={ACCOUNTS} currency="ILS" index="SPY" />);
+  await user.selectOptions(await screen.findByRole('combobox'), 'Yes');
+  await waitFor(() => {
+    expect(useUiStore.getState().toast?.message).toBe('The database is locked');
+  });
+  expect(screen.getByRole('combobox')).toHaveDisplayValue('Not answered');
 });

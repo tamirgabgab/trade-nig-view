@@ -10,6 +10,7 @@ import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
 import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
+import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
@@ -107,7 +108,14 @@ function AsWritten({ sale }: { sale: Sale }) {
         const v = e.target.value;
         const { account_id, day, symbol } = sale;
         const as_written = v === '' ? null : v === 'true';
-        save.mutate({ account_id, day, symbol, side: 'sell', as_written });
+        save.mutate(
+          { account_id, day, symbol, side: 'sell', as_written },
+          {
+            onError: (error) => {
+              useUiStore.getState().showError(errorText(error));
+            },
+          },
+        );
       }}
     >
       <option value="">Not answered</option>
