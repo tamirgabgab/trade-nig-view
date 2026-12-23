@@ -11,6 +11,9 @@ import {
   taxYear,
 } from './ledgerSeed.ts';
 
+// The ledger's day is Israel's: the form's is too, at every hour of the run.
+test.use({ timezoneId: 'Asia/Jerusalem' });
+
 /** An SPY, an AAPL and a TEVA.TA (its prices start in April 2022) with cash in both currencies. */
 async function seedStress(page: Page) {
   const made = await page.request.post('/api/ledger/accounts', {
@@ -293,7 +296,7 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
   const [bank, broker] = [await open('Bank'), await open('Broker')];
   // A gain already made this year, two shares below their cost, and one of them bought again in
   // the other account today.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = israelToday();
   const year = String(taxYear());
   const usd = { currency: 'USD' };
   for (const [account_id, row] of [
