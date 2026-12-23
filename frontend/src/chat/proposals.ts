@@ -16,6 +16,7 @@ import type { AgentRequest } from '../api/researchAgent.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { addIndicator } from '../components/indicatorActions.ts';
 import { format, plural } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 import { TOOL_LABELS } from '../drawings/manager.ts';
 import type { Drawing } from '../drawings/types.ts';
 import { fromFilters } from '../screener/screenDraft.ts';
@@ -124,7 +125,7 @@ export function setText(set: AgentRequest['set']): string {
     case 'watchlist':
       return `the watchlist ${set.watchlist ?? ''}`;
     case 'symbols':
-      return (set.symbols ?? []).join(', ');
+      return (set.symbols ?? []).map(symbolName).join(', ');
   }
 }
 
@@ -138,7 +139,7 @@ export function proposalTitle(p: ChatProposal, indicators?: readonly IndicatorIn
       const { symbol, drawing } = bodyOf<DrawingBody>(p);
       const level = drawing.type === 'horizontal_line' || drawing.type === 'horizontal_ray';
       const at = level ? ` at ${format(drawing.points[0]?.price, 'price')}` : '';
-      return `Draw a ${TOOL_LABELS[drawing.type].toLowerCase()}${at} on ${symbol}`;
+      return `Draw a ${TOOL_LABELS[drawing.type].toLowerCase()}${at} on ${symbolName(symbol)}`;
     }
     case 'indicator': {
       const { id, params } = bodyOf<IndicatorBody>(p);
@@ -153,7 +154,7 @@ export function proposalTitle(p: ChatProposal, indicators?: readonly IndicatorIn
     case 'alert':
     case 'watcher': {
       const body = bodyOf<AlertBody>(p);
-      return `Add the ${p.kind} “${body.title}” on ${body.symbol}`;
+      return `Add the ${p.kind} “${body.title}” on ${symbolName(body.symbol)}`;
     }
     case 'research':
       return `Find a condition on ${setText(bodyOf<ResearchBody>(p).request.set)}`;
@@ -168,7 +169,7 @@ export function proposalTitle(p: ChatProposal, indicators?: readonly IndicatorIn
     }
     case 'strategy': {
       const { name, run } = bodyOf<StrategyBody>(p);
-      return `Open the strategy “${name}”${run.symbol ? ` on ${run.symbol}` : ''}`;
+      return `Open the strategy “${name}”${run.symbol ? ` on ${symbolName(run.symbol)}` : ''}`;
     }
     case 'page': {
       const { view, learn } = bodyOf<PageBody>(p);

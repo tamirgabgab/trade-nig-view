@@ -8,6 +8,7 @@ import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { RegimeDetails } from './RegimeDetails.tsx';
 import { Skeleton } from './Skeleton.tsx';
+import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { VerdictCard } from './VerdictCard.tsx';
 import { regimeVerdict } from './verdicts.ts';
@@ -44,7 +45,7 @@ export function RegimePanel() {
       ) : (
         <>
           <VerdictCard
-            title={`${regime.symbol} at ${formatBarTime(regime.lastTime, zone)}`}
+            title={`${symbolName(regime.symbol)} at ${formatBarTime(regime.lastTime, zone)}`}
             verdict={regimeVerdict(regime)}
           />
           <Fold id="regime">

@@ -9,6 +9,7 @@ import { ChartFrame } from './pageChart/ChartFrame.tsx';
 import styles from './PhasePlane.module.css';
 import { STATE_WORDS, valueText } from './planeText.ts';
 import { axisRoom, niceTicks, scale } from './plotScale.ts';
+import { symbolName } from './symbolName.ts';
 
 const TOP = 22;
 const BOTTOM = 36;
@@ -108,7 +109,7 @@ export function PhasePlane({
       figure={ref}
       className={styles.figure}
       title="Phase plane"
-      label={`${ax.label} across, ${ay.label} up: the last ${format(shown.length, 'count')} bars of ${plane.symbol}`}
+      label={`${ax.label} across, ${ay.label} up: the last ${format(shown.length, 'count')} bars of ${symbolName(plane.symbol)}`}
       width={width}
       height={bottom + BOTTOM}
       plot={{ left, right: RIGHT, top: TOP, bottom: BOTTOM }}

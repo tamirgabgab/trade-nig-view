@@ -10,6 +10,7 @@ import panel from '../components/ForecastPanel.module.css';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { ageText } from '../components/sizingView.ts';
+import { symbolName } from '../components/symbolName.ts';
 import { newDrawing } from '../drawings/manager.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -101,7 +102,7 @@ export function DeskTrigger({
   const blocked = replay
     ? 'The scan is of today, not of the replay'
     : row === null
-      ? `No scan row for ${symbol}`
+      ? `No scan row for ${symbolName(symbol)}`
       : row.last === null || row.last_time === null
         ? 'The row has no closed bar today'
         : !loaded

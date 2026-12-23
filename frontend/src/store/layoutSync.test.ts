@@ -6,10 +6,19 @@ import { useChartStore } from './chartStore.ts';
 import { useHistoryStore } from './historyStore.ts';
 import { useIndicatorStore } from './indicatorStore.ts';
 import { useLayoutStore } from './layoutStore.ts';
+import { useUiStore } from './uiStore.ts';
 import { DEFAULT_SYNC, useWorkspaceStore } from './workspaceStore.ts';
 import { waitFor } from '@testing-library/react';
 
-import { applyLayout, currentLayout, saveAs, saveNow, startLayoutSync } from './layoutSync.ts';
+import {
+  applyLayout,
+  currentLayout,
+  saveAs,
+  saveLayoutNow,
+  saveNow,
+  scheduleSave,
+  startLayoutSync,
+} from './layoutSync.ts';
 
 let puts: { name: string; body: Record<string, unknown> }[];
 
@@ -75,6 +84,7 @@ beforeEach(() => {
   useIndicatorStore.setState(useIndicatorStore.getInitialState());
   useLayoutStore.setState({ name: 'Unnamed', revision: 0, status: 'saved', pending: {} });
   useWorkspaceStore.setState(useWorkspaceStore.getInitialState());
+  useUiStore.setState(useUiStore.getInitialState());
 });
 
 afterEach(() => {
@@ -216,6 +226,54 @@ describe('layout sync', () => {
     backend({});
     expect(await saveAs('Swing', { replace: false })).toBe(true);
     expect(useLayoutStore.getState()).toMatchObject({ name: 'Swing', revision: 1 });
+  });
+});
+
+describe('a window on a page, a second screen’s (FL1)', () => {
+  /** A window opened on `view`, in App's order: its chart mounts, the sync starts, and only then
+   *  is the address read. */
+  async function openOn(view: 'portfolio' | 'chart') {
+    backend({ Unnamed: 3 });
+    scheduleSave();
+    const stop = startLayoutSync();
+    useUiStore.setState({ view });
+    await waitFor(() => {
+      expect(useLayoutStore.getState().revision).toBe(3);
+    });
+    return stop;
+  }
+
+  it('saves no layout, as it closes too, until its chart is shown', async () => {
+    const stop = await openOn('portfolio');
+    useChartStore.getState().setSymbol('TSLA'); // the chart under the page moves by itself
+    await saveNow();
+    window.dispatchEvent(new Event('pagehide'));
+    await saveNow(); // joins a save the closing window would have started
+    expect(puts).toEqual([]);
+    useUiStore.setState({ view: 'chart' });
+    window.dispatchEvent(new Event('pagehide'));
+    await saveNow();
+    stop();
+    expect(puts[0]?.body).toMatchObject({ revision: 3, charts: [{ symbol: 'TSLA' }] });
+  });
+
+  it('saves a change made on its chart, a page open by the time it does', async () => {
+    const stop = await openOn('chart');
+    useChartStore.getState().setSymbol('TSLA');
+    useUiStore.setState({ view: 'portfolio' });
+    await saveNow(); // the delayed save
+    stop();
+    expect(puts).toHaveLength(1);
+  });
+
+  it('saves when asked to (Ctrl+S), and says so', async () => {
+    const stop = await openOn('portfolio');
+    saveLayoutNow();
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Saved “Unnamed”');
+    });
+    stop();
+    expect(puts).toHaveLength(1);
   });
 });
 

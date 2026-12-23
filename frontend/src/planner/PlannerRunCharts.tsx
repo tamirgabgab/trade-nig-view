@@ -61,8 +61,7 @@ export function PlannerRunCharts({
       <PlannerWaterfall steps={result.waterfall.steps} names={options} values={values} />
       <p className={styles.note}>
         From the money each option put in (its own, then the top-ups that match the others) to its
-        end value: every cost, tax and gain on the way, the principal repaid being no cost. The
-        steps add up to the end value exactly.{' '}
+        end value; the steps add up to it exactly.{' '}
         {values === 'real' &&
           'Real: each amount in shekels of the first day, by the CPI of its date; Inflation is what the end value loses to the CPI since the money went in.'}
       </p>

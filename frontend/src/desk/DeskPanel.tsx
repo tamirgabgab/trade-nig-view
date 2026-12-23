@@ -5,6 +5,7 @@ import { Badge, type BadgeTone } from '../components/Badge.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import styles from './DeskPanel.module.css';
 import { deskSteps, STATE_WORDS, type StepId, type StepState } from './deskSteps.ts';
 import { DeskStepBody } from './DeskStepBody.tsx';
@@ -34,7 +35,8 @@ export function DeskPanel() {
   return (
     <div className={panel.panel}>
       <p className={`${panel.summary} ${panel.section}`}>
-        {desk.facts.symbol}: {format(done, 'count')} of {format(steps.length, 'count')} steps done.
+        {symbolName(desk.facts.symbol)}: {format(done, 'count')} of {format(steps.length, 'count')}{' '}
+        steps done.
         {desk.facts.replay &&
           ' Bar Replay: read only, nothing is recorded or added; a replay shows the past, not a prediction.'}
       </p>

@@ -1,5 +1,6 @@
 import type { Schemas } from '../api/client.ts';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 
 /**
  * The day-trade desk's steps (DT14, ADR 0135): one trade walked in the pack's order, each step a
@@ -148,11 +149,14 @@ function scan(f: DeskFacts): Verdict {
     case 'empty':
       return ['missing', 'The open watchlist is empty: add symbols, or scan the universe'];
     case 'absent':
-      return ['missing', `${f.symbol} is not in the scan: not in its symbols, or left out`];
+      return [
+        'missing',
+        `${symbolName(f.symbol)} is not in the scan: not in its symbols, or left out`,
+      ];
     case 'no_data':
-      return ['missing', `${f.symbol} has no bars today in the scan`];
+      return ['missing', `${symbolName(f.symbol)} has no bars today in the scan`];
     default:
-      return ['done', `${f.symbol} is in the scan: ${SCAN_ROW[f.scan]}`];
+      return ['done', `${symbolName(f.symbol)} is in the scan: ${SCAN_ROW[f.scan]}`];
   }
 }
 
@@ -164,7 +168,7 @@ function trigger(f: DeskFacts): Verdict {
     case 'failed':
     case 'empty':
     case 'absent':
-      return ['missing', `No scan row for ${f.symbol}`];
+      return ['missing', `No scan row for ${symbolName(f.symbol)}`];
     case 'not_open':
       return ['waiting', 'The market is not open yet'];
     case 'forming':

@@ -11,7 +11,8 @@ import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useShownTheme } from './useShownTheme.ts';
-import { PAGE_PREFIX, showsTab, useUiStore } from '../store/uiStore.ts';
+import { PAGE_PREFIX, showsTab, useUiStore, VIEW_ORDER } from '../store/uiStore.ts';
+import { formatRoute, VIEW_NAME } from '../routes.ts';
 import type { Command } from './commands.ts';
 import { downloadChartBars, zonesOf } from './csvTables.ts';
 import { addIndicator, removeIndicator } from './indicatorActions.ts';
@@ -382,6 +383,17 @@ export function usePaletteCommands(): Command[] {
         ui().openModal('shortcuts');
       },
     },
+    // A page beside the chart, on a second screen (FL1, ADR 0245): this window stays where it is.
+    ...VIEW_ORDER.filter((view) => view !== 'chart').map((view) => ({
+      id: `window-${view}`,
+      group: 'New window',
+      label: `Open ${view === 'today' ? 'Today' : VIEW_NAME[view].toLowerCase()} in a new window`,
+      keywords: 'second screen monitor',
+      run: () => {
+        const tab = ui().pageTabs[view] ?? null;
+        window.open(`/${formatRoute({ view, tab, profile: null })}`, '_blank', 'popup,noopener');
+      },
+    })),
   );
   for (const info of symbols) {
     commands.push({

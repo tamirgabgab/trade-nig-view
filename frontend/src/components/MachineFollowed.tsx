@@ -6,6 +6,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import forecast from './ForecastPanel.module.css';
 import { format, plural } from './formatNumber.ts';
 import { MachineCounts } from './MachineCounts.tsx';
+import { symbolName } from './symbolName.ts';
 
 const count = (n: number) => format(n, 'count');
 
@@ -102,7 +103,7 @@ export function MachineFollowed({ found, of }: { found: Followed; of: string }) 
           {`${count(found.studied)} of ${plural(found.set_size, 'symbol')} counted`}
           {found.left_out.length === 0
             ? '. '
-            : `; left out ${found.left_out.map((l) => `${l.symbol}: ${l.reason}`).join('; ')}. `}
+            : `; left out ${found.left_out.map((l) => `${symbolName(l.symbol)}: ${l.reason}`).join('; ')}. `}
           {found.survivorship}
         </p>
       )}

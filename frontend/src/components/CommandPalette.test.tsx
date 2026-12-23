@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { App } from '../App.tsx';
@@ -165,6 +165,57 @@ describe('CommandPalette', () => {
     // A chart command from another view goes to the chart first.
     await runFromPalette(user, 'add ema');
     expect(useUiStore.getState().view).toBe('chart');
+  });
+
+  it('opens a page in a window of its own, this one staying where it is (FL1)', async () => {
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findByText('Apple Inc. · 1D · NASDAQ');
+    act(() => {
+      useUiStore.setState({ pageTabs: { agents: 'accounts' } }); // the tab Agents was left on
+    });
+
+    await runFromPalette(user, 'portfolio new window');
+    await runFromPalette(user, 'open agents in a new window');
+    expect(open.mock.calls).toEqual([
+      ['/#/portfolio', '_blank', 'popup,noopener'],
+      ['/#/agents/accounts', '_blank', 'popup,noopener'],
+    ]);
+    expect(useUiStore.getState().view).toBe('chart');
+
+    // The same words without them still open the page here.
+    await runFromPalette(user, 'open calendar');
+    expect(useUiStore.getState().view).toBe('calendar');
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists the last commands first when it opens, not an indicator’s own (FL1)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findByText('Apple Inc. · 1D · NASDAQ');
+    await user.keyboard('{Control>}k{/Control}');
+    // Nothing ran yet, and the new windows wait for a word.
+    const groups = () => screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'));
+    expect(groups()).not.toContain('Recent');
+    expect(groups()).not.toContain('New window');
+    await user.keyboard('{Escape}');
+
+    await runFromPalette(user, 'add ema');
+    await runFromPalette(user, 'ema 9 remove');
+    await runFromPalette(user, 'light');
+    await user.keyboard('{Control>}k{/Control}');
+    const recent = screen.getByRole('group', { name: 'Recent' });
+    expect(
+      within(recent)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Switch to dark themeView', 'Add Exponential Moving AverageEMA']);
+    // The first of the list, so Enter runs the last one again.
+    expect(within(recent).getAllByRole('option')[0]).toBe(screen.getAllByRole('option')[0]);
+    await user.keyboard('{Enter}');
+    expect(useThemeStore.getState().theme).toBe('dark');
   });
 
   it('says when nothing matches and closes with Esc', async () => {

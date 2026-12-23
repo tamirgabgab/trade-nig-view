@@ -26,6 +26,9 @@ import { UniverseTab } from './UniverseTab.tsx';
 
 type Tab = PageTab<'research'>;
 /** Each tab's section of the user guide, for the `?`. */
+/** The names the tabs' groups open with (FL1, ADR 0245). */
+const GROUPS = { residuals: 'Quant', events: 'Studies' };
+
 const GUIDE: Record<Tab, string> = {
   returns: 'guide-research#returns',
   map: 'guide-research#map',
@@ -79,6 +82,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
             id="research"
             label="Sector research"
             tabs={PAGE_TABS.research}
+            groups={GROUPS}
             value={tab}
             onChange={setTab}
           />

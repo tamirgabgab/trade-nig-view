@@ -20,6 +20,7 @@ import styles from './NewsPanel.module.css';
 import { NewsStudyTable } from './NewsStudyTable.tsx';
 import { isMoving, isNew, moveText } from './newsView.ts';
 import { Skeleton } from './Skeleton.tsx';
+import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { useNow } from './useNow.ts';
 import { useSymbolNews } from './useSymbolNews.ts';
@@ -108,7 +109,10 @@ export function NewsPanel() {
         <p className={panel.empty}>No unusual news day with ten days after it yet.</p>
       ) : (
         <>
-          <VerdictCard title={`${study.data.symbol} after unusual news`} verdict={verdict} />
+          <VerdictCard
+            title={`${symbolName(study.data.symbol)} after unusual news`}
+            verdict={verdict}
+          />
           <Fold id="news">
             <NewsStudyTable study={study.data} />
           </Fold>
@@ -170,7 +174,7 @@ export function NewsPanel() {
         ) : data.bars.length === 0 ? (
           <p className={panel.empty}>
             {data.since === null && !data.offered
-              ? `No news for ${data.symbol}: headlines come from Alpaca, for US stocks and ETFs.`
+              ? `No news for ${symbolName(data.symbol)}: headlines come from Alpaca, for US stocks and ETFs.`
               : picked === null
                 ? 'No headlines downloaded yet: the backfill brings them back to 2015.'
                 : 'No headline on this bar.'}

@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Account, AccountView } from '../api/accounts.ts';
+import { setSymbolNames } from '../components/symbolName.ts';
 import { captureDownloads } from '../test/downloads.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { AccountDetail } from './AccountDetail.tsx';
@@ -112,5 +113,52 @@ describe('AccountDetail', () => {
     expect(journal[1]).toBe(
       '1,2026-11-03T21:16:00+00:00,fill,2025-11-03T21:00:00Z,,,AAPL,,,false,,,,,,230.123456789,,"{""equity"":100000.5}",',
     );
+  });
+
+  it('names the symbol of a position, an order and a closed trade, each a button (FL1)', async () => {
+    const symbol = 'BTC-USD';
+    const view: AccountView = {
+      ...VIEW,
+      positions: [
+        {
+          strategy: 'MA',
+          symbol,
+          side: 'long',
+          units: 1,
+          entry_time: 1762203600,
+          entry_price: 100,
+          price: 110,
+          mark: null,
+          profit: 10,
+        },
+      ],
+      pending: [
+        {
+          strategy: 'MA',
+          symbol,
+          action: 'close',
+          side: 1,
+          reason: 'signal',
+          decided_at: 1762203600,
+          order: 'market',
+          filled: null,
+        },
+      ],
+      trades: [{ ...TRADE, symbol, open: false }],
+    };
+    setSymbolNames([{ symbol, display: 'BTC' }]);
+    stubApi({ '/api/accounts/acc1': { body: view } });
+    renderWithQuery(
+      <AccountDetail account={{ ...ACCOUNT, symbols: [symbol] }} onRetired={vi.fn()} />,
+    );
+    expect(await screen.findByText(/₪\/\$ · BTC$/)).toBeInTheDocument();
+    for (const tab of ['Positions', 'Orders waiting', 'Closed trades']) {
+      await userEvent.click(screen.getByRole('tab', { name: tab }));
+      const row = await screen.findByRole('rowheader', { name: 'BTC' });
+      expect(within(row).getByRole('button', { name: 'BTC' })).toHaveAttribute(
+        'data-symbol-menu',
+        symbol,
+      );
+    }
   });
 });

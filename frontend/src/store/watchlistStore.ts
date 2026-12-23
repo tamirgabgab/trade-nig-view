@@ -7,6 +7,8 @@ export interface WatchlistStoreState {
   setActive: (name: string) => void;
   /** The section the section dialogs act on (not saved). */
   editingSection: number;
+  /** The row the flip keys have reached and the chart has not yet (not saved; FL1, ADR 0245). */
+  ahead: string | null;
 }
 
 /** Which watchlist is shown, remembered between visits. */
@@ -15,6 +17,7 @@ export const useWatchlistStore = create<WatchlistStoreState>()(
     (set) => ({
       active: 'Default',
       editingSection: 0,
+      ahead: null,
       setActive: (active) => {
         set({ active });
       },

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { setSymbolNames } from './symbolName.ts';
 import { SyntheticSymbolDialog } from './SyntheticSymbolDialog.tsx';
 
 const STORED = {
@@ -823,5 +824,23 @@ describe('SyntheticSymbolDialog: a pair (LP7)', () => {
     expect(screen.getByRole('button', { name: 'Delete…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save as copy…' })).toBeNull();
+  });
+
+  it('is named by its display, not by its ticker (FL1)', async () => {
+    const definition = { ...PAIR.definition, op: 'ratio' };
+    const symbols = [...SYMBOLS, { symbol: 'SYN:AAPL_TSLA', display: 'AAPL/TSLA', name: 'Pair' }];
+    setSymbolNames(symbols);
+    stubApi({
+      '/api/symbols': { body: symbols },
+      '/api/synthetic/SYN%3AAAPL_TSLA': { body: { ...PAIR, symbol: 'SYN:AAPL_TSLA', definition } },
+      '/api/synthetic/SYN%3AAAPL_TSLA/references': { body: REFERENCES },
+    });
+    const user = userEvent.setup();
+    useUiStore.getState().openModal('synthetic', 'SYN:AAPL_TSLA');
+    renderWithQuery(<SyntheticSymbolDialog />);
+    const dialog = await screen.findByRole('dialog', { name: 'Edit AAPL/TSLA' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Delete…' }));
+    expect(within(dialog).getByText(/^Delete AAPL\/TSLA\?/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Delete AAPL/TSLA' })).toBeInTheDocument();
   });
 });

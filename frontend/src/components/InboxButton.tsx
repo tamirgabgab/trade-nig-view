@@ -9,6 +9,8 @@ import { format } from './formatNumber.ts';
 import { goToLink } from './goToLink.ts';
 import { IconButton } from './IconButton.tsx';
 import styles from './InboxButton.module.css';
+import { symbolName } from './symbolName.ts';
+import { unreadText } from './unreadText.ts';
 import { usePopoverDismiss } from './usePopoverDismiss.ts';
 
 const KIND_LABELS: Record<InboxKind, string> = {
@@ -62,7 +64,7 @@ export function InboxButton() {
       />
       {unread > 0 && (
         <span className={styles.count} aria-hidden="true">
-          {unread > 99 ? '99+' : format(unread, 'count')}
+          {unreadText(unread)}
         </span>
       )}
       {open && (
@@ -145,7 +147,7 @@ export function InboxButton() {
                     <span className={styles.meta}>
                       {!m.read && <span className={styles.dot} aria-label="Unread" />}
                       {KIND_LABELS[m.kind]}
-                      {m.link?.symbol ? ` · ${m.link.symbol}` : ''}
+                      {m.link?.symbol ? ` · ${symbolName(m.link.symbol)}` : ''}
                       <span className={styles.time}>
                         <EventTime time={Math.round(m.created)} />
                       </span>

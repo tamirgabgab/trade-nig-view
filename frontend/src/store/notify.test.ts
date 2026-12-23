@@ -13,14 +13,14 @@ class FakeNotification {
   }
 }
 
+/** The sounds played: each resumes the audio once. */
+let rings = 0;
+
 class FakeAudio {
-  static made = 0;
   currentTime = 0;
   destination = {};
-  constructor() {
-    FakeAudio.made += 1;
-  }
   resume() {
+    rings += 1;
     return Promise.resolve();
   }
   createOscillator() {
@@ -34,6 +34,7 @@ class FakeAudio {
 
 beforeEach(() => {
   notifications.length = 0;
+  rings = 0;
   useSettingsStore.setState({ general: GENERAL_DEFAULTS });
   vi.stubGlobal('Notification', FakeNotification);
   vi.stubGlobal('AudioContext', FakeAudio);
@@ -55,11 +56,97 @@ describe('sounds and notifications (DEF3)', () => {
 
   it('a sound only when its switch is on', () => {
     chime('alert');
-    expect(FakeAudio.made).toBe(0);
+    expect(rings).toBe(0);
     useSettingsStore.setState({
       general: { ...GENERAL_DEFAULTS, sounds: { ...GENERAL_DEFAULTS.sounds, alert: true } },
     });
     chime('alert');
-    expect(FakeAudio.made).toBe(1);
+    expect(rings).toBe(1);
+  });
+});
+
+describe('one window rings (FL1)', () => {
+  /** The browser's Web Locks, shared by its windows: who holds each name, until when. A second
+   *  `chime` with the same number is another window that hears of the same event. */
+  const held = new Map<string, Promise<void>>();
+  const locks = {
+    request: async (
+      name: string,
+      { ifAvailable = false }: LockOptions,
+      granted: (lock: object | null) => Promise<void>,
+    ) => {
+      const holder = held.get(name);
+      if (holder !== undefined && ifAvailable) return granted(null);
+      const mine = (async () => {
+        await holder; // else it waits for its turn
+        await granted({ name });
+      })();
+      held.set(name, mine);
+      await mine;
+      if (held.get(name) === mine) held.delete(name);
+    },
+  };
+  const inWindow = (hasBeenActive: boolean) => {
+    vi.stubGlobal('navigator', { locks, userActivation: { hasBeenActive } });
+  };
+  const after = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    held.clear();
+    useSettingsStore.setState({
+      general: { ...GENERAL_DEFAULTS, sounds: { alert: true, run: true, board: true, volume: 60 } },
+    });
+    inWindow(true);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('one alert rings once, however late a hidden window looks', async () => {
+    chime('alert', 7);
+    await after(180); // two minutes between looks, and a minute more while it is hidden
+    chime('alert', 7);
+    await after(120);
+    expect(held.size).toBe(0); // given back in the end, and nobody was waiting for it
+    expect(rings).toBe(1);
+  });
+
+  it('two alerts a second apart ring twice', async () => {
+    chime('alert', 7);
+    await after(1);
+    chime('alert', 8);
+    chime('alert', 8);
+    await after(0);
+    expect(rings).toBe(2);
+  });
+
+  it('a window that rang and closed does not keep the next one silent', async () => {
+    chime('alert', 7);
+    await after(0);
+    held.clear(); // the browser gives back a closed window's locks
+    chime('alert', 7);
+    await after(0);
+    expect(rings).toBe(2);
+  });
+
+  it('a window nobody clicked, silent in the browser, leaves the ring to another', async () => {
+    inWindow(false);
+    chime('alert', 7);
+    await after(0);
+    expect(held.size).toBe(0);
+    inWindow(true);
+    chime('alert', 7);
+    await after(0);
+    expect([...held.keys()]).toEqual(['chartlab-alert-7']);
+  });
+
+  it('a window’s own run always rings, and so does an alert without Web Locks', () => {
+    chime('run');
+    chime('run');
+    expect(rings).toBe(2);
+    vi.stubGlobal('navigator', {});
+    chime('alert', 7);
+    expect(rings).toBe(3);
   });
 });

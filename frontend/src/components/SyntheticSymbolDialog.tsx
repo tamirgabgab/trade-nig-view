@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { getSynthetic } from '../api/synthetic.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ModalShell } from './ModalShell.tsx';
+import { symbolName } from './symbolName.ts';
 import { SyntheticForm } from './SyntheticForm.tsx';
 import styles from './SyntheticSymbolDialog.module.css';
 import { usePresence } from './usePresence.ts';
@@ -35,7 +36,7 @@ export function SyntheticSymbolDialog() {
   return (
     <ModalShell
       key={key}
-      title={symbol === '' ? 'New synthetic symbol' : `Edit ${symbol}`}
+      title={symbol === '' ? 'New synthetic symbol' : `Edit ${symbolName(symbol)}`}
       attrs={attrs}
       onClose={close}
       className={styles.dialog}

@@ -10,6 +10,7 @@ import styles from './PrintReport.module.css';
 import { PrintSheet } from './PrintSheet.tsx';
 import { RollingChart } from './RollingChart.tsx';
 import { costsText } from './strategyText.ts';
+import { symbolName } from './symbolName.ts';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
 import { TradesTable } from './TradesTable.tsx';
 
@@ -49,7 +50,7 @@ export function PrintReport({
     <PrintSheet label="Backtest report" onDone={onDone}>
       <header className={styles.head}>
         <h1>
-          {strategy} · {data.symbol} · {data.interval}
+          {strategy} · {symbolName(data.symbol)} · {data.interval}
         </h1>
         <p>
           {first === undefined || last === undefined

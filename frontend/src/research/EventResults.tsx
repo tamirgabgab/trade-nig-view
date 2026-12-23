@@ -10,6 +10,8 @@ import { csvFileName } from '../components/csv.ts';
 import { eventOccurrences, eventSummary, zonesOf } from '../components/csvTables.ts';
 import { computedAgo, formatBarTime } from '../components/formatClock.ts';
 import { format, plural } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
+import { Term } from '../components/Term.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -88,7 +90,7 @@ export function EventResults({ result }: { result: StudyResult }) {
         {result.left_out.length > 0 && (
           <>
             <dt>Left out</dt>
-            <dd>{result.left_out.map((l) => `${l.symbol}: ${l.reason}`).join('; ')}</dd>
+            <dd>{result.left_out.map((l) => `${symbolName(l.symbol)}: ${l.reason}`).join('; ')}</dd>
           </>
         )}
         <dt>Occurrences</dt>
@@ -178,10 +180,14 @@ export function EventResults({ result }: { result: StudyResult }) {
               <th scope="col">Baseline</th>
               <th scope="col">Edge</th>
               <th scope="col">p</th>
-              <th scope="col">q</th>
+              <th scope="col">
+                <Term>q</Term>
+              </th>
               <th scope="col">Newey-West t</th>
               <th scope="col">Random times</th>
-              <th scope="col">MFE / MAE</th>
+              <th scope="col">
+                <Term>MFE / MAE</Term>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -308,7 +314,7 @@ export function EventResults({ result }: { result: StudyResult }) {
                   const x = s.horizons[at];
                   return (
                     <tr key={s.symbol}>
-                      <th scope="row">{s.symbol}</th>
+                      <th scope="row">{symbolName(s.symbol)}</th>
                       <td>{count(x?.n ?? 0)}</td>
                       <td>{pct(x?.mean_net)}</td>
                       <td>{rate(x?.hit_rate)}</td>
@@ -354,7 +360,7 @@ export function EventResults({ result }: { result: StudyResult }) {
                   open(o.symbol, o.time);
                 }}
               >
-                <th scope="row">{o.symbol}</th>
+                <th scope="row">{symbolName(o.symbol)}</th>
                 <td>{when(o.symbol, o.time)}</td>
                 <td>
                   {format(o.entry, 'price', {

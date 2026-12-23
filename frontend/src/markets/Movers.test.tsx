@@ -28,6 +28,7 @@ const row = (symbol: string, change: number, over: Partial<StockRow> = {}): Stoc
   returns: { '1W': change * 2 },
   sector: 'Information Technology',
   volumeRatio: 1,
+  spark: [],
   ...over,
 });
 
@@ -102,6 +103,24 @@ describe('Movers', () => {
     await user.click(screen.getByRole('radio', { name: 'Volume' }));
     // Yesterday's bars hold the whole day's volume: of their date, and not so far.
     expect(await screen.findByText(/^The volume of 24\/11\/2026 over/)).toBeInTheDocument();
+  });
+
+  it('draws the last 20 closes beside the symbol, which has its menu (FL1)', () => {
+    render(
+      <Movers
+        groups={groups([row('AAPL', 0.01, { spark: [1, 2, 3] }), row('NVDA', 0.03)])}
+        period="1D"
+        onChart={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Last 20 days' })).toBeInTheDocument();
+    const line = (name: string) => screen.getByRole('row', { name }).querySelector('polyline');
+    expect(line('AAPL AAPL Inc. +1.00%')).not.toBeNull();
+    expect(line('NVDA NVDA Inc. +3.00%')).toBeNull();
+    expect(screen.getByRole('button', { name: 'NVDA' })).toHaveAttribute(
+      'data-symbol-menu',
+      'NVDA',
+    );
   });
 
   it('says a market without daily bars is still downloading', () => {

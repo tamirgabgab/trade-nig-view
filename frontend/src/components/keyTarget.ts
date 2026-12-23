@@ -45,6 +45,30 @@ function outsideField(event: KeyboardEvent): boolean {
   return !target.isContentEditable && !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
+const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, Home: -Infinity, End: Infinity };
+
+/** Whether Space would page something: `at` is inside an element that scrolls. */
+function pages(at: Element | null): boolean {
+  for (let e = at; e !== null; e = e.parentElement) {
+    if (e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY))
+      return true;
+  }
+  return false;
+}
+
+/** How far a key moves through the watchlist (0: not its key); `pressed` was clicked last. */
+export function flipStep(event: KeyboardEvent, pressed: Element | null): number {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || !outsideField(event)) return 0;
+  const arrow = STEPS[event.key] ?? 0;
+  if (event.altKey) return event.shiftKey || !Number.isFinite(arrow) ? 0 : arrow;
+  const target = event.target;
+  const onRow = target instanceof Element && target.matches('tr[data-symbol]');
+  if (event.key !== ' ') return onRow && !event.shiftKey ? arrow : 0;
+  const onChart = target instanceof Element && target.id === 'chart-main';
+  const free = onRow || onChart || (target === document.body && !pages(pressed));
+  return free ? (event.shiftKey ? -1 : 1) : 0;
+}
+
 type Key = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'code'>;
 
 /** Ctrl+Z (Cmd+Z). */

@@ -12,6 +12,7 @@ import { useStrategyCatalog, type ProfileId } from '../api/strategies.ts';
 import { DateField } from '../components/DateField.tsx';
 import { IconButton } from '../components/IconButton.tsx';
 import { NumberField } from '../components/NumberField.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
@@ -194,7 +195,7 @@ export function NewAgentPanel({
                 </div>
                 {m.symbols !== null && m.symbols.length > 0 && (
                   <p className={styles.muted}>
-                    Its symbols ({m.symbols.length}): {m.symbols.join(', ')}
+                    Its symbols ({m.symbols.length}): {m.symbols.map(symbolName).join(', ')}
                   </p>
                 )}
                 {how === 'fixed' && (

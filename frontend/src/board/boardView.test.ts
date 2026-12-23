@@ -1,4 +1,5 @@
 import { applyChanges, EMPTY_BOARD, fromSnapshot, type Board } from '../api/board.ts';
+import { setSymbolNames } from '../components/symbolName.ts';
 import { boardCondition, boardRow, boardSnapshot } from '../test/boardBody.ts';
 import {
   blocking,
@@ -86,6 +87,14 @@ describe('the board view', () => {
       'AAPL',
       'MSFT',
     ]);
+  });
+
+  it('sorts by the symbol’s name on screen, and writes its ticker in the file (FL1)', () => {
+    setSymbolNames([{ symbol: '^GSPC', display: 'SPX' }]);
+    const G = boardRow({ symbol: '^GSPC' });
+    const order = sortRows([X, G, A], 'symbol', true, board());
+    expect(order.map((r) => r.symbol)).toEqual(['AAPL', '^GSPC', 'XOM']);
+    expect(boardTable([G], board()).rows[0]?.[1]).toBe('^GSPC');
   });
 
   it('filters by watcher and by state', () => {

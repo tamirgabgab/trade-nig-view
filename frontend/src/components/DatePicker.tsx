@@ -19,28 +19,9 @@ import {
 } from './calendar.ts';
 import { MONTHS } from './dateSettings.ts';
 import styles from './DatePicker.module.css';
+import { floatAt } from './floatAt.ts';
 
 const POPUP_WIDTH = 248;
-const MARGIN = 8;
-
-/** Where a floating calendar opens: under its opener, or over it when the window has no room
- *  below; inside the window either way (fixed: a scrolling sidebar or a dialog cannot clip it). */
-function floatAt(opener: DOMRect): CSSProperties {
-  const left = Math.min(
-    Math.max(opener.right - POPUP_WIDTH, MARGIN),
-    window.innerWidth - POPUP_WIDTH - MARGIN,
-  );
-  const below = window.innerHeight - opener.bottom > 300;
-  return below
-    ? { position: 'fixed', top: opener.bottom + MARGIN, bottom: 'auto', left, transform: 'none' }
-    : {
-        position: 'fixed',
-        top: 'auto',
-        bottom: window.innerHeight - opener.top + MARGIN,
-        left,
-        transform: 'none',
-      };
-}
 
 /**
  * A button showing `value` as DD/MM/YYYY that opens a month calendar above it, in which only
@@ -82,7 +63,7 @@ export function DatePicker({
   const show = (day: string | undefined, focus: boolean) => {
     if (day === undefined) return;
     if (floating && wrapperRef.current !== null) {
-      setFloat(floatAt(wrapperRef.current.getBoundingClientRect()));
+      setFloat(floatAt(wrapperRef.current.getBoundingClientRect(), POPUP_WIDTH));
     }
     focusDay.current = focus;
     setActive(day);

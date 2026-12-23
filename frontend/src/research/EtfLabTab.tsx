@@ -18,6 +18,8 @@ import { FamilySummary } from '../components/FamilySummary.tsx';
 import { FamilyVerdict } from '../components/FamilyVerdict.tsx';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
+import { symbolName } from '../components/symbolName.ts';
+import { Term } from '../components/Term.tsx';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { CONSTRAINED_NAMES as NAMES } from './methodNames.ts';
@@ -142,12 +144,12 @@ export function EtfLabTab() {
           <>
             {data.missing.length > 0 && (
               <p className={styles.note} role="status">
-                Still downloading: {data.missing.join(', ')}.
+                Still downloading: {data.missing.map(symbolName).join(', ')}.
               </p>
             )}
             {data.failed.length > 0 && (
               <p className={styles.error} role="alert">
-                No daily bars could be loaded for {data.failed.join(', ')}.
+                No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
               </p>
             )}
             <p className={styles.warning} role="note">
@@ -184,9 +186,15 @@ export function EtfLabTab() {
                         <th scope="col">Return/yr</th>
                         <th scope="col">Vol/yr</th>
                         <th scope="col">Sharpe</th>
-                        <th scope="col">Deflated</th>
-                        <th scope="col">Tracking error</th>
-                        <th scope="col">Active share</th>
+                        <th scope="col">
+                          <Term>Deflated</Term>
+                        </th>
+                        <th scope="col">
+                          <Term>Tracking error</Term>
+                        </th>
+                        <th scope="col">
+                          <Term>Active share</Term>
+                        </th>
                         <th scope="col">Turnover/yr</th>
                         <th scope="col">Costs/yr</th>
                         <th scope="col">Holdings</th>
@@ -282,19 +290,17 @@ export function EtfLabTab() {
                       {format(data.periods, 'count')} {data.grid === 'weekly' ? 'weeks' : 'days'}{' '}
                       (Sharpe 1992) explains{' '}
                       <span data-digits>{format(data.style.r2, 'stat')}</span> of its variance (R²;
-                      below 0 the members explain less than their average would). The implied
-                      returns are λΣw, the means under which those weights are the optimum, centred
-                      on the window&apos;s. To {data.as_of === null ? '—' : datesIn(data.as_of)},
-                      walked from {data.start === null ? '—' : datesIn(data.start)}.
+                      below 0 the members explain less than their average would). To{' '}
+                      {data.as_of === null ? '—' : datesIn(data.as_of)}, walked from{' '}
+                      {data.start === null ? '—' : datesIn(data.start)}.
                     </p>
                   </>
                 )}
                 <h3 className={styles.subhead}>Every setting</h3>
                 <p className={styles.note}>
-                  Each method on windows of 126, 252 and 504 days and, where it reads one, λ of 1,
-                  3, 10 and ∞ (the optimum&apos;s ∞ is the minimum variance), all walked from the
-                  same day over up to ten years (the table above walks the last three): each one is
-                  a trial of {etf}, so the deflated Sharpe counts them all.{' '}
+                  Each method at every window and λ, walked over up to ten years (the table above
+                  walks the last three): each one is a trial of {etf}, so the deflated Sharpe counts
+                  them all.{' '}
                   <LearnLink target="constrained-portfolios">Constrained portfolios</LearnLink>
                 </p>
                 <div className={styles.bar}>

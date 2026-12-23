@@ -150,6 +150,11 @@ describe('FilterCard (AG6)', () => {
       expect.anything(),
     );
     const table = screen.getByRole('table', { name: 'With and without the filter' });
+    expect(
+      within(table)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Deflated Sharpe']);
     expect(within(table).getByText('0.41 over 14 trials')).toBeInTheDocument();
     expect(within(table).getByText('0.93 over 14 trials')).toBeInTheDocument();
     expect(within(table).getByText('180 taken, 120 passed on')).toBeInTheDocument();

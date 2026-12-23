@@ -1,33 +1,39 @@
 .term {
-  position: relative;
-}
-
-.term a {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
 
+/* A header or a label keeps its own colour (FL1, ADR 0245). */
+th .term,
+dt .term {
+  color: inherit;
+}
+
+@media print {
+  .term {
+    text-decoration: none;
+  }
+}
+
+/* On the body, placed by floatAt. */
 .definition {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + 4px);
-  left: 0;
-  width: max-content;
-  max-width: min(320px, 60vw);
+  z-index: var(--z-tooltip);
   padding: var(--space-2);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
+  box-shadow: var(--shadow-overlay);
   color: var(--color-text);
   font-size: var(--text-small);
-  font-weight: 400;
   line-height: 1.45;
-  /* Out of the layout until shown: a hidden box would still extend the drawer's scroll. */
-  display: none;
   pointer-events: none;
 }
 
-.term:hover .definition,
-.term:focus-within .definition {
-  display: block;
+.definition p {
+  margin: 0;
+}
+
+.definition .note {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
 }

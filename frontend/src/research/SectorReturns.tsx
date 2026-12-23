@@ -13,6 +13,7 @@ import { heat, points, signedPercent, trendText } from './format.ts';
 import { SectorDot } from './SectorDot.tsx';
 import styles from './Research.module.css';
 import { datesIn } from '../components/calendar.ts';
+import { symbolName } from '../components/symbolName.ts';
 import { useUiStore } from '../store/uiStore.ts';
 
 const BASIS_WORD: Record<Basis, string> = { total: 'total return', price: 'price return' };
@@ -146,6 +147,7 @@ export function SectorReturns({
     <button
       type="button"
       className={styles.link}
+      data-symbol-menu={row.symbol}
       title={`Chart ${row.display}${row.last === null ? '' : ` (returns as of ${datesIn(row.last)})`}`}
       onClick={() => {
         onChart(row.symbol);
@@ -166,13 +168,14 @@ export function SectorReturns({
     <>
       {data.missing.length > 0 && (
         <p className={styles.note} role="status">
-          Still downloading: {data.missing.join(', ')}. Their rows fill in by themselves.
+          Still downloading: {data.missing.map(symbolName).join(', ')}. Their rows fill in by
+          themselves.
         </p>
       )}
       {data.failed.length > 0 && (
         <p className={styles.error} role="alert">
-          No daily bars could be loaded for {data.failed.join(', ')}: see Backfill in the Data
-          quality tab.
+          No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}: see Backfill
+          in the Data quality tab.
         </p>
       )}
       <table ref={table} className={styles.table} aria-label="Returns by sector">
@@ -269,11 +272,9 @@ export function SectorReturns({
       </table>
       <p className={styles.note}>
         {basis === 'total' ? 'Total returns (dividends reinvested)' : 'Price returns'} by calendar
-        date from each symbol&apos;s last bar: 1W is seven days back, 1M to 3Y the same day of the
-        month, YTD from the prior year&apos;s last close. A cell&apos;s second line is the
-        difference in percentage points from its reference: {market?.display ?? 'the market'} for a
-        sector&apos;s ETF, the ETF for a member. Open a sector for its members. Explained, with the
-        formulas, in <LearnLink target="sector-returns">Sector returns</LearnLink>.
+        date from each symbol&apos;s last bar. A cell&apos;s second line is the difference in
+        percentage points from its reference: {market?.display ?? 'the market'} for a sector&apos;s
+        ETF, the ETF for a member. <LearnLink target="sector-returns">Sector returns</LearnLink>
       </p>
     </>
   );

@@ -10,6 +10,7 @@ import type {
 import type { CsvTable } from '../components/csv.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { ageText } from '../components/sizingView.ts';
+import { symbolName } from '../components/symbolName.ts';
 
 /**
  * The Watch board's view (NT6, ADR 0169; LK8, ADR 0219), pure: each column's text, the condition
@@ -188,7 +189,7 @@ function valueOf(r: WatchRow, key: Column, board: Board): Value {
     case 'watcher':
       return r.title;
     case 'symbol':
-      return r.symbol;
+      return symbolName(r.symbol);
     case 'state':
       return STATE_LABEL[r.state];
     case 'conditions':

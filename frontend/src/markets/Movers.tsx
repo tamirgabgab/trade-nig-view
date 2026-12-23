@@ -5,6 +5,7 @@ import { marketDay, valueOf, type MarketGroup, type StockRow } from '../api/mark
 import { formatDay } from '../components/calendar.ts';
 import { direction, format, inColor } from '../components/formatNumber.ts';
 import { isMarketOpen } from '../components/marketHours.ts';
+import { Sparkline } from '../components/Sparkline.tsx';
 import { useNow } from '../components/useNow.ts';
 import { signedPercent } from '../research/format.ts';
 import styles from './Markets.module.css';
@@ -106,13 +107,17 @@ export function Movers({
             aria-label={`${market}: ${list === 'volume' ? 'volume against its average' : `${list} ${day ? 'on the day' : `over ${period}`}`}`}
           >
             <colgroup>
-              <col style={{ width: '30%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: 44 }} />
               <col />
               <col style={{ width: '25%' }} />
             </colgroup>
             <thead>
               <tr>
                 <th scope="col">Symbol</th>
+                <th scope="col">
+                  <span className="visually-hidden">Last 20 days</span>
+                </th>
                 <th scope="col" className={styles.name}>
                   Name
                 </th>
@@ -126,6 +131,7 @@ export function Movers({
                     <button
                       type="button"
                       className={styles.symbol}
+                      data-symbol-menu={row.symbol}
                       title={`Chart ${row.display}`}
                       onClick={() => {
                         onChart(row.symbol);
@@ -134,6 +140,9 @@ export function Movers({
                       {row.display}
                     </button>
                   </th>
+                  <td>
+                    <Sparkline values={row.spark} />
+                  </td>
                   <td className={styles.name} title={`${row.name} (${row.sector})`}>
                     {row.name}
                   </td>

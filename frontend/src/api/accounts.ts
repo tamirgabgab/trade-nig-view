@@ -183,7 +183,8 @@ export function useAccountNotes(): void {
     const more = fresh.length > 1 ? ` (and ${String(fresh.length - 1)} more)` : '';
     useUiStore.getState().showToast(`${newest.title}: ${newest.body}${more}`, undefined, shown);
     // New recommendations have their own sound and switch; the accounts' notes have no sound.
-    if (fresh.some((n) => n.kind === 'board')) chime('board');
+    const board = fresh.findLast((n) => n.kind === 'board');
+    if (board !== undefined) chime('board', board.seq);
     const told = fresh.map((n) =>
       notifyHidden(
         n.kind === 'board' ? 'board' : 'accounts',

@@ -74,6 +74,12 @@
   cursor: pointer;
 }
 
+/* A mover's line of closes, in the middle of its row. */
+.row svg {
+  flex: none;
+  align-self: center;
+}
+
 .yearEnd {
   margin: 0 0 var(--space-3);
 }

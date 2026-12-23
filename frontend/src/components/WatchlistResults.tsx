@@ -12,6 +12,7 @@ import { MetricsTable } from './MetricsTable.tsx';
 import { SectorResults } from './SectorResults.tsx';
 import { datesIn } from './calendar.ts';
 import { SegmentedControl } from './SegmentedControl.tsx';
+import { symbolName } from './symbolName.ts';
 
 const ratio = (v: number | null | undefined) => format(v, 'ratio');
 
@@ -152,13 +153,13 @@ export function WatchlistResults({
       {missed.length > 0 && (
         <p className={f.note} role="status">
           Auction fills on {missed.length} of {ran.length} symbols:{' '}
-          {missed.map((s) => `${s.symbol}: ${String(s.auction_note)}`).join('; ')}.
+          {missed.map((s) => `${symbolName(s.symbol)}: ${String(s.auction_note)}`).join('; ')}.
         </p>
       )}
       {halted.length > 0 && (
         <p className={f.note} role="status">
           Trading halts on {halted.length} of {ran.length} symbols:{' '}
-          {halted.map((s) => `${s.symbol}: ${String(s.halt_note)}`).join('; ')}.
+          {halted.map((s) => `${symbolName(s.symbol)}: ${String(s.halt_note)}`).join('; ')}.
         </p>
       )}
       {asked && (
@@ -196,7 +197,7 @@ export function WatchlistResults({
         <tbody>
           {rows.map((s) => (
             <tr key={s.symbol}>
-              <th scope="row">{s.symbol}</th>
+              <th scope="row">{symbolName(s.symbol)}</th>
               <td>
                 {typeof s.first === 'number'
                   ? formatBarTime(s.first, zone)
@@ -220,7 +221,7 @@ export function WatchlistResults({
             .filter((s) => s.note !== null && s.note !== undefined)
             .map((s) => (
               <tr key={s.symbol}>
-                <th scope="row">{s.symbol}</th>
+                <th scope="row">{symbolName(s.symbol)}</th>
                 <td colSpan={COLUMNS.length + 1}>{s.note}</td>
               </tr>
             ))}

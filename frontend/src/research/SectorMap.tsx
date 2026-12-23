@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { TREND_WINDOW, useSectorReturns, type Basis } from '../api/sectors.ts';
+import { symbolName } from '../components/symbolName.ts';
 import { HEAT_FULL, signedPercent } from './format.ts';
 import styles from './Research.module.css';
 import { SectorTreemap } from './SectorTreemap.tsx';
@@ -73,12 +74,13 @@ export function SectorMap({
       </div>
       {data.missing.length > 0 && (
         <p className={styles.note} role="status">
-          Still downloading: {data.missing.join(', ')}. Their tiles fill in by themselves.
+          Still downloading: {data.missing.map(symbolName).join(', ')}. Their tiles fill in by
+          themselves.
         </p>
       )}
       {data.failed.length > 0 && (
         <p className={styles.error} role="alert">
-          No daily bars could be loaded for {data.failed.join(', ')}.
+          No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
         </p>
       )}
       <Survivorship onEtfs={onEtfs} />
@@ -101,10 +103,8 @@ export function SectorMap({
         onChart={onChart}
       />
       <p className={styles.note}>
-        One tile per stock of the universe, all one size: the universe holds no weights. Its colour
-        shows its {period} {BASIS_WORD[basis]}: the up or down colour, deeper for a larger move
-        (full at {signedPercent(full).replace('+', '±')}); a plain tile has no history that far
-        back. A sector&apos;s title shows its ETF; a tile charts its stock.
+        One tile per stock, all one size: the universe holds no weights. A plain tile&apos;s history
+        does not reach back {period}.
       </p>
     </>
   );

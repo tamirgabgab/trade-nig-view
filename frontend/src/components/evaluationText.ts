@@ -1,5 +1,6 @@
 import { METRICS, type Metric } from '../api/evaluate.ts';
 import { format, formatFraction } from './formatNumber.ts';
+import { symbolName } from './symbolName.ts';
 
 /** The Evaluate section's words and numbers (B4). */
 
@@ -14,7 +15,7 @@ export function metricText(metric: Metric, value: number | null | undefined): st
 
 /** The Deflated Sharpe among the trials of the rules on the symbol. */
 export function trialsText(trials: number, dsr: number | null | undefined, symbol: string): string {
-  const of = `${String(trials)} ${trials === 1 ? 'configuration' : 'configurations'} of these rules tried on ${symbol}`;
+  const of = `${String(trials)} ${trials === 1 ? 'configuration' : 'configurations'} of these rules tried on ${symbolName(symbol)}`;
   return dsr === null || dsr === undefined
     ? `${of}; no Deflated Sharpe (no returns to judge).`
     : `Deflated Sharpe ${formatFraction(dsr)} after ${of} (95% and above: unlikely to be luck alone).`;

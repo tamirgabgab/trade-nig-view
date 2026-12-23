@@ -11,6 +11,7 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { selectModalOpen, useUiStore } from '../store/uiStore.ts';
 import { removeDrawing, setDrawingFlush } from './drawingRemoval.ts';
+import { symbolName } from './symbolName.ts';
 
 /** Saves wait this long after the last change (a drag is many changes). */
 export const SAVE_DELAY_MS = 600;
@@ -45,7 +46,9 @@ export function useDrawingsSync(symbol: string): void {
         if (controller.signal.aborted) return;
         useDrawingStore.getState().load(symbol, 0, []);
         const reason = error instanceof Error ? error.message : String(error);
-        useUiStore.getState().showError(`Could not load the drawings of ${symbol} (${reason})`);
+        useUiStore
+          .getState()
+          .showError(`Could not load the drawings of ${symbolName(symbol)} (${reason})`);
       },
     );
     return () => {

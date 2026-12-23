@@ -45,7 +45,8 @@
   color: var(--color-accent-text);
 }
 
-.button[data-variant='danger'] {
+/* Red warns about an action: a disabled one has none to warn about (ADR 0245). */
+.button[data-variant='danger']:not(:disabled) {
   border-color: var(--color-error);
   color: var(--color-error-text);
 }

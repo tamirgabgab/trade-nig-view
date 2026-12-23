@@ -8,6 +8,7 @@ import { Button } from './Button.tsx';
 import { flatByOf } from './exitRulesView.ts';
 import { windowBars } from './tookIt.ts';
 import styles from './ForecastPanel.module.css';
+import { symbolName } from './symbolName.ts';
 
 const typed = (x: number | null | undefined) => (x == null ? '' : String(x));
 
@@ -69,7 +70,7 @@ export function TookItForm({
   );
 
   return (
-    <section className={styles.section} aria-label={`I took it: ${t.symbol}`}>
+    <section className={styles.section} aria-label={`I took it: ${symbolName(t.symbol)}`}>
       <div className={styles.settings}>
         {field('Entry', entry, setEntry)}
         {field('Stop', stop, setStop)}

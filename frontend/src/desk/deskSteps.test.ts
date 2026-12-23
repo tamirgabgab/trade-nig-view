@@ -1,3 +1,4 @@
+import { setSymbolNames } from '../components/symbolName.ts';
 import {
   deskSteps,
   enteredBar,
@@ -73,6 +74,8 @@ test('before a drawing, the steps that read it are missing and say why', () => {
 test('the scan and its trigger: waiting, done, blocked, missing', () => {
   expect(states({ scan: 'loading' }).scan).toBe('waiting');
   expect(states({ scan: 'absent' }).scan).toBe('missing');
+  setSymbolNames([{ symbol: 'BTC-USD', display: 'BTC' }]);
+  expect(step({ symbol: 'BTC-USD', scan: 'absent' }, 'trigger').reason).toBe('No scan row for BTC');
   expect(states({ scan: 'empty' }).trigger).toBe('missing');
   expect(states({ scan: 'forming' })).toMatchObject({ scan: 'done', trigger: 'waiting' });
   expect(step({ scan: 'waiting', volumeLow: true }, 'trigger').reason).toMatch(/volume/);

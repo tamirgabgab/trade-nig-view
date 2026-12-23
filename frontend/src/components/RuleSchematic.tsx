@@ -6,6 +6,7 @@ import { RuleText } from './RuleText.tsx';
 import { Schematic } from './Schematic.tsx';
 import styles from './SchematicPanel.module.css';
 import { inWords, valueOf } from './schematicText.ts';
+import { symbolName } from './symbolName.ts';
 import { useFolds } from './useFolds.ts';
 
 /** The drawing, its marked block's value in words and the rule's text. */
@@ -34,7 +35,7 @@ export function RuleSchematic({
         decimals={decimals}
         selected={selected}
         onSelect={setSelected}
-        label={`Schematic on ${symbol}`}
+        label={`Schematic on ${symbolName(symbol)}`}
       />
       <p className={forecast.note}>
         1 and green: true. 0: not true. x and dashed: undecided, as a value it needs is missing.

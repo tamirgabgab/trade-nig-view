@@ -42,10 +42,31 @@ export function playSound(event: SoundEvent, volume: number): void {
   });
 }
 
-/** The event's sound, when its switch is on. */
-export function chime(event: SoundEvent): void {
+/** The window that rang keeps the event's name this long: a hidden one may look three minutes later
+ *  (Settings › Agents' two minutes, and its timers run once a minute). */
+const RANG_MS = 5 * 60_000;
+
+/**
+ * The event's sound, when its switch is on. With the `id` every window knows the event by, only the
+ * first of them rings: it holds a Web Lock of that name, which goes with it if it closes (FL1,
+ * ADR 0245). A window nobody clicked yet is kept silent by the browser, so it takes no lock.
+ */
+export function chime(event: SoundEvent, id?: number): void {
   const sounds = useSettingsStore.getState().general.sounds;
-  if (sounds[event]) playSound(event, sounds.volume);
+  if (!sounds[event]) return;
+  const ring = () => {
+    playSound(event, sounds.volume);
+  };
+  if (id === undefined || !('locks' in navigator) || !navigator.userActivation.hasBeenActive) {
+    ring();
+    return;
+  }
+  const name = `chartlab-${event}-${String(id)}`;
+  void navigator.locks.request(name, { ifAvailable: true }, async (lock) => {
+    if (lock === null) return;
+    ring();
+    await new Promise((done) => setTimeout(done, RANG_MS));
+  });
 }
 
 /** A browser notification of `kind` while the tab is hidden; whether one was shown. */

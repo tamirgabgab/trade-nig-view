@@ -10,6 +10,7 @@ import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
 import { captureDownloads } from '../test/downloads.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AlertsPanel } from './AlertsPanel.tsx';
+import { setSymbolNames } from './symbolName.ts';
 
 const calls: { method: string; path: string; body: unknown }[] = [];
 
@@ -94,6 +95,28 @@ describe('AlertsPanel', () => {
         },
       });
     });
+  });
+
+  it('writes the symbols’ names: an alert’s tooltip, the polled prices, a watcher’s line (FL1)', async () => {
+    setSymbolNames([
+      { symbol: '^GSPC', display: 'SPX' },
+      { symbol: 'GBPUSD=X', display: 'GBPUSD' },
+    ]);
+    const alert = { ...PRICE_ALERT, symbol: '^GSPC', title: 'SPX crossing 7000' };
+    const rule = { kind: 'watcher', interval: '1D', filters: { groups: [] } };
+    stubAlerts({
+      ...alertsBody(0, [], [alert, { ...alert, id: 'w1', title: 'Dip', rule }]),
+      polled: ['^GSPC', 'GBPUSD=X'],
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<AlertsPanel />);
+    const row = await screen.findByRole('button', { name: /^SPX crossing 7000/ });
+    expect(row).toHaveAttribute('title', 'Show SPX on the chart');
+    expect(screen.getByText(/these prices are read every 15 s: SPX, GBPUSD\.$/)).toBeVisible();
+    await user.click(row);
+    expect(useChartStore.getState().symbol).toBe('^GSPC');
+    await user.click(screen.getByRole('tab', { name: 'Watchers' }));
+    expect(screen.getByText(/^SPX · 1D bars/)).toBeVisible();
   });
 
   it('clears the log after a confirmation naming what goes', async () => {

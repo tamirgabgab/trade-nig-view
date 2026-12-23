@@ -3,6 +3,7 @@ import type { SeriesQuery } from '../api/indicators.ts';
 import { Button } from './Button.tsx';
 import forecast from './ForecastPanel.module.css';
 import { showInterval } from './openLanes.ts';
+import { symbolName } from './symbolName.ts';
 import { barsRead } from './useLogicLanes.ts';
 
 /** The bars a rule that is drawn reads, and the way to them when the chart shows others (LK12). */
@@ -17,7 +18,7 @@ export function RuleReads({
   return (
     <>
       <p className={forecast.note}>
-        {`${series.symbol}, ${reads}${note === null ? '' : ` (${note})`}`}
+        {`${symbolName(series.symbol)}, ${reads}${note === null ? '' : ` (${note})`}`}
       </p>
       {read.interval !== series.interval && (
         <p className={forecast.note}>

@@ -64,6 +64,19 @@ const VIEW_SLUG: Record<View, string> = {
   portfolio: 'portfolio',
   today: 'today',
 };
+/** A view's name on screen: the window's title, the start-up view, the palette (FL1, ADR 0245). */
+export const VIEW_NAME: Record<View, string> = {
+  chart: 'Chart',
+  markets: 'Markets',
+  research: 'Sectors',
+  planner: 'Planner',
+  agents: 'Agents',
+  calendar: 'Calendar',
+  screener: 'Screener',
+  board: 'Watch board',
+  portfolio: 'Portfolio',
+  today: 'Today',
+};
 
 const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-');
 const tabbed = (view: View): view is TabbedView => view in PAGE_TABS;

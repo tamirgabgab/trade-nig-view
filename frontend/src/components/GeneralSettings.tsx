@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { INTERVALS } from '../api/bars.ts';
 import { useSymbols } from '../api/market.ts';
-import { PAGE_TABS } from '../routes.ts';
+import { PAGE_TABS, VIEW_NAME } from '../routes.ts';
 import {
   CONFIRMS,
   TOAST_SECONDS,
@@ -20,18 +20,10 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { RailSettings } from './RailSettings.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
+import { symbolName } from './symbolName.ts';
 import { searchSymbols } from './symbolSearch.ts';
 
-const VIEW_NAMES: Record<StartView, string> = {
-  chart: 'Chart',
-  markets: 'Markets',
-  research: 'Sectors',
-  planner: 'Planner',
-  agents: 'Agents',
-  board: 'Watch board',
-  today: 'Today',
-  last: 'Last view',
-};
+const VIEW_NAMES: Record<StartView, string> = { ...VIEW_NAME, last: 'Last view' };
 const TAB_PAGES = [
   ['research', 'Sectors opens on'],
   ['planner', 'Planner opens on'],
@@ -73,8 +65,7 @@ export function GeneralSettings() {
     setAll({ general: { ...general, ...patch } });
   };
   const symbols = useSymbols().data ?? [];
-  const shown = () =>
-    symbols.find((s) => s.symbol === general.startSymbol)?.display ?? general.startSymbol;
+  const shown = () => symbolName(general.startSymbol);
   const [typed, setTyped] = useState(shown);
   const known = (text: string) => {
     const t = text.trim().toUpperCase();

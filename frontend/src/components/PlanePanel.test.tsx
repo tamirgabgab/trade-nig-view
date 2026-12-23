@@ -10,6 +10,7 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PlanePanel } from './PlanePanel.tsx';
+import { setSymbolNames } from './symbolName.ts';
 
 const axis = (label: string) => ({
   label,
@@ -131,6 +132,18 @@ describe('PlanePanel (LK10)', () => {
       expect(asked.at(-1)?.of).toMatchObject({ y: 'change(rsi(14), 5)' });
     });
     expect(screen.getByRole('textbox', { name: 'Up' })).toHaveValue('change(rsi(14), 5)');
+  });
+
+  it('writes the symbol’s name over the plot and in its label, and asks for its ticker (FL1)', async () => {
+    setSymbolNames([{ symbol: '^GSPC', display: 'SPX' }]);
+    useChartDataStore.setState((s) => ({
+      data: s.data && { ...s.data, series: { ...SERIES, symbol: '^GSPC' } },
+    }));
+    setUp();
+    renderWithQuery(<PlanePanel />);
+    expect(await screen.findByRole('img', { name: /bars of SPX$/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^SPX, / })).toBeInTheDocument();
+    expect(asked[0]?.symbol).toBe('^GSPC');
   });
 
   it('shows a watcher’s numbers; the one of the other axis changes places with it', async () => {

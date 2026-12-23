@@ -7,6 +7,7 @@ import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
+import { symbolName } from './symbolName.ts';
 
 const ratio = (v: number | null | undefined) => format(v, 'ratio');
 
@@ -99,7 +100,7 @@ export function SectorResults({
                     </button>
                   )}
                 </th>
-                <td title={s.symbols.join(', ')}>{s.symbols.length}</td>
+                <td title={s.symbols.map(symbolName).join(', ')}>{s.symbols.length}</td>
                 <td>{formatFraction(part?.share)}</td>
                 <td title={`${String(part?.skipped ?? 0)} entries not taken`}>
                   {part?.allocations ?? '—'}
@@ -110,7 +111,7 @@ export function SectorResults({
                 <td>
                   {p === undefined
                     ? '—'
-                    : `${s.benchmark ?? 'Its symbols'} ${formatFraction(p.buy_and_hold.cagr)}`}
+                    : `${s.benchmark === null ? 'Its symbols' : symbolName(s.benchmark)} ${formatFraction(p.buy_and_hold.cagr)}`}
                 </td>
                 {asked && (
                   <td>
@@ -150,7 +151,7 @@ export function SectorResults({
             {portfolio.strategy.trades} allocations, {portfolio.skipped} entries not taken. Against{' '}
             {shown.benchmark === null
               ? 'buy-and-hold of the same symbols in equal weight (its ETF did not run).'
-              : `buy-and-hold of ${shown.benchmark} from the portfolio's first bar (cash until ${shown.benchmark}'s first bar if later).`}
+              : `buy-and-hold of ${symbolName(shown.benchmark)} from the portfolio's first bar (cash until ${symbolName(shown.benchmark)}'s first bar if later).`}
           </p>
           <MetricsTable
             label={`${shown.sector} portfolio`}

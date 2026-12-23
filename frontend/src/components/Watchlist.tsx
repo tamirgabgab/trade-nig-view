@@ -14,19 +14,23 @@ import { DEFAULT_VIEW, type WatchSort } from '../api/watchlists.ts';
 import { KINDS } from '../screener/screenValues.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useEquityStore, type EquityKind } from '../store/equityStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
+import { symbolName } from './symbolName.ts';
 import { SymbolNoteBadge } from './SymbolNoteBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { usePresence } from './usePresence.ts';
+import { useSymbolItems } from './useSymbolItems.ts';
 import { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { moveSymbol, removeSection, removeSymbol } from './watchlistEdit.ts';
 import { WatchlistHeader } from './WatchlistHeader.tsx';
 import { WatchlistHeatmap } from './WatchlistHeatmap.tsx';
+import { WatchlistKeys } from './WatchlistKeys.tsx';
 import { direction, format, formatPrice, formatSigned, inColor } from './formatNumber.ts';
 import styles from './RightSidebar.module.css';
 import { Sparkline } from './Sparkline.tsx';
@@ -144,9 +148,10 @@ function FieldCell({ column, got }: { column: ColumnDef; got: FieldValues | unde
   );
 }
 
-/** Where a right-click opened the row or section menu. */
+/** Where a right-click opened the row or section menu (a row takes the focus back). */
 type MenuAt = { x: number; y: number } & (
-  { kind: 'row'; symbol: string; section: number } | { kind: 'section'; section: number }
+  | { kind: 'row'; symbol: string; section: number; row: HTMLElement }
+  | { kind: 'section'; section: number }
 );
 
 /**
@@ -155,6 +160,9 @@ type MenuAt = { x: number; y: number } & (
  */
 export function Watchlist() {
   const activeSymbol = useChartStore((s) => s.symbol);
+  const ahead = useWatchlistStore((s) => s.ahead);
+  const marked = ahead ?? activeSymbol;
+  const replaying = useReplayStore((s) => s.mode !== 'off');
   const setSymbol = useChartStore((s) => s.setSymbol);
   const openModal = useUiStore((s) => s.openModal);
   const notes = useSymbolNotes().data;
@@ -172,6 +180,7 @@ export function Watchlist() {
     [quotesQuery.data],
   );
   const editor = useWatchlistEditor();
+  const symbolItems = useSymbolItems();
   const view = editor.active?.view ?? DEFAULT_VIEW;
   const listed = useMemo(
     () => (editor.active?.sections ?? []).flatMap((s) => s.symbols),
@@ -185,9 +194,13 @@ export function Watchlist() {
   const dragged = useRef<string | null>(null);
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
   const menu = usePresence(menuAt);
-  const closeMenu = useCallback(() => {
-    setMenuAt(null);
-  }, []);
+  const closeMenu = useCallback(
+    (restoreFocus: boolean) => {
+      if (restoreFocus && menuAt?.kind === 'row') menuAt.row.focus();
+      setMenuAt(null);
+    },
+    [menuAt],
+  );
 
   if (symbolsQuery.isPending || editor.query.isPending) {
     return <p className={styles.status}>Loading the watchlist…</p>;
@@ -217,7 +230,7 @@ export function Watchlist() {
     const quote = quotes.get(symbol);
     switch (column) {
       case 'symbol':
-        return universe.get(symbol)?.display ?? symbol;
+        return symbolName(symbol);
       case 'spark':
         return null;
       case 'last':
@@ -230,6 +243,15 @@ export function Watchlist() {
         return values.get(symbol)?.values[column];
     }
   };
+  // Each section with its rows as shown (a symbol the universe lacks has none); the flip keys go
+  // through them in this order.
+  const shown = sections.map((section) => ({
+    ...section,
+    rows: sortedSymbols(section.symbols, view.sort, valueOf).flatMap((s) => universe.get(s) ?? []),
+  }));
+  const order = shown.flatMap((section) => section.rows.map((info) => info.symbol));
+  // One Tab stop, the arrows go on from it; in a replay they are off and every row is a stop.
+  const stop = order.includes(marked) ? marked : order[0];
   const columns = view.columns.map(columnOf);
   const header = (id: WatchSort['column'], label: string, name: string) => {
     const on = view.sort?.column === id ? view.sort : null;
@@ -281,7 +303,7 @@ export function Watchlist() {
           : []),
       ];
     }
-    const display = universe.get(at.symbol)?.display ?? at.symbol;
+    const display = symbolName(at.symbol);
     const synthetic = isSynthetic(universe.get(at.symbol))
       ? [
           {
@@ -313,14 +335,8 @@ export function Watchlist() {
             },
           };
     return [
-      ...synthetic,
-      {
-        label: notes?.has(at.symbol) === true ? 'Edit note…' : 'Add note…',
-        onSelect: () => {
-          openModal('symbolNote', at.symbol);
-        },
-      },
-      stock('espp', 'ESPP'),
+      ...symbolItems(at.symbol),
+      { ...stock('espp', 'ESPP'), divider: true },
       stock('rsu', 'RSU'),
       {
         label: `Remove ${display} from the watchlist`,
@@ -340,12 +356,14 @@ export function Watchlist() {
               },
             ],
       ),
+      ...synthetic,
     ];
   };
 
   return (
     <>
       <WatchlistHeader editor={editor} />
+      <WatchlistKeys order={order} />
       {editor.readOnly && (
         <p className={styles.status}>
           An account&apos;s holdings, kept in step with the ledger: copy it to change it.
@@ -360,7 +378,7 @@ export function Watchlist() {
         <p className={styles.status}>This list is empty. Use + to add a symbol.</p>
       )}
       <div className={own.frame}>
-        <table className={styles.table}>
+        <table className={styles.table} role="grid" aria-label={editor.active?.name}>
           <thead>
             <tr>
               {header('symbol', 'Symbol', 'symbol')}
@@ -376,7 +394,7 @@ export function Watchlist() {
             </tr>
           </thead>
           <tbody>
-            {sections.map((section, sectionIndex) => (
+            {shown.map((section, sectionIndex) => (
               <Fragment key={sectionIndex}>
                 <tr
                   className={styles.section}
@@ -398,13 +416,12 @@ export function Watchlist() {
                 >
                   <td colSpan={1 + columns.length}>{section.title}</td>
                 </tr>
-                {sortedSymbols(section.symbols, view.sort, valueOf).flatMap((symbol) => {
-                  const info = universe.get(symbol);
-                  if (info === undefined) return [];
-                  return [
+                {section.rows.map((info) => {
+                  const { symbol } = info;
+                  return (
                     <tr
                       key={symbol}
-                      className={[styles.row, symbol === activeSymbol ? styles.active : '']
+                      className={[styles.row, symbol === marked ? styles.active : '']
                         .filter(Boolean)
                         .join(' ')}
                       title={[
@@ -415,8 +432,8 @@ export function Watchlist() {
                         .filter(Boolean)
                         .join('\n')}
                       data-symbol={symbol}
-                      aria-current={symbol === activeSymbol ? 'true' : undefined}
-                      tabIndex={0}
+                      aria-current={symbol === marked ? 'true' : undefined}
+                      tabIndex={replaying || symbol === stop ? 0 : -1}
                       draggable={!sorted}
                       onDragStart={() => {
                         dragged.current = symbol;
@@ -433,6 +450,7 @@ export function Watchlist() {
                           kind: 'row',
                           symbol,
                           section: sectionIndex,
+                          row: event.currentTarget,
                           x: event.clientX,
                           y: event.clientY,
                         });
@@ -441,7 +459,7 @@ export function Watchlist() {
                         setSymbol(symbol);
                       }}
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
+                        if (event.key === 'Enter') {
                           event.preventDefault();
                           setSymbol(symbol);
                         }
@@ -452,7 +470,7 @@ export function Watchlist() {
                           // The badge stands for the prefix: a long name must not widen the table.
                           <span className={styles.synthetic}>
                             <span className={styles.syntheticName} title={info.display}>
-                              {info.display.slice(SYNTHETIC_PREFIX.length)}
+                              {info.display.replace(SYNTHETIC_PREFIX, '')}
                             </span>
                             <SyntheticBadge />
                           </span>
@@ -475,8 +493,8 @@ export function Watchlist() {
                           ? []
                           : [<FieldCell key={c.id} column={c} got={values.get(symbol)} />],
                       )}
-                    </tr>,
-                  ];
+                    </tr>
+                  );
                 })}
               </Fragment>
             ))}
@@ -500,7 +518,7 @@ export function Watchlist() {
                   ];
             }),
           )}
-          active={activeSymbol}
+          active={marked}
           onPick={setSymbol}
         />
       )}
@@ -515,6 +533,9 @@ export function Watchlist() {
             position: 'fixed',
             left: menu.shown.x,
             top: menu.shown.y,
+            // Taller than a short window: it scrolls.
+            maxHeight: '100%',
+            overflowY: 'auto',
           }}
         />
       )}

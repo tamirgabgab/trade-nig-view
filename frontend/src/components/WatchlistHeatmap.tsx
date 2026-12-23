@@ -52,6 +52,7 @@ export function WatchlistHeatmap({
           <button
             key={t.symbol}
             type="button"
+            data-symbol-menu={t.symbol}
             className={styles.tile}
             style={{ background: tileColor(t.changePct, strength) }}
             aria-current={t.symbol === active ? 'true' : undefined}

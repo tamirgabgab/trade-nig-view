@@ -15,6 +15,7 @@ import styles from './PlanePanel.module.css';
 import { RuleOptions } from './RuleOptions.tsx';
 import { barsOf, idOf, readRule, targetOf, useRules } from './ruleTarget.ts';
 import { Skeleton } from './Skeleton.tsx';
+import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 const BARS = 250;
@@ -263,7 +264,7 @@ export function PlanePanel() {
               trail={trail}
               decimals={decimals}
               zone={zone}
-              title={`${plane.symbol}, ${barsRead(plane, plane.interval, plane).reads}`}
+              title={`${symbolName(plane.symbol)}, ${barsRead(plane, plane.interval, plane).reads}`}
             />
           </div>
           {texts}

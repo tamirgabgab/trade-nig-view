@@ -6,6 +6,7 @@ import t from './Leaderboard.module.css';
 import { ratio } from './leaderboardText.ts';
 import { datesIn } from './calendar.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 /**
  * A leaderboard row in full: its numbers, out-of-sample summary, holdout and symbols; Save. QB3
@@ -64,7 +65,7 @@ export function LeaderboardDetail({
                 `Out of sample ${datesIn(s.first ?? '')} to ${datesIn(s.last ?? '')}, ${String(s.trials)} trials`
               }
             >
-              <th scope="row">{s.symbol}</th>
+              <th scope="row">{symbolName(s.symbol)}</th>
               <td>{ratio(s.deflated_sharpe)}</td>
               <td>{formatFraction(s.strategy?.cagr)}</td>
               <td>{formatFraction(s.buy_and_hold?.cagr)}</td>

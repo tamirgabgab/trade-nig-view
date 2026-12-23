@@ -1,4 +1,5 @@
-import { barsText, entryText, exitPlanText } from './strategyText.ts';
+import { barsText, entryText, exitPlanText, spreadText } from './strategyText.ts';
+import { setSymbolNames } from './symbolName.ts';
 
 describe('barsText', () => {
   it('gives the span of the bars and their source', () => {
@@ -52,5 +53,14 @@ describe('exitPlanText', () => {
       'moves the stop to the entry after 1 × ATR(14)',
     ]);
     expect(exitPlanText(undefined)).toEqual([]);
+  });
+});
+
+describe('spreadText', () => {
+  it('names the symbol whose table was charged, or is missing, by its short name (FL1)', () => {
+    setSymbolNames([{ symbol: 'BTC-USD', display: 'BTC' }]);
+    const applied = { column: 'quoted', sessions: 20, as_of: '2026-11-27' } as const;
+    expect(spreadText('quoted', applied, 'BTC-USD', true)).toContain("(BTC's table of 20 sessions");
+    expect(spreadText('quoted', null, 'BTC-USD', true)).toMatch(/charged: BTC's spread table/);
   });
 });

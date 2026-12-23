@@ -2,6 +2,7 @@ import type { LeaderboardRun } from '../api/leaderboard.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { datesIn } from './calendar.ts';
+import { symbolName } from './symbolName.ts';
 
 /** A leaderboard run's state: its progress while it runs, how it ended, the symbols left out. */
 export function LeaderboardStatus({ run }: { run: LeaderboardRun }) {
@@ -32,7 +33,7 @@ export function LeaderboardStatus({ run }: { run: LeaderboardRun }) {
       )}
       {skipped.length > 0 && (
         <p className={f.note}>
-          Not loaded: {skipped.map(([s, why]) => `${s} (${why})`).join('; ')}
+          Not loaded: {skipped.map(([s, why]) => `${symbolName(s)} (${why})`).join('; ')}
         </p>
       )}
     </>

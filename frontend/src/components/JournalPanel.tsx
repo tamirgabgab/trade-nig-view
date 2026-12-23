@@ -37,6 +37,8 @@ import { Skeleton } from './Skeleton.tsx';
 import { TagPicker } from './TagPicker.tsx';
 import { useRowFocus } from './useRowFocus.ts';
 import { LEVELS } from './sizingView.ts';
+import { symbolName } from './symbolName.ts';
+import { Term } from './Term.tsx';
 
 const NOT_YET = 'Not enough yet';
 const pct = (x: number | null) => format(x, 'fraction');
@@ -175,7 +177,7 @@ export function JournalPanel() {
               setMine(event.target.checked);
             }}
           />
-          Only {symbol}
+          Only {symbolName(symbol)}
         </label>
         <label className={`${styles.field} ${own.field}`}>
           Tag
@@ -263,7 +265,9 @@ function Briers({
       <table className={`${styles.table} ${own.wrap}`} aria-label="Brier scores">
         <thead>
           <tr>
-            <th scope="col">Brier score</th>
+            <th scope="col">
+              <Term>Brier score</Term>
+            </th>
             <th scope="col">n</th>
             <th scope="col">Forecast</th>
             <th scope="col">Constant</th>
@@ -395,12 +399,12 @@ function Decision({
   const mineTags = tags.filter((t) => e.tags.includes(t.id));
   return (
     <li
-      aria-label={`${d.symbol} ${d.side}`}
+      aria-label={`${symbolName(d.symbol)} ${d.side}`}
       aria-current={focused || undefined}
       data-focused={focused || undefined}
     >
       <p className={styles.summary}>
-        <EventTime time={d.time} /> {d.symbol} {d.interval} {d.side}{' '}
+        <EventTime time={d.time} /> {symbolName(d.symbol)} {d.interval} {d.side}{' '}
         <Badge>{d.entered ? 'Entered' : 'Skipped'}</Badge> at your {pct(d.confidence / 100)}
         {d.odds?.p != null ? `, DT11 ${pct(d.odds.p)}` : ''}.{' '}
         {o === null ? (

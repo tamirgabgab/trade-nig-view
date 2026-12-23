@@ -19,6 +19,7 @@ import { format } from './formatNumber.ts';
 import { SpreadProfileSection } from './SpreadProfileSection.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 const SERIES_LABEL: Record<string, string> = {
   '1D': 'Daily',
@@ -68,7 +69,9 @@ export function DataQualityPanel() {
     <div className={styles.panel}>
       {quality.isError && <p className={styles.empty}>{errorText(quality.error)}</p>}
       {quality.data !== undefined && series.length === 0 && (
-        <p className={styles.empty}>Nothing cached for {symbol} yet: open it on a chart first.</p>
+        <p className={styles.empty}>
+          Nothing cached for {symbolName(symbol)} yet: open it on a chart first.
+        </p>
       )}
       <ul className={styles.list} aria-label="Cached series">
         {series.map((s) => (

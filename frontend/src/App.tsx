@@ -31,6 +31,7 @@ import { RightSidebar } from './components/RightSidebar.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
 import { SkipLinks } from './components/SkipLinks.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
+import { SymbolMenu } from './components/SymbolMenu.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
 import { ChartBackdropDialog } from './components/ChartBackdropDialog.tsx';
 import { TaseSearchDialog } from './components/TaseSearchDialog.tsx';
@@ -41,6 +42,7 @@ import { useMediaQuery } from './components/useMediaQuery.ts';
 import { useReducedMotion } from './components/useReducedMotion.ts';
 import { useDefaultChartCheck } from './components/useDefaultChartCheck.ts';
 import { useSessionStart } from './components/useSessionStart.ts';
+import { WindowTitle } from './components/WindowTitle.tsx';
 import { startAtStartPlace } from './store/startPlace.ts';
 import { startBacktestFollow } from './store/backtestFollow.ts';
 import { useChartStore } from './store/chartStore.ts';
@@ -59,6 +61,7 @@ import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
 import { useShownTheme, useTerminal } from './components/useShownTheme.ts';
 import { useUiStore, type Modal, type View } from './store/uiStore.ts';
+import { useWatchlistStore } from './store/watchlistStore.ts';
 import { startWorkspaceSync } from './store/workspaceStore.ts';
 
 // The planner and the research pages load with their first visit, not with the chart.
@@ -217,7 +220,7 @@ export function App() {
   useAlertFirings();
   useAccountNotes();
   useBackupWarning();
-  useSessionStart();
+  useSessionStart(); // reads the symbols: a new list renders every name again (FL1)
   useDefaultChartCheck();
   useLivePrices();
   // Undo/redo records every chart change from here on.
@@ -227,11 +230,13 @@ export function App() {
   useEffect(() => startLayoutSync(), []);
   // The settings and my defaults live in app.db (DEF0); the stores keep a local copy.
   useEffect(() => startSettingsSync(), []);
-  // Symbol search's recent list: every symbol the chart opens, however it was picked (SA1).
+  // Symbol search's recent list: every symbol the chart opens, however it was picked (SA1), but
+  // not one passed with the watchlist's keys (FL1).
   useEffect(
     () =>
       useChartStore.subscribe((s, p) => {
-        if (s.symbol !== p.symbol) useIndicatorPicks.getState().noteOpened(s.symbol);
+        if (s.symbol !== p.symbol && s.symbol !== useWatchlistStore.getState().ahead)
+          useIndicatorPicks.getState().noteOpened(s.symbol);
       }),
     [],
   );
@@ -300,11 +305,13 @@ export function App() {
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
+      <WindowTitle />
       <SymbolSearchDialog />
       <OnceOpened modals={['synthetic', 'syntheticDelete']}>
         <SyntheticSymbolDialog />
       </OnceOpened>
       <SymbolNoteDialog />
+      <SymbolMenu />
       <ChartBackdropDialog />
       <TaseSearchDialog />
       <IndicatorsDialog />

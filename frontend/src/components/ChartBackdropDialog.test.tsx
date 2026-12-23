@@ -5,11 +5,11 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { activateChart, setGrid, useWorkspaceStore } from '../store/workspaceStore.ts';
-import { renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { renderWithQuery } from '../test/render.tsx';
 import { ChartBackdropDialog } from './ChartBackdropDialog.tsx';
+import { setSymbolNames } from './symbolName.ts';
 
 beforeEach(() => {
-  stubApi({ '/api/symbols': { body: SYMBOLS } });
   useSettingsStore.setState(useSettingsStore.getInitialState());
   useChartStore.setState(useChartStore.getInitialState());
   useIndicatorStore.setState(useIndicatorStore.getInitialState());
@@ -54,6 +54,14 @@ describe("one chart's background (ER5)", () => {
     activateChart(1);
     expect(useWorkspaceStore.getState().charts[0]?.chart.backdrop).toBe('grain');
     expect(useChartStore.getState().backdrop).toBeNull();
+  });
+
+  it('is titled with the short name of the symbol (FL1)', () => {
+    setSymbolNames([{ symbol: '^GSPC', display: 'SPX' }]);
+    useChartStore.setState({ symbol: '^GSPC' });
+    useUiStore.getState().openChartBackdrop(0);
+    renderWithQuery(<ChartBackdropDialog />);
+    expect(screen.getByRole('dialog', { name: 'Background · SPX · 1D' })).toBeInTheDocument();
   });
 
   it('says where to add a picture when the chart takes My image without one', () => {

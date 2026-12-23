@@ -363,6 +363,7 @@ describe('learn drawer', () => {
     renderWithQuery(<App />);
     const drawer = await openLearn(user, 'sma', 'Simple Moving Average');
     const term = await within(drawer).findByRole('link', { name: 'warm-up' });
+    await user.hover(term);
     await waitFor(() => {
       expect(term).toHaveAccessibleDescription('The first bars without a value.');
     });
@@ -391,6 +392,7 @@ describe('learn drawer', () => {
     renderWithQuery(<App />);
     const drawer = await openLearn(user, 'sma', 'Simple Moving Average');
     const term = await within(drawer).findByRole('link', { name: 'warm-up' });
+    await user.hover(term);
     await waitFor(() => {
       expect(term).toHaveAccessibleDescription('Definition unavailable.');
     });
