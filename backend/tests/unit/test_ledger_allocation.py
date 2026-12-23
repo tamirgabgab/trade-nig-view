@@ -478,3 +478,38 @@ def test_the_currency_dimension_pays_a_dollar_buy_from_the_sales_not_the_dollar_
     p = _plan(held, {"USD": 0.5, "ILS": 0.5}, dimension="currency", rate=4.0)
     assert any(c.sell == "ILS" and c.buy == "USD" for c in p.conversions)
     assert _after(p)["USD"].value == pytest.approx(80_000, abs=1500)
+
+
+@pytest.mark.parametrize("dimension", ["holding", "currency"])
+def test_with_no_tax_withheld_it_stays_in_cash_and_buys_nothing(dimension: alloc.Dimension) -> None:
+    """RM11's review: a broker abroad withholds nothing, yet the plan took the tax out at the sale
+    and changed dollars to shekels for it. Half of 100 A at $10, bought at $5, is sold at 4 shekels
+    a dollar: a gain of 1,000 and a tax of 250."""
+    dollars = Indexes(lambda _: 4.0, None, "nominal")
+    lot = book.Lot(TODAY - timedelta(days=400), 100, 500, 2000)
+    lots = {(1, "A"): book.Holding(1, "A", "USD", [lot])}
+    held = [_pos(1, "A", 100, 10, "USD", 4.0), _pos(1, "B", 4, 25)]
+    of = {"holding": ("A", "B"), "currency": ("USD", "ILS")}[dimension]
+    targets = dict(zip(of, (1999 / 4100, 2101 / 4100), strict=True))
+
+    def plan(withholds: bool) -> alloc.Plan:
+        return _plan(
+            held,
+            targets,
+            dimension=dimension,
+            lots=lots,
+            rules=_rules(indexes=dollars),
+            terms={1: alloc.Terms(withholds=withholds)},
+            rate=4.0,
+        )
+
+    there, here = plan(withholds=False), plan(withholds=True)
+    assert there.tax == here.tax == pytest.approx(250)
+    # Both buy B with the 2,000 of the sale less its tax.
+    assert [t.units for t in there.trades] == [t.units for t in here.trades] == [50, 70]
+    assert [c.amount for c in there.conversions] == pytest.approx([1750 / 4])
+    assert sum(c.amount for c in here.conversions) == pytest.approx(2000 / 4)
+    [said] = there.warnings
+    assert said.startswith("Taxable: no tax is withheld there, so ₪250.00 of its sales stays in ca")
+    assert here.warnings == []
+    assert sum(g.value for g in there.after) == pytest.approx(sum(p.value for p in held))

@@ -26,6 +26,7 @@ from app.api.ledger_sale import Desk, no_cost
 from app.api.ledger_stress import portfolio_of, saved_stand_ins
 from app.ledger import employer as emp
 from app.ledger import goals as engine
+from app.ledger import performance as perf
 from app.ledger import stress, tax
 from app.ledger.allocation import Position
 from app.models.settings import Equity
@@ -153,7 +154,10 @@ class _Past:
     def _account(self, account_id: int) -> _Account:
         lines = [p for p in self.today.lines if p.account_id == account_id]
         name = self.today.names[account_id]
-        basket = self.today.accounts[account_id].basket
+        account = self.today.accounts[account_id]
+        # An account with a trade is its holdings: nothing takes its basket's fees from them.
+        own = [t for t in self.today.txns if t.account_id == account_id]
+        basket = account.basket if perf.by_balances(account, own) else None
         p = self.portfolio(lines)
         growth = engine.mix_growth(p, 0.0 if basket is None else basket.fee_balance)[1]
         value = sum(x.value for x in lines)
@@ -304,6 +308,14 @@ def _monthly(desk: Desk) -> dict[int, float]:
     return {a: max(v, 0.0) for a, v in out.items()}
 
 
+def _saved(store: LedgerStore, today: Today) -> list[engine.Goal]:
+    """The goals, on the accounts ``today`` has: one may be added or deleted between the reads."""
+    return [
+        replace(g, accounts=tuple(a for a in g.accounts if a in today.accounts))
+        for g in store.goals()
+    ]
+
+
 @router.get("/goals", response_model=LedgerGoals)
 def goals(
     store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
@@ -314,7 +326,7 @@ def goals(
     today = desk.today
     got = _shares(store, today)
     past = _Past(desk, store)
-    saved = store.goals()
+    saved = _saved(store, today)
     employer = 0.0 if isinstance(got, str) else sum(p.value for p in got.vested_lines)
     values = dict.fromkeys(today.accounts, 0.0)
     for p in today.lines:
@@ -375,8 +387,7 @@ def goal_path(
     """What a goal's accounts leave after tax on the way to its day (RM11): the odds' worlds."""
     desk = Desk(store, universe, service, macro, settings)
     desk.need_dollars()
-    # After the accounts: a goal read first could name one deleted since.
-    goal = next((g for g in store.goals() if g.id == goal_id), None)
+    goal = next((g for g in _saved(store, desk.today) if g.id == goal_id), None)
     if goal is None:
         raise LedgerNotFoundError(f"No goal {goal_id}")
     worlds = _Past(desk, store).draw(goal, _shares(store, desk.today), settings)

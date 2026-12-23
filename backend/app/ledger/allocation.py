@@ -55,6 +55,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Literal, get_args
 
+from app.display import fmt
 from app.ledger import book, performance
 from app.ledger.book import Currency, Txn
 from app.ledger.performance import EMPTY, Account, FloatArray, PriceOf
@@ -276,13 +277,14 @@ def table(
 
 @dataclass(frozen=True, slots=True)
 class Terms:
-    """An account's trading fee (the minimum in the account's currency, a fraction of the trade)
-    and whether it is exempt from capital-gains tax."""
+    """An account's trading fee (the minimum in the account's currency, a fraction of the trade),
+    whether it is exempt from capital-gains tax and whether the tax is withheld at a sale."""
 
     currency: Currency = "ILS"
     fee_min: float = 0.0
     fee_pct: float = 0.0
     exempt: bool = False
+    withholds: bool = True
 
     def fee_floor(self, currency: Currency, rate: float) -> float:
         """The minimum fee in ``currency``."""
@@ -568,18 +570,27 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
         if any(t.taxable is None for t in sales):
             out.warnings.append(f"{names[a]}: a lot with no shekel cost is left out of the tax")
         out.tax_by_account[a] = sum(t.tax for t in sales)
-    withheld = {a: max(tax, 0.0) for a, tax in out.tax_by_account.items()}
+    due = {a: max(tax, 0.0) for a, tax in out.tax_by_account.items()}
+    withheld = {a: tax for a, tax in due.items() if terms_of(a).withholds}
     for key, amount in proceeds.items():
         state.cash[key] += amount
     for a, tax in withheld.items():
         state.cash[(a, "ILS")] -= tax  # the bank withholds it at the sale
+    # Nothing is withheld in the others: their tax stays in cash until it is paid, and buys nothing.
+    kept = {a: tax for a, tax in due.items() if a not in withheld and tax > EMPTY}
+    out.warnings += [
+        f"{names[a]}: no tax is withheld there, so {fmt(tax, 'money', currency='ILS')} of its "
+        "sales stays in cash for the year's tax"
+        for a, tax in kept.items()
+    ]
     if new_money > 0 and account_id is not None:
         state.cash[(account_id, "ILS")] += new_money
 
     # 2. The money to spend, by account (shekels).
     tradable = {a for (a, _) in state.cash} | {a for (a, _) in state.units}
     cash_ils = {
-        a: sum(_ils(v, c, rate) for (b, c), v in state.cash.items() if b == a) for a in tradable
+        a: sum(_ils(v, c, rate) for (b, c), v in state.cash.items() if b == a) - kept.get(a, 0.0)
+        for a in tradable
     }
     if dimension in ("holding", "asset_type", "sector"):
         fund_cash = sum(p.value for p in state.fixed if p.cash)
@@ -592,8 +603,7 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
         }
     else:
         budget = {
-            a: sum(_ils(v, c, rate) for (b, c), v in proceeds.items() if b == a)
-            - withheld.get(a, 0.0)
+            a: sum(_ils(v, c, rate) for (b, c), v in proceeds.items() if b == a) - due.get(a, 0.0)
             for a in tradable
         }
         if new_money > 0 and account_id is not None:

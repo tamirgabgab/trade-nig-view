@@ -253,3 +253,9 @@ def test_a_symbol_held_in_one_currency_is_not_bought_in_another() -> None:
             [t(1, "buy", 0, units=1, amount=1), t(2, "buy", 1, units=1, amount=1, currency="ILS")],
             _no_rate,
         )
+
+
+def test_a_year_typed_short_is_refused() -> None:
+    """RM11's review: 0202 for 2020 made every day since then one of the ledger's."""
+    with pytest.raises(LedgerError, match="before 1900"):
+        normalize(Txn(0, 1, date(202, 1, 5), "deposit", "ILS", amount=1))

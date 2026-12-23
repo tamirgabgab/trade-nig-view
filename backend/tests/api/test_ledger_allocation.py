@@ -3,12 +3,13 @@ income and the carried loss."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.ledger_allocation import israel_today
 from app.errors import DataUnavailableError
 from app.models.symbols import SymbolInfo
 
@@ -439,3 +440,51 @@ def test_a_planner_start_leaves_a_symbol_without_bars_out_and_warns_on_a_fund(
     assert any("fund's cost" in w for w in both["warnings"])
     fund_only = client.get("/api/ledger/start", params={"accounts": [fund]}).json()
     assert (fund_only["assets"], fund_only["cost_share_pct"]) == ([], 100)
+
+
+def test_a_dividend_in_shekels_from_abroad_owes_israels_tax_too(client: TestClient) -> None:
+    """RM11's review: with no Israeli tax withheld, a dividend of an issuer abroad owed Israel's
+    part in dollars only, while Form 1324 listed it in shekels as well."""
+    a = _account(client)
+    _add(
+        client, a, kind="buy", currency="ILS", symbol="FOR", units=10, amount=1000, day="2025-01-02"
+    )
+    issuers = {"FOR": {"kind": "share", "country": "US"}}
+    assert client.put("/api/ledger/securities", json=issuers).status_code == 204
+    _add(
+        client,
+        a,
+        kind="dividend",
+        currency="ILS",
+        symbol="FOR",
+        amount=1000,
+        tax=100,
+        day="2025-03-02",
+    )
+
+    def owed() -> tuple[float, float]:
+        year = next(y for y in _get(client, "income")["years"] if y["year"] == 2025)
+        return year["owed"], year["withheld"]
+
+    assert owed() == (0, 100)  # a bank's in Israel: its 100 were Israel's
+    terms = {"fee_min": 0, "fee_pct": 0, "tax_exempt": None, "tax_withheld": False}
+    assert client.put(f"/api/ledger/accounts/{a}/terms", json=terms).status_code == 204
+    assert owed() == (pytest.approx(150), 100)
+
+
+def test_a_row_dated_ahead_hides_no_dividend_expected_before_it(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RM11's review: the list began on the ledger's last day, not today."""
+    asked: list[date] = []
+
+    def events(_: object, start: date, *rest: object) -> list[object]:
+        asked.append(start)
+        return []
+
+    monkeypatch.setattr("app.data.calendar_events.CalendarStore.events", events)
+    a = _account(client)
+    ahead = israel_today() + timedelta(days=4)
+    _add(client, a, kind="deposit", currency="ILS", amount=1000, day=ahead.isoformat())
+    _get(client, "income?fetch=false")
+    assert asked == [israel_today()]

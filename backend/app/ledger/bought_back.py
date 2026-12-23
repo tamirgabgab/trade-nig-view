@@ -14,7 +14,8 @@ units :math:`b_p` of each purchase :math:`p` of its symbol (a day's buys in one 
 
 with :math:`s_p` the units of the purchase already sold by the end of day :math:`D` (a lot bought
 and sold inside the days replaces nothing), and :math:`m_p` the ones an earlier loss was matched
-with: a unit bought replaces one unit sold. The piece's own purchase is out: what is left of it was
+with: a unit bought replaces one unit sold, the day's largest loss a unit first (RM11), whatever
+the order its sales were typed in. The piece's own purchase is out: what is left of it was
 not bought *again*. The **loss at risk** is the share of the piece's loss.
 
 A sale tried out today knows the buys until today, not a later one.
@@ -108,7 +109,7 @@ class BuyBacks:
             for i in same_day:
                 p = rows[i].piece
                 spent[p.symbol, p.buy_day, p.account_id] += p.units
-            for i in same_day:
+            for i in sorted(same_day, key=lambda i: (rows[i].taxable or 0.0) / rows[i].piece.units):
                 if rows[i].exempt or (rows[i].taxable or 0.0) > -AGORA:
                     continue
                 p = rows[i].piece

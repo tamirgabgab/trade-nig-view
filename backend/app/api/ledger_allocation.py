@@ -385,12 +385,12 @@ def _group(g: alloc.Group) -> LedgerGroup:
 
 
 def account_terms(store: LedgerStore, rows: Sequence[AccountRow]) -> dict[int, alloc.Terms]:
-    saved = store.terms()
+    saved, withholds = store.terms(), withholding(store, rows)
     out: dict[int, alloc.Terms] = {}
     for a in rows:
         t = saved.get(a.id, TermsRow())
         exempt = a.kind in EXEMPT_KINDS if t.tax_exempt is None else t.tax_exempt
-        out[a.id] = alloc.Terms(a.currency, t.fee_min, t.fee_pct / 100, exempt)
+        out[a.id] = alloc.Terms(a.currency, t.fee_min, t.fee_pct / 100, exempt, withholds[a.id])
     return out
 
 
@@ -473,9 +473,11 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
         if t.kind == "dividend":
             symbol = t.symbol or ""  # a dividend always has its symbol
             issuer = known[symbol].issuer
-            rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate, issuer)
-            # In shekels, or of an Israeli company, what was withheld is Israel's.
-            owed = issuer.abroad and t.currency == "USD" and not withheld_here
+            # From abroad with nothing withheld here, in shekels too: what was withheld is the
+            # other country's. Else in shekels, or of an Israeli company, it is Israel's.
+            owed = issuer.abroad and not withheld_here
+            held = "USD" if owed else t.currency
+            rate = tax.israeli_rate(held, gross, t.tax, dividend_rate, issuer)
             dividends.append(
                 tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer, t.account_id, symbol, owed)
             )
@@ -743,7 +745,7 @@ def _expected(
     covered = sorted(s for s, i in infos.items() if serves(i))
     if refresher is not None:
         refresher.ask([infos[s] for s in covered])
-    start = today.days[-1]
+    start = today.day
     found = calendar.events(start, start + timedelta(days=EXPECTED_DAYS), covered, ["dividend"])
     announced = [
         income.Announced(e.symbol, e.day, e.pay_date, e.amount)

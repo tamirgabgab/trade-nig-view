@@ -59,6 +59,8 @@ KINDS: tuple[Kind, ...] = get_args(Kind)
 CURRENCIES: tuple[Currency, ...] = get_args(Currency)
 TRADES = frozenset({"opening_lot", "buy", "sell"})
 WITH_SYMBOL = TRADES | {"dividend", "split"}
+#: No row is older: a year typed as 0202 would make every day since then one of the ledger's.
+FIRST_YEAR = 1900
 _RANK = {"opening_lot": 0, "split": 1, "deposit": 2, "fx": 2, "buy": 3, "sell": 4}
 #: A sell this much above the units held (relative) is rounding, not an oversell.
 UNITS_RTOL = 1e-9
@@ -121,11 +123,13 @@ def _not_negative(value: float, name: str) -> float:
     return value
 
 
-def normalize(t: Txn, price: float | None = None) -> Txn:  # noqa: PLR0911 - one kind a branch
+def normalize(t: Txn, price: float | None = None) -> Txn:  # noqa: PLR0911, PLR0912 - one kind a branch
     """``t`` checked and completed: a trade's gross from ``price`` when its amount is missing (the
     row's total wins when both are given), the symbol upper-cased, the fields a kind does not use
     cleared. Raises LedgerError naming the field."""
     symbol = (t.symbol or "").strip().upper() or None
+    if t.day.year < FIRST_YEAR:
+        raise LedgerError(f"The day {t.day.isoformat()} is before {FIRST_YEAR}: check its year")
     if t.kind in WITH_SYMBOL and symbol is None:
         raise LedgerError(f"A {t.kind.replace('_', ' ')} needs a symbol")
     fee = _not_negative(t.fee, "The fee")

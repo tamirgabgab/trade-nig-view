@@ -18608,7 +18608,7 @@ export interface components {
         LedgerContribution: {
             /**
              * Kind
-             * @description cash: the dollar's move on it and what conversions cost; costs: the accounts' fees and taxes
+             * @description cash: the dollar's move on it, what conversions cost and interest; costs: the accounts' fees and taxes
              * @enum {string}
              */
             kind: "holding" | "fund" | "cash" | "costs";
@@ -18717,13 +18717,13 @@ export interface components {
              */
             share_pct: number | null;
             /**
-             * Dividend Tax
-             * @description Withheld from the dividends, no part of the total
+             * Income Tax
+             * @description On the dividends and the interest, no part of the total: withheld from them, and what Israel is still owed
              */
-            dividend_tax: number;
+            income_tax: number;
             /**
              * Sales Tax
-             * @description The year's tax as Tax by year estimates it, less the dividend tax it returns
+             * @description The year's tax as Tax by year estimates it, without that, less the dividend tax it returns
              */
             sales_tax: number;
         };

@@ -411,7 +411,7 @@ def check_rules(
     history = _history(store)
     if (
         txn.kind not in ("buy", "sell")
-        or accounts[txn.account_id] == "model"
+        or accounts.get(txn.account_id) in (None, "model")  # None: deleted since
         or all(own.in_force(v, txn.day) is None for v in history.values())
     ):
         return []

@@ -3,6 +3,7 @@ in the chart's split terms and currency, per account; a Model portfolio out."""
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -110,3 +111,13 @@ def test_two_spellings_of_a_symbol_make_one_average_cost(client: TestClient) -> 
     [account] = _chart(client, "^IDX")["accounts"]
     assert len(account["trades"]) == 2
     assert account["average_cost"] == pytest.approx(150)
+
+
+def test_a_split_typed_ahead_moves_no_mark_yet(client: TestClient) -> None:
+    """RM11's review: the bars are not split yet, and the mark was at half its price."""
+    a = _account(client, "Leumi")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=100, day="2026-01-05")
+    ahead = (date.today() + timedelta(days=9)).isoformat()
+    _add(client, a, kind="split", currency="USD", symbol="AAA", ratio=2, day=ahead)
+    [account] = _chart(client)["accounts"]
+    assert account["trades"][0]["price"] == pytest.approx(100)

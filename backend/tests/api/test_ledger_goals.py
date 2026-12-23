@@ -294,3 +294,38 @@ def test_shares_that_cannot_be_followed_leave_no_odds(
     assert both["outlook"] is None
     assert "The employer's AAPL cannot be followed. No daily prices" in both["reason"]
     assert alone["outlook"] is not None
+
+
+def test_a_goal_with_an_account_added_since_the_ledger_was_read(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RM11's review: a goal saved while the page is read names an account it does not know."""
+    portfolio(client)
+    built = ledger_goals.Desk
+
+    def desk(store: LedgerStore, *rest: Any) -> Any:
+        got = built(store, *rest)
+        if not store.goals():
+            new = store.add_account("New", "ILS", "brokerage").id
+            goal(client, accounts=[1, new])
+        return got
+
+    monkeypatch.setattr(ledger_goals, "Desk", desk)
+    [got] = read(client)["goals"]
+    assert got["accounts"] == [1]
+
+
+def test_a_baskets_fees_are_of_an_account_kept_by_its_balances(client: TestClient) -> None:
+    """RM11's review: with a trade typed the account is its holdings, and the basket's yearly fee
+    was still taken from their growth, and its other from each deposit."""
+    study = study_fund(client)
+    lot = {"account_id": study, "currency": "USD", "kind": "opening_lot", "day": "2026-01-05"}
+    lot |= {"symbol": "SPY", "units": 5, "price": 500}
+    assert client.post("/api/ledger/transactions", json=lot).status_code == 201
+    goal(client, accounts=[study])
+    [before] = read(client)["goals"]
+    assert before["outlook"] is not None
+    basket = {"members": [{"symbol": "SPY", "weight": 100}], "fee_balance": 2, "fee_deposit": 4}
+    assert client.put(f"/api/ledger/baskets/{study}", json=basket).status_code == 204
+    [after] = read(client)["goals"]
+    assert after["outlook"] == before["outlook"]

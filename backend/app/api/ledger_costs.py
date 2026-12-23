@@ -7,6 +7,7 @@ Computed and returned, nothing more: no Claude tool reads this (CLAUDE.md §10).
 
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated
@@ -27,7 +28,7 @@ from app.api.ledger_allocation import (
 )
 from app.api.ledger_performance import BASKET_KINDS
 from app.data.fund_fees import suggested
-from app.ledger import costs, income
+from app.ledger import costs
 from app.ledger import performance as perf
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
@@ -49,9 +50,13 @@ class LedgerCostYear(BaseModel):
     management: float = Field(description="Of the accounts valued by their balances")
     total: float
     share_pct: float | None = Field(description="Of the mean daily value; not carried to a year")
-    dividend_tax: float = Field(description="Withheld from the dividends, no part of the total")
+    income_tax: float = Field(
+        description="On the dividends and the interest, no part of the total: withheld from them, "
+        "and what Israel is still owed"
+    )
     sales_tax: float = Field(
-        description="The year's tax as Tax by year estimates it, less the dividend tax it returns"
+        description="The year's tax as Tax by year estimates it, without that, less the dividend "
+        "tax it returns"
     )
 
 
@@ -110,11 +115,12 @@ def portfolio_costs(
                 yearly=None if fee is None else now * fee / 100,
             )
         )
-    withheld: dict[int, float] = {}
-    for month in income.received(txns, m.rate)[0]:
-        year = int(month.month[:4])
-        withheld[year] = withheld.get(year, 0.0) + month.withheld
-    due = {y.year: y.due for y in ground.base.years(days[-1].year)}
+    by_year = {y.year: y for y in ground.base.years(days[-1].year)}
+    sales = {n: y.due - y.owed for n, y in by_year.items()}
+    earned = defaultdict[int, float](float, {n: y.owed for n, y in by_year.items()})
+    for t in txns:
+        if t.kind in ("dividend", "interest"):  # with no rate: said by the tab
+            earned[t.day.year] += t.tax * (1.0 if t.currency == "ILS" else m.rate(t.day) or 0.0)
     fees = {f.symbol: f.fee_pct / 100 for f in funds if f.fee_pct is not None}
     years = costs.by_year(days, m.x, accounts, parts, txns, fees)
     warnings = list(today.warnings)
@@ -136,8 +142,8 @@ def portfolio_costs(
                 management=y.management,
                 total=y.total,
                 share_pct=None if y.share is None else 100 * y.share,
-                dividend_tax=withheld.get(y.start.year, 0.0),
-                sales_tax=due.get(y.start.year, 0.0),
+                income_tax=earned[y.start.year],
+                sales_tax=sales.get(y.start.year, 0.0),
             )
         )
     return LedgerCosts(

@@ -44316,7 +44316,7 @@
               "costs"
             ],
             "title": "Kind",
-            "description": "cash: the dollar's move on it and what conversions cost; costs: the accounts' fees and taxes"
+            "description": "cash: the dollar's move on it, what conversions cost and interest; costs: the accounts' fees and taxes"
           },
           "name": {
             "type": "string",
@@ -44498,15 +44498,15 @@
             "title": "Share Pct",
             "description": "Of the mean daily value; not carried to a year"
           },
-          "dividend_tax": {
+          "income_tax": {
             "type": "number",
-            "title": "Dividend Tax",
-            "description": "Withheld from the dividends, no part of the total"
+            "title": "Income Tax",
+            "description": "On the dividends and the interest, no part of the total: withheld from them, and what Israel is still owed"
           },
           "sales_tax": {
             "type": "number",
             "title": "Sales Tax",
-            "description": "The year's tax as Tax by year estimates it, less the dividend tax it returns"
+            "description": "The year's tax as Tax by year estimates it, without that, less the dividend tax it returns"
           }
         },
         "type": "object",
@@ -44521,7 +44521,7 @@
           "management",
           "total",
           "share_pct",
-          "dividend_tax",
+          "income_tax",
           "sales_tax"
         ],
         "title": "LedgerCostYear",
