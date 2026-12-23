@@ -46,7 +46,7 @@ basket of securities, so its value moves every day with their prices between the
   calendar day as `(1 - μ)^(1/365.25)` (the Planner's monthly rule by day), the deposit fee off each deposit (the
   flow stays the gross deposit). A Model portfolio is never in the real total.
 - **Time-weighted return**, each day's flows at its start: `r_t = V_t / (V_{t-1} + F_t) - 1` (0 when nothing is
-  invested), chained. **Money-weighted**: `xirr` of the value before the period, the flows and the value at its end.
+  invested), chained. (Since RM11, ADR 0247: money in at the start, money out at the end of the day.) **Money-weighted**: `xirr` of the value before the period, the flows and the value at its end.
   Periods: since the start, the year to date and the last year, each from the later of its own start and the
   portfolio's; cumulative, and yearly for a span of more than a year (answer 10).
 - **The split** (in shekels only, as the paper accounts): each day the shekel part's profit and the dollar part's

@@ -119,6 +119,9 @@ $$
 | $U$ | those units | units |
 | $B$ | the units bought within the days of Settings › Tax before or after the sale, in any account, and still held after it; not what is left of the purchase being sold | units |
 
+A unit bought again answers for one unit sold. Of the losses of one day, the largest a unit is matched first, whatever the
+order the rows were typed in.
+
 **The papers** of a lot sold with no Israeli tax withheld follow Form 1325, with $B$ the dollar's rise for a dollar lot and
 the CPI's for a shekel one (the last index published before each day):
 
@@ -253,6 +256,8 @@ An account valued by its balances has the same line with its basket's management
   not counted (Strict).
 - **The year-end list** shows a saving of at least ₪100 that is above the sale's fee.
 - **The surtax:** not counted until a yearly income is typed (Settings › Tax), and then for this year only.
+- **The day's VaR** leaves out a holding whose prices you typed, or whose prices stopped, and names it. The **Hybrid**
+  estimator of Settings › Quant is Ledoit-Wolf here, since a day in shekels has no high or low.
 - **VaR level:** 95 % (Settings › Portfolio, 80 to 99.9).
 - **Warnings** (Settings › Portfolio): one holding above 20 %, one currency above 70 %, one sector above 40 %, one
   holding's share of the VaR above 30 %, the five largest together above 60 %, a group more than 5 percentage points from

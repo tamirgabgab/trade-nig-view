@@ -48,9 +48,47 @@ twelve answers are in the plan.
 - **One new page**, *Goals and the employer's shares*, with every number of its example computed by the app's code in a test.
 - **The notes of the Portfolio page** are about two lines each. Every warning and number of a run stayed; the rest is in the guide.
 
-@@REVIEW@@
+### The review of the phase
+Four tracks (the tax; risk and stress; decisions, costs and rules; the employer and the goals) and the seams between them, each a
+`code-review` at high over the code as it stands: 52 findings. 50 are fixed, with a test wherever something computes or acts (four
+needed only a sentence in the app and the guide). One was no defect: an employer's symbol always reads as the ledger's, since only
+indexes, futures and currencies have another name on screen. One is a question of law, open below. What moved a number, by the user's answer fixed and told:
+
+| What | Before | Now |
+|---|---|---|
+| A goal's odds (65 months of history, 10 years, a cautious 1%) | 37.6% by history, 36.9% cautious | 22.9% and 22.1% |
+| The return of a day that took nearly everything out | −96.7% | −62.7% |
+| The day's VaR beside a holding whose prices stopped | 3.50% | 3.20%, and it is named |
+| The same beside prices typed once a week | 2.72% | 1.28%, and it is named |
+| SPY alone, when the average loses the amount already | +5.66% | 0, no move is needed |
+| Decisions after tax, with interest in a fund kept by its balances | 375,988.50 | 376,870.00 |
+| "Tax on sales" of a year with interest only | ₪1,000 | ₪0 |
+| A dividend in shekels from abroad with nothing withheld | ₪0 owed | ₪250 of ₪1,000 |
+
+- **A world's months join in a circle.** Blocks that could not pass the last month drew the first and the newest months less than the
+  others, so the worlds grew by another average than the screen says. The gap shrinks with the history: about 2.6 points a year at 60
+  months, 0.5 at 312. The Planner's block draw has the same rule and was not touched.
+- **A day's money in is at its start, its money out at its end.** This replaces ADR 0191's rule of both at the start, which left almost
+  nothing to divide by on a day that took almost everything out.
+- **A split and a price are in the same terms.** A typed price counts the splits up to its own day, a bar those up to the day it was
+  read, and a split typed ahead waits for its day.
+- **The day's VaR holds only what moves by the day**: typed prices and stopped ones are left out and named.
+- **The plan where no Israeli tax is withheld** keeps the tax in cash for the year, instead of taking it out at the sale and changing
+  dollars for it.
+- **Losses of one day are matched with what was bought again by their size**, the largest a unit first. By the order of typing, two
+  ways to type the same day gave ₪25 or ₪2,000 at risk.
+- **A row dated ahead of today** is in no decision, no value and no list of expected dividends. A day before 1900 is refused, since a
+  year typed as `0202` made every day since then one of the ledger's.
+
+### Not changed, for the user to decide
+- **The credit for tax withheld abroad after a set-off.** When a loss is set against part of a dividend taxed abroad below 25%, the
+  app credits the same part of the foreign tax. By another reading of sections 199, 200 and 204(b) of the Ordinance the whole of it is
+  credited against what is left: of a ₪10,000 dividend with ₪1,500 withheld and a ₪4,000 loss from abroad, ₪600 is owed by the first
+  and ₪0 by the second. The app keeps the reading that shows more tax until the user, or an accountant, says otherwise.
+
 ## Consequences
 - A year's tax can be higher than the app said before this round, in an account abroad that received dividends.
+- A goal shows lower odds than in RM10, the more so the shorter the history.
 - The field numbers of Form 1324 are of one year's form. A new form needs the module's table checked.
 - The interest's rate is by the currency, not by the deposit's terms: a shekel deposit linked to the index pays 25% and is the user's to
   set in Settings for all shekel interest.

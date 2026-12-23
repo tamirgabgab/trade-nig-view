@@ -74,6 +74,7 @@ A buy or a sell in a real account can also have your words beside it, and is sav
    **Shekel prices in agorot**. Numbers like `1,234.50`, `(12.5)` and `12.5-` read as Israeli exports write them.
 4. Read the preview: every row, and why each skipped row is skipped (an unmapped kind, a date that is not a date, a
    sell of more than held). **Save mapping** keeps the mapping by name for the next file.
+   Until the preview of a changed mapping is here, **Import** waits for it.
 5. **Import** saves the valid rows as one import. **Undo** in the message, or **Undo import** in the Imports list,
    deletes all of them at once; it is refused while a later transaction rests on them.
 
@@ -241,8 +242,9 @@ comparison is a little hard on you.
 - **The index**: what you have, what you would have, and the gap. **For each ₪1 there** is what you hold for each shekel
   you would have held. **A year** is how much more, or less, your money made a year than there, for more than a year.
 - **Left untouched**: your securities and cash as they were the day before the period, with nothing bought or sold since.
-  Dividends, splits and account fees still come (the same shekels as yours); a later deposit buys the same mix, but for what only pays that day's fee. With nothing held before the period
-  (since the start, always) it is not computed: the table by year has it.
+  Dividends, splits and account fees still come (the same shekels as yours); a later deposit buys the same mix, but for
+  what only pays that day's fee. With nothing held before the period (since the start, always) it is not computed: the
+  table by year has it.
 - **All sold today, after tax**: for all the accounts since the start. Each side is less the estimated tax of every year up
   to today's sale. The tax your bank already took is added back on your side, so it is not counted twice.
 
@@ -270,8 +272,8 @@ after it, less what the symbol you sold made in the same months. Above 0, sellin
 - **What you bought** is what the same account bought up to 30 days after the sale, in order, until the sale's money is
   used. The rest counts as cash, money you took out too. **The index** is the one in **Compare with**.
 - **Each sale** lists where its money went, its commission, its **Estimated tax** (what it added to its year when it was
-  made; below 0 it took tax off; none for a Model portfolio) and the gaps. Point at a gap for the two returns behind it. The returns are before tax and
-  commissions, from close to close, with the dividends in.
+  made; below 0 it took tax off; none for a Model portfolio) and the gaps. Point at a gap for the two returns behind it.
+  The returns are before tax and commissions, from close to close, with the dividends in.
 - **The sales together** has an average from 10 sales. Sales close in time share the same market, so the **95% range**
   counts them as less than separate: **Apart** says how many have months of their own. While 0 is inside the range, the
   average **Cannot be told from luck**.
@@ -319,8 +321,8 @@ that are yours. A trade that breaks one is marked and asked about, and is never 
 ### What made the profit
 
 The profit of the Performance tab, line by line: each holding (sold ones too) with its price, the dollar, its dividends
-after tax and its commissions; each fund; the cash with what conversions cost; and the accounts' fees and taxes. The lines
-add up to the profit.
+after tax and its commissions; each fund; **Cash, conversions and interest** (the dollar's move on dollars in cash, what
+conversions cost and the interest received); and the accounts' fees and taxes. The lines add up to the profit.
 
 **Year by year** has your return, the index's, and how far ahead of each you were. Every year starts again from what you
 held on its first day, so the years do not add up to the period.
@@ -405,6 +407,8 @@ is a list to read: nothing is sent anywhere.
 - Units are whole, and each trade pays its account's fee. Money never moves between accounts: a fund never trades,
   and by **Account** only new money changes the weights. A dollar buy paid with shekels shows its conversion at the
   Bank of Israel's rate.
+- In an account with **Not withheld** in [Fees & tax](#fees-and-tax) no tax is taken at a sale. Its amount stays in cash
+  for the year's tax and buys nothing, and a warning says how much.
 - A trade below the smallest trade, or whose fee is too large a share of it, is listed under **Trades left out** (both
   in Settings › Portfolio). A target that nothing tradable can fill is said under the table.
 - The cost line adds the fees and the tax. The last table shows each group's weight now, after the plan and its target.
@@ -429,16 +433,18 @@ tax](learn:portfolio-risk-tax) has the formulas and a worked example).
   Portfolio](learn:guide-settings#portfolio).
 - **Value at risk**: the Normal and the filtered historical VaR and ES at Settings › Portfolio's level, as a share of
   what is measured and in shekels. **A day** reads daily returns on Settings › Quant's covariance window and estimator (the
-  Sectors view's Portfolio tab computes them the same way). **A week** and **A month** read real weeks (two years of them)
+  Sectors view's Portfolio tab computes them the same way, but for **Hybrid**: it needs highs and lows, which a day in
+  shekels has none of, and is Ledoit-Wolf here). **A week** and **A month** read real weeks (two years of them)
   and real months (up to eight years), since Tel Aviv closes before New York opens and a day hides how the two fall
   together. A dollar holding carries the dollar's move; dollar cash moves with the dollar; shekel cash is riskless.
 - **On the past** says how each number did when it was forecast before (below). A number that failed says so in a sentence
   under the table: how many times it was broken, how many were expected, and whether it has been too low or too high. The
   number itself is not changed, and no message is sent.
 - **Each holding's part**: its weight and its part of the day's VaR (the parts add up to the VaR).
-- **Left out of the day's VaR**: a holding with no bars, a fund with no basket, or a history too short for the window, each
-  with its value and why. A week and a month lean on [a young holding's stand-in](#what-stands-for-a-young-holding), and
-  name what is still not in them.
+- **Left out of the day's VaR**: a holding with no bars, with prices you typed only, or whose prices stopped; a fund with
+  no basket; or a history too short for the window, each with its value and why. A price typed once a week says nothing of
+  a day's move, and would make the portfolio look calmer than it is. A week and a month lean on [a young holding's
+  stand-in](#what-stands-for-a-young-holding), and name what is still not in them.
 
 ### Does the VaR hold
 
@@ -509,7 +515,8 @@ portfolio over a year.
 - **The likeliest** is, of all the ways your holdings could lose this, the one closest to how they moved together: its SPY,
   its dollar, and each holding's part in the table below.
 - **SPY alone** and **The dollar alone** are how far one of them would have to move for it while the other stays where it is: the smallest such move.
-  **No move from −99% to +100% does it** when even the largest is not enough.
+  **No move from −99% to +100% does it** when even the largest is not enough, and **No move is needed** when your holdings
+  would lose it at their own past average already.
 - **How likely** is said twice: by the formula, and by how many of the periods since 2000 would have cost today's holdings as
   much, in how many separate times, and the worst of them. When the two are far apart the screen says so: crashes are
   commoner than the formula's Normal law has them.
@@ -559,15 +566,17 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   amount, the estimated tax, the **Surtax** (this year only, once a yearly income is typed in Settings › Tax), the loss
   carried on, and the tax rows the ledger records. Once an advance is marked as paid, **Advances paid** and **Left to
   pay** stand beside: the year's tax less the tax rows and the advances (so tax your bank withheld counts once it is a
-  tax row). **Still owed on dividends and interest** is Israel's tax on what an account with no Israeli tax withheld received:
-  a dividend from abroad at the dividend rate less the tax withheld there, and interest on cash at its own rate
-  ([Settings › Tax](learn:guide-settings#tax)). A loss is not set against the interest. **At risk** is a loss bought back ([The year-end
-  list](#the-year-end-list)). By the law, a loss from abroad
-  is spent first on the year's gains and dividends from abroad, then a loss is set against its gains and its dividends
-  taxed in Israel (tax withheld abroad does not come back), and the rest is carried forward only. What an Israeli fund
-  paid out takes no loss; your bank may count it otherwise. The line **Loss rules** names the rules used, and **Change
-  tax rules** opens [Settings › Tax](learn:guide-settings#tax). Not computed: the surtax while no yearly income is
-  typed, tax withheld abroad above Israel's, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A
+  tax row). A tax row counts in the year of its own day: one you paid in April for last year lowers this year's **Left to
+  pay**, not last year's. Enter an advance in one place only: as a tax row, or with **Mark as reported**. **Still owed
+  on dividends and interest** is Israel's tax on what an account with no Israeli tax withheld received: a dividend from
+  abroad at the dividend rate less the tax withheld there, and interest on cash at its own rate ([Settings ›
+  Tax](learn:guide-settings#tax)). A loss is not set against the interest. **At risk** is a loss bought back ([The
+  year-end list](#the-year-end-list)). By the law, a loss from abroad is spent first on the year's gains and dividends
+  from abroad, then a loss is set against its gains and its dividends taxed in Israel (tax withheld abroad does not come
+  back), and the rest is carried forward only. What an Israeli fund paid out takes no loss; your bank may count it
+  otherwise. The line **Loss rules** names the rules used, and **Change tax rules** opens [Settings ›
+  Tax](learn:guide-settings#tax). Not computed: the surtax while no yearly income is typed, tax withheld abroad above
+  Israel's, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A
   summary to read, not a report to the Tax Authority.
 - **Securities and their issuers:** every security the ledger ever traded or was paid by (one sold whole stands behind
   an earlier year's tax), its **Kind** (a share, or a fund or ETF) and its **Issuer's country**. The issuer's country
@@ -595,15 +604,16 @@ average day. A part of a year is not carried to a whole one.
 - **Fees inside the funds**: a fund takes its yearly fee out of its own price, so no row of the ledger shows it. It is
   computed from each day's value and the fee of today, for the earlier years too, and is in your returns already.
 - **Management fees** of the accounts valued by their balances, from [their baskets](#a-basket-for-a-fund).
-- **Apart**, and not in the total: the tax withheld from dividends, and the year's estimated tax on sales. They come with a
-  profit.
+- **Apart**, and not in the total: the tax on dividends and interest (what was withheld, and what is still owed on them), and
+  the year's estimated tax on sales. They come with a profit.
 
 A fund whose fee is not known, and an account whose basket has no management fee, are named above the note: they are not in
 the total, and are not counted as free.
 
 **Funds' yearly fees** has each fund you ever held. The app suggests a fee for the common ones, with the page it is from
 (open it and check), and marks it **Not checked** until you type one or press **Confirm all fees**. An emptied field goes back
-to the suggestion. A Tel Aviv fund's fee is its management fee and its trustee's, without a variable fee.
+to the suggestion. A fee that could not be saved stays as you typed it, marked **Not saved**. A Tel Aviv fund's fee is
+its management fee and its trustee's, without a variable fee.
 
 ![The funds' yearly fees](img/portfolio-fund-fees.png)
 
@@ -737,5 +747,6 @@ between them by what each holds. An account in two goals is counted whole in eac
   ([Start from my portfolio](learn:guide-planner#start-from-my-portfolio)).
 - **Claude:** with **Let Claude read my real portfolio** on, the chat and the MCP server can read the accounts,
   holdings, transactions (without their notes), value and returns, allocation, risk, income and tax, and compute
-  the rebalancing plan, a simulated sale and the year-end list. They change nothing: no tool writes to the ledger, and the chat proposes no change to it.
+  the rebalancing plan, a simulated sale and the year-end list. They change nothing: no tool writes to the ledger, and
+  the chat proposes no change to it.
 

@@ -31,10 +31,10 @@ $$
 | $D_t$, $W_t$ | the day's deposits and withdrawals | ₪ |
 | $\phi$ | the fee taken off each deposit | fraction |
 
-**The time-weighted return** (TWR) puts each day's flows at the start of the day and chains the days:
+**The time-weighted return** (TWR) puts a day's money in at its start and its money out at its end, and chains the days:
 
 $$
-r_t = \frac{V_t}{V_{t-1} + F_t} - 1, \qquad 1 + R_{\text{TWR}} = \prod_t (1 + r_t)
+r_t = \frac{V_t - \min(F_t, 0)}{V_{t-1} + \max(F_t, 0)} - 1, \qquad 1 + R_{\text{TWR}} = \prod_t (1 + r_t)
 $$
 
 | Symbol | Meaning | Units / typical range |
@@ -291,4 +291,5 @@ that counting both ways. With 6 gains and 2 losses sold the chance is 9.96 %: no
 - Kaplan and Schoar, "Private Equity Performance: Returns, Persistence, and Capital Flows" (2005), the public-market
   equivalent; Gredil, Griffiths and Stucke, "Benchmarking Private Equity: The Direct Alpha Method" (2014).
 - The time-weighted return as the CFA Institute's GIPS standards define it (each sub-period between flows chained),
-  the flows at the start of the day.
+  money in at the start of the day and money out at its end (ADR 0247, RM11; both were at the start before, and a day that
+  took nearly everything out read as a loss of nearly all).
