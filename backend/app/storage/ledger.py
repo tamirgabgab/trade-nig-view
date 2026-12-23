@@ -170,7 +170,7 @@ SCHEMA_V15 = (
     updated REAL NOT NULL
 )""",
 )
-#: RM9 (ADR 0241), schema version 17: a symbol's thesis in versions (the newest counts), a personal
+#: RM9 (ADR 0242), schema version 17: a symbol's thesis in versions (the newest counts), a personal
 #: rule's in versions (``value`` null: switched off from then) and what the user said of a trade
 #: (``app.ledger.rules.Trade``): why it broke a rule, and whether a sale was for the reason written.
 #: No Claude tool reads them, so they are beside the transactions, which one does.

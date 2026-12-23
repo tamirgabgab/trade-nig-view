@@ -1,4 +1,4 @@
-"""``/api/ledger/theses``, ``/reviews``, ``/rules``, ``/answers`` and ``/trades`` (RM9, ADR 0241):
+"""``/api/ledger/theses``, ``/reviews``, ``/rules``, ``/answers`` and ``/trades`` (RM9, ADR 0242):
 why each symbol was bought and what would make the user sell it, the user's own rules with the
 trades that kept and broke them (``app.ledger.rules``), and what the user said of a trade.
 

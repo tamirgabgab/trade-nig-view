@@ -1677,7 +1677,7 @@ CHECKS: list[Check] = [
     Check("1883 [RM8]", "After each sale: the averages against the list", _past_sales),
     Check("1884 [RM8]", "What it costs: each year, and the commissions of Decisions", _costs),
     Check("1899 [LK14]", "the state machines on the Watch board", _machines),
-    Check("1908 [RM9]", "My rules: the counts against the trades listed", _own_rules),
+    Check("1913 [RM9]", "My rules: the counts against the trades listed", _own_rules),
 ]
 
 

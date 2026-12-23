@@ -593,7 +593,7 @@ export const usePlan = () =>
     },
   });
 
-/* RM9 (ADR 0241): why each symbol was bought, the user's own rules, and what they said of a trade.
+/* RM9 (ADR 0242): why each symbol was bought, the user's own rules, and what they said of a trade.
    Apart from the transactions, which Claude reads with XY16's switch on: it never reads these. */
 export type LedgerTheses = Schemas['LedgerTheses'];
 export type LedgerThesisIn = Schemas['LedgerThesisIn'];

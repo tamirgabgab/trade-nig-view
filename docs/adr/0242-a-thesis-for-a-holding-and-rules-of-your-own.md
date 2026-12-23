@@ -1,4 +1,4 @@
-# ADR 0241 — A thesis for a holding, rules of your own, and what breaking one cost
+# ADR 0242 — A thesis for a holding, rules of your own, and what breaking one cost
 
 - Status: Accepted (2026-12-23)
 - Round: RM9 (`docs/RM_PLAN.md`, Phase RM); extends ADR 0234 and 0238 (the Decisions tab). `app.db` is at schema version 17

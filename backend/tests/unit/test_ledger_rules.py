@@ -1,4 +1,4 @@
-"""RM9 (ADR 0241): each rule's number against a scalar model that keeps lots by hand, what breaking
+"""RM9 (ADR 0242): each rule's number against a scalar model that keeps lots by hand, what breaking
 a rule cost against an interval written out by hand and against the runs it should hold the truth
 in, and which limit a trade is judged by."""
 

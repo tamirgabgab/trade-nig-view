@@ -155,7 +155,7 @@ def _v16_state_machines(conn: sqlite3.Connection) -> None:
 
 
 def _v17_ledger_theses(conn: sqlite3.Connection) -> None:
-    """RM9 (ADR 0241): a symbol's thesis, the user's own rules and what the user said of a trade
+    """RM9 (ADR 0242): a symbol's thesis, the user's own rules and what the user said of a trade
     (``app.storage.ledger``)."""
     for statement in LEDGER_SCHEMA_V17:
         conn.execute(statement)

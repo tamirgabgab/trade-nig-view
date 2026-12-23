@@ -232,7 +232,7 @@ function Breaches({
 }
 
 /**
- * The user's own rules (RM9, ADR 0241): each with a switch and a limit, how many trades kept and
+ * The user's own rules (RM9, ADR 0242): each with a switch and a limit, how many trades kept and
  * broke it since it was set and before it, what breaking it cost against the index, and each trade
  * that broke one with the reason. Every real account, whatever the page's. They mark and never
  * stop; no Claude tool reads them.

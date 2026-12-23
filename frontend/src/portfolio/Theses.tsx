@@ -24,7 +24,7 @@ type Row = LedgerTheses['symbols'][number];
 
 /**
  * Why each symbol was bought, what would make the user sell it, and when to look at that again
- * (RM9, ADR 0241): every symbol held in a real account, with a thesis or without, and the ones
+ * (RM9, ADR 0242): every symbol held in a real account, with a thesis or without, and the ones
  * written for a symbol not held. Offered, never required. No Claude tool reads them.
  */
 export function Theses() {

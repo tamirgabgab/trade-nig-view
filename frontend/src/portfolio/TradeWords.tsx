@@ -14,7 +14,7 @@ export interface Words {
 }
 
 /**
- * Beside a buy or a sale in the transaction form (RM9, ADR 0241): a thesis offered for a symbol
+ * Beside a buy or a sale in the transaction form (RM9, ADR 0242): a thesis offered for a symbol
  * with none, the rules the trade breaks with a line for why, and for a sale whether it is for the
  * reason the thesis has. Nothing here stops the trade from being saved.
  */

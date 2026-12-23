@@ -14,7 +14,7 @@ import { ThesisFields, type ThesisText } from './ThesisFields.tsx';
 
 type Row = LedgerTheses['symbols'][number];
 
-/** Writes a symbol's thesis, or its next version (RM9, ADR 0241): the ones before it stay, each
+/** Writes a symbol's thesis, or its next version (RM9, ADR 0242): the ones before it stay, each
  *  with its day. With no `row`, of a symbol typed here (one not bought yet). */
 export function ThesisDialog({
   row,

@@ -1,5 +1,5 @@
 r"""The user's own rules on the real portfolio's trades: kept or broken, and what breaking one cost
-(RM9, ADR 0241).
+(RM9, ADR 0242).
 
 **A trade** is everything an account bought, or everything it sold, of a symbol on a day.
 

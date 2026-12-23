@@ -1067,7 +1067,7 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1903',
+      '1908',
       'Why you bought each symbol, what would make you sell it, and when to look at that again',
       async () => {
         const nvda = theses.getByRole('row', { name: /^NVDA/ });
@@ -1091,7 +1091,7 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
     const costs = region.getByRole('table', { name: 'What breaking a rule cost' });
     await demoStep(
       page,
-      '1904',
+      '1909',
       'A rule of your own: the trades that kept and broke it, and what breaking it cost',
       async () => {
         await region.getByRole('tab', { name: 'Decisions' }).click();
@@ -1115,7 +1115,7 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
     const breaches = region.getByRole('table', { name: 'Trades that broke a rule' });
     await demoStep(
       page,
-      '1905',
+      '1910',
       'A buy that breaks two rules: marked, a thesis takes one away, and why is asked for the other',
       async () => {
         await rules.getByRole('checkbox', { name: /^A thesis written/ }).click();
@@ -1144,7 +1144,7 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1906',
+      '1911',
       'Selling it: the simulator and the form show what you wrote and what it breaks; the answer is counted',
       async () => {
         await rules.getByRole('checkbox', { name: /^Fewest days held/ }).click();
@@ -1172,7 +1172,7 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1907',
+      '1912',
       'Today says whose thesis is due a look; Still holds asks again in a year',
       async () => {
         const due = await page.request.post('/api/ledger/theses/NVDA', {

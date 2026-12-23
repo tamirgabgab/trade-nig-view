@@ -1,4 +1,4 @@
-"""``/api/ledger/theses``, ``/reviews``, ``/rules``, ``/answers`` and ``/trades`` (RM9, ADR 0241),
+"""``/api/ledger/theses``, ``/reviews``, ``/rules``, ``/answers`` and ``/trades`` (RM9, ADR 0242),
 on the synthetic E2E prices: AAPL since 2001, SPY since 2021 and the dollar's rate since 2015."""
 
 from __future__ import annotations
