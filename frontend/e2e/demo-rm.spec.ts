@@ -2,7 +2,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
-import { seedDecisions, seedPapers, seedSales, taxYear } from './ledgerSeed.ts';
+import {
+  israelToday,
+  seedDecisions,
+  seedMonthly,
+  seedPapers,
+  seedSales,
+  taxYear,
+} from './ledgerSeed.ts';
 
 /** An SPY, an AAPL and a TEVA.TA (its prices start in April 2022) with cash in both currencies. */
 async function seedStress(page: Page) {
@@ -1035,6 +1042,159 @@ test('after each sale, and what it all costs (RM8)', async ({ page }) => {
     );
   } finally {
     await page.request.put('/api/ledger/fund-fees', { data: { 'HRL-F4.TA': null, SPY: null } });
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('your theses and your own rules (RM9)', async ({ page }) => {
+  await freshStart(page);
+  await seedMonthly(page);
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    const theses = region.getByRole('table', { name: 'Theses' });
+    const add = page.getByRole('dialog', { name: 'Add transaction' });
+    /** Opens the form with a trade of today typed in it. */
+    const trade = async (kind: 'buy' | 'sell', symbol: string, units: number, fee: number) => {
+      await region.getByRole('button', { name: 'Add transaction' }).click();
+      await add.getByRole('combobox', { name: 'Kind' }).selectOption(kind);
+      await add.getByRole('textbox', { name: 'Symbol' }).fill(symbol);
+      await add.getByRole('spinbutton', { name: 'Units' }).fill(String(units));
+      await add.getByRole('spinbutton', { name: 'Price per unit' }).fill('100');
+      await add.getByRole('spinbutton', { name: 'Commission' }).fill(String(fee));
+    };
+
+    await demoStep(
+      page,
+      '1903',
+      'Why you bought each symbol, what would make you sell it, and when to look at that again',
+      async () => {
+        const nvda = theses.getByRole('row', { name: /^NVDA/ });
+        await nvda.scrollIntoViewIfNeeded();
+        await expect(nvda).toContainText('None written');
+        await nvda.getByRole('button', { name: 'Write the thesis of NVDA' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Thesis of NVDA' });
+        await dialog
+          .getByRole('textbox', { name: 'Why I buy it' })
+          .fill('Its chips lead the market');
+        await dialog
+          .getByRole('textbox', { name: 'What would make me sell' })
+          .fill('Its margin falls two years in a row');
+        await dialog.getByRole('button', { name: 'Save thesis' }).click();
+        await expect(nvda).toContainText('Its margin falls two years in a row');
+        await expect(nvda).toContainText('After the buy');
+      },
+    );
+
+    const rules = region.getByRole('table', { name: 'My rules' });
+    const costs = region.getByRole('table', { name: 'What breaking a rule cost' });
+    await demoStep(
+      page,
+      '1904',
+      'A rule of your own: the trades that kept and broke it, and what breaking it cost',
+      async () => {
+        await region.getByRole('tab', { name: 'Decisions' }).click();
+        await rules.scrollIntoViewIfNeeded();
+        await expect(rules.getByRole('checkbox', { checked: true })).toHaveCount(0);
+        const rise = rules.getByRole('row', { name: /^Largest rise/ });
+        await rise.getByRole('checkbox').click(); // checked once the server is asked, not at once
+        const limit = rise.getByRole('spinbutton');
+        await limit.fill('5');
+        await limit.press('Enter');
+        // Since it was set: none yet. Before it: every buy, by today's limit.
+        await expect(rise).toContainText(/%.*0001[0-9]1[0-9]0$/);
+        const cost = costs.getByRole('row', { name: /^Largest rise/ });
+        await expect(cost).toContainText('Not enough yet: 0 kept and 0 broken');
+        await region.getByRole('radio', { name: 'Before it' }).click();
+        await region.getByRole('radio', { name: '1 month', exact: true }).click();
+        await expect(cost).toContainText(/%.*%.*%.* to .*(Cannot be told|More than luck)/);
+      },
+    );
+
+    const breaches = region.getByRole('table', { name: 'Trades that broke a rule' });
+    await demoStep(
+      page,
+      '1905',
+      'A buy that breaks two rules: marked, a thesis takes one away, and why is asked for the other',
+      async () => {
+        await rules.getByRole('checkbox', { name: /^A thesis written/ }).click();
+        await rules.getByRole('checkbox', { name: /^Largest commission/ }).click();
+        await expect(rules.getByRole('checkbox', { checked: true })).toHaveCount(3);
+        await trade('buy', 'JPM', 10, 20);
+        const breaks = add.getByRole('status', { name: 'Your rules it breaks' });
+        await expect(breaks).toContainText('No thesis by the day of the buy');
+        await expect(breaks).toContainText('Commission of 2.00% of the trade (at most 0.50%)');
+        await add.getByText('Write why you buy JPM (you can skip it)').click();
+        await add.getByRole('textbox', { name: 'Why I buy it' }).fill('The best run bank');
+        await add
+          .getByRole('textbox', { name: 'What would make me sell' })
+          .fill('It cuts its dividend');
+        await expect(breaks).not.toContainText('No thesis');
+        await add.getByRole('textbox', { name: /^Why, in a line/ }).fill('A small first order');
+        await add.getByRole('button', { name: 'Add transaction' }).click();
+        await expect(add).toBeHidden();
+        await region.getByRole('radio', { name: 'Since each rule' }).click();
+        const jpm = breaches.getByRole('row', { name: /^Buy of JPM/ });
+        await jpm.scrollIntoViewIfNeeded();
+        await expect(jpm).toContainText('Commission of 2.00%');
+        await expect(jpm.getByRole('textbox')).toHaveValue('A small first order');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1906',
+      'Selling it: the simulator and the form show what you wrote and what it breaks; the answer is counted',
+      async () => {
+        await rules.getByRole('checkbox', { name: /^Fewest days held/ }).click();
+        await expect(rules.getByRole('checkbox', { checked: true })).toHaveCount(4);
+        await region.getByRole('tab', { name: 'Holdings' }).click();
+        await region.getByRole('button', { name: 'Simulate a sale of JPM' }).click();
+        const sale = page.getByRole('dialog', { name: 'Simulate a sale: JPM' });
+        await expect(sale.getByLabel('Your thesis')).toContainText('It cuts its dividend');
+        await expect(sale.getByRole('status', { name: 'Your rules it breaks' })).toContainText(
+          'Held 0 days (at least 90)',
+        );
+        await page.keyboard.press('Escape');
+        await expect(sale).toBeHidden();
+        await trade('sell', 'JPM', 5, 0);
+        await expect(add.getByText(/would make you sell JPM: It cuts its dividend/)).toBeVisible();
+        await add.getByRole('combobox', { name: 'Is this the reason?' }).selectOption('No');
+        await add.getByRole('button', { name: 'Add transaction' }).click();
+        await expect(add).toBeHidden();
+        await region.getByRole('tab', { name: 'Decisions' }).click();
+        const counted = region.getByText(/^Sold for the reason you had written/);
+        await counted.scrollIntoViewIfNeeded();
+        await expect(counted).toContainText('0 yes, 1 no, 0 not answered');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1907',
+      'Today says whose thesis is due a look; Still holds asks again in a year',
+      async () => {
+        const due = await page.request.post('/api/ledger/theses/NVDA', {
+          data: { why: 'Its chips lead the market', sell_when: '', review: israelToday() },
+        });
+        expect(due.ok()).toBe(true);
+        await page.reload();
+        await page.getByRole('button', { name: 'Chart', exact: true }).click();
+        await page.getByRole('button', { name: 'Open today' }).click();
+        const line = page.getByRole('button', { name: /what you wrote .* still hold\? NVDA$/ });
+        await line.click();
+        const nvda = theses.getByRole('row', { name: /^NVDA/ });
+        await nvda.scrollIntoViewIfNeeded();
+        await expect(nvda).toContainText('Due');
+        await nvda.getByRole('button', { name: /still holds$/ }).click();
+        await expect(nvda).not.toContainText('Due');
+        await page.getByRole('button', { name: 'Chart', exact: true }).click();
+        await page.getByRole('button', { name: 'Open today' }).click();
+        await expect(line).toHaveCount(0);
+      },
+    );
+  } finally {
     await clearLedger(page); // the e2e backend is shared
   }
 });

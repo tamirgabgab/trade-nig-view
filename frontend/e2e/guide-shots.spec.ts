@@ -20,6 +20,7 @@ import {
   LEDGER_CSV,
   seedLedger,
   seedDecisions,
+  seedMonthly,
   seedPapers,
   seedSales,
   seedYearEnd,
@@ -614,6 +615,28 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region
       .getByRole('region', { name: "Funds' yearly fees" })
       .screenshot(shot('portfolio-fund-fees'));
+    // RM9: two theses, and a rule over two years of monthly buys.
+    await clearLedger(page);
+    await seedMonthly(page);
+    for (const [symbol, why, sell_when] of [
+      ['NVDA', 'Its chips lead the market', 'Its margin falls two years in a row'],
+      ['MSFT', 'Subscriptions that renew themselves', 'The cloud stops growing'],
+    ] as const) {
+      await page.request.post(`/api/ledger/theses/${symbol}`, { data: { why, sell_when } });
+    }
+    await page.request.put('/api/ledger/rules/rise', { data: { value: 5 } });
+    await page.setViewportSize({ width: 1280, height: 1500 }); // the whole section in one picture
+    await page.reload();
+    await region.getByRole('tab', { name: 'Holdings' }).click();
+    await region.getByRole('table', { name: 'Theses' }).waitFor();
+    await page.mouse.move(0, 0);
+    await region.getByRole('region', { name: 'Theses' }).screenshot(shot('portfolio-theses'));
+    await region.getByRole('tab', { name: 'Decisions' }).click();
+    await region.getByRole('radio', { name: 'Before it' }).click();
+    await region.getByRole('radio', { name: '1 month', exact: true }).click();
+    await region.getByRole('table', { name: 'Trades that broke a rule' }).waitFor();
+    await page.mouse.move(0, 0);
+    await region.getByRole('region', { name: 'My rules' }).screenshot(shot('portfolio-rules'));
   } finally {
     await clearLedger(page);
   }

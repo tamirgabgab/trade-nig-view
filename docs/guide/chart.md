@@ -935,6 +935,10 @@ how many sales it is for and how many days are left, with no amount. In the last
 warning. It shows only when an account with no Israeli tax withheld sold in that half-year, and goes when the half-year
 is marked as reported in [the tax papers](learn:guide-portfolio#papers-for-the-tax-return), which it opens.
 
+When the day to look at a [thesis](learn:guide-portfolio#theses) again has come, a line asks whether what you wrote still holds
+and names the symbols, only the ones you still hold. It opens the **Holdings** tab, and goes when you press **Still holds**,
+edit the thesis or pick a later day.
+
 **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. The
 blocks with something new come first, in the order above; the rest are folded into one line after them, **Nothing new

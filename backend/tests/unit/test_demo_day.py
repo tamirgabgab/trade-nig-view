@@ -55,6 +55,7 @@ DECISIONS = "/ledger/decisions"
 VAR = "/ledger/var"
 SALES = "/ledger/sales"
 COSTS = "/ledger/costs"
+RULES = "/ledger/rules"
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
@@ -773,6 +774,43 @@ def _good() -> dict[str, Any]:
                 ],
             },
         ),
+        "/ledger/theses": (
+            200,
+            {
+                "symbols": [
+                    {"symbol": SECRET_SYMBOL, "held": True, "versions": [{"why": "Cheap"}]},
+                    {"symbol": SECRET_SYMBOL, "held": True, "versions": []},
+                    {"symbol": SECRET_SYMBOL, "held": False, "versions": [{"why": "Cheap"}]},
+                ]
+            },
+        ),
+        RULES: (
+            200,
+            {
+                "rules": [
+                    {
+                        "rule": rule,
+                        "value": value,
+                        "since": {"kept": since, "broke": 1, "unread": 0},
+                        "before": {"kept": 4 - since, "broke": 0, "unread": unread},
+                    }
+                    for rule, value, since, unread in (
+                        ("weight", 20.0, 1, 2),
+                        ("pace", 3.0, 2, 2),
+                        ("held", 90.0, 1, 0),
+                        ("fall", None, 9, 0),
+                    )
+                ],
+                "breaches": [
+                    {
+                        "symbol": SECRET_SYMBOL,
+                        "reason": reason,
+                        "broken": [{"rule": rule, "since": True} for rule in rules],
+                    }
+                    for reason, rules in (("Sure of it", ("weight", "pace")), ("", ("held",)))
+                ],
+            },
+        ),
         COSTS: (
             200,
             {
@@ -1365,6 +1403,16 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1884 [RM8]", _set(COSTS, "years", to=[]), "SKIP", "nothing to add up"),
     ("1884 [RM8]", _set(COSTS, "years", 0, "total", to=1.0), "FAIL", "do not add up"),
     ("1884 [RM8]", _set(DECISIONS, "contributions", 0, "fees", to=-1.0), "FAIL", "of Decisions"),
+    ("1908 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
+    (
+        "1908 [RM9]",
+        _set(RULES, "rules", to=[]),
+        "SKIP",
+        "no rule is switched on yet (Portfolio > Decisions > My rules); 1 of 2 held",
+    ),
+    ("1908 [RM9]", _set(RULES, "breaches", 1, "broken", to=[]), "FAIL", "than the list"),
+    ("1908 [RM9]", _set(RULES, "rules", 0, "since", "kept", to=5), "FAIL", "different trades"),
+    ("1908 [RM9]", _set(RULES, "breaches", 0, "reason", to=""), "PASS", "3 rules on; 2 trades"),
     ("1854 [RM7]", _set(DECISIONS, "days", to=[]), "SKIP", "nothing to compare"),
     ("1854 [RM7]", _set(DECISIONS, "to_index", to=None), "SKIP", "SPY has no price"),
     ("1854 [RM7]", _set(DECISIONS, "contributions", 1, "total", to=0.0), "FAIL", "to the profit"),

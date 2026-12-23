@@ -617,6 +617,8 @@ its own (**Fees & tax** on the Portfolio page); the rates, the capital gain's ba
   percentage point, and never more than half the threshold; the US assets below $57,000). **A typed balance or price is
   old after** (90 days) is for the ledger's health. **Telegram too** (off): its message says only that a rule was
   crossed, with no amount, security or account.
+- **Theses:** **Review a thesis after** (12 months): how long until [Today](learn:guide-chart#today) asks whether a
+  [thesis](learn:guide-portfolio#theses) still holds, when you pick no day of your own.
 
 ## Tax
 

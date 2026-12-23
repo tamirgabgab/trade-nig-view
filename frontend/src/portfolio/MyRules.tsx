@@ -11,7 +11,6 @@ import {
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
-import panel from '../components/IndicatorSettingsPanel.module.css';
 import shell from '../components/ModalShell.module.css';
 import { NumberField } from '../components/NumberField.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -36,7 +35,7 @@ function RuleRow({ rule }: { rule: Rule }) {
   return (
     <tr>
       <th scope="row">
-        <label className={panel.check}>
+        <label className={styles.rule}>
           <input
             type="checkbox"
             checked={value !== null}

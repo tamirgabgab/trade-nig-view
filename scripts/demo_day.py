@@ -1180,6 +1180,31 @@ def _costs(api: Api) -> str:
     )
 
 
+def _own_rules(api: Api) -> str:
+    """My rules counts the trades listed under it, and every rule of a side has the same trades."""
+    symbols = private(api, "/ledger/theses", "The theses of the Holdings tab")["symbols"]
+    held = [s for s in symbols if s["held"]]
+    if not held:
+        raise Skip("nothing is held: no thesis to write and no trade to judge")
+    wrote = f"{sum(bool(s['versions']) for s in held)} of {len(held)} held symbols have a thesis"
+    got = private(api, "/ledger/rules", "My rules")
+    if not (on := [r for r in got["rules"] if r["value"] is not None]):
+        raise Skip(f"no rule is switched on yet (Portfolio > Decisions > My rules); {wrote}")
+    broken = [b for t in got["breaches"] for b in t["broken"]]
+    sides: dict[str, set[int]] = {}
+    for r in on:
+        for when in ("since", "before"):
+            listed = sum(b["rule"] == r["rule"] and b["since"] == (when == "since") for b in broken)
+            need(r[when]["broke"] == listed, "a rule counts other trades than the list")
+        side = {"held": "sales", "fall": "sales", "fee": "trades"}.get(r["rule"], "buys")
+        count = sum(r[when][k] for when in ("since", "before") for k in ("kept", "broke", "unread"))
+        sides.setdefault(side, set()).add(count)
+    need(all(len(counts) == 1 for counts in sides.values()), "two rules judge different trades")
+    said = sum(bool(t["reason"]) for t in got["breaches"])
+    trades = len(got["breaches"])
+    return f"{len(on)} rules on; {trades} trades broke one, {said} with a reason; {wrote}"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1652,6 +1677,7 @@ CHECKS: list[Check] = [
     Check("1883 [RM8]", "After each sale: the averages against the list", _past_sales),
     Check("1884 [RM8]", "What it costs: each year, and the commissions of Decisions", _costs),
     Check("1899 [LK14]", "the state machines on the Watch board", _machines),
+    Check("1908 [RM9]", "My rules: the counts against the trades listed", _own_rules),
 ]
 
 

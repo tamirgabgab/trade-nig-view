@@ -104,6 +104,16 @@ export async function clearLedger(page: Page): Promise<void> {
     await page.request.delete(`/api/ledger/targets/${d}`);
   }
   await page.request.delete('/api/ledger/carried-loss');
+  // RM9: the theses and the user's own rules.
+  const theses = (await (await page.request.get('/api/ledger/theses')).json()) as {
+    symbols: { symbol: string; versions: unknown[] }[];
+  };
+  for (const { symbol, versions } of theses.symbols) {
+    if (versions.length > 0) await page.request.delete(`/api/ledger/theses/${symbol}`);
+  }
+  for (const rule of ['weight', 'pace', 'held', 'back', 'thesis', 'fee', 'rise', 'fall']) {
+    await page.request.put(`/api/ledger/rules/${rule}`, { data: { value: null } });
+  }
   // RM3: the half-years marked as reported.
   for (const year of [taxYear() - 1, taxYear()]) {
     for (const half of [1, 2]) {

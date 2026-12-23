@@ -265,7 +265,7 @@ function WhatStays({ sale }: { sale: LedgerSale }) {
 /** What the user wrote of the symbol, and their rules selling it today breaks (RM9). */
 function OwnWords({ sale }: { sale: LedgerSale }) {
   const theses = useLedgerTheses(useSettingsStore((s) => s.portfolio.thesis_months)).data;
-  const thesis = thesisOf(theses, sale.symbol);
+  const [thesis] = thesisOf(theses, sale.symbol);
   const broken = useRuleCheck({
     account_id: sale.account_id,
     kind: 'sell',

@@ -9,7 +9,14 @@ import {
   openDetails,
   openTab,
 } from './fixtures.ts';
-import { LEDGER_CSV, seedLedger, seedPapers, seedYearEnd, taxYear } from './ledgerSeed.ts';
+import {
+  israelToday,
+  LEDGER_CSV,
+  seedLedger,
+  seedPapers,
+  seedYearEnd,
+  taxYear,
+} from './ledgerSeed.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -695,6 +702,62 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.getByRole('dialog', { name: 'Basket of Pension' }).waitFor();
     await collect('Portfolio: basket');
     await page.keyboard.press('Escape');
+    // RM9: a thesis with an earlier version, the rules on, a sale of today that breaks one.
+    for (const why of ['Cheap', 'Still cheap']) {
+      await page.request.post('/api/ledger/theses/AAPL', { data: { why, sell_when: 'Dear' } });
+    }
+    for (const [rule, value] of Object.entries({ weight: 1, held: 3650, fee: 0.1 })) {
+      await page.request.put(`/api/ledger/rules/${rule}`, { data: { value } });
+    }
+    const seeded = ((await (await accounts).json()) as { id: number; name: string }[]).find(
+      (a) => a.name === 'Brokerage',
+    );
+    const sold = await page.request.post('/api/ledger/transactions', {
+      data: {
+        account_id: seeded?.id,
+        kind: 'sell',
+        currency: 'USD',
+        symbol: 'AAPL',
+        units: 1,
+        price: 130,
+        fee: 1,
+        day: israelToday(),
+      },
+    });
+    expect(sold.ok()).toBe(true);
+    await page.reload();
+    await shown.selectOption({ index: 0 });
+    await region.getByRole('tab', { name: 'Holdings' }).click();
+    const theses = region.getByRole('table', { name: 'Theses' });
+    await theses.getByText('Still cheap').waitFor();
+    await collect('Portfolio: theses');
+    await region.getByRole('button', { name: 'Edit the thesis of AAPL' }).click();
+    await page.getByRole('dialog', { name: 'Thesis of AAPL' }).waitFor();
+    await collect('Portfolio: a thesis');
+    await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: 'Write a thesis of another symbol' }).click();
+    await page.getByRole('dialog', { name: 'Write a thesis' }).waitFor();
+    await collect('Portfolio: a thesis of another symbol');
+    await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: 'Add transaction' }).click();
+    await form.getByRole('combobox', { name: 'Account' }).selectOption({ label: 'Brokerage' });
+    await form.getByRole('textbox', { name: 'Symbol' }).fill('JPM');
+    await form.getByRole('spinbutton', { name: 'Units' }).fill('1');
+    await form.getByRole('spinbutton', { name: 'Price per unit' }).fill('100');
+    await form.getByRole('spinbutton', { name: 'Commission' }).fill('5');
+    await form.getByRole('status', { name: 'Your rules it breaks' }).waitFor();
+    await form.getByText(/^Write why you buy JPM/).click();
+    await collect('Portfolio: a buy with a thesis and a broken rule');
+    await form.getByRole('combobox', { name: 'Kind' }).selectOption('sell');
+    await form.getByRole('textbox', { name: 'Symbol' }).fill('AAPL');
+    await form.getByRole('combobox', { name: 'Is this the reason?' }).waitFor();
+    await collect('Portfolio: a sale and the reason written');
+    await page.keyboard.press('Escape');
+    await region.getByRole('tab', { name: 'Decisions' }).click();
+    await region.getByRole('table', { name: 'Trades that broke a rule' }).waitFor();
+    await collect('Portfolio: my rules, since');
+    await region.getByRole('radio', { name: 'Before it' }).click();
+    await collect('Portfolio: my rules, before');
     await region.getByRole('tab', { name: 'Holdings' }).click();
   } finally {
     await clearLedger(page); // the e2e backend is shared

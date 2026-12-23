@@ -58,6 +58,6 @@ export const RULE_TEXTS: Record<LedgerBroken['rule'], RuleText> = {
 export const brokeText = (b: Pick<LedgerBroken, 'rule' | 'number' | 'limit'>) =>
   RULE_TEXTS[b.rule].broke(b.number, b.limit);
 
-/** The thesis in force of a symbol as typed; undefined: none written. */
+/** The thesis of a symbol as typed, the newest version first; empty: none written. */
 export const thesisOf = (theses: LedgerTheses | undefined, symbol: string) =>
-  theses?.symbols.find((s) => s.symbol === symbol.trim().toUpperCase())?.versions[0];
+  theses?.symbols.find((s) => s.symbol === symbol.trim().toUpperCase())?.versions ?? [];

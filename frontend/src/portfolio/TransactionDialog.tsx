@@ -81,9 +81,11 @@ export function TransactionDialog({
     (kind === 'buy' || kind === 'sell') &&
     body.symbol != null &&
     accounts.find((a) => a.id === account)?.kind !== 'model';
-  const thesis = thesisOf(theses, text.symbol);
-  const offered = trade && kind === 'buy' && thesis === undefined ? theses : undefined;
-  const sellWhen = trade && kind === 'sell' ? thesis?.sell_when || undefined : undefined;
+  const versions = trade ? thesisOf(theses, text.symbol) : [];
+  const offered = trade && kind === 'buy' && versions.length === 0 ? theses : undefined;
+  // A sale of the past is asked by what was written by its day, as Decisions counts it.
+  const then = kind === 'sell' ? versions.find((v) => v.written <= day) : undefined;
+  const sellWhen = then?.sell_when || undefined;
   const why = offered === undefined ? '' : words.thesis.why.trim();
   const complete =
     trade && day !== '' && (body.units ?? 0) > 0 && (body.price ?? body.amount ?? 0) > 0;

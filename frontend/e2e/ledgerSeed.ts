@@ -59,6 +59,10 @@ export async function seedLedger(page: Page): Promise<number> {
   return id;
 }
 
+/** Today in Israel (YYYY-MM-DD), as the backend dates a thesis and a rule. */
+export const israelToday = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+
 /** This tax year: Israel's, two hours ahead of UTC on 31 December, as the backend counts it. */
 export const taxYear = () => new Date(Date.now() + 2 * 3_600_000).getUTCFullYear();
 
@@ -139,6 +143,12 @@ export async function seedDecisions(page: Page): Promise<void> {
   }
 }
 
+const closeOf = async (page: Page, symbol: string, day: string) => {
+  const asked = `symbol=${symbol}&interval=1D&adjusted=false&end=${day}&limit=1`;
+  const got = await page.request.get(`/api/bars?${asked}`);
+  return ((await got.json()) as { bars: { close: number }[] }).bars[0]?.close ?? 0;
+};
+
 /** A year and a half of switching: every other month one holding is sold at its close and another
  *  is bought with most of the money, eleven sales in all, with two funds (one whose fee is not
  *  known), a dividend, an account fee and a conversion, and a study fund valued by its balances
@@ -149,11 +159,6 @@ export async function seedSales(page: Page): Promise<void> {
       data: { name, currency: 'ILS', kind },
     });
     return ((await made.json()) as { id: number }).id;
-  };
-  const close = async (symbol: string, day: string) => {
-    const asked = `symbol=${symbol}&interval=1D&adjusted=false&end=${day}&limit=1`;
-    const got = await page.request.get(`/api/bars?${asked}`);
-    return ((await got.json()) as { bars: { close: number }[] }).bars[0]?.close ?? 0;
   };
   const usd = { account_id: await open('Main', 'brokerage'), currency: 'USD' };
   const fund = { account_id: await open('Study fund', 'study_fund'), currency: 'ILS' };
@@ -174,7 +179,7 @@ export async function seedSales(page: Page): Promise<void> {
     { ...usd, kind: 'dividend', day: '2024-02-15', symbol: 'SPY', amount: 200, tax: 50 },
   ];
   const buy = async (symbol: string, day: string, dollars: number) => {
-    const price = await close(symbol, day);
+    const price = await closeOf(page, symbol, day);
     const units = Math.floor(dollars / price);
     rows.push({ ...usd, kind: 'buy', day, symbol, units, price, fee: 9 });
     return units;
@@ -192,7 +197,7 @@ export async function seedSales(page: Page): Promise<void> {
     const out = held.shift();
     const next = waiting.shift();
     if (out === undefined || next === undefined) break;
-    const price = await close(out.symbol, day);
+    const price = await closeOf(page, out.symbol, day);
     rows.push({ ...usd, kind: 'sell', day, ...out, price, fee: 9 });
     held.push({ symbol: next, units: await buy(next, day, 0.9 * out.units * price) });
     waiting.push(out.symbol);
@@ -201,4 +206,30 @@ export async function seedSales(page: Page): Promise<void> {
     const saved = await page.request.post('/api/ledger/transactions', { data });
     if (!saved.ok()) throw new Error(await saved.text());
   }
+}
+
+/** A buy at the close of a day of every month for over two years, of three shares in turn, and
+ *  nothing sold (RM9): enough on each side of a rule about the month before. */
+export async function seedMonthly(page: Page): Promise<number> {
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Main', currency: 'USD', kind: 'brokerage' },
+  });
+  const account_id = ((await made.json()) as { id: number }).id;
+  const usd = { account_id, currency: 'USD' };
+  const months = Array.from({ length: 27 }, (_, i) => new Date(Date.UTC(2023, 1 + i, 8)));
+  const buys = months.map(async (at, i) => {
+    const day = at.toISOString().slice(0, 10);
+    const symbol = ['AAPL', 'MSFT', 'NVDA'][i % 3] ?? 'AAPL';
+    const price = await closeOf(page, symbol, day);
+    return { ...usd, kind: 'buy', day, symbol, units: Math.ceil(2000 / price), price, fee: 2 };
+  });
+  const rows = [
+    { ...usd, kind: 'deposit', day: '2023-02-06', amount: 100_000 },
+    ...(await Promise.all(buys)),
+  ];
+  for (const data of rows) {
+    const saved = await page.request.post('/api/ledger/transactions', { data });
+    if (!saved.ok()) throw new Error(await saved.text());
+  }
+  return account_id;
 }

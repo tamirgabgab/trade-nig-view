@@ -148,6 +148,10 @@ test('a sale shows what was written and asks whether it is the reason', async ()
   expect(
     await screen.findByText('You wrote that this would make you sell OLD: Dear'),
   ).toBeVisible();
+  // One from before the thesis was written has nothing to be asked by.
+  type('Trade date', '2024-02-04');
+  expect(screen.queryByText(/would make you sell/)).toBeNull();
+  type('Trade date', '2026-07-08');
   await user.selectOptions(screen.getByRole('combobox', { name: 'Is this the reason?' }), 'No');
   await add(user);
   await waitFor(() => {
