@@ -49,4 +49,31 @@ describe('ActionMenu', () => {
       'Copy',
     );
   });
+
+  it('opened at the pointer near the edges, it moves back inside the window (ER7)', () => {
+    // jsdom's window is 1024 x 768; the menu says it is 224 x 320 wherever it is.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const left = parseFloat(this.style.left) || 0;
+      const top = parseFloat(this.style.top) || 0;
+      return DOMRect.fromRect({ x: left, y: top, width: 224, height: 320 });
+    });
+    const items = [{ label: 'Logarithmic scale', checked: false, onSelect: noop }];
+    const { unmount } = render(
+      <ActionMenu
+        label="Chart"
+        onClose={noop}
+        items={items}
+        style={{ position: 'fixed', left: 1000, top: 700 }}
+      />,
+    );
+    const menu = screen.getByRole('menu', { name: 'Chart' });
+    expect([menu.style.left, menu.style.top]).toEqual(['800px', '448px']);
+    unmount();
+
+    // A menu under its button is placed by its CSS, and left alone.
+    render(<ActionMenu label="Snapshot" onClose={noop} items={items} />);
+    expect(screen.getByRole('menu', { name: 'Snapshot' }).style.left).toBe('');
+  });
 });
