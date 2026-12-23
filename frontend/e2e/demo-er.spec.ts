@@ -493,6 +493,9 @@ test('the menus: a column for the tick; Terminal mode follows Windows (ER7)', as
       await expect
         .poll(() => chartInk(page, [bright, dim, green]))
         .toEqual([expect.any(Number), expect.any(Number), 0]);
+      const [up, down] = await chartInk(page, [bright, dim]);
+      expect(up).toBeGreaterThan(200);
+      expect(down).toBeGreaterThan(200);
       await page.emulateMedia({ colorScheme: 'light' });
       await expect(html).not.toHaveAttribute('data-terminal');
       await expect.poll(async () => (await chartInk(page, [green, dim]))[0]).toBeGreaterThan(200);

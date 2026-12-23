@@ -62,10 +62,18 @@ test('a still tape (reduced motion) follows the price pane when an indicator pan
   await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
   const area = page.locator('main');
   await expectTapeInBand(area);
-  // It stands still: the same frame a second and a half later (ER7, from step 1782).
-  const still = await tapeFrame(area);
-  await page.waitForTimeout(1500);
-  expect(await tapeFrame(area)).toBe(still);
+  // It stands still: the same frame a second and a half later (ER7, from step 1782). Polled, as
+  // the still frame is drawn again when the tape's text arrives; a running tape never passes.
+  await expect
+    .poll(
+      async () => {
+        const before = await tapeFrame(area);
+        await page.waitForTimeout(1500);
+        return (await tapeFrame(area)) === before;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('/');
   const dialog = page.getByRole('dialog', { name: 'Indicators' });
