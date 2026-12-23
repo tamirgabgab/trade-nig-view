@@ -26,8 +26,9 @@
   max-width: 100%;
 }
 
+/* Without the margins that the fields have in a panel, so a line is centred. */
 .line:not(.move) > * {
-  align-self: center;
+  margin-bottom: 0;
 }
 
 /* The expression takes the room that is left, down to a line of its own in a narrow dialog. */

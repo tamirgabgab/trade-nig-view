@@ -312,7 +312,8 @@ A rule of rows says what is true now. A state machine (LK14, ADR 0239) follows a
 the level it broke, then went on. Each part is a **state** with a name, and the watcher tells you when a symbol enters
 one of those you mark.
 
-![Create watcher with a state machine: the Idle state's start, the Breakout state with the row that leaves it, its time limit and the level it remembers](img/watcher-machine.png)
+![A state machine in Create watcher: the Breakout state with the row that leaves it, its time limit and the level it
+remembers, and the Pullback state after it](img/watcher-machine.png)
 
 - **Write one:** Create watcher › **Rule** › **A state machine**. Start from a **Template**: **Breakout, pullback,
   continuation**; **Squeeze, release, confirmation**; **Oversold, steadying, recovery**.

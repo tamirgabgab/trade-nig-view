@@ -35403,13 +35403,19 @@ export interface components {
             /** @description A strategy watcher on both sides (NT3): the short entry's own state */
             short?: components["schemas"]["WatchState"] | null;
             /**
-             * Idle
-             * @description A state machine's (LK14): the last bar at whose close it was in Idle, from which each check walks again (null: its state is not known, or no machine)
+             * Since
+             * @description A state machine's (LK14): the bar from which each check walks again (null: its state is not known, or no machine)
              */
-            idle?: number | null;
+            since?: number | null;
+            /**
+             * Idle
+             * @description It was in Idle at the close of ``since``; otherwise the ways it could have gone from there come together
+             * @default false
+             */
+            idle: boolean;
             /**
              * Away
-             * @description The bars since ``idle``
+             * @description The bars since ``since``
              * @default 0
              */
             away: number;

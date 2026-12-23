@@ -136,7 +136,6 @@ test('the watcher dialog', async ({ page }) => {
 });
 
 test('a state machine watcher', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1000 });
   await freshStart(page);
   await openTab(page, 'Alerts');
   await page.getByRole('tab', { name: 'Watchers' }).click();
@@ -147,6 +146,9 @@ test('a state machine watcher', async ({ page }) => {
   await expect(dialog.getByRole('group', { name: 'State 2', exact: true })).toContainText(
     'A price',
   );
+  await dialog.getByRole('group', { name: 'State 1', exact: true }).evaluate((e) => {
+    e.scrollIntoView();
+  });
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
   await dialog.screenshot(shot('watcher-machine'));
