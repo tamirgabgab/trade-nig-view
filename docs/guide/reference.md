@@ -255,6 +255,8 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Every view | `Ctrl+S` | Save the layout |
 | Every view | `Esc` | Close a dialog, panel or menu |
 | Chart | `A–Z` | Search a symbol (start typing a ticker) |
+| Chart | `Space` `Alt+↓` | Next symbol of the watchlist |
+| Chart | `Shift+Space` `Alt+↑` | Previous symbol of the watchlist |
 | Chart | `/` | Add an indicator |
 | Chart | `F` | Star the highlighted indicator (in the indicators list) |
 | Chart | `Alt+S` | Copy the chart image |

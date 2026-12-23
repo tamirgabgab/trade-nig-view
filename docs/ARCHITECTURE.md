@@ -404,7 +404,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `bars` | `/bars` | Validated OHLCV bars: intervals `1s` … `1M`, `adjusted`, `transform`, `until`, `before`/`limit` paging, `extended` hours (ADR 0017, 0042, 0045, 0052) |
 | `quotes` | `/quotes` | Last price, daily change, sparkline and ranges for the watchlist, read from the cache; `pending` while the queue downloads (ADR 0066) |
 | `sectors` | `/sectors` | Sector research: returns by sector and period with each row against its reference (`/returns`), one pair's relative strength and trend (`/strength`), a correlation matrix and a pair over time (`/correlation`), the rotation map (`/rotation`; a `watchlist` against SPY too, ADR 0214) and breadth (`/breadth`); read from the cache (ADR 0067, 0068) |
-| `markets` | `/markets` | The market overview (`/overview`): index tiles with their ETF, every sector's stocks with the day's change, their returns by period and volume against the 20 sessions before, each market's breadth and the US stocks' news of the day, read from the cache with `/sectors`' functions; the Bank of Israel's rate (as decisions), yearly inflation and dollar rate (`/macro`) (ADR 0084) |
+| `markets` | `/markets` | The market overview (`/overview`): index tiles with their ETF, every sector's stocks with the day's change, their returns by period and volume against the 20 sessions before, each stock's last 20 closes (`spark`), each market's breadth and the US stocks' news of the day, read from the cache with `/sectors`' functions; the Bank of Israel's rate (as decisions), yearly inflation and dollar rate (`/macro`) (ADR 0084) |
 | `backfill` | `/backfill` | The backfill queue's table (each symbol's depth, its auctions' and its news' depth, state and last error), `start`, `pause`, the 1m mark of a symbol (ADR 0066) and its order-flow mark, `flow` (ADR 0072, 0077) |
 | `halts` | `/halts` | The recorder's state and delay, and each halt still open and each just resumed, for the badges (ADR 0078) |
 | `news` | `/news` | A symbol's headlines by bar (the newest bars, or one `at`) and its unusual bars for the marks, on the chart's interval and `extended` hours, cut at a replay `origin`; the event study (`/news/study`) on its daily bars (ADR 0080) |
@@ -450,7 +450,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `calendar` | `/calendar`, `/calendar.ics` | The calendar's dated events (ADR 0150), and the same as an iCalendar file to download (ADR 0186) |
 | `layouts` | `/layouts` | Named layouts of one to four charts (§5.3) |
 | `templates` | `/templates`, `/templates/{name}`, `/templates/{name}/rename`, `/templates/import` | Named indicator templates: each item's id, registry version, every param, styles, visibility and pane height; a save is strict (422), a list gives each template's `problems` against today's registry, an import merges by name (ADR 0156) |
-| `screens` | `/screens`, `/screens/{name}`, `/screens/{name}/rename`, `/screens/import`, `/screens/fields`, `/screens/run`, `/screens/jobs/{id}` | The free screener (LP9, ADR 0161): groups of `Condition` rows (AND, OR or XOR each, all groups needed) over the fields of each symbol's last closed daily bar and indicator outputs (daily, 1W or 1M), on a watchlist or the trading universe, as a Planner job (Stop: partial); left-out symbols with their reason; saved screens with their last whole result, an import merged by name |
+| `screens` | `/screens`, `/screens/{name}`, `/screens/{name}/rename`, `/screens/import`, `/screens/fields`, `/screens/run`, `/screens/jobs/{id}` | The free screener (LP9, ADR 0161): groups of `Condition` rows (AND, OR or XOR each, all groups needed) over the fields of each symbol's last closed daily bar and indicator outputs (daily, 1W or 1M), on a watchlist or the trading universe, as a Planner job (Stop: partial); each symbol that passes with its values and its last 20 closes (`spark`); left-out symbols with their reason; saved screens with their last whole result, an import merged by name |
 | `watchlists` | `/watchlists`, `/watchlists/holdings` | Named watchlists; an unsaved `Default` until the first save; a `Sectors` list seeded once (ADR 0064); each real account's holdings as a read-only list, the screen's read only (XY16, ADR 0197) |
 | `synthetic` | `/synthetic` | Synthetic symbol definitions, previews and references (ADR 0031 to 0034); `POST /synthetic/pairs` opens or saves the pair of two market symbols, `{a, b, op: ratio\|spread}` (ADR 0158) |
 | `macro` | `/macro/series` | Bank of Israel series (ADR 0018) |
@@ -639,7 +639,8 @@ document is read as that chart alone in the 1x1 grid (`layout_v1_to_v2`, a `Docu
 the active chart's symbol and interval and the grid. Stored with watchlists (`{name, revision, sections:[{title, symbols}]}`) in
 `app.db` through one generic `storage/documents.py` (a table per kind, optimistic revisions, `migrate()` per schema
 version). The frontend keeps the open layout's name in localStorage, loads it on start and autosaves it a second after
-any change (and on `pagehide` with `keepalive`); on a 409 the window's chart wins on top of the newer revision.
+any change (and on `pagehide` with `keepalive`); on a 409 the window's chart wins on top of the newer revision. A window
+that has not shown its chart yet (a page on a second screen) saves nothing (ADR 0245).
 Drawings stay per symbol (§5.2), not in the layout.
 
 Undo/redo (R6) is one history of **snapshots** per chart (`store/historyStore.ts`; the active chart's is in the

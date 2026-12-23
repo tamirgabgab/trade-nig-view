@@ -1,9 +1,17 @@
 # Glossary
 
-Short definitions of the terms used across the learn pages. Hover an underlined term on any page to see its first
-paragraph; the links under an entry open the page that explains it in full.
+Short definitions of the terms used across the app and its learn pages. Hover a term with a dotted underline, in a
+page or in the app's headers and cards, to see its first paragraph; a click opens it here. The links under an entry
+open the page that explains it in full.
 
 ## A
+
+### Active share
+
+Half the sum of the absolute differences between a portfolio's weights and its benchmark's: 0 % is the same portfolio,
+100 % shares nothing with it. The ETF lab measures it against the ETF's style weights, which stand in for its holdings.
+
+See [Against an ETF](learn:constrained-portfolios#against-an-etf).
 
 ### Adjusted price
 
@@ -36,6 +44,14 @@ See [Bars and sessions](learn:bars-and-sessions).
 
 In an event study, the forward returns after every bar of the sample, not only after the signal bars. The edge is
 measured against the baseline's mean, so a rising market does not make every rule look good.
+
+### Brier score
+
+The mean squared difference between a forecast probability and what happened, 1 or 0. Lower is better: 0 is perfect,
+and always saying 50 % scores 0.25. A forecast is useful only when it scores below always saying the base rate, how
+often the event happens at all.
+
+See [Brier and the constant](learn:odds#brier-and-the-constant).
 
 ## C
 
@@ -123,6 +139,13 @@ holdout daily returns drawn again many times in blocks (a block bootstrap), as m
 A record below its band suggests the edge is gone; inside it, the record says little yet. See
 [Paper trading and forward testing](learn:paper-trading).
 
+### Expected shortfall (ES)
+
+The average loss in the cases where it is larger than the [value at risk](glossary:value-at-risk-var), over the same
+horizon and at the same confidence; also called CVaR. It says how bad the rare losses are, which the VaR does not.
+
+See [Value at Risk and Expected Shortfall](learn:value-at-risk).
+
 ## F
 
 ### Filter
@@ -186,6 +209,13 @@ See [Lag and noise](learn:lag-and-noise).
 
 ## H
 
+### Half-life
+
+How long a mean-reverting series takes, on average, to close half of its distance from its mean. The Residuals tab gives
+it in days for a stock's residual; a series that does not drift back has none.
+
+See [Residual mean reversion](learn:residual-mean-reversion).
+
 ### Hit rate
 
 The share of forward returns above zero, after the signal bars and, for comparison, after every bar. A hit rate above
@@ -233,9 +263,13 @@ from luck. See [Paper trading and forward testing](learn:paper-trading).
 ### Kelly fraction
 
 The fraction of the equity in each trade that grows it fastest in the long run: about the mean return of a trade over
-its variance. Betting more grows it slower and with deeper drawdowns; most traders use a quarter to a half of it.
+its variance. Where a stop defines the risk, as in the Trade plan, it is the fraction of the account to risk: the mean
+result in R over the mean squared result. Betting more grows it slower and with deeper drawdowns; most traders use a
+quarter to a half of it.
 
-See [Position sizing](learn:position-sizing#the-kelly-fraction).
+The size check reads it at the low end of the hit rate's interval and takes a share of that, half at first. See
+[Position sizing](learn:position-sizing#the-kelly-fraction) and
+[Kelly from the lower bound](learn:trade-sizing#kelly-from-the-lower-bound).
 
 ### Kernel
 
@@ -284,6 +318,14 @@ See [Combining indicators](learn:combinations).
 
 A second model that decides whether to take the first model's trade, not which side to take: it learns, from the
 first model's past trades, the chance that a trade earns after costs. See [Meta-labeling](learn:meta-labeling).
+
+### MFE and MAE
+
+The maximum favourable and the maximum adverse excursion: the furthest the price went in a position's favour, and
+against it, while the position was held.
+
+Setup history gives them in R; the trades of a backtest and the Events tab, as a percent of the entry price. See
+[MAE and MFE](learn:setup-history#mae-and-mfe).
 
 ### MinTRL
 
@@ -392,6 +434,13 @@ The chance that a record's true Sharpe ratio is above a threshold, given its len
 [Deflated Sharpe](glossary:deflated-sharpe) is the same with the threshold raised for the number of trials; a forward
 record has one trial.
 
+### Probability of backtest overfitting (PBO)
+
+How often the configuration that was best on one half of the bars ranks below the median on the other half, over every
+way to split the bars' 10 blocks in two. Near 0 % the choice carries over; near 50 % it is luck.
+
+See [Overfitting](learn:backtesting-honestly#overfitting).
+
 ### Provisional bar
 
 A bar that may still change: today's bar before the final data arrives, filled in from another source. A decision on
@@ -403,7 +452,33 @@ Gaps between a model's training trades and the trades it is tested on: a trainin
 known when the test begins is left out (purge), and so are the trades right after a test window (embargo). Without
 them, overlapping trades leak the test's answers into the training. See [Meta-labeling](learn:meta-labeling).
 
+## Q
+
+### q-value
+
+A p-value corrected for all the tests run together: the smallest false discovery rate, the share of the findings that
+are chance, at which this one still counts as a finding. Of those kept at a q of 10 % or less, at most about one in ten
+is expected to be chance.
+
+See [Benjamini-Hochberg and Benjamini-Yekutieli](learn:multiple-testing#benjamini-hochberg-and-benjamini-yekutieli).
+
+### QLIKE
+
+The score of a variance forecast against the variance that followed: 0 is perfect and lower is better. A forecast that
+is too low costs more than one that is too high by the same factor.
+
+See [Historical Volatility](learn:historical-volatility#why-it-works).
+
 ## R
+
+### R squared
+
+The share of the variance that a model explains: 1 is all of it, 0 is no better than the plain reference it is measured
+against, such as the average or an unchanged price. Below 0 it is worse than that reference, as often happens out of
+sample.
+
+See [Against an ETF](learn:constrained-portfolios#against-an-etf) and
+[Is it any good? The validation](learn:forecasting#is-it-any-good-the-validation).
 
 ### Random walk
 
@@ -451,6 +526,14 @@ average of the first values. It is the smoothing inside the RSI and the ATR; the
 See [Smoothed Moving Average](learn:smma).
 
 ## S
+
+### s-score
+
+How far a stock's cumulative residual, the part of its return that SPY and its sector ETF do not explain, is from its
+mean, in its own standard deviations: about −3 to 3. A low one says that the stock fell more than they explain, not that
+it is cheap.
+
+See [Residual mean reversion](learn:residual-mean-reversion).
 
 ### Scenario
 
@@ -528,6 +611,13 @@ significant, but among many tried rules about one in twenty gets there by chance
 
 See [Overfitting and multiple testing](learn:combinations#overfitting-and-multiple-testing).
 
+### Tracking error
+
+The standard deviation, a year, of the difference between a portfolio's return and its benchmark's. The lower it is, the
+closer the portfolio follows the benchmark.
+
+See [Against an ETF](learn:constrained-portfolios#against-an-etf).
+
 ### Trend filter
 
 A condition that stays true for long stretches and selects the market regime, for example the close above its
@@ -550,6 +640,13 @@ previous close to the high and the distance from it to the low. On the first bar
 The ATR is its moving average. See [Average True Range](learn:atr).
 
 ## V
+
+### Value at risk (VaR)
+
+A loss that is exceeded only rarely over a horizon: at 95 %, about 1 time in 20, so for a one-day VaR on about 1 day in
+20. It says nothing about how bad the loss is beyond it; the [expected shortfall](glossary:expected-shortfall-es) does.
+
+See [Value at Risk and Expected Shortfall](learn:value-at-risk).
 
 ### Volatility
 

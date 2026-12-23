@@ -1,6 +1,6 @@
 # ADR 0186 — Small additions: recent symbols, the last look, notes, `.ics`, seasonality, volume profile
 
-- Status: Accepted (2026-12-18)
+- Status: Accepted (2026-12-18); amended by ADR [0245](0245-one-name-one-menu-the-keys-and-a-window.md) (what enters Recent)
 - Round: SA1 (`docs/SA_PLAN.md`). The user's answers are in its "Answers" section. Builds on ADR 0139 (my
   defaults, DEF10), ADR 0150 (the calendar), ADR 0176 (`app.db`'s schema version) and ADR 0015 (overlays as
   primitives).

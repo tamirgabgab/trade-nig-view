@@ -63,12 +63,18 @@ user's machine.
 - **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
   (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
   notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
+- **Flow** (FL1, ADR 0245): one short name for a symbol on every screen (SPX, not `^GSPC`); a right-click on any
+  symbol, in every list, opens it on the chart or beside it, makes an alert or a note on it, or adds it to the
+  watchlist; `Space` and `Shift+Space` go through the watchlist from the chart; the window's title shows the
+  symbol's price and the unread count; `Ctrl+K` opens on the last five commands and puts any page in a window of its
+  own for a second screen; the movers and the Screener show a line of the last 20 closes; a term with a dotted
+  underline (PBO, QLIKE, VaR) shows its definition on hover.
 
 **Settings and my defaults**
-- One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
-  Calculations, Backtests, Planner, Equity, Agents, Claude, Indicators & drawings, My defaults, Storage, Keys & privacy,
-  About), a search
-  over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
+- One Settings dialog on the gear: its 23 sections in a list under five headings (Display, Data & analysis, Money,
+  Automation, Defaults & app), a dot beside a section that differs from the app's defaults, a search over every
+  setting, **Changed only** (every setting you changed, each with its own Reset; FL1, ADR 0245), Reset section and
+  Reset all with Undo, and Export/Import of a JSON file. The settings live in
   `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
   two windows keep each other's changes.
 - **Settings › Numbers** (ADR 0120): the digits of each kind (0 to 2, statistics and the ₪/$ rate up to 4), prices
@@ -144,7 +150,8 @@ user's machine.
 - `app.db` carries a schema version: a new version that changes it backs it up first and upgrades it all at once (or
   not at all), an `app.db` newer than the code is refused, and `.\scripts\rollback.ps1` puts back the file from
   before the last upgrade with the code that read it. Settings › About shows the commit and the version.
-- **One process** (OP1, ADR 0207): the desktop icon starts one backend that serves the built page on
+- **One process, one window** (OP1, ADR 0207; FL1, ADR 0245): the desktop icon opens ChartLab in a window of its own
+  (Edge, Chrome or Brave; a tab in another browser) and starts one backend that serves the built page on
   http://localhost:5173 beside the API on 8000, building the page again first when an update changed it (a failed
   build shows the last one); the paper accounts' hidden backend serves the page too. The first download is about
   half of what it was: the side panel's tabs, Settings and the learn pages load when first opened.
@@ -905,7 +912,8 @@ Copy-Item .env.example .env        # optional API keys
 
 The **ChartLab** icon pulls the latest version (`git pull --ff-only`, libraries reinstalled only when they changed, or when the last install failed),
 starts ChartLab as one process (the backend serves the built page on :5173 beside the API on :8000, rebuilding the
-page first when the update changed it) and opens the browser; offline, it starts the version on disk. Other scripts:
+page first when the update changed it) and opens it in a window of its own (Edge, Chrome or Brave; another browser opens
+a tab); offline, it starts the version on disk. Other scripts:
 `update.ps1`, `gen-api.ps1` (after a backend model change), `make-fixtures.ps1`, `collect-intraday.ps1`,
 `install-collector.ps1` and `backfill.ps1` (see [CLAUDE.md](CLAUDE.md) §3 for the full list).
 

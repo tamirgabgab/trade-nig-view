@@ -61,13 +61,15 @@ once. More in [Tests on a family](learn:multiple-testing).
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
-  **Breadth**, **Residuals**, **Portfolio**, **ETF lab**, **Relations**, **Universe**, **Events** and **Agent**.
+  **Breadth**, then under **Quant** **Residuals**, **Portfolio**, **ETF lab**, **Relations** and **Universe**, and under
+  **Studies** **Events** and **Agent** (a window narrower than 1280 px shows only the lines between the groups).
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
   default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab, Relations, Universe, Events and Agent. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
-- A click on a symbol's name charts it and switches to the Chart view.
+- A click on a symbol's name charts it and switches to the Chart view; a right-click opens [its
+  menu](learn:guide-chart#the-symbol-menu).
 
 ## Returns
 

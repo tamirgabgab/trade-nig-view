@@ -30,8 +30,11 @@ Copy-Item .env.example .env
 ## Start the app
 
 - `.\scripts\install-shortcut.ps1` puts a **ChartLab** icon on the desktop. A double-click updates the app (below),
-  starts it and opens the browser at http://localhost:5173. It is one process: the backend serves the page beside its
-  API, and builds the page again first when an update changed it (a few seconds). Closing its window stops it.
+  starts it and opens http://localhost:5173 in a window of its own, with no tabs and no address bar, in the browser that
+  opens your links (Edge, Chrome or Brave; another browser opens a tab). It is one process: the backend serves the page
+  beside its API, and builds the page again first when an update changed it (a few seconds). Closing the black window
+  with the messages stops ChartLab; closing the app's window does not. To keep it on the taskbar, pin the desktop icon
+  and not the open window: the icon also starts and updates the app.
 - `.\scripts\dev.ps1` is for working on the code: the backend (http://127.0.0.1:8000) and Vite's page
   (http://localhost:5173), which reloads on every change. Closing the PowerShell window stops both.
 - The backend answers this computer only: another host name, or a change sent from another site's page, is
@@ -128,11 +131,13 @@ Two of them are pages of their own on the left rail, beside the five views: **Ca
   this guide at the section of that view's open tab, that sidebar tab or that dialog.
 - **Skip links:** the first `Tab` on a view shows **Skip to content** (past the toolbars to the chart or the page's
   title) and, on the chart, **Skip to the side panel** (the open panel, else its icons).
-- **Links:** the address names the view, its tab and, in Agents, the profile (`#/sectors/relative-strength`,
+- **Links** (in a browser's tab: a window of its own shows no address): the address names the view, its tab and, in Agents, the profile (`#/sectors/relative-strength`,
   `#/agents/accounts/long_term`): a bookmark or a reload opens that place, and Back walks through the views and tabs
   you went to (a profile pick does not add a step). Back closes an open dialog or Agents panel first.
 - **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on any view lists every keyboard
   shortcut, as does [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts).
+- **A word with a dotted line under it** (Brier score, PBO, VaR, ...), in a table's header or on a card, is a term of the
+  [Glossary](learn:glossary): the pointer or the keyboard's focus on it shows its definition, and a click opens its entry.
 - When something does not work, see [Troubleshooting and FAQ](learn:guide-troubleshooting); the guide's terms are in
   the [Glossary](learn:guide-reference#glossary).
 - An indicator's **Learn** button (in its legend row, or in the Indicators dialog) opens its page: the formula, the

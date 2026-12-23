@@ -441,7 +441,9 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   of the share rules. The results add **Needs paid** and its column by year.
 - Each month: dividends join the cost, the fee is paid, and a share of every holding is sold; the tax is on the
   gain of what is sold, less any loss carried, and nothing is refunded.
-- **Run:** the plan, plus the same plan with a cost share of 0 % and of 100 %, the bounds of the tax.
+- **Run:** the plan, plus the same plan with a cost share of 0 % and of 100 %, the bounds of the tax. With a
+  fixed amount the bounds differ in how long the money lasts, with a target in what is sold, and with a percent only in
+  the income.
 - **Run history** and **Simulate**: every start (month) the mix's history allows, or simulated worlds, under **History
   and simulated worlds** (**The worlds' market**: cut from the mix's history in blocks of **Block, months**, so what
   moved together still does, in blocks of a random length or month by month, or a modelled market, **Estimate it

@@ -84,7 +84,8 @@ an instruction.
 The **Holdings** table shows each account's symbols: the units, the average cost and the total cost in the
 transaction's currency, and both again in shekels at each lot's buy day's Bank of Israel rate (the last published on
 or before that day, so a Saturday takes Friday's). The cost is first in, first out, with the buy commissions, as the
-Planner's tax engine counts it. A symbol outside the universe is kept and marked **No bars**; its **Prices** button
+Planner's tax engine counts it. A click on a symbol charts it, and a right-click opens [its
+menu](learn:guide-chart#the-symbol-menu). A symbol outside the universe is kept and marked **No bars**; its **Prices** button
 gives it [your own prices](#your-own-prices). A Tel Aviv security can be added with
 [Find a Tel Aviv security](learn:guide-chart#a-tel-aviv-security-from-yahoo). **Cash and balances** shows each account's cash
 by currency and its newest balance.
