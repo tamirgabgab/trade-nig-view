@@ -1,6 +1,6 @@
 # Phase FL — Flow: one name, one menu, the keys (plan)
 
-- Status: **planned 2026-12-23**, one round (FL1), the user's choice.
+- Status: **built 2026-12-23** ([ADR 0245](adr/0245-one-name-one-menu-the-keys-and-a-window.md)), one round (FL1), the user's choice; the demo is open.
 - Asked for by the user on 2026-12-23: a second UX/UI review, after Phase ER, listed seven findings and nine additions.
   The user asked for all of them in one round, without the two findings that need his real data (F4, F5 below).
 - No number moves: no indicator, backtest, journal, Planner or paper-account value changes. No `app.db` migration and
