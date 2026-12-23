@@ -43529,15 +43529,22 @@
             "description": "Units sold so far, the oldest",
             "default": 0.0
           },
+          "saved": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved",
+            "description": "The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
-          },
-          "saved": {
-            "type": "string",
-            "format": "date",
-            "title": "Saved",
-            "description": "A split after it is counted in the units, price and `sold`"
           },
           "held": {
             "type": "number",
@@ -43596,7 +43603,6 @@
           "day",
           "units",
           "id",
-          "saved",
           "held",
           "unvested",
           "value",
@@ -43675,6 +43681,19 @@
             "title": "Sold",
             "description": "Units sold so far, the oldest",
             "default": 0.0
+          },
+          "saved": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved",
+            "description": "The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself"
           }
         },
         "additionalProperties": false,

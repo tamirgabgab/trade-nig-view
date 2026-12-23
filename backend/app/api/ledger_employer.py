@@ -8,7 +8,7 @@ it, XY16's switch on or off, and nothing here sells or advises (CLAUDE.md §10).
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated
@@ -63,6 +63,11 @@ class LedgerAwardIn(BaseModel):
     cliff_months: int = Field(default=eq.CLIFF_MONTHS, ge=0, le=24)
     vest_every: eq.VestEvery = Field(default=eq.VEST_EVERY, description="Months between tranches")
     sold: float = Field(default=0.0, ge=0, le=1e9, description="Units sold so far, the oldest")
+    saved: date | None = Field(
+        default=None,
+        description="The day the units and the price count as of (a split after it is warned of); "
+        "null: today. A correction sets it itself",
+    )
 
 
 class LedgerVest(BaseModel):
@@ -72,7 +77,6 @@ class LedgerVest(BaseModel):
 
 class LedgerAward(LedgerAwardIn):
     id: int
-    saved: date = Field(description="A split after it is counted in the units, price and `sold`")
     held: float = Field(description="Vested and not sold")
     unvested: float
     value: float | None = Field(description="Of `held`, in shekels; null: no price")
@@ -125,7 +129,6 @@ class LedgerProposedAwards(BaseModel):
 class Shares:
     """The awards valued today: each one's units, and the shares as positions."""
 
-    #: In today's units, after the splits since each was saved.
     awards: list[emp.Award]
     held: dict[int, float]
     unvested: dict[int, float]
@@ -136,27 +139,24 @@ class Shares:
     warnings: list[str]
 
 
-def _after_splits(store: LedgerStore, today: date) -> tuple[list[emp.Award], list[str]]:
-    """The awards in today's units, by the splits the last daily check read (RM4), and what to say
-    of them."""
+def _splits_since(a: emp.Award, store: LedgerStore, today: date) -> list[tuple[date, float]]:
+    """Yahoo's splits after the day ``a`` counts as of, as the last daily check read them (RM4):
+    the closes are rescaled by them, and the units are the user's to correct."""
     state = store.guard_state()
-    splits = {} if state is None else State.model_validate_json(state).splits
-    out: list[emp.Award] = []
-    told: list[str] = []
-    for a in store.awards():
-        now = emp.after_splits(a, splits.get(a.symbol, ()), today)
-        if now != a:
-            told.append(
-                f"{a.symbol} {a.day.isoformat()}: split since you saved it, so its {a.units:g} "
-                f"units are counted as {now.units:g}"
-            )
-        out.append(now)
-    return out, told
+    known = {} if state is None else State.model_validate_json(state).splits
+    return [(day, ratio) for day, ratio in known.get(a.symbol, ()) if a.saved < day <= today]
 
 
 def shares(store: LedgerStore, today: Today) -> Shares:
     """What the awards are today; a symbol is one position of what is held and one of the rest."""
-    awards, warnings = _after_splits(store, today.day)
+    awards = store.awards()
+    warnings = [
+        f"{a.symbol} {a.day.isoformat()}: Yahoo has a split of {ratio:g} for 1 on {day}, after you "
+        "saved it. Press Edit, correct the units, the price and what was sold if they changed, "
+        "and save"
+        for a in awards
+        for day, ratio in _splits_since(a, store, today.day)
+    ]
     held = {a.id: sum(n for _, n in emp.held(a, today.day)) for a in awards}
     unvested = {a.id: a.units - emp.vested(a, today.day) for a in awards}
     price: dict[str, float] = {}
@@ -329,10 +329,10 @@ def _award(body: LedgerAwardIn, universe: Universe, award_id: int = 0) -> emp.Aw
     price = 0.0 if body.kind == "rsu" else body.price
     award = emp.Award(
         id=award_id,
-        **body.model_dump(exclude={"symbol", "price"}),
+        **body.model_dump(exclude={"symbol", "price", "saved"}),
         symbol=info.symbol,
         price=price,
-        saved=today,
+        saved=min(body.saved or today, today),
     )
     if award.sold > emp.vested(award, today) * (1 + UNITS_RTOL):
         raise LedgerRefusedError(
@@ -354,8 +354,15 @@ def add_awards(
 
 @router.put("/awards/{award_id}", status_code=HTTPStatus.NO_CONTENT)
 def save_award(award_id: int, body: LedgerAwardIn, store: Store, universe: Symbols) -> Response:
-    if not store.save_award(_award(body, universe, award_id)):
+    old = next((a for a in store.awards() if a.id == award_id), None)
+    if old is None:
         raise LedgerNotFoundError(f"No award {award_id}")
+    award = _award(body.model_copy(update={"saved": None}), universe, award_id)
+    # The same units with no split known yet: one may still be on its way from Yahoo.
+    same = (award.symbol, award.units, award.price) == (old.symbol, old.units, old.price)
+    if same and not _splits_since(old, store, award.saved):
+        award = replace(award, saved=old.saved)
+    store.save_award(award)
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 

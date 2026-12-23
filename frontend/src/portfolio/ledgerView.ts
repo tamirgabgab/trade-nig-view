@@ -275,7 +275,7 @@ export function papersTable(data: LedgerTaxPapers, names: ReadonlyMap<number, st
 export const awardName = ({ symbol, kind, day }: LedgerAwardIn) =>
   `${symbol} ${kind.toUpperCase()} of ${formatDay(day)}`;
 
-/** What is saved of an award. */
+/** What is saved of an award; `saved` keeps a split since then in sight after an undo. */
 export const awardIn = ({
   kind,
   symbol,
@@ -286,6 +286,7 @@ export const awardIn = ({
   cliff_months,
   vest_every,
   sold,
+  saved,
 }: LedgerAwardIn): LedgerAwardIn => ({
   kind,
   symbol,
@@ -296,6 +297,7 @@ export const awardIn = ({
   cliff_months,
   vest_every,
   sold,
+  saved: saved ?? null,
 });
 
 /** What is saved of a goal (RM10). */

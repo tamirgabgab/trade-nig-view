@@ -116,7 +116,7 @@ under the holdings and are in no account.
 
 - **Add a grant or a purchase**: an **RSU grant** (its day, units and how it vests) or an **ESPP purchase** (its day,
   units and the price you paid for a unit). The symbol must be one ChartLab knows. Type units and prices as they count
-  today, after any split; a split after you saved one is counted by itself, and a line says so. **Units sold so far** come off the oldest ones.
+  today, after any split. A split after you saved one is warned of, and the units are yours to correct with **Edit**. **Units sold so far** come off the oldest ones.
 - **Fill from the Equity tab** proposes the grants and the purchases your plan in the
   [Planner](learn:guide-planner#equity) would have given by today. Tick the ones that are right and press **Add**. They are
   computed from that form, so check them against the trustee's statement, and **Edit** what differs.

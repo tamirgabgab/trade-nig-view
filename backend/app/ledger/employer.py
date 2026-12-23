@@ -24,9 +24,8 @@ income typed it is :math:`47\%\,W + 25\%\,K`, the top rate with no surtax.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
@@ -61,7 +60,7 @@ class Award:
     cliff_months: int = eq.CLIFF_MONTHS
     vest_every: int = eq.VEST_EVERY
     sold: float = 0.0
-    #: The day its units and price count as of: the last save.
+    #: The day its units and price count as of.
     saved: date = date.max
 
 
@@ -72,12 +71,6 @@ class Terms:
     track: eq.Track = eq.TRACK
     period_start: eq.PeriodStart = eq.PERIOD_START
     offering_months: int = eq.OFFERING_MONTHS
-
-
-def after_splits(a: Award, splits: Sequence[tuple[date, float]], today: date) -> Award:
-    """``a`` in today's units and price: a split since it was saved is in the closes already."""
-    ratio = math.prod(r for day, r in splits if a.saved < day <= today)
-    return replace(a, units=a.units * ratio, sold=a.sold * ratio, price=a.price / ratio)
 
 
 def tranches(a: Award) -> list[tuple[date, float]]:

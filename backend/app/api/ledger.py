@@ -718,9 +718,11 @@ def yahoo_splits(
         if info is None:
             continue
         try:
-            events, _ = service.yahoo_actions(info, first, date.today())
+            events, last = service.yahoo_actions(info, first, date.today())
         except DataUnavailableError as exc:
             warnings.append(f"{symbol}: {exc.detail}")
+            continue
+        if last is None:  # no bar at all: an answer that failed says nothing of splits
             continue
         splits[symbol] = [(e.ex_date, e.value) for e in events if e.kind == "split"]
     return splits, warnings

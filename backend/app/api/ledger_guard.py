@@ -339,7 +339,7 @@ def read(
 ) -> guard.Reading | None:
     """The rules on ``session`` by its closes, and the ledger's health now, as the page lists it (a
     price typed today counts); None with an empty ledger. A symbol whose splits Yahoo did not give
-    now keeps the ones of the last check (``splits``), which the employer's shares are read by
+    now keeps the ones of the last check (``splits``), which the employer's shares are warned by
     too."""
     today, awards = Today(store, universe, service, macro, session), store.awards()
     if not today.txns and not awards:

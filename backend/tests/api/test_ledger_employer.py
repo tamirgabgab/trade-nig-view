@@ -198,33 +198,48 @@ def test_an_old_price_of_the_employers_is_said(
     assert read(client)["warnings"] == ["AAPL: price carried from 2026-11-20"]
 
 
-def test_a_split_since_an_award_was_saved_is_counted(
+def test_a_split_since_an_award_was_saved_is_warned_of(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With no transaction in the ledger too: the daily check reads the employer's symbols."""
-    award(client, RSU | {"sold": 10}, ESPP)
-    before = read(client)
-    ahead = date(2026, 11, 24)
+    """With no transaction in the ledger too: the daily check reads the employer's symbols. The
+    units are the user's to correct: Yahoo lists some spin-offs as splits."""
+    award(client, RSU, ESPP)
+    after = date(2026, 11, 24)
     events = [Event("split", DAY, 3.0), Event("split", date(2026, 11, 23), 2.0)]
+    answers: list[tuple[list[Event], date | None]] = [(events, DAY), ([], None)]
 
-    def actions(*_: object) -> tuple[list[Event], None]:
-        return events, None
+    def actions(*_: object) -> tuple[list[Event], date | None]:
+        return answers[0]
 
     monkeypatch.setattr("app.data.bar_service.BarService.yahoo_actions", actions)
-    assert client.post("/api/ledger/guard/check").status_code == 200
-    assert read(client) == before  # the day it was saved is in its units, and one ahead is not yet
+
+    def edit(position: int, **fields: Any) -> None:
+        row = read(client)["awards"][position]
+        body = {k: row[k] for k in ("kind", "symbol", "day", "units", "price", "sold")} | fields
+        assert client.put(f"/api/ledger/awards/{row['id']}", json=body).status_code == 204
+
+    def told() -> list[str]:
+        return [w[:15] for w in read(client)["warnings"] if "a split of 2 for 1" in w]
+
     for name in ("ledger_allocation", "ledger_employer"):
-        monkeypatch.setattr(f"app.api.{name}.israel_today", lambda: ahead)
-    got = read(client)
-    grant, bought = got["awards"]
-    assert (grant["units"], grant["sold"], grant["held"]) == (320, 20, 260)
-    assert (bought["units"], bought["price"]) == (40, 25)
-    assert got["value"] == pytest.approx(2 * before["value"], rel=0.05)  # the dollar moved
-    assert "its 160 units are counted as 320" in got["warnings"][0]
-    fixed = {k: grant[k] for k in ("kind", "symbol", "day", "units", "sold")}
-    url = f"/api/ledger/awards/{grant['id']}"
-    assert client.put(url, json=fixed).status_code == 204
-    assert read(client)["awards"][0]["units"] == 320  # saved after the split: as it is
+        monkeypatch.setattr(f"app.api.{name}.israel_today", lambda: after)
+    edit(0, sold=20)  # after the split, before the check read it
+    assert read(client)["awards"][0]["saved"] == DAY.isoformat()
+    assert told() == []
+    for _ in answers:  # an empty answer forgets nothing
+        assert client.post("/api/ledger/guard/check").status_code == 200
+        assert told() == ["AAPL 2023-05-15", "AAPL 2026-05-29"]
+        answers.reverse()
+    assert read(client)["awards"][0]["units"] == 160
+    edit(0, units=320, sold=40)
+    assert told() == ["AAPL 2026-05-29"]
+    old = read(client)["awards"][1]
+    client.delete(f"/api/ledger/awards/{old['id']}")
+    back = {k: old[k] for k in ("kind", "symbol", "day", "units", "price", "saved")}
+    award(client, back)  # the undo of a deletion
+    assert told() == ["AAPL 2026-05-29"]
+    edit(1)  # saved as it is: the units did not change
+    assert told() == []
 
 
 def test_a_loss_of_the_portfolio_is_set_off_first(client: TestClient) -> None:

@@ -25,9 +25,9 @@ the user picks, an amount after tax in today's shekels, and the employer's share
   rate, and the screen says so. The loss that sale would leave unused is set against their capital gain; a capital loss of
   theirs saves no tax here.
 - **Under section 3(i)** a purchase's reference counts as paid: its discount was taxed at the purchase.
-- **A split after an award was saved** is counted when it is read: the closes are rescaled by it, so units left as typed would
-  be worth a fraction. The splits are the ones the daily check (ADR 0228) reads for the ledger, a line names each, and the
-  record stays as typed until it is saved again.
+- **A split after an award was saved** is warned of, since the closes are rescaled by it and units left as typed are worth a
+  fraction. The daily check (ADR 0228) reads the splits, and the user corrects the units, as in the ledger. They are not
+  rescaled by themselves: Yahoo lists some spin-offs as splits.
 - **What has not vested** is in no total: it is lost by leaving.
 - **The exposure table** has three columns (the portfolio, with what vested, with everything) and five rows: the employer, its
   sector, its currency, the largest holding and the five largest. A fund is not looked into.

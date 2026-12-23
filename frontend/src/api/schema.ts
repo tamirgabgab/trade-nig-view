@@ -18236,14 +18236,13 @@ export interface components {
              * @default 0
              */
             sold: number;
-            /** Id */
-            id: number;
             /**
              * Saved
-             * Format: date
-             * @description A split after it is counted in the units, price and `sold`
+             * @description The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself
              */
-            saved: string;
+            saved?: string | null;
+            /** Id */
+            id: number;
             /**
              * Held
              * @description Vested and not sold
@@ -18316,6 +18315,11 @@ export interface components {
              * @default 0
              */
             sold: number;
+            /**
+             * Saved
+             * @description The day the units and the price count as of (a split after it is warned of); null: today. A correction sets it itself
+             */
+            saved?: string | null;
         };
         /** LedgerBalance */
         LedgerBalance: {
