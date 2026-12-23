@@ -77,6 +77,7 @@ The answers to the questions:
 | ER7-3 | low | Counts that had aged: README's "six themes"; the look matrix described without the pages and Terminal mode | **fixed** |
 | ER7-4 | info | The eye steps of ER0 to ER2 asked for a look matrix of 48 and 20 pictures; it now shoots 104, 22 and 28 | **closed** (the user's choice): those three steps are now one. Steps 1782 and 1821 are closed by tests and archived |
 | ER7-5 | low | The page chip from the keyboard: after a page was picked in its menu, the focus was lost to the page's body, because the next page's chip is a new element. Found by the test written to close half of step 1832 | **fixed:** the next page's chip takes the focus over. `PageChip.test.tsx` fails without the fix |
+| ER7-6 | low | A right-click by the window's edge cut a menu's rows off: the chart's and the watchlist's context menus kept inside the window by a guess of their width, which ER7-1's column outgrew by 22 px (a larger Text size already did). Found by the code review | **fixed:** a menu opened at the pointer measures itself and moves back inside the window; the guesses are gone. Checked by `ActionMenu.test.tsx` and `smoke.spec.ts` |
 
 ## Before and after
 
