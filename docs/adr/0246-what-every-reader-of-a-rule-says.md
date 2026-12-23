@@ -41,6 +41,9 @@ rules, bar by bar. Where they did not, one of them was wrong, and some of the fi
   above the threshold while the score is not true.
 - **A machine's rows are not counted on the bar that moved it.** They are read from the next bar on (ADR 0240), and the board said
   "the rule holds" of a row that did not lead anywhere yet. Their values are shown, with nothing counted.
+- **A mark is not a number a new watcher is offered.** An indicator's marks (the Chandelier Exit's Buy / Sell, a cross) have a value
+  on their own bar only: between two of them a row is undecided and never false, so a watcher on one fired once and did not re-arm.
+  A stored rule keeps its row, and the screener and a strategy, which do not re-arm, still offer them.
 - **The region of the Phase plane is the rule itself.** The plane is now held to a reference: move the last bar to each
   place and evaluate the rule. Three things differed. Inside its band a Schmitt trigger gives what it gave before, and is undecided
   when nothing is known before; the plane held the whole trigger. `rose` and `fell` have a region like a crossing's: only when the
