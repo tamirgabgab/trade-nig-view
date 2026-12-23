@@ -154,8 +154,9 @@ user's machine.
   demo steps that need your own data through the app's API, read only, and saves `data/demo-day.txt`: PASS, FAIL
   or SKIP by step number, never an amount, a holding or a key.
 - **The look matrix** (ER0, ADR 0220): `.\scripts\look-matrix.ps1 before` shoots every theme with every chart
-  background, and every view in Dark and Light, on the test data into `data/look-matrix/before`, to compare a change
-  to the look before and after. A selected control looks the same everywhere: filled with the accent, no frame.
+  background, every view in Dark and Light, the page backgrounds and Terminal mode, on the test data into
+  `data/look-matrix/before`, to compare a change to the look before and after. A selected control looks the same
+  everywhere: filled with the accent, no frame.
 - **Chart backgrounds that keep out of the way** (ER1, ADR 0223): the Ticker tape runs in its own band under the
   volume, cut before the price scale, on the active chart of a grid only; every background stays at about 12 %, the
   drifting candles larger rather than stronger; Ghost is soft and said to be decorative.
@@ -197,7 +198,8 @@ user's machine.
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
-- Bar replay with a tested no-lookahead guarantee for every indicator; six themes and animated chart backgrounds.
+- Bar replay with a tested no-lookahead guarantee for every indicator; eight themes (following Windows if you
+  like) and thirteen chart backgrounds, a chart's own included.
 - One shell for every view: ChartLab's mark and a view switch (Chart, Markets, Sectors, Planner, Agents) at the
   start of the top bar, the chart's controls only on the chart, the side tabs in named groups (Market, Analysis,
   Strategy, Data, Learn), and on a wide window a learn page beside the chart instead of over its price scale.
