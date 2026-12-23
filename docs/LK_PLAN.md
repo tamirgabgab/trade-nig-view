@@ -195,4 +195,4 @@ Nine of the eleven as recommended; the third and the fifth are wider.
 - **The diagram** (`MachineDiagram.tsx`) is boxes in HTML with the arrows in one drawing beside them, laid out by arithmetic
   (`machineLayout.ts`, no library): a line's height is fixed, so nothing moves as the crosshair does. The tab and the form
   draw it from the same draft (`machineDraft.ts`).
-- ADR 0241 has the reasons.
+- ADR 0242 has the reasons.

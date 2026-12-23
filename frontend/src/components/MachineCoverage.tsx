@@ -33,7 +33,7 @@ const setOf = (scope: WatcherSeed['scope']) =>
         : null;
 
 /**
- * A state machine over the history (LK15, ADR 0241): how often it reached each state, on the
+ * A state machine over the history (LK15, ADR 0242): how often it reached each state, on the
  * chart's symbol; and, by a button, what followed each on it or on every symbol of the watcher.
  */
 export function MachineCoverage({
@@ -83,9 +83,11 @@ export function MachineCoverage({
       setRunning(false);
     }
   };
-  // Another symbol's answer is not this one's, and one that saw past a replay's bar is not shown.
+  // Another machine's or symbol's answer is not this one's, and one that saw past a replay's bar is
+  // not shown.
   const shown =
     found !== null &&
+    JSON.stringify(found.asked.of) === JSON.stringify(of) &&
     (found.asked.every || found.asked.symbol === symbol) &&
     until(found.asked.replay) <= until(replay)
       ? found

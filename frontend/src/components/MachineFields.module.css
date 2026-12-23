@@ -1,4 +1,29 @@
-/* A watcher's state machine as a form (LK14). */
+/* A watcher's state machine as a form (LK14): its drawing, and the fields of the state picked. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.add {
+  align-self: start;
+}
+
+/* Two lines, so what is said there does not move the fields. */
+.said {
+  min-height: 2lh;
+}
+
+.counts > summary {
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Of the machine as it was, while the next counts are on their way. */
+.counts[aria-busy='true'] table {
+  opacity: 0.45;
+}
+
 .state {
   display: flex;
   flex-direction: column;

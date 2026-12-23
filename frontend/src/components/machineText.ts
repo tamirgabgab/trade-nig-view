@@ -72,6 +72,27 @@ export function standingAt(
   };
 }
 
+/** The part an error is about, by the state it names ("Breakout, row 2 is empty"), or null. */
+export function partSaid(draft: MachineDraft, error: string): Part | null {
+  const said = error.split(/[,:]/).map((words) => words.trim());
+  const owners = [IDLE, ...draft.states.map((s) => s.id)].map((id) => [id, nameOf(draft, id)]);
+  for (const [i, words] of said.entries()) {
+    if (words === 'Cancel') return partOf(CANCEL, 'when');
+    const owner = owners.find(
+      ([, name]) => words === name || words === `${String(name)} has no name`,
+    );
+    if (owner === undefined) continue;
+    const row = /^row (\d+)/.exec(said[i + 1] ?? '')?.[1];
+    return row === undefined ? String(owner[0]) : partOf(String(owner[0]), Number(row) - 1);
+  }
+  return null;
+}
+
+/** Whether `cover` counts a machine of `draft`'s shape: the same states with as many rows. */
+export const fits = (draft: MachineDraft, cover: readonly StateCover[]): boolean =>
+  [draft.start, ...draft.states.map((s) => s.moves)].map((rows) => rows.length).join() ===
+  cover.map((c) => c.moves.length).join();
+
 /** A line of the drawing: what stands before it (a row's number, or what picture), its text, and
  *  at its right end how often it happened, or a value. */
 export interface LineText {

@@ -2,7 +2,7 @@
    `machineLayout.ts`: no line grows with its text, so the arrows meet them. */
 .diagram {
   position: relative;
-  max-width: 640px;
+  max-width: 880px;
   font-size: var(--text-small);
 }
 
@@ -24,8 +24,10 @@
   border-style: dashed;
 }
 
-/* Where it is, and where a dragged arrow would lead: a thicker frame that takes no room. */
-.box[aria-current] {
+/* Where it is (in the form, the state whose fields are open), and where a dragged arrow would lead:
+   a thicker frame that takes no room. */
+.box[aria-current],
+.selected {
   border-color: var(--color-accent-text);
   box-shadow: 0 0 0 1px var(--color-accent-text);
 }
@@ -109,6 +111,11 @@
   color: var(--color-text-muted);
 }
 
+/* The counts of the machine as it was, while the next ones are on their way. */
+.diagram[aria-busy='true'] .right {
+  opacity: 0.45;
+}
+
 /* The row that moved it on the bar shown. */
 .moved .text,
 .moved .right {
@@ -174,4 +181,9 @@
 
 .handle:hover {
   background: var(--color-accent-text);
+}
+
+/* The state it led to is removed. */
+.lost {
+  border-color: var(--color-warning-text);
 }

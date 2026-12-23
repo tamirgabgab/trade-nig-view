@@ -1,6 +1,6 @@
 import { COVERAGE, MACHINE, machineOf } from '../test/machineBody.ts';
 import { fromMachine, withoutState } from './machineDraft.ts';
-import { aboutPart, lineOf, standingAt } from './machineText.ts';
+import { aboutPart, fits, lineOf, partSaid, standingAt } from './machineText.ts';
 
 const draft = fromMachine(MACHINE);
 const cover = COVERAGE.states;
@@ -81,5 +81,31 @@ describe('a line of the drawing, and it in whole words (LK15)', () => {
     const empty = { ...draft, start: [{ when: ' ', to: 1 }], cancel: '' };
     expect(aboutPart(empty, '0 0', null)).toBe('When its condition holds, to Breakout.');
     expect(aboutPart(empty, 'cancel', cover)).toBe('Nothing cancels it.');
+  });
+});
+
+describe('what an error or an answer says of the machine that is written (LK15)', () => {
+  it.each([
+    ['Idle, row 1 is empty', '0 0'],
+    ['Breakout, row 2 went to a state that is removed: pick another', '1 1'],
+    ['Pullback, its time limit, went to a state that is removed: pick another', '2'],
+    ['Continuation: nothing goes to it', '3'],
+    ['Cancel: Column 9: there is no @stop', 'cancel when'],
+    ['close > (column 8): something is missing', null],
+  ])('reads “%s” as %s', (error, part) => {
+    expect(partSaid(draft, error)).toBe(part);
+  });
+
+  it('knows a state with no name by its number', () => {
+    const [first, ...others] = draft.states;
+    if (first === undefined) throw new Error('no state');
+    const nameless = { ...draft, states: [{ ...first, name: ' ' }, ...others] };
+    expect(partSaid(nameless, 'State 1 has no name')).toBe('1');
+  });
+
+  it('takes the counts of a machine with the same rows, and no other', () => {
+    expect(fits(draft, cover)).toBe(true);
+    expect(fits(withoutState(draft, 2), cover)).toBe(false);
+    expect(fits({ ...draft, start: [...draft.start, { when: '', to: 1 }] }, cover)).toBe(false);
   });
 });

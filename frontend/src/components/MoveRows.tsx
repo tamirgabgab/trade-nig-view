@@ -36,7 +36,13 @@ export function MoveRows({
       {moves.map((move, i) => {
         const name = `${label} row ${String(i + 1)}`;
         return (
-          <div key={i} className={`${styles.line} ${styles.move}`} role="group" aria-label={name}>
+          <div
+            key={i}
+            className={`${styles.line} ${styles.move}`}
+            role="group"
+            aria-label={name}
+            data-line={i}
+          >
             <span className={styles.word}>When</span>
             <ExpressionField
               value={move.when}

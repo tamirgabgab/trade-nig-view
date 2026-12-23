@@ -1,5 +1,6 @@
 .dialog {
   width: min(880px, 100%);
+  max-height: min(880px, 88vh);
 }
 
 .row {

@@ -1,4 +1,4 @@
-"""``/api/machine`` - a watcher's state machine on a symbol (LK15, ADR 0241): the state after
+"""``/api/machine`` - a watcher's state machine on a symbol (LK15, ADR 0242): the state after
 each bar's close, what moved it there and what it remembers, on a window of bars, and how often each
 state and each of its rows was reached over the history (``app.analysis.machine_history``).
 

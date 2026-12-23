@@ -1,10 +1,13 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Alert } from '../api/alerts.ts';
+import type { MachineBody } from '../api/machine.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
+import { MACHINE, machineOf } from '../test/machineBody.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import machines from './machineTemplates.json';
 import templates from './watcherTemplatesSaved.json';
@@ -371,21 +374,34 @@ describe('a watcher’s state machine (LK14)', () => {
   const create = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: 'Create watcher' }));
   };
-  const asked: unknown[] = [];
+  const checks: unknown[] = [];
+  const asked: MachineBody[] = [];
+  /** What the server says of the machine that is written: its counts, unless it refuses it. */
+  let refused: string | null = null;
   const open = async (user: ReturnType<typeof userEvent.setup>, copied: Alert | null = null) => {
+    checks.length = 0;
     asked.length = 0;
+    refused = null;
     useUiStore.setState({ modal: 'watcher', watcherSeed: copied });
     stubApi({
       '/api/symbols': { body: [] },
       '/api/indicators': { body: INDICATORS },
       '/api/screens/fields': { body: FIELDS },
       '/api/expressions/check': (_url, init) => {
-        asked.push(JSON.parse(init?.body as string));
+        checks.push(JSON.parse(init?.body as string));
         return jsonResponse({ ok: true, text: '', kind: 'bool', lookback: 1, price: false });
+      },
+      '/api/machine': (_url, init) => {
+        asked.push(JSON.parse(init?.body as string) as MachineBody);
+        return refused === null
+          ? jsonResponse(machineOf(['2026-12-18']))
+          : jsonResponse({ title: 'Refused', status: 422, detail: refused }, 422);
       },
       '/api/alerts': (_url, init) => {
         posted.push(JSON.parse(init?.body as string));
-        return jsonResponse({ ...PRICE_ALERT, note: null }, 201);
+        return refused === null
+          ? jsonResponse({ ...PRICE_ALERT, note: null }, 201)
+          : jsonResponse({ title: 'Refused', status: 422, detail: refused }, 422);
       },
     });
     renderWithQuery(<WatcherDialog />);
@@ -395,29 +411,49 @@ describe('a watcher’s state machine (LK14)', () => {
         'machine',
       );
   };
+  const template = (user: ReturnType<typeof userEvent.setup>, id: string) =>
+    user.selectOptions(screen.getByRole('combobox', { name: 'Watcher template' }), id);
+  const box = (name: string) => screen.getByRole('textbox', { name });
+  const drawing = () => screen.getByRole('group', { name: 'State machine' });
+  /** A line of the drawing. */
+  const part = (id: string) => {
+    const line = drawing().querySelector<HTMLElement>(`[data-part="${id}"]`);
+    if (line === null) throw new Error(`no line ${id}`);
+    return line;
+  };
+  /** Pull the arrow of a line from its end to a state's box, and let go. */
+  const pull = (from: string, to: string) => {
+    const handle = part(from).parentElement?.querySelector<HTMLElement>(
+      'span[aria-hidden]:last-child',
+    );
+    if (handle == null) throw new Error(`${from} has no handle`);
+    handle.setPointerCapture = () => undefined;
+    document.elementFromPoint = () => drawing().querySelector(`[data-state="${to}"]`);
+    fireEvent.pointerDown(handle, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(handle, { clientX: 60, clientY: 90 });
+    fireEvent.pointerUp(handle);
+  };
 
   it('creates a template’s machine: it fires on every entering, with no hold and no cooldown', async () => {
     const user = userEvent.setup();
     await open(user);
     expect(screen.queryByRole('combobox', { name: 'Watcher trigger' })).not.toBeInTheDocument();
     expect(screen.queryByRole('spinbutton', { name: 'Cooldown (bars)' })).not.toBeInTheDocument();
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Watcher template' }),
-      'breakout_pullback',
-    );
-    await waitFor(() => {
-      expect(asked).toContainEqual({
-        text: 'low <= @level',
-        interval: '1D',
-        remembered: expect.arrayContaining(['entry_low', 'level', 'top']) as unknown,
-      });
-    });
+    await template(user, 'breakout_pullback');
     // The start reads nothing remembered.
     await waitFor(() => {
-      expect(asked).toContainEqual({
+      expect(checks).toContainEqual({
         text: 'close > lag(highest(high, 20), 1)',
         interval: '1D',
         remembered: [],
+      });
+    });
+    await user.click(part('1 0'));
+    await waitFor(() => {
+      expect(checks).toContainEqual({
+        text: 'low <= @level',
+        interval: '1D',
+        remembered: expect.arrayContaining(['entry_low', 'level', 'top']) as unknown,
       });
     });
     await create(user);
@@ -443,7 +479,7 @@ describe('a watcher’s state machine (LK14)', () => {
     const copied = { ...PRICE_ALERT, id: 'w1', title: 'Squeeze', body: { rule } };
     await open(user, copied as unknown as Alert);
     expect(screen.getByRole('combobox', { name: 'Watcher rule kind' })).toHaveValue('machine');
-    expect(screen.getByRole('textbox', { name: 'State 2 name' })).toHaveValue('Release');
+    expect(part('2')).toHaveTextContent('Release');
     await user.click(screen.getByRole('checkbox', { name: /^Pause Squeeze/ }));
     await create(user);
     await waitFor(() => {
@@ -458,23 +494,28 @@ describe('a watcher’s state machine (LK14)', () => {
   it('is built by hand: a second state, a row to it, a value it remembers', async () => {
     const user = userEvent.setup();
     await open(user);
-    const box = (name: string) => screen.getByRole('textbox', { name });
     await create(user);
     expect(await screen.findByRole('alert')).toHaveTextContent('Idle, row 1 is empty');
     await user.type(box('Idle row 1 condition'), 'close > open');
     await user.click(screen.getByRole('button', { name: 'Add a state' }));
+    expect(box('State 2 name')).toHaveFocus();
     await user.clear(box('State 2 name'));
     await user.type(box('State 2 name'), 'Hold');
+    await user.click(screen.getByRole('button', { name: 'Remember a value in State 2' }));
+    await user.type(box('State 2 remembered value 1 name'), 'stop');
+    await user.type(box('State 2 remembered value 1 expression'), '@low_since');
+    await user.click(screen.getByRole('checkbox', { name: 'State 2 rings on entering' }));
+    // Only the fields of what is picked in the drawing are there.
+    expect(screen.queryByRole('textbox', { name: 'State 1 name' })).toBeNull();
+    await user.click(part('1'));
     await user.click(screen.getByRole('button', { name: 'Add row to State 1' }));
     await user.type(box('State 1 row 1 condition'), 'close > @entry_high');
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'State 1 row 1 goes to' }),
       'Hold',
     );
-    await user.click(screen.getByRole('button', { name: 'Remember a value in State 2' }));
-    await user.type(box('State 2 remembered value 1 name'), 'stop');
-    await user.type(box('State 2 remembered value 1 expression'), '@low_since');
-    await user.click(screen.getByRole('checkbox', { name: 'State 2 rings on entering' }));
+    await user.click(part('cancel when'));
+    expect(box('Cancel condition')).toHaveFocus();
     await user.type(box('Cancel condition'), 'close < @entry_low');
     await create(user);
     await waitFor(() => {
@@ -506,5 +547,92 @@ describe('a watcher’s state machine (LK14)', () => {
         },
       },
     });
+  });
+
+  it('is wired in its drawing: an arrow pulled to another state, and a row that is new (LK15)', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    await template(user, 'breakout_pullback');
+    // To its own state it starts again; Idle is not left for Idle, nor a limit's own state.
+    pull('1 0', '1');
+    expect(screen.getByRole('combobox', { name: 'State 1 row 1 goes to' })).toHaveValue('1');
+    pull('1 limit', '1');
+    pull('1 limit', '3');
+    expect(screen.getByRole('combobox', { name: 'State 1 time limit goes to' })).toHaveValue('3');
+    pull('0 0', '0');
+    pull('2 add', '1');
+    expect(box('State 2 row 2 condition')).toHaveFocus();
+    expect(screen.getByRole('combobox', { name: 'State 2 row 2 goes to' })).toHaveValue('1');
+    await user.type(box('State 2 row 2 condition'), 'close < open');
+    await user.click(part('0 add')); // a click: to the first state
+    expect(box('Idle row 2 condition')).toHaveFocus();
+    await user.type(box('Idle row 2 condition'), 'high > 9');
+    await create(user);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      rule: {
+        machine: {
+          start: [{ to: 'Breakout' }, { when: 'high > 9', to: 'Breakout' }],
+          states: [
+            { moves: [{ when: 'low <= @level', to: 'Breakout' }], after: 'Continuation' },
+            { moves: [{ to: 'Continuation' }, { when: 'close < open', to: 'Breakout' }] },
+            {},
+          ],
+        },
+      },
+    });
+  });
+
+  it('counts the machine that is written, a moment after a change, or says why it cannot (LK15)', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    expect(await screen.findByText('No counts yet. Idle, row 1 is empty')).toBeInTheDocument();
+    await template(user, 'breakout_pullback');
+    await waitFor(() => {
+      expect(part('1 0')).toHaveTextContent('145');
+    });
+    expect(asked).toEqual([
+      expect.objectContaining({
+        symbol: 'AAPL',
+        of: { kind: 'draft', rule: expect.objectContaining({ machine: MACHINE }) as unknown },
+        replay: null,
+      }),
+    ]);
+    await user.click(part('1 0'));
+    expect(screen.getByText(/145 of the 161 times it left Breakout/)).toBeInTheDocument();
+
+    // While it changes, the numbers are of the machine as it was; what it refuses has none.
+    refused = 'Continuation: nothing goes to it';
+    pull('2 0', '0');
+    expect(drawing()).toHaveAttribute('aria-busy', 'true');
+    expect(part('1 0')).toHaveTextContent('145');
+    expect(await screen.findByText(`No counts yet. ${refused}`)).toBeInTheDocument();
+    expect(part('1 0')).toHaveTextContent(/^1low <= @level$/);
+
+    // Sent as it is, the state the refusal names is picked.
+    await create(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent(refused);
+    expect(box('State 3 name')).toHaveValue('Continuation');
+    await user.click(screen.getByRole('button', { name: 'Remove state 3' }));
+    expect(screen.getByRole('group', { name: 'Idle' })).toBeInTheDocument();
+  });
+
+  it('counts up to the bar of a replay, on its symbol alone (LK15)', async () => {
+    const user = userEvent.setup();
+    useReplayStore.setState({ mode: 'on', symbol: 'AAPL', cursor: '2026-12-14' });
+    await open(user);
+    await template(user, 'breakout_pullback');
+    await waitFor(() => {
+      expect(asked[0]?.replay).toEqual({ time: Date.UTC(2026, 11, 14) / 1000, interval: '1D' });
+    });
+    act(() => {
+      useReplayStore.setState({ symbol: 'MSFT' });
+    });
+    await waitFor(() => {
+      expect(asked[1]?.replay).toBeNull();
+    });
+    useReplayStore.setState(useReplayStore.getInitialState());
   });
 });

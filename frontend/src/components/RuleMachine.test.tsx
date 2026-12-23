@@ -104,8 +104,9 @@ describe('a state machine in the Schematic tab (LK15)', () => {
     expect(box.getByText('● entered now, 20 left')).toBeInTheDocument();
     expect(box.getByRole('button', { name: /^@top = / })).toHaveTextContent('190.00');
     expect(screen.getByText('Entered on this bar from Breakout, by row 1.')).toBeInTheDocument();
-    const row = box.getByRole('button', { name: /^When low <= @level, to Pullback/ });
-    expect(row).toHaveTextContent('145');
+    // What is read on a line is its name; the whole sentence is its tooltip.
+    const row = box.getByRole('button', { name: /^1 ?low <= @level ?145$/ });
+    expect(row).toHaveAccessibleDescription(/^When low <= @level, to Pullback: 145 of the 161/);
     await user.click(row);
     expect(row).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/145 of the 161 times it left Breakout/)).toBeInTheDocument();
@@ -156,9 +157,7 @@ describe('a state machine in the Schematic tab (LK15)', () => {
       '/api/alerts': { body: alertsBody(1, [], []) },
       '/api/machine': { status: 404, body: { detail: 'No such symbol' } },
     });
-    expect(await screen.findByRole('alert', {}, { timeout: 5_000 })).toHaveTextContent(
-      'No such symbol',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('No such symbol');
     expect(within(await drawing()).getAllByRole('listitem')).toHaveLength(5);
   });
 });

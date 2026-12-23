@@ -1,5 +1,5 @@
 /**
- * Where a state machine's lines and arrows go (LK15, ADR 0241): its states one under another, each a
+ * Where a state machine's lines and arrows go (LK15, ADR 0242): its states one under another, each a
  * box with a line for every row, and the arrows in a gutter on their right. A pure function of the
  * machine: no line is as high as its text, so nothing moves with what is shown in it.
  *

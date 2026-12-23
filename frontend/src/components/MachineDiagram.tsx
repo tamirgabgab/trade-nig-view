@@ -22,7 +22,7 @@ interface Drag {
 }
 
 /**
- * A state machine as a drawing (LK15, ADR 0241): its states one under another, in each its rows with
+ * A state machine as a drawing (LK15, ADR 0242): its states one under another, in each its rows with
  * how often each moved it on, and an arrow from a row to the state it leads to, dashed for a time
  * limit. The state it is in stands out, and the row that moved it on the bar shown. A click on a
  * line picks it. With `onWire` it is edited: a row's arrow is dragged from the row's end to a state.
@@ -31,6 +31,7 @@ export function MachineDiagram({
   draft,
   label,
   cover,
+  waits = false,
   stands,
   picked,
   onPick,
@@ -40,6 +41,8 @@ export function MachineDiagram({
   label: string;
   /** The counts of each state, Idle's first (null: not counted). */
   cover: readonly StateCover[] | null;
+  /** They are of the machine as it was, until the next ones are in. */
+  waits?: boolean;
   /** Where it is on the bar shown (null: no bar). */
   stands: Standing | null;
   picked: Part | null;
@@ -88,6 +91,7 @@ export function MachineDiagram({
       className={styles.diagram}
       role="group"
       aria-label={label}
+      aria-busy={waits}
       onPointerMove={move}
       onPointerUp={letGo}
       onPointerCancel={() => {
@@ -107,6 +111,7 @@ export function MachineDiagram({
             onOver={setOver}
             unit={unit}
             onPull={edited ? pull : null}
+            ways={ways}
             target={drag?.to != null && parts[0] === String(drag.to)}
           />
         ))}

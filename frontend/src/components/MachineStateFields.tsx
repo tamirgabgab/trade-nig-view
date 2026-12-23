@@ -12,7 +12,7 @@ import { NumberField } from './NumberField.tsx';
 import type { ExpressionReads } from './ruleTarget.ts';
 import { StateSelect, type StateOption } from './StateSelect.tsx';
 
-/** One state of a watcher's machine (LK14): its name, what leaves it, its time limit, whether
+/** One state of a watcher's machine (LK14), the one picked in its drawing: its name, what leaves it, its time limit, whether
  *  entering it rings, and the values it remembers. */
 export function MachineStateFields({
   state,
@@ -41,7 +41,7 @@ export function MachineStateFields({
   };
   return (
     <fieldset className={styles.state} aria-label={label}>
-      <div className={styles.line}>
+      <div className={styles.line} data-line="name">
         <label className={styles.inline}>
           State
           <input
@@ -81,7 +81,7 @@ export function MachineStateFields({
           set({ moves });
         }}
       />
-      <div className={styles.line}>
+      <div className={styles.line} data-line="limit">
         <NumberField
           inline
           label={`${label} time limit (bars)`}
@@ -111,7 +111,13 @@ export function MachineStateFields({
       {state.remember.map((r, i) => {
         const name = `${label} remembered value ${String(i + 1)}`;
         return (
-          <div key={i} className={`${styles.line} ${styles.move}`} role="group" aria-label={name}>
+          <div
+            key={i}
+            className={`${styles.line} ${styles.move}`}
+            role="group"
+            aria-label={name}
+            data-line={`@${String(i)}`}
+          >
             <label className={styles.inline}>
               Remember @
               <input

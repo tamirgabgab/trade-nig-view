@@ -1,4 +1,4 @@
-"""A state machine over a symbol's whole history (LK15, ADR 0241): one run of
+"""A state machine over a symbol's whole history (LK15, ADR 0242): one run of
 ``app.analysis.machine`` on its closed bars, from which the lane under the chart, the diagram and
 the counts are all cut.
 

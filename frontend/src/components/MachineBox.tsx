@@ -4,7 +4,7 @@ import type { PointerEvent, ReactNode } from 'react';
 import type { StateCover } from '../api/machine.ts';
 import type { MachineDraft } from './machineDraft.ts';
 import styles from './MachineDiagram.module.css';
-import { CANCEL, LINE, PAD, type Part } from './machineLayout.ts';
+import { CANCEL, LINE, ownerOf, PAD, type Part } from './machineLayout.ts';
 import { aboutPart, lineOf, type Standing } from './machineText.ts';
 
 const ICON = 12;
@@ -25,6 +25,7 @@ export function MachineBox({
   onOver,
   unit,
   onPull,
+  ways,
   target,
 }: {
   draft: MachineDraft;
@@ -40,6 +41,8 @@ export function MachineBox({
   unit: number;
   /** A row's arrow is taken by its end (null: the drawing is not edited). */
   onPull: ((event: PointerEvent, part: Part) => void) | null;
+  /** The rows that lead to a state: one that does not lost it. */
+  ways: ReadonlyMap<Part, string>;
   /** The arrow that is dragged would be let go here. */
   target: boolean;
 }) {
@@ -48,16 +51,22 @@ export function MachineBox({
   const cancel = head === CANCEL;
   const here = !cancel && stands?.state === at + 1;
   const state = draft.states[at];
+  const selected = onPull !== null && picked !== null && ownerOf(picked) === head;
+  const look = [
+    styles.box,
+    cancel && styles.cancel,
+    selected && styles.selected,
+    target && styles.target,
+  ];
   return (
     <li
-      className={`${styles.box ?? ''} ${cancel ? (styles.cancel ?? '') : ''} ${target ? (styles.target ?? '') : ''}`}
+      className={look.filter(Boolean).join(' ')}
       data-state={cancel ? undefined : head}
       aria-current={here ? 'true' : undefined}
       style={{ paddingBlock: PAD - 1 }}
     >
       {parts.map((part) => {
         const { lead, text, right, never } = lineOf(draft, part, cover, stands?.values);
-        const about = aboutPart(draft, part, cover);
         const name = part === head;
         return (
           <div
@@ -70,10 +79,7 @@ export function MachineBox({
               className={name ? styles.name : undefined}
               data-part={part}
               aria-pressed={part === picked}
-              aria-label={
-                name && here ? `${about} It is here${stands.held && `: ${stands.held}`}.` : about
-              }
-              title={about}
+              title={aboutPart(draft, part, cover)}
               onClick={() => {
                 onPick(part);
               }}
@@ -99,7 +105,7 @@ export function MachineBox({
               // The row's own field says where it goes too, for a keyboard.
               <span
                 aria-hidden="true"
-                className={styles.handle}
+                className={`${styles.handle ?? ''} ${ways.has(part) || lead === 'add' ? '' : (styles.lost ?? '')}`}
                 onPointerDown={(event) => {
                   onPull(event, part);
                 }}

@@ -53,6 +53,27 @@ export function nameOf(draft: MachineDraft, id: Target): string {
 export const mayGo = (from: number, to: number, limit: boolean): boolean =>
   from !== to || (!limit && from !== IDLE);
 
+/** `draft` with a row of the state `id` that leads to `to`: one it has, by its place, its time
+ *  limit, or a new one. */
+export function withTarget(
+  draft: MachineDraft,
+  id: number,
+  line: number | 'limit' | 'add',
+  to: Target,
+): MachineDraft {
+  const rows = (moves: MoveDraft[]) =>
+    line === 'add'
+      ? [...moves, { when: '', to }]
+      : moves.map((m, i) => (i === line ? { ...m, to } : m));
+  return {
+    ...draft,
+    start: id === IDLE ? rows(draft.start) : draft.start,
+    states: draft.states.map((s) =>
+      s.id !== id ? s : line === 'limit' ? { ...s, after: to } : { ...s, moves: rows(s.moves) },
+    ),
+  };
+}
+
 /** `draft` with one more state, which nothing goes to yet. */
 export function withState(draft: MachineDraft): MachineDraft {
   const id = Math.max(IDLE, ...draft.states.map((s) => s.id)) + 1;
@@ -142,8 +163,8 @@ export async function toMachine(draft: MachineDraft, interval: Interval): Promis
   return {
     start: await moves(draft.start, IDLE_NAME),
     states: await Promise.all(
-      draft.states.map(async (s, i) => {
-        if (s.name.trim() === '') throw new Error(`State ${String(i + 1)} has no name`);
+      draft.states.map(async (s) => {
+        if (s.name.trim() === '') throw new Error(`${nameOf(draft, s.id)} has no name`);
         return {
           name: s.name,
           limit: s.limit,

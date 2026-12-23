@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { apiPost, checked } from './client.ts';
+import { ApiError, apiPost, checked } from './client.ts';
 
 const WHAT = {
   '/plane': 'phase plane',
@@ -55,7 +55,8 @@ export function useRuleQuery<Body, Answer>(
     },
     staleTime: REFRESH_MS,
     refetchInterval: live ? REFRESH_MS : false,
-    retry: 1,
+    // A refusal (a rule that is not whole) is the answer.
+    retry: (times, error) => times < 1 && !(error instanceof ApiError && error.status < 500),
   });
   const waits = query.isFetching && asked !== null && body !== null && step(asked, body);
   if (JSON.stringify(asked) !== JSON.stringify(body) && !waits) setAsked(body);

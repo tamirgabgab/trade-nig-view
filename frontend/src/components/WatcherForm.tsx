@@ -31,13 +31,14 @@ import { Button } from './Button.tsx';
 import { FollowUpFields } from './FollowUpFields.tsx';
 import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
-import { fromMachine, newMachine, toMachine } from './machineDraft.ts';
+import { fromMachine, newMachine, type StateMachine, toMachine } from './machineDraft.ts';
 import { MachineFields } from './MachineFields.tsx';
 import machines from './machineTemplates.json';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberField } from './NumberField.tsx';
 import { StrategyWatchFields, type WatchedStrategy } from './StrategyWatchFields.tsx';
 import form from './SyntheticSymbolDialog.module.css';
+import type { WatcherRule } from './useDraftMachine.ts';
 import type { OverlayAttrs } from './usePresence.ts';
 import { WATCHER_TEMPLATES } from './watcherTemplates.ts';
 import styles from './WatcherDialog.module.css';
@@ -155,6 +156,20 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     closeModal('watcher');
   };
 
+  const ruleOf = (rows: Group[], states: StateMachine | null): WatcherRule => ({
+    kind: 'watcher',
+    filters: toFilters(rows),
+    ...(kind === 'strategy' && { strategy }),
+    ...(states !== null && { machine: states }),
+    interval,
+    adjusted: copied?.adjusted ?? true,
+    extended: extended && withExtended,
+    scope: scopeOf(scope),
+    hold_bars: kind === 'rows' ? holdBars : 1,
+    rearm_bars: rearmBars,
+    cooldown: kind === 'machine' ? 0 : cooldown,
+  });
+
   const submit = async () => {
     const name =
       title.trim() ||
@@ -166,7 +181,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       'Watcher';
     setBusy(true);
     let written: Group[];
-    let states: Awaited<ReturnType<typeof toMachine>> | null;
+    let states: StateMachine | null;
     try {
       written = kind === 'rows' ? await withSavedWrittenOut(groups, interval) : []; // full text
       states = kind === 'machine' ? await toMachine(machine, interval) : null;
@@ -180,19 +195,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       title: name,
       trigger: kind === 'machine' ? 'every' : trigger, // its states say when it fires
       active: true,
-      rule: {
-        kind: 'watcher',
-        filters: toFilters(written),
-        ...(kind === 'strategy' && { strategy }),
-        ...(states !== null && { machine: states }),
-        interval,
-        adjusted: copied?.adjusted ?? true,
-        extended: extended && withExtended,
-        scope: scopeOf(scope),
-        hold_bars: kind === 'rows' ? holdBars : 1,
-        rearm_bars: rearmBars,
-        cooldown: kind === 'machine' ? 0 : cooldown,
-      },
+      rule: ruleOf(written, states),
       ...(telegram !== null && { telegram }),
       // A strategy takes its side and exits from its file; it has no exit condition here.
       ...(followUp !== null && {
@@ -353,6 +356,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           <StrategyWatchFields value={strategy} onChange={setStrategy} />
         ) : kind === 'machine' ? (
           <MachineFields
+            key={template}
             value={machine}
             onChange={(next) => {
               setMachine(next);
@@ -360,6 +364,10 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             }}
             interval={interval}
             extended={extended && withExtended}
+            symbol={symbol}
+            ruleOf={(states) => ruleOf([], states)}
+            side={(followUp ?? notifications.follow_up.plan).side}
+            error={error}
           />
         ) : (
           <RuleGroups
