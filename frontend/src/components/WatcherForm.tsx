@@ -124,7 +124,8 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     params: copied?.strategy?.params ?? {},
   });
   const [trigger, setTrigger] = useState<Trigger>(
-    original?.trigger === 'every' ? 'every' : 'rearm',
+    // A machine's is always `every`: rows written in its place start as a new watcher's do.
+    original?.trigger === 'every' && copied?.machine == null ? 'every' : 'rearm',
   );
   const [rearmBars, setRearmBars] = useState(
     copied?.rearm_bars ?? notifications.watcher_rearm_bars,

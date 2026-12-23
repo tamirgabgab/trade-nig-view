@@ -84,7 +84,9 @@ export function MachineDiagram({
     else if (drag.to !== null) onWire?.(drag.part, drag.to);
   };
 
-  const hot = [over, picked].flatMap((part) => (part === null ? [] : (ways.get(part) ?? [])));
+  const hot = [...new Set([over, picked])].flatMap((part) =>
+    part === null ? [] : (ways.get(part) ?? []),
+  );
   const moved = stands?.moved == null ? undefined : ways.get(stands.moved);
   return (
     <div

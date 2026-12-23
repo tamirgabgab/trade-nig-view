@@ -505,6 +505,22 @@ describe('a watcher’s state machine (LK14)', () => {
     });
   });
 
+  it('marks a row of Idle, and the state whose picked row is removed (LK16)', async () => {
+    const user = userEvent.setup();
+    const rule = { kind: 'watcher', filters: { groups: [] }, machine: machines[1]?.machine };
+    const copied = { ...PRICE_ALERT, trigger: 'every', body: { rule } };
+    await open(user, copied as unknown as Alert);
+    await user.click(part('0 0'));
+    expect(part('0 0')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(part('2 1'));
+    expect(part('2 1')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Remove State 2 row 2' }));
+    expect(part('2')).toHaveAttribute('aria-pressed', 'true');
+    // Rows written in its place re-arm, as a new watcher's do: a machine's own is always `every`.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Watcher rule kind' }), 'rows');
+    expect(screen.getByRole('combobox', { name: 'Watcher trigger' })).toHaveValue('rearm');
+  });
+
   it('is built by hand: a second state, a row to it, a value it remembers', async () => {
     const user = userEvent.setup();
     await open(user);
