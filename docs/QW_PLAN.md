@@ -40,15 +40,15 @@ Severity: H high, M medium, L low.
 
 ## Rounds
 The model is the one recommended for the round's session, as in [RM_PLAN.md](RM_PLAN.md): **Opus** where something new
-is designed and a mistake is costly (colours that must stay readable in eight themes, dragging on the canvas, an amount
-that must not leak), **Sonnet** where the parts exist and the round puts them together.
+is designed and a mistake is costly (colours that must stay readable in eight themes, dragging on the canvas, money
+arithmetic, an amount that must not leak), **Sonnet** where the parts exist and the round puts them together.
 
 | Round | What | Main risk | Model | Effort | Size | Needs |
 |---|---|---|---|---|---|---|
 | QW1 | **Gain and loss colours** (A0): two colours of your own in Settings, and every change in percent coloured | A picked colour that cannot be read on some theme | Opus | high | M | — |
 | QW2 | **Fixes across the app** (1, 2, 4, 6, 8, 9), outside Portfolio | The layout shift has more than one cause; each is measured before it is fixed | Sonnet | high | M | — |
 | QW3 | **Alerts on the chart** (A1) | Dragging must not fight the drawings, the price axis or a pan; a slip must not change an alert unseen | Opus | high | L | — |
-| QW4 | **The portfolio's face** (2 to 8 and 10 in Portfolio, A8, QW1's colours) | The day's change needs a definition: trades of the day, two currencies, a carried price | Sonnet | high | L | RM11, QW1 |
+| QW4 | **The portfolio's face** (2 to 8 and 10 in Portfolio, A8, QW1's colours) | The portfolio's day change does not exist yet and needs a definition: trades of the day, two currencies, a carried price | Opus | high | L | RM11, QW1 |
 | QW5 | **The portfolio seen, and private** (A2, A4, A5, A7) | An amount that leaks: an axis, a tooltip, a toast, a picture, the window's title | Opus | high | L | QW4 |
 | QW6 | **Quick look and keys** (A3, A6, A9) | Cards that open when nobody asked; a request for each row passed over | Sonnet | high | M | QW1 |
 | QW7 | **The close**: the guide and its pictures, the look matrix before and after, a review of the phase, one demo | — | Sonnet | medium | S | all |
@@ -78,11 +78,13 @@ behind the number; the changes in Today, the Screener and Portfolio are plain te
   `--color-loss-text`), not by a new one per screen: Today, the Screener, and any other table where the round finds a
   signed change without a colour. The sign stays, except where Settings › Numbers already drops it ("Red only").
 - **Not coloured:** a percent that is not a gain or a loss: a weight, a volatility, a probability, a tax rate, a fee.
-- **Errors, the Danger button and warnings keep their own colours**, whatever is picked.
-- **Backend:** `pnl` gains the value `my_colors`, and two hex fields with defaults. Settings saved before the round read
-  as before (a test on a saved document).
-- **Tests:** the shade against every theme for a set of hard colours (black, white, yellow, navy); no red or green left
-  on the main screens with My colors on; `digits.spec.ts` as today.
+- **Errors, the Danger button, warnings and the connection's dot keep their own colours**, whatever is picked. **Terminal
+  mode** on Amber terminal keeps its amber candles (ADR 0239); the numbers there take My colors, as they take the pairs.
+- **Backend:** `pnl` gains the value `my_colors`, and `appearance` two hex fields with defaults: no migration, as with
+  Follow Windows' fields (ADR 0229), and settings saved before the round read as before (a test on a saved document).
+- **Tests:** the shade against every theme for a set of hard colours (black, white, yellow, navy); with My colors on,
+  every element that takes the gain and loss tokens shows the picked pair; `digits.spec.ts` as today.
+- `.ux-profile.md` gains the choice.
 
 **To ask before QW1:**
 1. Percents alone, or amounts in money too? (Recommended: both; the watchlist and the cards do so today.)
@@ -130,6 +132,9 @@ button just opened, and Portfolio's first row touching the tabs' line (that one 
 ## QW4 — the portfolio's face
 - **3, the headline** on top of every tab: value, day's change, total gain, each in ₪ and in percent, through the
   existing `KpiStrip`; under it the date of the prices. Ledger health becomes one line that opens.
+- **The day's change** is new arithmetic: Today has it for each holding only (units × the day's move, in the holding's
+  currency, `HoldingMove.value_change`), with no total, no trades of the day and no dollar. One function in
+  `backend/app/ledger`, with hand-computed tests, serves the headline, the map (A4) and Today's line (A7).
 - **3, Holdings:** a total row; gains and losses in QW1's colours; a holding's weight.
 - **A8:** a click on a header sorts; a Columns menu as in the watchlist; both are remembered.
 - **2:** the page's loading, error and empty states are three different things; an unanswered server never looks like an
@@ -151,8 +156,10 @@ button just opened, and Portfolio's first row touching the tabs' line (that one 
   Agents, the Planner, the window's title, toasts, chart axes and tooltips. Percents, weights and market prices stay.
   The state is kept until it is turned off, and a mark in the top bar says it is on. An export keeps the full numbers
   and says so.
-- **How it cannot leak:** hiding is done inside `format()`, by a kind of its own for an amount of the user's. A test
-  opens every page with a known ledger, hides, and fails if one of its amounts is still in the page's text or titles.
+- **How it cannot leak:** hiding is done inside `format()`, by a kind of its own for an amount of the user's. Two places
+  do not pass through it and are handled one by one: axes drawn on a canvas (`EquityChart`) and sentences the backend
+  writes with an amount in them. A test opens every page with a known ledger, hides, and fails if one of its amounts is
+  still in the page's text or titles; the canvas axes get a test of their labels' formatter.
 - **A4, the map:** a view of Holdings with `components/treemap.ts`; a click opens the holding, the arrows move between
   squares, and a table with the same numbers stands behind it.
 - **A5, Allocation:** each row a bar of its weight and a mark at the target; the distance stays written.
@@ -161,7 +168,8 @@ button just opened, and Portfolio's first row touching the tabs' line (that one 
 
 **To ask before QW5:**
 1. Are share quantities hidden too? (Recommended: yes; quantity and price give the amount.)
-2. The key? (Recommended: `Shift+H`, checked against the shortcut map first.)
+2. The key? (Recommended: `Alt+Shift+P`; a letter alone, with Shift too, opens the symbol search, and `Alt+Shift+H`
+   hides the drawings.)
 3. Does the map colour by the day, or by the total gain? (Recommended: the day, with a switch.)
 
 ## QW6 — quick look and keys
