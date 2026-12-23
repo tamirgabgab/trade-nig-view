@@ -39,9 +39,9 @@ function spaced(lines: readonly number[], at: (v: number) => number, room: numbe
 
 /**
  * The phase plane (LK10, ADR 0227): each bar where its two numbers put it, a ring that is filled
- * where the rule was true and broken where it was undecided; the last `trail` bars joined by a line that fades backwards to the last
- * one; the region where the rule would be true now, and its thresholds. The bar nearest to the
- * pointer (else the last one) is read out above the plot.
+ * where the rule was true and broken where it was undecided; the last `trail` bars joined by a line
+ * that fades backwards to the last one; the region where the rule would be true now, and its
+ * thresholds. The bar nearest to the pointer (else the last one) is read out above the plot.
  */
 export function PhasePlane({
   plane,

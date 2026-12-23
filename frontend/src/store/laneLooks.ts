@@ -101,10 +101,11 @@ const shapeOf = (text: string) => text.replaceAll(/\d+(\.\d+)?/g, '#');
 /** The texts a look was carried to in this visit, each with the one it was given on. */
 const carried = new Map<string, string>();
 
-/** The expression of the indicator `uid` is changed. One rewritten in its numbers only (a threshold, a length) has the same lanes: its look
- *  goes with it, and stays too on the text it was given on (another chart's, a template's). From
- *  there on it moves, so tuning a number leaves no copy at each value, and back on the first text
- *  the newest look counts. One written otherwise starts plain, and unfolded as a new one is. */
+/** The expression of the indicator `uid` is changed. One rewritten in its numbers only (a threshold,
+ *  a length) has the same lanes: its look goes with it, and stays too on the text it was given on
+ *  (another chart's, a template's). From there on it moves, so tuning a number leaves no copy at
+ *  each value, and back on the first text the newest look counts. One written otherwise starts
+ *  plain, and unfolded as a new one is. */
 export function carryLook(uid: string, from: string, to: string): void {
   if (from === to) return;
   if (shapeOf(from) !== shapeOf(to)) {
