@@ -15,7 +15,7 @@ import binascii
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, replace
-from datetime import date
+from datetime import date, timedelta
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
 
@@ -719,7 +719,9 @@ def yahoo_splits(
         if info is None:
             continue
         try:
-            events, last = service.yahoo_actions(info, first, date.today())
+            # From a few days before, so a day with no session is not read as no answer.
+            start = first - timedelta(days=10)
+            events, last = service.yahoo_actions(info, start, date.today())
         except DataUnavailableError as exc:
             warnings.append(f"{symbol}: {exc.detail}")
             continue

@@ -363,7 +363,7 @@ def test_splits_after_the_oldest_lot_are_proposed_once(
         "employer": [],
         "warnings": [],
     }
-    assert seen == [date(2020, 1, 2)]
+    assert seen == [date(2019, 12, 23)]  # a few days before the first trade
     client.post(
         "/api/ledger/transactions",
         json={
