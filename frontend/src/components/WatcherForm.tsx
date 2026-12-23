@@ -10,7 +10,6 @@ import {
 } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { HIGHER_INTERVALS, useIndicatorList } from '../api/indicators.ts';
-import { useSymbols } from '../api/market.ts';
 import { useScreenFields } from '../api/screens.ts';
 import { useWatchlists } from '../api/watchlists.ts';
 import { RuleGroups } from '../screener/RuleGroups.tsx';
@@ -37,6 +36,7 @@ import machines from './machineTemplates.json';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberField } from './NumberField.tsx';
 import { StrategyWatchFields, type WatchedStrategy } from './StrategyWatchFields.tsx';
+import { symbolName } from './symbolName.ts';
 import form from './SyntheticSymbolDialog.module.css';
 import type { WatcherRule } from './useDraftMachine.ts';
 import type { OverlayAttrs } from './usePresence.ts';
@@ -95,7 +95,6 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           };
   const charted = useChartStore((s) => s.symbol);
   const symbol = original === null || original.symbol === '*' ? charted : original.symbol;
-  const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
   const watchlists = useWatchlists().data ?? [];
   const notifications = useSettingsStore((s) => s.notifications);
   const fields = useScreenFields().data;
@@ -305,7 +304,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
                 setError(null);
               }}
             >
-              <option value={SYMBOL}>This symbol: {display}</option>
+              <option value={SYMBOL}>This symbol: {symbolName(symbol)}</option>
               <option value={UNIVERSE}>The trading universe</option>
               <option value={RESEARCH}>The research universe (nightly)</option>
               {missing && (

@@ -12,6 +12,7 @@ import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { followedOf, MACHINE, machineOf } from '../test/machineBody.ts';
 import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { SchematicPanel } from './SchematicPanel.tsx';
+import { setSymbolNames } from './symbolName.ts';
 
 const SERIES: SeriesQuery = {
   symbol: 'AAPL',
@@ -228,6 +229,28 @@ describe('what followed each state (LK15)', () => {
     expect(screen.getByText('Short on the watchlist Tech:')).toBeInTheDocument();
     expect(screen.getByText(/^Counted on the watchlist Tech/)).toBeInTheDocument();
     expect(screen.getByText(/7 of 8 symbols counted; left out NEW: no bars/)).toBeInTheDocument();
+  });
+
+  it('writes the symbols’ names, and measures the chart’s ticker (FL1)', async () => {
+    setSymbolNames([
+      { symbol: '^GSPC', display: 'SPX' },
+      { symbol: 'GBPUSD=X', display: 'GBPUSD' },
+    ]);
+    const left_out = [{ symbol: 'GBPUSD=X', reason: 'no bars' }];
+    const user = setUp({
+      rule: { scope: { watchlist: 'Tech' } },
+      series: { symbol: '^GSPC' },
+      followed: followedOf({ set_size: 8, studied: 7, left_out }),
+    });
+    expect(await screen.findByRole('group', { name: 'State machine on SPX' })).toBeVisible();
+    expect(await screen.findByText(/^SPX, 1D bars/)).toBeVisible();
+    expect(screen.getByRole('table', { name: /state was reached on SPX$/ })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Symbols' })).toHaveDisplayValue('SPX');
+    await user.click(await measure());
+    expect(await table()).toHaveAccessibleName('What followed each state on SPX');
+    expect(screen.getByText('Long on SPX:')).toBeVisible();
+    expect(screen.getByText(/left out GBPUSD: no bars/)).toBeVisible();
+    expect(measured[0]).toMatchObject({ symbol: '^GSPC', every: false });
   });
 
   it('goes on while the chart moves to another symbol, and is kept when it is of them all', async () => {

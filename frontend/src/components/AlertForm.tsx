@@ -21,6 +21,7 @@ import { FollowUpFields } from './FollowUpFields.tsx';
 import { format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
+import { symbolName } from './symbolName.ts';
 import styles from './SyntheticSymbolDialog.module.css';
 import { intervalUse, ruleOutputs, type IndicatorView } from './useChartIndicators.ts';
 import type { OverlayAttrs } from './usePresence.ts';
@@ -88,17 +89,28 @@ const rounded = (x: number | null | undefined, decimals: number) =>
  * of day, the opening bell, a % move from yesterday's close and the ORB trigger, a date, and re-arm
  * (a price alert that rings again once the price is back across the level). LP5 (ADR 0154): opened
  * on a drawing, its line (as the chart draws it, on this chart's interval and scale) or a
- * rectangle's zone, on every price or at each bar's close.
+ * rectangle's zone, on every price or at each bar's close. FL1 (ADR 0245): on a symbol that is not
+ * the chart's (`offChart`), from its `last` price, without the kinds that read the chart.
  */
-export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
+export function AlertForm({
+  attrs,
+  offChart = null,
+  last = null,
+}: {
+  attrs: OverlayAttrs | undefined;
+  offChart?: string | null;
+  last?: number | null;
+}) {
   const closeModal = useUiStore((s) => s.closeModal);
   const showToast = useUiStore((s) => s.showToast);
-  const symbol = useChartStore((s) => s.symbol);
+  const charted = useChartStore((s) => s.symbol);
+  const symbol = offChart ?? charted;
   const interval = useChartStore((s) => s.interval);
-  const data = useChartDataStore((s) => s.data);
-  const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
+  const data = useChartDataStore((s) => (offChart === null ? s.data : null));
+  const display = symbolName(symbol);
+  const info = useSymbols().data?.find((s) => s.symbol === symbol);
   const { create } = useAlertActions();
-  const decimals = data?.decimals ?? 2;
+  const decimals = data?.decimals ?? info?.decimals ?? 2;
   const views = data?.views ?? NO_VIEWS;
   const seconds = isSecondInterval(interval);
   const lines = useMemo<Line[]>(
@@ -118,7 +130,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         }),
     [views, seconds],
   );
-  const close = data?.bars.at(-1)?.close ?? null;
+  const close = data?.bars.at(-1)?.close ?? last;
   // A locked scale (a spread at or below zero, LP7) is drawn normal whatever the stored mode.
   const scaleMode = useChartStore((s) => s.scaleMode);
   const scaleLock = useUiStore((s) => s.scaleLock);

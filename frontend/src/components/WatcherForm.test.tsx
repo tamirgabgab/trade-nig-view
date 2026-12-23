@@ -10,6 +10,7 @@ import { PRICE_ALERT } from '../test/alertsBody.ts';
 import { followedOf, MACHINE, machineOf } from '../test/machineBody.ts';
 import { INDICATORS, jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import machines from './machineTemplates.json';
+import { setSymbolNames } from './symbolName.ts';
 import templates from './watcherTemplatesSaved.json';
 import { WatcherDialog } from './WatcherDialog.tsx';
 
@@ -79,6 +80,18 @@ describe('Create watcher (NT2)', () => {
       },
     ]);
     expect(useUiStore.getState().toast?.message).toBe('Created watcher: Golden cross');
+  });
+
+  it('writes the name of the chart’s symbol, and watches its ticker (FL1)', async () => {
+    setSymbolNames([{ symbol: '^GSPC', display: 'SPX' }]);
+    useChartStore.setState({ symbol: '^GSPC' });
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    expect(screen.getByRole('option', { name: 'This symbol: SPX' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toEqual([expect.objectContaining({ symbol: '^GSPC' })]);
+    });
   });
 
   it('waits until the rule held so many bars in a row (LK7); a strategy has no such field', async () => {

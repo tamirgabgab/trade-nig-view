@@ -11,6 +11,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { AlertDialog } from './AlertDialog.tsx';
 import { AlertForm } from './AlertForm.tsx';
 import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { DrawingFloatToolbar } from './DrawingFloatToolbar.tsx';
@@ -129,6 +130,15 @@ describe('Add alert on a drawing', () => {
         },
       },
     ]);
+  });
+
+  it("is on the chart's symbol after an alert opened from a list, too (FL1)", () => {
+    put('trend_line');
+    useUiStore.getState().openModal('alert', 'MSFT');
+    useUiStore.getState().openDrawingAlert('d1');
+    renderWithQuery(<AlertDialog />);
+    expect(screen.getByRole('dialog', { name: 'Create alert on AAPL' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Watch')).toHaveValue('drawing');
   });
 
   it('offers no drawing alert on a chart under a minute, and says why', () => {
