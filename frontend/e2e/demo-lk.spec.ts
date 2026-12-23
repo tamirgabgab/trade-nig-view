@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { block, freshStart, openTab } from './fixtures.ts';
+import { block, crosshairTo, freshStart, openTab } from './fixtures.ts';
 import { foldOf, GATE, LANES } from './guideWalk.ts';
 import { lineOf, pullArrow, watchMachine } from './machines.ts';
 
@@ -435,7 +435,7 @@ test('demo LK9: the logic analyzer', async ({ page }) => {
       let x = chart.width - 90;
       while (x > chart.width / 2 && !(await why()).includes('Not fired')) {
         x -= 5;
-        await page.mouse.move(chart.x + x, chart.y + 100);
+        await crosshairTo(page, chart.x + x, chart.y + 100);
       }
       await expect(mark).toHaveText(/× Not fired: re-arm, [12] of 3 false bars in a row/);
     },
@@ -899,7 +899,7 @@ test('a state machine seen, checked and changed in its drawing (LK15)', async ({
         if (box === null) throw new Error('no chart');
         const step = panel.getByText(/^Entered on this bar from/);
         for (let x = box.width - 90; x > 40 && !(await step.isVisible()); x -= 5)
-          await page.mouse.move(box.x + x, box.y + 100);
+          await crosshairTo(page, box.x + x, box.y + 100);
         await expect(step).toBeVisible();
         await expect(drawing.locator('[aria-current="true"]')).toContainText('entered now');
       },

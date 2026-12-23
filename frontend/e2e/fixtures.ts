@@ -158,6 +158,20 @@ export async function freshStart(page: Page): Promise<void> {
 }
 
 /**
+ * Moves the pointer over a chart and waits until what follows its crosshair is drawn. That comes a
+ * frame after the pointer: read at once, it may still be of the bar before.
+ */
+export async function crosshairTo(page: Page, x: number, y: number): Promise<void> {
+  await page.mouse.move(x, y);
+  await page.evaluate(
+    () =>
+      new Promise((drawn) => {
+        requestAnimationFrame(() => requestAnimationFrame(drawn));
+      }),
+  );
+}
+
+/**
  * Reload once a closed overlay's history entry is taken back: closing a dialog runs
  * `history.back()` (UX9, ADR 0112), and a reload during that traversal is aborted. An overlay
  * still open (an Agents side panel) keeps its entry: after a short wait the reload goes anyway.

@@ -1,6 +1,6 @@
 import { expect, type Locator, test } from '@playwright/test';
 
-import { expectAccessible, freshStart } from './fixtures.ts';
+import { crosshairTo, expectAccessible, freshStart } from './fixtures.ts';
 import { lineOf, pullArrow, watchMachine } from './machines.ts';
 
 // LK15 (ADR 0243): a state machine as a drawing, its lane and its counts over the history.
@@ -50,7 +50,7 @@ test('LK15: a machine on a bar and over the history, and its states as a lane', 
   if (box === null) throw new Error('no chart');
   const step = panel.getByText(/^Entered on this bar from/);
   for (let x = box.width - 90; x > 40 && !(await step.isVisible()); x -= 5)
-    await page.mouse.move(box.x + x, box.y + 100);
+    await crosshairTo(page, box.x + x, box.y + 100);
   await expect(step).toBeVisible();
   await expect(drawing.locator('[aria-current="true"]')).toContainText('entered now');
 

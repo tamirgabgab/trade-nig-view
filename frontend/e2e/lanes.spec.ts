@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart, openTab } from './fixtures.ts';
+import { crosshairTo, freshStart, openTab } from './fixtures.ts';
 import { foldOf, GATE, LANES } from './guideWalk.ts';
 
 // LK9 (ADR 0221): a watcher's rule and an Expression indicator's as 0/1 lanes under the chart.
@@ -48,7 +48,7 @@ test('LK9: a watcher’s rule in lanes, from the Watch board and the Alerts list
     const marks = lanes.locator('[data-mark]');
     let seen = '';
     for (let x = box.width - 90; x > box.width / 2 && seen === ''; x -= 6) {
-      await page.mouse.move(box.x + x, box.y + 100);
+      await crosshairTo(page, box.x + x, box.y + 100);
       if ((await marks.count()) > 0) seen = (await marks.textContent()) ?? '';
     }
     expect(seen).toMatch(/△ Would have fired: not in the log|× Not fired: re-arm/);
