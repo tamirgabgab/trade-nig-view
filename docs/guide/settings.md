@@ -755,9 +755,9 @@ message; the script finds the chat and sends a test). This section never shows t
   default plan (**Side**, **Horizon**, **Counted in**, **Benchmark**, **Stop**, **Target**, **Exit condition**: None or
   When the rule turns false), used by every watcher without its own; **Check-ins after** (1h, 1d, 1w: up to six
   delays of a count and m, h, d or w, in trading time; the exit always sends one); **Record's fewest trades** (20);
-  **Keep closed (days)** (0: forever); the half spread assumed a side where Alpaca measures none (outside the regular hours too), **US** (0.02%),
-  **TASE** (0.10%) and **Crypto** (0.05%); the benchmarks, **US** (SPY), **TASE** (^TA125.TA) and **Crypto**
-  (BTC-USD); **Money amounts in messages** (on: a unit's profit after the returns).
+  **Keep closed (days)** (0: forever); the half spread assumed a side where Alpaca measures none (outside the regular
+  hours too), **US** (0.02%), **TASE** (0.10%) and **Crypto** (0.05%); the benchmarks, **US** (SPY), **TASE**
+  (^TA125.TA) and **Crypto** (BTC-USD); **Money amounts in messages** (on: a unit's profit after the returns).
 - **Notification centre** (UT4, [The notification centre](learn:guide-chart#the-notification-centre)): **Keep
   notifications (days)** (30, 1 to 365): older messages are deleted. The centre keeps every message whatever the
   channels below say.
