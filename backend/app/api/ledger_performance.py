@@ -8,6 +8,7 @@ Personal, as the ledger (CLAUDE.md §10): Claude reads them only with XY16's swi
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
@@ -185,14 +186,14 @@ def list_prices(store: Store) -> dict[str, list[LedgerPrice]]:
     return {s: [LedgerPrice(day=d, price=p) for d, p in rows] for s, rows in store.prices().items()}
 
 
-@router.put("/prices/{symbol}", status_code=HTTPStatus.NO_CONTENT)
+@router.put("/prices/{symbol:path}", status_code=HTTPStatus.NO_CONTENT)
 def set_price(symbol: Symbol, body: LedgerPrice, store: Store) -> Response:
     """A day's price of a symbol (replacing that day's); used only while it has no bars."""
     store.set_price(symbol.strip().upper(), body.day, body.price)
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
-@router.delete("/prices/{symbol}", status_code=HTTPStatus.NO_CONTENT)
+@router.delete("/prices/{symbol:path}", status_code=HTTPStatus.NO_CONTENT)
 def delete_price(symbol: Symbol, day: Annotated[date, Query()], store: Store) -> Response:
     if not store.delete_price(symbol.strip().upper(), day):
         raise LedgerNotFoundError(f"No price of {symbol} on {day}")
@@ -217,10 +218,19 @@ def from_bars(service: BarService, info: SymbolInfo) -> perf.Prices | None:
 
 
 def _prices_of(
-    service: BarService, universe: Universe, store: LedgerStore, currencies: dict[str, Currency]
+    service: BarService, universe: Universe, store: LedgerStore, txns: Sequence[Txn]
 ) -> Callable[[str], perf.Prices | None]:
     """A symbol's bars when the universe has it, else the prices the user typed (once each)."""
     typed = store.prices()
+    # A typed price is in its holding's currency: its trades', across the whole ledger.
+    currencies: dict[str, Currency] = {
+        t.symbol: t.currency for t in txns if t.symbol is not None and t.kind in TRADES
+    }
+    # Each account records its own row of a split: the symbol's are the account's with the most.
+    splits: dict[str, dict[int, list[Txn]]] = defaultdict(lambda: defaultdict(list))
+    for t in txns:
+        if t.kind == "split" and t.symbol is not None:
+            splits[t.symbol][t.account_id].append(t)
     seen: dict[str, perf.Prices | None] = {}
 
     def price_of(symbol: str) -> perf.Prices | None:
@@ -229,10 +239,8 @@ def _prices_of(
             found = None if info is None else from_bars(service, info)
             rows = typed.get(symbol)
             if found is None and rows:
-                days = np.array([d.toordinal() for d, _ in rows], dtype=np.int64)
-                closes = np.array([p for _, p in rows])
-                currency = currencies.get(symbol, "ILS")
-                found = perf.Prices(days, closes, closes, currency, split_adjusted=False)
+                mine = max([[], *splits[symbol].values()], key=len)
+                found = perf.typed_prices(rows, mine, currencies.get(symbol, "ILS"))
             seen[symbol] = found
         return seen[symbol]
 
@@ -291,13 +299,8 @@ def market(
         warnings.append(f"No Bank of Israel dollar rate ({exc.detail})")
     if not known and not warnings:
         warnings.append("No Bank of Israel dollar rate for these days")
-    # A typed price is in its holding's currency: its trades', across the whole ledger.
-    currencies: dict[str, Currency] = {
-        t.symbol: t.currency
-        for t in store.transactions()
-        if t.symbol is not None and t.kind in TRADES
-    }
-    return Market(x, _prices_of(service, universe, store, currencies), fx, warnings, known)
+    price_of = _prices_of(service, universe, store, store.transactions())
+    return Market(x, price_of, fx, warnings, known)
 
 
 def days_of(txns: Sequence[Txn]) -> list[date]:

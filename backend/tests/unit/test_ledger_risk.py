@@ -3,6 +3,7 @@ what is left out, and the warnings on both sides of their thresholds."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 import numpy as np
@@ -152,3 +153,41 @@ def test_a_sparse_series_is_left_out_before_a_younger_long_one() -> None:
     got = rk.risk(lines, prices.get, None, 0.95, 252, "sample", 0.94)
     assert [n for n, _, _ in got.excluded] == ["T"]
     assert got.covered == 2000
+
+
+def test_what_stopped_trading_or_was_typed_moves_neither_the_window_nor_the_number() -> None:
+    """RM11's review: a share's worth of a security whose bars ended a year ago moved everything
+    back to its last year, and a price typed once a week made the day's VaR a week's."""
+    ended = _series(5)
+    ended = replace(ended, days=ended.days[:150], close=ended.close[:150], adj=ended.adj[:150])
+    typed = replace(_series(6), typed=True)
+    prices = {"A": _series(1), "B": _series(2), "GONE": ended, "TYPED": typed}
+    lines = [_pos("A", 3000), _pos("B", 2000)]
+    alone = rk.risk(lines, prices.get, None, 0.95, 252, "ledoit_wolf", 0.94)
+    got = rk.risk(
+        [*lines, _pos("GONE", 1), _pos("TYPED", 500)],
+        prices.get,
+        None,
+        0.95,
+        252,
+        "ledoit_wolf",
+        0.94,
+    )
+    assert (got.start, got.end, got.var_normal) == (alone.start, alone.end, alone.var_normal)
+    assert got.excluded == [
+        ("GONE", 1, "No prices since 2025-05-30"),
+        ("TYPED", 500, "Typed prices: no day's move is known"),
+    ]
+
+
+def test_a_holding_that_never_moved_leaves_the_hybrid_its_number() -> None:
+    """RM11's review: its correlation was 0 / 0, and the Normal row went with no word."""
+    flat = replace(_series(3), close=np.full(N, 10.0), adj=np.full(N, 10.0))
+    prices = {"A": _series(1), "B": _series(2), "FLAT": flat}
+    lines = [_pos("A", 3000), _pos("B", 2000), _pos("FLAT", 5000)]
+    hybrid, plain = (
+        rk.risk(lines, prices.get, None, 0.95, 252, name, 0.94) for name in ("hybrid", "sample")
+    )
+    assert hybrid.var_normal is not None
+    # Two moving holdings and a flat one: nothing to shrink to, so it is the sample's own.
+    assert hybrid.var_normal == pytest.approx(plain.var_normal)

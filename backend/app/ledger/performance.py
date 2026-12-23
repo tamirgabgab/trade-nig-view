@@ -5,11 +5,12 @@ its two currencies (a shekel part and a dollar part), and the external flows of 
 
 **An account with securities** (any trade): each holding's units at the end of the day (the ledger
 played by ``book.replay``) times its close, plus its cash per currency. The bars' close is
-split-adjusted (``app.data.providers.yahoo``), so units held before a split the account recorded
-are worth :math:`u \\cdot c_t \\cdot \\prod r_j` over the account's later splits :math:`r_j`. A
-holding with no bar on or before a day counts at its cost (flagged); a close older than
-:data:`STALE_DAYS` is carried (flagged). A manual balance there is a check, not a value: it is
-shown beside the computed value (the user's answer 13).
+split-adjusted (``app.data.providers.yahoo``) for the splits up to the day they were read, so units
+held before a split the account recorded are worth :math:`u \\cdot c_t \\cdot \\prod r_j` over the
+account's splits :math:`r_j` between the two days (:func:`split_factor`); a price the user typed is
+put in the same terms (:func:`typed_prices`). A holding with no bar on or before a day counts at
+its cost (flagged); a close older than :data:`STALE_DAYS` is carried (flagged). A manual balance
+there is a check, not a value: it is shown beside the computed value (the user's answer 13).
 
 **An account of balances** (a fund, or a Model portfolio): each balance re-anchors the value (end of
 its day, after the day's deposits); between balances a basket moves it (``Basket``, the answers 1
@@ -29,12 +30,15 @@ anchor's day.
 **Flows** (external): a deposit, a withdrawal, an opening lot at its cost, and the first balance of
 an account that held nothing. Buys, sells, dividends, fees, taxes and conversions are inside.
 
-**Time-weighted return** with each day's flows at its start:
+**Time-weighted return** with a day's money in (net) at its start and its money out at its end:
 
 .. math::
-    r_t = \\frac{V_t}{V_{t-1} + F_t} - 1, \\qquad 1 + R = \\prod_t (1 + r_t)
+    r_t = \\frac{V_t - \\min(F_t, 0)}{V_{t-1} + \\max(F_t, 0)} - 1, \\qquad
+    1 + R = \\prod_t (1 + r_t)
 
-(0 when :math:`V_{t-1} + F_t \\le 0`: nothing was invested). **Money-weighted**: ``xirr`` of the
+(0 when the denominator is 0: nothing was invested). Money out at the start too (RM10 and before)
+left almost nothing to divide by on a day that took almost everything out: the day's few shekels
+of a fall read as a loss of nearly all (RM11, ADR 0247). **Money-weighted**: ``xirr`` of the
 value before the period (in), the flows (deposits in, withdrawals out) and the value at its end.
 
 **What the prices made and what the dollar's move made** (in shekels, as ``agent.accounts.parts``
@@ -67,6 +71,9 @@ from app.planner.xirr import DAYS_PER_YEAR, xirr
 FloatArray = NDArray[np.float64]
 #: A close older than this many days is carried and flagged.
 STALE_DAYS = 7
+#: A hole of more days than this in a history: what is before it is not used, and a history that
+#: ended longer ago is not measured. Tel Aviv's autumn holidays take 8.
+MAX_GAP = 14
 #: The value below which nothing is invested (a day's return is then 0).
 EMPTY = 1e-9
 View = Literal["ILS", "USD"]
@@ -74,16 +81,16 @@ View = Literal["ILS", "USD"]
 
 @dataclass(frozen=True, slots=True)
 class Prices:
-    """A symbol's daily closes: ordinal days (ascending), the close and the close with dividends;
-    ``split_adjusted`` for bars (False for prices the user typed, which are as they were), for
-    the splits up to the day they were ``read`` (None: every one)."""
+    """A symbol's daily closes: ordinal days (ascending), the close and the close with dividends,
+    split-adjusted for the splits up to the day they were ``read`` (None: every one); ``typed``:
+    by the user, and not bars."""
 
     days: NDArray[np.int64]
     close: FloatArray
     adj: FloatArray
     currency: Currency
-    split_adjusted: bool = True
     read: date | None = None
+    typed: bool = False
 
     def at(self, day: int) -> int:
         """The index of the last close on or before ``day`` (-1: none)."""
@@ -200,8 +207,23 @@ def _put_into_holding(t: Txn) -> list[tuple[Currency, float]]:
     return [*_flows_of(t), *((c, -amount) for c, amount in book.cash_moves(t))]
 
 
-def _split_factor(splits: Sequence[Txn], day: date) -> float:
-    return math.prod(t.ratio or 1.0 for t in splits if t.day > day)
+def split_factor(splits: Iterable[Txn], prices: Prices, day: date) -> float:
+    """What a close of ``prices`` is multiplied by to be a unit's of ``day``: the ``splits`` after
+    it that the prices count, and one over those by then that they do not yet."""
+    read = prices.read or date.max
+    each = [(t.day, t.ratio or 1.0) for t in splits]
+    counted = math.prod(r for d, r in each if day < d <= read)
+    return counted / math.prod(r for d, r in each if read < d <= day)
+
+
+def typed_prices(
+    rows: Sequence[tuple[date, float]], splits: Sequence[Txn], currency: Currency
+) -> Prices:
+    """Prices as the user typed them, a unit's on its day, in the terms of every one of
+    ``splits``."""
+    closes = [p / math.prod(t.ratio or 1.0 for t in splits if t.day > d) for d, p in rows]
+    days = np.array([d.toordinal() for d, _ in rows], dtype=np.int64)
+    return Prices(days, np.array(closes), np.array(closes), currency, typed=True)
 
 
 def _frozen(h: book.Holding) -> book.Holding:
@@ -229,11 +251,16 @@ class Flags:
 
 
 def holding_value(
-    h: book.Holding, prices: Prices | None, d: date, factor: float, rate: float, flags: Flags
+    h: book.Holding,
+    prices: Prices | None,
+    d: date,
+    splits: Iterable[Txn],
+    rate: float,
+    flags: Flags,
 ) -> float:
-    """A holding's value on ``d`` in its currency: its units at the close (``factor`` for the
-    account's later splits, when the close is split-adjusted; in the holding's currency at
-    ``rate`` when the bars are in the other), or its cost before any close (flagged)."""
+    """A holding's value on ``d`` in its currency: its units at the close (``splits``: the
+    account's of the symbol; in the holding's currency at ``rate`` when the bars are in the
+    other), or its cost before any close (flagged)."""
     n = d.toordinal()
     at = -1 if prices is None else prices.at(n)
     if prices is None:
@@ -244,7 +271,7 @@ def holding_value(
         return h.cost
     if n - int(prices.days[at]) > STALE_DAYS:
         flags.stale.setdefault(h.symbol, date.fromordinal(int(prices.days[at])))
-    close = float(prices.close[at]) * (factor if prices.split_adjusted else 1.0)
+    close = float(prices.close[at]) * split_factor(splits, prices, d)
     if prices.currency != h.currency:
         close = close * rate if prices.currency == "USD" else close / rate
     return h.units * close
@@ -286,8 +313,7 @@ def securities(
             for currency, amount in _put_into_holding(t):
                 out.of(t.symbol or "").flow(currency, i, amount)
         for h in held:
-            factor = _split_factor(splits[h.symbol], d)
-            worth = holding_value(h, price_of(h.symbol), d, factor, x[i], flags)
+            worth = holding_value(h, price_of(h.symbol), d, splits[h.symbol], x[i], flags)
             out.add(h.currency, i, worth)
             out.of(h.symbol).add(h.currency, i, worth)
         for (_, currency), amount in cash.items():
@@ -469,10 +495,11 @@ def in_view(v: Values, x: FloatArray, view: View) -> tuple[FloatArray, FloatArra
 
 def daily_returns(value: FloatArray, flow: FloatArray) -> FloatArray:
     """Each day's time-weighted return (module docstring)."""
-    before = np.concatenate([[0.0], value[:-1]]) + flow
+    before = np.concatenate([[0.0], value[:-1]]) + np.maximum(flow, 0.0)
+    after = value - np.minimum(flow, 0.0)
     out = np.zeros(len(value))
     invested = before > EMPTY
-    out[invested] = value[invested] / before[invested] - 1.0
+    out[invested] = after[invested] / before[invested] - 1.0
     return out
 
 

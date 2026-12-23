@@ -212,3 +212,14 @@ def test_a_pair_is_refused_in_a_basket(client: TestClient, monkeypatch: pytest.M
     )
     assert refused.status_code == 422
     assert "a pair cannot be held" in refused.json()["detail"]
+
+
+@pytest.mark.parametrize("path", ["prices", "stand-ins"])
+def test_a_symbol_with_a_slash_can_be_priced_and_stood_for(client: TestClient, path: str) -> None:
+    """RM11's review: BRK/B was accepted in the ledger, and its price and stand-in were a 404."""
+    body = {"prices": {"day": "2026-01-05", "price": 5}, "stand-ins": {"symbol": "SPY"}}[path]
+    got = client.put(f"/api/ledger/{path}/BRK%2FB", json=body)
+    assert got.status_code != 404, got.text
+    day = {"day": "2026-01-05"} if path == "prices" else {}
+    client.delete(f"/api/ledger/{path}/BRK%2FB", params=day)
+    assert "BRK/B" not in client.get(f"/api/ledger/{path}").json()

@@ -6,12 +6,17 @@ r"""The real portfolio's risk and its warnings (XY15, ADR 0194).
 currency, :math:`r_X` the dollar's (the Bank of Israel's rate) and :math:`k` the share of the
 dollar's move it carries: 1 for a dollar security, 0 for a shekel one, :math:`1 - h` for a fund's
 foreign member hedged :math:`h`. Dollar cash returns :math:`r_X`; shekel cash is riskless (its
-weight counts, with no column). A holding with no bars, a fund with no basket, or a history too
-short for the window is left out and listed; the weights are its share of what is covered.
+weight counts, with no column). A holding with no bars, one whose bars ended over
+``performance.MAX_GAP`` days before the newest one's (its last common year is not today's), one
+with only prices the user typed (they are days or weeks apart, and their moves no day's), a fund
+with no basket, or a history too short for the window is left out and listed; the weights are its
+share of what is covered.
 
 **VaR and ES** are QB2's (``app.analysis.portfolio_risk``) at the level of Settings > Portfolio,
 a day ahead: the Normal one with the window's mean and the covariance of Settings > Quant's
-estimator, and the filtered historical simulation (EWMA with Settings > Quant's :math:`\lambda`).
+estimator (the hybrid's volatilities need highs and lows, which a portfolio's shekel days have
+not: here it is Ledoit-Wolf's), and the filtered historical simulation (EWMA with Settings >
+Quant's :math:`\lambda`).
 The returns are on the days every column has (``covariance.grid``): a symbol whose history would
 leave fewer than :data:`MIN_PERIODS` of them is left out, the one cutting the most days first. A
 symbol held directly and through a basket is two columns; their components are added for the
@@ -36,7 +41,7 @@ from numpy.typing import NDArray
 from app.analysis import covariance, portfolio_risk
 from app.analysis.covariance import Estimator
 from app.ledger.allocation import CASH, UNCLASSIFIED, Dimension, Position, group_values
-from app.ledger.performance import EMPTY, FloatArray, PriceOf, Prices
+from app.ledger.performance import EMPTY, MAX_GAP, FloatArray, PriceOf, Prices
 from app.models.settings import GuardRule
 
 #: Fewer common daily returns than this and the youngest symbol is left out.
@@ -92,6 +97,8 @@ def _exposures(
     riskless = 0.0
     columns: dict[Key, float] = defaultdict(float)
     excluded: list[tuple[str, float, str]] = []
+    held = [q for p in lines if p.symbol is not None and (q := price_of(p.symbol)) is not None]
+    newest = max((int(q.days[-1]) for q in held if len(q.days) and not q.typed), default=0)
     for p in lines:
         if abs(p.value) <= EMPTY:
             continue
@@ -107,6 +114,13 @@ def _exposures(
         name = p.symbol or p.groups["holding"][0][0]
         if prices is None:
             excluded.append((name, p.value, "No bars"))
+            continue
+        if prices.typed:
+            excluded.append((name, p.value, "Typed prices: no day's move is known"))
+            continue
+        if newest - int(prices.days[-1]) > MAX_GAP:
+            last = date.fromordinal(int(prices.days[-1]))
+            excluded.append((name, p.value, f"No prices since {last}"))
             continue
         k = _k(p, prices)
         if k > 0 and fx is None:
@@ -170,7 +184,7 @@ def estimates(
     """The Normal's and the filtered historical's VaR and ES of the weights ``w`` on the daily
     returns ``r``, and the losses of the latter's scenarios; None: nothing moved."""
     cov = covariance.estimate(r, estimator, lam).cov
-    if float(w @ cov @ w) <= 0:
+    if not float(w @ cov @ w) > 0:
         return None
     past = portfolio_risk.scenarios(r, lam)
     normal = portfolio_risk.normal(w, r.mean(axis=0), cov, level)

@@ -158,8 +158,11 @@ def ewma(r: FloatArray, lam: float = EWMA_LAMBDA) -> FloatArray:
 
 
 def correlation_of(cov: FloatArray) -> FloatArray:
+    """The correlations; 0 with a series that did not move."""
     sd = np.sqrt(np.diag(cov))
-    return cov / np.outer(sd, sd)
+    out = np.zeros_like(cov)
+    np.divide(cov, np.outer(sd, sd), out=out, where=np.outer(sd > 0, sd > 0))
+    return out
 
 
 def condition(cov: FloatArray) -> float:

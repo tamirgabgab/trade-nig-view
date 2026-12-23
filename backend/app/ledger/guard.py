@@ -213,9 +213,8 @@ def health(
             out.append(Issue("no_price", symbol=symbol, currency=currency))
             continue
         last = date.fromordinal(int(prices.days[at]))
-        bars = prices.split_adjusted  # else prices the user typed
-        if (day - last).days > (STALE_DAYS if bars else typed_days):
-            kind: IssueKind = "stale_price" if bars else "typed_price"
+        if (day - last).days > (typed_days if prices.typed else STALE_DAYS):
+            kind: IssueKind = "typed_price" if prices.typed else "stale_price"
             out.append(Issue(kind, symbol=symbol, currency=currency, day=last))
     for first, split, ratio in missing_splits(txns, splits, day):
         out.append(Issue("split", first.account_id, first.symbol, first.currency, split, ratio))

@@ -164,7 +164,8 @@ def positions(
         flags = performance.Flags()
         for h in book.run(mine, lambda _: None).holdings.values():
             prices = price_of(h.symbol)
-            value = performance.holding_value(h, prices, last, 1.0, rate, flags)
+            splits = [t for t in mine if t.kind == "split" and t.symbol == h.symbol]
+            value = performance.holding_value(h, prices, last, splits, rate, flags)
             left[h.currency] -= value
             priced = prices is not None and prices.at(last.toordinal()) >= 0 and h.units > 0
             # The exposure is the security's own currency, as a fund's member and the risk read it

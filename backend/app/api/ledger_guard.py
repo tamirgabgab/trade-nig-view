@@ -10,7 +10,7 @@ here advises a trade, writes one or is sent to a broker (CLAUDE.md §10).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date
 from typing import cast
 
@@ -156,11 +156,17 @@ def _limits(s: PortfolioSettings) -> dict[GuardRule, tuple[float, float]]:
 
 
 def _risk(today: Today, settings: AppSettings) -> rk.PortfolioRisk:
-    q = settings.quant
+    """By the closes up to its day: the daily check may read a session late (RM11)."""
+    q, last = settings.quant, today.day.toordinal()
+
+    def by_then(p: perf.Prices | None) -> perf.Prices | None:
+        n = 0 if p is None else p.at(last) + 1
+        return replace(p, days=p.days[:n], close=p.close[:n], adj=p.adj[:n]) if p and n else None
+
     return rk.risk(
         today.lines,
-        today.market.price_of,
-        today.market.dollar(),
+        lambda symbol: by_then(today.market.price_of(symbol)),
+        by_then(today.market.dollar()),
         settings.portfolio.var_level_pct / 100,
         q.cov_window,
         q.cov_estimator,
@@ -316,10 +322,12 @@ def check_now(request: Request) -> LedgerGuardChecked:
 def refresh(
     store: LedgerStore, universe: Universe, service: BarService, session: date, since: float
 ) -> bool:
-    """Refresh the held symbols' daily bars fetched before ``since``; whether every one of New
-    York's has the ``session``'s."""
+    """Refresh the daily bars of what the real accounts hold, fetched before ``since``; whether
+    every one of New York's has the ``session``'s."""
     ready = True
-    for symbol in {s for _, s in book.run(store.transactions(), lambda _: None).holdings}:
+    real = {a.id for a in store.accounts() if a.kind != "model"}
+    txns = [t for t in store.transactions() if t.account_id in real]
+    for symbol in {s for _, s in book.run(txns, lambda _: None).holdings}:
         info = universe.resolve(symbol)
         if info is None:
             continue

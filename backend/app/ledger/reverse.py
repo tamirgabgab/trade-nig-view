@@ -140,6 +140,8 @@ def _alone(p: stress.Portfolio, loss: float, months: float, *, dollar: bool) -> 
         own = np.maximum(still + np.multiply.outer(s, slope), -1.0)
         return ((1 + own) * (1 + np.multiply.outer(s, k)) - 1) @ v / covered < -loss
 
+    if beyond(np.zeros(1))[0]:  # the drift alone loses more: no move is needed
+        return 0.0
     # Both ways and not the two ends alone: a holding that falls as the dollar rises can lose the
     # loss at a small move and more than it at both ends.
     moves = np.linspace(FLOOR, 1.0, MOVES)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date, timedelta
 from statistics import NormalDist
 
@@ -509,3 +510,29 @@ def test_breaks_that_never_follow_one_another_do_not_come_together(
     got = tail.tested_by("normal", loss, ones, ones, np.zeros(10), 0.05)
     assert got.christoffersen < 0.05
     assert got.together is together
+
+
+def test_shekels_no_price_moves_count_in_the_half_that_must_be_measured() -> None:
+    """RM11's review: a pension of 80% with no basket beside VOO was "holds", on a fifth of it."""
+    p, paths, today = ready([held("US", 2000), held("NONE", 8000, "ILS")])
+    assert [name for name, _, _ in p.excluded] == ["NONE"]
+    assert tail.walk(paths, today, "day", MODEL, real=True, begin=0) is None
+    assert tail.Walk(paths, today, "week", MODEL, real=False).last() is not None  # shown, untested
+
+
+def test_typed_prices_are_in_no_days_walk() -> None:
+    """They are a week apart: no day's move of theirs is known, on the Risk tab or here."""
+    weekly = {d: v for d, v in BANK.items() if d.weekday() == 3}
+    typed = replace(prices(weekly, "ILS"), typed=True)
+    price_of = table(SPY=prices(SPY), US=prices(NYSE), OWN=typed)
+    lines = [held("US", 7000), held("OWN", 3000, "ILS")]
+    _, paths, today = ready(lines, price_of)
+    found = tail.Walk(paths, today, "day", MODEL, real=True).last()
+    shown = risk.risk(lines, price_of, FX, LEVEL, 252, "sample", LAM)
+    assert found is not None
+    assert (found[0], found[1].covered) == ([0], 7000)
+    assert found[1].var[0] == pytest.approx(shown.var_normal, rel=1e-9)
+    # A week's is known.
+    week = tail.Walk(paths, today, "week", MODEL, real=False).last()
+    assert week is not None
+    assert week[1].covered == 10_000

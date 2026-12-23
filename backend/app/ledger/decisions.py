@@ -338,7 +338,7 @@ def _missed_dividends(
         i = int(p.days[k]) - days[0].toordinal()
         if not a <= i <= end or real[i - 1] > 0:
             continue
-        # The closes are in the terms of every split; the units, of the ones up to the day before.
+        # The closes count splits after the day; the units, the ones up to the day before.
         gross = yields[k] * p.close[k - 1] * kept[i - 1] * factor(days[i - 1])
         out.append(
             Txn(0, 0, days[i], "dividend", p.currency, symbol, amount=gross, tax=gross * tax)
@@ -400,8 +400,8 @@ def untouched_ledger(
         if p is None:
             continue
 
-        def factor(d: date, own: str = s) -> float:
-            return math.prod(t.ratio or 1.0 for t in splits if t.symbol == own and t.day > d)
+        def factor(d: date, own: str = s, prices: Prices = p) -> float:
+            return perf.split_factor([t for t in splits if t.symbol == own], prices, d)
 
         missed = _missed_dividends(s, p, real[s], units, factor, days, (a, end), tax)
         rows += [replace(t, account_id=account.id) for t in missed]

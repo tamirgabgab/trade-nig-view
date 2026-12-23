@@ -317,7 +317,7 @@ def portfolio_stress(
     )
 
 
-@router.put("/stand-ins/{symbol}", status_code=HTTPStatus.NO_CONTENT)
+@router.put("/stand-ins/{symbol:path}", status_code=HTTPStatus.NO_CONTENT)
 def save_stand_in(
     symbol: Symbol,
     body: LedgerStandInIn,
@@ -341,7 +341,7 @@ def save_stand_in(
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
-@router.delete("/stand-ins/{symbol}", status_code=HTTPStatus.NO_CONTENT)
+@router.delete("/stand-ins/{symbol:path}", status_code=HTTPStatus.NO_CONTENT)
 def delete_stand_in(symbol: Symbol, store: Store) -> Response:
     """Back to the suggestion."""
     if not store.delete_stand_in(symbol.strip().upper()):

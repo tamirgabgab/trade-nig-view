@@ -134,10 +134,10 @@ class Facts:
     written: Mapping[str, date]
 
 
-def _month(symbol: str, day: date, facts: Facts, splits: Sequence[Txn]) -> float | None:
+def _month(symbol: str, day: date, facts: Facts) -> float | None:
     """The percent ``symbol`` made in the month to the close before ``day``."""
     end = day - timedelta(days=1)
-    grown = facts.world(symbol).growth(symbol, add_months(end, -1), end, splits)
+    grown = facts.world(symbol).growth(symbol, add_months(end, -1), end)
     return None if grown is None else 100.0 * (grown - 1.0)
 
 
@@ -147,10 +147,6 @@ def numbers(txns: Sequence[Txn], facts: Facts) -> list[tuple[Trade, dict[RuleNam
     for p in book.run(txns, lambda _: None).sold:
         key = (p.account_id, p.day, p.symbol)
         newest[key] = max(newest.get(key, p.buy_day), p.buy_day)
-    splits: dict[int, list[Txn]] = defaultdict(list)
-    for t in txns:
-        if t.kind == "split":
-            splits[t.account_id].append(t)
     made = trades(txns)
     # Units bought and sold in a day are no sale the symbol could be bought back after.
     left: dict[str, list[date]] = defaultdict(list)
@@ -163,7 +159,6 @@ def numbers(txns: Sequence[Txn], facts: Facts) -> list[tuple[Trade, dict[RuleNam
         got: dict[RuleName, float | None] = {
             "fee": 100.0 * t.fee / t.amount if t.amount > 0 else None
         }
-        mine = splits[t.account_id]
         if t.side == "buy":
             count[t.day.year, t.day.month] += 1
             wrote = facts.written.get(t.symbol)
@@ -172,9 +167,9 @@ def numbers(txns: Sequence[Txn], facts: Facts) -> list[tuple[Trade, dict[RuleNam
             got["pace"] = float(count[t.day.year, t.day.month])
             got["back"] = float(min(since, default=math.inf))
             got["thesis"] = 0.0 if wrote is not None and wrote <= t.day else 1.0
-            got["rise"] = _month(t.symbol, t.day, facts, mine)
+            got["rise"] = _month(t.symbol, t.day, facts)
         else:
-            fell = _month(FALL_INDEX, t.day, facts, ())
+            fell = _month(FALL_INDEX, t.day, facts)
             got["held"] = float((t.day - newest[t.account_id, t.day, t.symbol]).days)
             got["fall"] = None if fell is None else -fell
         out.append((t, got))
@@ -233,15 +228,13 @@ def judge(
     return out
 
 
-def paid(
-    t: Trade, months: int, index: str | None, world: World, splits: Sequence[Txn]
-) -> float | None:
+def paid(t: Trade, months: int, index: str | None, world: World) -> float | None:
     """What ``t`` was worth ``months`` on against ``index`` (module docstring); None: too early, no
     close near a day, or nothing to follow or to compare with."""
     end = add_months(t.day, months)
     if index is None or index == t.symbol or t.gone or end > world.last:
         return None
-    own = world.growth(t.symbol, t.day, end, splits)
+    own = world.growth(t.symbol, t.day, end)
     other = world.growth(index, t.day, end)
     if own is None or other is None:
         return None

@@ -5,16 +5,22 @@ health."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
+import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api import ledger_guard, ledger_performance
 from app.api.ledger_allocation import Today
+from app.data.bar_service import BarService
 from app.data.corporate_actions import Event
 from app.data.trading_calendar import nyse_last_close
 from app.errors import DataUnavailableError
+from app.ledger import performance as perf
 from app.models.settings import GUARD_RULES
 from app.models.symbols import SymbolInfo
 
@@ -341,3 +347,74 @@ def test_an_empty_ledger_has_no_issue_and_no_message(client: TestClient) -> None
     risk = _get(client, "risk")
     assert risk["idle_cash"]["weight"] == 0
     assert not [c for c in risk["checks"] if c["fired"]]
+
+
+def test_the_check_reads_no_close_after_its_session(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RM11's review: a session checked a day late took the next day's fall into it."""
+    a = _account(e2e_client, currency="USD")
+    for symbol in ("AAPL", "SPY"):
+        _add(
+            e2e_client,
+            a,
+            kind="buy",
+            currency="USD",
+            symbol=symbol,
+            units=10,
+            price=100,
+            day="2025-01-06",
+        )
+    state = cast("FastAPI", e2e_client.app).state
+    whole = ledger_performance.from_bars
+    last = whole(state.bar_service, state.universe.resolve("AAPL"))
+    assert last is not None
+    session = date.fromordinal(int(last.days[-2]))
+
+    def shares(cut: bool) -> dict[str, float]:
+        def bars(service: BarService, info: SymbolInfo) -> perf.Prices | None:
+            p = whole(service, info)
+            assert p is not None
+            close = np.append(p.close[:-1], p.close[-1] * 0.75)
+            n = len(p.days) - cut
+            return replace(p, days=p.days[:n], close=close[:n], adj=close[:n])
+
+        monkeypatch.setattr(ledger_performance, "from_bars", bars)
+        got = ledger_guard.read(
+            state.ledger,
+            state.universe,
+            state.bar_service,
+            state.macro_service,
+            state.live.get(),
+            session,
+            {},
+        )
+        assert got is not None
+        return dict(got.values["var_share"] or {})
+
+    assert shares(cut=False) == shares(cut=True) != {}
+
+
+def test_the_check_waits_for_no_symbol_of_a_model_account(client: TestClient) -> None:
+    real, model = _brokerage(client), _account(client, kind="model", currency="USD", name="M")
+    _add(
+        client,
+        model,
+        kind="buy",
+        currency="USD",
+        symbol="BBB",
+        units=1,
+        price=100,
+        day="2026-01-26",
+    )
+    asked: list[str] = []
+
+    class Service:
+        def history(self, info: SymbolInfo, *_: object, **__: object) -> object:
+            asked.append(info.symbol)
+            raise DataUnavailableError("Yahoo is paused")
+
+    state = cast("FastAPI", client.app).state
+    service = cast("BarService", Service())
+    assert not ledger_guard.refresh(state.ledger, state.universe, service, SESSION, 0.0)
+    assert (real, asked) == (1, ["AAA"])

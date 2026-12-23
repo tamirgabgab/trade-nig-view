@@ -155,7 +155,7 @@ def _txn(i: int, kind: book.Kind, day: date, account: int = 1, **more: object) -
 def _prices(last: date, bars: bool = True) -> perf.Prices:
     days = np.array([(last - timedelta(days=k)).toordinal() for k in range(400, -1, -1)])
     close = np.full(len(days), 100.0)
-    return perf.Prices(days, close, close, "USD", split_adjusted=bars)
+    return perf.Prices(days, close, close, "USD", typed=not bars)
 
 
 ACCOUNTS = [

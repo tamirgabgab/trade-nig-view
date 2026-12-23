@@ -305,13 +305,13 @@ def israel_today() -> date:
 
 
 def _before(later: Sequence[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf:
-    """``price_of`` in the units an account held before its ``later`` splits: the bars are adjusted
-    for the ones up to the day they were read."""
+    """``price_of`` in the units an account held before its ``later`` splits: the prices are
+    adjusted for the ones up to the day they were read."""
 
     def scaled(symbol: str) -> perf.Prices | None:
         prices = price_of(symbol)
-        if prices is None or not prices.split_adjusted:
-            return prices
+        if prices is None:
+            return None
         read = prices.read or date.max
         factor = math.prod(t.ratio or 1.0 for t in later if t.symbol == symbol and t.day <= read)
         return replace(prices, close=prices.close * factor)

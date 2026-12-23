@@ -3,6 +3,7 @@ model of the time-weighted return, ``xirr`` and the split into the prices and th
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 import numpy as np
@@ -36,12 +37,13 @@ def _t(day: int, kind: Kind, currency: Currency = "USD", account: int = 1, **kw:
 
 
 def _scalar_twr(value: list[float], flow: list[float]) -> list[float]:
-    """The golden model: one day at a time, the flow at the day's start."""
+    """The golden model: one day at a time, money in at the day's start and out at its end."""
     out: list[float] = []
     prev = 0.0
     for v, f in zip(value, flow, strict=True):
-        base = prev + f
-        out.append(v / base - 1.0 if base > perf.EMPTY else 0.0)
+        invested = prev + f if f > 0 else prev
+        made = v - f if f < 0 else v
+        out.append(made / invested - 1.0 if invested > perf.EMPTY else 0.0)
         prev = v
     return out
 
@@ -368,16 +370,41 @@ def test_a_split_after_the_last_unit_was_sold_puts_right_the_days_before_it() ->
     assert v.usd.tolist() == [4000] * 5
 
 
-def test_typed_prices_are_not_scaled_by_a_later_split() -> None:
-    """100 units at a typed 50 on day 0, a 2:1 split on day 1: worth 5,000 on day 0."""
-    days = np.array([D0.toordinal()])
-    typed = perf.Prices(days, np.array([50.0]), np.array([50.0]), "ILS", split_adjusted=False)
+@pytest.mark.parametrize("again", [False, True])
+def test_a_typed_price_is_a_units_of_its_day_across_a_split(again: bool) -> None:
+    """100 units at a typed 50 on day 0, a 2:1 split on day 1 and 25 typed on day 2, or no price
+    after the split: worth 5,000 every day (RM11's review: carried over the split it was 10,000)."""
+    split = _t(1, "split", "ILS", symbol="OWN", ratio=2)
+    rows = [(D0, 50.0), (D0 + timedelta(days=2), 25.0)]
+    typed = perf.typed_prices(rows if again else rows[:1], [split], "ILS")
+    txns = [_t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=4_000), split]
+    v, _, _ = _run(txns, {"OWN": typed}, 4)
+    assert v.ils.tolist() == [5_000] * 4
+
+
+def test_a_split_the_bars_do_not_count_yet_changes_no_value() -> None:
+    """Bars read on day 1 at 40, a 4:1 split typed for day 3: 10 units are 400 before it, and 40 of
+    a carried 40 / 4 after it (RM11's review: every day before it was four times its value)."""
+    bars = replace(_prices([40.0, 40.0]), read=D0 + timedelta(days=1))
     txns = [
-        _t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=4_000),
-        _t(1, "split", "ILS", symbol="OWN", ratio=2),
+        _t(0, "opening_lot", symbol="AAA", units=10, amount=400),
+        _t(3, "split", symbol="AAA", ratio=4),
     ]
-    v, _, _ = _run(txns, {"OWN": typed}, 1)
-    assert v.ils[0] == 5_000
+    v, _, _ = _run(txns, {"AAA": bars}, 5)
+    assert v.usd.tolist() == [400] * 5
+
+
+def test_taking_the_money_out_is_no_loss() -> None:
+    """RM11's review: 10,000 dollars all taken out on a day the dollar fell 2% read as -100%, and
+    the growth stayed at 0 after it."""
+    txns = [_t(0, "deposit", amount=10_000), _t(1, "withdrawal", amount=10_000)]
+    v, x, _ = _run(txns, {}, 3, x=[4.0, 3.92, 3.92])
+    value, flow = perf.in_view(v, x, "ILS")
+    np.testing.assert_allclose(perf.daily_returns(value, flow), [0, -0.02, 0], atol=1e-12)
+    # Half of it out on a day of +1% is a day of +1%.
+    assert perf.daily_returns(np.array([100.0, 51.0]), np.array([0.0, -50.0]))[1] == (
+        pytest.approx(0.01)
+    )
 
 
 def test_buys_with_no_deposit_count_their_cost_as_money_put_in() -> None:
