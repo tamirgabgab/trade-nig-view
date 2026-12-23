@@ -361,6 +361,8 @@ function tickLabel(time: Time, type: TickMarkType): string | null {
 export class ChartEngine {
   private readonly chart: IChartApi;
   private main: ISeriesApi<SeriesType>;
+  /** The main series' `priceLineColor` as last applied ('' = the last bar's own). */
+  private priceLineColor = '';
   private readonly volume: ISeriesApi<'Histogram'>;
   private theme: ChartTheme;
   /** The light/dark theme before the user's candle colours are applied. */
@@ -1096,6 +1098,8 @@ export class ChartEngine {
       ...theme,
       up: this.display.upColor ?? theme.up,
       down: this.display.downColor ?? theme.down,
+      candleUp: this.display.upColor ?? theme.candleUp,
+      candleDown: this.display.downColor ?? theme.candleDown,
     };
     this.chart.applyOptions(themeOptions(this.theme));
     this.renderWatermark();
@@ -1281,8 +1285,8 @@ export class ChartEngine {
     const points = toVolume(
       this.bars,
       this.times,
-      withAlpha(this.theme.up, alpha),
-      withAlpha(this.theme.down, alpha),
+      withAlpha(this.theme.candleUp, alpha),
+      withAlpha(this.theme.candleDown, alpha),
     ).map((point, i) =>
       i < this.provisionalIndex
         ? point
@@ -1296,6 +1300,7 @@ export class ChartEngine {
     this.markers = null;
     this.chart.removeSeries(this.main);
     this.main = this.createMainSeries(this.chartType);
+    this.priceLineColor = '';
     this.main.attachPrimitive(this.sessionLayer);
     this.main.attachPrimitive(this.breakLayer);
     this.main.attachPrimitive(this.countdownLayer);
@@ -1462,7 +1467,7 @@ export class ChartEngine {
     return {
       y: y + Math.round(fontSize * COUNTDOWN_GAP),
       text: formatCountdown(end - now),
-      color: last.close >= last.open ? this.theme.up : this.theme.down,
+      color: last.close >= last.open ? this.theme.candleUp : this.theme.candleDown,
     };
   }
 
@@ -1665,7 +1670,7 @@ export class ChartEngine {
   }
 
   private createMainSeries(type: ChartType): ISeriesApi<SeriesType> {
-    const { up, down, line } = this.theme;
+    const { candleUp: up, candleDown: down, line } = this.theme;
     const options = {
       priceFormat: { type: 'price' as const, ...priceFormat(this.decimals) },
       priceLineVisible: this.display.lastPriceLine,
@@ -1721,7 +1726,9 @@ export class ChartEngine {
 
   private renderMain(): void {
     this.main.applyOptions({ priceFormat: { type: 'price', ...priceFormat(this.decimals) } });
-    this.main.setData(this.mainPoints(0));
+    const points = this.mainPoints(0);
+    this.main.setData(points);
+    this.paintPriceLine(points.at(-1));
     this.baseValue = null;
     this.renderBaseline();
   }
@@ -1742,7 +1749,7 @@ export class ChartEngine {
   private mainPoints(from: number) {
     const bars = this.bars.slice(from);
     const times = this.times.slice(from);
-    const { up, down } = this.theme;
+    const { candleUp: up, candleDown: down } = this.theme;
     switch (this.chartType) {
       case 'line':
       case 'area':
@@ -1761,12 +1768,29 @@ export class ChartEngine {
   private faded<T extends CandlePoint>(points: T[], from: number): (T | ColoredCandlePoint)[] {
     const fade = (color: string): string => withAlpha(color, PROVISIONAL_ALPHA);
     const first = Math.max(0, this.provisionalIndex - from);
-    return fadeFrom(points, first, this.theme.up, this.theme.down, fade, this.upBody);
+    const { candleUp, candleDown } = this.theme;
+    return fadeFrom(points, first, candleUp, candleDown, fade, this.upBody);
   }
 
   /** A rising candle's body: empty in Terminal mode's Candles (ER6), else the up colour. */
   private get upBody(): string {
-    return this.display.hollowUp && this.chartType === 'candles' ? HOLLOW : this.theme.up;
+    return this.display.hollowUp && this.chartType === 'candles' ? HOLLOW : this.theme.candleUp;
+  }
+
+  /**
+   * The last price's line and axis label take the last bar's body colour (the library's way), so
+   * an empty body would hide them (a hollow candle, Terminal mode's rising one): its outline then.
+   */
+  private paintPriceLine(last: object | undefined): void {
+    // A line's point has none of these fields: its line keeps its own colour.
+    const point = last as Partial<ColoredCandlePoint> | undefined;
+    const rising =
+      point?.open !== undefined && point.close !== undefined && point.close >= point.open;
+    const body = point?.color ?? (rising ? this.upBody : undefined);
+    const color = body === HOLLOW ? (point?.borderColor ?? this.theme.candleUp) : '';
+    if (color === this.priceLineColor) return;
+    this.priceLineColor = color;
+    this.main.applyOptions({ priceLineColor: color });
   }
 
   /**
@@ -1787,6 +1811,7 @@ export class ChartEngine {
     // From the bar before: a hollow candle takes its colour from the previous close.
     const point = this.mainPoints(Math.max(0, index - 1)).at(-1);
     if (point !== undefined) this.main.update(point);
+    this.paintPriceLine(point);
     return bar;
   }
 

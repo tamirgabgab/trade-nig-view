@@ -586,7 +586,7 @@ describe('ChartEngine', () => {
   it('repaints with another theme, keeping the bars', () => {
     const { engine: chart, candles } = engine();
     chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
-    const light = { ...FALLBACK_THEME, textMuted: '#123456', up: '#00aa00' };
+    const light = { ...FALLBACK_THEME, textMuted: '#123456', candleUp: '#00aa00' };
     chart.setTheme(light);
 
     // The canvas stays transparent (the backdrop shows the theme's background behind it).
@@ -614,6 +614,30 @@ describe('ChartEngine', () => {
     });
     chart.setChartType('heikin_ashi');
     expect(lwc.state.series.at(-1)?.options).toMatchObject({ upColor: up });
+  });
+
+  it("keeps the last price's line and label on an empty body, in its outline's colour (ER6)", () => {
+    const { engine: chart } = engine();
+    chart.setDisplay({ ...DEFAULT_DISPLAY, hollowUp: true });
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    const main = lwc.state.series.at(-1);
+    // The library takes them from the body, which a rising candle no longer has.
+    expect(main?.applyOptions).toHaveBeenLastCalledWith({ priceLineColor: FALLBACK_THEME.up });
+    chart.setLastPrice(90); // it falls: a filled body again, the library's own colour
+    expect(main?.applyOptions).toHaveBeenLastCalledWith({ priceLineColor: '' });
+  });
+
+  it("draws the price and the volume in the candles' colours, not the gains' (ER6)", () => {
+    const amber = { ...FALLBACK_THEME, candleUp: '#ffc04d', candleDown: '#8f6b2e' };
+    const instance = new ChartEngine(document.createElement('div'), amber);
+    instance.setBars(BARS.slice(0, 2), { decimals: 2, hasVolume: true, resetView: true });
+    const [volume, candles] = lwc.state.series.slice(-2);
+    expect(candles?.options).toMatchObject({ upColor: '#ffc04d', downColor: '#8f6b2e' });
+    const points = volume?.setData.mock.calls.at(-1)?.[0] as { color: string }[];
+    expect(points.map((p) => p.color)).toEqual([
+      'rgba(255, 192, 77, 0.2)',
+      'rgba(143, 107, 46, 0.2)',
+    ]);
   });
 
   it('reports the pointer and clicks on the price pane, past the last bar too', () => {

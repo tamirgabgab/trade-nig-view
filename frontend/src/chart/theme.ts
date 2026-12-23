@@ -10,8 +10,12 @@ export interface ChartTheme {
   border: string;
   crosshair: string;
   labelBackground: string;
+  /** Gains and losses on the chart: positions, trades, signals. */
   up: string;
   down: string;
+  /** The price series and the volume: the gain and loss colours, but Terminal mode's amber (ER6). */
+  candleUp: string;
+  candleDown: string;
   /** Line and area charts. */
   line: string;
   /** Forecast vs actual: the band an actual close fell in. */
@@ -41,6 +45,8 @@ export const FALLBACK_THEME: ChartTheme = {
   labelBackground: '#2e2e2e',
   up: '#089981',
   down: '#f23645',
+  candleUp: '#089981',
+  candleDown: '#f23645',
   line: '#2962ff',
   band50: '#22ab94',
   band80: '#f7c948',
@@ -63,9 +69,10 @@ const TOKENS: Record<keyof ChartTheme, string> = {
   border: '--color-border',
   crosshair: '--color-chart-crosshair',
   labelBackground: '--color-active',
-  // The gain and loss colours, but Terminal mode's on Amber terminal (ER6).
-  up: '--color-chart-up',
-  down: '--color-chart-down',
+  up: '--color-up',
+  down: '--color-down',
+  candleUp: '--color-chart-up',
+  candleDown: '--color-chart-down',
   line: '--color-accent',
   band50: '--color-band-50',
   band80: '--color-band-80',

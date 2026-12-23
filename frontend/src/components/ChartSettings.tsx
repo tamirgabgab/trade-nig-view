@@ -69,7 +69,7 @@ export function ChartSettings() {
             type="color"
             className={panel.color}
             disabled={terminal}
-            value={(settings.upColor ?? theme.up).toLowerCase()}
+            value={(settings.upColor ?? theme.candleUp).toLowerCase()}
             onChange={(event) => {
               settings.set({ upColor: event.target.value });
             }}
@@ -81,7 +81,7 @@ export function ChartSettings() {
             type="color"
             className={panel.color}
             disabled={terminal}
-            value={(settings.downColor ?? theme.down).toLowerCase()}
+            value={(settings.downColor ?? theme.candleDown).toLowerCase()}
             onChange={(event) => {
               settings.set({ downColor: event.target.value });
             }}

@@ -6,7 +6,7 @@ import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { readChartTheme, withAlpha } from '../chart/theme.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useShownTheme } from './useShownTheme.ts';
+import { useShownTheme, useTerminal } from './useShownTheme.ts';
 import {
   auroraBlobs,
   candleField,
@@ -50,7 +50,7 @@ export function AnimatedBackdrop({
   // A theme change repaints in the new colours.
   const accent = useSettingsStore((s) => s.accent);
   const pnl = useSettingsStore((s) => s.pnl);
-  const themeKey = `${useShownTheme()}/${accent}/${pnl}`;
+  const themeKey = `${useShownTheme()}/${accent}/${pnl}/${String(useTerminal())}`;
   const playing = useReplayStore((s) => s.playing);
   const reduced = useReducedMotion();
   // Today's quotes would give away a replay's future: no tape while one runs.
@@ -110,7 +110,7 @@ export function AnimatedBackdrop({
       if (kind === 'candles') {
         for (const c of candlesRef.current) {
           const x = c.x * w;
-          const color = withAlpha(c.up ? theme.up : theme.down, ALPHA);
+          const color = withAlpha(c.up ? theme.candleUp : theme.candleDown, ALPHA);
           ctx.fillStyle = color;
           ctx.strokeStyle = color;
           ctx.lineWidth = 3;
