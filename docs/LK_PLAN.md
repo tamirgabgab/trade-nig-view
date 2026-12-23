@@ -1,6 +1,6 @@
 # Phase LK — Looking differently: new indicators, gates and the conditions seen (plan)
 
-- Status: **in progress** (2026-12-22): LK1 to LK13 done (`docs/ROADMAP.md`).
+- Status: **in progress** (2026-12-23): LK1 to LK14 done (`docs/ROADMAP.md`).
 - Asked for by the user on 2026-12-21: more indicators that look at a stock another way and can be followed, and
   better alerts on several indicators at once (logic gates and mathematics over indicators, numbers and a visual
   that shows when the conditions cross). Of 19 proposals the user picked 13: 1, 2, 3, 4, 6, 8 (indicators), 9, 10,
@@ -138,3 +138,17 @@ Seven of the eight as recommended; the sixth is wider.
 - **One undo** over the typing and the drawing (`useExpressionDraft.ts`).
 - **A watcher is copied** through its own form, which can pause the original.
 - ADR 0237 has the reasons.
+
+## Design (LK14)
+- **The machine is a rule of a watcher** (`models/machines.py`): up to 8 states and Idle, up to 6 rows and 4 remembered
+  values in each, a limit of 1 to 250 bars. A machine that cannot be right is refused with its state's name: a state
+  that nothing goes to, limits that never lead back to Idle, no state that rings, a `@name` that some way has not set.
+- **The engine** (`analysis/machine.py`): at a bar's close the cancel, the rows, then the limit, one step at the most. Its
+  golden model is a scalar loop over the whole history.
+- **Known or not:** a run follows every way the machine could have gone until all are in Idle (`settle`). LK15's
+  coverage reads the same run over the whole history.
+- **The watcher keeps the last bar in Idle** and walks again from it (`analysis/machine_watch.py`), so nothing it
+  remembers can grow old.
+- **The form** (`MachineFields.tsx`) holds the states by number; the names a condition may read reach the ordinary expression
+  field and its full editor through a React context (`rememberedNames.ts`).
+- ADR 0239 has the reasons.

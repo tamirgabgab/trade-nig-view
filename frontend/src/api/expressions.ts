@@ -99,5 +99,5 @@ export function checkLine(
   if (want === 'bool' && check.kind !== 'bool')
     return { wrong: true, text: 'A number is not true or false: compare it (e.g. > 0)' };
   const what = check.kind === 'bool' ? 'True or false' : check.price ? 'A price' : 'A number';
-  return { wrong: false, text: `${what}, from ${plural(check.lookback, 'bar')}` };
+  return { wrong: false, text: `${what}, from ${plural(check.lookback ?? 1, 'bar')}` };
 }

@@ -49,7 +49,8 @@ export function checked(body: unknown, field: string, what: string): Record<stri
 
 /** The backend's own words for why a body is refused (a validator's), not "validation failed". */
 function reason(body: Record<string, unknown>): string | undefined {
-  const [first]: unknown[] = Array.isArray(body['errors']) ? body['errors'] : [];
+  const errors: unknown = body['errors'];
+  const first: unknown = Array.isArray(errors) ? errors[0] : undefined;
   const said = isRecord(first) && typeof first['msg'] === 'string' ? first['msg'] : '';
   return said.startsWith(OURS) ? said.slice(OURS.length) : undefined;
 }

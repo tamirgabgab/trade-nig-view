@@ -255,7 +255,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   that rule. This opens the form below with its whole rule and settings, under a new name; **Create watcher** saves a new
   one, and the check box **Pause** (on) pauses the original, so that only the copy rings.
 - **Create watcher:**
-  - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars:
+  - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars (a [state
+    machine](#state-machines) has its own three):
     **Moving averages lined up** (SMA or EMA 20 > 50 > 200, each above its value 5 bars ago), **Golden cross** (SMA 50
     crosses above SMA 200), **New 52-week high on heavy volume** (the bar's high, a 1-bar Donchian top, above the 252
     bars' top before it, with RVOL 20 > 2), **Keltner squeeze releasing** (Keltner's squeeze, Bollinger 20 × 2
@@ -272,8 +273,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   - **Fire:** **When it turns true, re-arming** (again once the rule was false **Re-arm after (bars)** bars in a row,
     3 at first from Settings) or **Every time it turns true**; **Cooldown (bars)**: no firing for so many bars after
     one. **Send to Telegram** starts from the **Watcher** row of Settings › Notifications' channels.
-  - **Rule:** **Conditions and expressions** (the groups below, rows with [expressions](#expressions) too) or **A
-    Python strategy**: **Strategy file** (a file of `strategies/` that loads), **Fires on** (**Its long entry**, **Its
+  - **Rule:** **Conditions and expressions** (the groups below, rows with [expressions](#expressions) too), **A state
+    machine** ([below](#state-machines); it has no **Held for**, **Fire** or **Cooldown**) or **A Python strategy**: **Strategy file** (a file of `strategies/` that loads), **Fires on** (**Its long entry**, **Its
     short entry** or **Either entry**; both on one bar make two lines of one message, `long entry rule met`) and the
     file's parameters. A file is checked against later bars when the watcher is saved and again when the file
     changes; it reads `SPEC["lookback"]` bars (5,000 without it). A file that fails, or runs longer than 5 s on one
@@ -305,6 +306,47 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   minute or more late) and its pace (about two symbols a second, so 100 symbols' minute bars take near a minute to
   refresh).
 
+### State machines
+
+A rule of rows says what is true now. A state machine (LK14, ADR 0239) follows a story: it broke out, then came back to
+the level it broke, then went on. Each part is a **state** with a name, and the watcher tells you when a symbol enters
+one of those you mark.
+
+![Create watcher with a state machine: the Idle state's start, the Breakout state with the row that leaves it, its time limit and the level it remembers](img/watcher-machine.png)
+
+- **Write one:** Create watcher › **Rule** › **A state machine**. Start from a **Template**: **Breakout, pullback,
+  continuation**; **Squeeze, release, confirmation**; **Oversold, steadying, recovery**.
+- **Idle** is where the machine waits. Its rows are the start: **When** an [expression](#expressions) is true, **go to** a
+  state. Once it is on its way the start is not read again.
+- **A state** (**Add a state**, up to 8, besides Idle) has:
+  - its **name**, which the message and the board show, and **Ring on entering**: the watcher fires when the machine
+    enters it. Mark at least one;
+  - its rows (**Add row**), read in their order: the first that is true moves the machine. A cancel of this state alone is
+    a row that goes to **Idle**; a row that goes back to an earlier state is allowed;
+  - its time limit, **After … bars at the most, go to**: 20 bars at first, up to 250. A row that is true on that last
+    bar comes first;
+  - **Remember a value** (up to 4): a name and an expression, taken on the bar the state is entered. `level` =
+    `highest(high, 20)` is read afterwards as `@level`.
+- **Cancel,** optional, is one condition for the whole machine: true in any state but Idle, it goes back to Idle, before the
+  state's own rows are read.
+- **What a condition may read:** the usual language, and with an `@` what is remembered: the names you gave in this state and
+  on the way to it, and what every state has by itself: `@entry_close`, `@entry_high`, `@entry_low` (the bar it was entered
+  on), `@high_since` and `@low_since` (from that bar on). A value is taken from what was remembered *before* the step, so
+  in the next state's **Remember a value**, `@high_since` is the high of the state that is left. The start reads none of
+  them. In the full editor they are among the suggestions and in an input's list. Going back to Idle forgets them.
+- **One step a bar:** on each closed bar the cancel is read, then the rows, then the time limit, and only the first that
+  applies happens. So a story of three states takes three bars at least.
+- **When it is saved** it is checked: a state that nothing goes to, time limits that never lead back to Idle, or a `@name`
+  that some way to the state has not set is refused, with the state's name.
+- **The message** names the state, the way to it and the values with a name:
+  `Continuation (Idle → Breakout → Pullback → Continuation); level 101.50; top 104.20`.
+- **Not known yet** on the [Watch board](#the-watch-board): the machine's state depends on what came before the bars that
+  were read, and ChartLab does not guess it. It follows every state the machine could be in, and from the first bar on which
+  all of them are back in Idle the state is known, and only then can it fire. A machine whose start is true on every bar
+  never gets there: write a start that happens, a crossing or a new high.
+- **After a split or a dividend** the remembered prices are worked out again from their bars.
+- The [Logic analyzer](#the-logic-analyzer), the Phase plane and the Schematic draw rows, so they are off for a state machine.
+
 ### Follow-ups
 
 A follow-up (NT4, ADR 0167) answers "was the alert right?": each firing of a watcher, and of a price or indicator
@@ -318,9 +360,9 @@ no account, no order; a record of what fired, not advice.
   **Its own plan** or **None** (an alert has none unless given one). Its own plan has **Side** (long or short; a
   strategy watcher takes its side from the entry that fired), **Horizon** and **Counted in** (**Bars** or
   **Sessions**), **Benchmark** (empty: the market's, Settings), **Stop** and **Target** (**None**, **% of the entry**
-  or **ATR multiples**, ATR 14 at the entry, with a **distance**), and for a rows watcher an **Exit condition**:
-  **None**, **When the rule turns false** or **An expression turns true** with its **Exit expression** (a strategy
-  exits on its file's `long_exit`/`short_exit`).
+  or **ATR multiples**, ATR 14 at the entry, with a **distance**), and for a watcher with rows or a state machine an **Exit condition**:
+  **None**, **When the rule turns false** (a state machine: **When it is in no state that rings**) or **An expression turns
+  true** with its **Exit expression** (a strategy exits on its file's `long_exit`/`short_exit`).
 - **Entry:** the first price after the firing: the next bar's open (a price alert: the next trade), never the close
   of the bar that fired. One trade at a time per alert and symbol: a firing while one is open is counted, not traded.
 - **Exit:** whichever comes first of the stop, the target, the horizon (its last bar's close) and the exit condition
@@ -986,7 +1028,8 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   rows read); **State**: **Met**, **Not met**, **Fired** (its last check fired), **Cooling down (N bars left)**,
   **Paused** or **No data** (the reason is in the row's tooltip and its conditions), with **re-arms after N more
   false bars** while a re-arming watcher waits, **true now, held after N more bars** while a watcher with **Held for**
-  waits, and **warming up** while its indicators have no value yet;
+  waits, and **warming up** while its indicators have no value yet; a [state machine](#state-machines)'s own state with
+  the bars left in it (**Pullback (17 bars left)**), after **Fired** on the check that entered it, or **Not known yet**;
   **Conditions** (**N of M** rows that hold, and **needs N more** when that is not the number of rows that miss, as in
   an "any of these"; **Strategy** for a Python strategy's watcher, which has its state only);
   **Blocking**, the condition that keeps the rule from holding, with its value; **Distance**, how far that condition
@@ -1018,7 +1061,9 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   % of the threshold. A group that is not a plain AND has a line of its own with what it holds now (**at least 2 of 3**: 1).
   An expression's `and`, `or`, `not`, `at_least` and `score` are opened under it into their parts; `then`, `held` and
   `within` stay one line that tells how far along they are (**1 of 2 steps, 4 bars left**). The one marked **Blocks** is the
-  row's blocking condition.
+  row's blocking condition. A state machine's conditions are the rows out of its state, each with where it goes
+  (**→ Pullback: low <= @level**), and above them how long it has been there, where its time limit leads and **what it
+  remembers**.
 - **Logic analyzer** (the lanes button) opens the row's rule under its chart, a lane per condition with every
   firing: see [the Logic analyzer](#the-logic-analyzer).
 - **Phase plane** (the scatter button) shows two of the rule's numbers against each other on that symbol, with the region

@@ -65,6 +65,30 @@ warm-up plus its `ago`), at least 500 and at most 5000. A window (an SMA) is exa
 indicator (an EMA, Wilder's ATR) has forgotten its seed to well under $10^{-9}$ of it after twenty lengths. OBV and
 the anchored VWAP read the whole history whatever the tail, so a watcher refuses them.
 
+**A state machine** (LK14) replaces the rows with named states. It is in *Idle* until a start is true. At the close of a
+bar after the one it was entered on, a state reads the machine's cancel, then its own rows in their order, then its
+time limit, and takes one step at the most:
+
+$$
+s_t = \begin{cases}
+\text{Idle} & \text{cancel}_t \\
+\text{the target of the first row that is true} & \text{else} \\
+\text{after}(s) & \text{else, if } t = e + L_s \\
+s_{t-1} & \text{else}
+\end{cases}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $s_t$ | the state at the close of bar $t$ | one of up to 9 names |
+| $e$ | the bar the state was entered on | an index |
+| $L_s$ | the state's time limit | 1 to 250 bars, default 20 |
+
+It fires when it enters a state marked to ring. What a state remembers is one number of bar $e$, and `@high_since` is
+$\max(H_e, \dots, H_t)$. The state at $t$ depends on all the bars before it, so a check follows every way the machine could
+have gone from the first bar it reads, and takes the state as known only from the first bar on which every way is in
+*Idle*. The guide has [how to write one](learn:guide-chart#state-machines).
+
 ## Defaults
 
 | Setting | Default | Why |
@@ -151,6 +175,9 @@ follow-up's check-ins and exit included, are held.
   says so; it does not fire on what it missed.
 - A watcher reads its own symbol's bars: an indicator that reads other symbols or daily bars inside intraday bars is
   refused in an expression.
+
+- A state machine whose start is true on every bar is never in Idle, so its state is never known. Write a start that
+  happens on a bar: a crossing, a new high.
 
 ## Where it comes from
 

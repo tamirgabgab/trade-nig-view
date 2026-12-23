@@ -153,7 +153,6 @@ def _v16_state_machines(conn: sqlite3.Connection) -> None:
     code from before LK14, which drops an alert it cannot read, off the file."""
 
 
-
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,

@@ -135,6 +135,23 @@ test('the watcher dialog', async ({ page }) => {
   await dialog.screenshot(shot('watcher'));
 });
 
+test('a state machine watcher', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await freshStart(page);
+  await openTab(page, 'Alerts');
+  await page.getByRole('tab', { name: 'Watchers' }).click();
+  await page.getByRole('button', { name: 'Create watcher' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Create watcher' });
+  await dialog.getByRole('combobox', { name: 'Watcher rule kind' }).selectOption('machine');
+  await dialog.getByRole('combobox', { name: 'Watcher template' }).selectOption({ index: 1 });
+  await expect(dialog.getByRole('group', { name: 'State 2', exact: true })).toContainText(
+    'A price',
+  );
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await dialog.screenshot(shot('watcher-machine'));
+});
+
 test('the follow-ups tab', async ({ page }) => {
   // NT4: nothing fires on the offline E2E data, so the tab is served one open trade and a record.
   await page.route('**/api/follow-ups', async (route) => {

@@ -785,3 +785,81 @@ test('an expression changed as a drawing, and a copy of a watcher (LK13)', async
     await page.request.delete(`/api/alerts/${made.id}`);
   }
 });
+
+test('a watcher that is a state machine (LK14)', async ({ page }) => {
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.type('spy');
+  await page
+    .getByRole('dialog', { name: 'Symbol search' })
+    .getByRole('option', { name: /^SPY/ })
+    .first()
+    .click();
+  await expect(page.getByLabel('Price legend')).toContainText('SPDR S&P 500');
+  await openTab(page, 'Alerts');
+  await page.getByRole('tab', { name: 'Watchers' }).click();
+  await page.getByRole('button', { name: 'Create watcher' }).first().click();
+  const form = page.getByRole('dialog', { name: 'Create watcher' });
+  await demoStep(
+    page,
+    '1889',
+    'A state machine: Idle, then named states, each with what leaves it, its time limit and what it remembers',
+    async () => {
+      await form.getByRole('combobox', { name: 'Watcher rule kind' }).selectOption('machine');
+      await form
+        .getByRole('combobox', { name: 'Watcher template' })
+        .selectOption({ label: 'Breakout, pullback, continuation (20-bar high)' });
+      await expect(form.getByRole('textbox', { name: 'State 3 name' })).toHaveValue('Continuation');
+      await expect(form.getByRole('checkbox', { name: 'State 3 rings on entering' })).toBeChecked();
+      await expect(form.getByRole('combobox', { name: 'Watcher trigger' })).toBeHidden();
+    },
+  );
+  await demoStep(
+    page,
+    '1890',
+    'A condition reads what a state remembered: @top is the high before the pullback',
+    async () => {
+      await form.getByRole('button', { name: 'Edit State 2 row 1 condition' }).click();
+      const editor = page.getByRole('dialog', { name: 'Expression', exact: true });
+      const text = editor.getByRole('textbox', { name: 'Expression text' });
+      await text.fill('close > @to');
+      await editor
+        .getByRole('list', { name: 'Suggestions' })
+        .getByRole('button', { name: '@top' })
+        .click();
+      await expect(text).toHaveValue('close > @top');
+      await expect(block(editor, 'close > @top')).toBeVisible();
+      await editor.getByRole('button', { name: 'Use expression' }).click();
+    },
+  );
+  try {
+    await demoStep(
+      page,
+      '1891',
+      'The Watch board: each symbol’s state, the bars left in it, and the prices it remembers',
+      async () => {
+        await form.getByRole('button', { name: 'Create watcher' }).click();
+        await expect(form).toBeHidden();
+        await page.keyboard.press('Alt+Shift+8');
+        const row = page
+          .getByRole('region', { name: 'Watch board rows' })
+          .getByRole('row')
+          .filter({ hasText: 'SPY' });
+        await row.getByRole('button', { name: /^Pullback \(\d+ bars? left\)$/ }).click();
+        const detail = page.getByRole('region', { name: /continuation on SPY$/ });
+        await expect(detail).toContainText('→ Continuation: close > @top');
+        const kept = detail.getByRole('table', { name: 'Remembered values' });
+        await expect(kept.getByRole('row').filter({ hasText: '@level' })).toContainText(
+          /\d+\.\d\d/,
+        );
+        await expect(kept.getByRole('row').filter({ hasText: '@top' })).toContainText(/\d+\.\d\d/);
+      },
+    );
+  } finally {
+    const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
+      alerts: { id: string; title: string }[];
+    };
+    for (const { id, title } of alerts)
+      if (title.startsWith('Breakout, pullback')) await page.request.delete(`/api/alerts/${id}`);
+  }
+});
