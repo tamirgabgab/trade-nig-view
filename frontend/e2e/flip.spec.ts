@@ -76,9 +76,7 @@ test('the arrows, Home and End move in the list, which is one Tab stop', async (
   await expect(legend(page)).toContainText('S&P 500');
 });
 
-test('quiet in a field, a dialog and a replay, with the list closed, and where Space pages a panel', async ({
-  page,
-}) => {
+test('quiet in a dialog and a replay', async ({ page }) => {
   // A dialog's field types the space.
   await page.keyboard.press('Control+k');
   await page.keyboard.press('Space');
@@ -95,8 +93,9 @@ test('quiet in a field, a dialog and a replay, with the list closed, and where S
   await page.keyboard.press('Space');
   await at(page, 'AAPL');
   await expect(bar).toBeVisible();
-  await page.getByRole('button', { name: 'Exit replay' }).click();
+});
 
+test('quiet where Space pages a panel, and with the list closed', async ({ page }) => {
   // A click on the text of a panel that scrolls: Space pages it, as in any page.
   await openTab(page, 'Forecast');
   await page.getByRole('button', { name: 'Open below' }).click();
@@ -108,13 +107,7 @@ test('quiet in a field, a dialog and a replay, with the list closed, and where S
   await panel.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
   await expect(list(page)).toBeVisible();
   const scrolled = () =>
-    panel.evaluate((el) => {
-      let e: Element | null = el;
-      while (e !== null && !(e.scrollHeight > e.clientHeight + 1 && e.scrollTop > 0)) {
-        e = e.parentElement;
-      }
-      return e?.scrollTop ?? 0;
-    });
+    panel.evaluate((el) => Math.max(...[...el.querySelectorAll('*')].map((e) => e.scrollTop)));
   await panel.getByRole('region', { name: 'Headline' }).getByText(/\w/).first().click();
   await page.keyboard.press('Space');
   await expect.poll(scrolled).toBeGreaterThan(0);

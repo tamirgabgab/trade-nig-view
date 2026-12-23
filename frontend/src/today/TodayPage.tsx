@@ -268,7 +268,7 @@ function Blocks({ day }: { day: Today }) {
             <span>{symbolName(m.symbol)}</span>
             <span className={`${styles.main} ${styles.muted}`}>{company}</span>
             <Sparkline values={m.spark} />
-            <span>{format(m.last, 'price')}</span>
+            <span className={styles.change}>{format(m.last, 'price')}</span>
             <span className={styles.change}>{pct(m.change_pct)}</span>
           </Row>
         );

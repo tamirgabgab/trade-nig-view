@@ -109,12 +109,12 @@ test('C0: a calendar rule built in the editor, filled at its own open and close'
   await tab
     .getByRole('combobox', { name: 'Strategy' })
     .selectOption({ label: 'New rules strategy' });
-  const entry = tab.getByRole('group', { name: 'Long: enter when' });
+  const entry = tab.getByRole('group', { name: 'Long: enter when', exact: true });
   await entry
     .getByRole('combobox', { name: /enter when 1\.1: left/ })
     .selectOption('ind:calendar:weekday');
   await entry.getByRole('combobox', { name: 'Long: enter when fill' }).selectOption('open');
-  const exit = tab.getByRole('group', { name: 'Long: exit when' });
+  const exit = tab.getByRole('group', { name: 'Long: exit when', exact: true });
   await exit.getByRole('button', { name: '+ rule' }).click();
   await exit
     .getByRole('combobox', { name: /exit when 1\.1: left/ })

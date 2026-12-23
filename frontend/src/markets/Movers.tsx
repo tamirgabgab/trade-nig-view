@@ -107,7 +107,7 @@ export function Movers({
             aria-label={`${market}: ${list === 'volume' ? 'volume against its average' : `${list} ${day ? 'on the day' : `over ${period}`}`}`}
           >
             <colgroup>
-              <col style={{ width: '30%' }} />
+              <col style={{ width: '25%' }} />
               <col style={{ width: 44 }} />
               <col />
               <col style={{ width: '25%' }} />
