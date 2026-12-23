@@ -19551,6 +19551,16 @@
             "title": "Backdrop",
             "default": "solid"
           },
+          "page_backdrop": {
+            "type": "boolean",
+            "title": "Page Backdrop",
+            "default": false
+          },
+          "terminal_mode": {
+            "type": "boolean",
+            "title": "Terminal Mode",
+            "default": false
+          },
           "watermark": {
             "type": "boolean",
             "title": "Watermark",

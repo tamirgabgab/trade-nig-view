@@ -166,6 +166,10 @@ interface Persisted extends InterfaceLook {
   accent: Accent;
   textScale: TextScale;
   backdrop: Backdrop;
+  /** ER6: `backdrop` behind Today's and Markets' cards too (the static kinds, half as strong). */
+  pageBackdrop: boolean;
+  /** ER6: on Amber terminal, monospace numbers and amber candles (rising ones hollow). */
+  terminalMode: boolean;
   /** The symbol and interval written large behind the bars. */
   watermark: boolean;
   /** A faint green or red tint of the chart by the day's change. */
@@ -248,6 +252,8 @@ const DEFAULTS: Persisted = {
   accent: 'theme',
   textScale: 1,
   backdrop: 'solid',
+  pageBackdrop: false,
+  terminalMode: false,
   watermark: true,
   pulse: true,
   heatmap: 'normal',
@@ -310,6 +316,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     accent: ACCENTS.find((a) => a === r['accent']) ?? DEFAULTS.accent,
     textScale: TEXT_SCALES.find((t) => t === r['textScale']) ?? DEFAULTS.textScale,
     backdrop: BACKDROPS.find((b) => b === r['backdrop']) ?? DEFAULTS.backdrop,
+    pageBackdrop: r['pageBackdrop'] === true,
+    terminalMode: r['terminalMode'] === true,
     watermark: r['watermark'] !== false,
     pulse: r['pulse'] !== false,
     // Before DEF3 the heatmap was on or off.

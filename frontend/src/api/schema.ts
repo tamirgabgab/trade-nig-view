@@ -7352,6 +7352,16 @@ export interface components {
              */
             backdrop: "solid" | "gradient" | "topo" | "ghost" | "image" | "candles" | "ticker" | "aurora" | "dots" | "blueprint" | "grain" | "hatch" | "regime";
             /**
+             * Page Backdrop
+             * @default false
+             */
+            page_backdrop: boolean;
+            /**
+             * Terminal Mode
+             * @default false
+             */
+            terminal_mode: boolean;
+            /**
              * Watermark
              * @default true
              */

@@ -50,6 +50,18 @@ describe('appearance settings from storage', () => {
     });
   });
 
+  it("keeps ER6's two switches on only when stored as true", () => {
+    expect(sanitizeSettings({})).toMatchObject({ pageBackdrop: false, terminalMode: false });
+    expect(sanitizeSettings({ pageBackdrop: true, terminalMode: true })).toMatchObject({
+      pageBackdrop: true,
+      terminalMode: true,
+    });
+    expect(sanitizeSettings({ pageBackdrop: 'yes', terminalMode: 1 })).toMatchObject({
+      pageBackdrop: false,
+      terminalMode: false,
+    });
+  });
+
   it("reads the local copy's blue saved before ER3 as the theme's own, and a later one as blue", async () => {
     for (const [version, accent] of [
       [1, 'theme'],
