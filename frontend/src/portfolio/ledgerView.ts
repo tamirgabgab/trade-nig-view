@@ -137,7 +137,7 @@ export function kindFields(kind: LedgerKind) {
 /** Headers named as Israeli banks and brokers often name them, in English or Hebrew. */
 const GUESSES: [MappedField, RegExp][] = [
   ['value_date', /value date|תאריך ערך/i],
-  ['day', /^(trade )?date$|^תאריך( ביצוע| עסקה| מסחר)?$/i],
+  ['day', /^(trade )?date$|^תאריך( ביצוע| עסקה| מסחר| פעולה)?$/i],
   ['kind', /^(type|action|kind|activity)$|סוג|פעולה/i],
   ['symbol', /symbol|ticker|security|נייר|סימול/i],
   ['units', /quantity|^qty$|units|כמות/i],
@@ -281,14 +281,7 @@ export const ABROAD_KINDS: Record<LedgerAbroadLine['kind'], string> = {
   interest: 'Interest',
   sales: 'Listed securities, total of the sales',
 };
-export const abroadCountry = ({ country }: LedgerAbroadLine) =>
-  country === null
-    ? 'Fill in'
-    : country === 'US'
-      ? 'United States'
-      : country === 'IL'
-        ? 'Israel'
-        : 'Another country';
+export const COUNTRIES = { IL: 'Israel', US: 'United States', other: 'Another country' } as const;
 
 /** The lines of Form 1324, at full precision. */
 export const abroadTable = ({ abroad }: LedgerTaxPapers): CsvTable => ({
@@ -307,7 +300,7 @@ export const abroadTable = ({ abroad }: LedgerTaxPapers): CsvTable => ({
     x.income_field,
     x.tax_field,
     ABROAD_KINDS[x.kind],
-    x.country === null ? '' : abroadCountry(x),
+    x.country === null ? '' : COUNTRIES[x.country],
     x.symbols.join(' '),
     x.gross,
     x.set_off,

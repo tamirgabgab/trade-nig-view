@@ -154,7 +154,7 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
               <td>
                 {f.fee_pct === null ? (
                   <Badge tone="warning">Not known</Badge>
-                ) : save.isError && edits[f.symbol] !== undefined ? (
+                ) : !save.isPending && edits[f.symbol] !== undefined ? (
                   <Badge tone="warning">Not saved</Badge>
                 ) : f.checked ? (
                   'Checked'

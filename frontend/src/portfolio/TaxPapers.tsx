@@ -22,7 +22,7 @@ import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   ABROAD_KINDS,
-  abroadCountry,
+  COUNTRIES,
   abroadTable,
   halfText,
   money,
@@ -480,7 +480,7 @@ function Abroad({ data, paper = false }: { data: LedgerTaxPapers; paper?: boolea
             {lines.map((x) => (
               <tr key={`${String(x.income_field)}-${String(x.country)}`}>
                 <th scope="row">{ABROAD_KINDS[x.kind]}</th>
-                <td>{abroadCountry(x)}</td>
+                <td>{x.country === null ? 'Fill in' : COUNTRIES[x.country]}</td>
                 <td>{x.symbols.join(', ')}</td>
                 <td className={styles.num}>{ils(x.gross)}</td>
                 <td className={styles.num}>{ils(x.set_off)}</td>

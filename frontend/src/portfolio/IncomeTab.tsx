@@ -18,7 +18,7 @@ import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
-import { money, nearSale, unitsText } from './ledgerView.ts';
+import { COUNTRIES, money, nearSale, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { TaxPapers } from './TaxPapers.tsx';
 import { useTaxKey } from './useTaxKey.ts';
@@ -333,7 +333,6 @@ function TaxYears({ data }: { data: LedgerIncome }) {
 }
 
 const KINDS = { share: 'Share', fund: 'Fund or ETF' } as const;
-const COUNTRIES = { IL: 'Israel', US: 'United States', other: 'Another country' } as const;
 
 /** What each security ever traded is to the tax (RM0): the app's suggestion until it is
  *  confirmed or changed here. */

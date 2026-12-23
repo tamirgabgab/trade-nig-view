@@ -174,11 +174,13 @@ test('an empty ledger shows nothing', async () => {
 
 test('a fee that was refused stays as typed, beside why, and is not "Checked"', async () => {
   stubApi({
-    '/api/ledger/costs': { body: DATA },
-    '/api/ledger/fund-fees': {
-      status: 500,
-      body: { title: 'x', status: 500, detail: 'Disk full' },
+    '/api/ledger/costs': {
+      body: { ...DATA, funds: [...DATA.funds, { ...UNKNOWN, symbol: 'VT' }] },
     },
+    '/api/ledger/fund-fees': (_, init) =>
+      (init?.body as string).includes('VOO')
+        ? jsonResponse({ title: 'x', status: 500, detail: 'Disk full' }, 500)
+        : Promise.resolve(new Response(null, { status: 204 })),
   });
   renderWithQuery(<Costs said={[]} />);
   const user = userEvent.setup();
@@ -187,5 +189,12 @@ test('a fee that was refused stays as typed, beside why, and is not "Checked"', 
   await user.type(fee, '0.04{Enter}');
   expect(await screen.findByRole('alert')).toHaveTextContent('Disk full');
   expect(fee).toHaveValue(0.04);
-  expect(within(screen.getByRole('row', { name: /VOO/ })).getByText('Not saved')).toBeVisible();
+  const row = within(screen.getByRole('row', { name: /VOO/ }));
+  expect(row.getByText('Not saved')).toBeVisible();
+  // Nor after another fund's fee is saved.
+  await user.type(screen.getByRole('spinbutton', { name: 'Yearly fee of VT' }), '1{Enter}');
+  await waitFor(() => {
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  expect(row.getByText('Not saved')).toBeVisible();
 });
