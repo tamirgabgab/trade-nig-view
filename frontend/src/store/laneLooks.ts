@@ -2,6 +2,9 @@ import { create } from 'zustand';
 
 import type { Lane } from '../api/lanes.ts';
 import type { AppSettings } from '../api/settings.ts';
+import { useLaneStore } from './laneStore.ts';
+import { usePlaneStore } from './planeStore.ts';
+import { useSchematicStore } from './schematicStore.ts';
 
 /**
  * The names, colours and buses the user gave a rule's lanes in the Logic analyzer (LK9b), by rule
@@ -98,12 +101,17 @@ const shapeOf = (text: string) => text.replaceAll(/\d+(\.\d+)?/g, '#');
 /** The texts a look was carried to in this visit, each with the one it was given on. */
 const carried = new Map<string, string>();
 
-/** An expression rewritten in its numbers only (a threshold, a length) has the same lanes: its look
+/** The expression of the indicator `uid` is changed. One rewritten in its numbers only (a threshold, a length) has the same lanes: its look
  *  goes with it, and stays too on the text it was given on (another chart's, a template's). From
  *  there on it moves, so tuning a number leaves no copy at each value, and back on the first text
- *  the newest look counts. One written otherwise starts plain. */
-export function carryLook(from: string, to: string): void {
-  if (from === to || shapeOf(from) !== shapeOf(to)) return;
+ *  the newest look counts. One written otherwise starts plain, and unfolded as a new one is. */
+export function carryLook(uid: string, from: string, to: string): void {
+  if (from === to) return;
+  if (shapeOf(from) !== shapeOf(to)) {
+    const { target, open } = useLaneStore.getState();
+    if (target?.kind === 'expression' && target.uid === uid) open(target);
+    return;
+  }
   const { looks, setLook } = useLaneLooks.getState();
   const look = lookOf(looks, `expression:${from}`);
   const first = carried.get(from);
@@ -116,4 +124,18 @@ export function carryLook(from: string, to: string): void {
     setLook(`expression:${to}`, look);
     carried.set(to, first ?? from);
   } // else: another expression's, with a look of its own
+}
+
+/** A deleted watcher that was put back is `to` now: the look of its lanes goes with it, and so do
+ *  the panels that show it. */
+export function followWatcher(from: string, to: string): void {
+  const { looks, setLook } = useLaneLooks.getState();
+  setLook(`watcher:${to}`, lookOf(looks, `watcher:${from}`));
+  setLook(`watcher:${from}`, NO_LOOK);
+  const shown = (target: { kind: string; alertId?: string } | null) =>
+    target?.kind === 'watcher' && target.alertId === from;
+  const target = { kind: 'watcher', alertId: to } as const;
+  if (shown(useLaneStore.getState().target)) useLaneStore.setState({ target });
+  if (shown(usePlaneStore.getState().target)) usePlaneStore.setState({ target });
+  if (shown(useSchematicStore.getState().target)) useSchematicStore.setState({ target });
 }
