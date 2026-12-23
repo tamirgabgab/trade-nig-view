@@ -1069,7 +1069,7 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   watcher's form (2026-12-23, ADR 0243)
 - [ ] LK16 — The close: learn pages, the guide, the review, one combined demo
 
-### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21)
+### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21; done 2026-12-23, demo pending)
 Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 12 rounds that answer "what if I sell",
 "is something wrong today" and "did my trades help" on the real portfolio. A list to read, an estimate, never an order.
 - [x] RM0 — The tax ground: a year's losses by where they came from, each security's kind and issuer, and Settings ›
@@ -1092,8 +1092,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM9 — A thesis per holding, and rules of one's own with what breaking them cost (2026-12-23, ADR 0242); the link to the
   Trade plan's journal was left out by the user and is on the list of proposals
 - [x] RM10 — The whole exposure with the employer's shares, and dated goals (2026-12-23, ADR 0244)
-- [ ] RM11 — The close (after FL1): Form 1324 with interest in the ledger, a goal's fan chart, the review of the whole phase,
-  a learn page, the guide, one short demo
+- [x] RM11 — The close: interest in the ledger, Form 1324, the way to a goal on a chart, the review of the whole phase, a learn
+  page, the guide, one short demo (2026-12-23, ADR 0247)
 
 ### Phase ER — Appearance and backgrounds (planned 2026-12-22; done 2026-12-23, demo pending)
 Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase ER): a UX/UI review of how the app
