@@ -21,6 +21,16 @@ import {
 
 test.afterEach(saveDemo);
 
+// Terminal mode's tokens (tokens.css) and Dark's gain and loss colours.
+const [bright, dim, green] = ['#ffc04d', '#8f6b2e', '#089981'];
+
+/** Bright and dim amber candles on the chart and none green: Terminal mode's pane. Polled, as the
+ *  pane is redrawn after the switch and is blank for a moment. */
+async function amberOnly(page: Page): Promise<boolean> {
+  const [up = 0, down = 0, rest = 0] = await chartInk(page, [bright, dim, green]);
+  return up > 200 && down > 200 && rest === 0;
+}
+
 test('one selected state: filled, no frame (ER0)', async ({ page }) => {
   await freshStart(page);
   await page.goto('/#/markets');
@@ -390,9 +400,6 @@ test('a background behind Today and Markets, and Terminal mode on Amber terminal
     },
   );
 
-  // Terminal mode's tokens (tokens.css) and Dark's gain and loss colours.
-  const [bright, dim, green] = ['#ffc04d', '#8f6b2e', '#089981'];
-
   await demoStep(
     page,
     '1891',
@@ -415,12 +422,7 @@ test('a background behind Today and Markets, and Terminal mode on Amber terminal
           getComputedStyle(document.documentElement).getPropertyValue('--font-numbers'),
         ),
       ).toContain('monospace');
-      await expect
-        .poll(() => chartInk(page, [bright, dim, green]))
-        .toEqual([expect.any(Number), expect.any(Number), 0]);
-      const [up, down] = await chartInk(page, [bright, dim]);
-      expect(up).toBeGreaterThan(200);
-      expect(down).toBeGreaterThan(200);
+      await expect.poll(() => amberOnly(page)).toBe(true);
     },
   );
 
@@ -478,7 +480,6 @@ test('the menus: a column for the tick; Terminal mode follows Windows (ER7)', as
     '1904',
     'Follow Windows, At night Amber terminal with Terminal mode: on while the system is dark, off by day',
     async () => {
-      const [bright, dim, green] = ['#ffc04d', '#8f6b2e', '#089981'];
       const html = page.locator('html');
       await page.emulateMedia({ colorScheme: 'light' });
       await appearance(page, async (dialog) => {
@@ -490,12 +491,7 @@ test('the menus: a column for the tick; Terminal mode follows Windows (ER7)', as
       await page.emulateMedia({ colorScheme: 'dark' });
       await expect(html).toHaveAttribute('data-theme', 'amber');
       await expect(html).toHaveAttribute('data-terminal', '');
-      await expect
-        .poll(() => chartInk(page, [bright, dim, green]))
-        .toEqual([expect.any(Number), expect.any(Number), 0]);
-      const [up, down] = await chartInk(page, [bright, dim]);
-      expect(up).toBeGreaterThan(200);
-      expect(down).toBeGreaterThan(200);
+      await expect.poll(() => amberOnly(page)).toBe(true);
       await page.emulateMedia({ colorScheme: 'light' });
       await expect(html).not.toHaveAttribute('data-terminal');
       await expect.poll(async () => (await chartInk(page, [green, dim]))[0]).toBeGreaterThan(200);
