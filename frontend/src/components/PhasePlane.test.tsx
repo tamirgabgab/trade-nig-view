@@ -53,6 +53,18 @@ describe('PhasePlane (LK10)', () => {
     expect(end).toBeCloseTo(Number(line?.getAttribute('x1')), 6);
   });
 
+  it('draws and says an undecided bar apart from one that is not true (LK16)', () => {
+    const { container, rerender } = draw({ ...PLANE, met: '-1-0-' });
+    const broken = () => container.querySelectorAll('[data-points] [class*="undecided"]').length;
+    expect(broken()).toBe(2);
+    expect(container).toHaveTextContent('adx(14) 50.00 · undecided');
+    // Two numbers with no condition have no verdict at all.
+    const plane = { ...PLANE, met: '-----', region: null };
+    rerender(<PhasePlane plane={plane} trail={10} decimals={2} zone="UTC" title="AAPL" />);
+    expect(broken()).toBe(0);
+    expect(container).not.toHaveTextContent('undecided');
+  });
+
   it('reads the last bar, or the one nearest to the pointer', () => {
     const { container } = draw(PLANE);
     expect(container).toHaveTextContent('rsi(14) 60.00 · adx(14) 50.00 · not true');
@@ -93,7 +105,7 @@ describe('PlaneNotes (LK10)', () => {
       ],
       fixed: [{ label: 'sma(5)', value: 101.5, kind: 'price' }],
     });
-    expect(box).toHaveTextContent('a condition below blocks the rule');
+    expect(box).toHaveTextContent('a condition below, held as it is on the last bar, blocks the rule');
     const [first, second] = screen.getAllByRole('listitem');
     expect(first).toHaveTextContent('✗ falseclose < 90blocks');
     expect(second).toHaveTextContent('undecidedheld(close > open, 2)');
