@@ -130,6 +130,30 @@ class StateMachine(BaseModel):
         return self
 
 
+class StateCover(BaseModel):
+    """How often a state was reached, how it was left and for how long it was held (LK15)."""
+
+    name: str
+    bars: int = Field(description="Closed bars it was in it")
+    entries: int = Field(description="Times it was entered (Idle: gone back to)")
+    moves: list[int] = Field(description="Times each of its rows moved it on, in their order")
+    cancelled: int = Field(description="Times the cancel took it out")
+    timed_out: int = Field(description="Times its time limit did")
+    stay: float | None = Field(description="The median bars of its stays that ended (null: none)")
+    longest: int | None = Field(description="The longest of them")
+    here: int = Field(description="Symbols that are in it at their last closed bar")
+
+
+class Coverage(BaseModel):
+    """A state machine counted over its closed bars."""
+
+    first: str | int | None = Field(description="The oldest bar read (null: none)")
+    last: str | int | None = Field(description="The newest")
+    bars: int = Field(description="Closed bars read")
+    unknown: int = Field(description="Of them, those on which its state is not known")
+    states: list[StateCover] = Field(description="Idle first")
+
+
 class Remembered(BaseModel):
     name: str
     value: float | None = Field(description="null: it had no value on the entry's bar")

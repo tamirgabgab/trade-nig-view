@@ -15431,6 +15431,51 @@
         }
       }
     },
+    "/api/machine": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "State Machine",
+        "description": "A state machine's states on a window of bars, and its counts (module docstring).",
+        "operationId": "state_machine_api_machine_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such alert or symbol (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plane": {
       "post": {
         "tags": [
@@ -25885,6 +25930,68 @@
         "title": "Counted",
         "description": "An entry the check counted: today's list, or a paper account's position."
       },
+      "Coverage": {
+        "properties": {
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "The oldest bar read (null: none)"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The newest"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "Closed bars read"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown",
+            "description": "Of them, those on which its state is not known"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateCover"
+            },
+            "type": "array",
+            "title": "States",
+            "description": "Idle first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "bars",
+          "unknown",
+          "states"
+        ],
+        "title": "Coverage",
+        "description": "A state machine counted over its closed bars."
+      },
       "CrisisOut": {
         "properties": {
           "id": {
@@ -27945,6 +28052,26 @@
           "code"
         ],
         "title": "DraftPython"
+      },
+      "DraftRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "draft",
+            "title": "Kind"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/WatcherRule"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "rule"
+        ],
+        "title": "DraftRule",
+        "description": "A watcher that is being written: its rule as it would be saved."
       },
       "DraftRun": {
         "properties": {
@@ -40829,7 +40956,7 @@
           "states": {
             "type": "string",
             "title": "States",
-            "description": "One character a bar: 1 true, 0 false, - undecided (empty: a bus)"
+            "description": "One character a bar: 1 true, 0 false, - undecided (empty: a bus); a state machine's: the state's number, - not known"
           },
           "bits": {
             "anyOf": [
@@ -40845,6 +40972,17 @@
             ],
             "title": "Bits",
             "description": "A bus's lanes, the first the leftmost bit"
+          },
+          "machine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaneStates"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "It is a state machine's: its states"
           },
           "kind": {
             "type": "string",
@@ -40932,7 +41070,7 @@
           "open"
         ],
         "title": "Lane",
-        "description": "One condition over the bars, or a bus of several."
+        "description": "One condition over the bars, a bus of several, or a state machine's state."
       },
       "LaneBit": {
         "properties": {
@@ -41054,6 +41192,33 @@
         ],
         "title": "LaneMark",
         "description": "A firing, or an edge that did not fire (module docstring)."
+      },
+      "LaneStates": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names",
+            "description": "Each state's name, by its number"
+          },
+          "again": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Again",
+            "description": "The bars on which the state it was in is entered again: a new stay begins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "names",
+          "again"
+        ],
+        "title": "LaneStates",
+        "description": "What the characters of a state machine's lane say."
       },
       "LanesRequest": {
         "properties": {
@@ -49533,6 +49698,136 @@
         ],
         "title": "LuckResponse"
       },
+      "MachineRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "of": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WatcherLanes"
+              },
+              {
+                "$ref": "#/components/schemas/DraftRule"
+              }
+            ],
+            "title": "Of",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "draft": "#/components/schemas/DraftRule",
+                "watcher": "#/components/schemas/WatcherLanes"
+              }
+            }
+          },
+          "to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last bar (missing: the newest)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first bar: UTC epoch seconds (missing: the last alone)"
+          },
+          "replay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bar replay's bar: nothing after its close is counted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "of"
+        ],
+        "title": "MachineRequest"
+      },
+      "MachineResponse": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "The bars read (the watcher's own)"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "description": "Read on dividend-adjusted prices"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "Read on the extended hours' bars too"
+          },
+          "time": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The window's bars, as /api/bars gives their times"
+          },
+          "states": {
+            "type": "string",
+            "title": "States",
+            "description": "A character a bar: the number of its state after the close, - not known"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MachineStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "The window's, and the one before them"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "adjusted",
+          "extended",
+          "time",
+          "states",
+          "steps",
+          "coverage"
+        ],
+        "title": "MachineResponse"
+      },
       "MachineStands": {
         "properties": {
           "state": {
@@ -49652,6 +49947,41 @@
           "name"
         ],
         "title": "MachineState"
+      },
+      "MachineStep": {
+        "properties": {
+          "at": {
+            "type": "integer",
+            "title": "At",
+            "description": "Its bar's place in `time` (below 0: a bar before them)"
+          },
+          "state": {
+            "type": "integer",
+            "title": "State",
+            "description": "The state's number: 0 is Idle"
+          },
+          "cause": {
+            "type": "integer",
+            "title": "Cause",
+            "description": "What moved it: the number of a row of the state before, from 0; -1 the cancel, -2 the time limit, -3 not known (the first step alone)"
+          },
+          "remembered": {
+            "items": {
+              "$ref": "#/components/schemas/Remembered"
+            },
+            "type": "array",
+            "title": "Remembered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "state",
+          "cause",
+          "remembered"
+        ],
+        "title": "MachineStep",
+        "description": "The machine entered a state."
       },
       "MacroHistory": {
         "properties": {
@@ -73474,6 +73804,85 @@
         "type": "object",
         "title": "StartTabs",
         "description": "The tab each page opens on (\"last\": the one open before)."
+      },
+      "StateCover": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "Closed bars it was in it"
+          },
+          "entries": {
+            "type": "integer",
+            "title": "Entries",
+            "description": "Times it was entered (Idle: gone back to)"
+          },
+          "moves": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Moves",
+            "description": "Times each of its rows moved it on, in their order"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled",
+            "description": "Times the cancel took it out"
+          },
+          "timed_out": {
+            "type": "integer",
+            "title": "Timed Out",
+            "description": "Times its time limit did"
+          },
+          "stay": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stay",
+            "description": "The median bars of its stays that ended (null: none)"
+          },
+          "longest": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest",
+            "description": "The longest of them"
+          },
+          "here": {
+            "type": "integer",
+            "title": "Here",
+            "description": "Symbols that are in it at their last closed bar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "bars",
+          "entries",
+          "moves",
+          "cancelled",
+          "timed_out",
+          "stay",
+          "longest",
+          "here"
+        ],
+        "title": "StateCover",
+        "description": "How often a state was reached, how it was left and for how long it was held (LK15)."
       },
       "StateMachine": {
         "properties": {

@@ -1,5 +1,6 @@
 """``POST /api/lanes`` - the Logic analyzer (LK9, ADR 0221): a watcher's rule, or an Expression
-indicator's, as 0/1 lanes over the chart's bars with its firings (``app.analysis.lanes``).
+indicator's, as 0/1 lanes over the chart's bars with its firings (``app.analysis.lanes``); a state
+machine's as one lane of its states (LK15, ADR 0241).
 
 * **A watcher** is read as its check reads it: on its own interval, adjustment and hours, whatever
   the chart shows, on any symbol (a research watcher's member on the member's own bars); the log's
@@ -9,14 +10,15 @@ indicator's, as 0/1 lanes over the chart's bars with its firings (``app.analysis
 
 The verdicts and the firings run over the whole history, so nothing in the window depends on where
 it starts; the answer holds the bars of ``[start, end]``. The bar still forming has lanes and no
-mark: a watcher judges closed bars only. Read only: nothing is stored and nothing fires.
+mark: a watcher judges closed bars only. A state machine has no state there: it changes at a close.
+Read only: nothing is stored and nothing fires.
 """
 
 from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
@@ -25,6 +27,7 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.analysis import machine, machine_history
 from app.analysis.expr import MAX_LENGTH
 from app.analysis.expr_eval import Context, Values
 from app.analysis.lanes import Firing, Lane, LaneMark, lanes_of, marks_of, shown
@@ -35,14 +38,14 @@ from app.api.screens import SECTORS, sector_index
 from app.api.strategies import bar_times
 from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource
-from app.data.alerts import AlertNotFoundError, AlertService, WatcherRule
+from app.data.alerts import Alert, AlertNotFoundError, AlertService, Fired, WatcherRule
 from app.data.bar_service import BarService, BarsResult
 from app.data.universe import Universe
 from app.display import plural
 from app.errors import ChartLabError
 from app.indicators import expr
 from app.indicators.registry import bind_symbol, resolve_params
-from app.models.bars import BarFrame, Interval
+from app.models.bars import BarFrame, IntArray, Interval
 from app.models.screens import FilterGroup, FilterRow, ScreenFilters, ScreenOperand
 from app.models.settings import MAX_BUSES, BusId, BusLanes
 from app.models.symbols import SymbolInfo
@@ -88,6 +91,15 @@ class ChartBar(BaseModel):
     def closed_by(self, info: SymbolInfo, clock: float) -> float:
         """When it closed, or ``clock`` while it is still forming."""
         return min(clock, float(close_times(np.array([self.time]), self.interval, info)[0]))
+
+
+class DraftRule(BaseModel):
+    """A watcher that is being written: its rule as it would be saved."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["draft"]
+    rule: WatcherRule
 
 
 class ExpressionLanes(ChartBars):
@@ -147,6 +159,16 @@ class RuleRead:
     logged: dict[int, str]  # the watcher's log on this symbol, by bar
 
 
+@dataclass(frozen=True, slots=True)
+class MachineRead:
+    """A state machine on a symbol's closed bars, the newest ``machine_history.MAX_BARS``."""
+
+    machine: machine.Machine
+    result: BarsResult
+    track: machine.Track
+    logged: dict[int, str]  # the watcher's log on this symbol, by bar
+
+
 @router.post(
     "/lanes",
     response_model=LanesResponse,
@@ -159,11 +181,13 @@ def rule_lanes(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> LanesResponse:
     """A rule's lanes and firings on ``[start, end]`` (module docstring)."""
-    clock = now()
+    clock, of = now(), body.of
+    if isinstance(of, WatcherLanes) and watcher_of(of, alerts)[1].machine is not None:
+        return _state_lane(body, read_machine(of, body.symbol, service, alerts, clock))
     read = (
-        read_expression(body.of, body.symbol, service)
-        if isinstance(body.of, ExpressionLanes)
-        else read_watcher(body.of, body.symbol, service, alerts, sector_index(universe), clock)
+        read_expression(of, body.symbol, service)
+        if isinstance(of, ExpressionLanes)
+        else read_watcher(of, body.symbol, service, alerts, sector_index(universe), clock)
     )
     frame, info, interval = read.result.frame, read.result.symbol, read.result.interval
     first = int(np.searchsorted(frame.time, body.start))
@@ -189,9 +213,27 @@ def rule_lanes(
         extended=result.regular_hours is not None,
         lanes=lanes,
         more=more,
-        marks=marks_of(
-            v[:closed], read.firing, first, read.logged, watcher=body.of.kind == "watcher"
-        ),
+        marks=marks_of(v[:closed], read.firing, first, read.logged, watcher=of.kind == "watcher"),
+    )
+
+
+def _state_lane(body: LanesRequest, read: MachineRead) -> LanesResponse:
+    """A state machine's one lane, and a mark on each entry that rings."""
+    result = read.result
+    times = result.frame.time
+    window = slice(
+        int(np.searchsorted(times, body.start)),
+        int(np.searchsorted(times, body.end, side="right")),
+    )
+    m, track = read.machine, machine_history.cut(read.track, window.stop)
+    return LanesResponse(
+        time=list(bar_times(times[window], result.interval)),
+        closed=max(window.stop - window.start, 0),
+        adjusted=result.adjusted,
+        extended=result.regular_hours is not None,
+        lanes=[machine_history.lane(m, track, window)],
+        more=0,
+        marks=machine_history.marks(m, track, window.start, read.logged),
     )
 
 
@@ -223,6 +265,31 @@ def read_expression(of: ExpressionLanes, symbol: str, service: BarService) -> Ru
     )  # fmt: skip
 
 
+def watcher_of(of: WatcherLanes, alerts: AlertService) -> tuple[Alert, WatcherRule, list[Fired]]:
+    """The watcher, its rule and the alerts' log."""
+    held = alerts.snapshot()
+    alert = next((a for a in held.alerts if a.id == of.alert_id), None)
+    if alert is None:
+        raise AlertNotFoundError("This watcher was deleted")
+    if not isinstance(alert.rule, WatcherRule):
+        raise LanesError("Only a watcher has lanes: this alert has no rows")
+    return alert, alert.rule, held.log
+
+
+def logged_on(
+    alert: Alert, log: list[Fired], info: SymbolInfo, times: IntArray, interval: Interval
+) -> dict[int, str]:
+    """What the log says of the watcher on this symbol, by bar."""
+    mine = [f for f in log if f.alert_id == alert.id and f.symbol == info.symbol]
+    place = {t: i for i, t in enumerate(bar_times(times, interval))} if mine else {}
+    return {
+        place[f.bar]: "Fired"
+        + (f"; {plural(f.earlier, 'earlier bar')} met it unchecked" if f.earlier else "")
+        for f in mine
+        if f.bar in place
+    }
+
+
 def read_watcher(
     of: WatcherLanes,
     symbol: str,
@@ -234,17 +301,31 @@ def read_watcher(
 ) -> RuleRead:
     """A watcher's rule on ``symbol``, read on its own bars as its check reads them (``aged_at``:
     the time a bar's age is counted to, when it is not ``clock``)."""
-    held = alerts.snapshot()
-    alert = next((a for a in held.alerts if a.id == of.alert_id), None)
-    if alert is None:
-        raise AlertNotFoundError("This watcher was deleted")
-    rule = alert.rule
-    if not isinstance(rule, WatcherRule):
-        raise LanesError("Only a watcher has lanes: this alert has no rows")
+    alert, rule, log = watcher_of(of, alerts)
     if rule.strategy is not None:
         raise LanesError("A Python strategy has no rows to open")
     if rule.machine is not None:
-        raise LanesError("A state machine has states, not rows: the Watch board shows where it is")
+        raise LanesError("A state machine has states, not rows: its Schematic tab draws them")
+    result, inputs, _ = read_rule(rule, symbol, service, alerts, sector_of, clock, aged_at)
+    trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
+    return RuleRead(
+        rule.filters, inputs, result, rule.interval,
+        Firing(trigger, rule.hold_bars, rule.rearm_bars, rule.cooldown),
+        logged_on(alert, log, result.symbol, result.frame.time, rule.interval),
+    )  # fmt: skip
+
+
+def read_rule(
+    rule: WatcherRule,
+    symbol: str,
+    service: BarService,
+    alerts: AlertService,
+    sector_of: Callable[[str], int],
+    clock: float,
+    aged_at: Callable[[SymbolInfo], float] | None = None,
+) -> tuple[BarsResult, RuleInputs, IndicatorSource]:
+    """The bars a watcher's check reads ``symbol`` on, and what its rule reads on them. A state
+    machine's: those that have closed, the newest ``machine_history.MAX_BARS`` of them."""
 
     def bars(name: str, interval: Interval) -> BarsResult:
         own = alerts.research_bars(name, rule, EVERYTHING)
@@ -263,6 +344,10 @@ def read_watcher(
     member = alerts.research_bars(symbol, rule, EVERYTHING)
     result = member or bars(symbol, rule.interval)
     frame, info = result.frame, result.symbol
+    if rule.machine is not None:
+        n = 1 + last_closed(frame.time, rule.interval, info, datetime.fromtimestamp(clock, UTC))
+        frame = frame.take(slice(max(n - machine_history.MAX_BARS, 0), n))
+        result = replace(result, frame=frame)
     if len(frame) == 0:
         raise LanesError("No bars of this symbol are loaded yet")
     own_sector = member is not None and info.sector in SECTORS  # as its check reads it
@@ -275,16 +360,27 @@ def read_watcher(
     closes = close_times(frame.time, rule.interval, info)
     aged = clock if aged_at is None else aged_at(info)
     inputs = rule_inputs(rule.filters, frame, rule.interval, info, source, closes, aged, sector)
-    trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
-    mine = [f for f in held.log if f.alert_id == alert.id and f.symbol == info.symbol]
-    place = {t: i for i, t in enumerate(bar_times(frame.time, rule.interval))} if mine else {}
-    logged = {
-        place[f.bar]: "Fired"
-        + (f"; {plural(f.earlier, 'earlier bar')} met it unchecked" if f.earlier else "")
-        for f in mine
-        if f.bar in place
-    }
-    return RuleRead(
-        rule.filters, inputs, result, rule.interval,
-        Firing(trigger, rule.hold_bars, rule.rearm_bars, rule.cooldown), logged,
+    return result, inputs, source
+
+
+def read_machine(
+    of: WatcherLanes | DraftRule,
+    symbol: str,
+    service: BarService,
+    alerts: AlertService,
+    clock: float,
+) -> MachineRead:
+    """A watcher's state machine, or a draft's, over the closed bars of ``symbol``."""
+    alert, rule, log = (
+        watcher_of(of, alerts) if isinstance(of, WatcherLanes) else (None, of.rule, [])
+    )
+    if rule.machine is None:
+        raise LanesError("Only a state machine has states")
+    result, inputs, source = read_rule(rule, symbol, service, alerts, lambda _: 0, clock)
+    m = machine.compiled(rule.machine, rule.interval)
+    return MachineRead(
+        m, result, machine_history.track(rule.machine, m, source, inputs.ctx),
+        {} if alert is None else logged_on(
+            alert, log, result.symbol, result.frame.time, rule.interval
+        ),
     )  # fmt: skip

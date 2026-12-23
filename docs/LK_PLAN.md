@@ -183,8 +183,8 @@ Nine of the eleven as recommended; the third and the fifth are wider.
 - **A bar's state is the one after its close.** The bar still forming has none: the diagram then stands at the last closed
   bar and says so. A row that moved the machine is marked on the bar it moved it on: it belongs to the state before.
 - **Counted from the steps, never from runs of equal bars:** a row may lead to its own state, which is a new entry. The
-  state that a run is found in (its real entry is not known) is no entry; the stay that has not ended has no length and is
-  told apart. Entries, with the one found, are exits and the open stay.
+  state that a run is found in was entered on a known bar, by one of several rows: it is an entry that no row counts. The
+  stay that has not ended has no length and is told apart. A state's entries are its exits and the open stay.
 - **`POST /api/machine`** takes a saved watcher or a draft (the whole rule, so its bars and its symbols are read alike) and
   answers a window of bars with the state of each, and the counts over the history up to a replay's bar.
 - **What followed** is a job on the Event study's engine as it is: one variant a state, its signal the bars that entered it,

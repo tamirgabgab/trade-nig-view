@@ -29,6 +29,9 @@ that row alone, opened.
 rule's lane in their place, with their states side by side in the rule's order, and opens to show
 them. A lane is known by its place in the rule's tree, which is the rule's own: the same on every
 symbol and with every way of writing its numbers. A watcher's rule never changes once it is made.
+
+**A state machine** (LK15) has one lane: its state after each bar's close, by its number
+(``machine_history.lane``). Every entry of a state that rings is a mark, and none is swallowed.
 """
 
 from __future__ import annotations
@@ -69,18 +72,31 @@ class LaneBit(BaseModel):
     states: str
 
 
+class LaneStates(BaseModel):
+    """What the characters of a state machine's lane say."""
+
+    names: list[str] = Field(description="Each state's name, by its number")
+    again: list[int] = Field(
+        description="The bars on which the state it was in is entered again: a new stay begins"
+    )
+
+
 class Lane(BaseModel):
-    """One condition over the bars, or a bus of several."""
+    """One condition over the bars, a bus of several, or a state machine's state."""
 
     id: int = Field(description="Its place in the rule's whole tree; -n: the request's bus n")
     under: list[int] = Field(description="The ids of the lanes over it, but for the rule's own")
     depth: int
     label: str
     states: str = Field(
-        description="One character a bar: 1 true, 0 false, - undecided (empty: a bus)"
+        description="One character a bar: 1 true, 0 false, - undecided (empty: a bus); a state "
+        "machine's: the state's number, - not known"
     )
     bits: list[LaneBit] | None = Field(
         default=None, description="A bus's lanes, the first the leftmost bit"
+    )
+    machine: LaneStates | None = Field(
+        default=None, description="It is a state machine's: its states"
     )
     kind: Kind = Field(description="How its values are written")
     left: list[float | None] | None = Field(

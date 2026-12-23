@@ -264,13 +264,13 @@ def test_a_rule_it_refuses(e2e_client: TestClient, rule: dict[str, Any], why: st
     assert why in got.text
 
 
-def test_its_rule_has_no_lanes_plane_or_schematic_yet(
+def test_its_rule_is_no_plane_and_no_gates(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:
     clock[0] = _after_close(_daily(e2e_client), 100) + DAY
     alert = _watch(e2e_client)
     of = {"kind": "watcher", "alert_id": alert["id"]}
-    for path, more in (("lanes", {"start": 0, "end": clock[0]}), ("plane", {}), ("schematic", {})):
-        got = e2e_client.post(f"/api/{path}", json={"of": of, "symbol": "AAPL", **more})
+    for path in ("plane", "schematic"):
+        got = e2e_client.post(f"/api/{path}", json={"of": of, "symbol": "AAPL"})
         assert got.status_code == 422, got.text
         assert "states, not rows" in got.text, path

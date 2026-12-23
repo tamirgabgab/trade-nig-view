@@ -5566,6 +5566,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * State Machine
+         * @description A state machine's states on a window of bars, and its counts (module docstring).
+         */
+        post: operations["state_machine_api_machine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plane": {
         parameters: {
             query?: never;
@@ -10162,6 +10182,37 @@ export interface components {
              */
             closed: boolean;
         };
+        /**
+         * Coverage
+         * @description A state machine counted over its closed bars.
+         */
+        Coverage: {
+            /**
+             * First
+             * @description The oldest bar read (null: none)
+             */
+            first: string | number | null;
+            /**
+             * Last
+             * @description The newest
+             */
+            last: string | number | null;
+            /**
+             * Bars
+             * @description Closed bars read
+             */
+            bars: number;
+            /**
+             * Unknown
+             * @description Of them, those on which its state is not known
+             */
+            unknown: number;
+            /**
+             * States
+             * @description Idle first
+             */
+            states: components["schemas"]["StateCover"][];
+        };
         /** CrisisOut */
         CrisisOut: {
             /** Id */
@@ -11118,6 +11169,18 @@ export interface components {
              * @description The whole file, following the contract
              */
             code: string;
+        };
+        /**
+         * DraftRule
+         * @description A watcher that is being written: its rule as it would be saved.
+         */
+        DraftRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "draft";
+            rule: components["schemas"]["WatcherRule"];
         };
         /** DraftRun */
         DraftRun: {
@@ -17013,7 +17076,7 @@ export interface components {
         };
         /**
          * Lane
-         * @description One condition over the bars, or a bus of several.
+         * @description One condition over the bars, a bus of several, or a state machine's state.
          */
         Lane: {
             /**
@@ -17032,7 +17095,7 @@ export interface components {
             label: string;
             /**
              * States
-             * @description One character a bar: 1 true, 0 false, - undecided (empty: a bus)
+             * @description One character a bar: 1 true, 0 false, - undecided (empty: a bus); a state machine's: the state's number, - not known
              */
             states: string;
             /**
@@ -17040,6 +17103,8 @@ export interface components {
              * @description A bus's lanes, the first the leftmost bit
              */
             bits?: components["schemas"]["LaneBit"][] | null;
+            /** @description It is a state machine's: its states */
+            machine?: components["schemas"]["LaneStates"] | null;
             /**
              * Kind
              * @description How its values are written
@@ -17128,6 +17193,22 @@ export interface components {
             kind: "fired" | "would" | "swallowed";
             /** Text */
             text: string;
+        };
+        /**
+         * LaneStates
+         * @description What the characters of a state machine's lane say.
+         */
+        LaneStates: {
+            /**
+             * Names
+             * @description Each state's name, by its number
+             */
+            names: string[];
+            /**
+             * Again
+             * @description The bars on which the state it was in is entered again: a new stay begins
+             */
+            again: number[];
         };
         /** LanesRequest */
         LanesRequest: {
@@ -20983,6 +21064,53 @@ export interface components {
             /** @description The run alone against buy-and-hold on the same bars (QB3); null: under 30 bars */
             against_hold?: components["schemas"]["FamilyTests"] | null;
         };
+        /** MachineRequest */
+        MachineRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["DraftRule"];
+            /** @description The last bar (missing: the newest) */
+            to?: components["schemas"]["ChartBar"] | null;
+            /**
+             * Start
+             * @description The first bar: UTC epoch seconds (missing: the last alone)
+             */
+            start?: number | null;
+            /** @description A bar replay's bar: nothing after its close is counted */
+            replay?: components["schemas"]["ChartBar"] | null;
+        };
+        /** MachineResponse */
+        MachineResponse: {
+            /** @description The bars read (the watcher's own) */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @description Read on dividend-adjusted prices
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @description Read on the extended hours' bars too
+             */
+            extended: boolean;
+            /**
+             * Time
+             * @description The window's bars, as /api/bars gives their times
+             */
+            time: (string | number)[];
+            /**
+             * States
+             * @description A character a bar: the number of its state after the close, - not known
+             */
+            states: string;
+            /**
+             * Steps
+             * @description The window's, and the one before them
+             */
+            steps: components["schemas"]["MachineStep"][];
+            coverage: components["schemas"]["Coverage"];
+        };
         /**
          * MachineStands
          * @description Where a watcher's machine stands at the last closed bar (NT6's board).
@@ -21040,6 +21168,29 @@ export interface components {
             ring: boolean;
             /** Remember */
             remember?: components["schemas"]["Remember"][];
+        };
+        /**
+         * MachineStep
+         * @description The machine entered a state.
+         */
+        MachineStep: {
+            /**
+             * At
+             * @description Its bar's place in `time` (below 0: a bar before them)
+             */
+            at: number;
+            /**
+             * State
+             * @description The state's number: 0 is Idle
+             */
+            state: number;
+            /**
+             * Cause
+             * @description What moved it: the number of a row of the state before, from 0; -1 the cancel, -2 the time limit, -3 not known (the first step alone)
+             */
+            cause: number;
+            /** Remembered */
+            remembered: components["schemas"]["Remembered"][];
         };
         /** MacroHistory */
         MacroHistory: {
@@ -31864,6 +32015,54 @@ export interface components {
              * @enum {string}
              */
             agents: "recommendations" | "ranking" | "accounts" | "paper" | "reviews" | "last";
+        };
+        /**
+         * StateCover
+         * @description How often a state was reached, how it was left and for how long it was held (LK15).
+         */
+        StateCover: {
+            /** Name */
+            name: string;
+            /**
+             * Bars
+             * @description Closed bars it was in it
+             */
+            bars: number;
+            /**
+             * Entries
+             * @description Times it was entered (Idle: gone back to)
+             */
+            entries: number;
+            /**
+             * Moves
+             * @description Times each of its rows moved it on, in their order
+             */
+            moves: number[];
+            /**
+             * Cancelled
+             * @description Times the cancel took it out
+             */
+            cancelled: number;
+            /**
+             * Timed Out
+             * @description Times its time limit did
+             */
+            timed_out: number;
+            /**
+             * Stay
+             * @description The median bars of its stays that ended (null: none)
+             */
+            stay: number | null;
+            /**
+             * Longest
+             * @description The longest of them
+             */
+            longest: number | null;
+            /**
+             * Here
+             * @description Symbols that are in it at their last closed bar
+             */
+            here: number;
         };
         /**
          * StateMachine
@@ -47079,6 +47278,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanesResponse"];
+                };
+            };
+            /** @description No such alert or symbol (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    state_machine_api_machine_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineResponse"];
                 };
             };
             /** @description No such alert or symbol (problem+json) */
