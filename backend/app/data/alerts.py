@@ -171,6 +171,9 @@ LINE_BARS_MAX = 1_000_000  # from the first anchor on, whatever the interval
 WATCH_BUDGET_S = 5.0  # a check spends at most this on watchers; the rest goes next turn
 RUN_BUDGET_S = WATCH_BUDGET_S  # one strategy file's run on one symbol (NT3): over it, paused
 CATCH_UP_BARS = 500  # a watcher reads this many bars past its tail to catch up after a gap
+#: The bars read once for a state machine whose state its tail does not tell: every daily bar.
+# shortcut: a year of 5m bars, to be raised when a machine on short bars stays not known.
+HISTORY_BARS = 20_000
 
 Side = Literal["above", "below", "inside", "outside"]
 Direction = Literal["crossing", "crossing_up", "crossing_down"]
@@ -1959,9 +1962,12 @@ class AlertService:
         state: WatchState | None,
         cutoff: float,
         now: float,
+        *,
+        history: bool = False,
     ) -> tuple[WatchState, Fired | None, bool] | None:
         """One symbol: its new state, its firing and whether a gap was longer than the bars read
-        (None: no new closed bar)."""
+        (None: no new closed bar). ``history``: once more, on :data:`HISTORY_BARS`, for a state
+        machine that is new here (or back from a gap) and that the bars of a check do not tell."""
         module = None if rule.strategy is None else self._module(rule.strategy)
         plan = self._exit_plan(alert)
         found = None if plan is None else exit_filters(plan)
@@ -1976,7 +1982,7 @@ class AlertService:
         tail = tail_bars(back) if module is None else module.lookback or MAX_TAIL
         machine = None if rule.machine is None else compiled(rule.machine, rule.interval)
         if machine is not None:
-            tail = max(tail, machine_watch.tail(machine))
+            tail = HISTORY_BARS if history else max(tail, machine_watch.tail(machine))
         result = self._read(symbol, rule, rule.interval, tail + CATCH_UP_BARS)
         info = result.symbol
         at = last_closed(result.frame.time, rule.interval, info, datetime.fromtimestamp(now, UTC))
@@ -1987,7 +1993,7 @@ class AlertService:
         closed = result.frame.take(slice(0, at + 1))
         times = closed.time
         self._view = {"info": info, "bar": int(times[-1]), "close": float(closed.close[-1])}
-        gap = state is not None and state.checked < int(times[0])
+        gap = state is not None and (history or state.checked < int(times[0]))
         trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
 
         def first_new(start: WatchState | None) -> int:
@@ -2058,9 +2064,12 @@ class AlertService:
             if machine is not None:
                 whole = len(result.frame) < tail + CATCH_UP_BARS
                 track = machine_watch.walk(machine, inputs.ctx, state, whole=whole)
+                lost = track.states[-1] == machine_watch.UNKNOWN and (state is None or gap)
+                if lost and not whole and not history:
+                    return self._watch_one(alert, rule, symbol, state, cutoff, now, history=True)
                 return self._machine_one(
                     alert, machine, track, inputs, info, state, exits,
-                    first_new(state) if fresh else None, now,
+                    first_new(state) if fresh else None, gap, now,
                 )  # fmt: skip
             held: list[npt.NDArray[np.int8]] = []
             v = verdicts(rule.filters.groups, closed, inputs.outputs, held)
@@ -2110,12 +2119,12 @@ class AlertService:
         state: WatchState | None,
         exits: Exits | None,
         first: int | None,
+        gap: bool,
         now: float,
     ) -> tuple[WatchState, Fired | None, bool]:
         """A state machine's check (LK14): ``first`` is the first bar that may fire (None: no new
-        bar, read again for the board)."""
+        bar, read again for the board); ``gap``: more bars were missed than a check reads."""
         rule, closed = cast(WatcherRule, alert.rule), inputs.ctx.frame
-        times = closed.time
         if self._board is not None:  # never failing the watcher
             try:
                 stands, moves = machine_watch.stands(
@@ -2132,7 +2141,6 @@ class AlertService:
             alert, info, inputs, exits, lambda: machine_watch.left_ringing(machine, track),
             known=int(np.count_nonzero(track.states == machine_watch.UNKNOWN)),
         )  # fmt: skip
-        gap = state is not None and state.checked < int(times[0])
         state = machine_watch.kept(machine, track, closed)
         rung = machine_watch.rings(machine, track, first)
         if not rung:
