@@ -47,12 +47,16 @@ test('a symbol clicked in a page’s own window keeps what the main window added
 }) => {
   const stored = async () => {
     const layout = (await (await page.request.get('/api/layouts/Unnamed')).json()) as {
-      charts: { symbol: string; indicators: { id: string }[] }[];
+      charts?: { symbol: string; indicators: { id: string }[] }[]; // none before the first save
     };
-    const chart = layout.charts[0];
+    const chart = layout.charts?.[0];
     return `${String(chart?.symbol)}: ${chart?.indicators.map((i) => i.id).join(' ') ?? ''}`;
   };
   const other = await context.newPage();
+  const saves: string[] = [];
+  other.on('request', (r) => {
+    if (r.method() === 'PUT' && r.url().includes('/api/layouts/')) saves.push(r.url());
+  });
   const read = other.waitForResponse('**/api/layouts/Unnamed');
   await other.goto('/#/markets');
   await read;
@@ -63,10 +67,23 @@ test('a symbol clicked in a page’s own window keeps what the main window added
 
   await addIndicator(page, 'rsi');
   await expect.poll(stored).toMatch(/^AAPL: .*rsi/);
+  expect(saves).toEqual([]); // nothing was chosen in it
   await mover.click();
   await expect(legend(other)).toContainText('NVIDIA Corporation');
   await expect(other.getByText('RSI 14', { exact: false }).first()).toBeVisible();
   await expect.poll(stored).toMatch(/^NVDA: .*rsi/);
+
+  // Back on its page, and again.
+  await other.getByRole('button', { name: 'Markets', exact: true }).click();
+  await addIndicator(page, 'ema');
+  await expect.poll(stored).toMatch(/^AAPL: .*ema/); // the main window's own chart
+  await other
+    .getByRole('region', { name: 'Movers' })
+    .getByRole('button', { name: 'AAPL', exact: true })
+    .click();
+  await mover.waitFor({ state: 'hidden' });
+  await expect(other.getByRole('list', { name: 'Indicators on the chart' })).toContainText('EMA 9');
+  await expect.poll(stored).toMatch(/^AAPL: .*ema/);
   await other.close();
 });
 

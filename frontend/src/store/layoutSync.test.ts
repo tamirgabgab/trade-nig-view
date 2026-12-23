@@ -286,15 +286,28 @@ describe('a window on a page, a second screen’s (FL1)', () => {
         { symbol: 'TSLA', visible_range: null, indicators: [{ uid: 'ema-7' }, { uid: 'rsi-8' }] },
       ],
     });
-    // From here it is a chart window: its own chart wins, as before.
+    // While its chart is shown, it wins, as in any window.
     on.pop();
     stored.Unnamed = 9;
     useChartStore.getState().setSymbol('JPM');
     await saveNow();
-    stop();
     expect(puts.at(-1)?.body).toMatchObject({
       revision: 9,
       charts: [{ symbol: 'JPM', indicators: [{ uid: 'ema-7' }, { uid: 'rsi-8' }] }],
+    });
+    // Back on the page and another symbol clicked: again on top of the stored layout.
+    useUiStore.getState().setView('markets');
+    on.push(indicator('macd-9', 'macd'));
+    stored.Unnamed = 20;
+    useChartStore.getState().setSymbol('XLK');
+    useUiStore.getState().setView('chart');
+    await waitFor(() => {
+      expect(useLayoutStore.getState()).toMatchObject({ revision: 21, status: 'saved' });
+    });
+    stop();
+    expect(puts.at(-1)?.body).toMatchObject({
+      revision: 20,
+      charts: [{ symbol: 'XLK', indicators: [{ uid: 'ema-7' }, { uid: 'macd-9' }] }],
     });
   });
 
