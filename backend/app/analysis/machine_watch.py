@@ -145,7 +145,8 @@ def stands(
     decimals: int | None,
 ) -> tuple[MachineStands, board.BoardRule]:
     """Where the machine stands at the last bar, and the moves out of its state as the board
-    shows a rule's rows: any one of them is enough."""
+    shows a rule's rows: any one of them is enough. On the bar that brought it there they have
+    their values, and are not counted: the machine reads them from the next bar on."""
     n = len(ctx.frame)
     now = int(track.states[-1])
     if now == UNKNOWN:
@@ -184,4 +185,6 @@ def stands(
     for c in rule.conditions:
         if c.depth == 0:
             c.label = f"→ {m.states[next(ways).to].name}: {c.label}"
+    if track.steps and track.steps[-1].at == n - 1:
+        rule = board.BoardRule(conditions=rule.conditions)
     return shown, rule

@@ -68,7 +68,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from app.analysis.conditions import operand_series
-from app.analysis.expr import Binary, Call, Node, Num, Then, parse, text_of
+from app.analysis.expr import Binary, Call, Name, Node, Num, Then, parse, text_of
 from app.analysis.expr_eval import Compiled, compile_node
 from app.analysis.missing import (
     UNKNOWN,
@@ -298,10 +298,9 @@ def read_rule(
         rows = [reader.row(g, r, next(verdicts), group.op == "score") for r in group.rows]
         join, label = group_join(group)
         verdict = _verdict(join, rows)
-        score = sum(w for r, w in zip(rows, group.weights, strict=True) if r.met)
         groups.append(BoardGroup(
             label=label, met=verdict,
-            score=score if group.op in ("at_least", "score") else None,
+            score=_total(rows, group.weights) if group.op in ("at_least", "score") else None,
             kind="number" if group.op == "score" else "count",
         ))  # fmt: skip
         branches.append(Branch(verdict, None, join=join, parts=tuple(rows)))
@@ -331,6 +330,13 @@ def group_join(group: FilterGroup) -> tuple[Join, str]:
     if group.op == "xor":
         return Join("xor", Gate(1, group.weights)), "an odd number of"
     return every(len(group.rows)), "all of"
+
+
+def _total(parts: Sequence[Branch], weights: Sequence[float]) -> float | None:
+    """The weights of those that hold (None: one is undecided, so the sum is not known)."""
+    if any(p.met is None for p in parts):
+        return None
+    return float(sum(w for p, w in zip(parts, weights, strict=True) if p.met))
 
 
 def _verdict(join: Join, parts: Sequence[Branch]) -> bool | None:
@@ -390,7 +396,7 @@ class _Reader:
     ) -> Distance:
         x, y = float(a[-1]), float(b[-1])
         move = None if steps else typical_move(a - b, max(abs(x), abs(y)))
-        atr = self.atr() if prices else None
+        atr = self.atr() if prices and not steps else None
         return measure(direction, x, y, held=met, move=move, atr=atr, cross=cross)
 
     # ------------------------------------------------------------------------- a form's row
@@ -445,7 +451,8 @@ class _Reader:
         if o.field is not None:
             return FIELDS[o.field].kind in ("label", "days")
         if o.indicator is not None and o.output is not None:
-            return stepped_output(self.filters.indicators[o.indicator].id, o.output)
+            of = self.filters.indicators[o.indicator]
+            return of.interval is not None or stepped_output(of.id, o.output)
         return o.expr is not None and stepped(parse(o.expr))
 
     # ------------------------------------------------------------------------ an expression
@@ -470,7 +477,7 @@ class _Reader:
             parts.append(self.expression(g, depth + 1, part, inner))
         head.met = _verdict(join, parts)
         if scored or isinstance(node, Call):  # a sum against its number
-            head.left = float(sum(w for p, w in zip(parts, weights, strict=True) if p.met))
+            head.left = _total(parts, weights)
             head.right, head.kind = join.gate.threshold, "number" if scored else "count"
         return Branch(head.met, at, join=join, parts=tuple(parts))
 
@@ -490,8 +497,10 @@ class _Reader:
                 if self.keep is not None:
                     self.keep(Series(truths, None, None))
                 note = _progress(node, met, lambda n: self.read(n)[0])
+                edge = isinstance(node, Call) and node.name in ("rose", "fell")
                 return self.add(
-                    BoardCondition(group=g, depth=depth, label=label, met=met, note=note)
+                    BoardCondition(group=g, depth=depth, label=label, met=met, note=note),
+                    crossed=edge and met is True,
                 )
         (a, a_price), (b, b_price) = self.read(left), self.read(right)
         if self.keep is not None:
@@ -503,9 +512,13 @@ class _Reader:
             direction, a, b, met,
             prices=prices, steps=stepped(left) or stepped(right), cross=cross,
         )  # fmt: skip
+        kind: Kind = "price" if prices else "number"
+        if all(isinstance(x, Num) or (isinstance(x, Name) and x.name == "volume")
+               for x in (left, right)):  # fmt: skip
+            kind = "volume"
         return self.add(
             BoardCondition(group=g, depth=depth, label=label, left=_number(a[-1]),
-                           right=_number(b[-1]), kind="price" if prices else "number", met=met,
+                           right=_number(b[-1]), kind=kind, met=met,
                            **d._asdict()),
             crossed=cross and met is True,
         )  # fmt: skip

@@ -48,7 +48,7 @@ import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.analysis.conditions import Condition, evaluate, operand_series
-from app.analysis.expr_eval import Compiled, Context, Values, reaches
+from app.analysis.expr_eval import FLAGS, Compiled, Context, Values, reaches
 from app.analysis.expr_eval import held as held_for
 from app.analysis.screen import (
     FIELDS,
@@ -367,7 +367,9 @@ def operand_kind(
     if o.field is not None:
         return FIELD_KINDS[FIELDS[o.field].kind]
     if o.indicator is not None:
-        return "price" if specs[o.indicator].overlay else "number"
+        spec = specs[o.indicator]
+        price = spec.overlay and f"{spec.id}.{o.output}" not in FLAGS
+        return "price" if price else "number"
     if o.expr is not None and o.expr in exprs and exprs[o.expr].price:
         return "price"
     return "number"

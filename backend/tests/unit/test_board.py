@@ -343,6 +343,9 @@ def test_a_crossing_that_blocks_by_holding_clears_on_the_next_bar() -> None:
     c = got.conditions[1]
     assert (c.met, c.gap, c.sigma, c.pct, c.atr) == (True, None, None, None, None)
     assert c.note == "clears on the next bar"
+    # so does a condition that has just turned true
+    got = ruled(sector_row(text_row("not rose(close > 103)")), frame_of(zigzag(104)))
+    assert (got.deciding, got.conditions[1].note) == (1, "clears on the next bar")
     # one that holds the rule keeps its margin
     (held,) = ruled(
         sector_row(text_row("cross_above(close, 103)")), frame_of(zigzag(104))
@@ -360,9 +363,13 @@ def test_a_clock_or_a_counter_has_its_own_units_and_no_sigma() -> None:
         ("calendar().day < 1", None, None),
         ("squeeze().state > 5", None, None),
         ("regime(length=64) > 1", None, None),
+        ("sign(close - 103) < 0", 1.0, 1.0),
+        ("if(close > 103, 1, 0) < 0.5", 1.0, 0.5),
+        ("keltner(mult=9).squeeze < 1", 1.0, 0.0),
+        ("chandelier(5, 1).direction < 0", 1.0, 1.0),
     ):
         (c,) = ruled(sector_row(text_row(text)), frame).conditions
-        assert c.sigma is None, text
+        assert (c.sigma, c.atr, c.kind) == (None, None, "number"), text
         if gap is not None:
             assert (c.left, c.gap) == (left, gap), text
     calendar = ScreenIndicator(id="calendar")
@@ -375,6 +382,38 @@ def test_a_clock_or_a_counter_has_its_own_units_and_no_sigma() -> None:
     # an if's condition is not its value
     (c,) = ruled(sector_row(text_row("if(weekday < 3, close, open) > 110")), frame).conditions
     assert c.sigma is not None
+
+
+def test_a_flag_and_a_longer_interval_have_no_sigma_in_a_forms_row() -> None:
+    frame = frame_of(zigzag(104))
+
+    def row(indicator: ScreenIndicator, output: str) -> BoardCondition:
+        side = FilterRow(left=ScreenOperand(indicator=0, output=output), op="lt",
+                         right=ScreenOperand(value=1))  # fmt: skip
+        rule = ScreenFilters(indicators=[indicator], groups=[FilterGroup(rows=[side])])
+        (c,) = ruled(rule, frame).conditions
+        return c
+
+    c = row(ScreenIndicator(id="keltner", params={"mult": 9}), "squeeze")
+    assert (c.left, c.sigma, c.atr, c.kind) == (1.0, None, None, "number")
+    # A daily RSI moves once in a day of five-minute bars (LK16).
+    assert row(ScreenIndicator(id="rsi"), "rsi").sigma is not None
+    c = row(ScreenIndicator(id="rsi", interval=Interval.W1), "rsi")
+    assert (c.sigma, c.gap is not None) == (None, True)
+
+
+def test_a_volume_is_written_as_one() -> None:
+    (c,) = ruled(sector_row(text_row("volume > 1000")), frame_of(zigzag(104))).conditions
+    assert c.kind == "volume"
+
+
+def test_a_sum_with_an_undecided_part_is_not_known() -> None:
+    rows = [text_row("close > 0"), text_row("close > sma(500)")]
+    text = text_row("score(close > 0, 2, close > sma(500), 1) >= 1")
+    got = ruled(sector_row(*rows, op="at_least", k=1), frame_of(zigzag(104)))
+    assert (got.groups[0].score, got.groups[0].met) == (None, True)
+    (head, *_) = ruled(sector_row(text), frame_of(zigzag(104))).conditions
+    assert (head.left, head.met) == (None, True)
 
 
 def test_a_decided_comparison_with_an_empty_side_has_no_distance() -> None:

@@ -45,8 +45,9 @@ the gap does not move (:math:`\sigma \le 10^{-12} \max(|a_t|, |b_t|)`). It says 
 likely: conditions move together, and a move of :math:`1\sigma` is an ordinary bar's.
 
 A clock, a counter or a flag (``hour``, ``days_to``, ``count``, ``bars_since``, ``score``, the
-Calendar indicator, a regime, a squeeze's state; :func:`stepped`) has its gap in its own units and
-no :math:`\sigma`: its steps are not a spread.
+Calendar indicator, a regime, a squeeze's state, ``sign``, an ``if`` between two numbers;
+:func:`stepped`) has its gap in its own units and no :math:`\sigma`: its steps are not a spread. Nor
+has an indicator on a longer interval than the rule's: it moves once in many bars.
 """
 
 from __future__ import annotations
@@ -59,7 +60,7 @@ from typing import NamedTuple
 import numpy as np
 
 from app.analysis.expr import Binary, Call, Logic, Name, Node, Num, Output, Unary
-from app.analysis.expr_eval import MIRROR, TIMES, compare
+from app.analysis.expr_eval import FLAGS, MIRROR, TIMES, compare
 from app.models.bars import FloatArray
 from app.models.screens import Gate
 
@@ -72,14 +73,11 @@ UNREAD = -1.0
 
 OPPOSITE = {"<": ">=", ">=": "<", ">": "<=", "<=": ">"}
 #: The functions and indicators whose value is a counter, a clock or a label.
-STEPPED = frozenset({"count", "count_since", "bars_since", "score", "days_to", "calendar"})
+STEPPED = frozenset({
+    "count", "count_since", "bars_since", "score", "days_to", "calendar", "sign",
+})  # fmt: skip
 #: The functions whose first value is a condition: it is not what their value is made of.
 CHOOSERS = frozenset({"if", "value_when", "highest_since", "lowest_since"})
-#: The outputs of other indicators that are a flag or a label.
-STEPPED_OUTPUTS = frozenset({
-    "chandelier.direction", "keltner.squeeze", "regime.regime", "rotation.quadrant",
-    "squeeze.state",
-})  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,10 +207,11 @@ def stepped(node: Node) -> bool:
             return stepped(a) or stepped(b)
         case Call(name=name, args=args):
             read = args[1:] if name in CHOOSERS else args
-            return stepped_output(name, name) or any(stepped(a) for a in read)
+            fixed = name == "if" and all(isinstance(a, Num) for a in read)
+            return fixed or stepped_output(name, name) or any(stepped(a) for a in read)
         case _:
             return False
 
 
 def stepped_output(indicator: str, output: str) -> bool:
-    return indicator in STEPPED or f"{indicator}.{output}" in STEPPED_OUTPUTS
+    return indicator in STEPPED or f"{indicator}.{output}" in FLAGS

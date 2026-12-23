@@ -141,7 +141,7 @@ def test_a_watchers_own_held_stands_over_the_rule_the_board_shows(
 
 @pytest.mark.usefixtures("at", "service")
 def test_a_past_bar_is_as_old_as_when_it_closed(e2e_client: TestClient, clock: list[float]) -> None:
-    """The newest closed bar alone ages (LK16, ADR 0246): in the lanes, the plane and the drawing."""
+    """The newest closed bar alone ages (ADR 0246): in the lanes, the plane and the drawing."""
     result = _daily(e2e_client)
     clock[0] = _after_close(result, 3060)  # an hour
     rows = [{"left": {"field": "age_days"}, "op": "lt", "right": {"value": 0.01}}]

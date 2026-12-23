@@ -101,6 +101,18 @@ def test_where_it_stands() -> None:
     assert (c.left, c.right, c.gap, c.atr, c.met, rule.needed) == (12.5, 10.5, 2.0, 2.0, False, 1)
 
 
+@pytest.mark.parametrize("bars", [4, 9])  # into Breakout, back to Idle
+def test_on_the_bar_that_moved_it_the_rows_are_not_counted(bars: int) -> None:
+    """They are read from the next bar on: one that is true now moves nothing yet (LK16)."""
+    m = machine(start=[{"when": "close > 0", "to": "Breakout"}])
+    ctx = context(WAY[:bars])
+    track = run(m, ctx, found=Settled(2, 0, {}))
+    assert track.steps[-1].at == bars - 1
+    _, rule = stands(m, ctx, track, Interval.D1, atr=lambda: 1.0, decimals=2)
+    assert rule.conditions != []
+    assert (rule.met, rule.total, rule.needed, rule.deciding, rule.groups) == (None,) * 4 + ([],)
+
+
 def test_an_unknown_state_has_no_conditions() -> None:
     m, ctx = machine(start=[{"when": "true", "to": "Breakout"}], cancel=None), context(WAY)
     shown, rule = stands(m, ctx, run(m, ctx), Interval.D1, atr=lambda: None, decimals=2)
