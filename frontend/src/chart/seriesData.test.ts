@@ -270,6 +270,12 @@ describe('fadeFrom', () => {
     expect(points[2]).toMatchObject({ color: 'faded(green)', wickColor: 'faded(green)' });
   });
 
+  it("gives a rising candle the body it is told, its outline still up (ER6's hollow)", () => {
+    const points = fadeFrom(toCandles(BARS, DATES), 1, 'green', 'red', fade, 'none');
+    expect(points[1]).toMatchObject({ color: 'faded(red)', borderColor: 'faded(red)' });
+    expect(points[2]).toMatchObject({ color: 'faded(none)', borderColor: 'faded(green)' });
+  });
+
   it('fades the colours a coloured candle already has', () => {
     const hollow = toHollowCandles(BARS, DATES, 'green', 'red');
     const points = fadeFrom(hollow, 2, 'blue', 'blue', fade);

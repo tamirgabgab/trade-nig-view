@@ -5,6 +5,7 @@ import { CHART_DEFAULTS } from '../store/chartDefaults.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { resetSettingsSync } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
@@ -26,6 +27,18 @@ function open() {
 const chart = () => useSettingsStore.getState().chart;
 
 describe('Settings › Chart (DEF4)', () => {
+  it("leaves the candles' colours to Terminal mode while it is on (ER6)", () => {
+    useSettingsStore.getState().set({ upColor: '#00aa00', terminalMode: true });
+    useThemeStore.getState().setTheme('amber');
+    open();
+    expect(screen.getByLabelText('Up')).toBeDisabled();
+    expect(screen.getByLabelText('Down')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reset colors' })).toBeDisabled();
+    expect(screen.getByText(/Terminal mode draws the candles in amber/)).toBeInTheDocument();
+    expect(useSettingsStore.getState().upColor).toBe('#00aa00'); // kept for later
+    useThemeStore.getState().setTheme('dark');
+  });
+
   it('shows today’s look, and each change applies at once', () => {
     open();
     expect(screen.getByRole('combobox', { name: 'Grid lines' })).toHaveValue('both');

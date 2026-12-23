@@ -15,11 +15,11 @@ describe('withAlpha', () => {
 
 describe('readChartTheme', () => {
   afterEach(() => {
-    document.documentElement.style.removeProperty('--color-up');
+    document.documentElement.style.removeProperty('--color-chart-up');
   });
 
-  it('reads tokens from CSS custom properties', () => {
-    document.documentElement.style.setProperty('--color-up', '#00ff00');
+  it("reads tokens from CSS custom properties (the candles' own up colour, ER6)", () => {
+    document.documentElement.style.setProperty('--color-chart-up', '#00ff00');
     expect(readChartTheme().up).toBe('#00ff00');
   });
 

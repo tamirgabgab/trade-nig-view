@@ -31,6 +31,9 @@
   --color-down: #f23645;
   --color-up-text: #61beae;
   --color-down-text: #f8929b;
+  /* The chart's candles and volume (ER6): the gain and loss colours, but Terminal mode's own. */
+  --color-chart-up: var(--color-up);
+  --color-chart-down: var(--color-down);
   /* Errors and statuses (DEF3): pinned, so a P&L pair (Appearance › Gain and loss colors) never
      turns an error green or a healthy status red. */
   --color-error: #f23645;
@@ -266,6 +269,13 @@
   --color-text-muted: #b49966;
   --color-chart-grid: #1a150c;
   --color-chart-crosshair: #8a7040;
+}
+
+/* Terminal mode on Amber terminal (ER6): the chart's candles and volume in amber, bright when
+   rising (hollow candles) and dim when falling; a gain or a loss in a number keeps its colour. */
+[data-theme='amber'][data-terminal] {
+  --color-chart-up: #ffc04d;
+  --color-chart-down: #8f6b2e;
 }
 
 [data-theme='paper'] {

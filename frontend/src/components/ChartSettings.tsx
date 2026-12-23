@@ -28,6 +28,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
+import { useTerminal } from './useShownTheme.ts';
 
 const names = <T extends string>(list: readonly { id: T; label: string }[]) =>
   Object.fromEntries(list.map((t) => [t.id, t.label])) as Record<T, string>;
@@ -55,6 +56,7 @@ export function ChartSettings() {
   const realAccounts = (useLedgerAccounts().data ?? []).filter((a) => a.kind !== 'model');
   const small = chart.smallChart;
   const theme = readChartTheme();
+  const terminal = useTerminal();
   const edit = (change: Partial<ChartDefaults>) => {
     settings.set({ chart: { ...chart, ...change } });
   };
@@ -66,6 +68,7 @@ export function ChartSettings() {
           <input
             type="color"
             className={panel.color}
+            disabled={terminal}
             value={(settings.upColor ?? theme.up).toLowerCase()}
             onChange={(event) => {
               settings.set({ upColor: event.target.value });
@@ -77,6 +80,7 @@ export function ChartSettings() {
           <input
             type="color"
             className={panel.color}
+            disabled={terminal}
             value={(settings.downColor ?? theme.down).toLowerCase()}
             onChange={(event) => {
               settings.set({ downColor: event.target.value });
@@ -85,7 +89,7 @@ export function ChartSettings() {
           Down
         </label>
         <Button
-          disabled={settings.upColor === null && settings.downColor === null}
+          disabled={terminal || (settings.upColor === null && settings.downColor === null)}
           onClick={() => {
             settings.set({ upColor: null, downColor: null });
           }}
@@ -93,6 +97,11 @@ export function ChartSettings() {
           Reset colors
         </Button>
       </div>
+      {terminal && (
+        <p className={styles.hint}>
+          Terminal mode draws the candles in amber (Appearance); these come back when it is off.
+        </p>
+      )}
       <label className={panel.check}>
         <input
           type="checkbox"

@@ -1,5 +1,6 @@
 import type { Bar } from '../api/bars.ts';
 import { ChartEngine, DEFAULT_DISPLAY, type IndicatorLine } from './ChartEngine.ts';
+import { HOLLOW } from './seriesData.ts';
 import { FALLBACK_THEME } from './theme.ts';
 import { BandFill } from './bandFill.ts';
 import { LeadTail } from './leadTail.ts';
@@ -598,6 +599,21 @@ describe('ChartEngine', () => {
     const main = lwc.state.series.at(-1);
     expect(main?.options).toMatchObject({ upColor: '#00aa00' });
     expect(main?.setData).toHaveBeenCalled();
+  });
+
+  it("empties a rising candle's body in Terminal mode, on the Candles type only (ER6)", () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    chart.setDisplay({ ...DEFAULT_DISPLAY, hollowUp: true });
+    const { up, down } = FALLBACK_THEME;
+    expect(lwc.state.series.at(-1)?.options).toMatchObject({
+      upColor: HOLLOW,
+      borderUpColor: up,
+      wickUpColor: up,
+      downColor: down,
+    });
+    chart.setChartType('heikin_ashi');
+    expect(lwc.state.series.at(-1)?.options).toMatchObject({ upColor: up });
   });
 
   it('reports the pointer and clicks on the price pane, past the last bar too', () => {

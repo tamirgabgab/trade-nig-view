@@ -29,4 +29,23 @@ describe('Settings › Appearance (ER6)', () => {
     });
     expect(screen.queryByText(ONLY_CHART)).toBeNull();
   });
+
+  it('offers Terminal mode on Amber terminal only, picked by hand or at night', () => {
+    renderWithQuery(<AppearanceSettings />);
+    const terminal = () => screen.queryByRole('checkbox', { name: 'Terminal mode' });
+    expect(terminal()).toBeNull();
+    act(() => {
+      useThemeStore.getState().setTheme('amber');
+    });
+    fireEvent.click(terminal() as HTMLElement);
+    expect(useSettingsStore.getState().terminalMode).toBe(true);
+    act(() => {
+      useThemeStore.setState({ follow: true, night: 'dark' });
+    });
+    expect(terminal()).toBeNull();
+    act(() => {
+      useThemeStore.setState({ night: 'amber' });
+    });
+    expect(terminal()).toBeChecked();
+  });
 });

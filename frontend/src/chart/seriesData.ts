@@ -121,7 +121,7 @@ export interface LinePoint {
   value: number;
 }
 
-const HOLLOW = 'rgba(0, 0, 0, 0)';
+export const HOLLOW = 'rgba(0, 0, 0, 0)';
 
 /**
  * Hollow candles (TradingView's definition): the **colour** follows the close against the previous
@@ -161,6 +161,8 @@ export function fadeFrom<T extends CandlePoint>(
   up: string,
   down: string,
   fade: (color: string) => string,
+  /** A rising candle's body, when it is not `up` (Terminal mode's empty one, ER6). */
+  upBody = up,
 ): (T | ColoredCandlePoint)[] {
   return points.map((point, i) => {
     if (i < from) return point;
@@ -173,8 +175,9 @@ export function fadeFrom<T extends CandlePoint>(
         wickColor: fade(colored.wickColor),
       };
     }
-    const color = fade(point.close >= point.open ? up : down);
-    return { ...point, color, borderColor: color, wickColor: color };
+    const rising = point.close >= point.open;
+    const color = fade(rising ? up : down);
+    return { ...point, color: rising ? fade(upBody) : color, borderColor: color, wickColor: color };
   });
 }
 

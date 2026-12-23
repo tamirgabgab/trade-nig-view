@@ -57,7 +57,7 @@ import { useIndicatorPicks } from './store/indicatorPicksStore.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
-import { useShownTheme } from './components/useShownTheme.ts';
+import { useShownTheme, useTerminal } from './components/useShownTheme.ts';
 import { useUiStore, type Modal, type View } from './store/uiStore.ts';
 import { startWorkspaceSync } from './store/workspaceStore.ts';
 
@@ -147,7 +147,10 @@ export function App() {
   const pnl = useSettingsStore((s) => s.pnl);
   const focus = useSettingsStore((s) => s.focus);
   const font = useSettingsStore((s) => s.font);
-  const numberFont = useSettingsStore((s) => s.numberFont);
+  // Terminal mode (ER6): monospace numbers, unless another font for them was picked.
+  const terminal = useTerminal();
+  const picked = useSettingsStore((s) => s.numberFont);
+  const numberFont = terminal && picked === 'text' ? 'mono' : picked;
   const tone = useSettingsStore((s) => s.tone);
   // Blue/orange gains take the blue/orange correlation pair: it moves to purple/teal.
   const correlation = useSettingsStore((s) =>
@@ -194,6 +197,7 @@ export function App() {
     root.dataset['gains'] = colorGains ? 'on' : 'off';
     Object.assign(root.dataset, { density, pnl, focus, font, numberFont, tone, correlation });
     root.toggleAttribute('data-reduced', reduced);
+    root.toggleAttribute('data-terminal', terminal);
   }, [
     theme,
     accent,
@@ -207,6 +211,7 @@ export function App() {
     tone,
     correlation,
     reduced,
+    terminal,
   ]);
   useAppHotkeys();
   useAlertFirings();

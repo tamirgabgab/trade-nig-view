@@ -63,8 +63,9 @@ const TOKENS: Record<keyof ChartTheme, string> = {
   border: '--color-border',
   crosshair: '--color-chart-crosshair',
   labelBackground: '--color-active',
-  up: '--color-up',
-  down: '--color-down',
+  // The gain and loss colours, but Terminal mode's on Amber terminal (ER6).
+  up: '--color-chart-up',
+  down: '--color-chart-down',
   line: '--color-accent',
   band50: '--color-band-50',
   band80: '--color-band-80',

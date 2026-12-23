@@ -60,7 +60,7 @@ import { registerStretcher, registerViewCapture, scheduleSave } from '../store/l
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
-import { useShownTheme } from './useShownTheme.ts';
+import { useShownTheme, useTerminal } from './useShownTheme.ts';
 import { EMPHASIS_MS, showsTab, useUiStore } from '../store/uiStore.ts';
 import {
   activateChart,
@@ -351,8 +351,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const firstRun = useIndicatorStore((s) => s.seq === 0) && active;
   const theme = useShownTheme();
   const timeZone = useDisplayTimeZone();
-  const upColor = useSettingsStore((s) => s.upColor);
-  const downColor = useSettingsStore((s) => s.downColor);
+  // Terminal mode (ER6) draws the candles in its own amber: the colours picked wait until it is off.
+  const terminal = useTerminal();
+  const upColor = useSettingsStore((s) => (terminal ? null : s.upColor));
+  const downColor = useSettingsStore((s) => (terminal ? null : s.downColor));
   const lastPriceLine = useSettingsStore((s) => s.lastPriceLine);
   const showVolume = useSettingsStore((s) => s.volume);
   const quietVolume = useSettingsStore((s) => s.quietVolume);
@@ -504,6 +506,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     () => ({
       upColor,
       downColor,
+      hollowUp: terminal,
       lastPriceLine,
       volume: showVolume,
       quietVolume,
@@ -529,6 +532,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     [
       upColor,
       downColor,
+      terminal,
       lastPriceLine,
       showVolume,
       quietVolume,
@@ -1566,7 +1570,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
           setMenuAt({ ...at, bar: bars[i] ?? null, index: i });
         }}
-        theme={`${theme}/${accent}/${pnl}/${font}`}
+        theme={`${theme}/${accent}/${pnl}/${font}/${terminal ? 'terminal' : ''}`}
         backdrop={backdrop}
       />
       {look.navigator && !small && (

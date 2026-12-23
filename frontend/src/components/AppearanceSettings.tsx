@@ -166,6 +166,24 @@ export function AppearanceSettings() {
             ? `Windows is ${theme === look.night ? 'dark' : 'light'} now: ${THEME_NAMES[theme]}. A swatch or the sun/moon button picks by hand.`
             : 'The sun/moon button switches between these two.'}
         </p>
+        {(look.follow ? look.night : look.theme) === 'amber' && (
+          <>
+            <label className={`${panel.check} ${styles.follow}`}>
+              <input
+                type="checkbox"
+                checked={settings.terminalMode}
+                onChange={(event) => {
+                  settings.set({ terminalMode: event.target.checked });
+                }}
+              />
+              Terminal mode
+            </label>
+            <p className={styles.hint}>
+              On Amber terminal: monospace numbers, and amber candles, hollow when they rise and dim
+              when they fall. Your numbers font and candle colors come back when it is off.
+            </p>
+          </>
+        )}
       </fieldset>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Accent</legend>

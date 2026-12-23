@@ -48,6 +48,7 @@ import {
   crosshairIndex,
   fadeFrom,
   hasIntradayTimes,
+  HOLLOW,
   initialRange,
   INITIAL_VISIBLE_BARS,
   RIGHT_OFFSET_BARS,
@@ -215,6 +216,8 @@ export interface IndicatorLine {
 export interface ChartDisplay {
   upColor: string | null;
   downColor: string | null;
+  /** Terminal mode (ER6): a rising candle's body is empty (the Candles type; its outline stays). */
+  hollowUp: boolean;
   lastPriceLine: boolean;
   volume: boolean;
   quietVolume: boolean;
@@ -243,6 +246,7 @@ export interface ChartDisplay {
 export const DEFAULT_DISPLAY: ChartDisplay = {
   upColor: null,
   downColor: null,
+  hollowUp: false,
   lastPriceLine: true,
   volume: true,
   quietVolume: true,
@@ -1705,7 +1709,7 @@ export class ChartEngine {
       case 'heikin_ashi':
         return this.chart.addSeries(CandlestickSeries, {
           ...options,
-          upColor: up,
+          upColor: this.upBody,
           downColor: down,
           borderUpColor: up,
           borderDownColor: down,
@@ -1757,7 +1761,12 @@ export class ChartEngine {
   private faded<T extends CandlePoint>(points: T[], from: number): (T | ColoredCandlePoint)[] {
     const fade = (color: string): string => withAlpha(color, PROVISIONAL_ALPHA);
     const first = Math.max(0, this.provisionalIndex - from);
-    return fadeFrom(points, first, this.theme.up, this.theme.down, fade);
+    return fadeFrom(points, first, this.theme.up, this.theme.down, fade, this.upBody);
+  }
+
+  /** A rising candle's body: empty in Terminal mode's Candles (ER6), else the up colour. */
+  private get upBody(): string {
+    return this.display.hollowUp && this.chartType === 'candles' ? HOLLOW : this.theme.up;
   }
 
   /**
