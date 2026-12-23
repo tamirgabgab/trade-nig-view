@@ -13,6 +13,7 @@ import { waitFor } from '@testing-library/react';
 import {
   applyLayout,
   currentLayout,
+  markRead,
   saveAs,
   saveLayoutNow,
   saveNow,
@@ -22,7 +23,17 @@ import {
 
 let puts: { name: string; body: Record<string, unknown> }[];
 
-function backend(revisions: Record<string, number>) {
+const indicator = (uid: string, id: string) => ({
+  uid,
+  id,
+  params: { length: 20 },
+  styles: {},
+  visible: true,
+  pane_stretch: null,
+});
+const EMA = { ...indicator('ema-7', 'ema'), interval: '1M' }; // LP8
+
+function backend(revisions: Record<string, number>, indicators: object[] = [EMA]) {
   puts = [];
   stubApi({
     '/api/layouts/Unnamed': (_url, init) => route('Unnamed', init),
@@ -61,17 +72,7 @@ function backend(revisions: Record<string, number>) {
               scale_mode: 'log',
               auto_scale: true,
               adjusted: true,
-              indicators: [
-                {
-                  uid: 'ema-7',
-                  id: 'ema',
-                  params: { length: 20 },
-                  styles: {},
-                  visible: true,
-                  pane_stretch: null,
-                  interval: '1M', // LP8
-                },
-              ],
+              indicators,
               visible_range: { from: '2026-01-05', to: '2026-11-16' },
             },
           ],
@@ -232,8 +233,12 @@ describe('layout sync', () => {
 describe('a window on a page, a second screen’s (FL1)', () => {
   /** A window opened on `view`, in App's order: its chart mounts, the sync starts, and only then
    *  is the address read. */
-  async function openOn(view: 'portfolio' | 'chart') {
-    backend({ Unnamed: 3 });
+  async function openOn(
+    view: 'portfolio' | 'chart',
+    stored = { Unnamed: 3 },
+    on = [EMA as object],
+  ) {
+    backend(stored, on);
     scheduleSave();
     const stop = startLayoutSync();
     useUiStore.setState({ view });
@@ -243,18 +248,54 @@ describe('a window on a page, a second screen’s (FL1)', () => {
     return stop;
   }
 
-  it('saves no layout, as it closes too, until its chart is shown', async () => {
+  it('saves no layout, as it closes too, while nothing is chosen in it', async () => {
     const stop = await openOn('portfolio');
-    useChartStore.getState().setSymbol('TSLA'); // the chart under the page moves by itself
-    await saveNow();
+    useChartStore.getState().setSymbol('TSLA');
+    markRead(); // the start-up settings' chart, not the user's choice
     window.dispatchEvent(new Event('pagehide'));
     await saveNow(); // joins a save the closing window would have started
+    stop();
     expect(puts).toEqual([]);
-    useUiStore.setState({ view: 'chart' });
-    window.dispatchEvent(new Event('pagehide'));
+  });
+
+  it('saves what is chosen on the page (an indicator from the chat), the chart never shown', async () => {
+    const stop = await openOn('portfolio');
+    useChartStore.getState().setSymbol('TSLA');
+    await saveNow();
+    await saveNow(); // nothing more was chosen
+    stop();
+    expect(puts.map((p) => p.body)).toMatchObject([{ revision: 3, charts: [{ symbol: 'TSLA' }] }]);
+  });
+
+  it('a symbol clicked on the page takes the chart another window went on changing', async () => {
+    const stored = { Unnamed: 3 };
+    const on: object[] = [EMA];
+    const stop = await openOn('portfolio', stored, on);
+    on.push(indicator('rsi-8', 'rsi')); // added in the main window, and saved
+    stored.Unnamed = 5;
+    useChartStore.getState().setSymbol('TSLA');
+    useUiStore.getState().setView('chart');
+    await waitFor(() => {
+      expect(useLayoutStore.getState()).toMatchObject({ revision: 6, status: 'saved' });
+    });
+    expect(useChartStore.getState().symbol).toBe('TSLA');
+    expect(useIndicatorStore.getState().instances.map((i) => i.uid)).toEqual(['ema-7', 'rsi-8']);
+    expect(puts.at(-1)?.body).toMatchObject({
+      revision: 5,
+      charts: [
+        { symbol: 'TSLA', visible_range: null, indicators: [{ uid: 'ema-7' }, { uid: 'rsi-8' }] },
+      ],
+    });
+    // From here it is a chart window: its own chart wins, as before.
+    on.pop();
+    stored.Unnamed = 9;
+    useChartStore.getState().setSymbol('JPM');
     await saveNow();
     stop();
-    expect(puts[0]?.body).toMatchObject({ revision: 3, charts: [{ symbol: 'TSLA' }] });
+    expect(puts.at(-1)?.body).toMatchObject({
+      revision: 9,
+      charts: [{ symbol: 'JPM', indicators: [{ uid: 'ema-7' }, { uid: 'rsi-8' }] }],
+    });
   });
 
   it('saves a change made on its chart, a page open by the time it does', async () => {
@@ -268,6 +309,7 @@ describe('a window on a page, a second screen’s (FL1)', () => {
 
   it('saves when asked to (Ctrl+S), and says so', async () => {
     const stop = await openOn('portfolio');
+    useChartStore.getState().setSymbol('TSLA');
     saveLayoutNow();
     await waitFor(() => {
       expect(useUiStore.getState().toast?.message).toBe('Saved “Unnamed”');

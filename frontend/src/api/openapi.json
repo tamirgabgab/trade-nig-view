@@ -37904,6 +37904,11 @@
             "type": "string",
             "title": "Symbol"
           },
+          "chart_symbol": {
+            "type": "string",
+            "title": "Chart Symbol",
+            "description": "As the chart names it; the typed one with no bars"
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -37940,6 +37945,7 @@
         "required": [
           "account_id",
           "symbol",
+          "chart_symbol",
           "currency",
           "units",
           "change_pct",

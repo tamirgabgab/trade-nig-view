@@ -53,11 +53,15 @@ presses would empty that list of the symbols the user looked for.
   http://localhost:5173, so nothing the browser keeps is lost. The window takes its name and icon
   from the page; there is no manifest and no service worker.
 - *A page on a second screen*: the palette's **Open … in a new window**. Windows of one app share the settings and the
-  data and nothing else. A window that has shown only pages never saves the layout, which it would do from an older copy.
+  data and nothing else. A window that has shown only pages holds an older copy of the chart: it saves only what was
+  chosen in it, field by field on top of the stored layout, and takes the rest from there. So a symbol clicked in it does
+  not undo the indicators another window added meanwhile, and an indicator applied from the chat over a page is kept.
+  Two windows that both show the chart are as before: the last to save wins.
 - *A hidden window goes on asking* for alerts, the paper accounts' notes, the inbox, a leaderboard's and the backfill's
   progress (`refetchIntervalInBackground`). ADR 0105's rule about a hidden *page* of the app stands: that one stops.
 - *One window rings*: of the windows open on one browser, the first to take a lock (`navigator.locks`) plays an event's
-  sound. Without the API each plays, as before.
+  sound. Without the API each plays, as before. A visible window holds a lock too, and a hidden one shows no browser
+  notification while it is held: the user already sees the message in the visible one.
 
 **Settings.** `settingsIndex.ts` is one list of every setting: its name on screen, its section and its path in the
 document. The search, the dot beside a section that differs from the app's defaults, **Changed only**, one setting's

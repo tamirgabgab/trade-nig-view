@@ -64,9 +64,9 @@ The background picture of **My image** stays in this browser only (it is large).
   hear it. The paper accounts' events have none.
 - **Browser notifications (while ChartLab is hidden):** **Alerts**, **Paper accounts** and **New
   recommendations** (on by default) and **Long runs finished** (off), shown only while ChartLab's window is minimised or
-  its tab is not the open one. **Allow notifications** asks the browser once; if it was refused, allow them in the
-  site's settings (the icon left of the address; a window of its own has them in its `⋯` menu); the switches keep
-  their state meanwhile. With several windows open, one of them rings.
+  its tab is not the open one, and no other ChartLab window is on screen. **Allow notifications** asks the browser once;
+  if it was refused, allow them in the site's settings (the icon left of the address; a window of its own has them in
+  its `⋯` menu); the switches keep their state meanwhile. With several windows open, one of them rings.
 - **Side panel tabs** (UT2): **Names beside the rail’s icons** (as the rail's **Show names**), then each group of
   the rail with a tick per button: the ticked ones are on the rail, the others under its **More tabs**. **Move … up**
   and **Move … down** order the pinned buttons inside their group. A right-click on the rail pins and unpins too.

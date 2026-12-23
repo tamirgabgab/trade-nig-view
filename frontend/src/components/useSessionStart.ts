@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
+import { markRead } from '../store/layoutSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { newChart } from '../store/chartDefaults.ts';
@@ -41,6 +42,7 @@ export function useSessionStart(): void {
       }
       chart.setSymbol(startSymbol);
       chart.setInterval(startInterval);
+      markRead();
       return;
     }
     const known = new Set(symbols.map((s) => s.symbol));
@@ -55,6 +57,7 @@ export function useSessionStart(): void {
       else updateChart(slot, { symbol: startSymbol });
     }
     if (gone.length === 0) return;
+    markRead();
     const start = symbols.find((s) => s.symbol === startSymbol)?.display ?? startSymbol;
     useUiStore
       .getState()
