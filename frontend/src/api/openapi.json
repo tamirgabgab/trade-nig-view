@@ -29251,6 +29251,49 @@
         "title": "Enough",
         "description": "What a statistic has and needs; ``ok``: it is shown."
       },
+      "Entered": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At",
+            "description": "The bar it was entered on (UTC epoch seconds)"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close",
+            "description": "That bar's close as it was read: a later adjustment shows"
+          },
+          "kept": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Kept",
+            "description": "Its remembered values (null: undecided)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "at",
+          "close",
+          "kept"
+        ],
+        "title": "Entered",
+        "description": "The state a state machine is in (LK14), not Idle."
+      },
       "EntryOrder": {
         "properties": {
           "kind": {
@@ -81912,20 +81955,18 @@
               }
             ],
             "title": "Since",
-            "description": "A state machine's (LK14): the bar from which each check walks again (null: its state is not known, or no machine)"
+            "description": "A state machine's (LK14): the last bar at whose close it was in Idle, as far as the bars read go (null: none, or no machine)"
           },
-          "idle": {
-            "type": "boolean",
-            "title": "Idle",
-            "description": "It was in Idle at the close of ``since``; otherwise the ways it could have gone from there come together",
-            "default": false
-          },
-          "away": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Away",
-            "description": "The bars since ``since``",
-            "default": 0
+          "entered": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Entered"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A state machine's (LK14): the state it is in (null: Idle, not known, or no machine)"
           }
         },
         "additionalProperties": false,

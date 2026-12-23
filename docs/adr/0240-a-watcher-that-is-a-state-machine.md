@@ -25,7 +25,8 @@ in `docs/LK_PLAN.md`.
   registers on one clock edge: `peak = @high_since` keeps the high of the state that is left. Each state also has
   `@entry_close`, `@entry_high`, `@entry_low`, `@high_since` and `@low_since` by itself. Idle forgets everything. A name is
   refused where some way from Idle has not set it: the check walks the graph, so a `@name` in a saved machine always
-  means something, and a value that only some of the ways have set is not remembered there. `@` is the expression language's only in a machine's texts; anywhere else it is refused by name.
+  means something, and a value that only some of the ways have set is not remembered there. `@` is the expression
+  language's only in a machine's texts; anywhere else it is refused by name.
 - **The state is known or it is not; it is never guessed.** The state follows from all the bars before, and a watcher reads
   a tail of them. A run therefore follows *every* way the machine could have gone from its first bar on: each state it could
   already be in, and every state those lead to, with what each remembers where the bars tell it. A condition on a value
@@ -39,14 +40,25 @@ in `docs/LK_PLAN.md`.
   - Rejected: waiting for Idle alone. A Long and a Short that go to each other at each crossing are never surely in Idle,
     and would never have rung (found in the round's review).
   - At most 1,000 ways are followed. A machine with more is not known on those bars.
-  - A machine whose start is true on every bar may never be known: where it is depends on when it began. That is the
-    definition, and the guide says so.
-- **What a watcher keeps is one bar:** the last on which the machine was in Idle, or, while it has not been there, the bar
-  from which its ways came together. A kept bar further back than all the time limits in a row gives way to a nearer one
-  that tells the same state, so a machine that is never in Idle again does not read more bars on each check. Each check
-  walks again from the kept bar on bars read again. The state, its age and its prices follow from the bars, so a restart
-  changes nothing, and a split or a dividend moves the remembered prices with the others. The rejected way, keeping the
-  state and its prices, would leave an old price behind after an adjustment.
+  - Only a value that is still read keeps ways apart (`State.holds`). One that no condition reads on any way onward is
+    left out of the message and the board where it is not known; it does not hide the state.
+  - A machine whose start is true on every bar may never be known: where it is depends on when it began. So may one that
+    goes round its states without Idle while it reads a value from its start. That is the definition, and the guide says
+    so.
+- **What a watcher keeps** is the last bar on which the machine was in Idle and, when it is in another state, that state: its
+  name, the bar it was entered on and the values it remembers. Each check goes on from the first of these that it can:
+  1. **From Idle,** while that bar is in the bars read. All that is remembered is taken again from the bars, so a split or a
+     dividend rescales it with them.
+  2. **From the state,** when Idle is further back. When the entry's bar has another close than the one read then, the prices
+     were adjusted: the bars are asked first (`settle`), and only where they do not tell the state are its prices multiplied by
+     the closes' ratio.
+  3. **From the bars alone,** for a new watcher or after a gap longer than the bars read.
+  - The number of bars read is therefore fixed by the machine: its longest look-back's tail and every limit in a row.
+  - Limit: in the second case, where the bars do not tell the state, a remembered value that the language does not mark as a
+    price (`close - 2 * atr(14)`) is not rescaled by an adjustment.
+  - Rejected: keeping a bar only, and proving the state again from it. It was the first version. A machine that goes round
+    its states without Idle then read one bar more on each check, and lost its state after 5,000 bars when a condition read a
+    value from its start (both found in the round's reviews).
 - **It fires on entering a state marked Ring on entering.** The message has the state, the way to it and the named values:
   `Continuation (Idle → Breakout → Pullback → Continuation); level 101.50; top 104.20`. Held for, Re-arm and Cooldown are not
   offered: the states say when it fires. Several entries since the last check are one message, as for a rule of rows.

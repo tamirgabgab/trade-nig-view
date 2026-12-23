@@ -345,7 +345,8 @@ remembers, and the Pullback state after it](img/watcher-machine.png)
   were read, and ChartLab does not guess it. It follows every state the machine could be in, and from the first bar on which
   they have all come together, in Idle or in one state entered on the same bar, the state is known, and only then can it
   fire. A machine whose start is true on every bar may never get there: write a start that happens, a crossing or a new
-  high.
+  high. Nor may one that goes round its states without Idle while a condition reads a value from its start: let one of
+  them lead back to Idle.
 - **After a split or a dividend** the remembered prices are worked out again from their bars.
 - The [Logic analyzer](#the-logic-analyzer), the Phase plane and the Schematic draw rows, so they are off for a state machine.
 

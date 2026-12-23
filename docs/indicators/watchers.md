@@ -177,7 +177,8 @@ follow-up's check-ins and exit included, are held.
   refused in an expression.
 
 - A state machine whose start is true on every bar starts again whenever it can, so where it is depends on when it began, and
-  its state may never be known. Write a start that happens on a bar: a crossing, a new high.
+  its state may never be known. Write a start that happens on a bar: a crossing, a new high. One that goes round its states
+  without *Idle* while a condition reads a value from its start may not be known either.
 
 ## Where it comes from
 

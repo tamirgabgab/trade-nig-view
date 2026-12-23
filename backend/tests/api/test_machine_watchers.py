@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis.expr_eval import Context
-from app.analysis.machine import Track, compiled, run
+from app.analysis.machine import Settled, Track, compiled, run
 from app.analysis.machine_watch import rings, told
 from app.data.alerts import Alert, AlertService
 from app.data.bar_service import BarsResult
@@ -79,7 +79,7 @@ def _watch(client: TestClient, machine: dict[str, Any] = MACHINE, **rule: Any) -
 
 def _whole(result: BarsResult, machine: dict[str, Any] = MACHINE) -> tuple[Any, Track]:
     m = compiled(StateMachine.model_validate(machine), Interval.D1)
-    return m, run(m, Context(result.frame, lambda i, p: {}), idle=0)
+    return m, run(m, Context(result.frame, lambda i, p: {}), found=Settled(0, 0, {}))
 
 
 def _day(result: BarsResult, k: int) -> str:
@@ -123,10 +123,10 @@ def test_every_ringing_state_of_the_whole_history_fires_once(
     assert fired > 10
 
 
-def test_states_that_go_to_each_other_ring_and_the_bars_read_do_not_grow(
+def test_states_that_go_to_each_other_ring(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:
-    """It is never in Idle again, so the bar that the watcher keeps moves on by itself."""
+    """It is never in Idle again: the watcher keeps the state it is in."""
     result = _daily(e2e_client)
     m, track = _whole(result, REVERSAL)
     n = len(result.frame)
@@ -138,9 +138,8 @@ def test_states_that_go_to_each_other_ring_and_the_bars_read_do_not_grow(
         clock[0] = _after_close(result, upto)
         fired += [f.bar for f in _check(service)]
         state = service.snapshot().alerts[0].states["AAPL"]
-        assert state.since is not None
-        assert not state.idle
-        assert state.away <= sum(s.limit for s in m.states)
+        assert state.since is None
+        assert state.entered is not None
         (row,) = _rows(e2e_client)
         assert row["machine"]["state"] == m.states[track.states[upto]].name
     assert fired == [_day(result, track.steps[k].at) for k in rings(m, track, n - 259)]
@@ -220,7 +219,7 @@ def test_a_follow_up_exits_when_the_machine_leaves_its_ringing_state(
     handed: list[Any] = []
     follow = cast(Any, service)._follow
 
-    def exits(_alert: str, _symbol: str, times: Any, flags: Any) -> None:
+    def exits(_alert: str, _symbol: str, times: Any, flags: Any, _known: int) -> None:
         handed.append((times, flags))
 
     follow.exits = exits
@@ -231,6 +230,20 @@ def test_a_follow_up_exits_when_the_machine_leaves_its_ringing_state(
     whole = track.states[-len(times) :]
     known = slice(len(times) // 2, None)
     np.testing.assert_array_equal(flags["long"][known], np.isin(whole, [0, 2])[known])
+
+
+def test_the_exits_seen_before_a_state_that_was_kept_stay(service: AlertService) -> None:
+    """A check that goes on from the state it kept knows nothing of the bars before it."""
+    follow = cast(Any, service)._follow
+    times = np.arange(6)
+    follow.exits("a", "AAPL", times, {"long": np.array([0, 1, 0, 1, 0, 0], dtype=bool)})
+    later = {"long": np.array([0, 0, 0, 0, 1, 1], dtype=bool)}
+    follow.exits("a", "AAPL", times + 1, later, 3)
+    at, flags = follow._flags[("a", "AAPL")]
+    assert at[flags["long"]].tolist() == [1, 3, 5, 6]
+    assert later["long"].tolist() == [False] * 4 + [True] * 2
+    follow.exits("a", "AAPL", times + 1, later)
+    assert follow._flags[("a", "AAPL")][1] is later
 
 
 @pytest.mark.parametrize(

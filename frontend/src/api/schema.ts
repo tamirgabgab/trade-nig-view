@@ -11731,6 +11731,31 @@ export interface components {
             ok: boolean;
         };
         /**
+         * Entered
+         * @description The state a state machine is in (LK14), not Idle.
+         */
+        Entered: {
+            /** State */
+            state: string;
+            /**
+             * At
+             * @description The bar it was entered on (UTC epoch seconds)
+             */
+            at: number;
+            /**
+             * Close
+             * @description That bar's close as it was read: a later adjustment shows
+             */
+            close: number;
+            /**
+             * Kept
+             * @description Its remembered values (null: undecided)
+             */
+            kept: {
+                [key: string]: number | null;
+            };
+        };
+        /**
          * EntryOrder
          * @description The order an entry signal places (the module docstring).
          */
@@ -35414,21 +35439,11 @@ export interface components {
             short?: components["schemas"]["WatchState"] | null;
             /**
              * Since
-             * @description A state machine's (LK14): the bar from which each check walks again (null: its state is not known, or no machine)
+             * @description A state machine's (LK14): the last bar at whose close it was in Idle, as far as the bars read go (null: none, or no machine)
              */
             since?: number | null;
-            /**
-             * Idle
-             * @description It was in Idle at the close of ``since``; otherwise the ways it could have gone from there come together
-             * @default false
-             */
-            idle: boolean;
-            /**
-             * Away
-             * @description The bars since ``since``
-             * @default 0
-             */
-            away: number;
+            /** @description A state machine's (LK14): the state it is in (null: Idle, not known, or no machine) */
+            entered?: components["schemas"]["Entered"] | null;
         };
         /**
          * WatchStrategy

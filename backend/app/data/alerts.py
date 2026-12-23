@@ -565,6 +565,7 @@ class FollowHooks(Protocol):
         symbol: str,
         times: npt.NDArray[np.int64],
         flags: Mapping[str, npt.NDArray[np.bool_]],
+        known: int = 0,
     ) -> None: ...
 
     def step(
@@ -1965,7 +1966,7 @@ class AlertService:
         tail = tail_bars(back) if module is None else module.lookback or MAX_TAIL
         machine = None if rule.machine is None else compiled(rule.machine, rule.interval)
         if machine is not None:
-            tail = max(tail, machine_watch.tail(machine, state))
+            tail = max(tail, machine_watch.tail(machine))
         result = self._read(symbol, rule, rule.interval, tail + CATCH_UP_BARS)
         info = result.symbol
         at = last_closed(result.frame.time, rule.interval, info, datetime.fromtimestamp(now, UTC))
@@ -2118,10 +2119,11 @@ class AlertService:
             assert state is not None  # noqa: S101 - fresh otherwise
             return state, None, False
         self._rule_exits(
-            alert, info, inputs, exits, lambda: machine_watch.left_ringing(machine, track)
-        )
+            alert, info, inputs, exits, lambda: machine_watch.left_ringing(machine, track),
+            known=int(np.count_nonzero(track.states == machine_watch.UNKNOWN)),
+        )  # fmt: skip
         gap = state is not None and state.checked < int(times[0])
-        state = machine_watch.kept(machine, track, times)
+        state = machine_watch.kept(machine, track, closed)
         rung = machine_watch.rings(machine, track, first)
         if not rung:
             return state, None, gap
@@ -2150,9 +2152,10 @@ class AlertService:
         inputs: RuleInputs,
         exits: Exits | None,
         over: Callable[[], npt.NDArray[np.bool_]],
+        known: int = 0,
     ) -> None:
         """A watcher's follow-ups' exit condition (NT4), never failing the watcher: their plan's
-        expression, else ``over`` (the rule no longer holds)."""
+        expression, else ``over`` (the rule no longer holds; from bar ``known`` on)."""
         if exits is None:
             return
         side, found, exprs = exits
@@ -2162,8 +2165,8 @@ class AlertService:
             else:
                 *outputs, fields = inputs.outputs
                 out = [*outputs, Values(fields, exprs, inputs.ctx)]
-                flags = verdicts(found.groups, inputs.ctx.frame, out) == TRUE
-            self._exits(alert.id, info.symbol, inputs.ctx.frame.time, {side: flags})
+                flags, known = verdicts(found.groups, inputs.ctx.frame, out) == TRUE, 0
+            self._exits(alert.id, info.symbol, inputs.ctx.frame.time, {side: flags}, known)
         except Exception:
             logger.exception("Watcher %s: its follow-ups' exit failed", alert.id)
 
@@ -2180,11 +2183,12 @@ class AlertService:
         symbol: str,
         times: npt.NDArray[np.int64],
         flags: Mapping[str, npt.NDArray[np.bool_]],
+        known: int = 0,
     ) -> None:
         """Hand a watcher's exit condition to the follow-ups, never failing the watcher."""
         if self._follow is not None:
             try:
-                self._follow.exits(alert_id, symbol, times, flags)
+                self._follow.exits(alert_id, symbol, times, flags, known)
             except Exception:
                 logger.exception("Handing watcher %s's exits to the follow-ups failed", alert_id)
 

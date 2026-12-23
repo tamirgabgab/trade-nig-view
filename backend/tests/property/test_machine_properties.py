@@ -20,11 +20,14 @@ from app.analysis.machine import (
     UNKNOWN,
     Machine,
     Reader,
+    Settled,
     Step,
     compiled,
     run,
     settle,
 )
+from app.analysis.machine_watch import kept, walk
+from app.analysis.watch import WatchState
 from app.models.bars import BarFrame, Interval
 from app.models.machines import AUTOMATIC, StateMachine
 
@@ -164,6 +167,10 @@ def machines(draw: st.DrawFn) -> StateMachine:
 
 #: Quarters, so a rescaling by a power of two is exact and ties are frequent.
 STEPS = st.lists(st.integers(-6, 6), min_size=12, max_size=90)
+LONG = st.lists(st.integers(-6, 6), min_size=60, max_size=160)
+
+
+IN_IDLE = Settled(0, 0, {})
 
 
 def frame_of(steps: list[int]) -> BarFrame:
@@ -191,11 +198,12 @@ def machine(body: StateMachine) -> Machine:
 
 def same(m: Machine, got: list[Step], want: list[Step], scale: float = 1.0) -> None:
     """The same steps, on prices ``scale`` times the golden ones; a state remembers what every way
-    to it has set."""
+    to it has set, and may not know a value that is not read again."""
     assert [s[:2] for s in got] == [s[:2] for s in want]
     assert all(a.cause in (b.cause, MERGED) for a, b in zip(got, want, strict=True))
     for a, b in zip(got, want, strict=True):
-        assert set(a.kept) == set(m.states[a.state].names) - {*AUTOMATIC}
+        here = m.states[a.state]
+        assert {k for k, read in here.holds.items() if read} <= a.kept.keys() <= here.names.keys()
         np.testing.assert_equal(a.kept, {k: b.kept[k] * scale for k in a.kept})
 
 
@@ -205,11 +213,13 @@ def test_the_run_is_the_scalar_model(body: StateMachine, bars: list[int]) -> Non
     frame = frame_of(bars)
     states, steps = golden(body, lists(frame))
     m = machine(body)
-    track = run(m, context(frame), idle=0)
+    track = run(m, context(frame), found=IN_IDLE)
     assert track.states.tolist() == states
     same(m, track.steps, steps)
     assert MERGED not in [s.cause for s in track.steps]
-    assert (track.since, track.idle) == (max(t for t, s in enumerate(states) if s == 0), True)
+    for s in track.steps:
+        assert s.kept.keys() == m.states[s.state].names.keys() - {*AUTOMATIC}
+    assert track.since == max(t for t, s in enumerate(states) if s == 0)
 
 
 @settings(deadline=None)
@@ -251,7 +261,6 @@ def test_a_tail_is_not_known_or_the_whole_historys(
     part = run(m, context(frame.take(slice(cut, None))), begin=m.lookback - 1)
     known = np.flatnonzero(part.states != UNKNOWN)
     if len(known) == 0:
-        assert part.since is None
         return
     first = int(known[0])
     assert part.states[first:].tolist() == states[first + cut :]
@@ -266,35 +275,38 @@ def test_a_tail_is_not_known_or_the_whole_historys(
 
 
 @settings(deadline=None)
-@given(machines(), STEPS, st.data())
-def test_checks_that_keep_one_bar_walk_the_same_way(
+@given(machines(), LONG, st.data())
+def test_checks_walk_the_same_way_on_whatever_they_read(
     body: StateMachine, bars: list[int], data: st.DataObject
 ) -> None:
-    """Each check reads a tail from a few bars before the bar it kept, on prices that a split may
-    have halved since; it finds every step once. A state that was not known at first, once it is
-    known, is known in every later check."""
+    """Each check reads as few bars as hold the state it kept, or more, on prices that a split may
+    have halved since the last one; it finds every step once. A state that was not known at first,
+    once it is known, is known in every later check."""
     frame = frame_of(bars)
     m = machine(body)
     states, steps = golden(body, lists(frame))
-    since, idle = (0, True) if data.draw(st.booleans(), label="known") else (m.lookback - 1, False)
-    done, scale, was = since, 1.0, idle
+    was = data.draw(st.booleans(), label="known")
+    state = WatchState(checked=0, since=0) if was else None
+    done, scale = 0, 1.0
     while done < len(bars) - 1:
-        checked, done = done, data.draw(st.integers(done + 1, len(bars) - 1), label="check")
-        scale *= data.draw(st.sampled_from([1.0, 0.5]), label="split")
-        cut = max(0, since - m.lookback)
+        checked, done = done, min(len(bars) - 1, done + data.draw(st.integers(1, 9), label="new"))
+        scale *= data.draw(st.sampled_from([1.0, 1.0, 0.5]), label="split")
+        reads = 2 * (6 + done - checked) + data.draw(st.integers(0, 30), label="more")
+        cut = max(0, done + 1 - reads)
         now = frame.take(slice(cut, done + 1))
         halved = {k: getattr(now, k) * scale for k in ("open", "high", "low", "close")}
-        ctx = context(BarFrame.from_columns(time=now.time, volume=now.volume, **halved))
-        begin = since - cut
-        track = run(m, ctx, idle=begin) if idle else run(m, ctx, begin=begin)
-        if track.since is None:
+        now = BarFrame.from_columns(time=now.time, volume=now.volume, **halved)
+        track = walk(m, context(now), state, whole=cut == 0)
+        # as it is stored
+        state = WatchState.model_validate_json(kept(m, track, now).model_dump_json())
+        if track.states[-1] == UNKNOWN:
             assert not was
             continue
         assert track.states[-1] == states[done]
         if was:
             found = [s._replace(at=s.at + cut) for s in track.steps if s.at + cut > checked]
             same(m, found, [s for s in steps if checked < s.at <= done], scale)
-        since, idle, was = track.since + cut, track.idle, True
+        was = True
 
 
 def test_a_start_that_is_always_true_is_never_known() -> None:

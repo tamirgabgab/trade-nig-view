@@ -147,8 +147,8 @@ Seven of the eight as recommended; the sixth is wider.
   golden model is a scalar loop over the whole history.
 - **Known or not:** a run follows every way the machine could have gone until all have come together (`settle`). LK15's
   coverage reads the same run over the whole history.
-- **The watcher keeps one bar,** the last in Idle or the one from which the ways came together, and walks again from it
-  (`analysis/machine_watch.py`), so nothing it remembers can grow old.
+- **The watcher keeps the last bar in Idle,** and the state it is in with its entry's bar and its values
+  (`analysis/machine_watch.py`): it walks from the first while the bars read hold it, else from the second.
 - **The form** (`MachineFields.tsx`) holds the states by number; the names a condition may read reach the ordinary expression
   field and its full editor through a React context (`rememberedNames.ts`).
 - ADR 0240 has the reasons.

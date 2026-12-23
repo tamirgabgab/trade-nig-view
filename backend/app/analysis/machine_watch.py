@@ -4,6 +4,7 @@ reads, the walk from what it kept, the firing's words and its row on the live bo
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -12,10 +13,11 @@ import numpy.typing as npt
 
 from app.analysis import board
 from app.analysis.expr_eval import Context, Values
-from app.analysis.machine import MERGED, UNKNOWN, Machine, Track, remembered, run
+from app.analysis.machine import MERGED, UNKNOWN, Machine, Settled, Track, remembered, run
 from app.analysis.watch import (
     MAX_TAIL,
     TAIL_LENGTHS,
+    Entered,
     Int8Array,
     RuleInputs,
     WatchState,
@@ -23,7 +25,7 @@ from app.analysis.watch import (
     value_text,
     verdicts,
 )
-from app.models.bars import Interval
+from app.models.bars import BarFrame, Interval
 from app.models.machines import MachineStands, Remembered
 from app.models.screens import ScreenFilters
 
@@ -31,48 +33,69 @@ from app.models.screens import ScreenFilters
 SHOWN_STATES = 5
 
 
-def tail(m: Machine, state: WatchState | None) -> int:
+def tail(m: Machine) -> int:
     """The bars a check reads: a rule's tail, and before it the bars that every limit in a row
-    takes (the way to one state that is known), or those since the bar the watcher kept."""
-    away = 0 if state is None else state.away
-    return min(MAX_TAIL, tail_bars(m.lookback) + max(_limits(m), away))
-
-
-def _limits(m: Machine) -> int:
-    return sum(s.limit for s in m.states)
+    takes (the way to one state that is known)."""
+    return min(MAX_TAIL, tail_bars(m.lookback) + sum(s.limit for s in m.states))
 
 
 def walk(m: Machine, ctx: Context, state: WatchState | None, *, whole: bool) -> Track:
-    """The machine over the bars read: from the bar the watcher kept, else from the first on which
-    its state is known. ``whole``: they are all the symbol's bars; otherwise the first of them
-    only warm the averages up (half of :func:`tail_bars`' look-backs).
+    """The machine over the bars read, from what the watcher kept: the last bar in Idle; when that
+    is no longer in the bars read, the state it is in; else from the first bar on which its state
+    is known. ``whole``: they are all the symbol's bars; otherwise the first of them only warm the
+    averages up (half of :func:`tail_bars`' look-backs).
 
-    A kept bar that is far back gives way to a nearer one from which the state was already known at
-    the last check: a machine whose states go to each other may not be in Idle again, and each
-    check would read more bars than the one before it."""
-    times = ctx.frame.time
+    From Idle everything it remembers is taken again from the bars, so a split or a dividend
+    rescales it with them. A state that was kept has its values as numbers. After an adjustment
+    (its bar's close has changed) the bars are asked first, and only where they do not tell the
+    state are its prices rescaled as that close was.
+    """
+    times, close = ctx.frame.time, ctx.frame.close
     begin = 0 if whole else min(TAIL_LENGTHS // 2 * m.lookback, len(times) // 2)
-    if state is not None and state.since is not None:
-        at = int(np.searchsorted(times, state.since))
-        if begin <= at < len(times) and int(times[at]) == state.since:
-            near = len(times) - 1 - _limits(m)
-            if near > at:
-                track = run(m, ctx, begin=near)
-                if track.states[times <= state.checked][-1] != UNKNOWN:
-                    return track
-            return run(m, ctx, idle=at) if state.idle else run(m, ctx, begin=at)
-    return run(m, ctx, begin=begin)
+
+    def bar(time: int | None) -> int | None:
+        at = len(times) if time is None else int(np.searchsorted(times, time))
+        return at if begin <= at < len(times) and int(times[at]) == time else None
+
+    since = None if state is None else bar(state.since)
+    if since is not None:
+        return run(m, ctx, found=Settled(since, 0, {}))
+    was = None if state is None else state.entered
+    at = None if was is None else bar(was.at)
+    if state is None or was is None or at is None:
+        return run(m, ctx, begin=begin)
+    seen = int(np.searchsorted(times, state.checked, side="right")) - 1
+    moved = float(close[at]) / was.close if was.close else 1.0
+    if moved != 1:
+        track = run(m, ctx, begin=begin)
+        if (track.states[: seen + 1] != UNKNOWN).any():
+            return track
+    s = next(i for i, here in enumerate(m.states) if here.name == was.state)
+    # shortcut: a value that is not marked as a price (close - 2 * atr(14)) stays as it was, when
+    # expressions can say how they scale.
+    kept = {
+        k: math.nan if v is None else v * moved if m.states[s].names[k] else v
+        for k, v in was.kept.items()
+    }
+    return run(m, ctx, found=Settled(at, s, kept), seen=seen)
 
 
-def kept(m: Machine, track: Track, times: npt.NDArray[np.int64]) -> WatchState:
+def kept(m: Machine, track: Track, frame: BarFrame) -> WatchState:
     """What the watcher keeps to the next check."""
-    now, since = int(track.states[-1]), track.since
+    now, entered = int(track.states[-1]), None
+    if now > 0:
+        step = track.steps[-1]
+        entered = Entered(
+            state=m.states[now].name,
+            at=int(frame.time[step.at]),
+            close=float(frame.close[step.at]),
+            kept={k: v if math.isfinite(v) else None for k, v in step.kept.items()},
+        )
     return WatchState(
-        checked=int(times[-1]),
+        checked=int(frame.time[-1]),
         met=now != UNKNOWN and m.states[now].ring,
-        since=None if since is None else int(times[since]),
-        idle=track.idle,
-        away=0 if since is None else len(times) - 1 - since,
+        since=None if track.since is None else int(frame.time[track.since]),
+        entered=entered,
     )
 
 

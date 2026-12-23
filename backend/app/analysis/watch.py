@@ -88,6 +88,17 @@ UNBOUNDED: frozenset[str] = frozenset({"obv", "accdist", "avwap"})
 WatchTrigger = Literal["rearm", "every"]
 
 
+class Entered(BaseModel):
+    """The state a state machine is in (LK14), not Idle."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    state: str
+    at: int = Field(description="The bar it was entered on (UTC epoch seconds)")
+    close: float = Field(description="That bar's close as it was read: a later adjustment shows")
+    kept: dict[str, float | None] = Field(description="Its remembered values (null: undecided)")
+
+
 class WatchState(BaseModel):
     """One symbol's state in a watcher (stored with the alert)."""
 
@@ -105,18 +116,15 @@ class WatchState(BaseModel):
     )
     since: int | None = Field(
         default=None,
-        description="A state machine's (LK14): the bar from which each check walks again (null: "
-        "its state is not known, or no machine)",
+        description="A state machine's (LK14): the last bar at whose close it was in Idle, as far "
+        "as the bars read go (null: none, or no machine)",
         exclude_if=lambda v: v is None,
     )
-    idle: bool = Field(
-        default=False,
-        description="It was in Idle at the close of ``since``; otherwise the ways it could have "
-        "gone from there come together",
-        exclude_if=lambda v: not v,
-    )
-    away: int = Field(
-        default=0, ge=0, description="The bars since ``since``", exclude_if=lambda v: v == 0
+    entered: Entered | None = Field(
+        default=None,
+        description="A state machine's (LK14): the state it is in (null: Idle, not known, or no "
+        "machine)",
+        exclude_if=lambda v: v is None,
     )
 
 

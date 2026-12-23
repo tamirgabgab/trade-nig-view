@@ -10,9 +10,9 @@ from pydantic import ValidationError
 
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import Context
-from app.analysis.machine import CANCEL, LIMIT, MERGED, Machine, compiled, run
+from app.analysis.machine import CANCEL, LIMIT, MERGED, UNKNOWN, Machine, Settled, compiled, run
 from app.analysis.machine_watch import kept, rings, stands, tail, told, walk
-from app.analysis.watch import MAX_TAIL, WatchState
+from app.analysis.watch import Entered, WatchState
 from app.models.bars import BarFrame, Interval
 from app.models.machines import MachineStands, StateMachine
 
@@ -35,10 +35,13 @@ def machine(**changes: Any) -> Machine:
     return compiled(StateMachine.model_validate({**PULLBACK, **changes}), Interval.D1)
 
 
-def context(closes: list[float]) -> Context:
+IN_IDLE = Settled(0, 0, {})
+
+
+def context(closes: list[float], first: int = 0) -> Context:
     close = np.array(closes)
     frame = BarFrame.from_columns(
-        time=np.arange(len(close), dtype=np.int64) * 86_400, open=close,
+        time=(first + np.arange(len(close), dtype=np.int64)) * 86_400, open=close,
         high=close + 0.5, low=close - 0.5, close=close, volume=close,
     )  # fmt: skip
     return Context(frame, lambda i, p: {})
@@ -52,7 +55,7 @@ def test_the_worked_example() -> None:
     """The highs of 10.5 are the level: bar 3 closes over it, bar 5's low is under it, bar 6
     closes over bar 5's high; two bars later the last state's limit ends it."""
     m, ctx = machine(), context(WAY)
-    track = run(m, ctx, idle=2)
+    track = run(m, ctx, found=Settled(2, 0, {}))
     assert [(s.at, s.state, s.cause) for s in track.steps] == [
         (3, 1, 0), (5, 2, 0), (6, 3, 0), (8, 0, LIMIT)
     ]  # fmt: skip
@@ -67,21 +70,25 @@ def test_the_worked_example() -> None:
 
 def test_a_cancel_wins_over_a_move_on_the_same_bar() -> None:
     m = machine(cancel="low <= @level")
-    track = run(m, context(WAY), idle=2)
+    track = run(m, context(WAY), found=Settled(2, 0, {}))
     assert (track.steps[1].at, track.steps[1].state, track.steps[1].cause) == (5, 0, CANCEL)
 
 
 def test_a_move_comes_before_the_limit_on_the_same_bar() -> None:
     limited = [{**PULLBACK["states"][0], "limit": 2}, *PULLBACK["states"][1:]]
-    track = run(machine(states=limited), context(WAY), idle=2)
+    track = run(machine(states=limited), context(WAY), found=Settled(2, 0, {}))
     assert track.steps[1][:3] == (5, 2, 0)
-    track = run(machine(states=limited), context([10.0, 10, 10, 12, 13, 12, 10.5]), idle=2)
+    track = run(
+        machine(states=limited), context([10.0, 10, 10, 12, 13, 12, 10.5]), found=Settled(2, 0, {})
+    )
     assert track.steps[1][:3] == (5, 0, LIMIT)
 
 
 def test_where_it_stands() -> None:
     m, ctx = machine(), context(WAY[:5])
-    shown, rule = stands(m, ctx, run(m, ctx, idle=2), Interval.D1, atr=lambda: 1.0, decimals=2)
+    shown, rule = stands(
+        m, ctx, run(m, ctx, found=Settled(2, 0, {})), Interval.D1, atr=lambda: 1.0, decimals=2
+    )
     assert shown.model_dump() == {
         "state": "Breakout", "bars": 1, "left": 3, "after": "Idle",
         "remembered": [{"name": "level", "value": 10.5, "price": True}],
@@ -98,11 +105,8 @@ def test_an_unknown_state_has_no_conditions() -> None:
     assert rule.conditions == []
 
 
-def test_the_tail_holds_every_limit_in_a_row_or_the_bar_that_is_kept() -> None:
-    m = machine()
-    assert tail(m, None) == 500 + 9
-    assert tail(m, WatchState(checked=0, since=0, idle=True, away=80)) == 580
-    assert tail(m, WatchState(checked=0, since=0, idle=True, away=10_000)) == MAX_TAIL
+def test_the_tail_holds_every_limit_in_a_row() -> None:
+    assert tail(machine()) == 500 + 9
 
 
 def _state(name: str, **more: Any) -> dict[str, Any]:
@@ -198,7 +202,7 @@ REVERSAL: dict[str, Any] = {
 def test_states_that_never_go_back_to_idle_are_known_once_the_ways_meet() -> None:
     """A Long and a Short that each last until the other: Idle is never sure, but from bar 6, the
     second crossing up, each way is in a Long that began there. Its firing is one of that bar, and
-    the later checks walk from the same bar."""
+    the later checks go on from the state they kept."""
     m = compiled(StateMachine.model_validate(REVERSAL), Interval.D1)
     #         0  1   2  3  4   5  6   7   8  9  10  11
     closes = [9, 11, 9, 9, 11, 9, 11, 11, 9, 9, 11, 9.0]
@@ -207,17 +211,90 @@ def test_states_that_never_go_back_to_idle_are_known_once_the_ways_meet() -> Non
     # Idle until bar 4's crossing up, when the others go to Long too.
     assert track.states.tolist() == [-1] * 4 + [1, 2, 1, 1, 2, 2, 1, 2]
     assert track.steps[0] == (4, 1, MERGED, {})
-    assert (track.since, track.idle) == (0, False)
+    assert track.since is None
     assert rings(m, track, 0) == list(range(len(track.steps)))
     assert told(m, track, 0, 2) == "Long (… → Long)"
     assert told(m, track, 2, 2) == "Long (… → Long → Short → Long)"
     assert told(m, track, 5, 2) == "Short (… → Short → Long → Short → Long → Short)"
 
     ctx = context(closes[:8])
-    state = kept(m, walk(m, ctx, None, whole=True), ctx.frame.time)
-    assert (state.since, state.idle, state.away) == (0, False, 7)
+    state = kept(m, walk(m, ctx, None, whole=True), ctx.frame)
+    assert state.since is None
+    assert state.entered == Entered(state="Long", at=int(ctx.frame.time[6]), close=11, kept={})
     again = walk(m, context(closes), state, whole=True)
-    assert again.states.tolist() == track.states.tolist()
+    assert again.states.tolist() == [-1] * 6 + track.states.tolist()[6:]
+
+
+#: Up remembers the level that it began at, and Dip and On go to each other below and above it.
+ROUND: dict[str, Any] = {
+    "start": [{"when": "close > 100", "to": "Up"}],
+    "states": [
+        {"name": "Up", "moves": [{"when": "close < lag(close, 1)", "to": "Dip"}],
+         "remember": [{"name": "level", "expr": "close"},
+                      {"name": "none", "expr": "1 / (close - close)"}]},
+        {"name": "Dip", "moves": [{"when": "close > lag(close, 1)", "to": "On"}]},
+        {"name": "On", "ring": True, "moves": [{"when": "close < lag(close, 1)", "to": "Dip"}]},
+    ],
+    "cancel": "close < @level * 0.5",
+}  # fmt: skip
+
+
+def test_a_level_from_before_the_bars_read_is_kept() -> None:
+    """The bars read tell neither the level nor, without it, the state. The watcher keeps both,
+    also through a split."""
+    m = compiled(StateMachine.model_validate(ROUND), Interval.D1)
+    closes = [100.0, 101] + [99 + k % 2 for k in range(200)] + [51, 50, 49]
+    whole = run(m, context(closes), found=IN_IDLE)
+    assert whole.steps[-1] == (len(closes) - 2, 0, CANCEL, {})  # 50 is under 101 / 2
+    state, rung = WatchState(checked=0, since=0), 0
+    for t in range(1, len(closes)):
+        half = 0.5 if t > 150 else 1.0
+        first = max(0, t - 39)
+        ctx = context([c * half for c in closes[first : t + 1]], first)
+        if first > 1:  # past the start, nothing but what was kept tells the state
+            assert (run(m, ctx).states == UNKNOWN).all()
+        track = walk(m, ctx, state, whole=first == 0)
+        assert track.states[-1] == whole.states[t]
+        rung += len(rings(m, track, len(ctx.frame) - 1))
+        state = kept(m, track, ctx.frame)
+        state = WatchState.model_validate_json(state.model_dump_json())
+        if state.entered is not None and t > 1:
+            assert state.entered.kept == {"level": 101 * half, "none": None}
+    assert rung == len(rings(m, whole, 0)) > 90
+
+
+def test_a_value_that_is_not_read_does_not_hide_the_state() -> None:
+    """``level`` above, with nothing that reads it: from the fall after bar 21, where a machine in
+    Idle starts too, every way is in Dip. It is left out until it is set again."""
+    m = compiled(StateMachine.model_validate({**ROUND, "cancel": None}), Interval.D1)
+    assert [dict(s.holds) for s in m.states] == [{}, {"level": False, "none": False}, {}, {}]
+    closes = [99.0 + k % 2 for k in range(60)]
+    closes[21] = 101
+    track = run(m, context(closes), begin=5)
+    known = int(np.argmax(track.states != UNKNOWN))
+    assert known == 22
+    assert track.steps[-1].kept == {}
+    again = compiled(StateMachine.model_validate(ROUND), Interval.D1)
+    assert (run(again, context(closes), begin=5).states == UNKNOWN).all()
+    assert told(m, track, len(track.steps) - 1, 2).startswith("On (")
+    assert len(rings(m, track, known)) > 10
+
+
+def test_what_a_value_is_made_of_is_read_too() -> None:
+    body = {
+        "start": [{"when": "close > 100", "to": "A"}],
+        "states": [
+            {"name": "A", "moves": [{"when": "close < 90", "to": "B"}],
+             "remember": [{"name": "x", "expr": "close"}, {"name": "y", "expr": "close"}]},
+            {"name": "B", "moves": [{"when": "close > 95", "to": "C"}],
+             "remember": [{"name": "z", "expr": "@x * 2"}, {"name": "shown", "expr": "@y"}]},
+            {"name": "C", "ring": True, "moves": [{"when": "close > @z", "to": "Idle"}]},
+        ],
+    }  # fmt: skip
+    m = compiled(StateMachine.model_validate(body), Interval.D1)
+    assert [dict(s.holds) for s in m.states[1:]] == [
+        {"x": True, "y": False}, {"z": True, "shown": False}, {"z": True},
+    ]  # fmt: skip
 
 
 def test_a_value_set_on_one_of_the_ways_is_not_remembered() -> None:
@@ -231,7 +308,7 @@ def test_a_value_set_on_one_of_the_ways_is_not_remembered() -> None:
         ],
     }  # fmt: skip
     m, ctx = compiled(StateMachine.model_validate(body), Interval.D1), context([9.0, 21, 14])
-    track = run(m, ctx, idle=0)
+    track = run(m, ctx, found=IN_IDLE)
     assert [dict(s.kept) for s in track.steps] == [{"level": 21.0}, {}]
     assert told(m, track, 1, 2) == "B (Idle → A → B)"
     shown, _ = stands(m, ctx, track, Interval.D1, atr=lambda: None, decimals=2)
@@ -245,6 +322,8 @@ def test_a_long_condition_stands_on_the_board() -> None:
     moves = [{"when": long, "to": "Pullback"}]
     m = machine(states=[{**PULLBACK["states"][0], "moves": moves}, *PULLBACK["states"][1:]])
     ctx = context(WAY[:5])
-    shown, rule = stands(m, ctx, run(m, ctx, idle=2), Interval.D1, atr=lambda: 1.0, decimals=2)
+    shown, rule = stands(
+        m, ctx, run(m, ctx, found=Settled(2, 0, {})), Interval.D1, atr=lambda: 1.0, decimals=2
+    )
     assert shown.state == "Breakout"
     assert rule.conditions[0].label == f"→ Pullback: {long}"

@@ -321,11 +321,25 @@ class FollowUpService:
                     made.append(trade)
             self._store.put(made)
 
-    def exits(self, alert_id: str, symbol: str, times: npt.NDArray[np.int64], flags: Flags) -> None:
+    def exits(
+        self,
+        alert_id: str,
+        symbol: str,
+        times: npt.NDArray[np.int64],
+        flags: Flags,
+        known: int = 0,
+    ) -> None:
         """A watcher's exit condition on its closed bars (all it read, by side): the next step
-        exits its trades at the open after the first true bar from their entry on."""
+        exits its trades at the open after the first true bar from their entry on. It is not known
+        before bar ``known`` (a state machine's, LK14): what an earlier check gave stays there."""
+        key = (alert_id, symbol)
         with self._lock:
-            self._flags[(alert_id, symbol)] = (times, flags)
+            if known and key in self._flags:
+                at, old = self._flags[key]
+                flags = {s: f.copy() for s, f in flags.items()}
+                for s in flags.keys() & old.keys():
+                    flags[s][:known] = np.isin(times[:known], at[old[s]])
+            self._flags[key] = (times, flags)
 
     def step(
         self,

@@ -149,7 +149,7 @@ def _v15_ledger_fund_fees(conn: sqlite3.Connection) -> None:
 
 def _v16_state_machines(conn: sqlite3.Connection) -> None:
     """LK14 (ADR 0240): a watcher's rule may be a state machine, and its symbols' states keep the
-    machine's last bar in Idle. No table changes and no document is rewritten: the version keeps
+    machine's. No table changes and no document is rewritten: the version keeps
     code from before LK14, which drops an alert it cannot read, off the file."""
 
 
