@@ -1,0 +1,110 @@
+[
+  {
+    "id": "breakout_pullback",
+    "label": "Breakout, pullback, continuation (20-bar high)",
+    "machine": {
+      "start": [{ "when": "close > lag(highest(high, 20), 1)", "to": "Breakout" }],
+      "states": [
+        {
+          "name": "Breakout",
+          "moves": [{ "when": "low <= @level", "to": "Pullback" }],
+          "limit": 20,
+          "after": "Idle",
+          "ring": false,
+          "remember": [{ "name": "level", "expr": "lag(highest(high, 20), 1)" }]
+        },
+        {
+          "name": "Pullback",
+          "moves": [{ "when": "close > @top", "to": "Continuation" }],
+          "limit": 20,
+          "after": "Idle",
+          "ring": false,
+          "remember": [{ "name": "top", "expr": "@high_since" }]
+        },
+        {
+          "name": "Continuation",
+          "moves": [],
+          "limit": 5,
+          "after": "Idle",
+          "ring": true,
+          "remember": []
+        }
+      ],
+      "cancel": "close < @level * 0.97"
+    }
+  },
+  {
+    "id": "squeeze_release",
+    "label": "Squeeze, release, confirmation (Bollinger 20 × 2 in Keltner 20 × 1.5)",
+    "machine": {
+      "start": [{ "when": "held(keltner(mult=1.5).squeeze > 0, 5)", "to": "Squeeze" }],
+      "states": [
+        {
+          "name": "Squeeze",
+          "moves": [{ "when": "keltner(mult=1.5).squeeze < 1", "to": "Release" }],
+          "limit": 60,
+          "after": "Idle",
+          "ring": false,
+          "remember": []
+        },
+        {
+          "name": "Release",
+          "moves": [
+            { "when": "close < @entry_low", "to": "Idle" },
+            { "when": "close > @entry_high", "to": "Confirmed" }
+          ],
+          "limit": 10,
+          "after": "Idle",
+          "ring": false,
+          "remember": []
+        },
+        {
+          "name": "Confirmed",
+          "moves": [],
+          "limit": 5,
+          "after": "Idle",
+          "ring": true,
+          "remember": []
+        }
+      ],
+      "cancel": null
+    }
+  },
+  {
+    "id": "oversold_recovery",
+    "label": "Oversold, steadying, recovery (RSI 14, back over the SMA 20)",
+    "machine": {
+      "start": [{ "when": "rsi(14) < 30", "to": "Oversold" }],
+      "states": [
+        {
+          "name": "Oversold",
+          "moves": [{ "when": "lowest(low, 5) > @low_since", "to": "Steadying" }],
+          "limit": 40,
+          "after": "Idle",
+          "ring": false,
+          "remember": []
+        },
+        {
+          "name": "Steadying",
+          "moves": [
+            { "when": "low < @floor", "to": "Oversold" },
+            { "when": "close > sma(20)", "to": "Recovered" }
+          ],
+          "limit": 30,
+          "after": "Idle",
+          "ring": false,
+          "remember": [{ "name": "floor", "expr": "@low_since" }]
+        },
+        {
+          "name": "Recovered",
+          "moves": [],
+          "limit": 5,
+          "after": "Idle",
+          "ring": true,
+          "remember": []
+        }
+      ],
+      "cancel": null
+    }
+  }
+]

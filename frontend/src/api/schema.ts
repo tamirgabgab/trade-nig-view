@@ -13301,6 +13301,12 @@ export interface components {
             text: string;
             /** @default 1D */
             interval: components["schemas"]["Interval"];
+            /**
+             * Remembered
+             * @description A state machine's names (LK14) that it may read as @name
+             * @default []
+             */
+            remembered: string[];
         };
         /** ExpressionDocument */
         ExpressionDocument: {
@@ -20588,6 +20594,64 @@ export interface components {
             /** @description The run alone against buy-and-hold on the same bars (QB3); null: under 30 bars */
             against_hold?: components["schemas"]["FamilyTests"] | null;
         };
+        /**
+         * MachineStands
+         * @description Where a watcher's machine stands at the last closed bar (NT6's board).
+         */
+        MachineStands: {
+            /**
+             * State
+             * @description null: not known. The bars read do not tell it: more than one is possible
+             */
+            state: string | null;
+            /**
+             * Bars
+             * @description Closed bars since it was entered (null: Idle, or not known)
+             */
+            bars?: number | null;
+            /**
+             * Left
+             * @description Bars before its time limit
+             */
+            left?: number | null;
+            /**
+             * After
+             * @description Where it goes then
+             */
+            after?: string | null;
+            /** Remembered */
+            remembered?: components["schemas"]["Remembered"][];
+        };
+        /** MachineState */
+        MachineState: {
+            /** Name */
+            name: string;
+            /**
+             * Moves
+             * @description Read in their order
+             */
+            moves?: components["schemas"]["Move"][];
+            /**
+             * Limit
+             * @description The most bars it stays
+             * @default 20
+             */
+            limit: number;
+            /**
+             * After
+             * @description Where it goes when they have passed
+             * @default Idle
+             */
+            after: string;
+            /**
+             * Ring
+             * @description Entering it fires the watcher
+             * @default false
+             */
+            ring: boolean;
+            /** Remember */
+            remember?: components["schemas"]["Remember"][];
+        };
         /** MacroHistory */
         MacroHistory: {
             /** Id */
@@ -21577,6 +21641,16 @@ export interface components {
             strategy: number | null;
             /** Buy And Hold */
             buy_and_hold: number;
+        };
+        /**
+         * Move
+         * @description ``when`` a true/false expression holds, go ``to`` a state.
+         */
+        Move: {
+            /** When */
+            when: string;
+            /** To */
+            to: string;
         };
         /**
          * MoveOut
@@ -26446,6 +26520,28 @@ export interface components {
             covered: number;
             /** Measured */
             measured: number;
+        };
+        /**
+         * Remember
+         * @description A number taken on the bar a state is entered, read later as ``@name``.
+         */
+        Remember: {
+            /** Name */
+            name: string;
+            /** Expr */
+            expr: string;
+        };
+        /** Remembered */
+        Remembered: {
+            /** Name */
+            name: string;
+            /**
+             * Value
+             * @description null: it had no value on the entry's bar
+             */
+            value: number | null;
+            /** Price */
+            price: boolean;
         };
         /** Remove */
         Remove: {
@@ -31380,6 +31476,21 @@ export interface components {
              */
             agents: "recommendations" | "ranking" | "accounts" | "paper" | "reviews" | "last";
         };
+        /**
+         * StateMachine
+         * @description Every state but Idle, which is always there: ``start`` is what leaves it.
+         */
+        StateMachine: {
+            /** Start */
+            start: components["schemas"]["Move"][];
+            /** States */
+            states: components["schemas"]["MachineState"][];
+            /**
+             * Cancel
+             * @description In every state but Idle, read first: back to Idle
+             */
+            cancel?: string | null;
+        };
         /** StatsBlock */
         StatsBlock: {
             /** N */
@@ -34803,6 +34914,8 @@ export interface components {
              * @default false
              */
             strategy: boolean;
+            /** @description A state machine (LK14): where it stands; the conditions are its state's moves */
+            machine?: components["schemas"]["MachineStands"] | null;
             /**
              * State
              * @enum {string}
@@ -34935,6 +35048,17 @@ export interface components {
             cool: number;
             /** @description A strategy watcher on both sides (NT3): the short entry's own state */
             short?: components["schemas"]["WatchState"] | null;
+            /**
+             * Idle
+             * @description A state machine's (LK14): the last bar at whose close it was in Idle, from which each check walks again (null: its state is not known, or no machine)
+             */
+            idle?: number | null;
+            /**
+             * Away
+             * @description The bars since ``idle``
+             * @default 0
+             */
+            away: number;
         };
         /**
          * WatchStrategy
@@ -35032,6 +35156,8 @@ export interface components {
             cooldown: number;
             /** @description A Python strategy's entry instead of rows (NT3; the filters then empty) */
             strategy?: components["schemas"]["WatchStrategy"] | null;
+            /** @description A state machine instead of rows (LK14): it fires on entering a state marked to ring */
+            machine?: components["schemas"]["StateMachine"] | null;
         };
         /** WatchlistDocument */
         WatchlistDocument: {

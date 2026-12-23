@@ -158,3 +158,22 @@ def test_a_condition_it_refuses(body: dict[str, Any], why: str) -> None:
     with pytest.raises(ExpressionError) as e:
         machine(**body)
     assert why in e.value.detail
+
+
+def test_a_way_back_to_an_earlier_state_is_settled() -> None:
+    """Two states that go to each other by what they remember: the bars read tell the values of a
+    way that began in them, so it is known once those from before the bars are gone."""
+    body = {
+        "start": [{"when": "close < lag(lowest(low, 3), 1)", "to": "Low"}],
+        "states": [
+            {"name": "Low", "limit": 5, "moves": [{"when": "low > @low_since", "to": "Steady"}]},
+            {"name": "Steady", "limit": 3, "ring": True,
+             "remember": [{"name": "floor", "expr": "@low_since"}],
+             "moves": [{"when": "low < @floor", "to": "Low"}]},
+        ],
+    }  # fmt: skip
+    m, ctx = compiled(StateMachine.model_validate(body), Interval.D1), context([10.0] * 14)
+    track = run(m, ctx)
+    # From before the bars: in Low to bar 4, then in Steady to bar 7 at the latest. Its floor is not
+    # known, so it may go back to Low on that bar; that Low's own low is, and only its limit ends it.
+    assert track.states.tolist() == [-1] * 12 + [0, 0]

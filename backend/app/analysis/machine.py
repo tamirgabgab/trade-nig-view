@@ -21,12 +21,13 @@ extremes from the entry's bar, that bar and the current one included. Going back
 everything. A name is refused where a way from Idle comes that has not set it (:func:`compiled`).
 
 **A state that does not depend on where the bars begin.** The state at :math:`t` follows from all
-the bars before it, and a watcher reads a tail of them. So a run does not guess: from its first
-bar on it follows *every* state the machine could be in, at every age (:func:`settle`), taking a
-condition on a remembered value as either true or false. From the first bar on which only Idle is
-left, the machine is in Idle whatever came before, and one path follows from there. Until then its
-state is not known. Two runs that began on different bars therefore never disagree: each is not
-known, or the one that the whole history gives (a property test).
+the bars before it, and a watcher reads a tail of them. So a run does not guess: from its first bar
+on it follows *every* way the machine could have gone (:func:`settle`): each state it could be in
+already, then each that those lead to. What a way remembers is worked out where the bars read tell
+it; a condition on a value from before them is taken as either true or false. From the first bar on
+which every way is in Idle, the machine is in Idle whatever came before, and one path follows from
+there. Until then its state is not known. Two runs that began on different bars therefore never
+disagree: each is not known, or the one that the whole history gives (a property test).
 
 A watcher keeps the last bar on which its machine was in Idle and walks again from there at each
 check: that bar is all of its state. The remembered prices are taken again from the bars, so a
@@ -35,6 +36,7 @@ split or a dividend that rescales them does not leave an old price behind.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache
@@ -53,6 +55,11 @@ UNKNOWN = -1
 #: What moved the machine, beside the number of its move.
 CANCEL, LIMIT = -1, -2
 NO, YES, EITHER = 0, 1, 2
+#: The most ways :func:`settle` follows; a machine with more is not known on the bars read.
+MAX_WAYS = 1000
+
+#: What a way remembers, by name; None: a value from before the bars read.
+Kept = tuple[tuple[str, float | None], ...]
 
 
 class Way(NamedTuple):
@@ -240,12 +247,6 @@ class Reader:
     def true(self, c: Compiled) -> npt.NDArray[np.bool_]:
         return self.whole(c) == 1
 
-    def code(self, c: Compiled) -> list[int]:
-        """``YES`` or ``NO`` on each bar; ``EITHER`` when it reads what is remembered."""
-        if c.remembered:
-            return [EITHER] * self.bars
-        return self.true(c).astype(int).tolist()
-
     def on(
         self, c: Compiled, first: int, last: int, entered: int, kept: Mapping[str, float]
     ) -> FloatArray:
@@ -264,40 +265,99 @@ class Reader:
         return c(ctx)[first - lo :]
 
 
+class _Ways:
+    """Every way a machine could have gone since the bars began (:func:`settle`)."""
+
+    def __init__(self, m: Machine, reader: Reader) -> None:
+        self.m, self.reader = m, reader
+        #: By bar: the states that some way enters on it, each with what it remembers then.
+        self.entered: list[set[tuple[int, Kept]]] = [set() for _ in range(reader.bars)]
+        self.starts = _starts(m, reader)
+
+    def follow(self, s: int, kept: Kept, entered: int | None, first: int) -> int:
+        """State ``s`` from bar ``first`` on, entered on the bar before it or (``entered`` None)
+        on any bar before it: every state it could go to, and the first bar at whose close it is
+        certain to have left (the number of bars: not yet)."""
+        here, cancel = self.m.states[s], self.m.cancel
+        reads = [*([] if cancel is None else [Way(cancel, 0)]), *here.moves]
+        limit = first + here.limit - 1
+        last = min(limit, self.reader.bars - 1)
+        codes = [self.code(w.when, first, last, entered, kept) for w in reads]
+        for t in range(first, last + 1):
+            for way, code in zip(reads, codes, strict=True):
+                if code[t - first] != NO:
+                    self.go(t, way.to, entered, kept)
+                if code[t - first] == YES:
+                    return t
+            if t == limit or entered is None:
+                self.go(t, here.after, entered, kept)
+        return limit if last == limit else self.reader.bars
+
+    def code(
+        self, c: Compiled, first: int, last: int, entered: int | None, kept: Kept
+    ) -> list[int]:
+        """``YES`` or ``NO`` on each bar; ``EITHER`` when it reads a value that is not known."""
+        if first > last or not _tells(c, entered, kept):
+            return [EITHER] * (last - first + 1)
+        return (self.on(c, first, last, entered, kept) == 1).astype(int).tolist()
+
+    def on(self, c: Compiled, first: int, last: int, entered: int | None, kept: Kept) -> FloatArray:
+        known = {k: v for k, v in kept if v is not None}
+        return self.reader.on(c, first, last, first if entered is None else entered, known)
+
+    def go(self, t: int, to: int, entered: int | None, kept: Kept) -> None:
+        """A way enters state ``to`` on bar ``t``; from Idle it goes on to the next start."""
+        if to == 0:
+            k = int(np.searchsorted(self.starts, t, side="right"))
+            if k == len(self.starts):
+                return
+            t, entered, kept = int(self.starts[k]), None, ()
+            to = self.m.states[0].moves[_start(self.m, self.reader, t)].to
+        here = self.m.states[to]
+        now = dict(kept)
+        for name, c in here.remember:
+            v = float(self.on(c, t, t, entered, kept)[0]) if _tells(c, entered, kept) else None
+            now[name] = math.nan if v is not None and math.isnan(v) else v  # one nan equals itself
+        self.entered[t].add((to, tuple((k, now.get(k)) for k in here.names if k not in AUTOMATIC)))
+
+
+def _tells(c: Compiled, entered: int | None, kept: Kept) -> bool:
+    """Whether what ``c`` reads is all known."""
+    known = {k for k, v in kept if v is not None}
+    return known.union(() if entered is None else AUTOMATIC).issuperset(c.remembered)
+
+
+def _starts(m: Machine, reader: Reader) -> npt.NDArray[np.intp]:
+    """The bars on which a machine in Idle starts."""
+    starts = np.zeros(reader.bars, dtype=np.bool_)
+    for way in m.states[0].moves:
+        starts |= reader.true(way.when)
+    return np.flatnonzero(starts)
+
+
+def _start(m: Machine, reader: Reader, t: int) -> int:
+    """The number of the start that is taken on bar ``t``."""
+    return next(i for i, w in enumerate(m.states[0].moves) if reader.true(w.when)[t])
+
+
 def settle(m: Machine, reader: Reader, begin: int) -> int | None:
     """The first bar from ``begin`` on at whose close the machine is in Idle whatever state it was
-    in at the close of the bar before ``begin`` (module docstring); None: there is none.
-
-    The states it could be in are one bit for each age (0: entered on this bar): a bar shifts
-    them, and a bit past the limit leaves by it."""
-    cancel = [NO] * reader.bars if m.cancel is None else reader.code(m.cancel)
-    moves = [[(reader.code(w.when), w.to) for w in s.moves] for s in m.states]
-    ages = [1, *((1 << s.limit) - 1 for s in m.states[1:])]  # Idle has one bit
+    in at the close of the bar before ``begin`` (module docstring); None: there is none."""
+    ways = _Ways(m, reader)
+    ways.go(begin - 1, 0, None, ())
+    # In a state already, since any bar that its limit allows: nothing it remembers is known.
+    gone = max(
+        ways.follow(s, tuple((k, None) for k in here.names if k not in AUTOMATIC), None, begin)
+        for s, here in enumerate(m.states[1:], 1)
+    )
+    followed = 0
     for t in range(begin, reader.bars):
-        new = [0] * len(ages)
-        for s, old in enumerate(ages):
-            if not old:
-                continue
-            stop = NO if s == 0 else cancel[t]
-            if stop != NO:
-                new[0] = 1
-            if stop == YES:
-                continue
-            for code, to in moves[s]:
-                if code[t] != NO:
-                    new[to] |= 1
-                if code[t] == YES:
-                    break
-            else:
-                if s == 0:
-                    new[0] = 1
-                    continue
-                older, limit = old << 1, m.states[s].limit
-                if older >> limit:
-                    new[m.states[s].after] |= 1
-                new[s] |= older & ((1 << limit) - 1)
-        ages = new
-        if not any(ages[1:]):
+        for s, kept in ways.entered[t]:
+            gone = max(gone, ways.follow(s, kept, t, t + 1))
+        followed += len(ways.entered[t])
+        if followed > MAX_WAYS:
+            return None
+        if gone <= t:
             return t
     return None
 
@@ -311,21 +371,16 @@ def run(m: Machine, ctx: Context, *, idle: int | None = None, begin: int = 0) ->
     at = settle(m, reader, begin) if idle is None else idle
     if at is None:
         return Track(states, [], None)
-    starts = np.zeros(n, dtype=np.bool_)
-    for way in m.states[0].moves:
-        starts |= reader.true(way.when)
-    bars = np.flatnonzero(starts)
+    starts = _starts(m, reader)
     steps: list[Step] = []
     kept: dict[str, float] = {}
     s, last = 0, at  # in state ``s`` since bar ``at``; ``last``: the newest bar in Idle
     while True:
         here = m.states[s]
         if s == 0:
-            k = int(np.searchsorted(bars, at, side="right"))
-            t = int(bars[k]) if k < len(bars) else n
-            cause = 0 if t == n else next(
-                i for i, w in enumerate(here.moves) if reader.true(w.when)[t]
-            )  # fmt: skip
+            k = int(np.searchsorted(starts, at, side="right"))
+            t = int(starts[k]) if k < len(starts) else n
+            cause = 0 if t == n else _start(m, reader, t)
             last = t - 1
         else:
             t, cause = _leaves(m, reader, s, at, kept)
