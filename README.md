@@ -661,6 +661,10 @@ user's machine.
   instead, its dividends taxed; and the portfolio you had on the period's first day left untouched. The shekels ahead or
   behind, before and after tax, by day and year by year; whether the gap can be told from luck, with its 95% range and the
   years it would take; and what each holding, fund, conversion and fee made of the profit, adding up to it.
+- **After each sale, and what it all costs** (RM8, ADR 0237): every sale of yours 1, 3, 6 and 12 months on, against what its
+  money bought and against the index, with an average from ten sales and the range luck explains; whether you sell gains
+  more readily than losses, against a blind pick; and what a year costs in commissions, conversions, account fees and the
+  fees inside the funds, with the tax apart. The funds' fees are suggested with their sources, for you to confirm.
 - The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
   up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is

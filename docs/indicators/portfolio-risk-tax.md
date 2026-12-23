@@ -3,7 +3,8 @@
 The Portfolio page's **Risk** tab says how much the portfolio could lose in a bad day, week or month, whether that number
 held on the past, which holding carries that risk, and which of your rules it crosses; its **Stress** tab says what a crisis
 would do to the holdings of today, and what would lose an amount you type; its
-**Income & tax** tab estimates the capital-gains tax of each year from the lots you sold, with the set-offs Israel allows.
+**Income & tax** tab estimates the capital-gains tax of each year from the lots you sold, with the set-offs Israel allows, and
+adds up what it all costs a year.
 
 ## What it answers
 
@@ -213,8 +214,26 @@ $$
 | $e$ | the share of the portfolio that carries the dollar's move | 0 to 1 |
 | $h^*$ | the share of those dollars to hedge for the least variance, cut to 0 to 1 | fraction |
 
+**What it costs.** Commissions, account fees and a conversion's loss against the official rate are in the ledger. A fund's
+fee is not: the fund takes a little of it out of its price every day. From the value $V_t$ after the fee, a yearly fee $f$ took
+on the day $t$
+
+$$
+c_t = V_t\left[(1 - f)^{-1/365.25} - 1\right]
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $V_t$ | the fund's value at the close of day $t$ | ₪ |
+| $f$ | its yearly fee, today's for every year | fraction, 0.0003 to 0.02 |
+| $c_t$ | what the fee took that day; a year's cost is their sum | ₪ |
+
+An account valued by its balances has the same line with its basket's management fee, and the fee of each deposit.
+
 ## Defaults
 
+- **What it costs:** the funds' fees are the app's suggestions, marked **Not checked**, until you confirm or type them; one
+  with no suggestion is not known, and is not counted as 0.
 - **Stress:** SPY 20 % down in a month, the dollar following it; the relations from the last 20 years of months, and two
   years at least. A second row reads SPY's worst fifth of the months.
 - **What would lose this much:** 20 % of the portfolio over a year.
@@ -318,8 +337,13 @@ $0.6 \times 1.1 = 0.66$, so ₪33,000 are left of it, and the portfolio is at �
 0.16 \times 0.09 \times (-0.3) + 0.09^2 = 0.00378$, so $h^* = 0.00378 / 0.0081 = $ **46.67 %**. Not hedged: **15.83 %**
 a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %** of the variance.
 
+**A fund's fee.** ₪100,000 all year in a fund with a fee of 0.0945 %: each day takes about 26 agorot, **₪94.48** in 365 days.
+No row of the ledger shows it, and your return is after it.
+
 ## How to read it
 
+- **What it costs** beside the tax: a cost is paid in a bad year too, and it is the part you can choose. Compare its share
+  with the return you expect.
 - **A message** says that a number crossed a line you set, not that something should be sold.
 - **US assets above $60,000** is about an estate, not about the yearly tax: the executor of a person who is not a US
   citizen or resident files a US return (Form 706-NA) when the US assets at death are above it. "Not confirmed" is a
@@ -370,6 +394,9 @@ a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %**
   and index, with no dividends assumed.
 - The surtax's yearly income is one number for this year; earlier years have none. Its arithmetic is the Tax
   Authority's booklet and yearly guide, not the statute's text.
+- The costs are not all of them: the spread between the buying and the selling price is not known, a fund's fee is read as
+  today's in the earlier years too, and a Tel Aviv fund's variable fee is left out. The commissions and fees in the profit of
+  Decisions are the same shekels, not more.
 - The papers file and pay nothing. A lot bought before 2006 has rules of its own that are not computed, and the dividends
   from abroad (Form 1324) are not there.
 - Not modelled: the tax withheld abroad above Israel's, a substantial shareholder's rate, the yearly return a
@@ -383,6 +410,8 @@ a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %**
 
 ## Where it comes from
 
+- What it costs (`backend/app/ledger/costs.py`) and the suggested fees with their sources
+  (`backend/config/fund_fees.toml`): ADR 0237 (RM8).
 - A week's and a month's VaR and the tests (`backend/app/ledger/tail.py`), and the likeliest way to lose an amount
   (`backend/app/ledger/reverse.py`): ADR 0236 (RM6). The three tests are those of [Value at risk](learn:value-at-risk):
   Kupiec (1995), Christoffersen (1998), Acerbi and Szekely (2014).

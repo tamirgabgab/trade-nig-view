@@ -1131,6 +1131,55 @@ def _decisions(api: Api) -> str:
     )
 
 
+def _past_sales(api: Api) -> str:
+    """Each average of After each sale is that of the sales listed under it."""
+    got = private(api, "/ledger/sales", "The sales of the Decisions tab")
+    if not (sales := got["sales"]):
+        raise Skip("no sale in the ledger yet")
+    for mean in got["means"]:
+        gaps = [
+            a[mean["against"]] - a["sold"]
+            for s in sales
+            if not s["back"]
+            for a in s["after"]
+            if a["months"] == mean["months"] and None not in (a["sold"], a[mean["against"]])
+        ]
+        need(len(gaps) == mean["n"], "an average counts other sales than the list")
+        if mean["mean"] is not None:
+            need(
+                math.isclose(math.fsum(gaps) / len(gaps), mean["mean"], abs_tol=1e-9),
+                "an average is not the list's",
+            )
+    long = max(got["means"], key=lambda m: m["months"])
+    return (
+        f"{len(sales)} sales, {sum(s['back'] for s in sales)} bought back; {long['n']} are "
+        f"{long['months']} months old, {long['windows']} of them apart (an average from "
+        f"{got['min_sales']})"
+    )
+
+
+def _costs(api: Api) -> str:
+    """The commissions are the ones Decisions takes off the profit, and each year adds up."""
+    got = private(api, "/ledger/costs", "What it costs")
+    if not (years := got["years"]):
+        raise Skip("the ledger is empty: nothing to add up")
+    kinds = ("commissions", "conversions", "account_fees", "fund_fees", "management")
+    for y in years:
+        parts = math.fsum(y[k] or 0.0 for k in kinds)
+        need(math.isclose(y["total"], parts, abs_tol=AGORA), "a year's costs do not add up")
+    lines = private(api, "/ledger/decisions", "The Decisions tab")["contributions"]
+    taken = -math.fsum(c["fees"] for c in lines if c["kind"] == "holding")
+    paid = math.fsum(y["commissions"] for y in years)
+    need(math.isclose(paid, taken, abs_tol=AGORA), "the commissions are not the ones of Decisions")
+    funds = got["funds"]
+    known = sum(f["fee_pct"] is not None for f in funds)
+    return (
+        f"{len(years)} years add up; the fee of {known} of {len(funds)} funds is known, "
+        f"{sum(f['checked'] for f in funds)} confirmed; {len(got['no_fee'])} fund accounts with no "
+        "management fee typed"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1562,6 +1611,8 @@ CHECKS: list[Check] = [
         "1854 [RM7]", "the Decisions tab: the profit's lines and the same money in SPY", _decisions
     ),
     Check("1868 [RM6]", "the VaR on the past and the reverse stress", _tested_var),
+    Check("1876 [RM8]", "After each sale: the averages against the list", _past_sales),
+    Check("1877 [RM8]", "What it costs: each year, and the commissions of Decisions", _costs),
 ]
 
 

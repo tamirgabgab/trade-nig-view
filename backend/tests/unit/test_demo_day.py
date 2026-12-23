@@ -53,6 +53,8 @@ TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
 DECISIONS = "/ledger/decisions"
 VAR = "/ledger/var"
+SALES = "/ledger/sales"
+COSTS = "/ledger/costs"
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
@@ -722,14 +724,63 @@ def _good() -> dict[str, Any]:
             {
                 "days": ["2026-01-05", "2026-01-06"],
                 "contributions": [
-                    {"name": SECRET_SYMBOL, "total": SECRET_AMOUNT},
-                    {"name": SECRET_NAME, "total": -100.0},
+                    {
+                        "kind": "holding",
+                        "name": SECRET_SYMBOL,
+                        "total": SECRET_AMOUNT,
+                        "fees": -SECRET_AMOUNT / 100,
+                    },
+                    {"kind": "fund", "name": SECRET_NAME, "total": -100.0, "fees": -9.0},
                 ],
                 "to_index": {"mine": SECRET_AMOUNT, "theirs": 50.0},
                 "ahead_index": [0.0, SECRET_AMOUNT - 50.0],
                 "evidence_index": {"months": 24, "low": -0.1, "high": 0.2, "told": False},
                 "years": [{"year": 2026}],
                 "after_tax": None,
+            },
+        ),
+        SALES: (
+            200,
+            {
+                "min_sales": 2,
+                "sales": [
+                    {
+                        "symbol": SECRET_SYMBOL,
+                        "amount": SECRET_AMOUNT,
+                        "back": back,
+                        "after": [
+                            {"months": 1, "sold": sold, "into": 0.03, "index": 0.04},
+                            {"months": 12, "sold": sold, "into": None, "index": None},
+                        ],
+                    }
+                    for back, sold in ((False, 0.01), (False, 0.02), (True, 0.5))
+                ],
+                "means": [
+                    {"months": 1, "against": "into", "n": 2, "windows": 2, "mean": 0.015},
+                    {"months": 1, "against": "index", "n": 2, "windows": 2, "mean": 0.025},
+                    {"months": 12, "against": "into", "n": 0, "windows": 0, "mean": None},
+                    {"months": 12, "against": "index", "n": 0, "windows": 0, "mean": None},
+                ],
+            },
+        ),
+        COSTS: (
+            200,
+            {
+                "years": [
+                    {
+                        "commissions": SECRET_AMOUNT / 100,
+                        "conversions": None,
+                        "account_fees": 5.0,
+                        "fund_fees": 7.0,
+                        "management": 0.0,
+                        "total": SECRET_AMOUNT / 100 + 12.0,
+                    }
+                ],
+                "funds": [
+                    {"symbol": SECRET_SYMBOL, "fee_pct": 0.03, "checked": True},
+                    {"symbol": SECRET_SYMBOL, "fee_pct": None, "checked": False},
+                ],
+                "no_fee": [SECRET_NAME],
             },
         ),
         "/ledger/health": (200, {"issues": [{"kind": "no_price", "symbol": SECRET_SYMBOL}]}),
@@ -1278,6 +1329,12 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1868 [RM6]", _set("/ledger/stress", "reverse", to=None), "SKIP", "the VaR's tests agree"),
     ("1868 [RM6]", _set("/ledger/stress", "reverse", "loss", to=0.3), "FAIL", "does not lose"),
     ("1868 [RM6]", _set(VAR, "level", to=0.99), "FAIL", "the expected breaks"),
+    ("1876 [RM8]", _set(SALES, "sales", to=[]), "SKIP", "no sale"),
+    ("1876 [RM8]", _set(SALES, "sales", 0, "back", to=True), "FAIL", "counts other sales"),
+    ("1876 [RM8]", _set(SALES, "means", 0, "mean", to=0.02), "FAIL", "not the list's"),
+    ("1877 [RM8]", _set(COSTS, "years", to=[]), "SKIP", "nothing to add up"),
+    ("1877 [RM8]", _set(COSTS, "years", 0, "total", to=1.0), "FAIL", "do not add up"),
+    ("1877 [RM8]", _set(DECISIONS, "contributions", 0, "fees", to=-1.0), "FAIL", "of Decisions"),
     ("1854 [RM7]", _set(DECISIONS, "days", to=[]), "SKIP", "nothing to compare"),
     ("1854 [RM7]", _set(DECISIONS, "to_index", to=None), "SKIP", "SPY has no price"),
     ("1854 [RM7]", _set(DECISIONS, "contributions", 1, "total", to=0.0), "FAIL", "to the profit"),

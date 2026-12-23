@@ -62,19 +62,29 @@ def test_each_sale_against_what_it_bought(e2e_client: TestClient, currency: str)
 
 
 def test_the_sales_tax_adds_up_to_the_years(e2e_client: TestClient) -> None:
-    """The gain adds a quarter of itself, the loss after it takes some back: together, the year's
-    line of Tax by year. An exempt account's sale adds nothing."""
+    """The gain adds a quarter of itself, the loss after it takes some back. Two taxable accounts
+    sell in turns, over a year whose loss is carried on: each year's sales add up to its line of Tax
+    by year. An exempt account's sale adds nothing."""
     switched(e2e_client)
+    other = account(e2e_client, "Bank")
+    add(e2e_client, other, "opening_lot", "2024-02-05", symbol="AAPL", units=900, price=150)
+    for day, price in (("2024-04-08", 170), ("2024-12-09", 100), ("2025-02-10", 170)):
+        add(e2e_client, other, "sell", day, symbol="AAPL", units=300, price=price)
+    add(e2e_client, 1, "sell", "2025-01-06", symbol="AAPL", units=100, price=300)
     exempt = account(e2e_client, "Provident", "investment_provident_fund")
     add(e2e_client, exempt, "opening_lot", "2024-02-05", symbol="AAPL", units=9, price=10)
     add(e2e_client, exempt, "sell", "2024-05-06", symbol="AAPL", units=9, price=160)
-    got = {(s["account_id"], s["symbol"]): s["tax"] for s in read(e2e_client)["sales"]}
-    gain, loss, nothing = got[1, "AAPL"], got[1, "SPY"], got[exempt, "AAPL"]
-    assert gain > 0 > loss
-    assert nothing == 0
+    got = read(e2e_client)["sales"]
+    tax = {(s["account_id"], s["symbol"], s["day"]): s["tax"] for s in got}
+    assert tax[1, "AAPL", "2024-03-04"] > 0 > tax[1, "SPY", "2024-12-02"]
+    assert tax[exempt, "AAPL", "2024-05-06"] == 0
     income = e2e_client.get("/api/ledger/income", params={"fetch": False}).json()
-    [year] = [y for y in income["years"] if y["year"] == 2024]
-    assert gain + loss == pytest.approx(year["tax"] - year["refund"])
+    lines = {y["year"]: y for y in income["years"]}
+    assert lines[2024]["carried_out"] > 0
+    for year, line in lines.items():
+        added = sum(t for (_, _, day), t in tax.items() if day.startswith(str(year)))
+        assert added == pytest.approx(line["tax"] - line["refund"], abs=0.01)
+    assert lines[2025]["tax"] > 0
 
 
 def test_a_mean_waits_for_ten_sales_and_leaves_out_what_was_bought_back(

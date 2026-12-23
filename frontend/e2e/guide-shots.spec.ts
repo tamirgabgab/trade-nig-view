@@ -20,6 +20,7 @@ import {
   seedLedger,
   seedDecisions,
   seedPapers,
+  seedSales,
   seedYearEnd,
   taxYear,
 } from './ledgerSeed.ts';
@@ -550,6 +551,23 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Year by year' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-decisions'));
+    // RM8: eleven sales, and what they and the funds cost.
+    await clearLedger(page);
+    await seedSales(page);
+    await page.reload();
+    await region.getByRole('tab', { name: 'Decisions' }).click();
+    await region.getByRole('table', { name: 'Each sale' }).waitFor();
+    await page.mouse.move(0, 0);
+    await region
+      .getByRole('region', { name: 'After each sale' })
+      .screenshot(shot('portfolio-after-sales'));
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    await region.getByRole('table', { name: "Funds' yearly fees" }).waitFor();
+    await page.mouse.move(0, 0);
+    await region.getByRole('region', { name: 'What it costs' }).screenshot(shot('portfolio-costs'));
+    await region
+      .getByRole('region', { name: "Funds' yearly fees" })
+      .screenshot(shot('portfolio-fund-fees'));
   } finally {
     await clearLedger(page);
   }
