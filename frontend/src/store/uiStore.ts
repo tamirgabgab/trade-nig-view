@@ -135,6 +135,9 @@ export type Modal =
   | 'templateRename'
   | 'chartBackdrop';
 
+/** Commands the palette lists under Recent (FL1). */
+const RECENT_COMMANDS = 5;
+
 const matches = (query: string) =>
   typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
 /** The docked panel splits from 1100 px wide (UT3). */
@@ -167,7 +170,8 @@ export interface UiState {
   /** The open modal dialog, or null. */
   modal: Modal | null;
   /** Text the symbol search opens with (the key typed on the chart); for the synthetic symbol
-   *  dialog, the symbol to edit ('' creates one); for the note dialog, the noted symbol. */
+   *  dialog, the symbol to edit ('' creates one); for the note dialog, the noted symbol; for
+   *  Create alert, the symbol a list's menu was opened on ('' the chart's, FL1). */
   symbolSeed: string;
   /** Open a modal (replacing any other); `symbolSeed` for the symbol search. */
   openModal: (modal: Modal, symbolSeed?: string) => void;
@@ -266,6 +270,10 @@ export interface UiState {
   setPageTab: (view: View, tab: string) => void;
   /** Go to a page on a tab (UX6: a run's Show, an error's field). */
   openPage: (view: View, tab: string) => void;
+  /** The palette's last commands by id, newest first (FL1): kept in this browser, a habit like the
+   *  last view and not a setting. */
+  recentCommands: string[];
+  noteCommand: (id: string) => void;
   /** The sector Sectors › Returns opens and scrolls to (UX6), consumed once shown. */
   sectorFocus: string | null;
   openSector: (sector: string) => void;
@@ -321,7 +329,7 @@ export const useUiStore = create<UiState>()(
       },
       alertDrawing: null,
       openDrawingAlert: (id) => {
-        set({ modal: 'alert', alertDrawing: id });
+        set({ modal: 'alert', alertDrawing: id, symbolSeed: '' });
       },
       closeModal: (modal) => {
         set((s) => (s.modal === modal ? { modal: null } : s));
@@ -501,6 +509,15 @@ export const useUiStore = create<UiState>()(
         });
         if (go.place === 'journal') useUiStore.getState().openSidebar('tradeplan');
       },
+      recentCommands: [],
+      noteCommand: (id) => {
+        set((s) => ({
+          recentCommands: [id, ...s.recentCommands.filter((c) => c !== id)].slice(
+            0,
+            RECENT_COMMANDS,
+          ),
+        }));
+      },
       sectorFocus: null,
       openSector: (sector) => {
         set((s) => ({
@@ -521,6 +538,7 @@ export const useUiStore = create<UiState>()(
         docked: s.watchlist.docked,
         view: s.view,
         pageTabs: s.pageTabs,
+        recentCommands: s.recentCommands,
       }),
       merge: (persisted, current) => {
         const p = isRecord(persisted) ? persisted : {};
@@ -528,6 +546,7 @@ export const useUiStore = create<UiState>()(
         const below = SIDEBAR_TABS.find((t) => t === p['sidebarBelow'] && t !== tab) ?? null;
         const docked = typeof p['docked'] === 'boolean' ? p['docked'] : current.watchlist.docked;
         const tabs = isRecord(p['pageTabs']) ? p['pageTabs'] : {};
+        const commands: unknown[] = Array.isArray(p['recentCommands']) ? p['recentCommands'] : [];
         const last = {
           view: VIEW_ORDER.find((v) => v === p['view']) ?? 'chart',
           pageTabs: Object.fromEntries(
@@ -539,6 +558,7 @@ export const useUiStore = create<UiState>()(
           sidebarTab: tab,
           sidebarBelow: below,
           watchlist: { ...current.watchlist, docked },
+          recentCommands: commands.filter((c) => typeof c === 'string').slice(0, RECENT_COMMANDS),
           last,
         };
       },

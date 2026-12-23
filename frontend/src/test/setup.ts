@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+import { setSymbolNames } from '../components/symbolName.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDeskStore } from '../store/deskStore.ts';
 
@@ -15,6 +16,8 @@ afterEach(() => {
   useChartDataStore.setState(useChartDataStore.getInitialState());
   // A tab's choices the Desk shares: each test starts from the defaults.
   useDeskStore.setState(useDeskStore.getInitialState());
+  // The names last read from /api/symbols are a module value (FL1).
+  setSymbolNames([]);
 });
 
 // jsdom does not lay out, so it has no scrollIntoView (the command palette keeps its pick in view).

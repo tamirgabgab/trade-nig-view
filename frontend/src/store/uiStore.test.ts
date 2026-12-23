@@ -4,6 +4,29 @@ afterEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
 });
 
+describe('recent commands (FL1)', () => {
+  it('keeps the last five, newest first, each once', () => {
+    const { noteCommand } = useUiStore.getState();
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'c']) noteCommand(id);
+    expect(useUiStore.getState().recentCommands).toEqual(['c', 'f', 'e', 'd', 'b']);
+  });
+
+  it('reads back only commands, whatever was stored', () => {
+    const merge = useUiStore.persist.getOptions().merge;
+    if (merge === undefined) throw new Error('no merge');
+    const read = (recentCommands: unknown) =>
+      merge({ recentCommands }, useUiStore.getInitialState()).recentCommands;
+    expect(read(['a', 7, 'b', 'c', 'd', 'e', 'f'])).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(read('a')).toEqual([]);
+  });
+});
+
+test('an alert on a drawing forgets the symbol a list opened the dialog on (FL1)', () => {
+  useUiStore.getState().openModal('alert', 'NVDA');
+  useUiStore.getState().openDrawingAlert('d1');
+  expect(useUiStore.getState()).toMatchObject({ alertDrawing: 'd1', symbolSeed: '' });
+});
+
 describe('forgetIndicator', () => {
   it('closes the panels and drops the focus of a removed indicator only', () => {
     useUiStore.setState({
