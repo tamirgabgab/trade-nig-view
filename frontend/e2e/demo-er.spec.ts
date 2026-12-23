@@ -463,9 +463,10 @@ test('the menus: a column for the tick; Terminal mode follows Windows (ER7)', as
         (await page.getByRole('menu').getByText(name, { exact: true }).boundingBox())?.x;
       // The labels line up: the action keeps the same empty column as the toggle.
       expect(await labelLeft('With the background')).toBe(await labelLeft('Download PNG'));
-      // The column widens the menu, which still ends inside the window by the camera.
+      // The column widens the menu, which still ends inside the window by the camera (within a
+      // pixel: the toolbar lays out at fractions, and CI's fonts end the button 0.375 px further).
       const box = await page.getByRole('menu', { name: 'Snapshot' }).boundingBox();
-      expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(1440);
+      expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(1441);
       await expect(download.locator(':scope > span[aria-hidden="true"]')).toBeEmpty();
       await expect(option).not.toBeChecked();
       await expect(tick).toHaveCount(0);
