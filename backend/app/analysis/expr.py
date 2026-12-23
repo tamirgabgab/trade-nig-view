@@ -263,6 +263,7 @@ class Place(NamedTuple):
     start: int
     end: int
     names: tuple[str, ...] = ()  # the saved expressions it is the whole of, outermost first
+    minus: tuple[str, ...] = ()  # a negative number: those that its number without the - is of
 
 
 class _Parser:
@@ -276,12 +277,14 @@ class _Parser:
         self.places: dict[int, Place] = {}  # by the node's id(): the tree keeps its nodes alive
         self.home: Place | None = None  # of the $name whose text this is
 
-    def put[N: Node](self, node: N, first: int, names: tuple[str, ...] = ()) -> N:
+    def put[N: Node](
+        self, node: N, first: int, names: tuple[str, ...] = (), minus: tuple[str, ...] = ()
+    ) -> N:
         """Notes where ``node``, just made, stands: from the token ``first`` to the last taken."""
         start, end = self.tokens[first].col - 1, self.tokens[self.at - 1].end
         if self.home is not None:
-            start, end, _ = self.home
-        self.places[id(node)] = Place(start, end, names)
+            start, end = self.home[:2]
+        self.places[id(node)] = Place(start, end, names, minus)
         return node
 
     # --- helpers
@@ -437,7 +440,8 @@ class _Parser:
             x = self.unary()
             self.depth -= 1
             if isinstance(x, Num):  # a negative number is one number
-                return self.put(Num(-x.value, col), first)
+                was = self.places[id(x)]
+                return self.put(Num(-x.value, col), first, was.minus, was.names)
             self.count(col)
             return self.put(Unary("-", x, col), first)
         return self.power()
@@ -558,7 +562,8 @@ class _Parser:
                 raise ExpressionError(col, e.message) from None
             raise ExpressionError(col, f"in ${name}, col {e.column}: {e.message}") from None
         self.nodes = inner.nodes
-        return self.put(node, first, (name, *self.places[id(node)].names))
+        was = self.places[id(node)]
+        return self.put(node, first, (name, *was.names), was.minus)
 
 
 def parse(text: str, saved: Saved | None = None) -> Node:

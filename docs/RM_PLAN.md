@@ -2,7 +2,7 @@
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
   0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236), RM7 (ADR 0234) and RM8
-  (ADR 0237) are done; the next is RM9.
+  (ADR 0238) are done; the next is RM9.
   Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,

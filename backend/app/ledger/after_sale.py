@@ -1,4 +1,4 @@
-r"""After each sale (RM8, ADR 0237): the symbol sold against what its money bought and against an
+r"""After each sale (RM8, ADR 0238): the symbol sold against what its money bought and against an
 index, 1, 3, 6 and 12 months on; and whether gains were sold more readily than losses.
 
 **A sale** is everything sold of a symbol in an account on a day. Its money, after the commission,

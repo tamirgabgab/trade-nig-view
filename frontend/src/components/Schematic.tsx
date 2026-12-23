@@ -2,6 +2,7 @@ import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,7 +16,8 @@ import { IconButton } from './IconButton.tsx';
 import { plural } from './formatNumber.ts';
 import styles from './Schematic.module.css';
 import { SchematicBlock } from './SchematicBlock.tsx';
-import { folds as hasParts, layOut } from './schematicLayout.ts';
+import { SchematicPins } from './SchematicPins.tsx';
+import { folds as hasParts, layOutAll, type Line, reached } from './schematicLayout.ts';
 import { valueOf } from './schematicText.ts';
 import type { Folds } from './useFolds.ts';
 
@@ -33,23 +35,53 @@ const STATE_CLASS: Readonly<Record<string, string | undefined>> = {
   '-': styles.undecided,
 };
 
+const path = (lines: readonly Line[]) =>
+  lines
+    .map(([x0, y0, x1, y1]) => `M${String(x0)} ${String(y0)}L${String(x1)} ${String(y1)}`)
+    .join('');
+
+/** An input of a block, by its place among the block's pins. */
+export interface PinRef {
+  block: number;
+  pin: number;
+}
+
+/** What an edited drawing does (LK13). */
+export interface Wiring {
+  /** The input whose list is open. */
+  opened: PinRef | null;
+  onPin: (pin: PinRef) => void;
+  /** A wire let go on an input. */
+  onWire: (pin: PinRef, source: number) => void;
+  onRemove: (id: number) => void;
+}
+
+const NONE: readonly number[] = [];
+
 /**
  * The gate schematic (LK12, ADR 0233): a rule's blocks from its inputs on the left to its result
  * on the right, each wire with the value it carries on one bar. Every block is a button: a click
- * marks its text, the arrows go along the wires. A block with parts folds.
+ * marks its text, the arrows go along the wires. A block with parts folds. With `wiring` it is
+ * edited (LK13): an input or a wire opens the input's list, a wire is dragged from a block's
+ * output, Delete takes a block out.
  */
 export function Schematic({
   blocks,
   root,
+  loose = NONE,
   folds,
   at,
   decimals,
   selected,
   onSelect,
   label,
+  wiring = null,
+  tools,
 }: {
   blocks: readonly Block[];
   root: number;
+  /** A draft's parts that are not wired to it. */
+  loose?: readonly number[];
   folds: Folds;
   /** The bar whose values are shown, by its place in the answer (undefined: the drawing alone). */
   at: number | undefined;
@@ -58,6 +90,9 @@ export function Schematic({
   /** `moved`: by an arrow, which leaves the focus in the drawing. */
   onSelect: (id: number, moved: boolean) => void;
   label: string;
+  wiring?: Wiring | null;
+  /** Buttons before the zoom's. */
+  tools?: ReactNode;
 }) {
   const unit = useSettingsStore((s) => s.textScale);
   const [measure, width] = useChartWidth();
@@ -65,7 +100,10 @@ export function Schematic({
   const [zoom, setZoom] = useState<number | null>(null);
 
   const { folded, shown, toggle } = folds;
-  const drawing = useMemo(() => layOut(blocks, root, folded, unit), [blocks, root, folded, unit]);
+  const drawing = useMemo(
+    () => layOutAll(blocks, root, loose, folded, unit),
+    [blocks, root, loose, folded, unit],
+  );
   const scale = zoom ?? Math.min(Math.max(width / drawing.width, FIT_LEAST), 1);
   const current = selected !== null && shown.has(selected) ? selected : root;
 
@@ -97,7 +135,57 @@ export function Schematic({
     el.scrollTop = from.top - dy;
   };
 
+  // The wire being dragged, to where the pointer is.
+  const [wire, setWire] = useState<{ from: number; x: number; y: number } | null>(null);
+  const source = wire === null ? undefined : drawing.boxes.find((b) => b.id === wire.from);
+  const parts = useMemo(
+    () => (wire === null ? NONE : [...reached(blocks, wire.from, () => false)]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- where the pointer is changes no part
+    [blocks, wire?.from],
+  );
+  const takes = ({ block, pin }: PinRef) => {
+    const [to, from] = [blocks[block], wire === null ? undefined : blocks[wire.from]];
+    if (to?.edit == null || from === undefined || parts.includes(block)) return false;
+    const kind = to.pins[pin]?.takes ?? null;
+    return kind === null || kind === (from.kind == null ? 'bool' : 'number');
+  };
+  const pull = (event: PointerEvent, from: number) => {
+    const svg = page.current?.querySelector('svg')?.getBoundingClientRect();
+    if (svg === undefined) return;
+    setWire({
+      from,
+      x: (event.clientX - svg.left) / scale,
+      y: (event.clientY - svg.top) / scale,
+    });
+  };
+  const letGo = (event: PointerEvent) => {
+    setWire(null);
+    const over = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest('[data-pin]')
+      ?.getAttribute('data-pin');
+    const [block = NaN, pin = NaN] = (over ?? '').split(' ').map(Number);
+    if (over != null && wire !== null && takes({ block, pin }))
+      wiring?.onWire({ block, pin }, wire.from);
+  };
+  /** The input that a click on `net`'s wire is nearest to. */
+  const nearest = (event: { clientX: number; clientY: number }, net: number): PinRef | null => {
+    const svg = page.current?.querySelector('svg')?.getBoundingClientRect();
+    if (svg === undefined) return null;
+    const far = (p: { x: number; y: number }) =>
+      Math.hypot(p.x - (event.clientX - svg.left) / scale, p.y - (event.clientY - svg.top) / scale);
+    const [best] = drawing.boxes
+      .flatMap((b) => b.pins.flatMap((p) => (p.block === net ? [{ ...p, block: b.id }] : [])))
+      .sort((a, b) => far(a) - far(b));
+    return best === undefined ? null : { block: best.block, pin: best.pin };
+  };
+
   const go = (event: KeyboardEvent<SVGSVGElement>) => {
+    if (wiring !== null && (event.key === 'Delete' || event.key === 'Backspace')) {
+      event.preventDefault();
+      wiring.onRemove(current);
+      return;
+    }
     const box = drawing.boxes.find((b) => b.id === current);
     // Shift+→ is the replay's, Alt+← the browser's.
     if (box === undefined || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)
@@ -130,6 +218,7 @@ export function Schematic({
   return (
     <div className={styles.schematic}>
       <div className={styles.tools}>
+        {tools}
         <IconButton
           label="Zoom the schematic out"
           icon={<ZoomOut size={16} />}
@@ -188,20 +277,31 @@ export function Schematic({
           role="group"
           aria-label={label}
           onKeyDown={go}
+          onPointerMove={(event) => {
+            if (wire !== null) pull(event, wire.from);
+          }}
+          onPointerUp={wire === null ? undefined : letGo}
+          onPointerCancel={() => {
+            setWire(null);
+          }}
         >
           {drawing.nets.map((net) => (
             <g key={net.block} className={`${styles.net ?? ''} ${state(net.block) ?? ''}`}>
-              <path
-                d={net.lines
-                  .map(
-                    ([x0, y0, x1, y1]) =>
-                      `M${String(x0)} ${String(y0)}L${String(x1)} ${String(y1)}`,
-                  )
-                  .join('')}
-              />
+              <path d={path(net.lines)} />
               {net.dots.map(([x, y]) => (
                 <circle key={`${String(x)} ${String(y)}`} cx={x} cy={y} r={3 * unit} />
               ))}
+              {wiring !== null && (
+                <path
+                  className={styles.hit}
+                  aria-hidden="true"
+                  d={path(net.lines)}
+                  onClick={(event) => {
+                    const pin = nearest(event, net.block);
+                    if (pin !== null) wiring.onPin(pin);
+                  }}
+                />
+              )}
             </g>
           ))}
           {drawing.boxes.map((box) => {
@@ -239,6 +339,40 @@ export function Schematic({
               />
             );
           })}
+          {wiring !== null &&
+            drawing.boxes.map((box) => {
+              const block = blocks[box.id];
+              if (block?.edit == null) return null;
+              return (
+                <SchematicPins
+                  key={box.id}
+                  box={block.op.startsWith('$') ? { ...box, pins: [] } : box}
+                  text={block.text}
+                  unit={unit}
+                  fits={wire === null ? null : (pin) => takes({ block: box.id, pin })}
+                  opened={wiring.opened?.block === box.id ? wiring.opened.pin : null}
+                  onPin={(pin) => {
+                    wiring.onPin({ block: box.id, pin });
+                  }}
+                  onWire={
+                    box.id === root
+                      ? null
+                      : (event) => {
+                          if (event.button !== 0) return;
+                          event.stopPropagation(); // the drawing does not move with it
+                          event.currentTarget.setPointerCapture(event.pointerId);
+                          pull(event, box.id);
+                        }
+                  }
+                />
+              );
+            })}
+          {wire !== null && source !== undefined && (
+            <path
+              className={styles.dragged}
+              d={path([[source.out.x, source.out.y, wire.x, wire.y]])}
+            />
+          )}
         </svg>
       </div>
     </div>

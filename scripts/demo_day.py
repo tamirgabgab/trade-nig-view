@@ -1611,8 +1611,8 @@ CHECKS: list[Check] = [
         "1854 [RM7]", "the Decisions tab: the profit's lines and the same money in SPY", _decisions
     ),
     Check("1868 [RM6]", "the VaR on the past and the reverse stress", _tested_var),
-    Check("1876 [RM8]", "After each sale: the averages against the list", _past_sales),
-    Check("1877 [RM8]", "What it costs: each year, and the commissions of Decisions", _costs),
+    Check("1883 [RM8]", "After each sale: the averages against the list", _past_sales),
+    Check("1884 [RM8]", "What it costs: each year, and the commissions of Decisions", _costs),
 ]
 
 

@@ -146,7 +146,7 @@ function Habits({ habits }: { habits: Habit[] }) {
 }
 
 /**
- * After each sale (RM8, ADR 0237): every sale of the ledger, 1, 3, 6 and 12 months on, against what
+ * After each sale (RM8, ADR 0238): every sale of the ledger, 1, 3, 6 and 12 months on, against what
  * its money bought and against the index, the means with what luck explains, and whether gains are
  * sold more readily than losses. A look back; no Claude tool reads it.
  */

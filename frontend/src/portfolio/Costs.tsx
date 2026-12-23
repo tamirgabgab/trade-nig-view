@@ -180,7 +180,7 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
 }
 
 /**
- * What it costs (RM8, ADR 0237): commissions, conversions, the accounts' fees and the funds', by
+ * What it costs (RM8, ADR 0238): commissions, conversions, the accounts' fees and the funds', by
  * year, with the tax beside them and not in the total. `said`: the warnings the tab already shows.
  */
 export function Costs({ said }: { said: string[] }) {

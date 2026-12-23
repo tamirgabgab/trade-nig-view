@@ -141,7 +141,7 @@ def _v14_ledger_stand_ins(conn: sqlite3.Connection) -> None:
 
 
 def _v15_ledger_fund_fees(conn: sqlite3.Connection) -> None:
-    """RM8 (ADR 0237): each fund's yearly fee as the user confirmed or typed it
+    """RM8 (ADR 0238): each fund's yearly fee as the user confirmed or typed it
     (``app.storage.ledger``)."""
     for statement in LEDGER_SCHEMA_V15:
         conn.execute(statement)

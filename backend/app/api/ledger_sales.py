@@ -1,5 +1,5 @@
 """``/api/ledger/sales`` - every sale of the real portfolio against what its money bought and an
-index, and whether gains were sold more readily than losses (RM8, ADR 0237;
+index, and whether gains were sold more readily than losses (RM8, ADR 0238;
 ``app.ledger.after_sale``).
 
 Computed and returned, nothing more: no Claude tool reads this, and nothing here advises or writes

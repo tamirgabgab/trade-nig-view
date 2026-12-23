@@ -160,8 +160,8 @@ describe('the schematic’s layout (LK12)', () => {
       input('close'),
       block('mean 20', [0], {
         pins: [
-          { block: 0, read: true },
-          { text: '20', read: false },
+          { block: 0, read: true, options: [] },
+          { text: '20', read: false, options: [] },
         ],
       }),
     ];

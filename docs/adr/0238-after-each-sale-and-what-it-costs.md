@@ -1,4 +1,4 @@
-# ADR 0237 — What followed each sale, whether gains are sold more readily, and what it all costs
+# ADR 0238 — What followed each sale, whether gains are sold more readily, and what it all costs
 
 - Status: Accepted (2026-12-23)
 - Round: RM8 (`docs/RM_PLAN.md`, Phase RM); extends ADR 0234 (the Decisions tab) and ADR 0194 (Income & tax). `app.db` is at

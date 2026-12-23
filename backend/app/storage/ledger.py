@@ -161,7 +161,7 @@ SCHEMA_V14 = (
     updated  REAL NOT NULL
 )""",
 )
-#: RM8 (ADR 0237), schema version 15: a fund's yearly fee as the user confirmed or typed it, in
+#: RM8 (ADR 0238), schema version 15: a fund's yearly fee as the user confirmed or typed it, in
 #: percent. A fund with no row takes the suggestion (``app.data.fund_fees``).
 SCHEMA_V15 = (
     """CREATE TABLE IF NOT EXISTS ledger_fund_fees (

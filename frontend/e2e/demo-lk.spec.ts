@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { freshStart, openTab } from './fixtures.ts';
+import { block, freshStart, openTab } from './fixtures.ts';
 import { foldOf, GATE, LANES } from './guideWalk.ts';
 
 /**
@@ -671,8 +671,117 @@ test('the gate schematic: a watcher and an expression as gates and wires (LK12)'
         .getByRole('textbox', { name: 'Expression text' })
         .fill('latch(rsi(14) < 30, rsi(14) > 60) and close > sma(20)');
       const drawing = dialog.getByRole('group', { name: 'Schematic of the expression' });
-      await expect(drawing.locator('[data-block]')).toHaveCount(8);
+      await expect(drawing.locator('[data-block]')).toHaveCount(9);
       await expect(drawing.getByRole('button', { name: /^latch\(.*60\): / })).toBeVisible();
     },
   );
+});
+
+test('an expression changed as a drawing, and a copy of a watcher (LK13)', async ({ page }) => {
+  await freshStart(page);
+  await addIndicator(page, 'expression', 'Expression');
+  const settings = page.getByRole('button', { name: 'Edit Expression', exact: true });
+  await pane(page, 'Expr')
+    .getByRole('button', { name: /^Edit settings: Expr/ })
+    .click();
+  await settings.click();
+  const editor = page.getByRole('dialog', { name: 'Expression', exact: true });
+  const text = editor.getByRole('textbox', { name: 'Expression text' });
+  const drawing = editor.getByRole('group', { name: 'Schematic of the expression' });
+  const list = page.getByRole('listbox', { name: 'Blocks that fit' });
+  /** Fill the first empty input with the first block found by `words`. */
+  const fill = async (words: string) => {
+    await drawing
+      .getByRole('button', { name: /: empty$/ })
+      .first()
+      .click();
+    await expect(list.getByRole('option').first()).toBeVisible();
+    await page.getByRole('combobox', { name: 'Search blocks' }).fill(words);
+    await page.keyboard.press('Enter');
+    await expect(list).toBeHidden();
+  };
+  await demoStep(
+    page,
+    '1871',
+    'A rule drawn from nothing: each empty input opens a list of what fits it, and the text follows',
+    async () => {
+      await text.fill('');
+      for (const words of ['both are', 'below', 'rsi', '30']) await fill(words);
+      await expect(text).toHaveValue('');
+      await fill('held(close > sma(20), 2)');
+      await expect(text).toHaveValue('rsi(14) < 30 and held(close > sma(20), 2)');
+    },
+  );
+  await demoStep(
+    page,
+    '1872',
+    'A block taken out leaves an empty input and a loose part; a wire is dragged back; one undo',
+    async () => {
+      await block(drawing, 'held(close > sma(20), 2)').click();
+      await page.keyboard.press('Delete');
+      await expect(editor).toContainText('1 loose part');
+      const loose = (await block(drawing, 'close > sma(20)').getAttribute('data-block')) ?? '';
+      await drawing
+        .locator(`[data-out="${loose}"]`)
+        .dragTo(drawing.getByRole('button', { name: /: empty$/ }));
+      await expect(text).toHaveValue('rsi(14) < 30 and close > sma(20)');
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      await expect(block(drawing, 'held(close > sma(20), 2)')).toBeVisible();
+      await page.keyboard.press('Control+y');
+      await page.keyboard.press('Control+y');
+      await expect(text).toHaveValue('rsi(14) < 30 and close > sma(20)');
+      await editor.getByRole('button', { name: 'Use expression' }).click();
+      await expect(editor).toBeHidden();
+    },
+  );
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  await demoStep(
+    page,
+    '1873',
+    'Edit rule in the Schematic tab: another operator, and the chart changes at Use expression',
+    async () => {
+      await page.getByRole('button', { name: /^Schematic: Expr/ }).click();
+      await page.locator('#side-panel').getByRole('button', { name: 'Edit rule' }).click();
+      await block(drawing, 'rsi(14) < 30').click();
+      await editor.getByRole('combobox', { name: 'Change to' }).selectOption('<=');
+      await expect(text).toHaveValue('rsi(14) <= 30 and close > sma(20)');
+      await editor.getByRole('button', { name: 'Use expression' }).click();
+      await expect(block(page.locator('#side-panel'), 'rsi(14) <= 30')).toBeVisible();
+    },
+  );
+  const made = (await (await page.request.post('/api/alerts', { data: LANES })).json()) as {
+    id: string;
+  };
+  const watchers = async () =>
+    (
+      (await (await page.request.get('/api/alerts')).json()) as {
+        alerts: { id: string; title: string; active: boolean }[];
+      }
+    ).alerts.filter((a) => a.title.startsWith(LANES.title));
+  try {
+    await demoStep(
+      page,
+      '1874',
+      'Edit a copy: a watcher’s whole rule in its form, saved as a new one, the original paused',
+      async () => {
+        await openTab(page, 'Alerts');
+        await page.getByRole('tab', { name: 'Watchers' }).click();
+        await page.getByRole('button', { name: `Edit a copy: ${LANES.title}` }).click();
+        const form = page.getByRole('dialog', { name: 'Edit a copy of a watcher' });
+        await expect(form.getByRole('checkbox', { name: /^Pause / })).toBeChecked();
+        await form.getByRole('button', { name: 'Create watcher' }).click();
+        await expect(form).toBeHidden();
+        await expect(
+          page.getByRole('button', { name: `Resume ${LANES.title}`, exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: `Pause ${LANES.title} (copy)`, exact: true }),
+        ).toBeVisible();
+      },
+    );
+  } finally {
+    for (const a of await watchers()) await page.request.delete(`/api/alerts/${a.id}`);
+    await page.request.delete(`/api/alerts/${made.id}`);
+  }
 });

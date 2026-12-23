@@ -411,7 +411,7 @@ No row of the ledger shows it, and your return is after it.
 ## Where it comes from
 
 - What it costs (`backend/app/ledger/costs.py`) and the suggested fees with their sources
-  (`backend/config/fund_fees.toml`): ADR 0237 (RM8).
+  (`backend/config/fund_fees.toml`): ADR 0238 (RM8).
 - A week's and a month's VaR and the tests (`backend/app/ledger/tail.py`), and the likeliest way to lose an amount
   (`backend/app/ledger/reverse.py`): ADR 0236 (RM6). The three tests are those of [Value at risk](learn:value-at-risk):
   Kupiec (1995), Christoffersen (1998), Acerbi and Szekely (2014).

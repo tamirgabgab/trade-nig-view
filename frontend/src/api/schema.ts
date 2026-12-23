@@ -5606,6 +5606,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schematic/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit Schematic
+         * @description One change of a draft (module docstring).
+         */
+        post: operations["edit_schematic_api_schematic_edit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schematic/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schematic Blocks
+         * @description Every block that can be added to an expression, and the saved expressions.
+         */
+        get: operations["schematic_blocks_api_schematic_blocks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notify": {
         parameters: {
             query?: never;
@@ -8299,6 +8339,8 @@ export interface components {
             names?: {
                 [key: string]: string;
             } | null;
+            /** @description A draft: null for the parts of a saved expression */
+            edit?: components["schemas"]["Editing"] | null;
         };
         /** BoardCalibration */
         BoardCalibration: {
@@ -9102,6 +9144,24 @@ export interface components {
             metrics: components["schemas"]["Metrics"] | null;
             /** Error */
             error: string | null;
+        };
+        /**
+         * Change
+         * @description Another operator, function or output in the block's place.
+         */
+        Change: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "change";
+            /** Op */
+            op: string;
         };
         /**
          * Channels
@@ -11617,6 +11677,36 @@ export interface components {
              * @description Null: not measured
              */
             pbo?: number | null;
+        };
+        /**
+         * Editing
+         * @description What can be changed in a draft's block.
+         */
+        Editing: {
+            /**
+             * Ops
+             * @description What it can be, itself included
+             * @default []
+             */
+            ops: string[];
+            /**
+             * More
+             * @description Its pins that are left out, by their defaults
+             * @default []
+             */
+            more: components["schemas"]["Pin"][];
+            /**
+             * Grows
+             * @description It takes another input
+             * @default false
+             */
+            grows: boolean;
+            /**
+             * Spare
+             * @description The pins that can be taken out
+             * @default []
+             */
+            spare: number[];
         };
         /**
          * Enough
@@ -14861,6 +14951,29 @@ export interface components {
             rail?: components["schemas"]["Rail"];
         };
         /**
+         * Give
+         * @description A parameter's value; ``pin``: among the block's pins, then those left out.
+         */
+        Give: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "give";
+            /** Pin */
+            pin: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /**
          * GlideIn
          * @description The mix's weights moving to a target by the end (TY4): each deposit buys its day's
          *     weights, a yearly rebalance its year end's.
@@ -15021,6 +15134,22 @@ export interface components {
             mean_net?: number | null;
             /** Hit Rate */
             hit_rate?: number | null;
+        };
+        /**
+         * Grow
+         * @description Another input.
+         */
+        Grow: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "grow";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -24090,7 +24219,8 @@ export interface components {
         };
         /**
          * Pin
-         * @description What a block takes: a wire from another block, or a value written in the rule.
+         * @description What a block takes: a wire from another block, or a value written in the rule. In a draft it
+         *     may have neither: an empty pin.
          */
         Pin: {
             /**
@@ -24118,6 +24248,17 @@ export interface components {
              * @description The parameter's name, when written with it
              */
             key?: string | null;
+            /**
+             * Takes
+             * @description A draft: what can come in (null: either, or a parameter)
+             */
+            takes?: ("number" | "bool") | null;
+            /**
+             * Options
+             * @description A draft: a parameter's values, as written
+             * @default []
+             */
+            options: string[];
         };
         /**
          * Place
@@ -26660,6 +26801,19 @@ export interface components {
             /** Measured */
             measured: number;
         };
+        /** Remove */
+        Remove: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "remove";
+        };
         /** Rename */
         Rename: {
             /** Title */
@@ -28977,6 +29131,49 @@ export interface components {
              */
             rate: number;
         };
+        /** SchematicBlocks */
+        SchematicBlocks: {
+            /** Blocks */
+            blocks: components["schemas"]["Template"][];
+        };
+        /**
+         * SchematicEditRequest
+         * @description One change of a draft; its blocks are numbered as ``/api/schematic`` draws the texts.
+         */
+        SchematicEditRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Draft
+             * @default []
+             */
+            draft: string[];
+            /** Edit */
+            edit: components["schemas"]["Wire"] | components["schemas"]["Remove"] | components["schemas"]["Change"] | components["schemas"]["Give"] | components["schemas"]["Grow"] | components["schemas"]["Spare"] | components["schemas"]["WriteOut"];
+        };
+        /** SchematicEdited */
+        SchematicEdited: {
+            /**
+             * Text
+             * @description The expression after the change
+             */
+            text: string;
+            /**
+             * Draft
+             * @description Its loose parts
+             */
+            draft: string[];
+            /**
+             * Whole
+             * @description It has no empty pin: it is an expression again
+             */
+            whole: boolean;
+            /**
+             * Block
+             * @description The block that was added or changed, in the new drawing
+             */
+            block: number | null;
+        };
         /** SchematicRequest */
         SchematicRequest: {
             /** Of */
@@ -28993,6 +29190,11 @@ export interface components {
              * @description The first bar: UTC epoch seconds (missing: the last alone)
              */
             start?: number | null;
+            /**
+             * Draft
+             * @description An expression being edited: its loose parts (missing: it is not edited)
+             */
+            draft?: string[] | null;
             /** @description A bar replay's bar: a bar's age is counted to its close, not now */
             replay?: components["schemas"]["ChartBar"] | null;
         };
@@ -29032,9 +29234,14 @@ export interface components {
             blocks: components["schemas"]["Block"][];
             /**
              * Root
-             * @description The block that is the whole rule
+             * @description The block that is the whole rule (a draft's: its Result)
              */
             root: number;
+            /**
+             * Loose
+             * @description A draft's loose parts: the last block of each, in their lines' order
+             */
+            loose: number[];
         };
         /** ScoreboardResponse */
         ScoreboardResponse: {
@@ -31202,6 +31409,24 @@ export interface components {
              */
             q: number | null;
         };
+        /**
+         * Spare
+         * @description An input taken out.
+         */
+        Spare: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "spare";
+            /** Pin */
+            pin: number;
+        };
         /** Spent */
         Spent: {
             /**
@@ -33102,6 +33327,40 @@ export interface components {
              * @default false
              */
             capped: boolean;
+        };
+        /**
+         * Template
+         * @description A block to add: a text with empty pins.
+         */
+        Template: {
+            /** Group */
+            group: string;
+            /**
+             * Text
+             * @description What is added, with an empty pin for each input
+             */
+            text: string;
+            /**
+             * Label
+             * @description The same as it is shown
+             */
+            label: string;
+            /**
+             * Name
+             * @description In words
+             */
+            name: string;
+            /**
+             * Kind
+             * @description What it gives
+             * @enum {string}
+             */
+            kind: "number" | "bool";
+            /**
+             * Takes
+             * @description What its inputs take, in their order
+             */
+            takes: ("number" | "bool")[];
         };
         /** TemplateDocument */
         TemplateDocument: {
@@ -35457,6 +35716,40 @@ export interface components {
              */
             start: string;
         };
+        /**
+         * Wire
+         * @description What comes into a pin: another block, a text (its own new blocks), or nothing.
+         */
+        Wire: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "wire";
+            /** Pin */
+            pin: number;
+            /**
+             * Source
+             * @description A block that is in the drawing
+             */
+            source?: number | null;
+            /**
+             * Text
+             * @description In the language
+             */
+            text?: string | null;
+            /**
+             * Between
+             * @description What came in goes into the text's first pin of its kind
+             * @default false
+             */
+            between: boolean;
+        };
         /** WithdrawManyResponse */
         WithdrawManyResponse: {
             /**
@@ -36088,6 +36381,22 @@ export interface components {
             date: string;
             /** Worth */
             worth: number;
+        };
+        /**
+         * WriteOut
+         * @description A saved expression's parts in its place.
+         */
+        WriteOut: {
+            /**
+             * Block
+             * @description The block that is changed, by its place in the drawing
+             */
+            block: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            do: "write_out";
         };
         /** YearRow */
         YearRow: {
@@ -46701,6 +47010,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_schematic_api_schematic_edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchematicEditRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchematicEdited"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schematic_blocks_api_schematic_blocks_get: {
+        parameters: {
+            query: {
+                /** @description The bars the expression reads */
+                interval: components["schemas"]["Interval"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchematicBlocks"];
+                };
             };
             /** @description Validation Error */
             422: {

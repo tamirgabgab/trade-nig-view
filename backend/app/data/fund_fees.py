@@ -1,4 +1,4 @@
-"""What a fund charges a year, as ``config/fund_fees.toml`` suggests it (RM8, ADR 0237): each with
+"""What a fund charges a year, as ``config/fund_fees.toml`` suggests it (RM8, ADR 0238): each with
 the page it is from, gathered on the file's day. A suggestion only: the real portfolio's costs mark
 it so until the user confirms or corrects it, and a fund with none has no fee that is known."""
 

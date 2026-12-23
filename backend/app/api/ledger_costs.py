@@ -1,4 +1,4 @@
-"""``/api/ledger/costs`` - what the real portfolio costs a year (RM8, ADR 0237): commissions,
+"""``/api/ledger/costs`` - what the real portfolio costs a year (RM8, ADR 0238): commissions,
 conversions, the accounts' fees and the funds', with the tax beside them (``app.ledger.costs``), and
 each fund's yearly fee as the user confirmed it.
 

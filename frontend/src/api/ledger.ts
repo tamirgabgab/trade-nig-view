@@ -352,7 +352,7 @@ export const useLedgerDecisions = (asked: DecisionsAsked, settings: unknown) => 
   });
 };
 
-/* RM8 (ADR 0237): each sale against what its money bought, what the portfolio costs a year, and
+/* RM8 (ADR 0238): each sale against what its money bought, what the portfolio costs a year, and
    the funds' own fees. */
 export type LedgerSales = Schemas['LedgerSales'];
 export type LedgerCosts = Schemas['LedgerCosts'];

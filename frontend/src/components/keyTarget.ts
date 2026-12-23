@@ -45,26 +45,22 @@ function outsideField(event: KeyboardEvent): boolean {
   return !target.isContentEditable && !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
-/** Ctrl+Z (Cmd+Z): undo the last chart change. */
-export function undoesChart(event: KeyboardEvent): boolean {
-  return (
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey &&
-    !event.shiftKey &&
-    event.code === 'KeyZ' &&
-    outsideField(event)
-  );
-}
+type Key = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'code'>;
 
-/** Ctrl+Y or Ctrl+Shift+Z: redo. */
-export function redoesChart(event: KeyboardEvent): boolean {
-  return (
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey &&
-    ((!event.shiftKey && event.code === 'KeyY') || (event.shiftKey && event.code === 'KeyZ')) &&
-    outsideField(event)
-  );
-}
+/** Ctrl+Z (Cmd+Z). */
+export const undoes = (event: Key) =>
+  (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyZ';
+
+/** Ctrl+Y or Ctrl+Shift+Z. */
+export const redoes = (event: Key) =>
+  (event.ctrlKey || event.metaKey) &&
+  !event.altKey &&
+  ((!event.shiftKey && event.code === 'KeyY') || (event.shiftKey && event.code === 'KeyZ'));
+
+/** Undo the last chart change. */
+export const undoesChart = (event: KeyboardEvent) => undoes(event) && outsideField(event);
+
+export const redoesChart = (event: KeyboardEvent) => redoes(event) && outsideField(event);
 
 /** Ctrl+S (Cmd+S): save the layout now (also inside fields, instead of the browser's save). */
 export function savesLayout(event: KeyboardEvent): boolean {

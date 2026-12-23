@@ -260,7 +260,7 @@ that counting both ways. With 6 gains and 2 losses sold the chance is 9.96 %: no
 - `backend/app/ledger/performance.py` (`daily_returns`, `mwr`, `split`, `balances`), the money-weighted return
   through the Planner's `xirr`; ADR 0191 (XY13).
 - `backend/app/ledger/decisions.py` (`contributions`, `same_money`, `untouched_growth`, `evidence`); ADR 0234 (RM7).
-- `backend/app/ledger/after_sale.py` (`sales`, `after`, `mean_of`, `habit`); ADR 0237 (RM8).
+- `backend/app/ledger/after_sale.py` (`sales`, `after`, `mean_of`, `habit`); ADR 0238 (RM8).
 - Odean, "Are Investors Reluctant to Realize Their Losses?" (1998), gains and losses sold; Newey and West (1987), the
   weights of gaps that overlap.
 - Kaplan and Schoar, "Private Equity Performance: Returns, Persistence, and Capital Flows" (2005), the public-market

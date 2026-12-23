@@ -1,4 +1,4 @@
-r"""What the real portfolio costs, by calendar year in shekels (RM8, ADR 0237).
+r"""What the real portfolio costs, by calendar year in shekels (RM8, ADR 0238).
 
 - **Commissions**: every trade's, at its day's rate.
 - **Conversions**: a conversion's commission, and what it gave less what it got, both at the Bank of

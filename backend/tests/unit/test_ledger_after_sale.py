@@ -1,4 +1,4 @@
-"""RM8 (ADR 0237): each sale's money followed against a scalar model that holds units and cash, the
+"""RM8 (ADR 0238): each sale's money followed against a scalar model that holds units and cash, the
 interval of the mean against one written out by hand and against the runs it should hold the truth
 in, and the gains sold against every possible pick."""
 

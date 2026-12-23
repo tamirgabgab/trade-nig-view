@@ -1,4 +1,4 @@
-"""RM8 (ADR 0237): a year's costs by hand, and against what RM7's contributions take off a profit;
+"""RM8 (ADR 0238): a year's costs by hand, and against what RM7's contributions take off a profit;
 the list of the funds' fees."""
 
 from __future__ import annotations

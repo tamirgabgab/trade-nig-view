@@ -1,4 +1,4 @@
-"""``/api/ledger/sales`` (RM8, ADR 0237), on the synthetic E2E prices: AAPL since 2001, SPY since
+"""``/api/ledger/sales`` (RM8, ADR 0238), on the synthetic E2E prices: AAPL since 2001, SPY since
 2021 and the dollar's rate since 2015."""
 
 from __future__ import annotations

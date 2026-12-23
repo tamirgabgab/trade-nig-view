@@ -953,7 +953,7 @@ test('after each sale, and what it all costs (RM8)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1871',
+      '1878',
       'Each sale against what its money bought and against SPY, 1, 3, 6 and 12 months on',
       async () => {
         await region.getByRole('tab', { name: 'Decisions' }).click();
@@ -967,7 +967,7 @@ test('after each sale, and what it all costs (RM8)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1872',
+      '1879',
       'The averages with their range, and how many of the sales stand apart; under ten: not enough',
       async () => {
         await together.scrollIntoViewIfNeeded();
@@ -990,7 +990,7 @@ test('after each sale, and what it all costs (RM8)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1873',
+      '1880',
       'Are gains sold more readily than losses: against a random pick, and without December',
       async () => {
         const habit = region.getByRole('table', { name: 'Gains and losses sold' });
@@ -1003,7 +1003,7 @@ test('after each sale, and what it all costs (RM8)', async ({ page }) => {
     const costs = region.getByRole('table', { name: 'What it costs' });
     await demoStep(
       page,
-      '1874',
+      '1881',
       'Income & tax: commissions, conversions and fees by year, their share, and the tax apart',
       async () => {
         await region.getByRole('tab', { name: 'Income & tax' }).click();
@@ -1018,7 +1018,7 @@ test('after each sale, and what it all costs (RM8)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1875',
+      '1882',
       'The funds’ yearly fees: the suggestions to confirm, and one that is typed because it is not known',
       async () => {
         const table = region.getByRole('table', { name: "Funds' yearly fees" });
