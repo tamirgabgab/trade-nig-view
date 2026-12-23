@@ -70,6 +70,14 @@ test('a screen from its rows to its results, saved, back after a reload, added t
   await expect(screener.getByRole('combobox', { name: 'Row 1.1: left' })).toHaveValue(
     'field:change_pct',
   );
+  // The row's remove button stays level with its first field, however narrow the page (FL1).
+  const rule = screener.getByRole('group', { name: 'Row 1.1' });
+  for (const width of [960, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const field = await rule.getByRole('combobox', { name: 'Row 1.1: left' }).boundingBox();
+    const remove = await rule.getByRole('button', { name: /^Remove/ }).boundingBox();
+    expect(Math.abs((field?.y ?? 0) - (remove?.y ?? 99)), `at ${String(width)} px`).toBeLessThan(8);
+  }
   await screener.getByRole('button', { name: 'Run screen' }).click();
   const table = screener.getByRole('table', { name: 'Screen results' });
   await expect(table).toBeVisible();

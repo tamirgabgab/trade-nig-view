@@ -56,6 +56,8 @@ test('UT4: two windows agree; Mark all read, the kind filter and Clear all', asy
   for (const bell of [mine, theirs]) {
     await expect(bell).toHaveAccessibleName('Notifications, 2 unread', { timeout: 15_000 });
   }
+  // The window's title carries the same number (FL1).
+  for (const window of [page, other]) await expect(window).toHaveTitle(/^\(2\) .+ · ChartLab$/);
 
   await mine.click();
   const box = page.getByRole('dialog', { name: 'Notifications' });
@@ -67,6 +69,7 @@ test('UT4: two windows agree; Mark all read, the kind filter and Clear all', asy
   await expect(mine).toHaveAccessibleName('Notifications');
   // The other window reads it at its next poll (10 s).
   await expect(theirs).toHaveAccessibleName('Notifications', { timeout: 15_000 });
+  await expect(other).toHaveTitle(/^AAPL .+ · ChartLab$/);
 
   await box.getByRole('button', { name: 'Clear all' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Clear notifications' }).click();

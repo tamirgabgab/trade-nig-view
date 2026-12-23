@@ -550,6 +550,14 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     const region = page.getByRole('region', { name: view, exact: true });
     await region.waitFor();
     await collect(view);
+    // A symbol's menu (FL1), on one of the movers.
+    if (view === 'Markets')
+      await visit('the symbol menu', () =>
+        region
+          .getByRole('region', { name: 'Movers' })
+          .getByRole('button', { name: 'AAPL', exact: true })
+          .click({ button: 'right' }),
+      );
     for (const tab of await region.getByRole('tab').all()) {
       await tab.click();
       await collect(`${view}: ${(await tab.textContent()) ?? ''}`);
@@ -622,7 +630,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: prices of a symbol with no bars');
     await page.keyboard.press('Escape');
     // RM1: a sale tried out, in units and for an amount.
-    await region.getByRole('button', { name: 'Simulate a sale of AAPL' }).click();
+    await region.getByRole('button', { name: 'Simulate sale of AAPL' }).click();
     const sale = page.getByRole('dialog', { name: 'Simulate a sale: AAPL' });
     await sale.getByRole('table', { name: 'What stays' }).waitFor();
     await collect('Portfolio: a simulated sale');

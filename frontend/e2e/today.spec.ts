@@ -22,6 +22,9 @@ test('UT5: Today shows the movers and the new ledger rows; Mark all as seen move
   const first = movers.getByRole('listitem').first();
   await expect(first).toBeVisible();
   const symbol = (await first.locator('span').first().textContent()) ?? '';
+  // One name for a symbol (FL1): SPX and BTC, not the data's tickers.
+  await expect(movers.getByRole('button', { name: /^SPX/ })).toBeVisible();
+  for (const ticker of ['^GSPC', 'BTC-USD']) await expect(today).not.toContainText(ticker);
 
   await today.getByRole('button', { name: 'Mark all as seen' }).click();
   await expect(portfolio.getByRole('button', { name: /Added / })).toHaveCount(0);

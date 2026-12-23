@@ -24,6 +24,10 @@ test('symbol search, interval and log scale end to end', async ({ page }) => {
   await expect(legend(page)).toContainText('Apple Inc. · 1D · NASDAQ');
   await expect(field(page, 'C')).toHaveText(price(last.close));
   await expect(field(page, 'O')).toHaveText(price(last.open));
+  // The window's title says the same price (FL1).
+  await expect
+    .poll(() => page.title())
+    .toMatch(new RegExp(`^AAPL ${price(last.close)} [+−][\\d.]+% · ChartLab$`));
 
   // Typing on the chart opens symbol search with the typed letters.
   await page.getByTestId('chart-canvas').click();

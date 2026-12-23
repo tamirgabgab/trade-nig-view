@@ -545,7 +545,7 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await dialog.screenshot(shot('portfolio-import'));
     await page.keyboard.press('Escape');
     // RM1: the money needed, from AAPL and from each holding.
-    await region.getByRole('button', { name: 'Simulate a sale of AAPL' }).click();
+    await region.getByRole('button', { name: 'Simulate sale of AAPL' }).click();
     const sale = page.getByRole('dialog', { name: 'Simulate a sale: AAPL' });
     await sale.getByRole('radio', { name: 'Money I need' }).click();
     await sale.getByLabel('Needed after the fee and the tax (₪)').fill('150');
@@ -808,6 +808,20 @@ test('the chart', async ({ page }) => {
   await page.getByRole('menuitemradio', { name: 'Four charts' }).click();
   await page.waitForTimeout(1500);
   await page.screenshot(shot('several-charts'));
+});
+
+// Settings › Changed only (FL1): three changed settings, each with its Reset, and the sections' dots.
+test('the changed settings', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('tab', { name: 'Appearance' }).click();
+  await dialog.getByRole('combobox', { name: 'Density' }).selectOption('comfortable');
+  await dialog.getByRole('combobox', { name: 'Text size' }).selectOption('1.1');
+  await dialog.getByRole('tab', { name: 'General' }).click();
+  await dialog.getByRole('combobox', { name: 'Messages stay' }).selectOption('10');
+  await dialog.getByRole('checkbox', { name: 'Changed only' }).check();
+  await dialog.screenshot(shot('settings-changed'));
 });
 
 // LP5: the Create alert dialog on a trend line that reaches past the last bar.
