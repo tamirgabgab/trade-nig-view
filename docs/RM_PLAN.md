@@ -279,6 +279,30 @@ Decided without a question (the design, reviewed before any code):
 - The page only: `app/tools/catalog.py`'s `portfolio_risk` tool reads `GET /ledger/risk`, so the new numbers have a route of
   their own. No schema change of `app.db`, no new dependency.
 
+## Answers (2026-12-22, before RM8)
+1. **What a sale is judged against:** both what was bought with its money and the index (SPY, or the one picked in Decisions), side
+   by side. The first says whether the switch paid; the second, whether leaving did.
+2. **A buy with the sale's money:** the same account's buys from the sale's day to 30 days after it, in order, until the money is
+   used; the rest counts as cash.
+3. **Tax and commission:** the comparison is before them, and what the sale cost stands beside it.
+4. **The disposition measure:** every sale, and again without December (as Odean does), since year-end losses are sold for the tax.
+5. **Funds' fees:** a list with each one's source and date, which the user confirms, corrects or types once a fund. No number: "not
+   known", never 0. A new field of `app.db`.
+6. **Tax in the costs:** in rows of its own under the total; the total and its share are commissions, conversions and fees.
+7. **Where:** the sales in Decisions, the costs in Income & tax.
+8. **How few:** the sales are always listed; a mean with its interval from 10 sales, else "not enough yet".
+
+What follows from them, decided while planning:
+- **The day's closes**, not the trade's own prices: the bars are adjusted for every split, and one after the last unit was sold is
+  not in the ledger. What the price did between the trade and that day's close is left out: said so.
+- **Money waiting is cash** in the sale's currency until each buy's day, and each buy is followed from its own day.
+- **A sale bought back** (most of its money went into the same symbol, as after a year-end harvest) is listed and left out of the
+  means: it was no decision to leave, and its gap of 0 would narrow the interval.
+- **Sales whose months overlap are not separate evidence.** Simulated (a common factor of 10% a year, 30% of its own): the plain
+  t interval held the truth in 82% to 96% of the runs, the one below in 94% to 100%.
+- **The disposition measure has an exact test**: how many of the sales would be at a gain had they been picked at random from what
+  was held on each day. It says by itself when there are too few.
+
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
   Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss
@@ -292,6 +316,10 @@ Decided without a question (the design, reviewed before any code):
   $\sum f_t I_T/I_t$, against the value; KS-PME is their ratio form and direct alpha the yearly rate of the carried flows.
 - **The evidence (RM7):** the years a yearly gap $a$ needs at a tracking error $\tau$ and $t = 2$ are
   $(2\tau/a)^2$: a 3% gap at 10% needs about 44 years. The screen says so beside the number.
+
+- **After a sale (RM8):** $w_j$ of the money went into the symbol $j$ on the day $b_j$, with $G$ a close with its dividends in the
+  view's currency and $C$ the sale's currency in it: $\text{into}_h = \sum_j w_j \frac{C_{b_j}}{C_s}\frac{G_{j,s+h}}{G_{j,b_j}} +
+  (1 - \sum_j w_j)\frac{C_{s+h}}{C_s} - 1$.
 
 ## Questions to ask before each round
 - **RM0:** may the Income tab's past years change when the rule is corrected (old and new shown once)? Is any account
@@ -307,7 +335,7 @@ Decided without a question (the design, reviewed before any code):
   reads daily returns, and on those a Tel Aviv fund of the S&P 500 has a beta of 0.17 to SPY, against 0.91 on months. Should
   the VaR take New York's day before for Tel Aviv, or months? Answered above.
 - **RM7:** the index (the S&P 500 in dollars, in shekels, or a mix); from when the frozen portfolio starts? Answered above.
-- **RM8:** against what a sale is judged (the index, or what was bought with its money)?
+- **RM8:** against what a sale is judged (the index, or what was bought with its money)? Answered above.
 - **RM9:** is a thesis asked at every buy, or offered? Does a broken rule only mark, or ask first?
 - **RM10:** do unvested shares count, and at what share? Which goals?
 
