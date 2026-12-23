@@ -230,7 +230,7 @@ class Same:
     ran_out: date | None
     #: Its value each day from the period's first to the last.
     path: FloatArray
-    #: Its daily time-weighted returns on the same days, a flow at the day's start as the
+    #: Its daily time-weighted returns on the same days, a day's flow as the
     #: portfolio's (NaN: nothing in it, or less than nothing after it): the same money in the
     #: same thing has no gap.
     returns: FloatArray
@@ -277,10 +277,12 @@ def same_money(
     if span > DAYS_PER_YEAR:
         when = [days[max(a - 1, 0)].toordinal(), *(d.toordinal() for d in days[a : end + 1])]
         yearly = xirr([*when, when[-1]], [-start, *(-carried), mine - kept_cash])
-    held = np.concatenate([[sum(p.before for p in pools)], path[:-1]]) + flows
+    # As ``perf.daily_returns``: a day's money in at its start, its money out at its end.
+    held = np.concatenate([[sum(p.before for p in pools)], path[:-1]]) + np.maximum(flows, 0.0)
+    made = path - np.minimum(flows, 0.0)
     returns = np.full(n, np.nan)
-    live = (held > EMPTY) & (path >= 0)
-    returns[live] = path[live] / held[live] - 1.0
+    live = (held > EMPTY) & (made >= 0)
+    returns[live] = made[live] / held[live] - 1.0
     below = np.flatnonzero(path < -CENT)
     return Same(
         mine=mine,
@@ -504,7 +506,7 @@ def t_quantile(p: float, df: int) -> float:
 
 def invested_returns(value: FloatArray, flow: FloatArray) -> FloatArray:
     """Each day's time-weighted return, NaN when nothing was invested."""
-    before = np.concatenate([[0.0], value[:-1]]) + flow
+    before = np.concatenate([[0.0], value[:-1]]) + np.maximum(flow, 0.0)
     return np.where(before > EMPTY, perf.daily_returns(value, flow), np.nan)
 
 

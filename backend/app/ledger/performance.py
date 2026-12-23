@@ -17,8 +17,8 @@ its day, after the day's deposits); between balances a basket moves it (``Basket
 to 7) or, without one, it stays (a step). Each day, in this order:
 
 .. math::
-    V_t = V_{t-1}\\,(1 + \\textstyle\\sum_i w_i r_{i,t})\\,(1 - \\mu)^{1/365.25}
-          + D_t (1 - \\phi) - W_t - \\text{fees}_t
+    V_t = (V_{t-1} + D_t (1 - \\phi))\\,(1 + \\textstyle\\sum_i w_i r_{i,t})\\,(1 - \\mu)^{1/365.25}
+          - W_t - \\text{fees}_t
 
 with fixed weights :math:`w_i` rebalanced daily, each member's return :math:`r_{i,t}` from its
 dividend-adjusted close (a fund reinvests), in the account's currency with a hedged share :math:`h`
@@ -83,7 +83,7 @@ View = Literal["ILS", "USD"]
 class Prices:
     """A symbol's daily closes: ordinal days (ascending), the close and the close with dividends,
     split-adjusted for the splits up to the day they were ``read`` (None: every one); ``typed``:
-    by the user, and not bars."""
+    by the user, and not bars, in the terms of ``splits``."""
 
     days: NDArray[np.int64]
     close: FloatArray
@@ -91,6 +91,7 @@ class Prices:
     currency: Currency
     read: date | None = None
     typed: bool = False
+    splits: tuple[Txn, ...] = ()
 
     def at(self, day: int) -> int:
         """The index of the last close on or before ``day`` (-1: none)."""
@@ -209,9 +210,10 @@ def _put_into_holding(t: Txn) -> list[tuple[Currency, float]]:
 
 def split_factor(splits: Iterable[Txn], prices: Prices, day: date) -> float:
     """What a close of ``prices`` is multiplied by to be a unit's of ``day``: the ``splits`` after
-    it that the prices count, and one over those by then that they do not yet."""
+    it that the prices count, and one over those by then that they do not yet. Typed prices count
+    their own: an account that sold before a split has no row of it."""
     read = prices.read or date.max
-    each = [(t.day, t.ratio or 1.0) for t in splits]
+    each = [(t.day, t.ratio or 1.0) for t in (prices.splits if prices.typed else splits)]
     counted = math.prod(r for d, r in each if day < d <= read)
     return counted / math.prod(r for d, r in each if read < d <= day)
 
@@ -223,7 +225,8 @@ def typed_prices(
     ``splits``."""
     closes = [p / math.prod(t.ratio or 1.0 for t in splits if t.day > d) for d, p in rows]
     days = np.array([d.toordinal() for d, _ in rows], dtype=np.int64)
-    return Prices(days, np.array(closes), np.array(closes), currency, typed=True)
+    c = np.array(closes)
+    return Prices(days, c, c, currency, typed=True, splits=tuple(splits))
 
 
 def _frozen(h: book.Holding) -> book.Holding:
@@ -419,22 +422,20 @@ def balances(
         n = d.toordinal()
         today = by_day.get(d, [])
         held = v > EMPTY  # before the day's flows: an empty account's first balance is money in
-        for t in today:  # the day's flows at its start, as the time-weighted return takes them
-            amount = t.amount or 0.0
-            if t.kind == "deposit":
-                v += own(t, amount, i) * deposit_kept
-                out.flow(t.currency, i, amount)
-            elif t.kind == "withdrawal":
-                v -= own(t, amount, i)
-                out.flow(t.currency, i, -amount)
+        # Money in at the day's start and out at its end, as the time-weighted return takes them.
+        for t in (t for t in today if t.kind == "deposit"):
+            v += own(t, t.amount or 0.0, i) * deposit_kept
+            out.flow(t.currency, i, t.amount or 0.0)
         if v > EMPTY and basket is not None:
             v *= (1.0 + _basket_return(members, n, c, x, i, basket.hedged, late, d)) * daily_fee
         for t in today:
             amount = t.amount or 0.0
-            if t.kind in ("fee", "tax"):
+            if t.kind in ("fee", "tax", "withdrawal"):
                 v -= own(t, amount, i)
             elif t.kind in ("dividend", "interest"):
                 v += own(t, amount - t.tax, i)
+            if t.kind == "withdrawal":
+                out.flow(t.currency, i, -amount)
         for t in (t for t in today if t.kind == "balance"):  # the end of its day
             amount = t.amount or 0.0
             if held:

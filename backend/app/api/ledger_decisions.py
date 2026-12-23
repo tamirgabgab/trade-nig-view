@@ -356,7 +356,8 @@ def decisions(
     mine = dec.invested_returns(whole.value, whole.flow)[a:]
     out.evidence_index = _evidence(dec.evidence(dec.monthly(days, a, mine, i.returns)))
     if account_id is None and a == first:
-        desk = Desk(store, universe, service, macro, settings)
+        # As the rest of the page: with no row typed ahead.
+        desk = Desk(store, universe, service, macro, settings, israel_today())
         issuer = issuer_of(c.index.info, universe.resolve)
         out.after_tax, notes = _after_tax(desk, c, c.index, issuer)
         out.warnings += notes

@@ -225,7 +225,8 @@ def test_the_same_money_matches_a_scalar_model_of_units() -> None:
 
 
 def test_a_portfolio_that_is_the_index_is_level_with_it() -> None:
-    """Every deposit bought the index at its close, dividends back in after the same tax."""
+    """Every deposit bought the index at its close and every withdrawal sold it, dividends back in
+    after the same tax."""
     rng = np.random.default_rng(72)
     n = 400
     closes = _walk(rng, n, 100)
@@ -251,6 +252,12 @@ def test_a_portfolio_that_is_the_index_is_level_with_it() -> None:
             txns.append(_t(k, "deposit", amount=1000))
             txns.append(_t(k, "buy", symbol="IDX", units=1000 / closes[k], amount=1000))
             units += 1000 / closes[k]
+        if k % 60 == 45:
+            txns.append(
+                _t(k, "sell", symbol="IDX", units=0.9 * units, amount=0.9 * units * closes[k])
+            )
+            txns.append(_t(k, "withdrawal", amount=0.9 * units * closes[k]))
+            units *= 0.1
     days, x = _days(n), _walk(rng, n, 3.6, 0.005)
     v = perf.values(BROKER, txns, days, {"IDX": p}.get, x)
     for view in ("ILS", "USD"):
@@ -262,9 +269,21 @@ def test_a_portfolio_that_is_the_index_is_level_with_it() -> None:
         assert got.per_one == pytest.approx(1.0)
         assert got.yearly == pytest.approx(0.0, abs=1e-9)
         assert got.ran_out is None
+        assert got.returns == pytest.approx(perf.daily_returns(value, flow), abs=1e-9)
         months = dec.monthly(days, 0, dec.invested_returns(value, flow), got.returns)
         assert len(months) >= 12
         assert all(m == pytest.approx(t, abs=1e-12) for m, t in months)
+
+
+def test_the_day_all_is_taken_out_has_its_return() -> None:
+    """The review of RM11: money out counted at the day's start left the day no return."""
+    flow, growth = np.array([100.0, 0.0, -121.0, 0.0]), np.array([1.0, 1.1, 1.21, 1.3])
+    value = np.array([100.0, 110.0, 0.0, 0.0])
+    got = dec.same_money(_days(4), 0.0, [dec.Pool(0.0, flow, growth)], 0, 3)
+    assert got is not None
+    want = [0.0, 0.1, 0.1, math.nan]
+    assert got.returns == pytest.approx(want, nan_ok=True)
+    assert dec.invested_returns(value, flow) == pytest.approx(want, nan_ok=True)
 
 
 def test_withdrawals_can_take_more_than_the_index_had() -> None:

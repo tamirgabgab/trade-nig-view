@@ -1405,7 +1405,9 @@ test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
         await form.scrollIntoViewIfNeeded();
         await expect(form.getByRole('row', { name: /^Dividends/ })).toContainText('(462)');
         await expect(form.getByRole('row', { name: /^Interest/ })).toContainText('(460)');
-        await expect(form.getByRole('row', { name: /^Listed securities, total of the sales/ })).toContainText('(439)');
+        await expect(
+          form.getByRole('row', { name: /^Listed securities, total of the sales/ }),
+        ).toContainText('(439)');
         const [file] = await Promise.all([
           page.waitForEvent('download'),
           papers.getByRole('button', { name: 'Download CSV: income from abroad' }).click(),

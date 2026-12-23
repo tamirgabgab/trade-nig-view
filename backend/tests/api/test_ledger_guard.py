@@ -288,6 +288,20 @@ def test_a_split_after_the_session_does_not_shrink_the_holding(
     assert held(session) == pytest.approx(before / 2 + 2 * before)
 
 
+def test_a_split_after_the_session_leaves_a_typed_price_as_it_was(client: TestClient) -> None:
+    """10 units at a typed 100 are 1,000 on the session, whatever is typed of a later day."""
+    a, today = _account(client, currency="USD"), date.today()
+    _add(client, a, kind="opening_lot", currency="USD", symbol="NOBARS", units=10, amount=900,
+         day="2026-01-26")  # fmt: skip
+    client.put("/api/ledger/prices/NOBARS", json={"day": "2026-01-26", "price": 100})
+    _add(client, a, kind="split", currency="USD", symbol="NOBARS", ratio=4, day=today.isoformat())
+    app: Any = client.app
+    deps = (app.state.ledger, app.state.universe, app.state.bar_service, app.state.macro_service)
+    for day, units, price in ((None, 40, 25), (today - timedelta(days=1), 10, 100)):
+        (line,) = Today(*deps, day).lines
+        assert (line.units, line.price) == (units, price)
+
+
 def test_without_a_dollar_rate_what_was_told_of_stays(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

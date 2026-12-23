@@ -310,8 +310,8 @@ def _before(later: Sequence[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf
 
     def scaled(symbol: str) -> perf.Prices | None:
         prices = price_of(symbol)
-        if prices is None:
-            return None
+        if prices is None or prices.typed:  # typed ones are a unit's of any day by themselves
+            return prices
         read = prices.read or date.max
         factor = math.prod(t.ratio or 1.0 for t in later if t.symbol == symbol and t.day <= read)
         return replace(prices, close=prices.close * factor)

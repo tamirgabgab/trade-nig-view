@@ -19,7 +19,7 @@ close, plus its cash per currency. A fund (an account of balances) takes each ba
 balances its basket moves it:
 
 $$
-V_t = V_{t-1}\,\Big(1 + \sum_i w_i\, r_{i,t}\Big)\,(1 - \mu)^{1/365.25} + D_t\,(1 - \phi) - W_t
+V_t = \big(V_{t-1} + D_t\,(1 - \phi)\big)\,\Big(1 + \sum_i w_i\, r_{i,t}\Big)\,(1 - \mu)^{1/365.25} - W_t
 $$
 
 | Symbol | Meaning | Units / typical range |

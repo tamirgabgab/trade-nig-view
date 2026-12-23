@@ -223,4 +223,6 @@ def test_a_row_typed_ahead_is_no_decision_yet(e2e_client: TestClient) -> None:
     as_is = read(e2e_client)
     ahead = (israel_today() + timedelta(days=40)).isoformat()
     add(e2e_client, usd, "sell", ahead, symbol="AAPL", units=100, price=1)
+    add(e2e_client, usd, "interest", ahead, amount=9000)
+    add(e2e_client, usd, "opening_lot", ahead, symbol="AAPL", units=100, amount=1)
     assert read(e2e_client) == as_is

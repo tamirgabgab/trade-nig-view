@@ -52,7 +52,8 @@ twelve answers are in the plan.
 Four tracks (the tax; risk and stress; decisions, costs and rules; the employer and the goals) and the seams between them, each a
 `code-review` at high over the code as it stands: 52 findings. 50 are fixed, with a test wherever something computes or acts (four
 needed only a sentence in the app and the guide). One was no defect: an employer's symbol always reads as the ledger's, since only
-indexes, futures and currencies have another name on screen. One is a question of law, open below. What moved a number, by the user's answer fixed and told:
+indexes, futures and currencies have another name on screen. One is a question of law, open below. The code review of the round's own
+changes found five more, all fixed. What moved a number, by the user's answer fixed and told:
 
 | What | Before | Now |
 |---|---|---|
@@ -69,16 +70,19 @@ indexes, futures and currencies have another name on screen. One is a question o
   others, so the worlds grew by another average than the screen says. The gap shrinks with the history: about 2.6 points a year at 60
   months, 0.5 at 312. The Planner's block draw has the same rule and was not touched.
 - **A day's money in is at its start, its money out at its end.** This replaces ADR 0191's rule of both at the start, which left almost
-  nothing to divide by on a day that took almost everything out.
+  nothing to divide by on a day that took almost everything out. The same money in the index and the portfolio left untouched count it
+  the same way, and a fund's basket moves the money that leaves on the day it leaves: the code review of the round found the three of
+  them still by the old rule (100 in the index, 50 out on a day of +2%: a gap of −1.92% against the index itself).
 - **A split and a price are in the same terms.** A typed price counts the splits up to its own day, a bar those up to the day it was
-  read, and a split typed ahead waits for its day.
+  read, and a split typed ahead waits for its day. A typed price keeps the splits it was put in the terms of, so an account that sold
+  before a split another account typed keeps its past.
 - **The day's VaR holds only what moves by the day**: typed prices and stopped ones are left out and named.
 - **The plan where no Israeli tax is withheld** keeps the tax in cash for the year, instead of taking it out at the sale and changing
   dollars for it.
 - **Losses of one day are matched with what was bought again by their size**, the largest a unit first. By the order of typing, two
   ways to type the same day gave ₪25 or ₪2,000 at risk.
-- **A row dated ahead of today** is in no decision, no value and no list of expected dividends. A day before 1900 is refused, since a
-  year typed as `0202` made every day since then one of the ledger's.
+- **A row dated ahead of today** is in no decision, after tax included, no value and no list of expected dividends. A day before
+  1900 is refused, since a year typed as `0202` made every day since then one of the ledger's.
 
 ### Not changed, for the user to decide
 - **The credit for tax withheld abroad after a set-off.** When a loss is set against part of a dividend taxed abroad below 25%, the

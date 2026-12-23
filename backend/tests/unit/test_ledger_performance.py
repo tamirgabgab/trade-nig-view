@@ -348,6 +348,17 @@ def test_a_deposit_day_in_a_fund_returns_the_baskets_return() -> None:
     assert perf.daily_returns(value, flow)[1] == pytest.approx(0.10, rel=1e-12)
 
 
+def test_a_withdrawal_day_in_a_fund_returns_the_baskets_return() -> None:
+    """The review of RM11: 90 of 100 taken out on a day of +10% earned that day too: 20 are left,
+    and the day is +10% (taken out before the basket moved, it read +1%)."""
+    txns = [_t(0, "balance", "ILS", amount=100), _t(1, "withdrawal", "ILS", amount=90)]
+    basket = perf.Basket((("IDX", 1.0),))
+    v, x, _ = _run(txns, {"IDX": _prices([10, 11], "ILS")}, 2, account=_fund(basket))
+    value, flow = perf.in_view(v, x, "ILS")
+    assert value[1] == pytest.approx(20)
+    assert perf.daily_returns(value, flow)[1] == pytest.approx(0.10, rel=1e-12)
+
+
 def test_a_balance_in_the_other_currency_is_anchored_in_its_own() -> None:
     txns = [_t(0, "balance", "ILS", amount=37_000), _t(1, "balance", "USD", amount=10_000)]
     v, _, _ = _run(txns, {}, 2, x=[3.7, 3.7], account=_fund(None))
@@ -380,6 +391,19 @@ def test_a_typed_price_is_a_units_of_its_day_across_a_split(again: bool) -> None
     txns = [_t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=4_000), split]
     v, _, _ = _run(txns, {"OWN": typed}, 4)
     assert v.ils.tolist() == [5_000] * 4
+
+
+def test_a_typed_price_holds_in_an_account_that_sold_before_the_split() -> None:
+    """The review of RM11: 100 units at a typed 100, sold on day 2; the 10:1 split of day 3 is
+    typed in another account, and divided this one's past by ten."""
+    split = _t(3, "split", "ILS", account=2, symbol="OWN", ratio=10)
+    typed = perf.typed_prices([(D0, 100.0), (D0 + timedelta(days=4), 10.0)], [split], "ILS")
+    txns = [
+        _t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=10_000),
+        _t(2, "sell", "ILS", symbol="OWN", units=100, amount=10_000),
+    ]
+    v, _, _ = _run(txns, {"OWN": typed}, 5)
+    assert v.ils.tolist() == [10_000] * 5
 
 
 def test_a_split_the_bars_do_not_count_yet_changes_no_value() -> None:

@@ -34,7 +34,7 @@ basket of securities, so its value moves every day with their prices between the
     move with the dollar. Cash below 0 (trades with no deposit typed, as a broker's file of trades alone) is money
     put in from outside: the shortfall is a flow, flagged. A balance there is a check (answer 13).
   - An account of balances (a fund or a Model portfolio with no trade): each day the deposits and withdrawals at its
-    start (as the time-weighted return takes them), the basket's return on that, the fees, taxes and dividends, and
+    start (as the time-weighted return takes them; since RM11 the withdrawals at its end, ADR 0247), the basket's return on that, the fees, taxes and dividends, and
     a balance last (the end of its day, whatever its id): it re-anchors the value, its gap measured in its own
     currency. Without a basket the value steps.
   - Flows: a deposit, a withdrawal, an opening lot at its cost, and the first balance of an account that held
