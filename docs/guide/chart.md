@@ -615,8 +615,8 @@ nothing in the rule, its log or its messages changes.
 ### Layouts
 
 - **Layout** (`Unnamed  Saved`): the open layout's name and its state: **Loading…**, **Saving…**, **Saved** or **Not
-  saved**. A layout is saved a second after every change and when the page is hidden. A window that has shown only
-  pages saves just what you chose in it, on top of the chart you went on changing in the other window.
+  saved**. A layout is saved a second after every change and when the page is hidden. A window opened on a
+  page saves just what you chose in it, on top of the chart you went on changing in the other window.
   - **Save layout** (`Ctrl+S`): saves now.
   - **Rename…**: a new name for the open layout (**Layout name**, **Rename layout**).
   - **Make a copy…**: saves a copy (`<name> copy` unless you change it) and opens it.

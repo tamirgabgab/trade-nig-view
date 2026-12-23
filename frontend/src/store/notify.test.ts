@@ -154,6 +154,40 @@ describe('one window rings (FL1)', () => {
     stop();
   });
 
+  it('a window hidden, shown and closed before its lock is granted leaves none behind', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    // The browser grants a moment after it is asked.
+    const granted: Promise<void>[] = [];
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: (
+          _name: string,
+          _options: LockOptions,
+          callback: () => Promise<void> | undefined,
+        ) =>
+          Promise.resolve().then(() => {
+            const held = callback();
+            if (held !== undefined) granted.push(held);
+          }),
+      },
+    });
+    const show = (on: boolean) => {
+      hidden.mockReturnValue(!on);
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const stop = holdWhileVisible();
+    show(false);
+    show(true);
+    await after(0);
+    expect(granted).toHaveLength(1); // the last one asked for
+    show(false);
+    await granted[0]; // given back
+    show(true);
+    stop(); // before the grant
+    await after(0);
+    expect(granted).toHaveLength(1);
+  });
+
   it('a window’s own run always rings, and so does an alert without Web Locks', () => {
     chime('run');
     chime('run');
