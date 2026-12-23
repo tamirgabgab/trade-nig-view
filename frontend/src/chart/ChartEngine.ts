@@ -791,6 +791,17 @@ export class ChartEngine {
     };
   }
 
+  /**
+   * Call `listener` whenever the plot's size changes, as the price scale widens for longer prices
+   * too. Returns an unsubscribe function.
+   */
+  onPlotResize(listener: () => void): () => void {
+    this.chart.timeScale().subscribeSizeChange(listener);
+    return () => {
+      if (!this.disposed) this.chart.timeScale().unsubscribeSizeChange(listener);
+    };
+  }
+
   /** Keep `layer` on the first line of its `group` (off without one). */
   private hostLayer(layer: ISeriesPrimitive, group: string, lines: readonly IndicatorLine[]): void {
     const line = lines.find((l) => l.group === group);
