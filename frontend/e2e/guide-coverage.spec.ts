@@ -21,8 +21,9 @@ interface Controls {
   manual: Record<string, string>;
 }
 
-// A missing control fails in 20 s rather than at the test's timeout.
-test.use({ actionTimeout: 20_000 });
+// A missing control fails in 20 s rather than at the test's timeout. The ledger's day is Israel's:
+// the form's is too, at every hour of the run.
+test.use({ actionTimeout: 20_000, timezoneId: 'Asia/Jerusalem' });
 
 const CONTROLS = new URL('../../docs/guide/controls.json', import.meta.url);
 
