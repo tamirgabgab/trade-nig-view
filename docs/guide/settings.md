@@ -71,7 +71,11 @@ The background picture of **My image** stays in this browser only (it is large).
   small preview of a chart in it. **Follow Windows** (off at first) shows the **By day** preset (**Light** or
   **Paper**) while Windows is in light mode and the **At night** one (any dark preset) while it is in dark mode,
   switching as Windows does; picking a swatch or pressing the top bar's sun/moon picks by hand again. The sun/moon
-  always switches to the other family's preset: **By day**'s or **At night**'s.
+  always switches to the other family's preset: **By day**'s or **At night**'s. With **Amber terminal** picked
+  (or as **At night**'s preset), **Terminal mode** (off at first) makes it a terminal while it is on screen: the
+  numbers in a monospace font (unless **Numbers font** names another) and the chart's candles and volume in amber,
+  a rising candle hollow and bright and a falling one filled and dim. Gains and losses written as numbers keep
+  their colours, and the numbers font and candle colours you picked come back when it is off.
 - **Accent:** **Theme's own** (the default: amber on Amber terminal, terracotta on Paper, blue on the rest),
   **Blue**, **Purple**, **Teal**, **Amber**; a blue saved before it reads as **Theme's own**. **Text size:** 90,
   100 (the default), 110, 125 or 140 %. **Chart text:** **Follow text size** (the default) or a fixed 10 to 16 px for the
@@ -105,7 +109,10 @@ The background picture of **My image** stays in this browser only (it is large).
   bars' time axis on every chart of a grid, has no legend line, stops at a replay's cursor, and is not drawn
   while the Regime indicator is shown on the chart (one tint, not two; hidden, it gives the tint back). A chart
   can have its own instead, kept in the layout: right-click it › **Background of this chart…** ([The chart
-  area](learn:guide-chart#the-chart-area)).
+  area](learn:guide-chart#the-chart-area)). **Behind Today and Markets too** (off at first) lays it behind those
+  two pages as well, half as strong (an image at most 6 %) and only between their cards, which stay as they are;
+  the still ones only (**Gradient**, the patterns and **My image**): the others stay on the chart, and Settings
+  says so.
 
   ![Settings › Appearance › Chart background](img/settings-backdrops.png)
 - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
@@ -119,7 +126,8 @@ The background picture of **My image** stays in this browser only (it is large).
 
 ![Settings › Chart](img/settings-chart.png)
 
-- **Candles: Up** and **Down** colours; **Reset colors** returns to the theme's.
+- **Candles: Up** and **Down** colours; **Reset colors** returns to the theme's. Under Appearance's **Terminal
+  mode** they wait, greyed, until it is off.
 - **Last price line:** the dotted line and label at the last price.
 - **Volume:** the volume histogram under the price. **Quiet volume (lower and fainter)** draws it in the bottom
   15 % instead of 20 %, fainter.

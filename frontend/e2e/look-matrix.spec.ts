@@ -6,8 +6,9 @@ import type { components } from '../src/api/schema.ts';
 import { freshStart } from './fixtures.ts';
 
 /**
- * The look matrix (ER0, ADR 0220): every theme with every chart background, and every view in
- * Dark and Light, at 1440 × 900 on the E2E data, into data/look-matrix/<label>/ (not in git), so a
+ * The look matrix (ER0, ADR 0220): every theme with every chart background, every view in Dark
+ * and Light, and ER6's pages over their backgrounds and Terminal mode on Amber terminal, at
+ * 1440 × 900 on the E2E data, into data/look-matrix/<label>/ (not in git), so a
  * round of Phase ER has its before and after side by side. Only `scripts/look-matrix` runs it
  * (LOOK_MATRIX=<label>). Animated backgrounds are shot as their still frame (Motion: Reduced).
  */
@@ -78,7 +79,12 @@ const IMAGE =
 
 /** The whole look set at once, never merged with the cell before (a merge carried a background
  *  over in the review's first screenshots). */
-async function look(page: Page, theme: Appearance['theme'], backdrop: Appearance['backdrop']) {
+async function look(
+  page: Page,
+  theme: Appearance['theme'],
+  backdrop: Appearance['backdrop'],
+  extra: Partial<Appearance> = {},
+) {
   const doc = (await (await page.request.get('/api/settings')).json()) as {
     revision: number;
     settings: { appearance: Appearance };
@@ -89,6 +95,9 @@ async function look(page: Page, theme: Appearance['theme'], backdrop: Appearance
     backdrop,
     accent: 'theme',
     motion: 'reduced',
+    page_backdrop: false,
+    terminal_mode: false,
+    ...extra,
   };
   const saved = await page.request.put('/api/settings', {
     data: { revision: doc.revision, settings: doc.settings },
@@ -146,3 +155,39 @@ for (const theme of ['dark', 'light'] as const) {
     }
   });
 }
+
+// ER6: the still backgrounds that may lie behind Today's and Markets' cards too.
+const PAGE_BACKDROPS = [
+  'gradient',
+  'topo',
+  'dots',
+  'blueprint',
+  'grain',
+  'hatch',
+  'image',
+] as const;
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`page backgrounds: ${theme} (ER6)`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await freshStart(page);
+    for (const backdrop of PAGE_BACKDROPS) {
+      await look(page, theme, backdrop, { page_backdrop: true });
+      for (const view of ['markets', 'today'] as const) {
+        await open(page, view, theme);
+        await expect(page.getByTestId('page-backdrop')).toHaveAttribute('data-backdrop', backdrop);
+        await page.screenshot({ path: join(OUT, 'pages', `${theme}-${view}-${backdrop}.png`) });
+      }
+    }
+  });
+}
+
+test('Terminal mode on Amber terminal (ER6)', async ({ page }) => {
+  await freshStart(page);
+  await look(page, 'amber', 'solid', { terminal_mode: true });
+  for (const view of ['chart', 'markets'] as const) {
+    await open(page, view, 'amber');
+    await expect(page.locator('html')).toHaveAttribute('data-terminal', '');
+    await page.screenshot({ path: join(OUT, 'views', `amber-terminal-${view}.png`) });
+  }
+});

@@ -1,10 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { freshStart } from './fixtures.ts';
 import {
   backdrop,
   BAND,
+  chartInk,
   expectTapeInBand,
   geometry,
   snapshotOverBackground,
@@ -309,6 +310,135 @@ test("the chart's extras: its own background, the snapshot with it, the replay's
       await calendar.getByRole('combobox', { name: 'Month' }).selectOption('Jan');
       await calendar.getByRole('button', { name: '02/01/2024' }).click();
       await expect(bar.getByText('02/01/2024', { exact: true }).first()).toBeVisible();
+    },
+  );
+});
+
+/** Settings › Appearance, opened from the top bar; `act` there, then the dialog is closed. */
+async function appearance(
+  page: Page,
+  act: (dialog: ReturnType<Page['getByRole']>) => Promise<void>,
+) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('tab', { name: 'Appearance' }).click();
+  await act(dialog);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+}
+
+test('a background behind Today and Markets, and Terminal mode on Amber terminal (ER6)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await backdrop(page, 'dots', 'reduced');
+  await page.goto('/#/markets');
+  const breadth = page.getByRole('region', { name: 'Breadth' });
+  await expect(breadth.getByRole('table', { name: 'Breadth by market' })).toBeVisible();
+
+  await demoStep(
+    page,
+    '1871',
+    'Settings › Appearance › Behind Today and Markets too: the dots show between Markets’ cards, never in them',
+    async () => {
+      // The page's left margin beside Sectors, and the inside of the Breadth card.
+      const markets = await page.getByRole('region', { name: 'Markets' }).boundingBox();
+      const sectors = await page.getByRole('region', { name: 'Sectors' }).boundingBox();
+      const card = await breadth.boundingBox();
+      if (markets === null || sectors === null || card === null) throw new Error('no layout');
+      const margin = {
+        x: markets.x + 1,
+        y: sectors.y,
+        width: sectors.x - markets.x - 2,
+        height: 300,
+      };
+      const inside = {
+        x: card.x + 8,
+        y: card.y + 8,
+        width: card.width - 16,
+        height: card.height - 16,
+      };
+      const shots = () =>
+        Promise.all(
+          [margin, inside].map((clip) => page.screenshot({ clip, animations: 'disabled' })),
+        );
+      const [marginOff, insideOff] = await shots();
+      await appearance(page, async (dialog) => {
+        await dialog.getByRole('checkbox', { name: 'Behind Today and Markets too' }).check();
+      });
+      await expect(page.getByTestId('page-backdrop')).toHaveAttribute('data-backdrop', 'dots');
+      const [marginOn, insideOn] = await shots();
+      expect(marginOn?.equals(marginOff ?? Buffer.alloc(0))).toBe(false);
+      expect(insideOn?.equals(insideOff ?? Buffer.alloc(0))).toBe(true);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1872',
+    'Ghost history: it stays behind the chart, Settings says so, and Markets has no background',
+    async () => {
+      await appearance(page, async (dialog) => {
+        await dialog
+          .getByRole('group', { name: 'Chart background' })
+          .getByRole('radio', { name: 'Ghost history' })
+          .check();
+        await expect(dialog.getByText('This one is drawn behind the chart only.')).toBeVisible();
+      });
+      await expect(page.getByTestId('page-backdrop')).toHaveCount(0);
+    },
+  );
+
+  // Terminal mode's tokens (tokens.css) and Dark's gain and loss colours.
+  const [bright, dim, green] = ['#ffc04d', '#8f6b2e', '#089981'];
+
+  await demoStep(
+    page,
+    '1873',
+    'Amber terminal › Terminal mode: the numbers in a monospace font, the candles amber, rising ones hollow',
+    async () => {
+      await appearance(page, async (dialog) => {
+        await dialog
+          .getByRole('group', { name: 'Theme' })
+          .locator('label', { hasText: 'Amber terminal' })
+          .click();
+        await dialog.getByRole('checkbox', { name: 'Terminal mode' }).check();
+      });
+      await page
+        .getByRole('navigation', { name: 'Views' })
+        .getByRole('button', { name: 'Chart' })
+        .click();
+      await expect(page.locator('html')).toHaveAttribute('data-terminal', '');
+      expect(
+        await page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue('--font-numbers'),
+        ),
+      ).toContain('monospace');
+      await expect
+        .poll(() => chartInk(page, [bright, dim, green]))
+        .toEqual([expect.any(Number), expect.any(Number), 0]);
+      const [up, down] = await chartInk(page, [bright, dim]);
+      expect(up).toBeGreaterThan(200);
+      expect(down).toBeGreaterThan(200);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1874',
+    'Dark again: Terminal mode rests, the candles are green and red, the numbers in the text’s font',
+    async () => {
+      await appearance(page, async (dialog) => {
+        await dialog
+          .getByRole('group', { name: 'Theme' })
+          .locator('label', { hasText: /^AaDark$/ })
+          .click();
+        await expect(dialog.getByRole('checkbox', { name: 'Terminal mode' })).toHaveCount(0);
+      });
+      await expect(page.locator('html')).not.toHaveAttribute('data-terminal');
+      await expect.poll(async () => (await chartInk(page, [green, dim]))[0]).toBeGreaterThan(200);
+      expect((await chartInk(page, [dim]))[0]).toBe(0);
     },
   );
 });

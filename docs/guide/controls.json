@@ -329,6 +329,7 @@
     "Settings › Appearance › Chart background › Ticker tape": "guide-settings#appearance",
     "Settings › Appearance › Chart background › Aurora": "guide-settings#appearance",
     "Settings › Appearance › Chart background › Regime": "guide-settings#appearance",
+    "Settings › Appearance › Behind Today and Markets too": "guide-settings#appearance",
     "Settings › Appearance › Market pulse (tint by the latest change)": "guide-settings#appearance",
     "Settings › Appearance › Symbol watermark": "guide-settings#appearance",
     "Settings › Appearance › Text size": "guide-settings#appearance",
@@ -2064,6 +2065,7 @@
     "Planner › Track › Download CSV: tracked balances": "guide-planner#track"
   },
   "manual": {
+    "Settings › Appearance › Theme › Terminal mode": "guide-settings#appearance",
     "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",
     "Claude chat (the drawer over a page) › Close the chat / Open its guide section / the panel": "guide-skills#the-chat-panel",
     "Watchlist and details › Claude chat › Stop (while Claude answers)": "guide-skills#the-chat-panel",

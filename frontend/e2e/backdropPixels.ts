@@ -245,3 +245,32 @@ export async function snapshotOverBackground(
     { plain, under, shot },
   );
 }
+
+/**
+ * How many opaque pixels of the price pane's series canvas are each colour (within 8 a channel):
+ * the candles' own colours (ER6's Terminal mode). The volume is translucent, so it never counts.
+ */
+export function chartInk(page: Page, colours: readonly string[]): Promise<number[]> {
+  return page
+    .getByTestId('chart-canvas')
+    .first()
+    .evaluate((host, hexes) => {
+      const cells = [...host.querySelectorAll('table tr:first-child > td')];
+      const pane = cells.reduce((a, b) =>
+        b.getBoundingClientRect().width > a.getBoundingClientRect().width ? b : a,
+      );
+      const ctx = pane.querySelector('canvas')?.getContext('2d') ?? null;
+      if (ctx === null || ctx.canvas.width === 0) return hexes.map(() => 0);
+      const { data } = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+      const targets = hexes.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+      const counts = hexes.map(() => 0);
+      for (let p = 0; p < data.length; p += 4) {
+        if ((data[p + 3] ?? 0) < 250) continue;
+        targets.forEach((rgb, k) => {
+          if (rgb.every((v, j) => Math.abs(v - (data[p + j] ?? 0)) <= 8))
+            counts[k] = (counts[k] ?? 0) + 1;
+        });
+      }
+      return counts;
+    }, colours);
+}
