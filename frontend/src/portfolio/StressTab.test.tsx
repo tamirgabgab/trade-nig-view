@@ -107,7 +107,7 @@ const LOSS = '&loss=20&loss_unit=percent&over=year';
 let fail = false;
 
 /** The routes, with the queries asked and the writes sent. */
-function stub(data = DATA) {
+function stub(data = DATA, awards: unknown[] = []) {
   const asked: string[] = [];
   const sent: [string, string, unknown][] = [];
   const write = (url: URL, init?: RequestInit) => {
@@ -121,6 +121,7 @@ function stub(data = DATA) {
       if (fail) return Promise.resolve(jsonResponse({ detail: 'No rate' }, 422));
       return Promise.resolve(jsonResponse(data));
     },
+    '/api/ledger/employer': { body: { awards } },
     '/api/ledger/stand-ins/QQQ': write,
     '/api/ledger/stand-ins/NEW': write,
     '/api/planner/scenarios': { body: { scenarios: [] } },
@@ -287,4 +288,14 @@ test('why the reverse is not computed', async () => {
   expect(
     await screen.findByText('Not computed: More than everything that can fall is worth.'),
   ).toBeVisible();
+});
+
+test('the employer’s vested shares join on a tick, offered only when there are some (RM10)', async () => {
+  const user = userEvent.setup();
+  const { asked } = stub(DATA, [{}]);
+  renderWithQuery(<StressTab />);
+  await user.click(await screen.findByRole('checkbox', { name: 'With your employer’s shares' }));
+  await waitFor(() => {
+    expect(asked.at(-1)).toBe(`?spy_pct=-20&together=true${LOSS}&employer=true`);
+  });
 });

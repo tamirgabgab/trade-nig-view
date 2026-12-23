@@ -18,6 +18,7 @@ import { ReverseStress } from './ReverseStress.tsx';
 import { LOSS, lossOf } from './riskView.ts';
 import { StandInDialog } from './StandInDialog.tsx';
 import { useApartment } from './useApartment.ts';
+import { useEmployer } from './useEmployer.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
 
@@ -504,6 +505,8 @@ export function StressTab() {
   const [together, setTogether] = useState(true);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const awards = useEmployer().data?.awards ?? [];
+  const [employer, setEmployer] = useState(false);
   const [changing, setChanging] = useState<LedgerStressHolding | null>(null);
   const [loss, setLoss] = useState(LOSS);
   const [spyPct, usdPct] = [percent(spy), percent(dollar)];
@@ -516,6 +519,7 @@ export function StressTab() {
       loss: lossOf(loss) ?? undefined,
       loss_unit: loss.unit,
       over: loss.over,
+      ...(employer && awards.length > 0 && { employer: true }),
       ...(whole && { start, end }),
     }),
   );
@@ -525,6 +529,21 @@ export function StressTab() {
   const data = query.data ?? last;
   return (
     <div aria-label="Stress">
+      {awards.length > 0 && (
+        <>
+          <label className={panel.check}>
+            <input
+              type="checkbox"
+              checked={employer}
+              onChange={(e) => {
+                setEmployer(e.target.checked);
+              }}
+            />
+            With your employer’s shares
+          </label>
+          <p className={styles.note}>Only what vested, before the tax of selling it.</p>
+        </>
+      )}
       {query.error !== null && (
         <p className={styles.error} role="alert">
           {errorText(query.error)}

@@ -31,8 +31,17 @@ const IF_SOLD = {
   warnings: [],
 };
 
+const NO_SHARES = {
+  awards: [] as unknown[],
+  value: 0,
+  unvested_value: 0,
+  tax: 0,
+  after_tax: 0,
+  warnings: [] as string[],
+};
+
 /** The routes, with the home requests sent and the performance queries asked. */
-function stub(scenarios = [{ name: 'Mine', revision: 1 }], sold = IF_SOLD) {
+function stub(scenarios = [{ name: 'Mine', revision: 1 }], sold = IF_SOLD, employer = NO_SHARES) {
   const homes: unknown[] = [];
   const asked: string[] = [];
   stubApi({
@@ -41,6 +50,7 @@ function stub(scenarios = [{ name: 'Mine', revision: 1 }], sold = IF_SOLD) {
       return Promise.resolve(jsonResponse(PERFORMANCE));
     },
     '/api/ledger/if-sold': { body: sold },
+    '/api/ledger/employer': { body: employer },
     '/api/planner/scenarios': { body: { scenarios } },
     '/api/planner/scenarios/Mine': {
       body: { name: 'Mine', revision: 1, state: captureScenario(TAX_PRESETS) },
@@ -118,4 +128,28 @@ test('what the losses would save is said, never added (RM1)', async () => {
     );
   });
   expect(screen.getByText(/would save ₪80.00 of this year’s tax: not counted/)).toBeInTheDocument();
+});
+
+test('the employer’s vested shares are in, before and after their tax; the rest is beside it (RM10)', async () => {
+  stub([], IF_SOLD, {
+    awards: [{}],
+    value: 400,
+    unvested_value: 300,
+    tax: 150,
+    after_tax: 250,
+    warnings: ['ACME has no price'],
+  });
+  renderWithQuery(<NetWorthTab />);
+  await waitFor(() => {
+    expect(today().getByRole('row', { name: /^Net worth/ })).toHaveTextContent('₪1,610.00');
+  });
+  const shows = async (name: RegExp, text: string) => {
+    expect(await today().findByRole('row', { name })).toHaveTextContent(text);
+  };
+  await shows(/^Employer’s shares, vested/, '₪400.00');
+  await shows(/^Employer’s shares’ tax/, '−₪150.00');
+  await shows(/^If all were sold today/, '₪1,400.00');
+  await shows(/not vested yet, not counted/, '₪300.00');
+  expect(screen.getByText('ACME has no price')).toBeInTheDocument();
+  expect(screen.getByText(/The chart is without the employer’s shares/)).toBeInTheDocument();
 });

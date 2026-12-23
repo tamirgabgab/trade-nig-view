@@ -37,6 +37,7 @@ import { AccountDialog } from './AccountDialog.tsx';
 import { AllocationTab } from './AllocationTab.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
 import { DecisionsTab } from './DecisionsTab.tsx';
+import { EmployerShares } from './EmployerShares.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
@@ -455,6 +456,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                       </tbody>
                     </table>
                   </section>
+
+                  <EmployerShares />
 
                   <Theses />
 

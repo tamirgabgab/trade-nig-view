@@ -19,6 +19,7 @@ import shell from '../components/ModalShell.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
+import { ExposureTable } from './ExposureTable.tsx';
 import { money, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { TargetsDialog } from './TargetsDialog.tsx';
@@ -142,6 +143,7 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
           </table>
         </section>
       )}
+      <ExposureTable />
       {data !== undefined && data.total > 0 && (
         <PlanSection
           key={dimension}

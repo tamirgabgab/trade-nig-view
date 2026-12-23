@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
+import type { EquityPlanRequest } from './planner.ts';
 
 /**
  * The real portfolio's ledger (XY12, ADR 0190): `/api/ledger`. Typed or imported from a file;
@@ -91,7 +92,7 @@ export const useLedgerSplits = (enabled: boolean) =>
   });
 
 /** The reads that price and tax every holding, or walk years of days. */
-const HEAVY = ['if-sold', 'year-end', 'health', 'var', 'sales', 'rules'];
+const HEAVY = ['if-sold', 'employer', 'year-end', 'health', 'var', 'sales', 'rules'];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */
@@ -299,6 +300,8 @@ interface StressAsked {
   together: boolean;
   start?: string | undefined;
   end?: string | undefined;
+  /** With the employer's vested shares (RM10). */
+  employer?: true;
 }
 
 /** The fields asked for, the undefined ones left out. */
@@ -690,3 +693,44 @@ export const useAddTrade = () =>
       (b) => checked(b, 'id', 'transaction') as LedgerTransaction,
     );
   });
+
+/* RM10 (ADR 0244): the employer's shares, beside the ledger and in no account of it. Claude never
+   reads them. */
+export type LedgerEmployer = Schemas['LedgerEmployer'];
+export type LedgerAward = Schemas['LedgerAward'];
+export type LedgerAwardIn = Schemas['LedgerAwardIn'];
+export type LedgerProposedAwards = Schemas['LedgerProposedAwards'];
+
+export const useLedgerEmployer = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'employer', settings],
+    queryFn: withSettings('/employer', (b) => checked(b, 'awards', 'employer') as LedgerEmployer),
+    retry: false, // its refusal is the answer
+  });
+
+/** The awards the Equity tab's form had by today, for the user to choose from: none is written. */
+export const useProposedAwards = (form: EquityPlanRequest | string) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'proposed-awards', form],
+    queryFn: () =>
+      apiPost(
+        '/ledger/awards/proposed',
+        form,
+        (b) => checked(b, 'awards', 'proposal') as LedgerProposedAwards,
+      ),
+    enabled: typeof form !== 'string',
+    retry: false,
+  });
+
+export const useAddAwards = () =>
+  useLedgerMutation((awards: LedgerAwardIn[]) =>
+    apiPost('/ledger/awards', awards, () => undefined),
+  );
+
+export const useSaveAward = () =>
+  useLedgerMutation(({ id, award }: { id: number; award: LedgerAwardIn }) =>
+    apiPut(`/ledger/awards/${String(id)}`, award, () => undefined),
+  );
+
+export const useDeleteAward = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/awards/${String(id)}`));

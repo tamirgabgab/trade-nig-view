@@ -8,13 +8,15 @@ import { money, netWorth } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
 import { NO_APARTMENT, useApartment } from './useApartment.ts';
+import { useEmployer } from './useEmployer.ts';
 import { useTaxKey } from './useTaxKey.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
 /**
  * Net worth (XY16, answer 8): every real account's value in shekels, and with an apartment
  * picked, its value less the mortgage's balance as the Planner simulates it (a Planner
- * scenario's, or the Home tab's as it stands); and what stays if all were sold today (RM1).
+ * scenario's, or the Home tab's as it stands); the employer's vested shares (RM10); and what
+ * stays if all were sold today (RM1).
  */
 export function NetWorthTab() {
   const zone = useDisplayTimeZone();
@@ -25,7 +27,9 @@ export function NetWorthTab() {
   const total = netWorth(days, value, path);
   const last = path.filter((p) => p.date <= (days.at(-1) ?? '')).at(-1);
   const sold = useLedgerIfSold(useTaxKey());
-  const error = portfolio.error ?? home.error ?? sold.error;
+  const employer = useEmployer();
+  const shares = employer.data?.awards.length ? employer.data : undefined;
+  const error = portfolio.error ?? home.error ?? sold.error ?? employer.error;
   return (
     <div aria-label="Net worth">
       <div className={styles.bar}>
@@ -66,9 +70,15 @@ export function NetWorthTab() {
                   </tr>
                 </>
               )}
+              {shares !== undefined && (
+                <tr>
+                  <th scope="row">Employer’s shares, vested</th>
+                  <td className={styles.num}>{ils(shares.value)}</td>
+                </tr>
+              )}
               <tr>
                 <th scope="row">Net worth</th>
-                <td className={styles.num}>{ils(total.at(-1))}</td>
+                <td className={styles.num}>{ils((total.at(-1) ?? 0) + (shares?.value ?? 0))}</td>
               </tr>
               {sold.data !== undefined && (
                 <>
@@ -88,13 +98,25 @@ export function NetWorthTab() {
                       </td>
                     </tr>
                   )}
+                  {shares !== undefined && (
+                    <tr>
+                      <th scope="row">Employer’s shares’ tax if sold today</th>
+                      <td className={styles.num}>{ils(-shares.tax)}</td>
+                    </tr>
+                  )}
                   <tr>
                     <th scope="row">If all were sold today</th>
                     <td className={styles.num}>
-                      {ils(sold.data.after_tax + (last?.net_worth ?? 0))}
+                      {ils(sold.data.after_tax + (last?.net_worth ?? 0) + (shares?.after_tax ?? 0))}
                     </td>
                   </tr>
                 </>
+              )}
+              {shares !== undefined && shares.unvested_value > 0 && (
+                <tr>
+                  <th scope="row">Employer’s shares not vested yet, not counted</th>
+                  <td className={styles.num}>{ils(shares.unvested_value)}</td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -119,7 +141,19 @@ export function NetWorthTab() {
               ))}
             </>
           )}
+          {shares?.warnings
+            .filter((w) => sold.data?.warnings.includes(w) !== true)
+            .map((w) => (
+              <p key={w} className={styles.warning}>
+                {w}
+              </p>
+            ))}
           <section className={styles.section} aria-label="Net worth chart">
+            {shares !== undefined && (
+              <p className={styles.note}>
+                The chart is without the employer’s shares: the days you sold some are not recorded.
+              </p>
+            )}
             <EquityChart
               time={days}
               equity={total}

@@ -1,6 +1,7 @@
 import type {
   ColumnMapping,
   LedgerAccount,
+  LedgerAwardIn,
   LedgerCurrency,
   LedgerHolding,
   LedgerKind,
@@ -267,3 +268,30 @@ export function papersTable(data: LedgerTaxPapers, names: ReadonlyMap<number, st
     ),
   };
 }
+
+/** An employer's award (RM10) by what tells it from the others. */
+export const awardName = ({ symbol, kind, day }: LedgerAwardIn) =>
+  `${symbol} ${kind.toUpperCase()} of ${formatDay(day)}`;
+
+/** What is saved of an award. */
+export const awardIn = ({
+  kind,
+  symbol,
+  day,
+  units,
+  price,
+  vest_years,
+  cliff_months,
+  vest_every,
+  sold,
+}: LedgerAwardIn): LedgerAwardIn => ({
+  kind,
+  symbol,
+  day,
+  units,
+  price,
+  vest_years,
+  cliff_months,
+  vest_every,
+  sold,
+});
