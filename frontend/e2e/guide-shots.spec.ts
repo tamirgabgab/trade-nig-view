@@ -523,6 +523,7 @@ test('the chat proposes a paper agent’s variant', async ({ page }) => {
 });
 
 test('the portfolio and a CSV import', async ({ page }) => {
+  test.setTimeout(120_000);
   await freshStart(page);
   const ledger = await seedLedger(page);
   try {
@@ -674,6 +675,9 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await region.getByRole('tab', { name: 'Goals' }).click();
     await region.getByRole('table', { name: 'Odds of Home' }).waitFor();
+    await region.getByRole('button', { name: 'Show the way to Home' }).click(); // RM11
+    await region.getByRole('img', { name: /^The way to Home/ }).waitFor();
+    await page.setViewportSize({ width: 1280, height: 1000 });
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-goals'));
   } finally {

@@ -500,7 +500,7 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
       async () => {
         const [file] = await Promise.all([
           page.waitForEvent('download'),
-          papers.getByRole('button', { name: 'Download CSV: tax papers' }).click(),
+          papers.getByRole('button', { name: 'Download CSV: Form 1325' }).click(),
         ]);
         expect(file.suggestedFilename()).toMatch(new RegExp(`^form-1325_${year}_.*\\.csv$`));
         await page.evaluate(() => {
@@ -1413,7 +1413,7 @@ test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
         ).toContainText('(439)');
         const [file] = await Promise.all([
           page.waitForEvent('download'),
-          papers.getByRole('button', { name: 'Download CSV: income from abroad' }).click(),
+          papers.getByRole('button', { name: 'Download CSV: Form 1324' }).click(),
         ]);
         expect(file.suggestedFilename()).toMatch(new RegExp(`^form-1324_${year}_.*\\.csv$`));
       },

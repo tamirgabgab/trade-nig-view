@@ -275,9 +275,10 @@ test('the file has the columns of the form at full precision, and an unknown cos
 test('income from abroad with no sale has its own file and is printed (RM11)', async () => {
   papers = { ...PAPERS, tables: [] };
   renderWithQuery(<TaxPapers />);
-  const save = await screen.findByRole('button', { name: 'Download CSV: income from abroad' });
+  const save = await screen.findByRole('button', { name: 'Download CSV: Form 1324' });
   expect(save).toBeEnabled();
-  expect(screen.queryByRole('button', { name: 'Download CSV: tax papers' })).toBeNull();
+  expect(save).toHaveTextContent('Form 1324'); // told from the sales' button by eye too
+  expect(screen.queryByRole('button', { name: 'Download CSV: Form 1325' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Print tax papers' })).toBeEnabled();
   const { headers, rows } = abroadTable(PAPERS);
   expect(rows).toHaveLength(3);

@@ -677,7 +677,7 @@ the official form: ChartLab files, sends and pays nothing, and never asks for yo
 - **What to check** is under the tables: a lot with no shekel cost or rate; one bought before 2006, which has rules of its
   own that are not computed; and a loss made smaller by a fall of the dollar or the index (circular 10/2025). **At risk**
   marks a loss bought back; the file and the paper do not have the mark.
-- **Download CSV** saves the sales' rows, and **Download CSV: income from abroad** the lines of Form 1324, at full precision.
+- **Download CSV: Form 1325** saves the sales' rows, and **Download CSV: Form 1324** the income from abroad, at full precision.
   **Print tax papers** prints the half-years and the forms on A4, or saves them as a PDF.
 - **Not here:** interest and linkage on a late payment, and the interest of bonds (a coupon is not a kind of the ledger).
 

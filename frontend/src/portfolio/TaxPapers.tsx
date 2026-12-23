@@ -111,14 +111,16 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
             {picker(data.year)}
             {data.tables.length > 0 && (
               <CsvButton
-                name="tax papers"
+                named
+                name="Form 1325"
                 table={() => papersTable(data, names)}
                 file={() => csvFileName(['form-1325', String(data.year)])}
               />
             )}
             {data.abroad.lines.length > 0 && (
               <CsvButton
-                name="income from abroad"
+                named
+                name="Form 1324"
                 table={() => abroadTable(data)}
                 file={() => csvFileName(['form-1324', String(data.year)])}
               />
