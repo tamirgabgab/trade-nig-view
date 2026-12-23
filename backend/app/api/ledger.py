@@ -252,7 +252,8 @@ class LedgerSplit(BaseModel):
 
 class LedgerSplits(BaseModel):
     proposals: list[LedgerSplit]
-    warnings: list[str]
+    employer: list[str] = Field(description="The splits the employer's shares may not count (RM10)")
+    warnings: list[str] = Field(description="The symbols Yahoo did not give")
 
 
 def _no_rate(_: date) -> float | None:
@@ -722,7 +723,8 @@ def yahoo_splits(
         except DataUnavailableError as exc:
             warnings.append(f"{symbol}: {exc.detail}")
             continue
-        if last is None:  # no bar at all: an answer that failed says nothing of splits
+        if last is None:  # an answer that failed says nothing of splits
+            warnings.append(f"{symbol}: Yahoo gave no bars, so its splits are not known")
             continue
         splits[symbol] = [(e.ex_date, e.value) for e in events if e.kind == "split"]
     return splits, warnings
@@ -735,12 +737,11 @@ def split_proposals(
     service: Annotated[BarService, Depends(get_bar_service)],
 ) -> LedgerSplits:
     """Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in
-    the ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares' as
-    warnings. Reads Yahoo once a symbol; nothing is written."""
+    the ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares'
+    in words. Reads Yahoo once a symbol; nothing is written."""
     txns = store.transactions()
     awards, today = store.awards(), date.today()
     splits, warnings = yahoo_splits(universe, service, txns, awards)
-    warnings += [split_text(a, *s) for a in awards for s in splits_since(a, splits, today)]
     proposals = [
         LedgerSplit(
             account_id=t.account_id,
@@ -751,4 +752,8 @@ def split_proposals(
         )
         for t, day, ratio in missing_splits(txns, splits, today)
     ]
-    return LedgerSplits(proposals=proposals, warnings=warnings)
+    return LedgerSplits(
+        proposals=proposals,
+        employer=[split_text(a, *s) for a in awards for s in splits_since(a, splits, today)],
+        warnings=warnings,
+    )

@@ -4675,8 +4675,8 @@ export interface paths {
         /**
          * Split Proposals
          * @description Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in
-         *     the ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares' as
-         *     warnings. Reads Yahoo once a symbol; nothing is written.
+         *     the ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares'
+         *     in words. Reads Yahoo once a symbol; nothing is written.
          */
         get: operations["split_proposals_api_ledger_splits_get"];
         put?: never;
@@ -18315,7 +18315,7 @@ export interface components {
             sold: number;
             /**
              * Saved
-             * @description The day the units and the price count as of (a split after it is warned of); null: today, and for a correction the day it had
+             * @description The day the units and the price count as of (a split after it is warned of); null: today, and for a correction of the same symbol the day it had
              */
             saved?: string | null;
         };
@@ -20740,7 +20740,15 @@ export interface components {
         LedgerSplits: {
             /** Proposals */
             proposals: components["schemas"]["LedgerSplit"][];
-            /** Warnings */
+            /**
+             * Employer
+             * @description The splits the employer's shares may not count (RM10)
+             */
+            employer: string[];
+            /**
+             * Warnings
+             * @description The symbols Yahoo did not give
+             */
             warnings: string[];
         };
         /** LedgerStandInIn */

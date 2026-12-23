@@ -8,7 +8,7 @@ it, XY16's switch on or off, and nothing here sells or advises (CLAUDE.md §10).
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated
@@ -69,7 +69,7 @@ class LedgerAwardIn(_Award):
     saved: date | None = Field(
         default=None,
         description="The day the units and the price count as of (a split after it is warned of); "
-        "null: today, and for a correction the day it had",
+        "null: today, and for a correction of the same symbol the day it had",
     )
 
 
@@ -351,8 +351,10 @@ def save_award(award_id: int, body: LedgerAwardIn, store: Store, universe: Symbo
     old = next((a for a in store.awards() if a.id == award_id), None)
     if old is None:
         raise LedgerNotFoundError(f"No award {award_id}")
-    award = body.model_copy(update={"saved": body.saved or old.saved})
-    store.save_award(_award(award, universe, award_id))
+    award = _award(body, universe, award_id)
+    if body.saved is None and award.symbol == old.symbol:
+        award = replace(award, saved=old.saved)
+    store.save_award(award)
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 

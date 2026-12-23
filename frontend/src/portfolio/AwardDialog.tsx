@@ -84,8 +84,8 @@ export function AwardDialog({
           const done = { onSuccess: onClose };
           if (award === null) add.mutate([body], done);
           else {
-            const saved = counted ? localToday() : award.saved;
-            save.mutate({ id: award.id, award: { ...body, saved } }, done);
+            if (counted) body.saved = localToday();
+            save.mutate({ id: award.id, award: body }, done);
           }
         }}
       >

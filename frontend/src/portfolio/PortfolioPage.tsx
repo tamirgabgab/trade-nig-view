@@ -87,6 +87,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const imports = useLedgerImports();
   const [checkSplits, setCheckSplits] = useState(false);
   const splits = useLedgerSplits(checkSplits);
+  const said = [...(splits.data?.warnings ?? []), ...(splits.data?.employer ?? [])];
   const [filter, setFilter] = useState<number | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const kept = useUiStore((s) => s.pageTabs.portfolio);
@@ -306,12 +307,12 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                     <section className={styles.section} aria-label="Split proposals">
                       <h2 className={styles.heading}>Splits to confirm</h2>
                       {splits.isFetching && <p className={styles.note}>Reading Yahoo’s splits…</p>}
-                      {(splits.data?.warnings ?? []).map((w) => (
+                      {said.map((w) => (
                         <p key={w} className={styles.warning}>
                           {w}
                         </p>
                       ))}
-                      {splits.data?.proposals.length === 0 && splits.data.warnings.length === 0 && (
+                      {splits.data?.proposals.length === 0 && said.length === 0 && (
                         <p className={styles.note}>
                           No split is missing since the first trade of any symbol.
                         </p>

@@ -151,6 +151,7 @@ beforeEach(() => {
         proposals: [
           { account_id: 1, symbol: 'AAPL', day: '2026-02-01', ratio: 4, currency: 'USD' },
         ],
+        employer: ['ACME: a split to count'],
         warnings: [],
       },
     },
@@ -319,6 +320,7 @@ describe('The Portfolio page (XY12)', () => {
     renderWithQuery(<PortfolioPage className={undefined} />);
     await screen.findByRole('table', { name: 'Holdings' });
     await user.click(screen.getByRole('button', { name: 'Check splits' }));
+    expect(await screen.findByText('ACME: a split to count')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Add split' }));
     const dialog = screen.getByRole('dialog', { name: 'Add transaction' });
     expect(within(dialog).getByRole('combobox', { name: 'Currency' })).toHaveValue('USD');

@@ -13137,7 +13137,7 @@
           "ledger"
         ],
         "summary": "Split Proposals",
-        "description": "Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in\nthe ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares' as\nwarnings. Reads Yahoo once a symbol; nothing is written.",
+        "description": "Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in\nthe ledger, for the user to confirm (as a ``split`` transaction), and the employer's shares'\nin words. Reads Yahoo once a symbol; nothing is written.",
         "operationId": "split_proposals_api_ledger_splits_get",
         "responses": {
           "200": {
@@ -43687,7 +43687,7 @@
               }
             ],
             "title": "Saved",
-            "description": "The day the units and the price count as of (a split after it is warned of); null: today, and for a correction the day it had"
+            "description": "The day the units and the price count as of (a split after it is warned of); null: today, and for a correction of the same symbol the day it had"
           }
         },
         "additionalProperties": false,
@@ -48889,17 +48889,27 @@
             "type": "array",
             "title": "Proposals"
           },
+          "employer": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Employer",
+            "description": "The splits the employer's shares may not count (RM10)"
+          },
           "warnings": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Warnings"
+            "title": "Warnings",
+            "description": "The symbols Yahoo did not give"
           }
         },
         "type": "object",
         "required": [
           "proposals",
+          "employer",
           "warnings"
         ],
         "title": "LedgerSplits"

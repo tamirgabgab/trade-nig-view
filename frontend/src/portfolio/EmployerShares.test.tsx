@@ -170,7 +170,7 @@ test('an award is corrected, and deleted with an undo (RM10)', async () => {
   useUiStore.getState().toast?.action?.run();
   await waitFor(() => {
     expect(sent).toEqual([
-      ['PUT', '/api/ledger/awards/1', { ...awardIn(RSU), sold: 40 }],
+      ['PUT', '/api/ledger/awards/1', { ...awardIn(RSU), sold: 40, saved: undefined }],
       ['DELETE', '/api/ledger/awards/1', null],
       ['POST', '/api/ledger/awards', [awardIn(RSU)]],
     ]);

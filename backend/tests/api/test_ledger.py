@@ -360,6 +360,7 @@ def test_splits_after_the_oldest_lot_are_proposed_once(
                 "currency": "USD",
             }
         ],
+        "employer": [],
         "warnings": [],
     }
     assert seen == [date(2020, 1, 2)]

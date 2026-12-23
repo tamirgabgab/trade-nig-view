@@ -632,7 +632,11 @@ def _good() -> dict[str, Any]:
         "/ledger/transactions": (200, [{**held, "day": "2024-01-02", "kind": "buy"}]),
         "/ledger/splits": (
             200,
-            {"proposals": [{**split, "ratio": 10.0, "currency": "USD"}], "warnings": []},
+            {
+                "proposals": [{**split, "ratio": 10.0, "currency": "USD"}],
+                "employer": [],
+                "warnings": [],
+            },
         ),
         "/ledger/performance": (200, performance),
         "/ledger/income": (

@@ -343,11 +343,12 @@ def read(
     splits: guard.Splits,
 ) -> guard.Reading | None:
     """The rules on ``session`` by its closes, and the ledger's health now, as the page lists it (a
-    price typed today counts); None with an empty ledger. A symbol whose splits Yahoo did not give
+    price typed today counts); None with an empty ledger, or with the employer's shares and no
+    account: the page has nothing to show. A symbol whose splits Yahoo did not give
     now keeps the ones of the last check (``splits``), which the employer's shares are warned by
     too."""
     today, awards = Today(store, universe, service, macro, session), store.awards()
-    if not today.txns and not awards:
+    if not today.txns and not (awards and today.accounts):
         return None
     s, now = settings.portfolio, Today(store, universe, service, macro)
     fresh, _ = yahoo_splits(universe, service, now.txns, awards)
