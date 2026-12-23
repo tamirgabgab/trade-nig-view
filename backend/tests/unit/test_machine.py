@@ -175,5 +175,6 @@ def test_a_way_back_to_an_earlier_state_is_settled() -> None:
     m, ctx = compiled(StateMachine.model_validate(body), Interval.D1), context([10.0] * 14)
     track = run(m, ctx)
     # From before the bars: in Low to bar 4, then in Steady to bar 7 at the latest. Its floor is not
-    # known, so it may go back to Low on that bar; that Low's own low is, and only its limit ends it.
+    # known, so it may go back to Low on that bar; that Low's own low is, so only its limit ends
+    # it.
     assert track.states.tolist() == [-1] * 12 + [0, 0]

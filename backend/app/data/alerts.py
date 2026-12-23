@@ -637,8 +637,8 @@ class AlertIn(BaseModel):
         rows = isinstance(rule, WatcherRule) and rule.strategy is None
         if plan.exit != "none" and not rows:
             raise ValueError(
-                "follow_up.exit: an exit condition is a watcher's of rows or states (a strategy "
-                "exits on its own exit rules)"
+                "follow_up.exit: an exit condition needs a watcher with rows or a state machine "
+                "(a strategy exits on its own exit rules)"
             )
         found = exit_filters(plan)
         if found is not None:

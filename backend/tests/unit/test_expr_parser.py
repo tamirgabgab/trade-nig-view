@@ -105,7 +105,7 @@ def test_precedence_and_associativity() -> None:
         ("sma(20", 7, "expected ',' or ')'"),
         ("close < open < high", 14, "do not chain"),
         ("close # 2", 7, "unexpected character '#'"),
-        ("close @ 2", 7, "unexpected character '@'"),
+        ("close @ 2", 7, "unexpected '@'"),
         ("2abc", 2, "cannot run into a name"),
         ("'abc", 1, "quote is not closed"),
         ("ema(close, x=1, 2)", 17, "cannot follow a named one"),
