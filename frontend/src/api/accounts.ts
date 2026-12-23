@@ -193,6 +193,8 @@ export function useAccountNotes(): void {
         `chartlab-note-${String(n.seq)}`,
       ),
     );
-    if (told.some(Boolean)) shown();
+    void Promise.all(told).then((t) => {
+      if (t.some(Boolean)) shown();
+    });
   }, [data]);
 }

@@ -125,6 +125,7 @@ class AddedTransaction(BaseModel):
 class HoldingMove(BaseModel):
     account_id: int
     symbol: str
+    chart_symbol: str = Field(description="As the chart names it; the typed one with no bars")
     currency: str
     units: float
     change_pct: float | None
@@ -266,6 +267,7 @@ def _portfolio(
             HoldingMove(
                 account_id=h.account_id,
                 symbol=h.symbol,
+                chart_symbol=h.symbol if q is None else q.symbol.symbol,
                 currency=h.currency if q is None else q.symbol.currency,
                 units=h.units,
                 change_pct=None if q is None else q.change_pct,

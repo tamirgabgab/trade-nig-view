@@ -41,6 +41,35 @@ test("a reload opens this browser's chart before the stored layout is read (ER5)
   await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
 });
 
+test('a symbol clicked in a page’s own window keeps what the main window added meanwhile (FL1)', async ({
+  page,
+  context,
+}) => {
+  const stored = async () => {
+    const layout = (await (await page.request.get('/api/layouts/Unnamed')).json()) as {
+      charts: { symbol: string; indicators: { id: string }[] }[];
+    };
+    const chart = layout.charts[0];
+    return `${String(chart?.symbol)}: ${chart?.indicators.map((i) => i.id).join(' ') ?? ''}`;
+  };
+  const other = await context.newPage();
+  const read = other.waitForResponse('**/api/layouts/Unnamed');
+  await other.goto('/#/markets');
+  await read;
+  const mover = other
+    .getByRole('region', { name: 'Movers' })
+    .getByRole('button', { name: 'NVDA', exact: true });
+  await expect(mover).toBeVisible();
+
+  await addIndicator(page, 'rsi');
+  await expect.poll(stored).toMatch(/^AAPL: .*rsi/);
+  await mover.click();
+  await expect(legend(other)).toContainText('NVIDIA Corporation');
+  await expect(other.getByText('RSI 14', { exact: false }).first()).toBeVisible();
+  await expect.poll(stored).toMatch(/^NVDA: .*rsi/);
+  await other.close();
+});
+
 test('a configured workspace survives a reload; undo and redo; layouts and watchlists', async ({
   page,
 }) => {

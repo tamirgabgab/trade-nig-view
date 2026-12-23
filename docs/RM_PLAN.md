@@ -2,7 +2,8 @@
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
   0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236), RM7 (ADR 0234), RM8
-  (ADR 0238), RM9 (ADR 0242) and RM10 (ADR 0244) are done; the next is RM11.
+  (ADR 0238), RM9 (ADR 0242) and RM10 (ADR 0244) are done; RM11 is asked and
+  answered, and starts after FL1.
   Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
@@ -375,6 +376,53 @@ Decided without a question (the design, reviewed before any code):
 - **Where:** the awards in Holdings, the exposure in Allocation, the goals in a tab of their own. `app.db` version 18.
   No Claude tool reads an award or a goal.
 
+## Answers (2026-12-23, before RM11)
+Asked in Hebrew, eight questions in two rounds. The round now holds three additions beside the close.
+
+1. **The phase's review:** one `code-review` at high per track, A the tax (RM0 to RM3), B risk and stress (RM4 to RM6), C decisions,
+   costs and rules (RM7 to RM9), D the employer and the goals (RM10), and one of the seams between them.
+2. **The learn pages:** one new page, for the goals and the employer's shares, its worked example tested in pytest.
+   `portfolio-risk-tax` stays whole.
+3. **The combined demo:** about 12 steps that replace the rounds' 37, by urgency: what has a date first (the year-end list before
+   31 December, the half-year's report before 31 January), then in the order of the screens. The rounds' steps move to
+   `docs/history/demo-archive.md`.
+4. **Added to the round:** the account deleted in the middle of a request (open since RM1), a fan chart for a goal, and Form 1324.
+   Not picked: a line for the goals in Today.
+5. **Form 1324's accounts:** only those with no Israeli tax withheld, as Form 1325's papers (RM3).
+6. **Interest:** a new kind of ledger transaction, gross and tax withheld, typed or from a CSV; it enters the cash and the
+   year's tax. No number moves until interest is typed. No new `app.db` version is needed: the kind is a free text column (the
+   question said one was, before the schema was read).
+7. **A finding that moves a number already seen** (a tax, a goal's odds, a VaR): fixed without stopping, and told in the round's summary
+   with the number before and after.
+8. **One round, after FL1** is on `main` with a green CI: one push to `main`, one CI run.
+
+Read on 2026-12-23, before any code, in Form 1324 for 2025 and the 2025 annual-return guide (both in the sources):
+- **The lines the ledger can fill**, each with the country, the income in shekels and the tax paid abroad (the income's field, then the
+  tax's): dividends at 25% (462, 431), interest at 25% (457, 417), interest at 15% (460, 412), and listed securities (439, 422), where
+  the form asks for the **total of the sales** as Form 1322 has it, not for the gain.
+- **Income is after set-offs** (the form's note 2). The tax paid needs a certificate (note 4) and may hold an unused credit of 2020 to 2024
+  (note 5), which the ledger does not know: said on screen, never guessed. The page fills the form's lines and computes no credit
+  of its own; its amounts tie to the year in Income & tax.
+- **Interest on a deposit** pays 15% when it is not linked, and 25% when it is; a deposit in a foreign currency is measured against that
+  currency's rate, and so counts as linked. Dollar interest is 25%, shekel interest 15% (the guide, fields 21 to 23).
+- **A loss on securities** may be set against interest from securities taxed at no more than 25% (the guide, field 15). Interest on
+  cash is not that: it never enters the losses' set-off (`capital_gains.settle`).
+- **The country** is where the income was made. For a capital-market certificate that names none, the guide takes the country the security trades in
+  (Nasdaq: the United States), and allows "not known". Whether income is from abroad at all stays RM0's question, the issuer's.
+  An Israeli company's dividend in New York is therefore not on this form.
+- **Not found:** the text of the conversion rules the form's note 1 names. The ledger's own rule stays (the Bank of Israel's rate of the
+  day), marked as not checked against that text, on screen too.
+
+Decided without a question (the user may change them):
+- **The order:** the three additions, then the review over all of the phase with them in it, then the learn page, the guide, the
+  screenshots and the demo. Work on the way is saved on the session's branch, not on `main`.
+- **Numbers held for the round:** ADR 0247 and demo steps 1971 to 1990 (LK16 holds ADR 0246 and 1955 to 1970).
+- **The fan** shows what is left on the way, after tax and in today's shekels as the goal's sum is, for the odds picked (history or
+  cautious), beside the goal's line. It draws the worlds the odds are counted from, so its share above the goal on the day is the odds.
+- **The paragraphs on the Portfolio page** are shortened as FL1 did on the other pages (it left these to RM11): every warning and
+  every number stays.
+- **No Claude tool** reads the interest's lines of the form, a goal or an award, beyond what XY16's switch already opens.
+
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
   Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss
@@ -416,6 +464,7 @@ Decided without a question (the design, reviewed before any code):
   (26 August 2019); a tax firm on [selling and buying back listed securities](https://www.capitax.co.il/content/2/527)
 - Israel Tax Authority, [Income Tax Circular 10/2025](https://www.gov.il/BlobFolder/policy/professional-directives-271125-1/he/IncomeTax_professional-directives-271125-1.pdf),
   the [2025 annual-return guide](https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf)
+  [Form 1324 for 2025](https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-individuals/he/Service_Pages_Income_tax_annual-report-2026_1324-2025.pdf)
   and [Form 1325 for 2025](https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-individuals/he/Service_Pages_Income_tax_annual-report-2026_1325-2025-ACC.pdf)
 - IRS (excerpts): [estate and gift tax treaties](https://www.irs.gov/businesses/small-businesses-self-employed/estate-gift-tax-treaties-international),
   [Form 706-NA's instructions](https://www.irs.gov/instructions/i706na),
@@ -429,8 +478,7 @@ Decided without a question (the design, reviewed before any code):
   [Ghostfolio](https://github.com/ghostfolio/ghostfolio)
 
 ## Proposals for a later round
-- **Form 1324** (asked in RM3, 2026-12-22): the dividends and interest from abroad of accounts with no withholding, by the
-  form's columns, with the foreign tax credited up to Israel's.
+- **A line for the goals in Today** when the odds of one fall below the share it should have (offered in RM11, not picked).
 - **A real transaction linked to its journal decision** (25, put off by the user before RM9, 2026-12-23): the planned entry, units and
   day beside the real ones, for the trades planned in the Trade plan; kept on the ledger's side, since the chat's `journal` tool
   reads the journal without XY16's switch.

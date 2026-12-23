@@ -137,6 +137,10 @@ export class FakeChartEngine {
     };
   }
 
+  onPlotResize(): () => void {
+    return () => undefined;
+  }
+
   onAutoScaleChange(listener: (autoScale: boolean) => void): () => void {
     this.autoScaleListener = listener;
     return () => {
