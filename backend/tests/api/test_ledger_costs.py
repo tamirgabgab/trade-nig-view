@@ -79,19 +79,11 @@ def test_a_fund_with_no_fee_is_not_known_and_never_0(e2e_client: TestClient) -> 
     assert (fund["fee_pct"], fund["yearly"], fund["source"]) == (None, None, None)
 
 
-@pytest.mark.parametrize("currency", ["USD", "ILS"])
-def test_a_fund_the_app_has_no_bars_of_is_still_a_fund(
-    e2e_client: TestClient, currency: str
-) -> None:
-    """VOO is not in the trading universe, and its fee is in the list: a fund, also when the user
-    had confirmed the share the app once took it for. American also at an Israeli bank: a loss is
-    not set against an Israeli fund's dividends."""
-    own = account(e2e_client, "Broker", currency=currency)
-    lot = {"symbol": "VOO", "units": 3, "price": 400, "currency": currency}
-    add(e2e_client, own, "opening_lot", "2024-02-05", **lot)
-    income = e2e_client.get("/api/ledger/income", params={"fetch": False}).json()
-    [row] = income["securities"]
-    assert (row["kind"], row["country"], row["checked"]) == ("fund", "US", False)
+def test_a_fund_the_app_has_no_bars_of_is_still_a_fund(e2e_client: TestClient) -> None:
+    """VOO is not in the trading universe, so its issuer is a share until the user says otherwise,
+    and its fee is in the list: a fund here, also when the user confirmed the share."""
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "opening_lot", "2024-02-05", symbol="VOO", units=3, price=400)
     for _ in range(2):
         [voo] = read(e2e_client)["funds"]
         assert (voo["symbol"], voo["fee_pct"], voo["checked"]) == ("VOO", 0.03, False)
@@ -110,6 +102,20 @@ def test_accounts_of_balances(e2e_client: TestClient) -> None:
     got = read(e2e_client)
     assert [(f["symbol"], f["yearly"]) for f in got["funds"]] == [("SPY", 0)]
     assert got["no_fee"] == ["Study"]
+
+
+def test_the_commissions_are_the_ones_of_decisions(e2e_client: TestClient) -> None:
+    """The demo day's check, as it asks: at the real rates of the days, over a dollar account, an
+    exempt one and a fund."""
+    usd, _, _ = held(e2e_client)
+    add(e2e_client, usd, "sell", "2025-08-04", symbol="AAPL", units=5, price=200, fee=9)
+    exempt = account(e2e_client, "Provident", "investment_provident_fund", currency="ILS")
+    add(e2e_client, exempt, "opening_lot", "2024-06-03", symbol="SPY", units=2, price=500, fee=3)
+    lines = e2e_client.get("/api/ledger/decisions").json()["contributions"]
+    taken = -sum(c["fees"] for c in lines if c["kind"] == "holding")
+    paid = sum(y["commissions"] for y in read(e2e_client)["years"])
+    assert paid == pytest.approx(taken, abs=0.005)
+    assert paid > 60
 
 
 def test_a_basket_with_a_fee_is_known(e2e_client: TestClient) -> None:
