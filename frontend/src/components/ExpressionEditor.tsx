@@ -205,11 +205,11 @@ export function ExpressionEditor({
             ))}
           </ul>
         )}
-        {line !== null && draft.trim() !== '' && (
-          <p className={line.wrong ? styles.wrong : styles.check} aria-live="polite">
-            {line.text}
-          </p>
-        )}
+        {/* Its place is kept while a text is checked: the drawing under it must not move, or a wire
+            that is being dragged lands on another input. */}
+        <p className={line?.wrong === true ? styles.wrong : styles.check} aria-live="polite">
+          {(draft.trim() !== '' && line?.text) || '\u00a0'}
+        </p>
         <ExpressionSchematic
           draft={drawing}
           wrong={drawing.ahead && settled === draft && check?.ok === false}
