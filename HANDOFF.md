@@ -1802,6 +1802,11 @@
   - יחידה: `ActionMenu.test.tsx` (חדש: העמודה, ותפריט שחוזר לתוך החלון), `PageChip.test.tsx` (המקלדת). כל ה-frontend: ‏416 קבצים, ‏3,238 בדיקות.
   - ‏E2E: `demo-er.spec.ts` (8, עם 1903 ו-1904), `backdrops.spec.ts` ו-`themes.spec.ts`, `smoke.spec.ts` (עם הבדיקה החדשה), `guide-coverage`, `a11y`, `chart-defaults`, `rail`, `sidepanel`, `multichart`, `watchlist-columns`, `structure`: הכול עבר.
   - typecheck, ‏ESLint ו-Prettier נקיים; הקישורים במסמכים (`check_links.py`) תקינים.
+- **‏CI:** הריצה של `1250c4f` הייתה ירוקה, חוץ משני jobs שבוטלו כש-RM9 דחף אחריה (`c2eff38`). בריצה של `c2eff38` נכשלה הבדיקה החדשה של צעד 1903: תפריט המצלמה נגמר ב-1440.375. הוא מעוגן ל-`right: 0` של הכפתור, ועם הגופנים של ה-CI הכפתור נגמר 0.375 פיקסל אחרי הקצה. אין לזה קשר לעמודה, שמרחיבה את התפריט שמאלה. הבדיקה מקבלת עכשיו סטייה של פיקסל אחד (`e526ab8`).
+- **‏לידיעה, לא של ER:**
+  - `csv.spec.ts` נכשל כשהוא הבדיקה הראשונה אחרי שהשרת עולה: הקליק הימני מגיע כשה-EMA עוד מחושב, ו-Download CSV עונה "An indicator is still computing". בדקתי שזה קורה גם ב-`9cb8950`, לפני ER7. ב-CI הוא אף פעם לא ראשון.
+  - בלוג של השרת ב-E2E של `c2eff38` יש `KeyError: 13` מ-`backend/app/api/ledger_allocation.py:452`, דרך `year_end`. זה הקוד של RM9, ואף בדיקה לא נכשלה בגללו.
+  - חמשת הכישלונות של Hypothesis בריצה הלילית (`test_machine_properties`, ‏`test_schematic_properties` פעמיים, ‏`test_ledger_advance`, ‏`test_ledger_after_sale`) שייכים לסבבים של LK ו-RM.
 - **המספרים:** אף מספר, אינדיקטור או מודל golden לא זז, ולכן אין בדיקה חדשה ב-`scripts/demo_day.py`.
 - **מה לא נבדק כאן:** הנתונים האמיתיים (צעד 1831), ‏Windows עצמו, ‏OLED, והאם הרקעים המונפשים רגועים מספיק (בצילומים יש רק תמונה עומדת שלהם).
 
