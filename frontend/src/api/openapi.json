@@ -14609,6 +14609,138 @@
         }
       }
     },
+    "/api/ledger/goals": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Goals",
+        "description": "Every goal with its odds by history and with a lower mean, or why it has none.",
+        "operationId": "goals_api_ledger_goals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerGoals"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Add Goal",
+        "operationId": "add_goal_api_ledger_goals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerGoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/goals/{goal_id}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Goal",
+        "operationId": "save_goal_api_ledger_goals__goal_id__put",
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerGoalIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Goal",
+        "operationId": "delete_goal_api_ledger_goals__goal_id__delete",
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/theses": {
       "get": {
         "tags": [
@@ -44889,6 +45021,326 @@
         ],
         "title": "LedgerFund"
       },
+      "LedgerGoal": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked",
+            "default": true
+          },
+          "deposit": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Deposit",
+            "description": "A month, to all its accounts",
+            "default": 0.0
+          },
+          "accounts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Accounts"
+          },
+          "employer": {
+            "type": "boolean",
+            "title": "Employer",
+            "description": "The employer's vested shares serve it too",
+            "default": false
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "What serves it today, before tax"
+          },
+          "outlook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerGoalOutlook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why there is no outlook"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "day",
+          "amount",
+          "id",
+          "value",
+          "outlook",
+          "reason",
+          "warnings"
+        ],
+        "title": "LedgerGoal"
+      },
+      "LedgerGoalAccount": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "monthly": {
+            "type": "number",
+            "title": "Monthly",
+            "description": "Its deposits less its withdrawals, a month of the last 12"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "value",
+          "monthly"
+        ],
+        "title": "LedgerGoalAccount"
+      },
+      "LedgerGoalIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked",
+            "default": true
+          },
+          "deposit": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Deposit",
+            "description": "A month, to all its accounts",
+            "default": 0.0
+          },
+          "accounts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Accounts"
+          },
+          "employer": {
+            "type": "boolean",
+            "title": "Employer",
+            "description": "The employer's vested shares serve it too",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "day",
+          "amount"
+        ],
+        "title": "LedgerGoalIn",
+        "description": "``amount`` after tax. ``linked``: in today's shekels, and the deposit rises with prices."
+      },
+      "LedgerGoalOdds": {
+        "properties": {
+          "reached": {
+            "type": "number",
+            "title": "Reached",
+            "description": "The share of the worlds that reach the amount"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low",
+            "description": "What is left on the day, after tax: a tenth end below it"
+          },
+          "median": {
+            "type": "number",
+            "title": "Median"
+          },
+          "high": {
+            "type": "number",
+            "title": "High",
+            "description": "A tenth end above it"
+          },
+          "deposit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit",
+            "description": "The monthly deposit that is enough in the wanted share of the worlds; null: no month is left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reached",
+          "low",
+          "median",
+          "high",
+          "deposit"
+        ],
+        "title": "LedgerGoalOdds"
+      },
+      "LedgerGoalOutlook": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months",
+            "description": "Whole months from today"
+          },
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First",
+            "description": "The first month of the past"
+          },
+          "past": {
+            "type": "integer",
+            "title": "Past",
+            "description": "Its months"
+          },
+          "real": {
+            "type": "number",
+            "title": "Real",
+            "description": "Its yearly growth above prices"
+          },
+          "cautious_real": {
+            "type": "number",
+            "title": "Cautious Real"
+          },
+          "history": {
+            "$ref": "#/components/schemas/LedgerGoalOdds"
+          },
+          "cautious": {
+            "$ref": "#/components/schemas/LedgerGoalOdds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "first",
+          "past",
+          "real",
+          "cautious_real",
+          "history",
+          "cautious"
+        ],
+        "title": "LedgerGoalOutlook"
+      },
+      "LedgerGoals": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerGoal"
+            },
+            "type": "array",
+            "title": "Goals"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerGoalAccount"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "description": "The ones a goal can stand on"
+          },
+          "employer": {
+            "type": "number",
+            "title": "Employer",
+            "description": "The employer's vested shares, in shekels before tax"
+          },
+          "income_known": {
+            "type": "boolean",
+            "title": "Income Known",
+            "description": "A yearly income is typed, for the surtax"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goals",
+          "accounts",
+          "employer",
+          "income_known",
+          "warnings"
+        ],
+        "title": "LedgerGoals"
+      },
       "LedgerGroup": {
         "properties": {
           "name": {
@@ -60845,6 +61297,20 @@
             "minimum": 1.0,
             "title": "Thesis Months",
             "default": 12
+          },
+          "goal_odds_pct": {
+            "type": "number",
+            "maximum": 99.0,
+            "minimum": 50.0,
+            "title": "Goal Odds Pct",
+            "default": 80.0
+          },
+          "goal_real_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Goal Real Pct",
+            "default": 3.0
           }
         },
         "additionalProperties": false,

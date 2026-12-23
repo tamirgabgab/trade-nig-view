@@ -1729,6 +1729,10 @@ class PortfolioSettings(BaseModel):
     typed_days: int = Field(default=90, ge=1, le=3650)
     #: Today asks to look at a holding's thesis again this many months after it was written (RM9).
     thesis_months: int = Field(default=12, ge=1, le=120)
+    #: A goal's monthly deposit (RM10) is the one that is enough in this share of the worlds, and
+    #: its cautious odds take this yearly growth above prices when the past's was higher.
+    goal_odds_pct: float = Field(default=80.0, ge=50, le=99)
+    goal_real_pct: float = Field(default=3.0, ge=0, le=20)
 
 
 class AppSettings(BaseModel):

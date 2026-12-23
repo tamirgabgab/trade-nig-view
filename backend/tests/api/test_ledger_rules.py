@@ -407,7 +407,17 @@ def test_nothing_claude_reads_has_the_users_words(client: TestClient) -> None:
                 models(v, seen)
         return seen
 
-    mine = ("theses", "reviews", "rules", "answers", "trades", "employer", "awards", "proposed")
+    mine = (
+        "theses",
+        "reviews",
+        "rules",
+        "answers",
+        "trades",
+        "employer",
+        "awards",
+        "proposed",
+        "goals",
+    )
     words = models([v for p, v in spec["paths"].items() if p.split("/")[-1] in mine], set())
     words -= models(spec["paths"]["/api/ledger/transactions"], set())
     words |= {"LedgerThesisIn", "LedgerCheckIn", "LedgerPastSale"}

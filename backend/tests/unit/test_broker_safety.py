@@ -168,6 +168,7 @@ def test_the_ledgers_api_takes_no_credential(client: TestClient) -> None:
         "LedgerAnswerIn",
         "LedgerTradeIn",
         "LedgerAwardIn",  # RM10
+        "LedgerGoalIn",
     )
     for name in inputs:
         names |= set(schemas[name]["properties"])

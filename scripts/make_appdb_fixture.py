@@ -328,6 +328,10 @@ def ledger(client: TestClient) -> None:
             "/api/ledger/awards",
             json=[{"kind": "rsu", "symbol": "AAA", "day": "2024-05-15", "units": 160}],
         ),
+        client.post(
+            "/api/ledger/goals",
+            json={"name": "Synthetic", "day": "2040-01-01", "amount": 1000, "accounts": [1]},
+        ),
     ):
         if not response.is_success:
             raise SystemExit(response.text)

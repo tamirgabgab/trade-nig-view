@@ -30,6 +30,7 @@ from typing import Any, Literal, cast
 from app.data.issuers import Country, Issuer, IssuerKind
 from app.ledger.book import Currency, Kind, Txn
 from app.ledger.employer import Award
+from app.ledger.goals import Goal
 from app.storage.documents import connect
 
 SCHEMA = (
@@ -232,6 +233,7 @@ _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
 )
+_GOAL = "name, day, amount, linked, deposit, accounts, employer"
 _AWARD = "kind, symbol, day, units, price, vest_years, cliff_months, vest_every, sold"
 #: Sees every transaction as a change would leave them; raises to refuse the change.
 Check = Callable[[list[Txn]], None]
@@ -338,6 +340,12 @@ def _txn(row: tuple[Any, ...]) -> Txn:
     )
 
 
+def _goal(g: Goal) -> tuple[Any, ...]:
+    """A goal as its row, without its id."""
+    accounts = json.dumps(list(g.accounts))
+    return (g.name, g.day.isoformat(), g.amount, g.linked, g.deposit, accounts, g.employer)
+
+
 def _award(a: Award) -> tuple[Any, ...]:
     return (
         a.kind,
@@ -401,7 +409,8 @@ class LedgerStore:
     def delete_account(self, account_id: int) -> bool:
         """The account with its transactions and imports; False when there is none. The account
         dimension's targets (kept by name) go too when they name it: without its line they no
-        longer sum to 100, and a plan on them would sell the rest."""
+        longer sum to 100, and a plan on them would sell the rest. A goal goes on with its other
+        accounts."""
         with self._lock, self._conn:
             name = self._conn.execute(
                 "SELECT name FROM ledger_accounts WHERE id = ?", (account_id,)
@@ -411,6 +420,13 @@ class LedgerStore:
             ).fetchone()
             if name is not None and row is not None and name[0] in json.loads(row[0]):
                 self._conn.execute("DELETE FROM ledger_targets WHERE dimension = 'account'")
+            for goal_id, raw in self._conn.execute(
+                "SELECT id, accounts FROM ledger_goals"
+            ).fetchall():
+                kept = [a for a in json.loads(raw) if a != account_id]
+                self._conn.execute(
+                    "UPDATE ledger_goals SET accounts = ? WHERE id = ?", (json.dumps(kept), goal_id)
+                )
             gone = self._conn.execute("DELETE FROM ledger_accounts WHERE id = ?", (account_id,))
             for table in (
                 "ledger_transactions",
@@ -938,4 +954,49 @@ class LedgerStore:
     def delete_award(self, award_id: int) -> bool:
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_awards WHERE id = ?", (award_id,))
+        return gone.rowcount > 0
+
+    # The goals (RM10)
+
+    def goals(self) -> list[Goal]:
+        """By their days."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT id, {_GOAL} FROM ledger_goals ORDER BY day, id"  # noqa: S608
+            ).fetchall()
+        return [
+            Goal(
+                r[0],
+                r[1],
+                date.fromisoformat(r[2]),
+                r[3],
+                bool(r[4]),
+                r[5],
+                tuple(json.loads(r[6])),
+                bool(r[7]),
+            )
+            for r in rows
+        ]
+
+    def add_goal(self, g: Goal) -> None:
+        """Its id is ignored."""
+        with self._lock, self._conn:
+            self._conn.execute(
+                f"INSERT INTO ledger_goals ({_GOAL}) VALUES (?, ?, ?, ?, ?, ?, ?)",  # noqa: S608
+                _goal(g),
+            )
+
+    def save_goal(self, g: Goal) -> bool:
+        """In place of the goal of its id; False when there is none."""
+        with self._lock, self._conn:
+            done = self._conn.execute(
+                f"UPDATE ledger_goals SET ({_GOAL}) = (?, ?, ?, ?, ?, ?, ?) "  # noqa: S608
+                "WHERE id = ?",
+                (*_goal(g), g.id),
+            )
+        return done.rowcount > 0
+
+    def delete_goal(self, goal_id: int) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_goals WHERE id = ?", (goal_id,))
         return gone.rowcount > 0

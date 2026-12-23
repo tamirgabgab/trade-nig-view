@@ -176,7 +176,7 @@ class Desk:
         self.base = self.ground.base
         self.day = self.today.day
         lots = book.run(self.today.txns, self.today.market.rate).holdings
-        terms = account_terms(store)
+        self.terms = account_terms(store)
         #: The holdings of the accounts that trade, in the ledger's order.
         self.lines: dict[tuple[int, str], alloc.Position] = {}
         self.sellers: dict[tuple[int, str], Seller] = {}
@@ -186,7 +186,7 @@ class Desk:
                 whole = self.today.classify(key[1])[0] != "crypto"
                 self.lines[key] = lines[key]
                 self.sellers[key] = Seller(
-                    held, terms[key[0]], ix, self.day, self.today.rate, whole
+                    held, self.terms[key[0]], ix, self.day, self.today.rate, whole
                 )
 
     def counted(self, sales: Iterable[tuple[Seller, Sale]], day: date) -> bb.Counted:

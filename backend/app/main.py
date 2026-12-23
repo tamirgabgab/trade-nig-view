@@ -125,6 +125,7 @@ from app.api import ledger_allocation as ledger_allocation_api
 from app.api import ledger_costs as ledger_costs_api
 from app.api import ledger_decisions as ledger_decisions_api
 from app.api import ledger_employer as ledger_employer_api
+from app.api import ledger_goals as ledger_goals_api
 from app.api import ledger_guard as ledger_guard_api
 from app.api import ledger_papers as ledger_papers_api
 from app.api import ledger_performance as ledger_performance_api
@@ -1043,6 +1044,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_papers_api.router,
         ledger_sale_api.router,
         ledger_employer_api.router,
+        ledger_goals_api.router,
         ledger_rules_api.router,
         ledger_sales_api.router,
         ledger_stress_api.router,

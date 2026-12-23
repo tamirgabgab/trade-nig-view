@@ -5286,6 +5286,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goals
+         * @description Every goal with its odds by history and with a lower mean, or why it has none.
+         */
+        get: operations["goals_api_ledger_goals_get"];
+        put?: never;
+        /** Add Goal */
+        post: operations["add_goal_api_ledger_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Goal */
+        put: operations["save_goal_api_ledger_goals__goal_id__put"];
+        post?: never;
+        /** Delete Goal */
+        delete: operations["delete_goal_api_ledger_goals__goal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/theses": {
         parameters: {
             query?: never;
@@ -18896,6 +18935,175 @@ export interface components {
              */
             yearly: number | null;
         };
+        /** LedgerGoal */
+        LedgerGoal: {
+            /** Name */
+            name: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Linked
+             * @default true
+             */
+            linked: boolean;
+            /**
+             * Deposit
+             * @description A month, to all its accounts
+             * @default 0
+             */
+            deposit: number;
+            /** Accounts */
+            accounts?: number[];
+            /**
+             * Employer
+             * @description The employer's vested shares serve it too
+             * @default false
+             */
+            employer: boolean;
+            /** Id */
+            id: number;
+            /**
+             * Value
+             * @description What serves it today, before tax
+             */
+            value: number;
+            outlook: components["schemas"]["LedgerGoalOutlook"] | null;
+            /**
+             * Reason
+             * @description Why there is no outlook
+             */
+            reason: string | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerGoalAccount */
+        LedgerGoalAccount: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+            /**
+             * Monthly
+             * @description Its deposits less its withdrawals, a month of the last 12
+             */
+            monthly: number;
+        };
+        /**
+         * LedgerGoalIn
+         * @description ``amount`` after tax. ``linked``: in today's shekels, and the deposit rises with prices.
+         */
+        LedgerGoalIn: {
+            /** Name */
+            name: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Linked
+             * @default true
+             */
+            linked: boolean;
+            /**
+             * Deposit
+             * @description A month, to all its accounts
+             * @default 0
+             */
+            deposit: number;
+            /** Accounts */
+            accounts?: number[];
+            /**
+             * Employer
+             * @description The employer's vested shares serve it too
+             * @default false
+             */
+            employer: boolean;
+        };
+        /** LedgerGoalOdds */
+        LedgerGoalOdds: {
+            /**
+             * Reached
+             * @description The share of the worlds that reach the amount
+             */
+            reached: number;
+            /**
+             * Low
+             * @description What is left on the day, after tax: a tenth end below it
+             */
+            low: number;
+            /** Median */
+            median: number;
+            /**
+             * High
+             * @description A tenth end above it
+             */
+            high: number;
+            /**
+             * Deposit
+             * @description The monthly deposit that is enough in the wanted share of the worlds; null: no month is left
+             */
+            deposit: number | null;
+        };
+        /** LedgerGoalOutlook */
+        LedgerGoalOutlook: {
+            /**
+             * Months
+             * @description Whole months from today
+             */
+            months: number;
+            /**
+             * First
+             * Format: date
+             * @description The first month of the past
+             */
+            first: string;
+            /**
+             * Past
+             * @description Its months
+             */
+            past: number;
+            /**
+             * Real
+             * @description Its yearly growth above prices
+             */
+            real: number;
+            /** Cautious Real */
+            cautious_real: number;
+            history: components["schemas"]["LedgerGoalOdds"];
+            cautious: components["schemas"]["LedgerGoalOdds"];
+        };
+        /** LedgerGoals */
+        LedgerGoals: {
+            /** Goals */
+            goals: components["schemas"]["LedgerGoal"][];
+            /**
+             * Accounts
+             * @description The ones a goal can stand on
+             */
+            accounts: components["schemas"]["LedgerGoalAccount"][];
+            /**
+             * Employer
+             * @description The employer's vested shares, in shekels before tax
+             */
+            employer: number;
+            /**
+             * Income Known
+             * @description A yearly income is typed, for the surtax
+             */
+            income_known: boolean;
+            /** Warnings */
+            warnings: string[];
+        };
         /** LedgerGroup */
         LedgerGroup: {
             /** Name */
@@ -26090,6 +26298,16 @@ export interface components {
              * @default 12
              */
             thesis_months: number;
+            /**
+             * Goal Odds Pct
+             * @default 80
+             */
+            goal_odds_pct: number;
+            /**
+             * Goal Real Pct
+             * @default 3
+             */
+            goal_real_pct: number;
         };
         /** PortfolioTail */
         PortfolioTail: {
@@ -47632,6 +47850,119 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LedgerProposedAwards"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goals_api_ledger_goals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerGoals"];
+                };
+            };
+        };
+    };
+    add_goal_api_ledger_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerGoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_goal_api_ledger_goals__goal_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerGoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_goal_api_ledger_goals__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

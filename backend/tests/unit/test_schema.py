@@ -917,6 +917,7 @@ def test_rm10_version_17_gains_the_awards_and_the_goals(tmp_path: Path) -> None:
     """RM10's migration on the committed version 17 file: backed up, the two tables added as the
     ledger makes them for a new file, every row of version 17 kept, and each written after."""
     from app.ledger.employer import Award  # noqa: PLC0415
+    from app.ledger.goals import Goal  # noqa: PLC0415
     from app.storage.ledger import LedgerStore  # noqa: PLC0415
     from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
 
@@ -948,5 +949,17 @@ def test_rm10_version_17_gains_the_awards_and_the_goals(tmp_path: Path) -> None:
         assert store.delete_award(1)
         assert not store.delete_award(1)
         assert store.awards() == [replace(late, id=2, units=30)]
+        assert store.goals() == []
+        home = Goal(0, "Home", date(2030, 1, 1), 5e5, deposit=1500, accounts=(1, 2))
+        near = Goal(0, "Car", date(2027, 1, 1), 1e5, linked=False, employer=True)
+        store.add_goal(home)
+        store.add_goal(near)
+        assert store.goals() == [replace(near, id=2), replace(home, id=1)]
+        assert store.save_goal(replace(home, id=1, amount=6e5))
+        assert not store.save_goal(replace(home, id=3))
+        assert store.delete_goal(2)
+        assert store.goals() == [replace(home, id=1, amount=6e5)]
+        assert store.delete_account(1)
+        assert store.goals()[0].accounts == (2,)
     finally:
         store.close()
