@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from app.analysis.watch import WatchState, step
 from app.backtest.market import close_times
 from app.data import alerts as alerts_module
-from app.data.alerts import Alert, AlertService
+from app.data.alerts import AlertService
 from app.data.bar_service import BarService, BarsResult
 from app.models.bars import Interval
 from app.models.settings import Notifications
