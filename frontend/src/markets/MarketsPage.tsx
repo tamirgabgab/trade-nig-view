@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { useMarketsOverview } from '../api/markets.ts';
+import { PageBackdrop } from '../components/PageBackdrop.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
@@ -37,58 +38,60 @@ export function MarketsPage({ className }: { className: string | undefined }) {
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Markets">
       <PageHeader title="Markets" guide="guide-markets#opening-markets" />
-      <div className={styles.page}>
-        {query.isError && (
-          <p className={research.error} role="alert">
-            {errorText(query.error)}
-          </p>
-        )}
-        {data === undefined && !query.isError && (
-          <p className={research.note} role="status">
-            Loading the markets…
-          </p>
-        )}
-        {data !== undefined && (
-          <>
-            {data.missing.length > 0 && (
-              <p className={research.note} role="status">
-                Still downloading: {data.missing.join(', ')}. They fill in by themselves.
-              </p>
-            )}
-            {data.failed.length > 0 && (
-              <p className={research.error} role="alert">
-                No daily bars could be loaded for {data.failed.join(', ')}.
-              </p>
-            )}
-            <IndexTiles tiles={data.indexes} onChart={chart} />
-            <div className={styles.layout}>
-              <MarketMap
-                groups={data.groups}
-                periods={[DAY, ...data.periods]}
-                period={period}
-                onPeriod={setPeriod}
-                onChart={chart}
-                onResearch={(sector) => {
-                  useUiStore.getState().openSector(sector);
-                }}
-              />
-              <div className={styles.column}>
-                <Movers groups={data.groups} period={period} onChart={chart} />
-                <BreadthCard markets={data.markets} groups={data.groups} />
-                <NewsCard
-                  news={data.news}
-                  onNews={(symbol) => {
-                    chart(symbol);
-                    useUiStore.getState().openSidebar('news');
+      <PageBackdrop>
+        <div className={styles.page}>
+          {query.isError && (
+            <p className={research.error} role="alert">
+              {errorText(query.error)}
+            </p>
+          )}
+          {data === undefined && !query.isError && (
+            <p className={research.note} role="status">
+              Loading the markets…
+            </p>
+          )}
+          {data !== undefined && (
+            <>
+              {data.missing.length > 0 && (
+                <p className={research.note} role="status">
+                  Still downloading: {data.missing.join(', ')}. They fill in by themselves.
+                </p>
+              )}
+              {data.failed.length > 0 && (
+                <p className={research.error} role="alert">
+                  No daily bars could be loaded for {data.failed.join(', ')}.
+                </p>
+              )}
+              <IndexTiles tiles={data.indexes} onChart={chart} />
+              <div className={styles.layout}>
+                <MarketMap
+                  groups={data.groups}
+                  periods={[DAY, ...data.periods]}
+                  period={period}
+                  onPeriod={setPeriod}
+                  onChart={chart}
+                  onResearch={(sector) => {
+                    useUiStore.getState().openSector(sector);
                   }}
                 />
-                <MacroCard />
+                <div className={styles.column}>
+                  <Movers groups={data.groups} period={period} onChart={chart} />
+                  <BreadthCard markets={data.markets} groups={data.groups} />
+                  <NewsCard
+                    news={data.news}
+                    onNews={(symbol) => {
+                      chart(symbol);
+                      useUiStore.getState().openSidebar('news');
+                    }}
+                  />
+                  <MacroCard />
+                </div>
               </div>
-            </div>
-            <MacroHistoryCard />
-          </>
-        )}
-      </div>
+              <MacroHistoryCard />
+            </>
+          )}
+        </div>
+      </PageBackdrop>
     </section>
   );
 }

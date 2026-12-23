@@ -1,0 +1,19 @@
+/* The page's body, over its background (ER6): the layer sits under the content of this isolated
+   frame, so the cards (opaque) cover it and only the gaps between them show it. */
+.frame {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Half the chart's strength: every background there stays at about 12 %, so here about 6 %. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.5;
+  pointer-events: none;
+}

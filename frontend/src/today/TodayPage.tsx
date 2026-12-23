@@ -11,6 +11,7 @@ import { Skeleton } from '../components/Skeleton.tsx';
 import { EventTime } from '../components/EventTime.tsx';
 import { format, plural } from '../components/formatNumber.ts';
 import { goToLink } from '../components/goToLink.ts';
+import { PageBackdrop } from '../components/PageBackdrop.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
@@ -395,21 +396,23 @@ export function TodayPage({ className }: { className: string | undefined }) {
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Today">
       <PageHeader title="Today" actions={actions} guide="guide-chart#today" />
-      <div className={styles.body}>
-        <AdvanceDue />
-        <YearEnd />
-        {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
-        {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}
-        {day !== undefined &&
-          (empty(day) ? (
-            <EmptyState icon={<Sunrise size={32} />}>
-              Nothing changed in your alerts, accounts, journal, calendar, data or portfolio since
-              the last look.
-            </EmptyState>
-          ) : (
-            <Blocks day={day} />
-          ))}
-      </div>
+      <PageBackdrop>
+        <div className={styles.body}>
+          <AdvanceDue />
+          <YearEnd />
+          {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
+          {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}
+          {day !== undefined &&
+            (empty(day) ? (
+              <EmptyState icon={<Sunrise size={32} />}>
+                Nothing changed in your alerts, accounts, journal, calendar, data or portfolio since
+                the last look.
+              </EmptyState>
+            ) : (
+              <Blocks day={day} />
+            ))}
+        </div>
+      </PageBackdrop>
     </section>
   );
 }

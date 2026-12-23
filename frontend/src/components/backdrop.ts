@@ -6,6 +6,21 @@ import type { Backdrop } from '../store/settingsStore.ts';
 import styles from './ChartBackdrop.module.css';
 import { localDate } from './formatClock.ts';
 
+/**
+ * The backgrounds that may also lie behind a page's cards (ER6): the still ones that need no chart.
+ * Ghost and Regime follow the chart's bars, Ticker runs under its volume, and Candles and Aurora
+ * move (nothing in a page's chrome moves on its own); the theme's colour is no background at all.
+ */
+export const PAGE_BACKDROPS: ReadonlySet<Backdrop> = new Set<Backdrop>([
+  'gradient',
+  'topo',
+  'dots',
+  'blueprint',
+  'grain',
+  'hatch',
+  'image',
+]);
+
 /** The backgrounds drawn by a class on the backdrop itself (the chart's and the gallery's tiles). */
 export const PATTERNS: Partial<Record<Backdrop, string | undefined>> = {
   gradient: styles.gradient,

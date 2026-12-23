@@ -30,6 +30,7 @@ import {
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 import { Button } from './Button.tsx';
+import { PAGE_BACKDROPS } from './backdrop.ts';
 import { BackdropGallery } from './BackdropGallery.tsx';
 import { format } from './formatNumber.ts';
 import { SettingChoice } from './SettingChoice.tsx';
@@ -309,6 +310,21 @@ export function AppearanceSettings() {
       <p className={styles.hint}>
         A chart can have its own instead: right-click it › Background of this chart…
       </p>
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={settings.pageBackdrop}
+          onChange={(event) => {
+            settings.set({ pageBackdrop: event.target.checked });
+          }}
+        />
+        Behind Today and Markets too
+      </label>
+      {settings.pageBackdrop &&
+        settings.backdrop !== 'solid' &&
+        !PAGE_BACKDROPS.has(settings.backdrop) && (
+          <p className={styles.hint}>This one is drawn behind the chart only.</p>
+        )}
       {settings.backdrop === 'ghost' && (
         <p className={styles.hint}>Decorative: the whole history, not on the time axis.</p>
       )}
