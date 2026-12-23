@@ -1,6 +1,6 @@
 """The state machine (LK14, ADR 0239) against a scalar model that walks one bar at a time and
 reads each condition by its own hand, on random machines and bars: the whole history, a run that
-begins anywhere, and a watcher that keeps its bar in Idle between checks give one answer."""
+begins anywhere, and a watcher that keeps one bar between checks give one answer."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from app.analysis.expr_eval import Context
 from app.analysis.machine import (
     CANCEL,
     LIMIT,
+    MERGED,
     UNKNOWN,
     Machine,
     Reader,
@@ -25,7 +26,7 @@ from app.analysis.machine import (
     settle,
 )
 from app.models.bars import BarFrame, Interval
-from app.models.machines import StateMachine
+from app.models.machines import AUTOMATIC, StateMachine
 
 Bars = Mapping[str, list[float]]
 
@@ -119,11 +120,14 @@ def golden(
 
 @st.composite
 def machines(draw: st.DrawFn) -> StateMachine:
-    """A machine of one to four states. The first keeps ``level``, and every start goes to it, so
-    each state may read it; the time limits go back towards Idle."""
+    """A machine of one to four states; the time limits go back towards Idle. The first keeps
+    ``level``. When every start goes to it each state may read it; else none does, and what is
+    kept is set on some of the ways to a state only."""
     n = draw(st.integers(1, 4))
     names = [f"S{i}" for i in range(n)]
-    conditions = st.sampled_from([*CONDITIONS])
+    level = draw(st.booleans(), label="every start goes to the first")
+    conditions = st.sampled_from([*CONDITIONS] if level else [*PLAIN, *READING])
+    values = VALUES if level else TAKEN
 
     def moves(i: int) -> list[dict[str, str]]:
         found = [
@@ -141,7 +145,7 @@ def machines(draw: st.DrawFn) -> StateMachine:
             "ring": i == n - 1,
             "remember": [{"name": "level", "expr": draw(st.sampled_from([*TAKEN]))}]
             if i == 0
-            else [{"name": "peak", "expr": draw(st.sampled_from([*VALUES]))}]
+            else [{"name": "peak", "expr": draw(st.sampled_from([*values]))}]
             if draw(st.booleans())
             else [],
         }
@@ -149,7 +153,10 @@ def machines(draw: st.DrawFn) -> StateMachine:
     ]
     starts = draw(st.lists(st.sampled_from([*PLAIN]), min_size=1, max_size=2))
     return StateMachine.model_validate({
-        "start": [{"when": c, "to": names[0]} for c in starts],
+        "start": [
+            {"when": c, "to": names[0] if level or i == 0 else names[-1]}
+            for i, c in enumerate(starts)
+        ],
         "states": states,
         "cancel": draw(st.none() | conditions),
     })  # fmt: skip
@@ -182,11 +189,14 @@ def machine(body: StateMachine) -> Machine:
     return compiled(body, Interval.D1)
 
 
-def same(got: list[Step], want: list[Step], scale: float = 1.0) -> None:
-    """The same steps, on prices ``scale`` times the golden ones."""
-    assert [s[:3] for s in got] == [s[:3] for s in want]
+def same(m: Machine, got: list[Step], want: list[Step], scale: float = 1.0) -> None:
+    """The same steps, on prices ``scale`` times the golden ones; a state remembers what every way
+    to it has set."""
+    assert [s[:2] for s in got] == [s[:2] for s in want]
+    assert all(a.cause in (b.cause, MERGED) for a, b in zip(got, want, strict=True))
     for a, b in zip(got, want, strict=True):
-        np.testing.assert_equal(a.kept, {k: v * scale for k, v in b.kept.items()})
+        assert set(a.kept) == set(m.states[a.state].names) - {*AUTOMATIC}
+        np.testing.assert_equal(a.kept, {k: b.kept[k] * scale for k in a.kept})
 
 
 @settings(deadline=None)
@@ -194,10 +204,12 @@ def same(got: list[Step], want: list[Step], scale: float = 1.0) -> None:
 def test_the_run_is_the_scalar_model(body: StateMachine, bars: list[int]) -> None:
     frame = frame_of(bars)
     states, steps = golden(body, lists(frame))
-    track = run(machine(body), context(frame), idle=0)
+    m = machine(body)
+    track = run(m, context(frame), idle=0)
     assert track.states.tolist() == states
-    same(track.steps, steps)
-    assert track.idle == max(t for t, s in enumerate(states) if s == 0)
+    same(m, track.steps, steps)
+    assert MERGED not in [s.cause for s in track.steps]
+    assert (track.since, track.idle) == (max(t for t, s in enumerate(states) if s == 0), True)
 
 
 @settings(deadline=None)
@@ -217,8 +229,11 @@ def test_it_settles_only_where_every_start_agrees(
     age = data.draw(st.integers(0, limit - 1), label="age")
     close = float(frame.close[at])
     memory = Memory(at - age, {k: close + data.draw(st.integers(-8, 8)) / 4 for k in LEVELS})
-    states, _ = golden(body, lists(frame), at, state, memory)
-    assert states[settled - at] == 0
+    states, steps = golden(body, lists(frame), at, state, memory)
+    assert states[settled.at - at] == settled.state
+    if settled.state != 0:
+        last = [s for s in steps if s.at <= settled.at][-1]
+        same(m, [Step(settled.at, settled.state, MERGED, settled.kept)], [last])
 
 
 LEVELS = ("level", "peak")
@@ -236,37 +251,50 @@ def test_a_tail_is_not_known_or_the_whole_historys(
     part = run(m, context(frame.take(slice(cut, None))), begin=m.lookback - 1)
     known = np.flatnonzero(part.states != UNKNOWN)
     if len(known) == 0:
-        assert part.idle is None
+        assert part.since is None
         return
     first = int(known[0])
-    assert part.states[first] == 0
     assert part.states[first:].tolist() == states[first + cut :]
-    same([s._replace(at=s.at + cut) for s in part.steps], [s for s in steps if s.at > first + cut])
+    # In Idle, or in a state from the step into it on.
+    at = first if part.states[first] == 0 else part.steps[0].at - 1
+    assert (part.states[first] == 0) == (MERGED not in [s.cause for s in part.steps])
+    same(
+        m,
+        [s._replace(at=s.at + cut) for s in part.steps],
+        [s for s in steps if s.at > at + cut],
+    )
 
 
 @settings(deadline=None)
 @given(machines(), STEPS, st.data())
-def test_checks_that_keep_the_bar_in_idle_walk_the_same_way(
+def test_checks_that_keep_one_bar_walk_the_same_way(
     body: StateMachine, bars: list[int], data: st.DataObject
 ) -> None:
     """Each check reads a tail from a few bars before the bar it kept, on prices that a split may
-    have halved since; it finds every step once."""
+    have halved since; it finds every step once. A state that was not known at first, once it is
+    known, is known in every later check."""
     frame = frame_of(bars)
     m = machine(body)
-    _, steps = golden(body, lists(frame))
-    idle, done, scale = 0, 0, 1.0
+    states, steps = golden(body, lists(frame))
+    since, idle = (0, True) if data.draw(st.booleans(), label="known") else (m.lookback - 1, False)
+    done, scale, was = since, 1.0, idle
     while done < len(bars) - 1:
         checked, done = done, data.draw(st.integers(done + 1, len(bars) - 1), label="check")
         scale *= data.draw(st.sampled_from([1.0, 0.5]), label="split")
-        cut = max(0, idle - m.lookback)
+        cut = max(0, since - m.lookback)
         now = frame.take(slice(cut, done + 1))
         halved = {k: getattr(now, k) * scale for k in ("open", "high", "low", "close")}
-        track = run(m, context(BarFrame.from_columns(time=now.time, volume=now.volume, **halved)),
-                    idle=idle - cut)  # fmt: skip
-        found = [s._replace(at=s.at + cut) for s in track.steps if s.at + cut > checked]
-        same(found, [s for s in steps if checked < s.at <= done], scale)
-        assert track.idle is not None
-        idle = track.idle + cut
+        ctx = context(BarFrame.from_columns(time=now.time, volume=now.volume, **halved))
+        begin = since - cut
+        track = run(m, ctx, idle=begin) if idle else run(m, ctx, begin=begin)
+        if track.since is None:
+            assert not was
+            continue
+        assert track.states[-1] == states[done]
+        if was:
+            found = [s._replace(at=s.at + cut) for s in track.steps if s.at + cut > checked]
+            same(m, found, [s for s in steps if checked < s.at <= done], scale)
+        since, idle, was = track.since + cut, track.idle, True
 
 
 def test_a_start_that_is_always_true_is_never_known() -> None:
@@ -278,7 +306,7 @@ def test_a_start_that_is_always_true_is_never_known() -> None:
     )
     track = run(machine(body), context(frame_of([1] * 60)))
     assert (track.states == UNKNOWN).all()
-    assert track.idle is None
+    assert track.since is None
 
 
 @pytest.mark.parametrize("n", [0, 1])
@@ -286,4 +314,4 @@ def test_no_bars_is_not_known(n: int) -> None:
     body = StateMachine.model_validate(
         {"start": [{"when": "true", "to": "A"}], "states": [{"name": "A", "ring": True}]}
     )
-    assert run(machine(body), context(frame_of([1] * 12).take(slice(0, n)))).idle is None
+    assert run(machine(body), context(frame_of([1] * 12).take(slice(0, n)))).since is None

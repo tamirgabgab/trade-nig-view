@@ -86,8 +86,8 @@ $$
 
 It fires when it enters a state marked to ring. What a state remembers is one number of bar $e$, and `@high_since` is
 $\max(H_e, \dots, H_t)$. The state at $t$ depends on all the bars before it, so a check follows every way the machine could
-have gone from the first bar it reads, and takes the state as known only from the first bar on which every way is in
-*Idle*. The guide has [how to write one](learn:guide-chart#state-machines).
+have gone from the first bar it reads, and takes the state as known only from the first bar on which they have all come
+together, in *Idle* or in one state entered on the same bar. The guide has [how to write one](learn:guide-chart#state-machines).
 
 ## Defaults
 
@@ -176,8 +176,8 @@ follow-up's check-ins and exit included, are held.
 - A watcher reads its own symbol's bars: an indicator that reads other symbols or daily bars inside intraday bars is
   refused in an expression.
 
-- A state machine whose start is true on every bar is never in Idle, so its state is never known. Write a start that
-  happens on a bar: a crossing, a new high.
+- A state machine whose start is true on every bar starts again whenever it can, so where it is depends on when it began, and
+  its state may never be known. Write a start that happens on a bar: a crossing, a new high.
 
 ## Where it comes from
 

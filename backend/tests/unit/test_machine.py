@@ -10,8 +10,8 @@ from pydantic import ValidationError
 
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import Context
-from app.analysis.machine import CANCEL, LIMIT, Machine, compiled, run
-from app.analysis.machine_watch import stands, tail, told
+from app.analysis.machine import CANCEL, LIMIT, MERGED, Machine, compiled, run
+from app.analysis.machine_watch import kept, rings, stands, tail, told, walk
 from app.analysis.watch import MAX_TAIL, WatchState
 from app.models.bars import BarFrame, Interval
 from app.models.machines import MachineStands, StateMachine
@@ -101,8 +101,8 @@ def test_an_unknown_state_has_no_conditions() -> None:
 def test_the_tail_holds_every_limit_in_a_row_or_the_bar_that_is_kept() -> None:
     m = machine()
     assert tail(m, None) == 500 + 9
-    assert tail(m, WatchState(checked=0, idle=0, away=80)) == 580
-    assert tail(m, WatchState(checked=0, idle=0, away=10_000)) == MAX_TAIL
+    assert tail(m, WatchState(checked=0, since=0, idle=True, away=80)) == 580
+    assert tail(m, WatchState(checked=0, since=0, idle=True, away=10_000)) == MAX_TAIL
 
 
 def _state(name: str, **more: Any) -> dict[str, Any]:
@@ -181,3 +181,70 @@ def test_a_way_back_to_an_earlier_state_is_settled() -> None:
     # known, so it may go back to Low on that bar; that Low's own low is, so only its limit ends
     # it.
     assert track.states.tolist() == [-1] * 12 + [0, 0]
+
+
+#: Long and Short go to each other at a crossing of 10, and Idle only starts the first.
+REVERSAL: dict[str, Any] = {
+    "start": [{"when": "cross_above(close, 10)", "to": "Long"}],
+    "states": [
+        {"name": "Long", "limit": 5, "ring": True,
+         "moves": [{"when": "cross_below(close, 10)", "to": "Short"}]},
+        {"name": "Short", "limit": 5, "ring": True,
+         "moves": [{"when": "cross_above(close, 10)", "to": "Long"}]},
+    ],
+}  # fmt: skip
+
+
+def test_states_that_never_go_back_to_idle_are_known_once_the_ways_meet() -> None:
+    """A Long and a Short that each last until the other: Idle is never sure, but from bar 6, the
+    second crossing up, each way is in a Long that began there. Its firing is one of that bar, and
+    the later checks walk from the same bar."""
+    m = compiled(StateMachine.model_validate(REVERSAL), Interval.D1)
+    #         0  1   2  3  4   5  6   7   8  9  10  11
+    closes = [9, 11, 9, 9, 11, 9, 11, 11, 9, 9, 11, 9.0]
+    track = run(m, context(closes))
+    # The state before the bars is gone at bar 4 at the latest, by its limit; one of them was in
+    # Idle until bar 4's crossing up, when the others go to Long too.
+    assert track.states.tolist() == [-1] * 4 + [1, 2, 1, 1, 2, 2, 1, 2]
+    assert track.steps[0] == (4, 1, MERGED, {})
+    assert (track.since, track.idle) == (0, False)
+    assert rings(m, track, 0) == list(range(len(track.steps)))
+    assert told(m, track, 0, 2) == "Long (… → Long)"
+    assert told(m, track, 2, 2) == "Long (… → Long → Short → Long)"
+    assert told(m, track, 5, 2) == "Short (… → Short → Long → Short → Long → Short)"
+
+    ctx = context(closes[:8])
+    state = kept(m, walk(m, ctx, None, whole=True), ctx.frame.time)
+    assert (state.since, state.idle, state.away) == (0, False, 7)
+    again = walk(m, context(closes), state, whole=True)
+    assert again.states.tolist() == track.states.tolist()
+
+
+def test_a_value_set_on_one_of_the_ways_is_not_remembered() -> None:
+    """Straight from Idle there is no level in B, so B does not have the one that A set."""
+    body = {
+        "start": [{"when": "close > 20", "to": "A"}, {"when": "close > 10", "to": "B"}],
+        "states": [
+            {"name": "A", "moves": [{"when": "close < 15", "to": "B"}],
+             "remember": [{"name": "level", "expr": "close"}]},
+            {"name": "B", "ring": True},
+        ],
+    }  # fmt: skip
+    m, ctx = compiled(StateMachine.model_validate(body), Interval.D1), context([9.0, 21, 14])
+    track = run(m, ctx, idle=0)
+    assert [dict(s.kept) for s in track.steps] == [{"level": 21.0}, {}]
+    assert told(m, track, 1, 2) == "B (Idle → A → B)"
+    shown, _ = stands(m, ctx, track, Interval.D1, atr=lambda: None, decimals=2)
+    assert shown.model_dump()["remembered"] == []
+
+
+def test_a_long_condition_stands_on_the_board() -> None:
+    """Its text is within the limit as it was typed, and over it with the spaces of ours."""
+    long = " and ".join(["high<lowest(low,3)"] * 20)
+    assert len(long) <= 500
+    moves = [{"when": long, "to": "Pullback"}]
+    m = machine(states=[{**PULLBACK["states"][0], "moves": moves}, *PULLBACK["states"][1:]])
+    ctx = context(WAY[:5])
+    shown, rule = stands(m, ctx, run(m, ctx, idle=2), Interval.D1, atr=lambda: 1.0, decimals=2)
+    assert shown.state == "Breakout"
+    assert rule.conditions[0].label == f"→ Pullback: {long}"

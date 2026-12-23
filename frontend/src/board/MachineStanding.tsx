@@ -15,8 +15,8 @@ export function MachineStanding({
     return (
       <p className={planner.note}>
         Its state is not known yet: the bars read could have left it in more than one. It is known
-        from the first bar on which every way it could have gone is back in Idle, and nothing fires
-        before that.
+        from the first bar on which every way it could have gone has come together, in Idle or in one
+        state, and nothing fires before that.
       </p>
     );
   if (bars == null || left == null)

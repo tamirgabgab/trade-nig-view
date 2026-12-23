@@ -25,13 +25,15 @@ the bars before it, and a watcher reads a tail of them. So a run does not guess:
 on it follows *every* way the machine could have gone (:func:`settle`): each state it could be in
 already, then each that those lead to. What a way remembers is worked out where the bars read tell
 it; a condition on a value from before them is taken as either true or false. From the first bar on
-which every way is in Idle, the machine is in Idle whatever came before, and one path follows from
-there. Until then its state is not known. Two runs that began on different bars therefore never
-disagree: each is not known, or the one that the whole history gives (a property test).
+which every way has come together, in Idle or in one state entered on one bar with the same values,
+the machine is there whatever came before, and one path follows. Until then its state is not known.
+Two runs that began on different bars therefore never disagree: each is not known, or the one that
+the whole history gives (a property test).
 
-A watcher keeps the last bar on which its machine was in Idle and walks again from there at each
-check: that bar is all of its state. The remembered prices are taken again from the bars, so a
-split or a dividend that rescales them does not leave an old price behind.
+A watcher keeps one bar, and walks again from it at each check: the last on which its machine was
+in Idle, or, while it has not been there, the bar from which its ways came together. That bar is
+all of its state. The remembered prices are taken again from the bars, so a split or a dividend
+that rescales them does not leave an old price behind.
 """
 
 from __future__ import annotations
@@ -52,8 +54,9 @@ from app.models.machines import AUTOMATIC, IDLE, Move, StateMachine
 
 #: The state of a bar on which it is not known.
 UNKNOWN = -1
-#: What moved the machine, beside the number of its move.
-CANCEL, LIMIT = -1, -2
+#: What moved the machine, beside the number of its move. ``MERGED``: more than one, since several
+#: ways came together there.
+CANCEL, LIMIT, MERGED = -1, -2, -3
 NO, YES, EITHER = 0, 1, 2
 #: The most ways :func:`settle` follows; a machine with more is not known on the bars read.
 MAX_WAYS = 1000
@@ -65,6 +68,7 @@ Kept = tuple[tuple[str, float | None], ...]
 class Way(NamedTuple):
     when: Compiled
     to: int
+    text: str  #: as it is saved
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,8 +92,8 @@ class Machine:
 
 
 class Step(NamedTuple):
-    """The machine entered ``state`` on bar ``at``, by its ``cause`` (a move's number, ``CANCEL``
-    or ``LIMIT``), with ``kept`` remembered (the automatic ones left out)."""
+    """The machine entered ``state`` on bar ``at``, by its ``cause`` (a move's number, ``CANCEL``,
+    ``LIMIT`` or ``MERGED``), with ``kept`` remembered (the automatic ones left out)."""
 
     at: int
     state: int
@@ -100,8 +104,10 @@ class Step(NamedTuple):
 class Track(NamedTuple):
     states: npt.NDArray[np.int8]  # each bar's, at its close
     steps: list[Step]
-    #: The last bar on which it was in Idle (None: its state is not known on the last bar).
-    idle: int | None
+    #: The bar to walk again from (None: its state is not known on the last bar).
+    since: int | None
+    #: It was in Idle at the close of ``since``; otherwise its ways from there on come together.
+    idle: bool
 
 
 # ------------------------------------------------------------------------------------ the check
@@ -150,7 +156,7 @@ def _compiled(text: str, interval: Interval) -> Machine:
 
     def moves(name: str, body: Sequence[Move], names: Mapping[str, bool]) -> tuple[Way, ...]:
         return tuple(
-            Way(one(f"{name}, row {k}", m.when, "bool", names), index[m.to])
+            Way(one(f"{name}, row {k}", m.when, "bool", names), index[m.to], m.when)
             for k, m in enumerate(body, 1)
         )
 
@@ -272,6 +278,7 @@ class _Ways:
         self.m, self.reader = m, reader
         #: By bar: the states that some way enters on it, each with what it remembers then.
         self.entered: list[set[tuple[int, Kept]]] = [set() for _ in range(reader.bars)]
+        self.idle: set[int] = set()  # the bars on which some way goes back to Idle
         self.starts = _starts(m, reader)
 
     def follow(self, s: int, kept: Kept, entered: int | None, first: int) -> int:
@@ -279,14 +286,14 @@ class _Ways:
         on any bar before it: every state it could go to, and the first bar at whose close it is
         certain to have left (the number of bars: not yet)."""
         here, cancel = self.m.states[s], self.m.cancel
-        reads = [*([] if cancel is None else [Way(cancel, 0)]), *here.moves]
+        reads = [*([] if cancel is None else [(cancel, 0)]), *((w.when, w.to) for w in here.moves)]
         limit = first + here.limit - 1
         last = min(limit, self.reader.bars - 1)
-        codes = [self.code(w.when, first, last, entered, kept) for w in reads]
+        codes = [self.code(when, first, last, entered, kept) for when, _ in reads]
         for t in range(first, last + 1):
-            for way, code in zip(reads, codes, strict=True):
+            for (_, to), code in zip(reads, codes, strict=True):
                 if code[t - first] != NO:
-                    self.go(t, way.to, entered, kept)
+                    self.go(t, to, entered, kept)
                 if code[t - first] == YES:
                     return t
             if t == limit or entered is None:
@@ -308,6 +315,7 @@ class _Ways:
     def go(self, t: int, to: int, entered: int | None, kept: Kept) -> None:
         """A way enters state ``to`` on bar ``t``; from Idle it goes on to the next start."""
         if to == 0:
+            self.idle.add(t)
             k = int(np.searchsorted(self.starts, t, side="right"))
             if k == len(self.starts):
                 return
@@ -340,25 +348,44 @@ def _start(m: Machine, reader: Reader, t: int) -> int:
     return next(i for i, w in enumerate(m.states[0].moves) if reader.true(w.when)[t])
 
 
-def settle(m: Machine, reader: Reader, begin: int) -> int | None:
-    """The first bar from ``begin`` on at whose close the machine is in Idle whatever state it was
-    in at the close of the bar before ``begin`` (module docstring); None: there is none."""
+class Settled(NamedTuple):
+    """Where the machine is at the close of bar ``at``, whatever came before the bars read: in Idle,
+    or in the ``state`` that it entered on that bar with ``kept`` remembered."""
+
+    at: int
+    state: int
+    kept: Mapping[str, float]
+
+
+def settle(m: Machine, reader: Reader, begin: int) -> Settled | None:
+    """The first bar from ``begin`` on at whose close every state the machine could have been in at
+    the close of the bar before ``begin`` has led to one (module docstring); None: there is
+    none."""
     ways = _Ways(m, reader)
     ways.go(begin - 1, 0, None, ())
-    # In a state already, since any bar that its limit allows: nothing it remembers is known.
-    gone = max(
+    starts = set(ways.starts.tolist())
+    # For each way that may be in a state, the first bar on which it has left. In one already, since
+    # any bar that its limit allows: nothing it remembers is known.
+    there = [
         ways.follow(s, tuple((k, None) for k in here.names if k not in AUTOMATIC), None, begin)
         for s, here in enumerate(m.states[1:], 1)
-    )
-    followed = 0
+    ]
+    idle, followed = True, 0  # whether some way is in Idle
     for t in range(begin, reader.bars):
-        for s, kept in ways.entered[t]:
-            gone = max(gone, ways.follow(s, kept, t, t + 1))
+        idle = t in ways.idle or (idle and t not in starts)
+        there = [gone for gone in there if gone > t]
+        there += [ways.follow(s, kept, t, t + 1) for s, kept in ways.entered[t]]
         followed += len(ways.entered[t])
         if followed > MAX_WAYS:
             return None
-        if gone <= t:
-            return t
+        if not there:
+            return Settled(t, 0, {})
+        # Ways come together on the bar they enter a state on: they do not end.
+        if len(there) == len(ways.entered[t]) == 1 and not idle:
+            ((s, kept),) = ways.entered[t]
+            known = {k: v for k, v in kept if v is not None}
+            if len(known) == len(kept):
+                return Settled(t, s, known)
     return None
 
 
@@ -368,13 +395,13 @@ def run(m: Machine, ctx: Context, *, idle: int | None = None, begin: int = 0) ->
     reader = Reader(ctx)
     n = reader.bars
     states = np.full(n, UNKNOWN, dtype=np.int8)
-    at = settle(m, reader, begin) if idle is None else idle
-    if at is None:
-        return Track(states, [], None)
+    found = settle(m, reader, begin) if idle is None else Settled(idle, 0, {})
+    if found is None:
+        return Track(states, [], None, idle=False)
     starts = _starts(m, reader)
-    steps: list[Step] = []
-    kept: dict[str, float] = {}
-    s, last = 0, at  # in state ``s`` since bar ``at``; ``last``: the newest bar in Idle
+    at, s, kept = found  # in state ``s`` since bar ``at``
+    steps = [] if s == 0 else [Step(at, s, MERGED, kept)]
+    last: int | None = None  # the newest bar in Idle
     while True:
         here = m.states[s]
         if s == 0:
@@ -386,10 +413,11 @@ def run(m: Machine, ctx: Context, *, idle: int | None = None, begin: int = 0) ->
             t, cause = _leaves(m, reader, s, at, kept)
         states[at:t] = s
         if t == n:
-            return Track(states, steps, last)
+            return Track(states, steps, begin if last is None else last, idle=last is not None)
         to = 0 if cause == CANCEL else here.after if cause == LIMIT else here.moves[cause].to
         new = {name: float(reader.on(c, t, t, at, kept)[0]) for name, c in m.states[to].remember}
-        kept = {**kept, **new} if to else {}
+        # A value that only some of the ways to a state have set is not remembered in it.
+        kept = {k: v for k, v in {**kept, **new}.items() if k in m.states[to].names}
         steps.append(Step(t, to, cause, kept))
         s, at = to, t
 

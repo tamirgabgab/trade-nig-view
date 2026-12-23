@@ -12,7 +12,7 @@ import numpy.typing as npt
 
 from app.analysis import board
 from app.analysis.expr_eval import Context, Values
-from app.analysis.machine import UNKNOWN, Machine, Track, remembered, run
+from app.analysis.machine import MERGED, UNKNOWN, Machine, Track, remembered, run
 from app.analysis.watch import (
     MAX_TAIL,
     TAIL_LENGTHS,
@@ -45,21 +45,22 @@ def walk(m: Machine, ctx: Context, state: WatchState | None, *, whole: bool) -> 
     only warm the averages up (half of :func:`tail_bars`' look-backs)."""
     times = ctx.frame.time
     begin = 0 if whole else min(TAIL_LENGTHS // 2 * m.lookback, len(times) // 2)
-    if state is not None and state.idle is not None:
-        at = int(np.searchsorted(times, state.idle))
-        if begin <= at < len(times) and int(times[at]) == state.idle:
-            return run(m, ctx, idle=at)
+    if state is not None and state.since is not None:
+        at = int(np.searchsorted(times, state.since))
+        if begin <= at < len(times) and int(times[at]) == state.since:
+            return run(m, ctx, idle=at) if state.idle else run(m, ctx, begin=at)
     return run(m, ctx, begin=begin)
 
 
 def kept(m: Machine, track: Track, times: npt.NDArray[np.int64]) -> WatchState:
     """What the watcher keeps to the next check."""
-    now, idle = int(track.states[-1]), track.idle
+    now, since = int(track.states[-1]), track.since
     return WatchState(
         checked=int(times[-1]),
         met=now != UNKNOWN and m.states[now].ring,
-        idle=None if idle is None else int(times[idle]),
-        away=0 if idle is None else len(times) - 1 - idle,
+        since=None if since is None else int(times[since]),
+        idle=track.idle,
+        away=0 if since is None else len(times) - 1 - since,
     )
 
 
@@ -78,12 +79,14 @@ def left_ringing(m: Machine, track: Track) -> npt.NDArray[np.bool_]:
 def told(m: Machine, track: Track, k: int, decimals: int | None) -> str:
     """Step ``k`` as its firing's message says it: the state, the way to it, what it remembers."""
     way: list[str] = []
+    start = "…" if track.steps[0].cause == MERGED else m.states[0].name
     for s in reversed(track.steps[: k + 1]):
         if s.state == 0:
+            start = m.states[0].name
             break
         way.insert(0, m.states[s.state].name)
     if len(way) > SHOWN_STATES:
-        way = ["…", *way[-SHOWN_STATES:]]
+        start, way = "…", way[-SHOWN_STATES:]
     step = track.steps[k]
     here = m.states[step.state]
     numbers = [
@@ -92,7 +95,7 @@ def told(m: Machine, track: Track, k: int, decimals: int | None) -> str:
                      decimals=decimals, sectors=())
         for name, v in step.kept.items()
     ]  # fmt: skip
-    return "; ".join([f"{here.name} ({' → '.join([m.states[0].name, *way])})", *numbers])
+    return "; ".join([f"{here.name} ({' → '.join([start, *way])})", *numbers])
 
 
 def stands(
@@ -129,10 +132,10 @@ def stands(
     filters = ScreenFilters.model_validate({
         "groups": [{
             "op": "or" if len(here.moves) > 1 else "and",
-            "rows": [{"left": {"expr": w.when.text}} for w in here.moves],
+            "rows": [{"left": {"expr": w.text}} for w in here.moves],
         }]
     })  # fmt: skip
-    exprs = {w.when.text: w.when for w in here.moves}
+    exprs = {w.text: w.when for w in here.moves}
     inputs = RuleInputs([], [], [Values({}, exprs, ctx)], exprs, ctx)
     held: list[Int8Array] = []
     verdicts(filters.groups, ctx.frame, inputs.outputs, held)

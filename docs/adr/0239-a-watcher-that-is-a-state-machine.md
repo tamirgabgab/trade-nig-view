@@ -25,22 +25,24 @@ in `docs/LK_PLAN.md`.
   registers on one clock edge: `peak = @high_since` keeps the high of the state that is left. Each state also has
   `@entry_close`, `@entry_high`, `@entry_low`, `@high_since` and `@low_since` by itself. Idle forgets everything. A name is
   refused where some way from Idle has not set it: the check walks the graph, so a `@name` in a saved machine always
-  means something. `@` is the expression language's only in a machine's texts; anywhere else it is refused by name.
+  means something, and a value that only some of the ways have set is not remembered there. `@` is the expression language's only in a machine's texts; anywhere else it is refused by name.
 - **The state is known or it is not; it is never guessed.** The state follows from all the bars before, and a watcher reads
   a tail of them. A run therefore follows *every* way the machine could have gone from its first bar on: each state it could
   already be in, and every state those lead to, with what each remembers where the bars tell it. A condition on a value
-  from before the bars is taken both ways. From the first bar on which every way is in Idle there is one path. Until then
-  the board says **Not known yet** and nothing fires. Two runs from different bars never disagree (a property test against
-  the scalar model on the whole history).
+  from before the bars is taken both ways. From the first bar on which they have all come together, in Idle or in one state
+  entered on that bar with the same values, there is one path. Until then the board says **Not known yet** and nothing
+  fires. Two runs from different bars never disagree (a property test against the scalar model on the whole history).
   - Rejected: starting in Idle on the first bar read. It is wrong whenever the machine was on its way, and the answer
     would change with the length of the tail.
   - Rejected: following the set of possible states without what each remembers. It was the first version. A machine with
     two states that go to each other by a remembered price was then never known, so it would never have rung.
+  - Rejected: waiting for Idle alone. A Long and a Short that go to each other at each crossing are never surely in Idle,
+    and would never have rung (found in the round's review).
   - At most 1,000 ways are followed. A machine with more is not known on those bars.
-  - A start that is true on every bar is never known, since the machine is never in Idle. That is the definition, and
-    the guide says so.
-- **What a watcher keeps is one bar:** the last on which the machine was in Idle. Each check walks again from there on bars
-  read again. The state, its age and its prices follow from the bars, so a restart changes nothing, and a split or a
+  - A machine whose start is true on every bar may never be known: where it is depends on when it began. That is the
+    definition, and the guide says so.
+- **What a watcher keeps is one bar:** the last on which the machine was in Idle, or, while it has not been there, the bar
+  from which its ways came together. Each check walks again from there on bars read again. The state, its age and its prices follow from the bars, so a restart changes nothing, and a split or a
   dividend moves the remembered prices with the others. The rejected way, keeping the state and its prices, would leave an old
   price behind after an adjustment.
 - **It fires on entering a state marked Ring on entering.** The message has the state, the way to it and the named values:

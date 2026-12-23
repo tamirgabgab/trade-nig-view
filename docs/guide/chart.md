@@ -342,8 +342,9 @@ one of those you mark.
   `Continuation (Idle → Breakout → Pullback → Continuation); level 101.50; top 104.20`.
 - **Not known yet** on the [Watch board](#the-watch-board): the machine's state depends on what came before the bars that
   were read, and ChartLab does not guess it. It follows every state the machine could be in, and from the first bar on which
-  all of them are back in Idle the state is known, and only then can it fire. A machine whose start is true on every bar
-  never gets there: write a start that happens, a crossing or a new high.
+  they have all come together, in Idle or in one state entered on the same bar, the state is known, and only then can it
+  fire. A machine whose start is true on every bar may never get there: write a start that happens, a crossing or a new
+  high.
 - **After a split or a dividend** the remembered prices are worked out again from their bars.
 - The [Logic analyzer](#the-logic-analyzer), the Phase plane and the Schematic draw rows, so they are off for a state machine.
 
