@@ -50,7 +50,7 @@ class LedgerGoalIn(BaseModel):
     amount: float = Field(gt=0, le=1e12)
     linked: bool = True
     deposit: float = Field(default=0.0, ge=0, le=1e9, description="A month, to all its accounts")
-    accounts: list[int] = Field(default_factory=list[int], max_length=100)
+    accounts: list[int] = Field(max_length=100)
     employer: bool = Field(default=False, description="The employer's vested shares serve it too")
 
 
@@ -303,7 +303,7 @@ def goals(
     shared = [today.names[a] for a in twice]
     if sum(g.employer for g in saved) > 1:
         shared.append("The employer's shares")
-    counted = employer > 0 and any(g.employer for g in saved)
+    counted = any(g.employer for g in saved)
     monthly = _monthly(desk)
     return LedgerGoals(
         goals=out,
@@ -316,8 +316,12 @@ def goals(
         income_known=desk.base.income is not None,
         warnings=[
             *(f"{name}: in more than one goal, and counted whole in each" for name in shared),
-            *(unknown_references(awards, today, got) if counted else []),
-            *today.warnings,
+            *dict.fromkeys(
+                [
+                    *([*got.warnings, *unknown_references(awards, today, got)] if counted else []),
+                    *today.warnings,
+                ]
+            ),
             *desk.no_index,
         ],
     )

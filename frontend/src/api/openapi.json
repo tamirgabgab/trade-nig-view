@@ -45112,6 +45112,7 @@
           "name",
           "day",
           "amount",
+          "accounts",
           "id",
           "value",
           "outlook",
@@ -45201,7 +45202,8 @@
         "required": [
           "name",
           "day",
-          "amount"
+          "amount",
+          "accounts"
         ],
         "title": "LedgerGoalIn",
         "description": "``amount`` after tax. ``linked``: in today's shekels, and the deposit rises with prices."

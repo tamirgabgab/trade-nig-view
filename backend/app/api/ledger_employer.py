@@ -34,6 +34,7 @@ from app.indicators.espp_price import rsu_reference
 from app.ledger import employer as emp
 from app.ledger.allocation import Position, groups_of
 from app.ledger.book import UNITS_RTOL
+from app.ledger.performance import STALE_DAYS
 from app.models import equity as eq
 from app.models.bars import SECONDS_PER_DAY, date_to_ts, ts_to_date
 from app.models.settings import Equity
@@ -144,6 +145,9 @@ def shares(awards: list[emp.Award], today: Today) -> Shares:
             continue
         if prices.currency == "USD" and not today.market.known:
             raise LedgerRefusedError(f"No Bank of Israel dollar rate: {symbol} is in dollars")
+        last = date.fromordinal(int(prices.days[-1]))
+        if (today.day - last).days > STALE_DAYS:
+            warnings.append(f"{symbol}: price carried from {last}")
         close = float(prices.close[-1])
         price[symbol] = close * (today.rate if prices.currency == "USD" else 1.0)
         for units, out in zip((held, unvested), lines, strict=True):
@@ -285,7 +289,7 @@ def employer_shares(
             )
             for r in emp.exposure(today.lines, got.vested_lines, got.unvested_lines)
         ],
-        warnings=[*got.warnings, *unknown_references(awards, today, got), *today.warnings],
+        warnings=[*got.warnings, *unknown_references(awards, today, got)],
     )
 
 

@@ -12,6 +12,7 @@ import {
 import {
   israelToday,
   LEDGER_CSV,
+  seedEmployer,
   seedLedger,
   seedPapers,
   seedYearEnd,
@@ -760,6 +761,35 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: my rules, since');
     await region.getByRole('radio', { name: 'Before it' }).click();
     await collect('Portfolio: my rules, before');
+    // RM10: the employer's shares, Stress with them, and a goal.
+    await seedEmployer(page);
+    await page.reload();
+    await page.getByRole('button', { name: 'Discard', exact: true }).waitFor({ state: 'hidden' });
+    await region.getByRole('tab', { name: 'Holdings' }).click();
+    await region.getByRole('table', { name: 'Employer’s shares' }).waitFor();
+    await collect('Portfolio: the employer’s shares');
+    await region.getByRole('button', { name: /^Edit AAPL RSU of/ }).click();
+    await collect('Portfolio: a grant');
+    await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: 'Add a grant or a purchase' }).click();
+    const award = page.getByRole('dialog', { name: 'Add employer’s shares' });
+    await award.getByRole('radio', { name: 'ESPP purchase' }).click();
+    await collect('Portfolio: a purchase');
+    await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: 'Fill from the Equity tab' }).click();
+    await page.getByRole('dialog', { name: 'Fill from the Equity tab' }).waitFor();
+    await collect('Portfolio: filled from the Equity tab');
+    await page.keyboard.press('Escape');
+    await region.getByRole('tab', { name: 'Stress' }).click();
+    await region.getByRole('checkbox', { name: 'With your employer’s shares' }).waitFor();
+    await region.getByRole('table', { name: 'The month', exact: true }).waitFor();
+    await collect('Portfolio: stress with the employer’s shares');
+    await region.getByRole('tab', { name: 'Goals' }).click();
+    await region.getByRole('button', { name: 'Edit Home' }).click();
+    await page.getByRole('dialog', { name: 'Edit Home' }).waitFor();
+    await collect('Portfolio: a goal');
+    await page.keyboard.press('Escape');
+    await collect('Portfolio: goals');
     await region.getByRole('tab', { name: 'Holdings' }).click();
   } finally {
     await clearLedger(page); // the e2e backend is shared

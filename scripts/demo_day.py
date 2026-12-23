@@ -1205,6 +1205,47 @@ def _own_rules(api: Api) -> str:
     return f"{len(on)} rules on; {trades} trades broke one, {said} with a reason; {wrote}"
 
 
+def _employer(api: Api) -> str:
+    """The employer's shares: each award's units, the totals and the exposure's columns."""
+    got = private(api, "/ledger/employer", "The employer's shares")
+    if not got["awards"]:
+        raise Skip("no grant or purchase is typed yet (Portfolio > Holdings > Employer's shares)")
+    for a in got["awards"]:
+        units = a["sold"] + a["held"] + a["unvested"]
+        need(math.isclose(units, a["units"], rel_tol=1e-6), "an award's units do not add up")
+    for total in ("value", "unvested_value"):
+        parts = sum(a[total] or 0.0 for a in got["awards"])
+        need(math.isclose(got[total], parts, abs_tol=AGORA), "the awards do not add up")
+    left = got["value"] - got["tax"]
+    need(math.isclose(got["after_tax"], left, abs_tol=AGORA), "what is left is not less the tax")
+    need(0 <= got["tax"] <= got["value"] + AGORA, "the tax is not between nothing and all of it")
+    for r in (r for r in got["exposure"] if r["kind"] == "employer"):
+        shares = [0.0 if c is None else c["share"] for c in r["cells"]]
+        need(shares == sorted(shares), "the employer's share falls as its shares are added")
+    vesting = sum(a["unvested"] > 0 for a in got["awards"])
+    known = "with" if got["income_known"] else "without"
+    return f"{len(got['awards'])} awards, {vesting} still vesting; taxed {known} a yearly income"
+
+
+def _goals(api: Api) -> str:
+    """The goals: the cautious odds are no better, and the deposit agrees with the odds."""
+    got = private(api, "/ledger/goals", "The Goals tab")
+    if not got["goals"]:
+        raise Skip("no goal is typed yet (Portfolio > Goals)")
+    wanted = api.get("/settings")["settings"]["portfolio"]["goal_odds_pct"] / 100
+    seen = [(g, g["outlook"]) for g in got["goals"] if g["outlook"] is not None]
+    for g, x in seen:
+        need(x["cautious"]["reached"] <= x["history"]["reached"], "the cautious odds are better")
+        for odds in (x["history"], x["cautious"]):
+            need(odds["low"] <= odds["median"] <= odds["high"], "the range is out of order")
+            if odds["deposit"] is not None and abs(g["deposit"] - odds["deposit"]) > 1:
+                enough = g["deposit"] > odds["deposit"]
+                need((odds["reached"] >= wanted) == enough, "the deposit and the odds disagree")
+    spans = [x["past"] / x["months"] for _, x in seen if x["months"] > 0]
+    least = f"; the fewest separate spans of the past {min(spans):.1f}" if spans else ""
+    return f"{len(seen)} of {len(got['goals'])} goals computed{least}"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1720,6 +1761,8 @@ CHECKS: list[Check] = [
     Check("1899 [LK14]", "the state machines on the Watch board", _machines),
     Check("1913 [RM9]", "My rules: the counts against the trades listed", _own_rules),
     Check("1923 [LK15]", "the state machines over their history", _machine_history),
+    Check("1933 [RM10]", "the employer's shares: units, tax and exposure", _employer),
+    Check("1934 [RM10]", "the goals: the odds and the deposit they need", _goals),
 ]
 
 

@@ -60,7 +60,7 @@ export function AwardDialog({
       title={award === null ? 'Add employer’s shares' : `Edit ${awardName(award)}`}
       onClose={onClose}
       initialFocus={first}
-      guide="guide-portfolio#employers-shares"
+      guide="guide-portfolio#shares-from-your-employer"
       className={styles.dialog}
     >
       <form

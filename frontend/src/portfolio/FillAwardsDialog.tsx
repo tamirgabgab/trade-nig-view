@@ -29,7 +29,7 @@ export function FillAwardsDialog({ onClose }: { onClose: () => void }) {
     <ModalShell
       title="Fill from the Equity tab"
       onClose={onClose}
-      guide="guide-portfolio#employers-shares"
+      guide="guide-portfolio#shares-from-your-employer"
       className={styles.dialog}
     >
       <form

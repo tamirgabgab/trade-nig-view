@@ -165,14 +165,24 @@ export function GoalsTab() {
       {data !== undefined && (
         <>
           {data.goals.length === 0 && <p className={styles.note}>No goals yet.</p>}
-          <Button
-            size="sm"
-            onClick={() => {
-              setOpen({ goal: null });
-            }}
-          >
-            Add a goal
-          </Button>
+          <div className={styles.bar}>
+            <Button
+              size="sm"
+              onClick={() => {
+                setOpen({ goal: null });
+              }}
+            >
+              Add a goal
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                useUiStore.getState().openSettingsSection('portfolio');
+              }}
+            >
+              Change goal settings
+            </Button>
+          </div>
           {data.goals.length > 0 && (
             <p className={styles.note}>
               Each account goes back to today’s mix every month, and that is not taxed on the way;

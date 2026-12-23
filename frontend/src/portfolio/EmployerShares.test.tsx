@@ -104,6 +104,14 @@ test('the awards, the sale today and what the tax stands on (RM10)', async () =>
   expect(screen.getByText(/no closes before it/)).toBeInTheDocument();
 });
 
+test('a capital loss is called one (RM10)', async () => {
+  stub({ ...EMPLOYER, capital: -500, income_known: true });
+  renderWithQuery(<EmployerShares />);
+  expect(
+    await screen.findByText(/₪500\.00 a capital loss, which saves no tax here, by section 102/),
+  ).toHaveTextContent(/what it adds to the yearly income/);
+});
+
 test('a purchase is added, and a refusal keeps the form (RM10)', async () => {
   const user = userEvent.setup();
   const sent = stub(NONE, [], 422);

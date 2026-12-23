@@ -233,3 +233,30 @@ export async function seedMonthly(page: Page): Promise<number> {
   }
   return account_id;
 }
+
+/** An AAPL grant and purchase from the employer, and a goal that the first account and they serve
+ *  (RM10). */
+export async function seedEmployer(page: Page): Promise<void> {
+  const awards = [
+    { kind: 'rsu', symbol: 'AAPL', day: '2024-05-15', units: 160, sold: 20 },
+    { kind: 'espp', symbol: 'AAPL', day: '2026-05-29', units: 20, price: 18 },
+  ];
+  const accounts = (await (await page.request.get('/api/ledger/accounts')).json()) as {
+    id: number;
+  }[];
+  const goal = {
+    name: 'Home',
+    day: '2036-12-01',
+    amount: 900_000,
+    deposit: 2000,
+    accounts: accounts.slice(0, 1).map((a) => a.id),
+    employer: true,
+  };
+  for (const [path, data] of [
+    ['awards', awards],
+    ['goals', goal],
+  ] as const) {
+    const saved = await page.request.post(`/api/ledger/${path}`, { data });
+    if (!saved.ok()) throw new Error(await saved.text());
+  }
+}

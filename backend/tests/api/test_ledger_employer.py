@@ -182,3 +182,15 @@ def test_filled_from_the_equity_tab(client: TestClient) -> None:
     again = client.post("/api/ledger/awards/proposed", json=form).json()
     assert again["awards"] == awards[2:]
     assert "2 already here, left out" in again["warnings"]
+
+
+def test_an_old_price_of_the_employers_is_said(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    portfolio(client)
+    award(client, RSU)
+    assert read(client)["warnings"] == []
+    for name in ("ledger_allocation", "ledger_employer"):
+        monkeypatch.setattr(f"app.api.{name}.israel_today", lambda: date(2026, 11, 28))
+    # SPY's is as old, and is the portfolio's to say.
+    assert read(client)["warnings"] == ["AAPL: price carried from 2026-11-20"]

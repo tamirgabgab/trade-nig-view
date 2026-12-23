@@ -56,12 +56,19 @@ VAR = "/ledger/var"
 SALES = "/ledger/sales"
 COSTS = "/ledger/costs"
 RULES = "/ledger/rules"
+EMPLOYER, GOALS = "/ledger/employer", "/ledger/goals"
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
     """A walk of the Risk tab's tests, by one method."""
     tested = {"method": "normal", "periods": periods, "broken": broken, "expected": periods / 20}
     return {"ahead": ahead, "start": "2000-01-03", "tested": [tested | {"verdict": verdict}]}
+
+
+def _goal_odds(reached: float, deposit: float) -> dict[str, Any]:
+    """A goal's odds, with the deposit it needs."""
+    ends = {"low": 0.8 * SECRET_AMOUNT, "median": SECRET_AMOUNT, "high": 2 * SECRET_AMOUNT}
+    return {"reached": reached, "deposit": deposit} | ends
 
 
 def _moved(change: float) -> dict[str, Any]:
@@ -491,7 +498,14 @@ def _good() -> dict[str, Any]:
         "/odds": _odds,
         "/settings": (
             200,
-            {"revision": 7, "settings": {"quant": quant, "planner": {"gains_tax_pct": 25.0}}},
+            {
+                "revision": 7,
+                "settings": {
+                    "quant": quant,
+                    "portfolio": {"goal_odds_pct": 80.0},
+                    "planner": {"gains_tax_pct": 25.0},
+                },
+            },
         ),
         "/research": (
             200,
@@ -812,6 +826,52 @@ def _good() -> dict[str, Any]:
                 ],
             },
         ),
+        EMPLOYER: (
+            200,
+            {
+                "awards": [
+                    {
+                        "symbol": SECRET_SYMBOL,
+                        "units": 160,
+                        "sold": 10,
+                        "held": 90,
+                        "unvested": 60,
+                        "value": SECRET_AMOUNT,
+                        "unvested_value": 100.0,
+                    }
+                ],
+                "value": SECRET_AMOUNT,
+                "unvested_value": 100.0,
+                "tax": 7654.32,
+                "after_tax": 980000.0,
+                "income_known": True,
+                "exposure": [
+                    {
+                        "kind": "employer",
+                        "name": SECRET_SYMBOL,
+                        "cells": [None, {"share": 0.3}, {"share": 0.4}],
+                    }
+                ],
+            },
+        ),
+        GOALS: (
+            200,
+            {
+                "goals": [
+                    {
+                        "name": SECRET_NAME,
+                        "deposit": 2000.0,
+                        "outlook": {
+                            "months": 120,
+                            "past": 312,
+                            "history": _goal_odds(0.86, 1500.0),
+                            "cautious": _goal_odds(0.7, 2600.0),
+                        },
+                    },
+                    {"name": SECRET_NAME, "deposit": 0.0, "outlook": None},
+                ]
+            },
+        ),
         COSTS: (
             200,
             {
@@ -954,6 +1014,8 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1899 [LK14]", "3 rows of state machines: 1 in Idle, 1 on their way with 1 remembered"),
         ("1899 [LK14]", "1 not known yet"),
         ("1923 [LK15]", "2 state machines over 800 bars: 18 entries, each left once; 2 states n"),
+        ("1933 [RM10]", "1 awards, 1 still vesting; taxed with a yearly income"),
+        ("1934 [RM10]", "1 of 2 goals computed; the fewest separate spans of the past 2.6"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
@@ -1433,6 +1495,26 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1884 [RM8]", _set(COSTS, "years", to=[]), "SKIP", "nothing to add up"),
     ("1884 [RM8]", _set(COSTS, "years", 0, "total", to=1.0), "FAIL", "do not add up"),
     ("1884 [RM8]", _set(DECISIONS, "contributions", 0, "fees", to=-1.0), "FAIL", "of Decisions"),
+    ("1933 [RM10]", _set(EMPLOYER, "awards", to=[]), "SKIP", "no grant or purchase"),
+    ("1933 [RM10]", _set(EMPLOYER, "awards", 0, "held", to=91), "FAIL", "units do not add up"),
+    ("1933 [RM10]", _set(EMPLOYER, "unvested_value", to=1.0), "FAIL", "awards do not add up"),
+    ("1933 [RM10]", _set(EMPLOYER, "after_tax", to=1.0), "FAIL", "not less the tax"),
+    ("1933 [RM10]", _set(EMPLOYER, "exposure", 0, "cells", 2, to=None), "FAIL", "share falls"),
+    ("1934 [RM10]", _set(GOALS, "goals", to=[]), "SKIP", "no goal is typed"),
+    (
+        "1934 [RM10]",
+        _set(GOALS, "goals", 0, "outlook", "cautious", "reached", to=0.9),
+        "FAIL",
+        "cautious odds are better",
+    ),
+    ("1934 [RM10]", _set(GOALS, "goals", 0, "deposit", to=1400.0), "FAIL", "odds disagree"),
+    (
+        "1934 [RM10]",
+        _set(GOALS, "goals", 0, "outlook", "history", "high", to=0.0),
+        "FAIL",
+        "out of order",
+    ),
+    ("1934 [RM10]", _set(GOALS, "goals", 0, "outlook", to=None), "PASS", "0 of 2 goals"),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

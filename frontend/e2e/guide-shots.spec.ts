@@ -18,6 +18,7 @@ import { TRADE } from './followUpTrade.ts';
 import { foldOf, GATE, LANES, measure, undo, WATCHER } from './guideWalk.ts';
 import {
   LEDGER_CSV,
+  seedEmployer,
   seedLedger,
   seedDecisions,
   seedMonthly,
@@ -661,6 +662,20 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Trades that broke a rule' }).waitFor();
     await page.mouse.move(0, 0);
     await region.getByRole('region', { name: 'My rules' }).screenshot(shot('portfolio-rules'));
+    // RM10: the employer's shares and a goal beside them.
+    await seedEmployer(page);
+    await page.reload();
+    await region.getByRole('tab', { name: 'Holdings' }).click();
+    await region.getByRole('table', { name: 'Employer’s shares' }).waitFor();
+    await page.mouse.move(0, 0);
+    await region
+      .getByRole('region', { name: 'Employer’s shares' })
+      .screenshot(shot('portfolio-employer'));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await region.getByRole('tab', { name: 'Goals' }).click();
+    await region.getByRole('table', { name: 'Odds of Home' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-goals'));
   } finally {
     await clearLedger(page);
   }

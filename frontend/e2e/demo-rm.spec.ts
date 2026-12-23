@@ -1198,3 +1198,140 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
     await clearLedger(page); // the e2e backend is shared
   }
 });
+
+test('the employer’s shares, the whole exposure and a dated goal (RM10)', async ({ page }) => {
+  await freshStart(page);
+  await seedStress(page);
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    const shares = region.getByRole('table', { name: 'Employer’s shares' });
+
+    await demoStep(
+      page,
+      '1928',
+      'The employer’s shares: a grant typed once shows what vested, what did not, and the tax if sold today',
+      async () => {
+        await region.getByRole('button', { name: 'Add a grant or a purchase' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Add employer’s shares' });
+        await dialog.getByRole('textbox', { name: 'Symbol' }).fill('AAPL');
+        await dialog.getByRole('textbox', { name: 'Granted on' }).fill('15/05/2024');
+        await dialog.getByRole('spinbutton', { name: 'Units', exact: true }).fill('160');
+        await dialog.getByRole('button', { name: 'Save shares' }).click();
+        const grant = shares.getByRole('row', { name: /^AAPL RSU/ });
+        await grant.scrollIntoViewIfNeeded();
+        await expect(grant).toContainText('15/05/2024');
+        await expect(grant).toContainText('15/05/2026'); // the 24 months' end
+        await expect(region.getByText(/^Held: ₪.*Sold today: tax of ₪.* left/)).toBeVisible();
+        await expect(region.getByText(/taxed at the top rate, with no surtax/)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1929',
+      'Or filled from the Planner’s Equity tab: a proposal to choose from, written only on Add',
+      async () => {
+        await page.getByRole('button', { name: 'Planner', exact: true }).click();
+        const planner = page.getByRole('region', { name: 'Planner' });
+        await planner.getByRole('tab', { name: 'Equity' }).click();
+        const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+        await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('AAPL');
+        await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+        await equity.getByLabel('Gross salary ₪ a month').fill('40000');
+        await equity.getByRole('combobox', { name: 'First offering year' }).selectOption('2025');
+        await page.getByRole('button', { name: 'Chart', exact: true }).click();
+        await openTab(page, 'Portfolio');
+        await region.getByRole('button', { name: 'Fill from the Equity tab' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Fill from the Equity tab' });
+        const proposed = dialog.getByRole('table', { name: 'Proposed shares' });
+        await expect(proposed.locator('tbody tr')).toHaveCount(3);
+        await proposed.getByRole('checkbox').last().click();
+        await dialog.getByRole('button', { name: 'Add 2' }).click();
+        await expect(dialog).toBeHidden();
+        await expect(shares.getByRole('row', { name: /^AAPL ESPP/ })).toHaveCount(2);
+      },
+    );
+
+    await demoStep(
+      page,
+      '1930',
+      'How much of everything the employer is, and the shares in Net worth and in Stress',
+      async () => {
+        await region.getByRole('tab', { name: 'Allocation' }).click();
+        const exposure = region.getByRole('table', { name: 'Exposure to your employer' });
+        await exposure.scrollIntoViewIfNeeded();
+        const cells = exposure
+          .getByRole('row', { name: /^The employer \(AAPL\)/ })
+          .getByRole('cell');
+        const share = async (i: number) => parseFloat(await cells.nth(i).innerText());
+        await expect(cells).toHaveCount(3);
+        expect(await share(0)).toBeLessThan(await share(1));
+        expect(await share(1)).toBeLessThan(await share(2));
+        await region.getByRole('tab', { name: 'Net worth' }).click();
+        const worth = region.getByRole('table', { name: 'Net worth today' });
+        await expect(worth.getByRole('row', { name: /^Employer’s shares’ tax/ })).toContainText(
+          '−₪',
+        );
+        await expect(worth.getByRole('row', { name: /not vested yet, not counted/ })).toBeVisible();
+        await region.getByRole('tab', { name: 'Stress' }).click();
+        const crash = region.getByRole('table', { name: 'Past episodes' }).getByRole('row').nth(2);
+        await expect(crash).toBeVisible();
+        const before = await crash.innerText();
+        await region.getByRole('checkbox', { name: 'With your employer’s shares' }).click();
+        await expect(crash).not.toHaveText(before);
+      },
+    );
+
+    const table = region.getByRole('table', { name: 'Odds of Home' });
+    const cautious = table.getByRole('row', { name: /^Cautious/ });
+    await demoStep(
+      page,
+      '1931',
+      'A goal: its odds by history and with a lower average, and the deposit that gives 80%',
+      async () => {
+        await region.getByRole('tab', { name: 'Goals' }).click();
+        await region.getByRole('button', { name: 'Add a goal' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Add a goal' });
+        await dialog.getByRole('textbox', { name: 'Name' }).fill('Home');
+        await dialog.getByRole('textbox', { name: 'By' }).fill('01/12/2036');
+        await dialog.getByRole('spinbutton', { name: 'Amount after tax (₪)' }).fill('900000');
+        await dialog.getByRole('checkbox', { name: /^Main/ }).click();
+        // The account's own deposits of the last year are offered; none for this one.
+        await dialog.getByRole('spinbutton', { name: 'Deposit a month (₪)' }).fill('0');
+        await dialog.getByRole('button', { name: 'Save goal' }).click();
+        await expect(cautious).toContainText('%');
+        await expect(table.getByRole('row', { name: /^By history/ })).toContainText('₪');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1932',
+      'With that deposit the cautious odds are 80%; the odds you want are yours in Settings',
+      async () => {
+        const odds = async () => parseFloat(await cautious.getByRole('cell').nth(1).innerText());
+        const needs = async () =>
+          Number((await cautious.getByRole('cell').last().innerText()).replace(/[₪,]/g, ''));
+        expect(await odds()).toBeLessThan(80);
+        const deposit = await needs();
+        await region.getByRole('button', { name: 'Edit Home' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Edit Home' });
+        await dialog.getByRole('spinbutton', { name: 'Deposit a month (₪)' }).fill(String(deposit));
+        await dialog.getByRole('button', { name: 'Save goal' }).click();
+        await expect.poll(odds).toBeGreaterThanOrEqual(80);
+        await region.getByRole('button', { name: 'Change goal settings' }).click();
+        const settings = page.getByRole('dialog', { name: 'Settings' });
+        const wanted = settings.getByRole('spinbutton', { name: 'Odds a goal should have' });
+        await wanted.fill('95');
+        await wanted.press('Enter');
+        await page.keyboard.press('Escape');
+        await expect(table).toContainText('Deposit for 95.00% odds');
+        await expect.poll(needs).toBeGreaterThan(deposit);
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});

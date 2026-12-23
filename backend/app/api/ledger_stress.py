@@ -264,7 +264,8 @@ def portfolio_stress(
     lines, warnings = today.lines, today.warnings
     if employer:
         mine = shares(store.awards(), today)
-        lines, warnings = [*lines, *mine.vested_lines], [*mine.warnings, *warnings]
+        lines = [*lines, *mine.vested_lines]
+        warnings = list(dict.fromkeys([*mine.warnings, *warnings]))
     held: dict[str, tuple[float, Currency]] = {}
     for line in lines:
         if line.symbol is not None:

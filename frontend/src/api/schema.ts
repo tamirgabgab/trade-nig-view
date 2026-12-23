@@ -18958,7 +18958,7 @@ export interface components {
              */
             deposit: number;
             /** Accounts */
-            accounts?: number[];
+            accounts: number[];
             /**
              * Employer
              * @description The employer's vested shares serve it too
@@ -19021,7 +19021,7 @@ export interface components {
              */
             deposit: number;
             /** Accounts */
-            accounts?: number[];
+            accounts: number[];
             /**
              * Employer
              * @description The employer's vested shares serve it too

@@ -114,6 +114,15 @@ export async function clearLedger(page: Page): Promise<void> {
   for (const rule of ['weight', 'pace', 'held', 'back', 'thesis', 'fee', 'rise', 'fall']) {
     await page.request.put(`/api/ledger/rules/${rule}`, { data: { value: null } });
   }
+  // RM10: the employer's shares and the goals.
+  const { awards } = (await (await page.request.get('/api/ledger/employer')).json()) as {
+    awards: { id: number }[];
+  };
+  for (const { id } of awards) await page.request.delete(`/api/ledger/awards/${String(id)}`);
+  const { goals } = (await (await page.request.get('/api/ledger/goals')).json()) as {
+    goals: { id: number }[];
+  };
+  for (const { id } of goals) await page.request.delete(`/api/ledger/goals/${String(id)}`);
   // RM3: the half-years marked as reported.
   for (const year of [taxYear() - 1, taxYear()]) {
     for (const half of [1, 2]) {

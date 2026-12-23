@@ -129,8 +129,11 @@ export function EmployerShares() {
             Not vested: {ils(data.unvested_value)}.
           </p>
           <p className={styles.note}>
-            Of a sale today {ils(data.work)} would be work income and {ils(data.capital)} a capital
-            gain, by section 102 as Settings › Equity has it.{' '}
+            Of a sale today {ils(data.work)} would be work income and{' '}
+            {data.capital < 0
+              ? `${ils(-data.capital)} a capital loss, which saves no tax here`
+              : `${ils(data.capital)} a capital gain`}
+            , by section 102 as Settings › Equity has it.{' '}
             {data.income_known
               ? 'The tax is what it adds to the yearly income of Settings › Tax and to selling the whole portfolio in the same year.'
               : 'No yearly income is typed in Settings › Tax, so the work income is taxed at the top rate, with no surtax.'}{' '}
