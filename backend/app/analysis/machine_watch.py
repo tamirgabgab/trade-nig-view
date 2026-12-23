@@ -34,20 +34,32 @@ SHOWN_STATES = 5
 def tail(m: Machine, state: WatchState | None) -> int:
     """The bars a check reads: a rule's tail, and before it the bars that every limit in a row
     takes (the way to one state that is known), or those since the bar the watcher kept."""
-    limits = sum(s.limit for s in m.states)
     away = 0 if state is None else state.away
-    return min(MAX_TAIL, tail_bars(m.lookback) + max(limits, away))
+    return min(MAX_TAIL, tail_bars(m.lookback) + max(_limits(m), away))
+
+
+def _limits(m: Machine) -> int:
+    return sum(s.limit for s in m.states)
 
 
 def walk(m: Machine, ctx: Context, state: WatchState | None, *, whole: bool) -> Track:
     """The machine over the bars read: from the bar the watcher kept, else from the first on which
     its state is known. ``whole``: they are all the symbol's bars; otherwise the first of them
-    only warm the averages up (half of :func:`tail_bars`' look-backs)."""
+    only warm the averages up (half of :func:`tail_bars`' look-backs).
+
+    A kept bar that is far back gives way to a nearer one from which the state was already known at
+    the last check: a machine whose states go to each other may not be in Idle again, and each
+    check would read more bars than the one before it."""
     times = ctx.frame.time
     begin = 0 if whole else min(TAIL_LENGTHS // 2 * m.lookback, len(times) // 2)
     if state is not None and state.since is not None:
         at = int(np.searchsorted(times, state.since))
         if begin <= at < len(times) and int(times[at]) == state.since:
+            near = len(times) - 1 - _limits(m)
+            if near > at:
+                track = run(m, ctx, begin=near)
+                if track.states[times <= state.checked][-1] != UNKNOWN:
+                    return track
             return run(m, ctx, idle=at) if state.idle else run(m, ctx, begin=at)
     return run(m, ctx, begin=begin)
 

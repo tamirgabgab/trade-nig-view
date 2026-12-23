@@ -44,6 +44,16 @@ MACHINE: dict[str, Any] = {
     ],
     "cancel": "close < @level * 0.97",
 }  # fmt: skip
+#: Its two states go to each other: it is in Idle only before its first step.
+REVERSAL: dict[str, Any] = {
+    "start": [{"when": "close > lag(highest(high, 5), 1)", "to": "Long"}],
+    "states": [
+        {"name": "Long", "limit": 100, "ring": True,
+         "moves": [{"when": "close < lag(lowest(low, 5), 1)", "to": "Short"}]},
+        {"name": "Short", "limit": 100, "ring": True,
+         "moves": [{"when": "close > lag(highest(high, 5), 1)", "to": "Long"}]},
+    ],
+}  # fmt: skip
 #: Always ready to start: which bar it began on is not known from any bars.
 ALWAYS: dict[str, Any] = {
     "start": [{"when": "true", "to": "A"}], "states": [{"name": "A", "limit": 3, "ring": True}],
@@ -67,8 +77,8 @@ def _watch(client: TestClient, machine: dict[str, Any] = MACHINE, **rule: Any) -
     return made.json()
 
 
-def _whole(result: BarsResult) -> tuple[Any, Track]:
-    m = compiled(StateMachine.model_validate(MACHINE), Interval.D1)
+def _whole(result: BarsResult, machine: dict[str, Any] = MACHINE) -> tuple[Any, Track]:
+    m = compiled(StateMachine.model_validate(machine), Interval.D1)
     return m, run(m, Context(result.frame, lambda i, p: {}), idle=0)
 
 
@@ -111,6 +121,30 @@ def test_every_ringing_state_of_the_whole_history_fires_once(
             )
         done = upto
     assert fired > 10
+
+
+def test_states_that_go_to_each_other_ring_and_the_bars_read_do_not_grow(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """It is never in Idle again, so the bar that the watcher keeps moves on by itself."""
+    result = _daily(e2e_client)
+    m, track = _whole(result, REVERSAL)
+    n = len(result.frame)
+    clock[0] = _after_close(result, n - 260)
+    _watch(e2e_client, REVERSAL)
+    assert _check(service) == []
+    fired: list[str] = []
+    for upto in range(n - 259, n):
+        clock[0] = _after_close(result, upto)
+        fired += [f.bar for f in _check(service)]
+        state = service.snapshot().alerts[0].states["AAPL"]
+        assert state.since is not None
+        assert not state.idle
+        assert state.away <= sum(s.limit for s in m.states)
+        (row,) = _rows(e2e_client)
+        assert row["machine"]["state"] == m.states[track.states[upto]].name
+    assert fired == [_day(result, track.steps[k].at) for k in rings(m, track, n - 259)]
+    assert len(fired) > 10
 
 
 def test_a_split_rescales_what_is_remembered(
