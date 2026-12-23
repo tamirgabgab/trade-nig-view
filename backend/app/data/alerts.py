@@ -1835,11 +1835,12 @@ class AlertService:
 
     def _needs_row(self, alert_id: str, symbol: str) -> bool:
         """Whether a check without a new bar still writes the row: none held, a failed read's, or
-        one stored before LK8 (its conditions without their groups)."""
+        one stored before LK8 (its conditions without their groups; a machine's may have none)."""
         if self._board is None:
             return False
         row = self._board.row(key_of(alert_id, symbol))
-        return row is None or row.state == "no_data" or (row.conditions != [] and row.groups == [])
+        old = row is not None and row.conditions != [] and row.groups == [] and row.machine is None
+        return row is None or row.state == "no_data" or old
 
     def _rings(self, alert: Alert) -> bool:
         """Whether the watcher rings Telegram (its own switch, else its kind's), once a check."""

@@ -400,6 +400,14 @@ def test_a_flag_and_a_longer_interval_have_no_sigma_in_a_forms_row() -> None:
     assert row(ScreenIndicator(id="rsi"), "rsi").sigma is not None
     c = row(ScreenIndicator(id="rsi", interval=Interval.W1), "rsi")
     assert (c.sigma, c.gap is not None) == (None, True)
+    # The price moves on every bar, so its gap from a weekly average does too.
+    week = ScreenIndicator(id="sma", params={"length": 5}, interval=Interval.W1)
+    sides = [ScreenOperand(field="price"), ScreenOperand(indicator=0, output="ma")]
+    for left, sigma in ((sides[0], True), (sides[1], False)):
+        side = FilterRow(left=left, op="gt", right=sides[1])
+        rule = ScreenFilters(indicators=[week], groups=[FilterGroup(rows=[side])])
+        (c,) = ruled(rule, frame).conditions
+        assert (c.sigma is not None, c.atr is not None) == (sigma, True)
 
 
 def test_a_volume_is_written_as_one() -> None:

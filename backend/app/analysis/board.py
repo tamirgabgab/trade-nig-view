@@ -396,7 +396,7 @@ class _Reader:
     ) -> Distance:
         x, y = float(a[-1]), float(b[-1])
         move = None if steps else typical_move(a - b, max(abs(x), abs(y)))
-        atr = self.atr() if prices and not steps else None
+        atr = self.atr() if prices else None
         return measure(direction, x, y, held=met, move=move, atr=atr, cross=cross)
 
     # ------------------------------------------------------------------------- a form's row
@@ -436,7 +436,7 @@ class _Reader:
         d = self.distance(
             CROSSES[r.op] if cross else ROW_OPS[r.op], a, b, met,
             prices=left_kind == "price" and right_kind == "price",
-            steps=any(self.steps(o) for o in (r.left, r.right)), cross=cross,
+            steps=self.steps(r.left, r.right), cross=cross,
         )  # fmt: skip
         return self.add(
             BoardCondition(group=g, label=label + weight, left=_number(a[-1]),
@@ -447,13 +447,22 @@ class _Reader:
     def written(self, v: float, field: str | None, k: Kind) -> str:
         return value_text(v, field, k, decimals=self.decimals, sectors=self.sectors)
 
-    def steps(self, o: ScreenOperand) -> bool:
-        if o.field is not None:
-            return FIELDS[o.field].kind in ("label", "days")
-        if o.indicator is not None and o.output is not None:
-            of = self.filters.indicators[o.indicator]
-            return of.interval is not None or stepped_output(of.id, o.output)
-        return o.expr is not None and stepped(parse(o.expr))
+    def steps(self, *sides: ScreenOperand) -> bool:
+        """A flag or a clock is on a side, or neither side moves on every bar: a number, or an
+        indicator on a longer interval."""
+
+        def flag(o: ScreenOperand) -> bool:
+            if o.field is not None:
+                return FIELDS[o.field].kind in ("label", "days")
+            if o.indicator is not None and o.output is not None:
+                return stepped_output(self.filters.indicators[o.indicator].id, o.output)
+            return o.expr is not None and stepped(parse(o.expr))
+
+        def still(o: ScreenOperand) -> bool:
+            of = None if o.indicator is None else self.filters.indicators[o.indicator]
+            return o.value is not None or (of is not None and of.interval is not None)
+
+        return any(flag(o) for o in sides) or all(still(o) for o in sides)
 
     # ------------------------------------------------------------------------ an expression
 

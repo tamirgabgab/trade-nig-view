@@ -47,7 +47,8 @@ likely: conditions move together, and a move of :math:`1\sigma` is an ordinary b
 A clock, a counter or a flag (``hour``, ``days_to``, ``count``, ``bars_since``, ``score``, the
 Calendar indicator, a regime, a squeeze's state, ``sign``, an ``if`` between two numbers;
 :func:`stepped`) has its gap in its own units and no :math:`\sigma`: its steps are not a spread. Nor
-has an indicator on a longer interval than the rule's: it moves once in many bars.
+has an indicator on a longer interval than the rule's against a number or another such one: they
+move once in many bars.
 """
 
 from __future__ import annotations

@@ -35,8 +35,9 @@ rules, bar by bar. Where they did not, one of them was wrong, and some of the fi
   left as it is.
 - **A σ only where the gap moves on every bar.** The Watch board's σ is the size of a typical one-bar change. An indicator on a longer
   interval changes once in many bars, and a flag (the Squeeze's `on`, `sign`, an `if` between two numbers) jumps between a few
-  values, so a σ of theirs was a number about something else. They have none, like a clock or a counter. A flag of an indicator that
-  is drawn on the price is no price either, so it has no distance in ATR.
+  values, so a σ of theirs was a number about something else. They have none, like a clock or a counter. The price against a weekly average
+  keeps its σ: that gap moves with the price. A flag of an indicator that is drawn on the price is no price, so it has no distance in
+  ATR.
 - **A sum with an undecided part is undecided.** A score's line showed the sum of the parts that were known, which can be
   above the threshold while the score is not true.
 - **A machine's rows are not counted on the bar that moved it.** They are read from the next bar on (ADR 0240), and the board said

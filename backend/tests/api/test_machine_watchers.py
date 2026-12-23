@@ -190,6 +190,25 @@ def test_a_split_rescales_what_is_remembered(
     assert fired.title == f"Continuation: {told(m, halves, k, 2)}"
 
 
+def test_without_a_new_bar_a_machine_is_not_read_again(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """On the bar that moved it its rows are not counted (LK16), which is no reason to read them."""
+    result = _daily(e2e_client)
+    _, track = _whole(result)
+    n = len(result.frame)
+    clock[0] = _after_close(result, n - 200)
+    _watch(e2e_client)
+    _check(service)
+    clock[0] = _after_close(result, next(s.at for s in track.steps if s.at > n - 200 and s.state))
+    _check(service)
+    (row,) = _rows(e2e_client)
+    assert row["conditions"] != []
+    assert row["groups"] == []
+    needs = service._needs_row  # pyright: ignore[reportPrivateUsage]
+    assert not needs(service.snapshot().alerts[0].id, "AAPL")
+
+
 def test_a_gap_longer_than_the_bars_read_takes_the_state_without_firing(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:
