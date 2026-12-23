@@ -45,6 +45,23 @@ def test_a_change_answers_the_texts_after_it(e2e_client: TestClient) -> None:
     assert (back["text"], back["whole"]) == (rule, True)
 
 
+def test_a_state_machines_name_is_a_block_with_no_value_and_can_be_moved(
+    e2e_client: TestClient,
+) -> None:
+    rule = "close > @level * 0.97"
+    whole = drawn(e2e_client, text(rule), draft=[], start=0)
+    blocks = whole["blocks"]
+    assert [b["label"] for b in blocks] == ["close", "@level", "*", ">", "Result"]
+    assert set(blocks[3]["states"]) == {"-"}  # no chart knows what it remembers
+    got = change(e2e_client, rule, [], do="wire", block=3, pin=1, text="@low_since").json()
+    assert (got["text"], got["draft"], got["whole"]) == (
+        "close > @low_since", ["@level * 0.97"], True
+    )  # fmt: skip
+    # An expression of a chart has no state.
+    no = e2e_client.post("/api/schematic", json={"of": text(rule), "symbol": "AAPL"})
+    assert (no.status_code, "@level" in no.json()["detail"]) == (422, True)
+
+
 def test_what_cannot_be_changed_says_why(e2e_client: TestClient) -> None:
     no = change(e2e_client, "close > open", [], do="wire", block=2, pin=0, text="close > open")
     assert no.status_code == 422

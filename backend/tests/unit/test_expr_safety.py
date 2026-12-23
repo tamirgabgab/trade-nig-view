@@ -13,7 +13,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.analysis import blocks, expr, expr_eval, schematic, schematic_edit
+from app.analysis import blocks, expr, expr_eval, machine, schematic, schematic_edit
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import compile_expression
 from app.models.bars import Interval
@@ -70,6 +70,9 @@ ATTACKS = [
     "latch(close > 1, close < 1, '__import__')",
     "x then x within 1 while " * 21 + "x",
     "if(" * 100 + "x" + ", 1, 2)" * 50,
+    "close > @level",
+    "close > @__class__",
+    "@level.__class__",
 ]
 
 
@@ -92,7 +95,8 @@ ALPHABET = st.sampled_from(
     ["close", "sma", "(", ")", ",", "20", ".", "upper", "and", "not", "or", "+", "-", "*", "**",
      ">", "==", "lag", "mean", "$", "x", "'ema'", "=", "1e3", "bb", " ", "then", "within",
      "5", "if", "count", "bars_since", "true", "clip", "percentile_rank", "sign", "to", "while",
-     "latch", "toggle", "value_when", "highest_since", "count_since", "rose", "'set'"]
+     "latch", "toggle", "value_when", "highest_since", "count_since", "rose", "'set'",
+     "@level", "@"]
 )  # fmt: skip
 
 
@@ -100,7 +104,7 @@ ALPHABET = st.sampled_from(
 @given(st.lists(ALPHABET, max_size=40))
 def test_token_soup_compiles_or_fails_as_an_expression_error(parts: list[str]) -> None:
     with contextlib.suppress(ExpressionError):
-        compile_expression(" ".join(parts), Interval.D1, {"x": "close > 1"}.get)
+        compile_expression(" ".join(parts), Interval.D1, {"x": "close > 1"}.get, {"level": True})
 
 
 def test_the_modules_never_evaluate_a_text() -> None:
@@ -109,6 +113,6 @@ def test_the_modules_never_evaluate_a_text() -> None:
         r"^\s*(import|from)\s+ast\b",
         re.MULTILINE,
     )
-    for module in (expr, expr_eval, blocks, schematic, schematic_edit):
+    for module in (expr, expr_eval, blocks, machine, schematic, schematic_edit):
         source = Path(module.__file__ or "").read_text(encoding="utf-8")
         assert not forbidden.search(source), module.__name__

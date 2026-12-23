@@ -56,6 +56,17 @@ def test_the_check_gives_the_kind_and_the_look_back_or_where_it_is_wrong(api: Te
     assert check(api, "__import__('os')")["ok"] is False
 
 
+def test_the_check_takes_the_names_a_state_machine_remembers(api: TestClient) -> None:
+    def ask(text: str, *names: str) -> dict[str, Any]:
+        body = {"text": text, "remembered": names}
+        return api.post("/api/expressions/check", json=body).json()
+
+    known = ask("close > @level", "entry_close", "level")
+    assert (known["ok"], known["kind"]) == (True, "bool")
+    assert ask("close > @stop", "level")["column"] == 9
+    assert ask("close > @level")["ok"] is False
+
+
 def test_a_saved_expression_is_written_out_and_a_cycle_is_refused(api: TestClient) -> None:
     made = save(api, "trend", "sma(20) > sma(50)")
     assert made.status_code == 200, made.text

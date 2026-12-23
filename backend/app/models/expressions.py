@@ -7,9 +7,12 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.analysis.expr import MAX_LENGTH, MAX_STRING
+from app.models import machines
 from app.models.bars import Interval
 
 SCHEMA_VERSION = 1
+#: What the states of the largest machine remember, the automatic ones included.
+MAX_REMEMBERED = len(machines.AUTOMATIC) + machines.MAX_STATES * machines.MAX_REMEMBERED
 
 #: A saved expression's name, as ``$name`` writes it.
 ExpressionName = Annotated[
@@ -23,6 +26,11 @@ class ExpressionCheckRequest(BaseModel):
 
     text: str = Field(max_length=10 * MAX_LENGTH, description="As typed (the limit is checked)")
     interval: Interval = Interval.D1
+    remembered: list[Annotated[str, StringConstraints(max_length=MAX_STRING)]] = Field(
+        default=[],
+        max_length=MAX_REMEMBERED,
+        description="A state machine's names (LK14) that it may read as @name",
+    )
 
 
 class ExpressionCheck(BaseModel):

@@ -124,7 +124,7 @@ Bar :math:`t` reads bars :math:`\le t` only.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from functools import cache
 from typing import Literal
@@ -234,6 +234,8 @@ class Context:
     ind: Resolver
     #: The symbol's exchange calendar (``calendar_for``): ``days_to`` reads the NYSE's.
     calendar: str = "weekdays"
+    #: What a state machine remembers (LK14), by name; its conditions alone read it.
+    remembered: Mapping[str, FloatArray] = field(default_factory=dict[str, FloatArray])
 
 
 Run = Callable[[Context], FloatArray]
@@ -261,6 +263,8 @@ class Compiled:
     #: (``IndicatorSpec.total_lookback``, an EMA's long seed) plus the windows over them.
     history: int
     _run: Run
+    #: The state machine's values it reads (``@level``), without the ``@``.
+    remembered: tuple[str, ...] = ()
 
     def __call__(self, ctx: Context) -> FloatArray:
         with np.errstate(all="ignore"):
@@ -535,8 +539,10 @@ def _whole(node: Node, what: str, lo: int, hi: int) -> int:
 
 
 class _Compiler:
-    def __init__(self, interval: Interval) -> None:
+    def __init__(self, interval: Interval, remembered: Mapping[str, bool] | None = None) -> None:
         self.interval = interval
+        self.remembered = remembered or {}  # a state machine's names; whether each is a price
+        self.read: list[str] = []  # those of them that are read
         self.indicators: list[str] = []
         self.history = 0
 
@@ -665,6 +671,19 @@ class _Compiler:
             if n in INTRADAY_TIMES and not self.interval.is_intraday:
                 raise _fail(node, f"{n} has no value on {self.interval} bars (intraday bars only)")
             return Part("number", 1, 0, False, lambda c: c.ind("calendar", {})[n])
+        if n.startswith("@"):
+            if n[1:] not in self.remembered:
+                known = ", ".join(f"@{k}" for k in self.remembered)
+                raise _fail(
+                    node,
+                    f"{n} is not remembered here; remembered: {known}"
+                    if known
+                    else f"{n}: only a state machine's own conditions read a remembered value",
+                )
+            self.read.append(n[1:])
+            return Part(
+                "number", 1, 0, self.remembered[n[1:]], lambda c: core.as_float(c.remembered[n[1:]])
+            )
         if n in FUNCTIONS or n in catalog.CATALOG:
             raise _fail(node, f"{n} needs parentheses, e.g. {n}(...)")
         raise _fail(node, f"unknown name {n!r}; names: {', '.join(NAMES)}")
@@ -1023,20 +1042,28 @@ _KIND_WORDS = {
 }
 
 
-def compile_expression(text: str, interval: Interval, saved: Saved | None = None) -> Compiled:
+def compile_expression(
+    text: str,
+    interval: Interval,
+    saved: Saved | None = None,
+    remembered: Mapping[str, bool] | None = None,
+) -> Compiled:
     """``text`` checked and compiled for ``interval``'s bars (module docstring); an
-    ``ExpressionError`` names the column and what is allowed."""
+    ``ExpressionError`` names the column and what is allowed. ``remembered``: a state machine's
+    names it may read as ``@name``, each with whether it is a price."""
     tree = parse(text, saved)
     if "$" in text and len(text_of(tree)) > MAX_LENGTH:  # a rule stores the written-out text
         raise ExpressionError(
             1, f"too long with its saved expressions written out: at most {MAX_LENGTH} characters"
         )
-    return compile_node(tree, interval)
+    return compile_node(tree, interval, remembered)
 
 
-def compile_node(tree: Node, interval: Interval) -> Compiled:
+def compile_node(
+    tree: Node, interval: Interval, remembered: Mapping[str, bool] | None = None
+) -> Compiled:
     """A parsed expression, or a part of one, compiled for ``interval``'s bars."""
-    c = _Compiler(interval)
+    c = _Compiler(interval, remembered)
     p = c.part(tree)
     return Compiled(
         text_of(tree),
@@ -1046,6 +1073,7 @@ def compile_node(tree: Node, interval: Interval) -> Compiled:
         tuple(dict.fromkeys(c.indicators)),
         max(p.lookback, c.history + p.window),
         p.run,
+        tuple(dict.fromkeys(c.read)),
     )
 
 
@@ -1054,7 +1082,8 @@ class Probes(_Compiler):
     a function reads as a series, not the numbers and words it takes as they are written (a
     length, a weight, an indicator's parameters). The whole runs once and each part's values on a
     window are kept from that run, so 200 parts cost what the expression does. A ``draft`` may have
-    empty pins (``HOLES``): one is undecided, or has no value, on every bar."""
+    empty pins (``HOLES``) and what a state machine remembers (``@level``, LK14), which no chart
+    knows: one is undecided, or has no value, on every bar."""
 
     def __init__(self, tree: Node, interval: Interval, draft: bool = False) -> None:
         super().__init__(interval)
@@ -1076,7 +1105,7 @@ class Probes(_Compiler):
         return self.parts[at]
 
     def name(self, node: Node, n: str) -> Part:
-        kind = hole(node) if self.draft else None
+        kind = ("number" if n.startswith("@") else hole(node)) if self.draft else None
         if kind is None:
             return super().name(node, n)
         return Part(kind, 1, 0, False, lambda c: np.full(len(c.frame), np.nan))

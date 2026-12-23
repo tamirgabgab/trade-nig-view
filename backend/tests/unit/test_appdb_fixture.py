@@ -90,6 +90,19 @@ def test_lk7s_watcher_and_screen_read_back(opened: tuple[TestClient, Path, Path]
     assert screen["filters"] == alert["rule"]["filters"]
 
 
+@pytest.mark.parametrize("opened", [APPDB / "app-v15.db"], indirect=True, ids=lambda p: p.name)
+def test_lk14s_machine_reads_back(opened: tuple[TestClient, Path, Path]) -> None:
+    alerts = opened[0].get("/api/alerts").json()["alerts"]
+    (machine,) = [a["rule"]["machine"] for a in alerts if "machine" in a["rule"]]
+    above, higher = machine["states"]
+    assert (above["name"], above["limit"], above["after"], above["ring"]) == (
+        "Above", 10, "Idle", False
+    )  # fmt: skip
+    assert above["moves"] == [{"when": "close > @level", "to": "Higher"}]
+    assert above["remember"] == [{"name": "level", "expr": "highest(high, 5)"}]
+    assert (higher["ring"], machine["cancel"]) == (True, "close < @entry_low")
+
+
 @pytest.mark.parametrize("opened", FIXTURES[-1:], indirect=True, ids=lambda p: p.name)
 def test_a_new_file_has_the_newest_fixtures_schema(
     opened: tuple[TestClient, Path, Path], settings: Settings, tmp_path: Path

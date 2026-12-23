@@ -34,6 +34,7 @@ from app.backtest.market import close_times, session_hours
 from app.data.live import Live, Tick, live_priced
 from app.models.bars import Interval
 from app.models.layouts import omit_null
+from app.models.machines import MachineStands
 from app.models.symbols import SymbolInfo
 from app.storage.documents import connect
 
@@ -64,6 +65,11 @@ class WatchRow(BoardRule):
     interval: Interval
     research: bool = Field(default=False, description="The research universe's nightly check")
     strategy: bool = Field(default=False, description="A Python strategy (NT3): no rows")
+    machine: MachineStands | None = Field(
+        default=None,
+        description="A state machine (LK14): where it stands; the conditions are its state's moves",
+        exclude_if=omit_null,
+    )
     state: State
     rearm_in: int | None = Field(default=None, description="False bars still needed to re-arm")
     hold_in: int | None = Field(

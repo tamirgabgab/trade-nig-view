@@ -83,10 +83,11 @@ import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.analysis import board as board_view
-from app.analysis import drawing_line, orb_scan, session_clock
+from app.analysis import drawing_line, machine_watch, orb_scan, session_clock
 from app.analysis.conditions import Condition, evaluate
 from app.analysis.expr import ExpressionError
-from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Values
+from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Compiled, Values
+from app.analysis.machine import Machine, compiled
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
 from app.analysis.screen import FIELDS, expressions
 from app.analysis.session_clock import parse_time
@@ -97,6 +98,7 @@ from app.analysis.watch import (
     TRUE,
     UNBOUNDED,
     UNDECIDED,
+    RuleInputs,
     WatchState,
     WatchTrigger,
     bars_short,
@@ -141,6 +143,7 @@ from app.models.bars import HIGHER_INTERVALS, BarFrame, Interval, ts_to_iso_date
 from app.models.drawings import Drawing
 from app.models.follow_ups import FollowUpPlan, FollowUpSettings, ResearchLink
 from app.models.layouts import DocumentName, omit_null
+from app.models.machines import MachineStands, StateMachine
 from app.models.screens import ScreenFilters, ScreenIndicator
 from app.models.settings import HHMM, AlertKind, AlertSettings, CheckSettings, Notifications
 from app.models.symbols import SymbolInfo
@@ -433,6 +436,12 @@ class WatcherRule(BaseModel):
         description="A Python strategy's entry instead of rows (NT3; the filters then empty)",
         exclude_if=omit_null,
     )
+    machine: StateMachine | None = Field(
+        default=None,
+        description="A state machine instead of rows (LK14): it fires on entering a state marked "
+        "to ring",
+        exclude_if=omit_null,
+    )
 
     @model_validator(mode="after")
     def _readable(self) -> Self:
@@ -440,11 +449,18 @@ class WatcherRule(BaseModel):
             raise ValueError(
                 f"interval: {self.interval} bars are the chart's only; pick 1m or longer"
             )
-        if self.strategy is not None and (self.filters.groups or self.filters.indicators):
-            raise ValueError("filters: a watcher reads its rows or a strategy, not both")
+        rows = bool(self.filters.groups or self.filters.indicators)
+        if rows + (self.strategy is not None) + (self.machine is not None) > 1:
+            raise ValueError(
+                "filters: a watcher reads its rows, a strategy or a state machine: one of them"
+            )
         if self.strategy is not None and self.hold_bars > 1:
             raise ValueError("hold_bars: a strategy's entry is one bar's signal: it is not held")
-        if not self.filters.groups and self.strategy is None:
+        if self.machine is not None and (self.hold_bars > 1 or self.cooldown):
+            raise ValueError(
+                "machine: its own states say when it fires: it is not held and has no cooldown"
+            )
+        if not self.filters.groups and self.strategy is None and self.machine is None:
             raise ValueError("filters: a watcher needs at least one row")
         daily = self.interval == Interval.D1
         if self.scope.research and (
@@ -457,11 +473,18 @@ class WatcherRule(BaseModel):
         if self.extended and self.interval not in EXTENDED_INTERVALS:
             raise ValueError("extended: extended hours are on 1m to 30m bars")
         readable(self.filters, self.interval)
+        if self.machine is not None:
+            try:
+                compiled(self.machine, self.interval)
+            except ExpressionError as e:
+                raise ValueError(f"machine: {e.detail}") from None
         return self
 
     def lookback(self) -> int:
         """The rule's longest look-back on its own bars (warm-up plus ``ago``, a field's bars, an
         expression's look-back)."""
+        if self.machine is not None:
+            return compiled(self.machine, self.interval).lookback
         agos = [0]
         longest = 0
         band = 0  # the bars a row with `until` looks back over
@@ -520,6 +543,11 @@ def exit_filters(plan: FollowUpPlan) -> ScreenFilters | None:
         return None
     rows = [{"left": {"expr": plan.exit_expr}}]
     return ScreenFilters.model_validate({"groups": [{"op": "and", "rows": rows}]})
+
+
+#: A follow-up plan's side and its exit condition: the expression as a row and compiled (none:
+#: when the rule no longer holds).
+Exits = tuple[str, ScreenFilters | None, Mapping[str, Compiled]]
 
 
 class FollowHooks(Protocol):
@@ -609,8 +637,8 @@ class AlertIn(BaseModel):
         rows = isinstance(rule, WatcherRule) and rule.strategy is None
         if plan.exit != "none" and not rows:
             raise ValueError(
-                "follow_up.exit: an exit condition is a rows watcher's (a strategy exits on its "
-                "own exit rules)"
+                "follow_up.exit: an exit condition is a watcher's of rows or states (a strategy "
+                "exits on its own exit rules)"
             )
         found = exit_filters(plan)
         if found is not None:
@@ -626,6 +654,8 @@ class AlertIn(BaseModel):
         if isinstance(self.rule, WatcherRule):
             if self.trigger == "once":
                 raise ValueError("trigger: a watcher fires on each edge: rearm or every")
+            if self.rule.machine is not None and self.trigger != "every":
+                raise ValueError("trigger: a state machine fires on every entering: every")
             if self.date is not None:
                 raise ValueError("date: a watcher is not dated")
         elif self.trigger == "rearm" and not isinstance(self.rule, PriceRule | DrawingRule):
@@ -1869,6 +1899,7 @@ class AlertService:
                 interval=rule.interval,
                 research=rule.scope.research,
                 strategy=rule.strategy is not None,
+                machine=cast(MachineStands | None, view.get("machine")),
                 state=status,
                 rearm_in=rearm,
                 hold_in=None
@@ -1909,7 +1940,7 @@ class AlertService:
             return self._sectors.index(info.sector)
         return self._sector(info.symbol)
 
-    def _watch_one(  # noqa: PLR0915 - the rows' check, then its follow-ups' exits
+    def _watch_one(  # noqa: PLR0911, PLR0915 - the rows' check, then its follow-ups' exits
         self,
         alert: Alert,
         rule: WatcherRule,
@@ -1932,6 +1963,9 @@ class AlertService:
         back = max([rule.lookback(), *(x.lookback for x in exit_exprs.values())])
         # a strategy's own look-back (SPEC["lookback"]), else NT2's cap
         tail = tail_bars(back) if module is None else module.lookback or MAX_TAIL
+        machine = None if rule.machine is None else compiled(rule.machine, rule.interval)
+        if machine is not None:
+            tail = max(tail, machine_watch.tail(machine, state))
         result = self._read(symbol, rule, rule.interval, tail + CATCH_UP_BARS)
         info = result.symbol
         at = last_closed(result.frame.time, rule.interval, info, datetime.fromtimestamp(now, UTC))
@@ -1945,6 +1979,16 @@ class AlertService:
         gap = state is not None and state.checked < int(times[0])
         trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
 
+        def first_new(start: WatchState | None) -> int:
+            """The first bar that may fire: after the last one checked; for a new state, after
+            ``cutoff``; none after a gap."""
+            if gap:
+                return len(times)
+            if start is not None:
+                return int(np.searchsorted(times, start.checked, side="right"))
+            ends = close_times(times, rule.interval, info)
+            return int(np.searchsorted(ends, cutoff, side="right"))
+
         def advance(
             v: npt.NDArray[np.int8], start: WatchState | None
         ) -> tuple[WatchState, list[int]]:
@@ -1952,6 +1996,7 @@ class AlertService:
             history's, which never fires. The indices into ``times`` that fire."""
 
             held = holding(v, rule.hold_bars)
+            k0 = first_new(start)
 
             def run(part: slice, at: WatchState, fire: bool) -> tuple[WatchState, list[int]]:
                 return step(
@@ -1965,11 +2010,7 @@ class AlertService:
                 )
 
             if start is None or gap:
-                ends = close_times(times, rule.interval, info)
-                k0 = len(times) if gap else int(np.searchsorted(ends, cutoff, side="right"))
                 start, _ = run(slice(0, k0), WatchState(checked=0), False)
-            else:
-                k0 = int(np.searchsorted(times, start.checked, side="right"))
             new, fires = run(slice(k0, None), start, True)
             return new.model_copy(update={"checked": int(times[-1])}), [k0 + k for k in fires]
 
@@ -2002,27 +2043,21 @@ class AlertService:
                 rule.filters, closed, rule.interval, info, source, closes, now,
                 self._sector_of(info),
             )  # fmt: skip
+            exits = None if plan is None else (plan.side, found, exit_exprs)
+            if machine is not None:
+                whole = len(result.frame) < tail + CATCH_UP_BARS
+                track = machine_watch.walk(machine, inputs.ctx, state, whole=whole)
+                return self._machine_one(
+                    alert, machine, track, inputs, info, state, exits,
+                    first_new(state) if fresh else None, now,
+                )  # fmt: skip
             held: list[npt.NDArray[np.int8]] = []
             v = verdicts(rule.filters.groups, closed, inputs.outputs, held)
             if self._board is not None:  # the live board's row (NT6), never failing the watcher
                 try:
-
-                    def atr() -> float | None:
-                        """ATR 14 at the bar, once a check for every watcher of the symbol, on
-                        its own tail (twenty lengths: the seed forgotten, as NT2's tail)."""
-                        key = (
-                            info.symbol, rule.interval, rule.adjusted, rule.extended,
-                            rule.scope.research, int(times[-1]),
-                        )  # fmt: skip
-                        if key not in self._atr:
-                            spec = get_spec("atr")
-                            params = dict(resolve_params(spec, {}))
-                            part = closed.take(slice(-tail_bars(spec.warmup(params) + 1), None))
-                            self._atr[key] = float(spec.run(part, params)["atr"][-1])
-                        return self._atr[key]
-
                     stands = board_view.read_rule(
-                        rule.filters, inputs, closed, rule.interval, held, atr=atr,
+                        rule.filters, inputs, closed, rule.interval, held,
+                        atr=lambda: self._atr14(rule, closed, info),
                         decimals=info.decimals, sectors=self._sectors,
                     )  # fmt: skip
                     self._view |= {
@@ -2035,17 +2070,7 @@ class AlertService:
             if not fresh:
                 assert state is not None  # noqa: S101 - fresh otherwise
                 return state, None, False
-            if plan is not None:  # its follow-ups' exit condition (NT4), never failing the watcher
-                try:
-                    if found is None:
-                        flags = v == FALSE
-                    else:
-                        *outputs, fields = inputs.outputs
-                        out = [*outputs, Values(fields, exit_exprs, inputs.ctx)]
-                        flags = verdicts(found.groups, closed, out) == TRUE
-                    self._exits(alert.id, info.symbol, times, {plan.side: flags})
-                except Exception:
-                    logger.exception("Watcher %s: its follow-ups' exit failed", alert.id)
+            self._rule_exits(alert, info, inputs, exits, lambda: v == FALSE)
         state, fires = advance(v, state)
         if not fires:
             return state, None, gap
@@ -2063,6 +2088,84 @@ class AlertService:
         )
         fired = self._watch_fired(alert, rule, closed, info, k, len(fires), values, now)
         return state, fired, gap
+
+    def _machine_one(
+        self,
+        alert: Alert,
+        machine: Machine,
+        track: machine_watch.Track,
+        inputs: RuleInputs,
+        info: SymbolInfo,
+        state: WatchState | None,
+        exits: Exits | None,
+        first: int | None,
+        now: float,
+    ) -> tuple[WatchState, Fired | None, bool]:
+        """A state machine's check (LK14): ``first`` is the first bar that may fire (None: no new
+        bar, read again for the board)."""
+        rule, closed = cast(WatcherRule, alert.rule), inputs.ctx.frame
+        times = closed.time
+        if self._board is not None:  # never failing the watcher
+            try:
+                stands, moves = machine_watch.stands(
+                    machine, inputs.ctx, track, rule.interval,
+                    atr=lambda: self._atr14(rule, closed, info), decimals=info.decimals,
+                )  # fmt: skip
+                self._view |= {"rule": moves, "machine": stands}
+            except Exception:
+                logger.exception("Watcher %s: %s's board row failed", alert.id, info.symbol)
+        if first is None:
+            assert state is not None  # noqa: S101 - fresh otherwise
+            return state, None, False
+        self._rule_exits(
+            alert, info, inputs, exits, lambda: machine_watch.left_ringing(machine, track)
+        )
+        gap = state is not None and state.checked < int(times[0])
+        state = machine_watch.kept(machine, track, times)
+        rung = machine_watch.rings(machine, track, first)
+        if not rung:
+            return state, None, gap
+        values = machine_watch.told(machine, track, rung[-1], info.decimals)
+        at = track.steps[rung[-1]].at
+        return state, self._watch_fired(alert, rule, closed, info, at, len(rung), values, now), gap
+
+    def _atr14(self, rule: WatcherRule, closed: BarFrame, info: SymbolInfo) -> float:
+        """ATR 14 at the last bar, once a check for every watcher of the symbol, on its own tail
+        (twenty lengths: the seed forgotten, as NT2's tail)."""
+        key = (
+            info.symbol, rule.interval, rule.adjusted, rule.extended,
+            rule.scope.research, int(closed.time[-1]),
+        )  # fmt: skip
+        if key not in self._atr:
+            spec = get_spec("atr")
+            params = dict(resolve_params(spec, {}))
+            part = closed.take(slice(-tail_bars(spec.warmup(params) + 1), None))
+            self._atr[key] = float(spec.run(part, params)["atr"][-1])
+        return self._atr[key]
+
+    def _rule_exits(
+        self,
+        alert: Alert,
+        info: SymbolInfo,
+        inputs: RuleInputs,
+        exits: Exits | None,
+        over: Callable[[], npt.NDArray[np.bool_]],
+    ) -> None:
+        """A watcher's follow-ups' exit condition (NT4), never failing the watcher: their plan's
+        expression, else ``over`` (the rule no longer holds)."""
+        if exits is None:
+            return
+        side, found, exprs = exits
+        try:
+            if found is None:
+                flags = over()
+            else:
+                *outputs, fields = inputs.outputs
+                out = [*outputs, Values(fields, exprs, inputs.ctx)]
+                flags = verdicts(found.groups, inputs.ctx.frame, out) == TRUE
+            self._exits(alert.id, info.symbol, inputs.ctx.frame.time, {side: flags})
+        except Exception:
+            logger.exception("Watcher %s: its follow-ups' exit failed", alert.id)
 
     def _exit_plan(self, alert: Alert) -> FollowUpPlan | None:
         """A rows watcher's follow-up plan when it has an exit condition (NT4)."""

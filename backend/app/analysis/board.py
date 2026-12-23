@@ -60,7 +60,7 @@ rows without data go last.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from functools import lru_cache
 from typing import Literal, NamedTuple
 
@@ -260,9 +260,12 @@ def row_sides(
 
 
 @lru_cache(maxsize=512)
-def compiled_part(node: Node, interval: Interval) -> Compiled:
-    """An expression's part, compiled once (its indicators are read off the check's cache)."""
-    return compile_node(node, interval)
+def compiled_part(
+    node: Node, interval: Interval, remembered: tuple[tuple[str, bool], ...] = ()
+) -> Compiled:
+    """An expression's part, compiled once (its indicators are read off the check's cache).
+    ``remembered``: what a state machine's condition may read (LK14)."""
+    return compile_node(node, interval, dict(remembered))
 
 
 def read_rule(
@@ -276,15 +279,17 @@ def read_rule(
     decimals: int | None = None,
     sectors: Sequence[str] = (),
     keep: Callable[[Series], None] | None = None,
+    remembered: Mapping[str, bool] | None = None,
 ) -> BoardRule:
     """The rule at the last bar of ``frame``, its bars of ``interval`` (an expression's parts are
     compiled for it). ``held``: each row's verdicts as the check judged them; ``atr()``: ATR 14 at
     the bar, read only when a row needs it. A constant is written as its other side's value (a
     sector's name, a price in the ``decimals`` tick). ``keep`` is given each condition's series,
-    in the conditions' order."""
+    in the conditions' order. ``remembered``: a state machine's names (LK14)."""
     if not filters.groups:
         return BoardRule()
-    reader = _Reader(filters, inputs, frame, interval, atr, decimals, sectors, keep)
+    names = tuple((remembered or {}).items())
+    reader = _Reader(filters, inputs, frame, interval, atr, decimals, sectors, keep, names)
     verdicts = iter(held)
     groups: list[BoardGroup] = []
     branches: list[Branch] = []
@@ -348,7 +353,9 @@ class _Reader:
         decimals: int | None,
         sectors: Sequence[str],
         keep: Callable[[Series], None] | None,
+        remembered: tuple[tuple[str, bool], ...],
     ) -> None:
+        self.remembered = remembered
         self.filters, self.frame, self.interval = filters, frame, interval
         self.inputs, self.outputs, self.ctx = inputs, inputs.outputs, inputs.ctx
         self.atr, self.decimals, self.sectors = atr, decimals, sectors
@@ -358,7 +365,7 @@ class _Reader:
 
     def read(self, node: Node) -> tuple[FloatArray, bool]:
         """A part of an expression on every bar, and whether its values are prices."""
-        compiled = compiled_part(node, self.interval)
+        compiled = compiled_part(node, self.interval, self.remembered)
         return compiled(self.ctx), compiled.price
 
     def add(self, c: BoardCondition, *, crossed: bool = False) -> Branch:
