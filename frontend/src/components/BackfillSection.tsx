@@ -22,6 +22,7 @@ import styles from './DataQualityPanel.module.css';
 import { formatBytes } from './formatBytes.ts';
 import { datesIn } from './calendar.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 const STATE_LABEL: Record<BackfillRow['state'], string> = {
   running: 'downloading',
@@ -69,12 +70,12 @@ function summary(s: BackfillStatus): string {
     const { symbol, series } = s.current;
     const doing =
       series === 'actions'
-        ? `Checking the corporate actions of ${symbol}`
+        ? `Checking the corporate actions of ${symbolName(symbol)}`
         : series === 'flow'
-          ? `Downloading the order flow of ${symbol}`
+          ? `Downloading the order flow of ${symbolName(symbol)}`
           : series === 'auctions' || series === 'news'
-            ? `Downloading the ${series} of ${symbol}`
-            : `Downloading ${symbol} ${series}`;
+            ? `Downloading the ${series} of ${symbolName(symbol)}`
+            : `Downloading ${symbolName(symbol)} ${series}`;
     return `${doing}.${reached}`;
   }
   if (s.running) return `Running: nothing is left to download right now.${reached}`;

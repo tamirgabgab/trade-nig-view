@@ -30,6 +30,7 @@ export function IndexTiles({
             <button
               type="button"
               className={styles.tileMain}
+              data-symbol-menu={tile.symbol}
               // The name starts with what the tile shows, in its order (WCAG 2.5.3).
               aria-label={`${tile.display} ${when} ${price(tile)} ${signedPercent(tile.change)}${tile.live ? ' live' : ''}: ${tile.name}. Chart it`}
               title={
@@ -55,6 +56,7 @@ export function IndexTiles({
               <button
                 type="button"
                 className={styles.proxy}
+                data-symbol-menu={proxy.symbol}
                 aria-label={`${proxy.display} ${price(proxy)} ${signedPercent(proxy.change)}${proxy.live ? ' live' : ''}: ${proxy.name}. Chart it`}
                 title={`${proxy.name}, which tracks ${tile.display}${proxy.live ? ': its last trade on IEX' : ''}`}
                 onClick={() => {

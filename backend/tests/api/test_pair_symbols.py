@@ -84,6 +84,28 @@ def test_a_pair_opens_once_and_is_listed(client: TestClient) -> None:
     assert _open(client, "AAPL", "SPY", "spread").json()["symbol"] == "SYN:AAPL-SPY"
 
 
+@pytest.mark.parametrize(
+    ("a", "b", "op", "symbol", "display"),
+    [
+        ("^GSPC", "AAPL", "ratio", "SYN:^GSPC_AAPL", "SPX/AAPL"),
+        ("BTC-USD", "^GSPC", "spread", "SYN:BTC-USD-^GSPC", "BTC-SPX"),  # a's ticker has a minus
+    ],
+)
+def test_a_pair_is_named_by_its_legs_short_names(
+    client: TestClient, a: str, b: str, op: str, symbol: str, display: str
+) -> None:
+    """FL1 (ADR 0245): in the list and resolved; its symbol, its legs, its long name and what is
+    saved are as before."""
+    saved = _open(client, a, b, op).json()
+    definition = saved["definition"]
+    assert (saved["symbol"], definition["a"], definition["b"]) == (symbol, a, b)
+    listed = next(s for s in client.get("/api/symbols").json() if s["symbol"] == symbol)
+    assert (listed["display"], listed["legs"]) == (display, [a, b])
+    assert listed["name"] == definition["full_name"]
+    resolved = cast(FastAPI, client.app).state.universe.resolve(symbol)
+    assert (resolved.symbol, resolved.display, resolved.legs) == (symbol, display, [a, b])
+
+
 def test_a_market_symbols_bars_are_unchanged_by_a_pair(client: TestClient) -> None:
     before = _bars(client, "AAPL")
     assert _open(client, "AAPL", "SPY").status_code == 200

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Ticket } from '../api/agents.ts';
+import { setSymbolNames } from '../components/symbolName.ts';
 import {
   actionWord,
   factText,
@@ -95,6 +96,8 @@ describe('ticketText', () => {
       size: { capital: 20_000, units: 0.012345, value: 100, risk: null },
     };
     expect(keyLine(t)).toBe('Buy 0.01235 BTC-USD at the next open');
+    setSymbolNames([{ symbol: 'BTC-USD', display: 'BTC' }]);
+    expect(keyLine(t)).toBe('Buy 0.01235 BTC at the next open');
     expect(summaryLine(t)).toBe('Stop 180.00 · target 220.00');
   });
 

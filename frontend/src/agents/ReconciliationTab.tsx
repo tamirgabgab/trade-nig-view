@@ -11,6 +11,7 @@ import { errorText } from '../api/client.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
@@ -184,7 +185,7 @@ export function ReconciliationTab({
                     <tr key={d.n}>
                       <th scope="row">{d.n}</th>
                       <td>{d.bar != null ? when(d.bar) : ''}</td>
-                      <td>{row?.symbol ?? ''}</td>
+                      <td>{row?.symbol ? symbolName(row.symbol) : ''}</td>
                       <td>{WHAT[d.what]}</td>
                       <td className={d.reason === 'unexplained' ? styles.warn : undefined}>
                         {REASON[d.reason]}
@@ -219,7 +220,7 @@ export function ReconciliationTab({
                 {r.fills.map((f) => (
                   <tr key={`${f.strategy} ${f.symbol} ${String(f.bar_time)} ${f.action}`}>
                     <td>{when(f.bar_time)}</td>
-                    <td>{f.symbol}</td>
+                    <td>{symbolName(f.symbol)}</td>
                     <td>
                       {f.buy ? 'buy' : 'sell'} {KIND[f.kind]}
                     </td>
@@ -258,7 +259,7 @@ export function ReconciliationTab({
                 {r.limits.map((l) => (
                   <tr key={`${l.strategy} ${l.symbol} ${String(l.placed)}`}>
                     <td>{when(l.placed)}</td>
-                    <td>{l.symbol}</td>
+                    <td>{symbolName(l.symbol)}</td>
                     <td>
                       {l.buy ? 'buy' : 'sell'} at {price(l.price)}
                     </td>

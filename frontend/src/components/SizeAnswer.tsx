@@ -11,6 +11,8 @@ import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { CRITERIA, freshText, LEVELS, LIMITS } from './sizingView.ts';
 import { SizeWhy } from './SizeWhy.tsx';
+import { symbolName } from './symbolName.ts';
+import { Term } from './Term.tsx';
 import { VerdictReasons } from './VerdictReasons.tsx';
 
 /** The size's answer: the limits, the evidence, the check and today's entries (the tab's or one
@@ -88,7 +90,7 @@ export function SizeAnswer({
               ` Counted: ${s.counted
                 .map(
                   (c) =>
-                    `${c.symbol} ${c.side} ${money(-c.loss)}${c.no_stop ? ' (no stop: 1-day 99% VaR)' : ''}${
+                    `${symbolName(c.symbol)} ${c.side} ${money(-c.loss)}${c.no_stop ? ' (no stop: 1-day 99% VaR)' : ''}${
                       c.closed
                         ? ' (closed today: in the day’s risk, not the correlated bet)'
                         : c.rho === null
@@ -166,7 +168,7 @@ export function SizeAnswer({
               {s.rows.map((r) => (
                 <tr key={r.id} aria-current={r.id === s.binding ? 'true' : undefined}>
                   <th scope="row">
-                    {LIMITS[r.id]}
+                    <Term>{LIMITS[r.id]}</Term>
                     {r.id === s.binding && ' (binding)'}
                   </th>
                   <td>
@@ -214,7 +216,9 @@ export function SizeAnswer({
                 <tbody>
                   {s.ladder.criteria.map((c) => (
                     <tr key={c.name}>
-                      <th scope="row">{CRITERIA[c.name]}</th>
+                      <th scope="row">
+                        <Term>{CRITERIA[c.name]}</Term>
+                      </th>
                       <td>
                         {c.value === null
                           ? 'Not measured'

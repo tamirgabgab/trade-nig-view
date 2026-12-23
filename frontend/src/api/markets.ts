@@ -43,6 +43,8 @@ export interface StockRow extends Returns {
   sector: string;
   /** Its last bar's volume over the mean of the 20 sessions before it. */
   volumeRatio: number | null;
+  /** The last 20 daily closes, oldest first. */
+  spark: number[];
 }
 
 export interface MarketGroup {
@@ -111,6 +113,8 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(text) : []);
+const numbers = (v: unknown): number[] =>
+  Array.isArray(v) ? v.filter((x) => typeof x === 'number') : [];
 const records = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter(isRecord) : [];
 
@@ -148,11 +152,10 @@ export function parseOverview(body: unknown): MarketsOverview {
   return {
     periods: strings(field('periods')),
     indexes: records(field('indexes')).map((tile) => {
-      const spark = tile['spark'];
       const proxy = tile['proxy'];
       return {
         ...parseQuote(tile),
-        spark: Array.isArray(spark) ? spark.filter((v) => typeof v === 'number') : [],
+        spark: numbers(tile['spark']),
         proxy: isRecord(proxy) ? parseQuote(proxy) : null,
       };
     }),
@@ -167,6 +170,7 @@ export function parseOverview(body: unknown): MarketsOverview {
           ...parseReturns(row),
           sector: text(row['sector']),
           volumeRatio: numOrNull(row['volume_ratio']),
+          spark: numbers(row['spark']),
         })),
       };
     }),

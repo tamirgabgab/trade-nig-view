@@ -15,6 +15,7 @@ import forecast from './ForecastPanel.module.css';
 import { MachineCounts } from './MachineCounts.tsx';
 import styles from './MachineCoverage.module.css';
 import { MachineFollowed } from './MachineFollowed.tsx';
+import { symbolName } from './symbolName.ts';
 
 type Side = FollowedBody['side'];
 /** A bar replay's bar: nothing after it is counted (null: no replay). */
@@ -91,7 +92,8 @@ export function MachineCoverage({
     (asked.every || asked.symbol === symbol) &&
     until(asked.replay) <= until(replay);
   const shown = found !== null && isThis(found.asked) ? found : null;
-  const whose = shown?.asked.every === true ? (every ?? symbol) : symbol;
+  const name = symbolName(symbol);
+  const whose = shown?.asked.every === true ? (every ?? name) : name;
 
   return (
     <>
@@ -100,7 +102,7 @@ export function MachineCoverage({
         {coverage === null ? (
           <p className={forecast.note}>No counts yet.</p>
         ) : (
-          <MachineCounts coverage={coverage} of={symbol} />
+          <MachineCounts coverage={coverage} of={name} />
         )}
       </section>
       <section className={forecast.section}>
@@ -119,7 +121,7 @@ export function MachineCoverage({
                   setAll(event.target.value === 'every');
                 }}
               >
-                <option value="one">{symbol}</option>
+                <option value="one">{name}</option>
                 <option value="every">All of {every}</option>
               </select>
             </label>

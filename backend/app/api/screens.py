@@ -36,7 +36,7 @@ from app.api.watchlists import TEL_AVIV_GROUP, list_watchlists
 from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource
 from app.data.alerts import WatchScope
-from app.data.bar_service import BarService
+from app.data.bar_service import SPARK_BARS, BarService
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.display import fmt
@@ -243,6 +243,7 @@ class _Screened:
     passed: bool | None
     values: dict[str, float | str | None]
     reason: str | None
+    spark: list[float]  # the closes of its last closed bars, oldest first (FL1, ADR 0245)
 
 
 def _expression_value(v: float, c: Compiled) -> float | str | None:
@@ -383,7 +384,8 @@ def _screen_one(
     if verdict.passed is None:
         reason = _reason(verdict.missing, filters, checked, info, len(frame))
     day = ts_to_iso_dates(frame.time[at:])[0]
-    return _Screened(info, day, verdict.passed, values, reason)
+    spark = [float(c) for c in frame.close[-SPARK_BARS:]]
+    return _Screened(info, day, verdict.passed, values, reason, spark)
 
 
 def run(
@@ -436,7 +438,11 @@ def run(
         elif s.passed:
             rows.append(
                 ScreenHit(
-                    symbol=s.info.symbol, time=s.day, decimals=s.info.decimals, values=s.values
+                    symbol=s.info.symbol,
+                    time=s.day,
+                    decimals=s.info.decimals,
+                    values=s.values,
+                    spark=s.spark,
                 )
             )
         else:

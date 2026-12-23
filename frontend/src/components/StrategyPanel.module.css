@@ -111,16 +111,40 @@
 
 .row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-1);
+  padding-block: var(--space-1);
 }
 
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.parts,
 .operand {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+}
+
+.parts {
+  flex: 1;
+}
+
+/* As wide as its choice, not as its longest option (one has 68 characters). */
+.row select {
+  field-sizing: content;
+  min-width: 0;
+  max-width: 34ch;
+  text-overflow: ellipsis;
+}
+
+/* The remove button, level with the fields of the first line. */
+.row > button {
+  flex: none;
+  margin-block: calc((var(--size-control) - var(--size-icon-button)) / 2);
 }
 
 .cell {

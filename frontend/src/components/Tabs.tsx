@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode } from 'react';
 
 import styles from './Tabs.module.css';
 
@@ -17,6 +17,8 @@ export function Tabs<T extends string>({
   perTab = false,
   className = styles.tabs,
   tabClassName = styles.tab,
+  groups,
+  groupClassName = styles.group,
   vertical = false,
 }: {
   /** Prefix of the tabs' and the panel's ids. */
@@ -29,6 +31,10 @@ export function Tabs<T extends string>({
   perTab?: boolean;
   className?: string | undefined;
   tabClassName?: string | undefined;
+  /** A group's first tab → the group's name, drawn before it (FL1, ADR 0245). For the eye only: a
+   *  tablist holds tabs alone. */
+  groups?: Partial<Record<T, string>>;
+  groupClassName?: string | undefined;
   vertical?: boolean;
 }) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -53,21 +59,27 @@ export function Tabs<T extends string>({
       onKeyDown={onKeyDown}
     >
       {tabs.map(([tab, name]) => (
-        <button
-          key={tab}
-          type="button"
-          role="tab"
-          id={`${id}-tab-${tab}`}
-          aria-selected={tab === value}
-          aria-controls={perTab ? `${id}-panel-${tab}` : `${id}-panel`}
-          tabIndex={tab === value ? 0 : -1}
-          className={tabClassName}
-          onClick={() => {
-            onChange(tab);
-          }}
-        >
-          {name}
-        </button>
+        <Fragment key={tab}>
+          {groups?.[tab] !== undefined && (
+            <span className={groupClassName} aria-hidden="true">
+              {groups[tab]}
+            </span>
+          )}
+          <button
+            type="button"
+            role="tab"
+            id={`${id}-tab-${tab}`}
+            aria-selected={tab === value}
+            aria-controls={perTab ? `${id}-panel-${tab}` : `${id}-panel`}
+            tabIndex={tab === value ? 0 : -1}
+            className={tabClassName}
+            onClick={() => {
+              onChange(tab);
+            }}
+          >
+            {name}
+          </button>
+        </Fragment>
       ))}
     </div>
   );

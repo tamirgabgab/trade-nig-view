@@ -125,6 +125,11 @@ def test_the_watchlists_movers_and_the_calendar_on_the_e2e_data(e2e_client: Test
     moves = [abs(m["change_pct"]) for m in got["movers"]]
     assert moves == sorted(moves, reverse=True)
     assert len(got["movers"]) <= 8
+    # Each mover's line is its watchlist row's (FL1, ADR 0245).
+    asked = {"symbols": ",".join(m["symbol"] for m in got["movers"])}
+    quotes = e2e_client.get("/api/quotes", params=asked).json()
+    assert [m["spark"] for m in got["movers"]] == [q["spark"] for q in quotes]
+    assert all((len(m["spark"]), m["spark"][-1]) == (20, m["last"]) for m in got["movers"])
     assert isinstance(got["calendar"], list)
 
 

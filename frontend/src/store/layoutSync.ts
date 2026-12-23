@@ -167,6 +167,9 @@ let keepaliveWanted = false;
 let timer: number | undefined;
 /** The open layout was read from the backend: saving it cannot overwrite what is stored. */
 let loaded = false;
+/** This window has shown its chart. One on a page only (a second screen) saves no layout: its
+ *  chart is older than the one another window goes on changing (FL1, ADR 0245). */
+let seen = false;
 
 async function saveOnce(keepalive: boolean): Promise<void> {
   const { name, revision } = useLayoutStore.getState();
@@ -193,7 +196,8 @@ async function saveOnce(keepalive: boolean): Promise<void> {
 export function saveNow(keepalive = false): Promise<void> {
   window.clearTimeout(timer);
   keepaliveWanted ||= keepalive;
-  if (!loaded) return Promise.resolve();
+  seen ||= useUiStore.getState().view === 'chart';
+  if (!loaded || !seen) return Promise.resolve();
   if (inFlight !== null) {
     again = true;
     return inFlight;
@@ -215,6 +219,7 @@ export function saveNow(keepalive = false): Promise<void> {
 
 /** Save the open layout now and say so (Ctrl+S, the menu). */
 export function saveLayoutNow(): void {
+  seen = true; // asked for, on a page too
   if (!loaded) {
     useUiStore.getState().showToast('The layout is not loaded yet; it saves once it is');
     return;
@@ -229,6 +234,7 @@ export function saveLayoutNow(): void {
 
 /** Save a moment after the last change. */
 export function scheduleSave(): void {
+  seen ||= useUiStore.getState().view === 'chart';
   if (!loaded) return;
   window.clearTimeout(timer);
   timer = window.setTimeout(() => {
@@ -268,6 +274,7 @@ export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => v
   const { name } = useLayoutStore.getState();
   useLayoutStore.setState({ status: 'loading' });
   loaded = false;
+  seen = false;
   let stopped = false;
   let retry: number | undefined;
   // Until the stored layout is read, nothing is saved (the backend may still be starting).

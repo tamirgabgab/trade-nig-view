@@ -255,6 +255,25 @@ describe('DrawingManager', () => {
     expect(store.getState().drawings).toEqual([]);
   });
 
+  it('drops a half-drawn line when another symbol is charted; its tool stays on (FL1)', () => {
+    const el = chart.element();
+    store.getState().setTool('trend_line', 'lines');
+    click(el, 100, 100);
+    expect(chart.view?.draft).not.toBeNull();
+    store.getState().unload();
+    expect(chart.view?.draft).toBeNull();
+    expect(chart.panZoom).toBe(true);
+    store.getState().load('MSFT', 1, []);
+    click(el, 300, 50);
+    click(el, 400, 60);
+    expect(store.getState().drawings.map((d) => d.points)).toEqual([
+      [
+        { time: 30, price: 150 },
+        { time: 40, price: 140 },
+      ],
+    ]);
+  });
+
   it('does nothing before a symbol is loaded', () => {
     store.setState({ symbol: null });
     store.getState().setTool('horizontal_line', 'lines');

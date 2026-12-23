@@ -14,6 +14,7 @@ import { PinDialog } from './PinDialog.tsx';
 import { expressionOn, type ExpressionReads } from './ruleTarget.ts';
 import { type PinRef, Schematic } from './Schematic.tsx';
 import { blockAt } from './schematicText.ts';
+import { symbolName } from './symbolName.ts';
 import type { ExpressionDraft } from './useExpressionDraft.ts';
 import { useFolds } from './useFolds.ts';
 
@@ -248,7 +249,7 @@ export function ExpressionSchematic({
       <p className={styles.check}>
         {series === null || drawn.time.length === 0
           ? `The gates of the expression.${error === null ? '' : ` No values: ${error.message}`}`
-          : `The gates of the expression, with their values on ${series.symbol}’s last ${drawn.interval} bar: 1 is true, 0 is not, x is undecided.`}
+          : `The gates of the expression, with their values on ${symbolName(series.symbol)}’s last ${drawn.interval} bar: 1 is true, 0 is not, x is undecided.`}
       </p>
     </div>
   );

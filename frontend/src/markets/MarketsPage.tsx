@@ -4,6 +4,7 @@ import { errorText } from '../api/client.ts';
 import { useMarketsOverview } from '../api/markets.ts';
 import { PageBackdrop } from '../components/PageBackdrop.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
 import { useChartStore } from '../store/chartStore.ts';
@@ -54,12 +55,13 @@ export function MarketsPage({ className }: { className: string | undefined }) {
             <>
               {data.missing.length > 0 && (
                 <p className={research.note} role="status">
-                  Still downloading: {data.missing.join(', ')}. They fill in by themselves.
+                  Still downloading: {data.missing.map(symbolName).join(', ')}. They fill in by
+                  themselves.
                 </p>
               )}
               {data.failed.length > 0 && (
                 <p className={research.error} role="alert">
-                  No daily bars could be loaded for {data.failed.join(', ')}.
+                  No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
                 </p>
               )}
               <IndexTiles tiles={data.indexes} onChart={chart} />

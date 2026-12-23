@@ -109,12 +109,12 @@ test('C0: a calendar rule built in the editor, filled at its own open and close'
   await tab
     .getByRole('combobox', { name: 'Strategy' })
     .selectOption({ label: 'New rules strategy' });
-  const entry = tab.getByRole('group', { name: 'Long: enter when' });
+  const entry = tab.getByRole('group', { name: 'Long: enter when', exact: true });
   await entry
     .getByRole('combobox', { name: /enter when 1\.1: left/ })
     .selectOption('ind:calendar:weekday');
   await entry.getByRole('combobox', { name: 'Long: enter when fill' }).selectOption('open');
-  const exit = tab.getByRole('group', { name: 'Long: exit when' });
+  const exit = tab.getByRole('group', { name: 'Long: exit when', exact: true });
   await exit.getByRole('button', { name: '+ rule' }).click();
   await exit
     .getByRole('combobox', { name: /exit when 1\.1: left/ })
@@ -122,6 +122,16 @@ test('C0: a calendar rule built in the editor, filled at its own open and close'
   await exit.getByRole('combobox', { name: /exit when 1\.1: value/ }).selectOption('Wed');
   await exit.getByRole('combobox', { name: 'Long: exit when fill' }).selectOption('close');
   await page.screenshot({ path: 'test-results/strategy-editor.png' });
+  // Every field stays inside its group (FL1).
+  for (const group of [entry, exit]) {
+    const past = await group.evaluate((box) => {
+      const { right } = box.getBoundingClientRect();
+      return [...box.querySelectorAll('select, input, button')].filter(
+        (e) => e.getBoundingClientRect().right > right,
+      ).length;
+    });
+    expect(past).toBe(0);
+  }
 
   await tab.getByRole('button', { name: 'Done editing' }).click();
   await expect(tab.getByRole('list', { name: 'Long rules' })).toContainText('weekday = Mon');

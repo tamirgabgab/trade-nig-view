@@ -23,6 +23,7 @@ export const useInbox = () =>
         signal,
       }),
     refetchInterval: POLL_MS,
+    refetchIntervalInBackground: true, // the title counts the unread while the window is hidden
     refetchOnWindowFocus: true,
   });
 

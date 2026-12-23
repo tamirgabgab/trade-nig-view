@@ -33,6 +33,7 @@ import { openWatcherLanes } from './openLanes.ts';
 import { openPlane, openSchematic } from './openPlane.ts';
 import { noLogic, noPlane } from './ruleTarget.ts';
 import { Skeleton } from './Skeleton.tsx';
+import { symbolName } from './symbolName.ts';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
 import styles from './AlertsPanel.module.css';
@@ -65,7 +66,7 @@ function watching(a: Alert): string | null {
         ? 'the trading universe'
         : rule.scope?.universe === 'research'
           ? 'the research universe, nightly'
-          : a.symbol;
+          : symbolName(a.symbol);
   const what =
     rule.strategy != null
       ? ` · strategies/${rule.strategy.name}.py, ${rule.strategy.side} entry`
@@ -209,7 +210,7 @@ export function AlertsPanel() {
                             ? 'Show Sectors › Relations'
                             : a.symbol === '*'
                               ? (watching(a) ?? undefined)
-                              : `Show ${a.symbol} on the chart`
+                              : `Show ${symbolName(a.symbol)} on the chart`
                         }
                         onClick={() => {
                           if (a.kind === 'break') openPage('research', 'relations');
@@ -357,7 +358,7 @@ export function AlertsPanel() {
               {!watchers && data !== undefined && data.polled.length > 0 && (
                 <p className={panel.note}>
                   Over the stream’s 30 symbols, these prices are read every 15 s:{' '}
-                  {data.polled.join(', ')}.
+                  {data.polled.map(symbolName).join(', ')}.
                 </p>
               )}
             </section>

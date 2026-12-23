@@ -18,6 +18,7 @@ import { IdeaCard, type UseIdea } from './IdeaCard.tsx';
 import styles from './StrategyPanel.module.css';
 import { useChartSignals } from './useChartSignals.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 import { useClaudeChoice } from './useClaudeChoice.ts';
 
 const COUNTS = [3, 4, 5];
@@ -140,7 +141,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
             </Button>
           </div>
           <p className={f.note}>
-            On {symbol}, at the backtest&apos;s costs. Claude sees the first{' '}
+            On {symbolName(symbol)}, at the backtest&apos;s costs. Claude sees the first{' '}
             {format(100 - holdout_pct, 'count')}% of the bars only; each idea is then tested on the
             rest. <LearnLink target="guide-strategies#ideas">How ideas are tested</LearnLink>
           </p>

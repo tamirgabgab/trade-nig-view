@@ -12,6 +12,34 @@ export const LEARN_SCHEME = 'learn:';
 export const GLOSSARY_SCHEME = 'glossary:';
 export const GLOSSARY_SLUG = 'glossary';
 
+/** The app's labels that have a glossary entry, exactly as they are written → its id; `Term` marks
+ *  them (FL1, ADR 0245). */
+export const TERMS: Record<string, string> = {
+  'Calibration (Brier)': 'brier-score',
+  'Brier, combined': 'brier-score',
+  'Brier score': 'brier-score',
+  Brier: 'brier-score',
+  Kelly: 'kelly-fraction',
+  'Kelly at the lower bound': 'kelly-fraction',
+  PBO: 'probability-of-backtest-overfitting-pbo',
+  VaR: 'value-at-risk-var',
+  ES: 'expected-shortfall-es',
+  'R²': 'r-squared',
+  QLIKE: 'qlike',
+  MFE: 'mfe-and-mae',
+  MAE: 'mfe-and-mae',
+  'MFE / MAE': 'mfe-and-mae',
+  DSR: 'deflated-sharpe',
+  Deflated: 'deflated-sharpe',
+  'Deflated Sharpe': 'deflated-sharpe',
+  'Half-life': 'half-life',
+  's-score': 's-score',
+  'Tracking error': 'tracking-error',
+  'Active share': 'active-share',
+  q: 'q-value',
+  'Track record': 'mintrl',
+};
+
 export function anchorOf(text: string): string {
   return text
     .toLowerCase()

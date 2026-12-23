@@ -1,4 +1,3 @@
-import { useSymbols } from '../api/market.ts';
 import { useBackdropImageStore } from '../store/backdropImageStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -12,6 +11,7 @@ import { BackdropGallery } from './BackdropGallery.tsx';
 import styles from './ChartBackdropDialog.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import settings from './SettingsDialog.module.css';
+import { symbolName } from './symbolName.ts';
 import { usePresence, type OverlayAttrs } from './usePresence.ts';
 
 /** One chart's own background (ER5), from its right-click menu: the gallery with "As in
@@ -45,13 +45,12 @@ function Picker({
   const own = useChartSetting(slot, 'backdrop');
   const symbol = useChartSetting(slot, 'symbol');
   const interval = useChartSetting(slot, 'interval');
-  const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
   const inherited = useSettingsStore((s) => s.backdrop);
   const several = useWorkspaceStore((s) => shownCharts(s) > 1);
   const noImage = useBackdropImageStore((s) => s.image === null);
   return (
     <ModalShell
-      title={`Background · ${several ? `Chart ${String(slot + 1)} · ` : ''}${display} · ${interval}`}
+      title={`Background · ${several ? `Chart ${String(slot + 1)} · ` : ''}${symbolName(symbol)} · ${interval}`}
       attrs={attrs}
       onClose={onClose}
       className={styles.dialog}

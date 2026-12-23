@@ -249,8 +249,11 @@ export class DrawingManager {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     this.unsubscribe = store.subscribe((s) => {
-      // Another tool or the cursor picked meanwhile (toolbar, Esc): drop the half-drawn one.
-      if (this.creating !== null && s.tool !== this.creating.drawing.type) this.cancelCreating();
+      // Another tool or the cursor picked meanwhile (toolbar, Esc), or another symbol charted (the
+      // drawings are unloaded, FL1): drop the half-drawn one.
+      if (this.creating !== null && (s.symbol === null || s.tool !== this.creating.drawing.type)) {
+        this.cancelCreating();
+      }
       this.render();
     });
     this.render();

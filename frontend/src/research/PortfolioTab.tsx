@@ -10,6 +10,7 @@ import {
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { CONSTRAINED_NAMES } from './methodNames.ts';
 import { ESTIMATORS } from '../store/quantSettings.ts';
@@ -124,12 +125,12 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
           <>
             {data.missing.length > 0 && (
               <p className={styles.note} role="status">
-                Still downloading: {data.missing.join(', ')}.
+                Still downloading: {data.missing.map(symbolName).join(', ')}.
               </p>
             )}
             {data.failed.length > 0 && (
               <p className={styles.error} role="alert">
-                No daily bars could be loaded for {data.failed.join(', ')}.
+                No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
               </p>
             )}
             <p className={styles.warning} role="note">
@@ -350,11 +351,9 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                     <p className={styles.note}>
                       Each walk pays Settings › Backtests&apos; commission and slippage,{' '}
                       {format(data.cost, 'fraction')} of every trade&apos;s value, and{' '}
-                      {format(data.borrow, 'fraction')} a year on the short legs (a book whose value
-                      reaches zero is Ruined: −100%, flat after), as the weights are re-estimated
-                      each month and drift between; holdings are 1/Σw², the effective number of
-                      symbols held. The limits are Settings › Quant&apos;s; every setting at once,
-                      judged by the deflated Sharpe, is in the ETF lab.{' '}
+                      {format(data.borrow, 'fraction')} a year on the short legs. Ruined: −100%,
+                      flat after. Every setting at once, judged by the deflated Sharpe, is in the
+                      ETF lab.{' '}
                       <LearnLink target="constrained-portfolios">Constrained portfolios</LearnLink>
                     </p>
                   </>

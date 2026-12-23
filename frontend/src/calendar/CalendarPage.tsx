@@ -14,6 +14,7 @@ import { localDate } from '../components/formatClock.ts';
 import { format } from '../components/formatNumber.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { useNow } from '../components/useNow.ts';
 import { useRowFocus } from '../components/useRowFocus.ts';
@@ -238,8 +239,8 @@ export function CalendarPage({ className }: { className: string | undefined }) {
         )}
         {pending.length > 0 && (
           <p className={planner.note} role="status">
-            Still reading the dividends, splits and earnings of {pending.join(', ')}: they fill in
-            by themselves.
+            Still reading the dividends, splits and earnings of {pending.map(symbolName).join(', ')}
+            : they fill in by themselves.
           </p>
         )}
         {mode === 'month' ? (

@@ -346,7 +346,8 @@ time what it made or lost. There is at most one live account a profile, and any 
   tabs:
   - **Positions:** each symbol held, its side, units, entry and price now, and the profit in shekels;
   - **Orders waiting:** the orders decided at a close and not filled yet;
-  - **Closed trades:** entry and exit, the return and the reason, newest first;
+  - **Closed trades:** entry and exit, the return and the reason, newest first (here and in the two tables above, a
+    symbol charts it, and a right-click opens [its menu](learn:guide-chart#the-symbol-menu));
   - **Journal:** see [The journal and notifications](#the-journal-and-notifications);
   - **Reconciliation:** see [Reconciliation](#reconciliation);
   - **Track record:** see [Track record](#track-record).
@@ -503,7 +504,7 @@ Each of these is a row of the journal.
 - **Notifications:** each run that places orders or fills makes a note ("Position account: 2 orders"), and so does a
   change of a profile's five recommendations (a symbol in or out, an action changed), and so do a daily loss stop ("…:
   daily loss stop") and the kill switch ("…: kill switch"). The app shows the newest as a message, and as a browser
-  notification while the tab is hidden, once **Allow browser notifications** has been granted (in the
+  notification while the window is hidden, once **Allow browser notifications** has been granted (in the
   [Alerts](learn:guide-chart#alerts) tab). Decisions taken late make one note for all the accounts, "While ChartLab
   was closed". Notes made while the page was closed show when it opens.
 
@@ -714,7 +715,8 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
   - **Equity**, **Since start**, **Buy-and-hold** (the model's symbols at equal shares), **Open positions**,
     **Orders waiting** and **Expired unfilled**; the equity curve against buy-and-hold, "sold at the last closes"
     (**Scale:** **Auto**, **Linear** or **Log**); with limits, its **Risk** card; and the tabs **Positions**,
-    **Orders waiting** and **Journal**,
+    **Orders waiting** and **Journal** (a symbol in the first two charts it, and a right-click opens [its
+    menu](learn:guide-chart#the-symbol-menu)),
     and for a forward agent **Reconciliation** ([Reconciliation](#reconciliation)) and **Track record**
     ([Track record](#track-record)), its band also on its curve.
 - A run checks that nothing changed since the agent froze (its definition, its copy of the model, a Python

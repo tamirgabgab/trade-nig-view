@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { emptyToday, renderWithQuery, stubApi } from '../test/render.tsx';
+import { emptyToday, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -39,7 +39,9 @@ const DAY = {
       ],
     },
   ],
-  movers: [{ symbol: 'NVDA', last: 120, change: 6, change_pct: 5.26, time: 1_797_080_000 }],
+  movers: [
+    { symbol: 'NVDA', last: 120, change: 6, change_pct: 5.26, time: 1_797_080_000, spark: [] },
+  ],
   portfolio: {
     added: [],
     holdings: [
@@ -103,6 +105,26 @@ test('shows each block with its rows and goes where an item lives', async () => 
   useUiStore.getState().setView('today');
   await userEvent.click(screen.getByRole('button', { name: 'Open alerts' }));
   expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'alerts' });
+});
+
+test('a mover shows its short name, its company and its line, and opens its symbol (FL1)', async () => {
+  const spx = { last: 6910, change: 80, change_pct: 1.2, time: 1_797_080_000, spark: [1, 2, 3] };
+  stubApi({
+    '/api/today': { body: { ...DAY, movers: [...DAY.movers, { ...spx, symbol: '^GSPC' }] } },
+    '/api/symbols': { body: SYMBOLS },
+  });
+  renderWithQuery(<TodayPage className={undefined} />);
+  const row = await screen.findByRole('button', { name: /^SPX ?S&P 500 Index ?6,910/ });
+  expect(row).toHaveAttribute('data-symbol-menu', '^GSPC');
+  expect(row).toHaveAttribute('title', 'Open SPX on the chart');
+  expect(row.querySelector('polyline')).not.toBeNull();
+  // Not in the app's list: its ticker, no company and no line.
+  const nvda = screen.getByRole('button', { name: /^NVDA ?120/ });
+  expect(nvda.querySelector('svg')).toBeNull();
+  // A holding stays as it was typed in the ledger, with the same menu.
+  expect(screen.getByRole('button', { name: /^VOO/ })).toHaveAttribute('data-symbol-menu', 'VOO');
+  await userEvent.click(row);
+  expect(useChartStore.getState().symbol).toBe('^GSPC');
 });
 
 test('Mark all as seen moves the boundary to the response time, and asks from it', async () => {

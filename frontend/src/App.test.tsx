@@ -178,7 +178,7 @@ describe('App shell', () => {
 
   it('lists watchlist sections from the API', async () => {
     renderWithQuery(<App />);
-    const table = await within(screen.getByRole('complementary')).findByRole('table');
+    const table = await within(screen.getByRole('complementary')).findByRole('grid');
 
     for (const title of ['Indices', 'Stocks', 'Forex']) {
       expect(within(table).getByText(title)).toBeInTheDocument();

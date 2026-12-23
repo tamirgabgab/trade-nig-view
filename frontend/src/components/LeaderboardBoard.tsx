@@ -34,6 +34,8 @@ import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import cols from './PanelColumns.module.css';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
+import { Term } from './Term.tsx';
 import { heldBy } from './useHeldSubmit.ts';
 
 /** The most symbols a leaderboard takes (the backend's limit). */
@@ -365,7 +367,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
               <tr>
                 <th>#</th>
                 <th>Family</th>
-                <th title="The median out-of-sample Deflated Sharpe">DSR</th>
+                <th>
+                  <Term note="The median out-of-sample Deflated Sharpe">DSR</Term>
+                </th>
                 <th title="Symbols where it beat buy-and-hold after costs">Beat</th>
                 <th>Trades</th>
                 <th title="Symbols where it survives the run's rows as one family against buy-and-hold (Romano-Wolf StepM)">
@@ -432,7 +436,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
               <FamilySummary
                 key={symbol}
                 f={tests}
-                against={`buy-and-hold on ${symbol}`}
+                against={`buy-and-hold on ${symbolName(symbol)}`}
                 className={f.note}
               />
             ))}

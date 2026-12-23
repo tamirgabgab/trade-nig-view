@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SavedRun } from '../api/savedRuns.ts';
-import { cumulative, difference, runDiff, toSeconds } from './runDiff.ts';
+import { cumulative, difference, runDiff, runTitle, toSeconds } from './runDiff.ts';
+import { setSymbolNames } from './symbolName.ts';
 
 const run = (request: Record<string, unknown>, bars: number, code: string | null = null) =>
   ({
@@ -39,6 +40,13 @@ describe('runDiff (XY2)', () => {
     const a = run({ symbol: 'AAPL', settings: { per_unit: 0.005, cost_pct: 0.0035 } }, 250);
     const b = run({ symbol: 'AAPL', settings: { per_unit: 0.008, cost_pct: 0.0035 } }, 250);
     expect(runDiff(a, b)).toEqual([{ key: 'settings.per_unit', a: '0.005', b: '0.008' }]);
+  });
+
+  it('names a run with its symbol’s short name (FL1)', () => {
+    setSymbolNames([{ symbol: '^GSPC', display: 'SPX' }]);
+    const summary = { strategy: 'Breakout', symbol: '^GSPC', interval: '1D' };
+    const row = { name: null, summary } as SavedRun['row'];
+    expect(runTitle(row)).toBe('Breakout · SPX 1D');
   });
 
   it('differences only between two numbers', () => {

@@ -49,6 +49,7 @@ import styles from './SyntheticSymbolDialog.module.css';
 import { datesIn } from './calendar.ts';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 // The learn page (KaTeX, markdown) loads with its first opening, not with the app (OP1).
 const LearnPage = lazy(() => import('./LearnPage.tsx').then((m) => ({ default: m.LearnPage })));
@@ -345,7 +346,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
       useChartStore.getState().removeCompare(stored.symbol);
       // The watchlists lost it (new revisions), its drawings are gone: refetch everything.
       void client.invalidateQueries();
-      useUiStore.getState().showToast(`Deleted ${stored.symbol}`);
+      useUiStore.getState().showToast(`Deleted ${symbolName(stored.symbol)}`);
       onClose();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
@@ -357,7 +358,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
     return (
       <div className={styles.form}>
         <p className={confirm.message}>
-          Delete {stored.symbol}?{' '}
+          Delete {symbolName(stored.symbol)}?{' '}
           {refs === null
             ? 'Checking what points at it…'
             : 'error' in refs
@@ -385,7 +386,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
             disabled={busy || refs === null}
             onClick={() => void remove()}
           >
-            Delete {stored.symbol}
+            Delete {symbolName(stored.symbol)}
           </Button>
         </div>
       </div>

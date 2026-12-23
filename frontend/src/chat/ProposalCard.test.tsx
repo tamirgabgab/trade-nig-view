@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { parseEvents, type ChatMessage, type ChatProposal } from '../api/chat.ts';
 import { removeClaudeDrawings } from '../components/drawingRemoval.ts';
+import { setSymbolNames } from '../components/symbolName.ts';
 import type { Drawing } from '../drawings/types.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -284,6 +285,14 @@ describe('a proposal card', () => {
       useDrawingStore.getState().load('AAPL', 1, [MINE]);
     });
     expect(await screen.findByRole('button', { name: 'Apply' })).toBeTruthy();
+  });
+
+  it("writes the symbol's name, and opens the symbol (FL1)", async () => {
+    setSymbolNames([{ symbol: 'BTC-USD', display: 'BTC' }]);
+    show({ ...DRAWING, symbol: 'BTC-USD', body: { symbol: 'BTC-USD', drawing: LINE } });
+    expect(await screen.findByText(/^Draw a .* on BTC$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open BTC' }));
+    expect(useChartStore.getState().symbol).toBe('BTC-USD');
   });
 
   it('adds an alert through the alerts endpoint, and Undo deletes it', async () => {

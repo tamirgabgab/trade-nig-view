@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { RETRY_MS } from '../api/board.ts';
+import { setSymbolNames } from '../components/symbolName.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { boardCondition, boardRow, boardSnapshot } from '../test/boardBody.ts';
 import { FakeEventSource } from '../test/fakeEventSource.ts';
@@ -83,6 +84,27 @@ describe('the Watch board', () => {
       stream().emit('changes', { seq: 5, removed: [M.key] });
     });
     expect(symbols()).toEqual(['AAPL']);
+  });
+
+  it('writes a symbol’s name everywhere, and gives its button the symbol’s menu (FL1)', async () => {
+    setSymbolNames([{ symbol: '^GSPC', display: 'SPX' }]);
+    const user = userEvent.setup();
+    const { container } = renderWithQuery(<WatchBoard className={undefined} />);
+    act(() => {
+      stream().emit('snapshot', boardSnapshot([boardRow({ symbol: '^GSPC' })]));
+    });
+    const symbol = await screen.findByRole('button', { name: 'SPX' });
+    expect(symbol).toHaveAttribute('data-symbol-menu', '^GSPC');
+    expect(screen.getByRole('button', { name: 'Schematic: Above SMA on SPX' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Mute SPX on Telegram' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Not met' }));
+    expect(screen.getByRole('region', { name: 'Above SMA on SPX' })).toBeInTheDocument();
+    symbol.removeAttribute('data-symbol-menu');
+    expect(container.innerHTML).not.toContain('^GSPC');
+    await user.click(symbol);
+    await waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe('^GSPC');
+    });
   });
 
   it('opens a row’s Logic analyzer on its symbol; a Python strategy has none (LK9)', async () => {

@@ -72,6 +72,7 @@ function BackfillRun() {
       if (status?.running !== true) return false;
       return status.current !== null ? 5000 : 30_000;
     },
+    refetchIntervalInBackground: true, // its end is told while the window is hidden (FL1)
   }).data;
   const active = status !== undefined && status.running && status.current !== null;
   useTracked(

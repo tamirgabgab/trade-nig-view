@@ -64,6 +64,11 @@
   outline-offset: 2px;
 }
 
+/* The line and the cell's own space, so the column is as wide with no line in it (FL1). */
+.spark {
+  width: calc(36px + var(--space-3));
+}
+
 .left {
   margin: var(--space-3) 0 0;
   padding-left: var(--space-4);

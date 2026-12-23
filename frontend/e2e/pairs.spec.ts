@@ -58,6 +58,8 @@ test('AAPL/SPY in the symbol search opens the pair as a line, its close the rati
   // A ratio's price shows its 4 digits (the pair's tick).
   const ratio = await lastRatio(page);
   await expect(legend(page).locator('[data-field="C"]')).toContainText(ratio.toFixed(4));
+  // One name everywhere (FL1): the symbol's card too.
+  await expect(page.getByRole('region', { name: 'Symbol details' })).toContainText('AAPL/SPY');
   // The legs have minute bars: so does the pair.
   await expect(page.getByRole('button', { name: 'Minute intervals' })).toBeEnabled();
 

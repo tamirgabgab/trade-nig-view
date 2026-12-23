@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Create a "ChartLab" shortcut on the Desktop (and in the Start menu). Double-click it to download
-    the latest version (update.ps1), start the backend and frontend and open the app in the browser. Close its window to stop ChartLab.
+    the latest version (update.ps1), start the backend and frontend and open the app in its own
+    window. Close the black "ChartLab" window to stop ChartLab.
 .EXAMPLE
     .\scripts\install-shortcut.ps1
 #>
@@ -25,12 +26,12 @@ foreach ($folder in $targets) {
     $link.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$devScript`" -Open"
     $link.WorkingDirectory = $RepoRoot
     $link.IconLocation = "$icon,0"
-    $link.Description = 'Update ChartLab, start it and open it in the browser'
+    $link.Description = 'Update ChartLab, start it and open it in its own window'
     $link.WindowStyle = 1  # normal window: shows logs and errors; closing it stops ChartLab
     $link.Save()
     Write-Host "Created $path" -ForegroundColor Green
 }
 
 Write-Host ''
-Write-Host 'Double-click "ChartLab" on the Desktop (or search "ChartLab" in Start) to open the app.'
+Write-Host 'Double-click "ChartLab" on the Desktop (or search "ChartLab" in Start) to open the app in its own window.'
 Write-Host 'To stop ChartLab, close the black "ChartLab" window.'

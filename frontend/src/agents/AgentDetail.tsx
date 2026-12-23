@@ -18,6 +18,8 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
+import { SymbolButton } from '../components/SymbolButton.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import { tabPanel } from '../components/tabPanel.ts';
@@ -148,7 +150,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
           >
             {symbols.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {symbolName(s)}
               </option>
             ))}
           </select>
@@ -248,7 +250,9 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                   <tbody>
                     {r.positions.map((p) => (
                       <tr key={`${p.strategy} ${p.symbol}`}>
-                        <th scope="row">{p.symbol}</th>
+                        <th scope="row">
+                          <SymbolButton symbol={p.symbol} />
+                        </th>
                         <td>{p.side}</td>
                         <td>{unitsNumber(p.units)}</td>
                         <td>{when(p.entry_time)}</td>
@@ -287,7 +291,9 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                   <tbody>
                     {r.pending.map((o) => (
                       <tr key={`${o.strategy} ${o.symbol}`}>
-                        <th scope="row">{o.symbol}</th>
+                        <th scope="row">
+                          <SymbolButton symbol={o.symbol} />
+                        </th>
                         <td>
                           {o.action === 'close'
                             ? 'close'
@@ -322,7 +328,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                       <th scope="row">{row.seq}</th>
                       <td>{row.bar_time != null ? when(row.bar_time) : ''}</td>
                       <td>{row.kind}</td>
-                      <td>{row.symbol ?? ''}</td>
+                      <td>{row.symbol ? symbolName(row.symbol) : ''}</td>
                       <td>{row.action ?? ''}</td>
                       <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>
                       <td>{row.price != null ? price(row.price) : ''}</td>

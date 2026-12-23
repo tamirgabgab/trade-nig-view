@@ -28,6 +28,7 @@ import { PageEmpty } from '../components/PageEmpty.tsx';
 import { format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { SymbolButton } from '../components/SymbolButton.tsx';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import shell from '../components/ModalShell.module.css';
@@ -415,9 +416,11 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                           <tr key={holdingId(h)}>
                             <td>{named.get(h.account_id)?.name}</td>
                             <td title={h.name ?? undefined}>
-                              {h.symbol}{' '}
-                              {!h.has_bars && (
+                              {h.has_bars ? (
+                                <SymbolButton symbol={h.chart_symbol} text={h.symbol} />
+                              ) : (
                                 <>
+                                  {h.symbol}{' '}
                                   <Badge title="Outside the universe: no bars; its value uses your prices">
                                     No bars
                                   </Badge>{' '}
@@ -450,7 +453,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                               {!h.model && (
                                 <Button
                                   size="sm"
-                                  aria-label={`Simulate a sale of ${h.symbol}`}
+                                  aria-label={`Simulate sale of ${h.symbol}`}
                                   onClick={() => {
                                     useUiStore
                                       .getState()

@@ -27,6 +27,7 @@ import { openWatcherLanes } from '../components/openLanes.ts';
 import { openPlane, openSchematic } from '../components/openPlane.ts';
 import { noLogic, noPlane } from '../components/ruleTarget.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
 import backtest from '../components/BacktestPanel.module.css';
@@ -181,7 +182,8 @@ export function WatchBoard({ className }: { className: string | undefined }) {
           <button
             type="button"
             className={backtest.pick}
-            title={`Open ${r.symbol} on the chart with the watcher's indicators`}
+            data-symbol-menu={r.symbol}
+            title={`Open ${symbolName(r.symbol)} on the chart with the watcher's indicators`}
             onClick={() => {
               // A watcher saved since the alerts were read is read again.
               const known = alerts?.find((a) => a.id === r.alert_id);
@@ -194,7 +196,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                 });
             }}
           >
-            {r.symbol}
+            {symbolName(r.symbol)}
           </button>
         );
       case 'state':
@@ -381,6 +383,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                 row={(i) => {
                   const r = rows[i];
                   if (r === undefined) return null;
+                  const name = symbolName(r.symbol);
                   const [without, flat] = [
                     noLogic(r.strategy),
                     noPlane(r.strategy, r.machine != null),
@@ -392,7 +395,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                       ))}
                       <td className={styles.rowActions}>
                         <IconButton
-                          label={`Logic analyzer: ${r.title} on ${r.symbol}`}
+                          label={`Logic analyzer: ${r.title} on ${name}`}
                           tooltip={without ?? 'Logic analyzer'}
                           icon={<ChartNoAxesGantt size={14} />}
                           tooltipSide="left"
@@ -404,7 +407,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                           }}
                         />
                         <IconButton
-                          label={`Phase plane: ${r.title} on ${r.symbol}`}
+                          label={`Phase plane: ${r.title} on ${name}`}
                           tooltip={flat ?? 'Phase plane'}
                           icon={<ChartScatter size={14} />}
                           tooltipSide="left"
@@ -415,7 +418,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                           }}
                         />
                         <IconButton
-                          label={`Schematic: ${r.title} on ${r.symbol}`}
+                          label={`Schematic: ${r.title} on ${name}`}
                           tooltip={without ?? 'Schematic'}
                           icon={<CircuitBoard size={14} />}
                           tooltipSide="left"
@@ -426,7 +429,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                           }}
                         />
                         <IconButton
-                          label={r.paused ? `Resume ${r.symbol}` : `Pause ${r.symbol}`}
+                          label={r.paused ? `Resume ${name}` : `Pause ${name}`}
                           icon={r.paused ? <Play size={14} /> : <Pause size={14} />}
                           tooltipSide="left"
                           onClick={() => {
@@ -435,9 +438,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                         />
                         <IconButton
                           label={
-                            r.muted
-                              ? `Unmute ${r.symbol} on Telegram`
-                              : `Mute ${r.symbol} on Telegram`
+                            r.muted ? `Unmute ${name} on Telegram` : `Mute ${name} on Telegram`
                           }
                           icon={r.muted ? <Bell size={14} /> : <BellOff size={14} />}
                           tooltipSide="left"
@@ -452,9 +453,12 @@ export function WatchBoard({ className }: { className: string | undefined }) {
               />
             )}
             {detail !== undefined && (
-              <section className={styles.detail} aria-label={`${detail.title} on ${detail.symbol}`}>
+              <section
+                className={styles.detail}
+                aria-label={`${detail.title} on ${symbolName(detail.symbol)}`}
+              >
                 <h3>
-                  {detail.title} · {detail.symbol} · {detail.interval} bars
+                  {detail.title} · {symbolName(detail.symbol)} · {detail.interval} bars
                 </h3>
                 {detail.reason != null && <p className={planner.note}>{detail.reason}</p>}
                 {detail.machine != null && (

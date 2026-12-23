@@ -36,9 +36,9 @@ of the unsigned launchers uv creates in `backend\.venv\Scripts`.
 
 ChartLab needs port 8000 (the API) and port 5173 (the page).
 
-- "ChartLab is already open at http://localhost:5173": another ChartLab window is open; the browser opens on it.
+- "ChartLab is already open at http://localhost:5173": ChartLab runs already; one more window opens on it.
   "ChartLab is already running at http://localhost:5173": a ChartLab started another way (from a terminal) answers;
-  the browser opens on it too.
+  a window opens on it too.
 - "port 5173 is taken": ChartLab runs on, and its page is at http://127.0.0.1:8000 meanwhile, without the settings
   saved under 5173. The usual cause is a `.\scripts\dev.ps1` window (Vite) left open: close it and start ChartLab
   again.
@@ -183,8 +183,9 @@ and wider; a phone is not supported.
 ### Notifications do not appear
 
 An account's notes, and a change of a profile's recommendations, show as a message in the app. A browser notification
-shows only while the tab is hidden and after **Allow browser notifications** (in the sidebar's **Alerts** tab) has
-been granted. A browser that blocked them once must be allowed in its own site settings.
+shows only while the window is minimised, or its tab is not the open one, and after **Allow browser notifications** (in
+the sidebar's **Alerts** tab) has been granted. A browser that blocked them once must be allowed in its own site settings:
+the icon left of the address, or the `⋯` menu of a window of its own.
 
 ## FAQ
 

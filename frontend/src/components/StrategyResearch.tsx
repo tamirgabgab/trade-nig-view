@@ -12,6 +12,7 @@ import f from './ForecastPanel.module.css';
 import { ResearchView } from './ResearchView.tsx';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 /**
  * "Research" under a backtest (C2, ADR 0041): the same run, then the strategy at other costs,
@@ -49,7 +50,7 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
           setResearch({ request, result, explanation: null });
           setRuns((n) => n + 1);
           setSaved(null);
-          setName(`${from} on ${result.symbol}`.slice(0, 60));
+          setName(`${from} on ${symbolName(result.symbol)}`.slice(0, 60));
         },
         (e: unknown) => {
           setError(errorText(e));

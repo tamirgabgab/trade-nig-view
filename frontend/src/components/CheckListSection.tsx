@@ -12,6 +12,7 @@ import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
 import { ageText, LIMITS } from './sizingView.ts';
+import { symbolName } from './symbolName.ts';
 
 type Row = Required<ListRequest['rows'][number]> & { key: number };
 
@@ -175,7 +176,7 @@ export function CheckListSection({
                 // A row may repeat a symbol: its place is its key.
                 <tr key={i}>
                   <th scope="row">
-                    {r.symbol} {r.side === 'long' ? 'long' : 'short'}
+                    {symbolName(r.symbol)} {r.side === 'long' ? 'long' : 'short'}
                   </th>
                   <td>
                     {format(r.slice, 'money', { currency: '$' })}

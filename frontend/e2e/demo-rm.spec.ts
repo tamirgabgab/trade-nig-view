@@ -191,7 +191,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
       async () => {
         const cells = holdings.getByRole('row', { name: /MSFT/ }).getByRole('cell');
         await expect(cells.nth(10)).toHaveText(/^−₪/); // the loss would save tax
-        await holdings.getByRole('button', { name: 'Simulate a sale of AAPL' }).click();
+        await holdings.getByRole('button', { name: 'Simulate sale of AAPL' }).click();
         await expect(dialog.getByLabel('Units (of 900)')).toHaveValue('900');
         await expect.poll(() => stays(/^Tax it adds/)).toBeGreaterThan(0);
         expect(await stays(/^What stays/)).toBeCloseTo(
@@ -358,7 +358,7 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
           /Loss at risk ₪[\d,.]+; saves ₪[\d,.]+ without it/,
         );
         await expect(line('SPY')).not.toContainText('Loss at risk');
-        await line('MSFT').getByRole('button', { name: 'Simulate a sale of MSFT' }).click();
+        await line('MSFT').getByRole('button', { name: 'Simulate sale of MSFT' }).click();
         const stays = page
           .getByRole('dialog', { name: 'Simulate a sale: MSFT' })
           .getByRole('table', { name: 'What stays' });
@@ -1150,7 +1150,7 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
         await rules.getByRole('checkbox', { name: /^Fewest days held/ }).click();
         await expect(rules.getByRole('checkbox', { checked: true })).toHaveCount(4);
         await region.getByRole('tab', { name: 'Holdings' }).click();
-        await region.getByRole('button', { name: 'Simulate a sale of JPM' }).click();
+        await region.getByRole('button', { name: 'Simulate sale of JPM' }).click();
         const sale = page.getByRole('dialog', { name: 'Simulate a sale: JPM' });
         await expect(sale.getByLabel('Your thesis')).toContainText('It cuts its dividend');
         await expect(sale.getByRole('status', { name: 'Your rules it breaks' })).toContainText(

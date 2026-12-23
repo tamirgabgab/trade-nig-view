@@ -15,6 +15,7 @@ import type { Part } from './machineLayout.ts';
 import { aboutPart, standingAt } from './machineText.ts';
 import { RuleReads } from './RuleReads.tsx';
 import styles from './SchematicPanel.module.css';
+import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 /**
@@ -89,7 +90,7 @@ export function RuleMachine({
         {read !== undefined && <RuleReads read={read} series={series} />}
         <MachineDiagram
           draft={draft}
-          label={`State machine on ${series.symbol}`}
+          label={`State machine on ${symbolName(series.symbol)}`}
           cover={cover}
           stands={stands}
           picked={picked}

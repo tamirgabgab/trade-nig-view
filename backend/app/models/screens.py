@@ -316,6 +316,11 @@ class ScreenHit(BaseModel):
     time: str = Field(description="Its last closed daily bar, 'YYYY-MM-DD'")
     decimals: int = Field(description="Its price's digits (a price column shows its tick)")
     values: dict[str, float | str | None] = Field(description="By column key")
+    spark: list[float] = Field(
+        default_factory=list[float],
+        description="The closes of its last 20 closed daily bars, oldest first; [] in a result "
+        "stored before FL1 (ADR 0245)",
+    )
 
 
 class LeftOut(BaseModel):

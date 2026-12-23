@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { tabPanel } from './tabPanel.ts';
@@ -12,11 +12,13 @@ const TABS = [
   ['three', 'Three'],
 ] as const;
 
-function Strip() {
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('one');
+type Tab = (typeof TABS)[number][0];
+
+function Strip(props: Pick<ComponentProps<typeof Tabs<Tab>>, 'groups' | 'groupClassName'>) {
+  const [tab, setTab] = useState<Tab>('one');
   return (
     <>
-      <Tabs id="t" label="Things" tabs={TABS} value={tab} onChange={setTab} />
+      <Tabs id="t" label="Things" tabs={TABS} value={tab} onChange={setTab} {...props} />
       <div {...tabPanel('t', tab)}>{tab}</div>
     </>
   );
@@ -45,5 +47,25 @@ describe('Tabs (UX9)', () => {
     expect(tab('Three')).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{Home}');
     expect(tab('One')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('draws a group’s name before its first tab, for the eye only (FL1)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Strip groups={{ two: 'Group' }} />);
+    const group = () => screen.getByText('Group');
+    expect(group()).toHaveAttribute('aria-hidden', 'true');
+    expect(group().nextElementSibling).toBe(screen.getByRole('tab', { name: 'Two' }));
+    // One mark, not one a tab.
+    expect(screen.getByRole('tablist').children).toHaveLength(4);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['One', 'Two', 'Three']);
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Two' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveFocus();
+
+    expect(group()).toHaveClass('group');
+    rerender(<Strip groups={{ two: 'Group' }} groupClassName="heading" />);
+    expect(group().className).toBe('heading');
   });
 });

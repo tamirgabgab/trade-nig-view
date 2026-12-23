@@ -5,6 +5,7 @@ import { Button } from './Button.tsx';
 import styles from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { format } from './formatNumber.ts';
+import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 /**
@@ -45,7 +46,7 @@ export function DayEntriesList({ day }: { day: string | null }) {
           <tbody>
             {today.map((e) => (
               <tr key={e.id}>
-                <th scope="row">{e.symbol}</th>
+                <th scope="row">{symbolName(e.symbol)}</th>
                 <td>{e.side === 'long' ? 'Long' : 'Short'}</td>
                 <td>{unitsNumber(e.units)}</td>
                 <td>{format(-e.units * Math.abs(e.entry - e.stop), 'money')}</td>
@@ -54,7 +55,7 @@ export function DayEntriesList({ day }: { day: string | null }) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-label={`Remove ${e.symbol} from today's entries`}
+                    aria-label={`Remove ${symbolName(e.symbol)} from today's entries`}
                     disabled={remove.isPending}
                     onClick={() => {
                       remove.mutate(e.id);

@@ -1,0 +1,5 @@
+/* 24 px to press in a table's row, which keeps its height: the button reaches into the cell's padding. */
+.symbol {
+  min-height: 24px;
+  margin-block: calc(-1 * var(--space-1));
+}

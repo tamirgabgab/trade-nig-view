@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { setSymbolNames } from '../components/symbolName.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -163,26 +164,43 @@ const PENDING_POLL_MS = 3000;
 export function useSymbols() {
   return useQuery({
     queryKey: ['symbols'],
-    queryFn: ({ signal }) => apiGet('/symbols', parseSymbols, { signal }),
+    queryFn: async ({ signal }) => {
+      const symbols = await apiGet('/symbols', parseSymbols, { signal });
+      setSymbolNames(symbols);
+      return symbols;
+    },
     staleTime: Infinity,
   });
 }
 
 /** Quotes for `symbols`, read from the cache, every Settings › Market data › Watchlist prices
  *  every (a minute by default, DEF5): a symbol with no history yet is `pending` while the
- *  backfill queue downloads it (E1), and the poll is quicker until none is. */
-function useQuotes(symbols: readonly string[]) {
+ *  backfill queue downloads it (E1), and the poll is quicker until none is. Keyed by the set, not
+ *  its order: another symbol charted from the same list asks nothing again (FL1). `background`
+ *  keeps it going while the window is hidden. */
+function useQuotes(symbols: readonly string[], background = false) {
   const every = useSettingsStore((s) => s.marketData.quotes_s) * 1000;
   return useQuery({
-    queryKey: ['quotes', symbols],
+    queryKey: ['quotes', [...symbols].sort()],
     queryFn: ({ signal }) =>
       apiGet(`/quotes?symbols=${encodeURIComponent(symbols.join(','))}`, parseQuotes, { signal }),
     enabled: symbols.length > 0,
     placeholderData: keepPreviousData,
     refetchInterval: (query) =>
       query.state.data?.some((q) => q.pending) === true ? PENDING_POLL_MS : every,
+    refetchIntervalInBackground: background,
     staleTime: 30_000,
   });
+}
+
+/** One symbol's quote with its live price (null asks nothing): the window's title, also while the
+ *  window is hidden, and an alert on a symbol that is not on the chart (FL1). */
+export function useSymbolQuote(symbol: string | null, background = false) {
+  const query = useQuotes(symbol === null ? [] : [symbol], background);
+  const tick = useLiveStore((s) => (symbol === null ? undefined : s.prices[symbol]));
+  // By symbol: while the next one loads, the answer held is still the last one's.
+  const quote = query.data?.find((q) => q.symbol === symbol);
+  return { ...query, data: quote && withLivePrice(quote, tick, query.dataUpdatedAt / 1000) };
 }
 
 /**

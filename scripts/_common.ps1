@@ -66,6 +66,33 @@ function Test-Url([string]$Url) {
     }
 }
 
+# The browser that opens links, when it can show a page in a window of its own (--app: Edge,
+# Chrome, Brave), else $null. The user's own one: it holds the page's stores and permissions.
+function Get-AppBrowser {
+    try {
+        $choice = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice'
+        $open = Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\$($choice.ProgId)\shell\open\command"
+        if ($open.'(default)' -match '^"([^"]+\\(msedge|chrome|brave)\.exe)"') { return $Matches[1] }
+    } catch {
+        # No choice recorded: a tab, as before.
+    }
+    return $null
+}
+
+# Open the page in a window of its own (FL1, ADR 0245). Whatever fails on the way, a tab opens.
+function Open-Page([string]$Url) {
+    try {
+        $browser = Get-AppBrowser
+        if ($browser) {
+            Start-Process $browser "--app=$Url"
+            return
+        }
+    } catch {
+        Write-Host '    a window of its own did not open: a tab instead' -ForegroundColor DarkGray
+    }
+    Start-Process $Url
+}
+
 # A PID file holds "<id> <start time ticks>": Windows reuses ids, the start time tells them apart.
 function Write-PidFile([string]$Path, [System.Diagnostics.Process]$Process) {
     Set-Content -Path $Path -Value "$($Process.Id) $($Process.StartTime.Ticks)" -Encoding ascii

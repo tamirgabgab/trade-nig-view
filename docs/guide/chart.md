@@ -53,25 +53,33 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   has four tabs: **Recommendations**, **Accounts**, **Paper agents** and **Reviews** (the Agents chapter).
 - **Page** (after the views, while one of the rail's pages is open: Today, Calendar, Screener, Watch board or
   Portfolio): the open page's icon and name. A click opens a menu of the five pages; the open one is ticked.
+- **The window's title:** on the chart, the symbol with its last price and the day's change (`NVDA 834.34 +2.85% ·
+  ChartLab`), so the price is seen on the taskbar and in Alt+Tab; on a page, the page's name. Unread notifications
+  put their number in front (`(3) …`), as on the bell. It never holds an amount or a holding of yours.
+- **A page on a second screen:** `Ctrl+K`, type **new window** and pick a page (**Open portfolio in a new window**):
+  it opens in a window of its own, to be put on another screen, and the chart stays where it was.
 
 ### Symbol and compare
 
-- **Symbol search** (the ticker, e.g. `AAPL`): opens the search. Typing any letter or digit on the chart opens it
+- **Symbol search** (the symbol, e.g. `AAPL`): opens the search. Typing any letter or digit on the chart opens it
   too, with that key already typed.
+  - An index, a future, a currency or a coin goes by one short name on every screen: SPX for Yahoo's `^GSPC`, BTC for
+    `BTC-USD`. The search finds it by both.
   - The matches come in this order: the exact ticker, tickers that start with what you typed, a word of the name,
     any part of the name, then a sector or industry word. They are grouped as in the universe (Indices, ETFs,
     Stocks, Crypto, ...).
   - **Symbol** is the search box; Enter or a click charts the highlighted symbol in the active chart.
-  - **Recent:** with the box empty, the last 10 symbols you charted come first, newest on top (saved in `app.db`);
-    **Clear recent** in the footer empties the group.
+  - **Recent:** with the box empty, the last 10 symbols you charted come first, newest on top (saved in `app.db`),
+    without the ones you only passed [from the keyboard](#the-watchlist); **Clear recent** in the footer empties the
+    group.
   - **New synthetic symbol…** opens the synthetic-symbol editor (the Planner chapter); on a synthetic symbol the
     footer offers **Edit**.
   - **Find a Tel Aviv security…** opens [A Tel Aviv security from Yahoo](#a-tel-aviv-security-from-yahoo); on a
     symbol added there the footer offers **Remove**.
   - **A pair** (LP7): type two symbols with `/` for their ratio (`AAPL/SPY`) or `-` for their spread
     (`AAPL-SPY`); the first match is the pair, marked **(a new pair)** until it is saved. Enter opens it as a
-    synthetic symbol (`SYN:AAPL_SPY`, shown as `AAPL/SPY`), drawn as a line; typed again, it opens the saved one. An
-    exact ticker wins (`BRK-B` is Berkshire, not BRK minus B). More in
+    synthetic symbol (`SYN:AAPL_SPY`, shown as `AAPL/SPY`, by its legs' short names: `SPX/QQQ`), drawn as a line;
+    typed again, it opens the saved one. An exact ticker wins (`BRK-B` is Berkshire, not BRK minus B). More in
     [Pair symbols](learn:guide-planner#pair-symbols).
 - **Compare with another symbol** (`+`): the same search, titled **Compare with**. The pick is drawn as a
   percentage line, and the chart switches to the percent scale so both start at 0 %. Up to three symbols; the
@@ -165,9 +173,10 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
 
 ### Alerts
 
-- **Alert** (`Alt+A`): **Create alert on** the active chart's symbol.
-  - **Watch:** **Price**, or any output of an indicator on the chart (not on a second interval), or one of the
-    clock's kinds (below).
+- **Alert** (`Alt+A`): **Create alert on** the active chart's symbol, or on any symbol from [its
+  menu](#the-symbol-menu).
+  - **Watch:** **Price**, or any output of an indicator on the chart (not on a second interval; only for the chart's
+    own symbol), or one of the clock's kinds (below).
   - **Condition**, for a price: **Crossing**, **Crossing up**, **Crossing down**; for an indicator: crosses above or
     below, greater than, less than, **Against** a value, the close or another indicator.
   - **Level:** the price to cross, prefilled with the last close.
@@ -267,7 +276,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
     inside Keltner 20 × 1.5, ending). A template fills the groups, which stay editable.
   - **Watch:** **This symbol** (the chart's), **The trading universe**, **The research universe (nightly)** or
     **Watchlist: …**. **Bars:** 1m to 1M (1D for the research universe); **Extended hours** on 1m to 30m.
-  - The groups and rows as in the [screener](#the-screener), the gates and **until** too. The fields are a daily bar's, so on other bars only
+  - The groups and rows as in the [screener](#the-screener), the gates and **stays true until** too. The fields are a
+    daily bar's, so on other bars only
     **Price** (the bar's close) is offered with the indicators; OBV and Anchored VWAP (they read the whole history),
     Pivots (confirmed bars later) and, on daily bars, VWAP, Opening range and Order flow are not.
   - **Held for (bars)** (LK7): 1 fires on the first bar where the rule is true; 5 on the fifth bar in a row. A bar
@@ -567,14 +577,15 @@ nothing in the rule, its log or its messages changes.
   watermark setting off and on a grid's small charts too, sized to fit the chart.
 - Indicators are computed only on the bars shown, so nothing leaks from the future. The other charts of the grid
   show only the bars that closed by then.
-- While replaying, the intervals, the minute menu, the range buttons and the grid are locked; changing the symbol
-  ends the replay. A replay is not saved.
+- While replaying, the intervals, the minute menu, the range buttons and the grid are locked, and the keys that go
+  through the watchlist are off; changing the symbol ends the replay. A replay is not saved.
 
 ### Undo and redo
 
 - **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Y` or `Ctrl+Shift+Z`): the symbol, the interval, the indicators (added,
   removed, their settings, shown or hidden) and the drawings. Not the chart type, the scales or the settings.
-  - Changes of the same kind within 0.6 s are one step; up to 100 steps per chart.
+  - Changes to the indicators, or to the drawings, within 0.6 s are one step, and so is a run of symbols you went
+    through [from the keyboard](#the-watchlist); up to 100 steps per chart.
   - The history is in memory only, and opening a layout clears it.
 
 ### Several charts
@@ -590,7 +601,8 @@ nothing in the rule, its log or its messages changes.
 - **Sync crosshair**, **Sync time range** (on at first): the other charts show the crosshair's time as a vertical
   line, and follow a scroll or a zoom.
 - **The active chart** has the outlined frame. A click in a chart, or `Alt+1` to `Alt+4`, makes it active; the
-  toolbar, the sidebar, the shortcuts, undo and replay act on it.
+  toolbar, the sidebar, the shortcuts, undo and replay act on it. [A symbol's menu](#the-symbol-menu) puts it in any of
+  the charts, or beside the only one.
 - **Resize the chart columns** and **Resize the chart rows:** drag the line between the charts (or `←` `→`, `↑` `↓`
   on it) to give one chart more room, from a quarter to three quarters of the grid; a double-click puts it back at
   Settings › Chart's split (half at first). The split is remembered.
@@ -603,7 +615,8 @@ nothing in the rule, its log or its messages changes.
 ### Layouts
 
 - **Layout** (`Unnamed  Saved`): the open layout's name and its state: **Loading…**, **Saving…**, **Saved** or **Not
-  saved**. A layout is saved a second after every change and when the page is hidden.
+  saved**. A layout is saved a second after every change and when the page is hidden. A window that has shown only
+  pages saves none, so a page on a second screen does not undo what you did on the chart.
   - **Save layout** (`Ctrl+S`): saves now.
   - **Rename…**: a new name for the open layout (**Layout name**, **Rename layout**).
   - **Make a copy…**: saves a copy (`<name> copy` unless you change it) and opens it.
@@ -655,7 +668,7 @@ The bell keeps what happened, newest first, for **Keep notifications (days)** (3
 `app.db`, whatever the channels say and whether or not the app was open: the **alerts** and **watchers** that fired,
 the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), the
 real portfolio's rules that were crossed (**Portfolio**: a name and a percent, no amount), a **failed backup**, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
-unread messages; every window shows the same, a few seconds apart.
+unread messages, also in front of the window's title; every window shows the same, a few seconds apart.
 
 - **Show:** All, or one kind.
 - **Mark all read**; **Clear all** (asks first, and cannot be undone).
@@ -879,15 +892,40 @@ background: see [Settings](learn:guide-settings#chart).
   the rows within each section: up, again down, a third time back to the list's own order; an empty value is last
   either way. Unsorted, drag a row onto another to move it before it, or onto a section's title to move it there
   (sorted, dragging is off).
+  - **From the keyboard:** while the list is on screen, `Space` goes to the next symbol and `Shift+Space` to the one
+    before; `Alt+↓` and `Alt+↑` do the same, also after a click on a toolbar's button. On a row, `↑` `↓`, `Home` and
+    `End` move too. The row's highlight moves at once and the chart follows when you stop. The order is the one on
+    screen, one section after the other, and it ends at the first and the last symbol. In a field `Space` types, and
+    after a click in a panel that scrolls it pages the panel. The keys are off in a [bar replay](#bar-replay).
   - A note icon after the symbol marks one with [a note](#the-chart-area); its tooltip shows the note.
-  - Right-click a row: **Add note…** (or **Edit note…**), **Set as the ESPP stock** or **Set as the RSU stock**
-    (**Clear the … stock** once it is; Planner › Equity), remove it, or move it to another section (a synthetic symbol
-    also has Edit and Delete); right-click a section's title: rename it, or remove it (its symbols stay).
+  - Right-click a row: [the symbol's menu](#the-symbol-menu), then **Set as the ESPP stock** or **Set as the RSU
+    stock** (**Clear the … stock** once it is; Planner › Equity), remove it, or move it to another section (a synthetic
+    symbol also has Edit and Delete); right-click a section's title: rename it, or remove it (its symbols stay).
 - **Day's change** tiles: the list's symbols coloured by the day's change (full colour at ±3 %); a click charts
-  one. Settings turns them off.
+  one, a right-click opens its menu. Settings turns them off.
 - **Symbol details** (the active symbol, folds with a click): the last price and currency, the change, the market's
   state and exchange, and where the price sits in the day's range and the 52-week range; then your note with the
   day it was last changed, and **Add note** or **Edit note**.
+
+### The symbol menu
+
+A right-click on a symbol opens the same menu in every list: the watchlist, Today, Markets, Sectors, the Screener, the
+Watch board, Scan, the agents' recommendations, positions and trades, and the Portfolio's holdings. From the keyboard:
+`Shift+F10` or the Menu key on the symbol.
+
+- **Open on the chart**.
+- **Open in chart 2 (MSFT)**, one for each other chart of the grid, named by the symbol it shows; with one chart, **Open
+  beside the chart** puts a second one beside it. Off during a bar replay, and not there while **Sync symbol** is on
+  (every chart would take the symbol).
+- **Create alert…** opens the [alert's dialog](#alerts) on this symbol, over the page you are on, with its last price as
+  the level.
+- **Add note…** or **Edit note…:** [your note](#the-chart-area) on it.
+- **Add to Default** (the open watchlist's name) puts it at the end of the list; not there when the list has it, or is
+  an account's holdings. From the Portfolio only the symbol goes, no quantity and no cost. A watchlist is not part of
+  the ledger: Claude can read it without the switch in Settings › Keys & privacy.
+- **Copy SPX** copies the name as it is shown.
+
+Elsewhere, and on a symbol the chart cannot open, the browser's own menu opens.
 
 ### Data window
 
@@ -946,7 +984,8 @@ opens where its item lives. Information, not advice.
 - **Proposals:** the agent's proposals waiting for an answer, **New** since the last look (**Open proposals**).
 - **Data problems:** a symbol's failed backfill or corporate actions, and a failed backup (a row opens the chart's
   Data quality, a backup Settings › Storage; **Open data quality**).
-- **Movers:** the watchlists' symbols that moved most from the previous close, up to 8 (a row opens its chart).
+- **Movers:** the watchlists' symbols that moved most from the previous close, up to 8, each with its company's name
+  and a line of its last 20 closes (a row opens its chart).
 - **Portfolio:** the ledger's transactions added since the last look, and the holdings that moved most (**Open
   portfolio**). Claude reads the ledger only with Settings › Keys & privacy's switch on.
 
@@ -1019,10 +1058,11 @@ watchlist's, which is on raw prices). Values of the past, not advice.
   score of these reaches** a number (**Group 1 score**, 2.5 **of 3.50**): each row then has its **weight**, and the
   weights of the rows that hold are added up. A weight may be negative, for a row that speaks against. A gate
   is decided as soon as an undecided row cannot change it; one that could never pass, or always would, is not saved.
-- **until (LK7).** A row that is below or above a number can keep holding **until** another one: `RSI 14 < 30`, **until
-  >** 35 turns true under 30 and stays true, at 33 too, until RSI is over 35. It ends the flicker of a value that moves
-  around one number. It looks back 100 bars for the last bar outside the two numbers; with none, the row is undecided.
-  Changing the row's number to one past **until** moves it along; another operator takes it off.
+- **stays true until (LK7).** A row that is below or above a number can keep holding until another one: `RSI 14 < 30`,
+  **stays true until >** 35 turns true under 30 and stays true, at 33 too, until RSI is over 35. It ends the flicker of
+  a value that moves around one number. It looks back 100 bars for the last bar outside the two numbers; with none, the
+  row is undecided. Changing the row's number to one past the second moves that one along; another operator takes it
+  off.
 - **The fields:** **Price** and its **Age (days)**, **Change %** (the close against the previous close), **Gap %**
   (the open against the previous close), **Volume** and **Volume ÷ 20-day mean** (over the 20 bars before), **From
   52w high %** and **From 52w low %** (252 bars), **ATR %** (ATR 14 over the close), **Volatility pct.** (as the
@@ -1030,8 +1070,9 @@ watchlist's, which is on raw prices). Values of the past, not advice.
   on **daily bars** or on **1W** or **1M** closed bars (as on the chart). VWAP, Opening range, Order flow and Pivots
   are not offered: they have no honest value on a daily bar.
 - **Run screen** runs in the background (the top bar shows it; **Stop** keeps the symbols it reached, marked
-  stopped). The result: a row per symbol that passes with every value its rows read; a header sorts by its column
-  (again: the other way); a symbol opens its chart. **Add to …** puts the symbols shown in the watchlist on the
+  stopped). The result: a row per symbol that passes, with a line of its last 20 closes and every value its rows read;
+  a header sorts by its column (again: the other way); a symbol opens its chart, and a right-click on it [its
+  menu](#the-symbol-menu). **Add to …** puts the symbols shown in the watchlist on the
   chart's side. **Download CSV** saves the rows in the order shown, a column per value headed by its label and
   key (`Change % (change_pct)`), as a [CSV file](#csv-files) named after the screen.
 - **Left out**, with the reason: no data, too young for a field (it names the bars it needs), an indicator with no
@@ -1041,7 +1082,8 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 - **Watch this screen:** a [watcher](#watchers) of the same groups on the same symbols, told when a symbol starts
   to pass.
 - **Saved screens:** **Name** and **Save screen** keep the groups and the source (a name that exists is replaced,
-  with Undo); **Saved** loads one with its last whole run and when it was computed; **Rename**; **Delete** (with
+  with Undo); **Saved** loads one with its last whole run and when it was computed. The `⋯` beside them (**Saved screen
+  actions**) renames the open one to the name typed in **Name** (**Rename to “…”**) or deletes it (**Delete “…”**, with
   Undo). They are in `app.db` (so in the backup) and in the settings file's **Export…**/**Import…**, merged by
   name; the results stay out of the file.
 
@@ -1055,7 +1097,7 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 with nothing to refresh. Values of closed bars and of trades that already arrived, not advice.
 
 - **The columns:** **Watcher**; **Symbol** (a click opens it on the chart at the watcher's bars, with the indicators its
-  rows read); **State**: **Met**, **Not met**, **Fired** (its last check fired), **Cooling down (N bars left)**,
+  rows read; a right-click, [its menu](#the-symbol-menu)); **State**: **Met**, **Not met**, **Fired** (its last check fired), **Cooling down (N bars left)**,
   **Paused** or **No data** (the reason is in the row's tooltip and its conditions), with **re-arms after N more
   false bars** while a re-arming watcher waits, **true now, held after N more bars** while a watcher with **Held for**
   waits, and **warming up** while its indicators have no value yet; a [state machine](#state-machines)'s own state with
@@ -1124,6 +1166,7 @@ too, see its chapter).
   value.
 - **Times:** a daily, weekly or monthly bar is its date (`2026-12-12`); a moment is ISO 8601 in UTC
   (`2026-12-12T14:30:00Z`), with the exchange's time zone in the **exchange_tz** column.
+- **The symbol** is the data's own (`^GSPC` where the screen says SPX), so a file can be matched with others.
 - **The headers** are the API's English field names; a text cell that starts with `=`, `+`, `-` or `@` gets an
   apostrophe, so it never runs as a formula.
 - **The file's name** says what and when: `AAPL_1D_bars_2026-12-13.csv`, `AAPL_1D_trades_<strategy>_<day>.csv`,
@@ -1153,11 +1196,12 @@ The numbers do not change: the frame only draws the same series.
 - **Show keyboard shortcuts** (`?`) lists every shortcut, as does
   [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts) in the Reference chapter. `Esc` also cancels a
   drawing in progress.
-- **The command palette** (`Ctrl+K`, even in a text field): **Search commands** finds, as you type:
+- **The command palette** (`Ctrl+K`, even in a text field) opens on **Recent**, the last five commands you ran, then the
+  views and the chart's actions. **Search commands** finds, as you type:
   - the indicators on the chart (edit, learn, hide, remove);
   - chart commands: every interval (seconds included), chart type (Baseline too), grid and sync, range, scale
     (%, indexed to 100, log, auto) and ADJ, and Create alert;
-  - view commands: the theme, every sidebar tab, the other views, the shortcuts;
+  - view commands: the theme, every sidebar tab, the other views (and each page **in a new window**), the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and
     Save indicators as template.

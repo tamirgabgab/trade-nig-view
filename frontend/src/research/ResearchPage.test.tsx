@@ -164,6 +164,16 @@ describe('ResearchPage', () => {
     expect(useUiStore.getState().sectorFocus).toBeNull();
   });
 
+  it('names the groups of tabs, which stay thirteen tabs (FL1)', async () => {
+    stub();
+    render(<ResearchPage className={undefined} />);
+    expect(await screen.findAllByRole('tab')).toHaveLength(13);
+    const before = (tab: string) => screen.getByRole('tab', { name: tab }).previousElementSibling;
+    expect(before('Residuals')).toHaveTextContent('Quant');
+    expect(before('Events')).toHaveTextContent('Studies');
+    expect(before('Events')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('says that Tel Aviv is set against its index by price', async () => {
     const user = userEvent.setup();
     stub();

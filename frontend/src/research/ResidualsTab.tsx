@@ -5,6 +5,7 @@ import { useResiduals, type ResidualRow } from '../api/sectors.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
+import { Term } from '../components/Term.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
@@ -105,7 +106,7 @@ export function ResidualsTab({ onEtfs }: { onEtfs: () => void }) {
                   <th scope="col">Stock</th>
                   {COLUMNS.map((c) => (
                     <th key={c} scope="col">
-                      {c}
+                      <Term>{c}</Term>
                     </th>
                   ))}
                 </tr>
@@ -122,6 +123,7 @@ export function ResidualsTab({ onEtfs }: { onEtfs: () => void }) {
                       <button
                         type="button"
                         className={styles.link}
+                        data-symbol-menu={r.symbol}
                         aria-pressed={r.symbol === symbol}
                         onClick={() => {
                           setSymbol(r.symbol === symbol ? null : r.symbol);
@@ -145,9 +147,8 @@ export function ResidualsTab({ onEtfs }: { onEtfs: () => void }) {
             Daily dividend-adjusted returns over {format(data.window, 'count')} days; the s-score is
             shown only where the residual&apos;s half-life is {format(data.min_half_life, 'number')}{' '}
             to {format(data.max_half_life, 'number')} days (Settings › Quant). A candidate (bold) is
-            beyond ±{format(quant.entry, 'ratio')}; a stock is not cheap because its s-score is low.
-            Explained, with the formulas, in{' '}
-            <LearnLink target="residual-mean-reversion">Residual mean reversion</LearnLink>.
+            beyond ±{format(quant.entry, 'ratio')}; a stock is not cheap because its s-score is low.{' '}
+            <LearnLink target="residual-mean-reversion">Residual mean reversion</LearnLink>
           </p>
         </>
       )}

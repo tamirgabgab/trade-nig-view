@@ -41,6 +41,7 @@ class World:
             {"notifications": {"alive": False, "gap_message": False, **notifications}}
         )
         self.offline = False
+        self.names: dict[str, str] = {}
         self.db = tmp_path / "app.db"
         self.notifier = self.make()
         self.seq = 0
@@ -53,6 +54,7 @@ class World:
             offline=lambda: self.offline,
             active=lambda: 4,
             decimals=lambda symbol: 4 if symbol == "AAPL" else None,
+            name=lambda symbol: self.names.get(symbol, symbol),
             clock=lambda: self.now,
         )
 
@@ -392,6 +394,26 @@ def test_a_follow_up_line_is_its_own_message_through_the_outbox(tmp_path: Path) 
     )
     w.notifier.enqueue_follow_ups([("follow:t1:1h", w.now, "again", "AAPL")])
     assert w.run() == []  # a key is sent once
+
+
+def test_a_title_has_the_short_name_and_a_row_queued_before_it_the_ticker(tmp_path: Path) -> None:
+    """FL1 (ADR 0245): the name is stored with the row, as its tick is."""
+    w = World(tmp_path)
+    w.names["AAPL"] = "Apple"
+    (fired,) = w.fire("one")
+    w.notifier.enqueue_follow_ups([("follow:t1:1h", w.now, "two", "AAPL")])
+    before: dict[str, dict[str, object]] = {  # as queued before FL1: no name
+        "alert:9": fired.model_dump(mode="json"),
+        "follow:t2:1h": {"follow_up": "four", "symbol": "AAPL"},
+    }
+    for key, body in before.items():
+        Outbox(w.db).add([(key, w.now, body, "pending")], key)
+    assert [text.split("\n")[0] for text in w.run()] == [
+        "ChartLab alert: Apple",
+        "ChartLab follow-up: Apple",
+        "ChartLab alert: AAPL",
+        "ChartLab follow-up: AAPL",
+    ]
 
 
 def test_a_quiet_summary_mixes_alerts_and_follow_ups(tmp_path: Path) -> None:

@@ -20,6 +20,7 @@ import { EventTime } from './EventTime.tsx';
 import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
+import { symbolName } from './symbolName.ts';
 import { TradesTable } from './TradesTable.tsx';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 
@@ -106,7 +107,7 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
             </p>
           )}
           <p className={f.note}>
-            {r.symbol} · {r.interval} · {r.bars} bars from {when(query.start, zone)}
+            {symbolName(r.symbol)} · {r.interval} · {r.bars} bars from {when(query.start, zone)}
             {session !== null
               ? ': each order fills at the next bar’s open. The strategy stays hidden until End practice.'
               : ': you, the strategy in the tab and buy-and-hold over the same bars, net of the same costs.'}
@@ -162,7 +163,7 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
                 <td>
                   <EventTime time={Date.parse(s.saved_at) / 1000} />
                 </td>
-                <th scope="row">{s.request.symbol}</th>
+                <th scope="row">{symbolName(s.request.symbol)}</th>
                 <td>
                   {when(s.first, zone)} to {when(s.last, zone)}
                 </td>
@@ -187,7 +188,7 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
                     onClick={() => {
                       setAsking({
                         id,
-                        name: `${s.request.symbol} · ${s.request.interval}, ${when(s.first, zone)} to ${when(s.last, zone)}`,
+                        name: `${symbolName(s.request.symbol)} · ${s.request.interval}, ${when(s.first, zone)} to ${when(s.last, zone)}`,
                       });
                     }}
                   >

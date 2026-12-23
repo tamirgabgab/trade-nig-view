@@ -14,6 +14,7 @@ import cols from './PanelColumns.module.css';
 import { format } from './formatNumber.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { ageText } from './sizingView.ts';
+import { symbolName } from './symbolName.ts';
 import { useScan } from './useScan.ts';
 
 type Side = 'long' | 'short' | 'both';
@@ -153,7 +154,8 @@ export function ScanPanel() {
                         <button
                           type="button"
                           className={styles.link}
-                          title={`Show ${r.symbol} on the chart`}
+                          data-symbol-menu={r.symbol}
+                          title={`Show ${symbolName(r.symbol)} on the chart`}
                           onClick={() => {
                             setSymbol(r.symbol);
                           }}
@@ -210,7 +212,8 @@ export function ScanPanel() {
           )}
           {data.left_out.length > 0 && (
             <p className={panel.note}>
-              Left out: {data.left_out.map((x) => `${x.symbol} (${x.reason})`).join(', ')}.
+              Left out:{' '}
+              {data.left_out.map((x) => `${symbolName(x.symbol)} (${x.reason})`).join(', ')}.
             </p>
           )}
         </section>

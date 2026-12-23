@@ -15,6 +15,7 @@ import { ResearchView } from './ResearchView.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyRules } from './StrategyRules.tsx';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 /** Saved researches (C2): reopened as they were run, without running again. */
 export function SavedResearch() {
@@ -79,7 +80,7 @@ export function SavedResearch() {
           <option value="">Open…</option>
           {list.map((r) => (
             <option key={r.name} value={r.name}>
-              {r.name} ({r.symbol}, {r.profile})
+              {r.name} ({symbolName(r.symbol)}, {r.profile})
             </option>
           ))}
         </select>

@@ -30,6 +30,8 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
     title: 'Chart',
     shortcuts: [
       { keys: ['A–Z'], action: 'Search a symbol (start typing a ticker)' },
+      { keys: ['Space', 'Alt+↓'], action: 'Next symbol of the watchlist' },
+      { keys: ['Shift+Space', 'Alt+↑'], action: 'Previous symbol of the watchlist' },
       { keys: ['/'], action: 'Add an indicator' },
       { keys: ['F'], action: 'Star the highlighted indicator (in the indicators list)' },
       { keys: ['Alt+S'], action: 'Copy the chart image' },

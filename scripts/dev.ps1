@@ -3,11 +3,11 @@
     Development: the backend (http://127.0.0.1:8000, reloading on every change) and Vite's
     frontend (http://localhost:5173) together. Press Ctrl+C (or close the window) to stop both.
 .PARAMETER Open
-    The app as the desktop shortcut runs it (see install-shortcut.ps1), and the browser opened on
-    it: one process (app.serve, OP1) with the API on 8000 and the built page on
-    http://localhost:5173, rebuilt first when its code changed. If a ChartLab window is already
-    open, only the browser is opened. The latest version is downloaded first (update.ps1) unless
-    -NoUpdate is given.
+    The app as the desktop shortcut runs it (see install-shortcut.ps1): one process (app.serve,
+    OP1) with the API on 8000 and the built page on http://localhost:5173, rebuilt first when its
+    code changed. The page opens in its own window (Edge, Chrome or Brave; another default browser
+    opens a tab). If ChartLab already runs, only one more window opens on it. The latest version is
+    downloaded first (update.ps1) unless -NoUpdate is given.
 .PARAMETER NoUpdate
     With -Open: skip the automatic update and start the version already on disk.
 .EXAMPLE
@@ -29,7 +29,7 @@ function Start-ChartLab {
     # serves them too, and it gives way to this window (below).
     if (Get-PidFile $ForegroundPid) {
         Write-Host "ChartLab is already open at $AppUrl" -ForegroundColor Green
-        if ($Open) { Start-Process $AppUrl }
+        if ($Open) { Open-Page $AppUrl }
         return
     }
 
@@ -42,7 +42,7 @@ function Start-ChartLab {
     # A ChartLab started another way (python -m app.serve in a terminal) answers still: use it.
     if ((Test-Url $AppUrl) -and (Test-Url $HealthUrl)) {
         Write-Host "ChartLab is already running at $AppUrl" -ForegroundColor Green
-        if ($Open) { Start-Process $AppUrl }
+        if ($Open) { Open-Page $AppUrl }
         return
     }
 
@@ -99,8 +99,8 @@ function Start-ChartLab {
 
     try {
         if ($Open) {
-            Write-Host '==> Opening the browser... (close this window to stop ChartLab)' -ForegroundColor Cyan
-            Start-Process $AppUrl
+            Write-Host '==> Opening ChartLab in its own window... (close this black window to stop ChartLab)' -ForegroundColor Cyan
+            Open-Page $AppUrl
             while (-not $backend.HasExited) { Start-Sleep -Milliseconds 500 }
             # 0xC000013A: stopped by Ctrl+C or by closing the window.
             if ($backend.ExitCode -notin @(0, -1073741510)) {

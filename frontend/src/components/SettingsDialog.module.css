@@ -6,12 +6,22 @@ div.dialog {
 }
 
 .search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
-.search input {
-  width: 100%;
+.search input[type='search'] {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Changed only (FL1), on the search field's line. */
+.search label {
+  margin: 0;
+  white-space: nowrap;
 }
 
 .layout {
@@ -53,6 +63,9 @@ div.dialog {
 }
 
 .section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
@@ -77,6 +90,27 @@ div.dialog {
   outline-offset: calc(-1 * var(--focus-width));
 }
 
+/* A group's name above its first section (FL1, ADR 0245), as Sectors' tabs have theirs. */
+.heading {
+  flex: none;
+  margin-top: var(--space-2);
+  padding: 2px var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: default;
+}
+
+/* Something in the section differs from the app's defaults: the inbox's dot. */
+.changed {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
 /* A phone: the sections in a row above. */
 @media (width < 600px) {
   .layout {
@@ -89,18 +123,49 @@ div.dialog {
     border-right: 0;
     border-bottom: 1px solid var(--color-border);
   }
+
+  .heading {
+    display: none;
+  }
 }
 
 .resetSection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
   margin-top: var(--space-3);
 }
 
 .results {
-  display: grid;
-  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.results li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* A setting's name fills the row; a long one takes a second line. */
+.results li > :first-child {
+  flex: 1;
+  justify-content: flex-start;
+  height: auto;
+  min-height: var(--size-control);
+  margin-left: calc(-1 * var(--space-2)); /* the name in line with the text above */
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  text-align: left;
+  white-space: normal;
+}
+
+.where {
+  color: var(--color-text-muted);
 }
 
 .footer {

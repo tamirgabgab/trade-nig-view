@@ -108,6 +108,7 @@ class Mover(BaseModel):
     change: float | None
     change_pct: float | None
     time: int | None = Field(description="The last bar (UTC s)")
+    spark: list[float] = Field(description="The last 20 daily closes, oldest first")
 
 
 class AddedTransaction(BaseModel):
@@ -308,6 +309,7 @@ def get_today(
             change=q.change,
             change_pct=q.change_pct,
             time=q.time,
+            spark=list(q.spark),
         )
         for s in watched
         if (q := quotes.get(s)) is not None and q.change_pct is not None

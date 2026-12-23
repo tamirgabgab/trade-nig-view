@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { SavedScreen, ScreenResult } from '../api/screens.ts';
+import { setSymbolNames } from '../components/symbolName.ts';
 import { captureDownloads } from '../test/downloads.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
@@ -61,7 +62,7 @@ const sent: { path: string; method: string; body: unknown }[] = [];
 let screens: SavedScreen[] = [];
 let polls = 0;
 
-function routes() {
+function routes(more: Parameters<typeof stubApi>[0] = {}) {
   const body = (init?: RequestInit) =>
     typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null;
   stubApi({
@@ -110,7 +111,14 @@ function routes() {
       sent.push({ path: 'import', method: 'POST', body: body(init) });
       return jsonResponse({ screens: [SAVED] });
     },
+    ...more,
   });
+}
+
+/** Picks an item of the header's `⋯` menu. */
+async function pick(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole('button', { name: 'Saved screen actions' }));
+  await user.click(screen.getByRole('menuitem', { name }));
 }
 
 beforeEach(() => {
@@ -292,7 +300,8 @@ describe('ScreenerPage', () => {
       expect(useUiStore.getState().toast?.message).toBe('Replaced Movers.');
     });
     expect(sent.find((s) => s.path === 'Movers')?.body).toMatchObject({ revision: 2 });
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await pick(user, 'Delete “Movers”');
+    expect(screen.getByRole('button', { name: 'Saved screen actions' })).toHaveFocus();
     await waitFor(() => {
       expect(useUiStore.getState().toast?.message).toBe('Deleted Movers.');
     });
@@ -307,6 +316,80 @@ describe('ScreenerPage', () => {
     });
   });
 
+  it('renames to the typed name, and has nothing to rename or delete on a new screen (FL1)', async () => {
+    screens = [SAVED];
+    const renamed = { ...SAVED, name: 'Runners', revision: 3 };
+    routes({ '/api/screens/Movers/rename': { body: renamed } });
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    const actions = screen.getByRole('button', { name: 'Saved screen actions' });
+    const items = async () => {
+      await user.click(actions);
+      return screen
+        .getAllByRole('menuitem')
+        .map((x) => [x.textContent, x.getAttribute('aria-disabled')]);
+    };
+    const name = screen.getByRole('textbox', { name: 'Screen name' });
+    await user.type(name, 'Runners');
+    expect(await items()).toEqual([
+      ['Rename', 'true'],
+      ['Delete', 'true'],
+    ]);
+    await user.keyboard('{Escape}');
+    expect(actions).toHaveFocus();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    expect(await items()).toEqual([
+      ['Rename', 'true'],
+      ['Delete “Movers”', 'false'],
+    ]);
+    await user.keyboard('{Escape}');
+    await user.clear(name);
+    await user.type(name, 'Runners');
+    screens = [renamed];
+    await pick(user, 'Rename to “Runners”');
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Renamed Movers to Runners.');
+    });
+    expect(screen.getByRole('combobox', { name: 'Saved screens' })).toHaveValue('Runners');
+  });
+
+  it('shows the symbols’ short names, sorted by them, and a line of the last closes (FL1)', async () => {
+    setSymbolNames([
+      { symbol: 'AAPL', display: 'ZZZ' },
+      { symbol: 'BTC-USD', display: 'BTC' },
+    ]);
+    const [first, ...rest] = RESULT.rows;
+    if (first === undefined) throw new Error('no row');
+    // The others are as a result saved before FL1: no `spark`.
+    screens = [
+      { ...SAVED, result: { ...RESULT, rows: [{ ...first, spark: [1, 2, 3] }, ...rest] } },
+    ];
+    const user = userEvent.setup();
+    const files = captureDownloads();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    const table = screen.getByRole('table', { name: 'Screen results' });
+    await user.click(within(table).getByRole('button', { name: 'Symbol' }));
+    const shown = within(table).getAllByRole('rowheader');
+    expect(shown.map((c) => c.textContent)).toEqual(['MSFT', 'NVDA', 'ZZZ']);
+    expect(within(table).getByRole('button', { name: 'ZZZ' })).toHaveAttribute(
+      'data-symbol-menu',
+      'AAPL',
+    );
+    expect(shown.map((c) => c.nextElementSibling?.querySelectorAll('polyline').length)).toEqual([
+      0, 0, 1,
+    ]);
+    const line = within(table).getByRole('columnheader', { name: 'Last 20 days' });
+    expect(within(line).queryByRole('button')).toBeNull(); // no sort
+    expect(screen.getByRole('list', { name: 'Left out' })).toHaveTextContent(/^BTC: too young/);
+    await user.click(screen.getByRole('button', { name: 'Download CSV: screen results' }));
+    files.restore();
+    expect(await files.text(0)).toContain('\r\nAAPL,2026-11-20,23.56,0.77\r\n');
+    expect(await files.text(0)).not.toMatch(/ZZZ|Last 20 days/);
+  });
+
   it('says a taken name is taken on Rename, not that it changed meanwhile (LP11)', async () => {
     screens = [SAVED, { ...SAVED, name: 'Gappers', result: null }];
     const user = userEvent.setup();
@@ -316,7 +399,7 @@ describe('ScreenerPage', () => {
     const name = screen.getByRole('textbox', { name: 'Screen name' });
     await user.clear(name);
     await user.type(name, 'Gappers');
-    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    await pick(user, 'Rename to “Gappers”');
     expect(await screen.findByText('A screen named “Gappers” already exists.')).toBeInTheDocument();
     expect(sent.some((s) => s.path.endsWith('/rename'))).toBe(false);
   });
@@ -330,7 +413,7 @@ describe('ScreenerPage', () => {
     const name = screen.getByRole('textbox', { name: 'Screen name' });
     await user.clear(name);
     await user.type(name, 'Gappers');
-    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    await pick(user, 'Rename to “Gappers”');
     expect(await screen.findByText('A screen named “Gappers” already exists.')).toBeInTheDocument();
   });
 

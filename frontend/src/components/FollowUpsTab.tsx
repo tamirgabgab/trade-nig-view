@@ -12,6 +12,7 @@ import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
 import { Skeleton } from './Skeleton.tsx';
 import styles from './AlertsPanel.module.css';
+import { symbolName } from './symbolName.ts';
 import { TookItForm } from './TookItForm.tsx';
 
 const EXITS: Record<NonNullable<ShadowTrade['code']>, string> = {
@@ -51,7 +52,7 @@ function TradeLine({ t, decimals }: { t: ShadowTrade; decimals: number }) {
         · {pct(t.gross)} gross, {pct(t.net)} net{r(t.r_net)}
       </span>
       <span className={styles.meta}>
-        {t.bench_return != null && `${t.benchmark} ${pct(t.bench_return)} · `}
+        {t.bench_return != null && `${symbolName(t.benchmark)} ${pct(t.bench_return)} · `}
         best {pct(t.best)}, worst {pct(t.worst)}
         {t.stop_price != null && ` · stop ${price(t.stop_price)}`}
         {t.target_price != null && ` · target ${price(t.target_price)}`}
@@ -149,7 +150,7 @@ export function FollowUpsTab() {
           <li key={t.id} className={`${tree.row} ${styles.row} ${styles.stack}`}>
             <span className={styles.text}>
               <span>
-                {t.symbol} · {t.title} · {t.side}
+                {symbolName(t.symbol)} · {t.title} · {t.side}
               </span>
               <span className={styles.meta}>
                 Fired <EventTime time={Math.round(t.fired_at)} />
@@ -161,7 +162,7 @@ export function FollowUpsTab() {
             {t.state !== 'closed' && t.decision_id === null && taking !== t.id && (
               <Button
                 size="sm"
-                aria-label={`I took it: ${t.symbol} ${t.title}`}
+                aria-label={`I took it: ${symbolName(t.symbol)} ${t.title}`}
                 onClick={() => {
                   setTaking(t.id);
                 }}

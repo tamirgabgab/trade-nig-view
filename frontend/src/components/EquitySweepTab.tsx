@@ -19,6 +19,7 @@ import { format } from './formatNumber.ts';
 import styles from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
+import { symbolName } from './symbolName.ts';
 
 const UNITS: [SweepUnit, string][] = [
   ['trading', 'Trading days'],
@@ -175,7 +176,7 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
                 setSweep({ symbol: event.target.value === '' ? null : event.target.value });
               }}
             >
-              <option value="">The chart&apos;s ({symbol})</option>
+              <option value="">The chart&apos;s ({symbolName(symbol)})</option>
               {stocks.map((o) => (
                 <option key={o} value={o}>
                   {o === espp

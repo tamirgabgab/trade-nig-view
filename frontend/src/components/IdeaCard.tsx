@@ -16,6 +16,7 @@ import styles from './StrategyPanel.module.css';
 import { StrategyRules } from './StrategyRules.tsx';
 import { datesIn } from './calendar.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 /** Into the tab: the strategy, its name, the run (symbol, bars, dates) and what to tell the user. */
 export type UseIdea = (strategy: Strategy, name: string, run: DraftRun, note: string) => void;
@@ -126,9 +127,9 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
         {idea.name}
       </h4>
       <p className={f.note}>
-        {idea.symbol}, {idea.interval} bars, {idea.settings.cost_pct}% a fill ·{' '}
+        {symbolName(idea.symbol)}, {idea.interval} bars, {idea.settings.cost_pct}% a fill ·{' '}
         {idea.source === 'claude'
-          ? `${String(tried)} ${tried === 1 ? 'idea' : 'ideas'} tried for this goal on ${idea.symbol} (failed and deleted ones too)`
+          ? `${String(tried)} ${tried === 1 ? 'idea' : 'ideas'} tried for this goal on ${symbolName(idea.symbol)} (failed and deleted ones too)`
           : idea.source === 'review'
             ? "A review's hypothesis: walked forward on its profile's leaderboard, every configuration counted (Agents, Reviews)"
             : trialsText(idea.trials ?? 0, idea.deflated_sharpe, idea.symbol)}

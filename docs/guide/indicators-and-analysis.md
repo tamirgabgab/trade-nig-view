@@ -22,8 +22,8 @@ menu. The command palette's "Add …" commands (`Ctrl+K`) add an indicator at on
   other aliases.
 - **Indicator groups**, each with its count: **All**, **Favourites**, **Recently used** (the last six you added),
   **Templates** (the saved [indicator templates](#indicator-templates)), then the families (below; on screen **Moving averages**, **Bands & channels**, **Oscillators**,
-  **Volatility**, **Volume** and **Structure**). The dialog always opens on All. Favourites and the recent list are kept in this
-  browser.
+  **Volatility**, **Volume** and **Structure**). The dialog always opens on All. Favourites and the recent list are kept
+  with the settings, in `app.db`.
 - **The list:** the name and short name, a line of description, and **Intraday only** for the indicators that have
   no value on daily bars (VWAP, Order Flow, Opening Range). `↑` `↓` move, `Enter` or a click adds the highlighted
   one and closes the dialog; in the list, `F` (or a click on the star) makes it a favourite.

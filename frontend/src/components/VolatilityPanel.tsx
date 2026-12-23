@@ -14,6 +14,7 @@ import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { RankGauge } from './RankGauge.tsx';
 import { Skeleton } from './Skeleton.tsx';
+import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { VerdictCard } from './VerdictCard.tsx';
 import { volatilityVerdict } from './verdicts.ts';
@@ -134,11 +135,11 @@ export function VolatilityPanel() {
         <>
           {headline === null ? (
             <h3 className={`${styles.heading} ${styles.section}`}>
-              {v.symbol} at {formatBarTime(v.lastTime, zone)}
+              {symbolName(v.symbol)} at {formatBarTime(v.lastTime, zone)}
             </h3>
           ) : (
             <VerdictCard
-              title={`${v.symbol} at ${formatBarTime(v.lastTime, zone)}`}
+              title={`${symbolName(v.symbol)} at ${formatBarTime(v.lastTime, zone)}`}
               verdict={headline.verdict}
             >
               {headline.gauge !== null && <RankGauge gauge={headline.gauge} />}

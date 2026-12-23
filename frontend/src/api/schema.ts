@@ -23342,6 +23342,11 @@ export interface components {
              * @description The last bar (UTC s)
              */
             time: number | null;
+            /**
+             * Spark
+             * @description The last 20 daily closes, oldest first
+             */
+            spark: number[];
         };
         /**
          * MyDefaults
@@ -30752,6 +30757,11 @@ export interface components {
             values: {
                 [key: string]: number | string | null;
             };
+            /**
+             * Spark
+             * @description The closes of its last 20 closed daily bars, oldest first; [] in a result stored before FL1 (ADR 0245)
+             */
+            spark?: number[];
         };
         /** ScreenImport */
         ScreenImport: {
@@ -33303,6 +33313,11 @@ export interface components {
              * @description The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far
              */
             volume_ratio: number | null;
+            /**
+             * Spark
+             * @description The last 20 daily closes, oldest first
+             */
+            spark: number[];
         };
         /** StopFlipOut */
         StopFlipOut: {

@@ -79,10 +79,8 @@ export function PlannerExplain({
           />
           <p className={styles.note}>
             {result.x.home && result.y.home ? `Of ${inline(x)} only: the` : 'The'} apartment alone,
-            by source. Each source’s share is what it adds when switched on, averaged over every
-            order of the four (the Shapley value), so the four add up to the return, to the rounding
-            shown. The mortgage’s share can be negative even when borrowing pays: some orders switch
-            it on before the apartment earns its rent or its appreciation, when a loan only costs.
+            by source: the four add up to the return, to the rounding shown. The mortgage’s share
+            can be negative even when borrowing pays.
           </p>
         </>
       )}

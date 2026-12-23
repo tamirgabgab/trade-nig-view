@@ -10,6 +10,7 @@ import { Survivorship } from './Survivorship.tsx';
 import { diverging } from './format.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
+import { symbolName } from '../components/symbolName.ts';
 
 const WINDOWS = [21, 63, 126, 252];
 
@@ -82,12 +83,12 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
           <>
             {data.missing.length > 0 && (
               <p className={styles.note} role="status">
-                Still downloading: {data.missing.join(', ')}.
+                Still downloading: {data.missing.map(symbolName).join(', ')}.
               </p>
             )}
             {data.failed.length > 0 && (
               <p className={styles.error} role="alert">
-                No daily bars could be loaded for {data.failed.join(', ')}.
+                No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
               </p>
             )}
             {data.survivorship && <Survivorship onEtfs={onEtfs} />}

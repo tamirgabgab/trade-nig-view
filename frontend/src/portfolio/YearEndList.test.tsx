@@ -110,7 +110,7 @@ test('the lines, the joint saving and the days left; a check box asks again with
   });
   await userEvent.click(box);
   expect(box).toBeChecked();
-  await userEvent.click(table.getByRole('button', { name: 'Simulate a sale of AAPL' }));
+  await userEvent.click(table.getByRole('button', { name: 'Simulate sale of AAPL' }));
   expect(useUiStore.getState().sale).toEqual({ symbol: 'AAPL', row: '1-AAPL' });
 });
 

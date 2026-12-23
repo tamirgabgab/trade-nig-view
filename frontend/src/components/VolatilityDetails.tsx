@@ -3,6 +3,7 @@ import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { VolatilityCone } from './VolatilityCone.tsx';
 import { pct2 } from './formatStats.ts';
+import { Term } from './Term.tsx';
 import { expansionEvidence, HORIZON_LABELS, volScale } from './volatilityFormat.ts';
 
 /**
@@ -154,7 +155,9 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
             <thead>
               <tr>
                 <th scope="col">Estimator</th>
-                <th scope="col">QLIKE</th>
+                <th scope="col">
+                  <Term>QLIKE</Term>
+                </th>
                 {reference !== null && <th scope="col">vs {reference} realised</th>}
               </tr>
             </thead>

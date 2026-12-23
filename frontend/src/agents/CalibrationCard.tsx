@@ -1,6 +1,7 @@
 import { notYet, type Calibration } from '../api/evaluation.ts';
 import { format } from '../components/formatNumber.ts';
 import { ReliabilityChart } from '../components/ReliabilityChart.tsx';
+import { Term } from '../components/Term.tsx';
 import styles from './Agents.module.css';
 
 /** The forecast's calibration (AG5): its reliability diagram and Brier, or what it still needs. */
@@ -14,8 +15,8 @@ export function CalibrationCard({ title, c }: { title: string; c: Calibration })
       ) : (
         <>
           <p data-digits>
-            Brier {format(c.brier, 'stat')} against {format(c.brier_base, 'stat')} for always the
-            base rate ({String(c.n)} forecasts; a bin under 10 is not drawn)
+            <Term>Brier</Term> {format(c.brier, 'stat')} against {format(c.brier_base, 'stat')} for
+            always the base rate ({String(c.n)} forecasts; a bin under 10 is not drawn)
           </p>
           <ReliabilityChart
             calibration={{

@@ -15,6 +15,8 @@ import { EquityChart } from '../components/EquityChart.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { direction, format, inColor } from '../components/formatNumber.ts';
+import { SymbolButton } from '../components/SymbolButton.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
@@ -124,7 +126,8 @@ export function AccountDetail({
           {account.models.join(' + ')}
           {account.portfolio && ` (${WEIGHTS[account.weighting]})`} · from{' '}
           {formatDay(account.start)} · {shekels(account.capital)} at{' '}
-          <span data-digits>{format(account.rate0, 'fx')}</span> ₪/$ · {account.symbols.join(', ')}
+          <span data-digits>{format(account.rate0, 'fx')}</span> ₪/$ ·{' '}
+          {account.symbols.map(symbolName).join(', ')}
         </span>
       </header>
       {account.status !== 'retired' && (
@@ -296,7 +299,9 @@ export function AccountDetail({
               <tbody>
                 {v.positions.map((p) => (
                   <tr key={`${p.strategy} ${p.symbol}`}>
-                    <th scope="row">{p.symbol}</th>
+                    <th scope="row">
+                      <SymbolButton symbol={p.symbol} />
+                    </th>
                     <td>{p.side}</td>
                     <td>{unitsNumber(p.units)}</td>
                     <td>{when(p.entry_time)}</td>
@@ -325,7 +330,9 @@ export function AccountDetail({
               <tbody>
                 {v.pending.map((o) => (
                   <tr key={`${o.strategy} ${o.symbol}`}>
-                    <th scope="row">{o.symbol}</th>
+                    <th scope="row">
+                      <SymbolButton symbol={o.symbol} />
+                    </th>
                     <td>
                       {o.action === 'close'
                         ? 'close'
@@ -366,7 +373,9 @@ export function AccountDetail({
                   .reverse()
                   .map((t) => (
                     <tr key={`${t.strategy} ${t.symbol} ${String(t.entry_time)}`}>
-                      <th scope="row">{t.symbol}</th>
+                      <th scope="row">
+                        <SymbolButton symbol={t.symbol} />
+                      </th>
                       <td>{t.side}</td>
                       <td>
                         {when(t.entry_time)} at {price(t.entry_price)}
@@ -423,7 +432,7 @@ export function AccountDetail({
                       </>
                     )}
                   </td>
-                  <td>{row.symbol ?? ''}</td>
+                  <td>{row.symbol ? symbolName(row.symbol) : ''}</td>
                   <td>{row.strategy ? <Badge>{row.strategy}</Badge> : ''}</td>
                   <td>{row.action ?? ''}</td>
                   <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>

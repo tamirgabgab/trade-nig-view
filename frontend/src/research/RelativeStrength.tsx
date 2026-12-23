@@ -9,6 +9,7 @@ import styles from './Research.module.css';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { symbolName } from '../components/symbolName.ts';
 
 const RANGES = [
   ['1Y', 1],
@@ -55,6 +56,8 @@ export function RelativeStrength({
   const data = strength.data;
   const references = [market, ...groups.map((g) => g.benchmark)].filter((r) => r !== null);
   const last = data === undefined ? null : (data.rs.at(-1) ?? null);
+  const name = symbolName(data?.symbol ?? '');
+  const pair = `${name} against ${symbolName(data?.benchmark ?? '')}`;
 
   return (
     <>
@@ -141,9 +144,9 @@ export function RelativeStrength({
           <>
             <p className={styles.note} role="status">
               {data.time.length === 0 || last === null
-                ? `${data.symbol} and ${data.benchmark} share no day in this range.`
+                ? `${name} and ${symbolName(data.benchmark)} share no day in this range.`
                 : // The numbers are in the chart's readout (UX10: once, not twice).
-                  `${data.symbol} against ${data.benchmark}: ` +
+                  `${pair}: ` +
                   (data.direction === null
                     ? `no trend yet, fewer than ${String(data.window)} sessions.`
                     : `over the last ${String(data.window)} sessions its fitted line is ${TREND_WORD[data.direction]}.`)}
@@ -156,13 +159,13 @@ export function RelativeStrength({
             </p>
             <LineChart
               time={data.time}
-              lines={[{ name: data.symbol, values: data.rs }]}
+              lines={[{ name, values: data.rs }]}
               level={100}
-              title={`${data.symbol} against ${data.benchmark}`}
+              title={pair}
               label={
                 data.time.length === 0 || last === null
-                  ? `${data.symbol} against ${data.benchmark}: no day both have`
-                  : `${data.symbol} against ${data.benchmark}, 100 on ${datesIn(data.time[0] ?? '')}: ${format(last, 'number')} on ${datesIn(data.time.at(-1) ?? '')}`
+                  ? `${pair}: no day both have`
+                  : `${pair}, 100 on ${datesIn(data.time[0] ?? '')}: ${format(last, 'number')} on ${datesIn(data.time.at(-1) ?? '')}`
               }
               readout={(i) => {
                 const value = data.rs[i] ?? null;
