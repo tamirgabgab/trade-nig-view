@@ -15722,6 +15722,11 @@ export interface components {
             account_id: number;
             /** Symbol */
             symbol: string;
+            /**
+             * Chart Symbol
+             * @description As the chart names it; the typed one with no bars
+             */
+            chart_symbol: string;
             /** Currency */
             currency: string;
             /** Units */
