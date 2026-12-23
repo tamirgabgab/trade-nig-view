@@ -19,7 +19,7 @@
 | LK-1 | The field Age (days since the bar closed) was read on past bars as today's, so the Logic analyzer, the Phase plane's trail and Held for judged an old bar as stale. A past bar's age is now the one it had when it closed | LK9, LK10 × NT2 | Yes, on past bars only; the newest bar is as before | `8b3e956e` |
 | LK-2 | An intraday watcher on the rolling Sharpe read 1,280 bars, measured the year on them and got another number than the chart. It reads 5,000: no error on 1h and 30m, a smaller one on 15m and shorter (ADR 0246's table) | LK4 | Yes, intraday watchers only | `70fa51e9` |
 | LK-3 | The Phase plane drew a Schmitt band as one threshold, a `rose()`/`fell()` as a level, and a threshold with arithmetic (`sma(20) * 1.02`) at the wrong place | LK10 × LK7, LK11 | The region's edge | `dda24042` |
-| LK-4 | The Watch board: a condition on a longer interval, and a flag (a direction, a state), were given a σ or an ATR that measured something else, and now have none; a machine's row was counted on the bar that moved it; a score with an undecided row showed a partial sum as whole; `not rose(c)` said it would clear at a distance and not on the next bar; volume was written as a plain number | LK8 × LK3, LK7, LK11, LK14 | The board's distances; no verdict | `1417ac7c` |
+| LK-4 | The Watch board: a condition on a longer interval against a number, and a flag (a direction, a state), were given a σ or an ATR that measured something else, and now have none; a machine's row was counted on the bar that moved it; a score with an undecided row showed a partial sum as whole; `not rose(c)` said it would clear at a distance and not on the next bar; volume was written as a plain number | LK8 × LK3, LK7, LK11, LK14 | The board's distances; no verdict | `1417ac7c` |
 | LK-5 | The page on relative rotation said the map and the indicator agree on an index with **ADJ** on; they do not, the index pays no dividend | LK5 | Text only | `93cde9a7` |
 | LK-6 | In the drawing of an expression, a block's fields were rebuilt by the answer to the change before: the focus jumped, a click was lost, and Save could write the text from before the last change | LK13 | No | `d2367aca` |
 | LK-7 | Undo of a deleted watcher brought it back without its lanes' names, colors and bus; a rewritten expression kept the folds of the old one; a refusal was asked for again and again | LK9b, LK10 | No | `bc2b7ac5` |
@@ -31,7 +31,7 @@
 | LK-13 | Five sentences of the learn pages were wrong: the Klinger page's expression was one the language refuses, the Chaikin Oscillator above 0 is not "rising faster", both lines of the rotation do not turn after the price, a gap does count in the Vortex's movements, and Choppiness can pass 100 by more than a little | LK1, LK2, LK5 | Text only | `abbde4c8` |
 | LK-14 | A machine that goes from state to state without Idle and reads a value from a state's start (a stop and reverse, limits of 250) stayed "Not known yet" and never rang, on 299 of 299 daily checks, while the Logic analyzer knew it on each of them; Pause and Resume lost a state that was known. A check's bars do not tell such a machine, so it is asked once of the whole history | LK14 × LK15 | No; such a watcher now fires | `42393b78` |
 | LK-15 | The other way round: a machine with limits of 250 was not known on any of 6,500 daily bars in the Logic analyzer and in the coverage, while the Watch board, on its tail, knew it. The ways followed were capped at 1,000 over all the bars; the cap is 5,000 | LK15 × LK14 | No; the lane and the coverage are no longer empty | `beacbeda` |
-| LK-16 | **Edit a copy**, and Undo of a deleted watcher, dropped the symbols paused and muted on the Watch board, so a paused symbol began to ring | LK13 × NT6 | No | `bc08170e` |
+| LK-16 | **Edit a copy**, and Undo of a deleted watcher, dropped the symbols paused and muted on the Watch board, so a paused symbol began to ring. A copy keeps them while it watches the same symbols, and the form names them | LK13 × NT6 | No | `bc08170e` |
 
 ## Kept, with the reason
 
@@ -59,6 +59,15 @@
 - NT4: an exit expression with a `$name` in a follow-up plan (`PlanFields.tsx`) is refused with a message, where a
   row's is written out.
 - RM: two property tests that failed in the nightly search are open in `docs/FLAKES.md`.
+
+## The round's own review
+
+`code-review` at high over LK16's own commits (`3821aa93..79a34b74`) found five things, all in its fixes, and each has a
+test: a value given in the drawing right after another one could go to another block when the first made two blocks equal
+(LK-6); after such a value, another text showed the fields of an old block for a moment (LK-6); the price against a weekly
+average lost its σ and its ATR with the weekly RSI's (LK-4); a machine's row was read again on every turn until its next
+bar (LK-4); and a copy for other symbols kept the pauses of the original's (LK-16). `ponytail` before it changed two
+comments, and `simplify` did not run: there was no duplication to remove.
 
 ## What was checked and is sound
 

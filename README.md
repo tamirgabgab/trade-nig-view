@@ -709,6 +709,9 @@ user's machine.
   net of costs against every other bar, on the symbol or on all of the watcher's, and counts it as a trial. In the watcher's
   form the same drawing is changed: a click opens a state's fields, an arrow is pulled to another state, and the counts
   follow.
+- Rules and logic, page by page (LK16, ADR 0246): one learn page to start from, for the language, the watchers, the Watch
+  board, the Logic analyzer, the Phase plane, the Schematic and the state machines. Every one of them says the same of a rule
+  on the same bar: random rules are held to it in the tests.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees
