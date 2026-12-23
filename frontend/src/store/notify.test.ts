@@ -1,5 +1,5 @@
 import { GENERAL_DEFAULTS } from './generalSettings.ts';
-import { chime, notifyHidden } from './notify.ts';
+import { chime, holdWhileVisible, notifyHidden } from './notify.ts';
 import { useSettingsStore } from './settingsStore.ts';
 
 const notifications: { title: string; body: string }[] = [];
@@ -46,11 +46,11 @@ afterEach(() => {
 });
 
 describe('sounds and notifications (DEF3)', () => {
-  it('a notification only while hidden, and only for a kind that is on', () => {
-    expect(notifyHidden('alerts', 'ChartLab alert: AAPL', 'Crossed 200', 'a')).toBe(false);
+  it('a notification only while hidden, and only for a kind that is on', async () => {
+    expect(await notifyHidden('alerts', 'ChartLab alert: AAPL', 'Crossed 200', 'a')).toBe(false);
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
-    expect(notifyHidden('alerts', 'ChartLab alert: AAPL', 'Crossed 200', 'a')).toBe(true);
-    expect(notifyHidden('runs', 'ChartLab: Leaderboard', 'Done', 'b')).toBe(false);
+    expect(await notifyHidden('alerts', 'ChartLab alert: AAPL', 'Crossed 200', 'a')).toBe(true);
+    expect(await notifyHidden('runs', 'ChartLab: Leaderboard', 'Done', 'b')).toBe(false);
     expect(notifications).toEqual([{ title: 'ChartLab alert: AAPL', body: 'Crossed 200' }]);
   });
 
@@ -73,7 +73,7 @@ describe('one window rings (FL1)', () => {
     request: async (
       name: string,
       { ifAvailable = false }: LockOptions,
-      granted: (lock: object | null) => Promise<void>,
+      granted: (lock: object | null) => Promise<void> | undefined,
     ) => {
       const holder = held.get(name);
       if (holder !== undefined && ifAvailable) return granted(null);
@@ -85,6 +85,7 @@ describe('one window rings (FL1)', () => {
       await mine;
       if (held.get(name) === mine) held.delete(name);
     },
+    query: () => Promise.resolve({ held: [...held.keys()].map((name) => ({ name })) }),
   };
   const inWindow = (hasBeenActive: boolean) => {
     vi.stubGlobal('navigator', { locks, userActivation: { hasBeenActive } });
@@ -139,6 +140,18 @@ describe('one window rings (FL1)', () => {
     chime('alert', 7);
     await after(0);
     expect([...held.keys()]).toEqual(['chartlab-alert-7']);
+  });
+
+  it('a hidden window says nothing while another one is visible', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    const stop = holdWhileVisible(); // the main window, on screen
+    await after(0);
+    hidden.mockReturnValue(true); // asked in the minimised one
+    expect(await notifyHidden('alerts', 'ChartLab alert: AAPL', 'Crossed 200', 'a')).toBe(false);
+    document.dispatchEvent(new Event('visibilitychange')); // the main one minimised too
+    await after(0);
+    expect(await notifyHidden('alerts', 'ChartLab alert: AAPL', 'Crossed 200', 'a')).toBe(true);
+    stop();
   });
 
   it('a window’s own run always rings, and so does an alert without Web Locks', () => {
