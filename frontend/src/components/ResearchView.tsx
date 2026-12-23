@@ -15,6 +15,7 @@ import styles from './StrategyPanel.module.css';
 import { datesIn } from './calendar.ts';
 import { ClaudeOff } from './ClaudeOff.tsx';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 import { useClaudeChoice } from './useClaudeChoice.ts';
 
 /**
@@ -157,7 +158,7 @@ export function ResearchView({
             <tbody>
               {r.watchlist.map((w) => (
                 <tr key={w.symbol}>
-                  <th scope="row">{w.symbol}</th>
+                  <th scope="row">{symbolName(w.symbol)}</th>
                   {w.note === null || w.note === undefined ? (
                     <>
                       <td>{formatFraction(w.cagr)}</td>

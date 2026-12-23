@@ -12,6 +12,7 @@ import { ModalShell } from './ModalShell.tsx';
 import { NameDialog } from './NameDialog.tsx';
 import { usePresence } from './usePresence.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 /** The layout dialogs of the layout menu: rename, make a copy, open (with delete). */
 export function LayoutDialogs() {
@@ -120,7 +121,7 @@ function OpenLayoutDialog({
                   >
                     <span className={styles.name}>{layout.name}</span>
                     <span className={styles.meta}>
-                      {layout.symbol} · {layout.interval}
+                      {symbolName(layout.symbol)} · {layout.interval}
                       {layout.grid === '1x1' ? '' : ` · ${String(GRID_CHARTS[layout.grid])} charts`}
                       {layout.name === active ? ' · open' : ''}
                     </span>

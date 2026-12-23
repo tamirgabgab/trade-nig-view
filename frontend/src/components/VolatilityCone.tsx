@@ -1,6 +1,7 @@
 import type { Volatility } from '../api/volatility.ts';
 import { format } from './formatNumber.ts';
 import { extent, niceTicks, scale } from './plotScale.ts';
+import { symbolName } from './symbolName.ts';
 import styles from './VolatilityCone.module.css';
 import { HORIZON_LABELS, volScale } from './volatilityFormat.ts';
 
@@ -63,7 +64,7 @@ export function VolatilityCone({ v, annual }: { v: Volatility; annual: boolean }
       <svg
         viewBox={`0 0 ${String(W)} ${String(H)}`}
         role="img"
-        aria-label={`Volatility cone of ${v.symbol}, ${unit}`}
+        aria-label={`Volatility cone of ${symbolName(v.symbol)}, ${unit}`}
       >
         {niceTicks(Math.max(lo, 0), hi, 4).map((t) => (
           <g key={t}>

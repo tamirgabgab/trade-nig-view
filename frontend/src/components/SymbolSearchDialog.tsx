@@ -26,7 +26,7 @@ function queryPair(query: string, symbols: readonly SymbolInfo[]): SymbolInfo | 
   const pair = parsePair(query, symbols);
   if (pair === null) return null;
   const symbol = SYNTHETIC_PREFIX + pairName(pair.a.symbol, pair.b.symbol, pair.op);
-  // Saved: shown even when the query names a leg by its display (SPX/QQQ for ^GSPC/QQQ).
+  // Saved: shown whichever way the query names its legs (SPX/QQQ or ^GSPC/QQQ).
   const saved = symbols.find((s) => s.symbol === symbol);
   if (saved !== undefined) return saved;
   const sign = pair.op === 'ratio' ? '/' : '−';

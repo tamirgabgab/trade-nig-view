@@ -12,6 +12,7 @@ import confirm from './ConfirmDialog.module.css';
 import shell from './ModalShell.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import styles from './NameDialog.module.css';
+import { symbolName } from './symbolName.ts';
 import { usePresence, type OverlayAttrs } from './usePresence.ts';
 
 /** Write, change or delete a symbol's note (SA1), opened from the legend, the symbol card or
@@ -55,7 +56,7 @@ function NoteForm({
   };
   return (
     <ModalShell
-      title={`Note on ${symbol}`}
+      title={`Note on ${symbolName(symbol)}`}
       attrs={attrs}
       initialFocus={ref}
       onClose={onClose}

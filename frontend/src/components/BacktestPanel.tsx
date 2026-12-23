@@ -44,6 +44,7 @@ import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { WalkResults } from './WalkResults.tsx';
 import { WatchlistResults } from './WatchlistResults.tsx';
 import { datesIn } from './calendar.ts';
+import { symbolName } from './symbolName.ts';
 
 const RUN_TABS: [ResultsTab, string][] = [
   ['overview', 'Overview'],
@@ -196,14 +197,14 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           {tab === 'compare'
             ? 'Two saved runs: A and B'
             : tab === 'practice'
-              ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
+              ? `${symbolName(practiceSymbol ?? '')} · ${costsText(practiceSettings)} · your orders fill at the next open`
               : listed !== null
                 ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
                 : evaluated !== null
-                  ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
+                  ? `${symbolName(evaluated.symbol)} · ${costsText(evaluated.settings)}`
                   : run === null || data === undefined
-                    ? (run?.query.symbol ?? '')
-                    : `${run.saved === undefined ? '' : 'Saved run · '}${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
+                    ? symbolName(run?.query.symbol ?? '')
+                    : `${run.saved === undefined ? '' : 'Saved run · '}${symbolName(data.symbol)} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
         {onRun && run !== null && data !== undefined && csvOf !== undefined && (
           <CsvButton

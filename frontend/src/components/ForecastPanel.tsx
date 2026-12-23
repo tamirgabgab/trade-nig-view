@@ -22,6 +22,7 @@ import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { VerdictCard } from './VerdictCard.tsx';
 import { forecastVerdict } from './verdicts.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 const KS = Array.from({ length: 20 }, (_, i) => i + 1);
 const RIDGES = [1, 10, 100, 1000];
@@ -227,7 +228,7 @@ export function ForecastPanel() {
         <>
           {verdict !== null && (
             <VerdictCard
-              title={`${f.symbol} from ${formatBarTime(f.lastTime, zone)}`}
+              title={`${symbolName(f.symbol)} from ${formatBarTime(f.lastTime, zone)}`}
               verdict={verdict}
             />
           )}
@@ -235,7 +236,7 @@ export function ForecastPanel() {
           <Fold id="forecast">
             <section className={styles.section} aria-label="Forecast">
               <h3 className={styles.heading}>
-                {f.symbol} from {formatBarTime(f.lastTime, zone)}
+                {symbolName(f.symbol)} from {formatBarTime(f.lastTime, zone)}
               </h3>
               <ForecastHorizons forecast={f} decimals={decimals} />
             </section>

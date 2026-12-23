@@ -15,9 +15,10 @@ import { usageText } from './claudeUsage.ts';
 import { StrategyRules } from './StrategyRules.tsx';
 import { datesIn } from './calendar.ts';
 import { Button } from './Button.tsx';
+import { symbolName } from './symbolName.ts';
 
 function runText(run: DraftRun): string {
-  const symbol = run.symbol ?? "the chart's symbol";
+  const symbol = run.symbol == null ? "the chart's symbol" : symbolName(run.symbol);
   const bars = run.interval ?? "the profile's default";
   return `${symbol}, ${bars} bars, from ${datesIn(run.start ?? 'the first bar')} to ${datesIn(run.end ?? 'the last bar')}`;
 }

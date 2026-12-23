@@ -18,6 +18,7 @@ import { RiskControls } from './RiskControls.tsx';
 import { RiskDetails } from './RiskDetails.tsx';
 import { DEFAULT_RISK_VIEW, nearestLevel, resolveRiskView, riskHorizons } from './riskView.ts';
 import { Skeleton } from './Skeleton.tsx';
+import { symbolName } from './symbolName.ts';
 import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { VerdictCard } from './VerdictCard.tsx';
@@ -103,11 +104,11 @@ export function RiskPanel() {
         <>
           {verdict === null ? (
             <h3 className={`${styles.heading} ${styles.section}`}>
-              {risk.symbol} at {formatBarTime(risk.lastTime, zone)}
+              {symbolName(risk.symbol)} at {formatBarTime(risk.lastTime, zone)}
             </h3>
           ) : (
             <VerdictCard
-              title={`${risk.symbol} at ${formatBarTime(risk.lastTime, zone)}`}
+              title={`${symbolName(risk.symbol)} at ${formatBarTime(risk.lastTime, zone)}`}
               verdict={verdict}
             />
           )}

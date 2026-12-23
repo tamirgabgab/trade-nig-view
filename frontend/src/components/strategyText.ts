@@ -4,6 +4,7 @@ import type { Schemas } from '../api/client.ts';
 import type { Condition, Operand, RulesStrategy, Strategy } from '../api/strategies.ts';
 import { MONTHS, WEEKDAYS } from './ruleDraft.ts';
 import { datesIn } from './calendar.ts';
+import { symbolName } from './symbolName.ts';
 
 /** Readable rules for the Strategy tab (P4 B0); the rule builder arrives in B2. */
 
@@ -162,12 +163,12 @@ export function spreadText(
     const what = applied.column === 'quoted' ? 'quoted bid-ask spread' : 'spread trades paid';
     return (
       `Each fill also paid half the measured ${what} of its time of day, scaled to its year ` +
-      `(${symbol}'s table of ${String(applied.sessions)} sessions to ${datesIn(applied.as_of)}).`
+      `(${symbolName(symbol)}'s table of ${String(applied.sessions)} sessions to ${datesIn(applied.as_of)}).`
     );
   }
   if (asked === 'off' || !intraday) return '';
   return (
-    `No measured spread was charged: ${symbol}'s spread table is not sampled yet. Where Alpaca ` +
+    `No measured spread was charged: ${symbolName(symbol)}'s spread table is not sampled yet. Where Alpaca ` +
     'serves its quotes the sampling has started (about 25 minutes); run again then.'
   );
 }

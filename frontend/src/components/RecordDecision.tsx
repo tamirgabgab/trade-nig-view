@@ -13,6 +13,7 @@ import { flatByOf } from './exitRulesView.ts';
 import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { oddsFor } from './journalView.ts';
+import { symbolName } from './symbolName.ts';
 import { TagPicker } from './TagPicker.tsx';
 
 /**
@@ -106,7 +107,7 @@ export function RecordDecision({
           setNote('');
           setPicked([]);
           setDone(
-            `Recorded as ${d.entered ? 'entered' : 'skipped'}, ${d.symbol} at your ${format(d.confidence / 100, 'fraction')}: see the Journal tab.`,
+            `Recorded as ${d.entered ? 'entered' : 'skipped'}, ${symbolName(d.symbol)} at your ${format(d.confidence / 100, 'fraction')}: see the Journal tab.`,
           );
         },
       },

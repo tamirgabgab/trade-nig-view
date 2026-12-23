@@ -15,7 +15,6 @@ import {
   Undo2,
 } from 'lucide-react';
 
-import { useSymbols } from '../api/market.ts';
 import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -38,6 +37,7 @@ import { HealthBadge } from './HealthBadge.tsx';
 import { RunStatus } from './RunStatus.tsx';
 import { SnapshotMenu } from './SnapshotMenu.tsx';
 import { StructureMenu } from './StructureMenu.tsx';
+import { symbolName } from './symbolName.ts';
 import styles from './Toolbar.module.css';
 import { ViewSwitch } from './ViewSwitch.tsx';
 
@@ -52,7 +52,7 @@ interface TopToolbarProps {
  * view. On the chart, what a narrow window leaves out of the bar is in its More menu (UX11). */
 export function TopToolbar({ className }: TopToolbarProps) {
   const symbol = useChartStore((s) => s.symbol);
-  const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
+  const display = symbolName(symbol);
   const openModal = useUiStore((s) => s.openModal);
   const theme = useShownTheme();
   const compareFull = useChartStore((s) => s.compare.length >= MAX_COMPARE);

@@ -16,6 +16,7 @@ import styles from './IndicatorsDialog.module.css';
 import { chartLines } from './lab/labModel.ts';
 import { MiniChart } from './lab/MiniChart.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
+import { symbolName } from './symbolName.ts';
 
 /** Bars of the chart the preview is drawn on (G7). */
 export const PREVIEW_BARS = 120;
@@ -72,7 +73,7 @@ export function IndicatorPreviewChart({ spec }: { spec: IndicatorInfo }) {
   );
   return (
     <MiniChart
-      title={`${series.symbol} · ${series.interval}, the last ${String(bars.length)} bars`}
+      title={`${symbolName(series.symbol)} · ${series.interval}, the last ${String(bars.length)} bars`}
       time={bars.map((b) => b.time)}
       close={bars.map((b) => b.close)}
       overlays={overlays}

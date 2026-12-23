@@ -1,6 +1,7 @@
 import type { Metrics } from '../api/backtest.ts';
 import type { SavedRun } from '../api/savedRuns.ts';
 import { format } from './formatNumber.ts';
+import { symbolName } from './symbolName.ts';
 
 /** A bar time as UTC seconds: a 'YYYY-MM-DD' day at its midnight, epoch seconds as they are. */
 export const toSeconds = (t: string | number): number =>
@@ -84,4 +85,4 @@ export function runDiff(a: SavedRun, b: SavedRun): { key: string; a: string; b: 
 /** A saved run's name in a list or a heading: the name it was kept under, else its strategy's,
  *  with its symbol and bars. */
 export const runTitle = (row: SavedRun['row']): string =>
-  `${row.name ?? row.summary.strategy} · ${row.summary.symbol} ${row.summary.interval}`;
+  `${row.name ?? row.summary.strategy} · ${symbolName(row.summary.symbol)} ${row.summary.interval}`;

@@ -15,6 +15,7 @@ import own from './EquitySweepPanel.module.css';
 import f from './ForecastPanel.module.css';
 import { currencySign, format } from './formatNumber.ts';
 import { ResizeHandle } from './ResizeHandle.tsx';
+import { symbolName } from './symbolName.ts';
 
 /** Room the chart above keeps, and the least the panel takes. */
 const CHART_ROOM = 200;
@@ -107,7 +108,7 @@ export function EquitySweepPanel({ className }: { className?: string | undefined
       <ResizeHandle panel="results" edge="top" label="Resize the results panel" />
       <header className={styles.header}>
         <span className={styles.title}>
-          Equity sweep: {SWEEP_METRICS[r.metric].label} by {axes} · {r.symbol}
+          Equity sweep: {SWEEP_METRICS[r.metric].label} by {axes} · {symbolName(r.symbol)}
           {stale && ' · the settings changed since this run'}
         </span>
         <button

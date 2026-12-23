@@ -41,6 +41,12 @@ function options(): string[] {
 }
 
 describe('SymbolSearchDialog', () => {
+  it("is behind a button that has the short name of the chart's symbol (FL1)", async () => {
+    useChartStore.getState().setSymbol('GBPUSD=X');
+    renderWithQuery(<App />);
+    expect(await screen.findByRole('button', { name: 'Symbol search: GBPUSD' })).toBeVisible();
+  });
+
   it('lists the symbols opened last first on an empty query, each once, and clears them', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
@@ -270,10 +276,10 @@ describe('SymbolSearchDialog', () => {
     expect(options().join(' ')).not.toContain('(a new pair)');
   });
 
-  it("lists a saved pair typed by a leg's display, and adds it with a toast (LP7)", async () => {
+  it("lists a saved pair typed by a leg's ticker, and adds it with a toast (LP7)", async () => {
     const saved = {
       symbol: 'SYN:^GSPC_AAPL',
-      display: '^GSPC/AAPL',
+      display: 'SPX/AAPL',
       name: 'S&P 500 / Apple Inc.',
       type: 'synthetic',
       group: 'Synthetic',
@@ -291,9 +297,9 @@ describe('SymbolSearchDialog', () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
     await user.click(screen.getByRole('button', { name: /Symbol search/ }));
-    await user.type(await screen.findByRole('combobox', { name: 'Symbol' }), 'spx/aapl');
+    await user.type(await screen.findByRole('combobox', { name: 'Symbol' }), '^gspc/aapl');
     await waitFor(() => {
-      expect(options()[0]).toContain('^GSPC/AAPL');
+      expect(options()[0]).toContain('SPX/AAPL');
     });
     expect(options().join(' ')).not.toContain('(a new pair)');
     await user.keyboard('{Enter}');

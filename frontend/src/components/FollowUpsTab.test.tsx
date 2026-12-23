@@ -6,6 +6,7 @@ import { PLAN_DEFAULTS } from '../store/notificationSettings.ts';
 import { captureDownloads } from '../test/downloads.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { FollowUpsTab } from './FollowUpsTab.tsx';
+import { setSymbolNames } from './symbolName.ts';
 
 const TRADE: ShadowTrade = {
   id: 't1',
@@ -186,6 +187,23 @@ describe('FollowUpsTab', () => {
         units: null,
       },
     ]);
+  });
+
+  it('names the symbol and the benchmark by their short names (FL1)', async () => {
+    setSymbolNames([
+      { symbol: 'BTC-USD', display: 'BTC' },
+      { symbol: '^GSPC', display: 'SPX' },
+    ]);
+    stub({ trades: [{ ...TRADE, symbol: 'BTC-USD', benchmark: '^GSPC' }], records: [] });
+    const user = userEvent.setup();
+    renderWithQuery(<FollowUpsTab />);
+    const open = await screen.findByRole('region', { name: 'Open' });
+    expect(within(open).getByText('BTC · Moving averages lined up · long')).toBeVisible();
+    expect(within(open).getByText(/^SPX \+0\.40% · best/)).toBeVisible();
+    await user.click(
+      within(open).getByRole('button', { name: 'I took it: BTC Moving averages lined up' }),
+    );
+    expect(screen.getByRole('region', { name: 'I took it: BTC' })).toBeVisible();
   });
 
   it('downloads the trades and the records as CSV', async () => {

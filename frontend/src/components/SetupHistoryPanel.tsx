@@ -32,6 +32,7 @@ import { NumberField } from './NumberField.tsx';
 import { SETUP_DEFAULTS, SETUPS, SPREADS, setupHistoryVerdict } from './setupHistoryView.ts';
 import { edgeOf } from './sizingView.ts';
 import { Skeleton } from './Skeleton.tsx';
+import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { useDrawnPlan } from './useDrawnPlan.ts';
 import { VerdictCard } from './VerdictCard.tsx';
@@ -307,8 +308,8 @@ export function SetupHistoryPanel() {
         </Button>
       </div>
       <p className={`${styles.note} ${styles.section}`}>
-        Each new configuration you run on {symbol} counts: the interval widens with the number
-        tried, so a setup found by trying many is not taken for an edge.
+        Each new configuration you run on {symbolName(symbol)} counts: the interval widens with the
+        number tried, so a setup found by trying many is not taken for an edge.
       </p>
       {/* A failed Run's error is of its own request; another drawing shows the empty state. */}
       {run.isError && !stale ? (
@@ -475,8 +476,8 @@ function Result({ history, stale }: { history: SetupHistory; stale: boolean }) {
       <p className={`${styles.note} ${styles.section}`}>
         {format(history.skipped, 'count')} firings could not enter (too early for the volatility, or
         too late in the session){history.open > 0 ? '; one is still running' : ''}. Survivorship:{' '}
-        {history.symbol} is in the list because it is here today, so its past may look better than
-        that of the stocks that were dropped (
+        {symbolName(history.symbol)} is in the list because it is here today, so its past may look
+        better than that of the stocks that were dropped (
         <LearnLink target="setup-history">how it is measured</LearnLink>). A research tool, not
         investment advice.
       </p>

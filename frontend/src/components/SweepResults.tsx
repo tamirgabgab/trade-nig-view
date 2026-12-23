@@ -13,6 +13,7 @@ import { familyVerdict } from './familyText.ts';
 import { FamilyVerdict } from './FamilyVerdict.tsx';
 import { formatFraction } from './formatNumber.ts';
 import { datesIn } from './calendar.ts';
+import { symbolName } from './symbolName.ts';
 
 /**
  * A sweep's grid (B4): the chosen metric of every point, green above zero and red below (the
@@ -126,9 +127,9 @@ export function SweepResults({ query }: { query: SweepQuery }) {
         </p>
       )}
       <p className={f.note}>
-        {r.cells.length} points on {r.symbol}, {datesIn(r.first)} to {datesIn(r.last)} ({r.bars}{' '}
-        {r.interval} bars), all on the same bars: a sweep shows how fragile the numbers are, not how
-        they do on unseen bars (the walk-forward does).
+        {r.cells.length} points on {symbolName(r.symbol)}, {datesIn(r.first)} to {datesIn(r.last)} (
+        {r.bars} {r.interval} bars), all on the same bars: a sweep shows how fragile the numbers
+        are, not how they do on unseen bars (the walk-forward does).
       </p>
     </>
   );
