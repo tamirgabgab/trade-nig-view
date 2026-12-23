@@ -119,7 +119,15 @@ export function SchematicPanel() {
           body={
             body === null
               ? null
-              : { ...body, symbol: charted.symbol, of: { kind: 'watcher', alert_id: watcher.id } }
+              : {
+                  ...body,
+                  symbol: charted.symbol,
+                  of: { kind: 'watcher', alert_id: watcher.id },
+                  // In a replay nothing after its bar is counted.
+                  ...(replay && newest !== undefined
+                    ? { replay: { time: barSeconds(newest.time), interval: charted.interval } }
+                    : {}),
+                }
           }
           hovered={same && hovered !== null ? (bars[hovered] ?? null) : null}
           live={!replay}

@@ -66,7 +66,10 @@
 test: a value given in the drawing right after another one could go to another block when the first made two blocks equal
 (LK-6); after such a value, another text showed the fields of an old block for a moment (LK-6); the price against a weekly
 average lost its σ and its ATR with the weekly RSI's (LK-4); a machine's row was read again on every turn until its next
-bar (LK-4); and a copy for other symbols kept the pauses of the original's (LK-16). `ponytail` before it changed two
+bar (LK-4); and a copy for other symbols kept the pauses of the original's (LK-16). The frontend's
+whole suite then found a sixth, which the review had not: LK-1's fix took the replay's bar out of what the Schematic tab asks
+with, and a state machine's counts and **Measure what followed** in a bar replay read bars after it. It is back for the
+machine, whose own test (LK15) caught it. `ponytail` before it changed two
 comments, and `simplify` did not run: there was no duplication to remove.
 
 ## What was checked and is sound
