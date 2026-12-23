@@ -89,15 +89,17 @@ from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Compiled, Values
 from app.analysis.machine import Machine, compiled
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
-from app.analysis.screen import FIELDS, expressions
+from app.analysis.screen import FIELDS, check_age, expressions
 from app.analysis.session_clock import parse_time
 from app.analysis.transforms import Transform
 from app.analysis.watch import (
     FALSE,
     MAX_TAIL,
+    TAIL_LENGTHS,
     TRUE,
     UNBOUNDED,
     UNDECIDED,
+    YEARLY,
     RuleInputs,
     WatchState,
     WatchTrigger,
@@ -484,7 +486,8 @@ class WatcherRule(BaseModel):
         """The rule's longest look-back on its own bars (warm-up plus ``ago``, a field's bars, an
         expression's look-back)."""
         if self.machine is not None:
-            return compiled(self.machine, self.interval).lookback
+            m = compiled(self.machine, self.interval)
+            return max(m.lookback, self._yearly(m.indicators))
         agos = [0]
         longest = 0
         band = 0  # the bars a row with `until` looks back over
@@ -503,7 +506,14 @@ class WatcherRule(BaseModel):
             if ind.interval is None:
                 spec = get_spec(ind.id)
                 longest = max(longest, spec.warmup(resolve_params(spec, ind.params)) + 1)
+        read = {i.id for i in self.filters.indicators if i.interval is None}
+        longest = max(longest, self._yearly(read.union(*(x.indicators for x in exprs.values()))))
         return longest + max(agos) + band + self.hold_bars
+
+    def _yearly(self, read: Collection[str]) -> int:
+        """The look-back whose tail is the longest there is, for an indicator that measures the
+        bars a year on what is read (0: none, or a year of them is in any tail)."""
+        return MAX_TAIL // TAIL_LENGTHS if self.interval.is_intraday and YEARLY & {*read} else 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -999,6 +1009,11 @@ class AlertService:
     def _new(self, body: AlertIn) -> Alert:
         """``body`` checked against its symbol, as a new alert (not stored yet)."""
         rule = body.rule
+        if isinstance(rule, WatcherRule):  # not in the model: a stored one is not dropped for it
+            try:
+                check_age(rule.filters, rule.hold_bars)
+            except ValueError as e:
+                raise AlertRuleError(str(e)) from None
         if isinstance(rule, BreakRule) or (isinstance(rule, WatcherRule) and not rule.scope.single):
             return self._new_listed(body)
         info = self._bars.resolve(body.symbol)

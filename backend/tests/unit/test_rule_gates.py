@@ -14,7 +14,16 @@ from pydantic import ValidationError
 
 from app.analysis.expr_eval import PREFIX, Context, compile_expression
 from app.analysis.screen import judge
-from app.analysis.watch import WatchState, bars_short, describe, holding, step, verdicts
+from app.analysis.watch import (
+    MAX_TAIL,
+    WatchState,
+    bars_short,
+    describe,
+    holding,
+    step,
+    tail_bars,
+    verdicts,
+)
 from app.data.alerts import WatcherRule
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.event_research import EventStudyRequest
@@ -258,6 +267,25 @@ def test_the_bars_a_rule_reads() -> None:
     assert lookback(price("lt", 30), hold_bars=5) == plain + 4
     assert lookback(price("lt", 30, until=35)) == plain + 99
     assert lookback(price("lt", 30, until=35), hold_bars=5) == plain + 103
+
+
+def test_a_rule_on_a_yearly_sharpe_reads_all_it_may() -> None:
+    """LK16: its scale is the bars a year, measured on the bars read. 1,280 of them (its window's
+    tail) moved it by up to a quarter on 1-minute bars."""
+    sharpe = {"id": "rolling_sharpe"}
+    row = {"left": {"indicator": 0, "output": "sharpe"}, "op": "gt", "right": {"value": 1}}
+    down = {"when": "rolling_sharpe(63) < 0", "to": "Idle"}
+    states = [{"name": "Up", "ring": True, "moves": [down]}]
+    machine = {"start": [{"when": "rolling_sharpe(63) > 0", "to": "Up"}], "states": states}
+    rules: list[dict[str, Any]] = [
+        {"filters": {"indicators": [sharpe], "groups": [{"rows": [row]}]}},
+        {"filters": {"groups": [{"rows": [{"left": {"expr": "rolling_sharpe(63) > 1"}}]}]}},
+        {"filters": {}, "machine": machine},
+    ]
+    for rule in rules:
+        for interval, tail in (("5m", MAX_TAIL), ("1D", 1280)):
+            made = WatcherRule.model_validate({"kind": "watcher", "interval": interval, **rule})
+            assert abs(tail_bars(made.lookback()) - tail) <= 40
 
 
 def test_a_strategys_entry_is_not_held() -> None:
