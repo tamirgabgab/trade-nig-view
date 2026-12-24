@@ -2,6 +2,7 @@
 import type { Bar } from '../api/bars.ts';
 import { toZoneSeconds } from '../chart/timeZone.ts';
 import { dateSettings, MONTHS } from './dateSettings.ts';
+import { amountsIn } from './formatNumber.ts';
 
 /**
  * Each day with bars, as the chart shows it (intraday bars in `zone`), and the index of its last
@@ -57,10 +58,10 @@ export function dayPattern(): string {
         : 'DD/MM/YYYY';
 }
 
-/** Every 'YYYY-MM-DD' in `text` as `formatDay` writes it; the rest of the text, and text with no
- *  such date, as it is (the backend's text writes its dates ISO). */
+/** The backend's text for the screen: every 'YYYY-MM-DD' in it as `formatDay` writes it, and its
+ *  amounts hidden while Hide amounts is on (`amountsIn`, QW5); the rest as it is. */
 export function datesIn(text: string): string {
-  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => formatDay(day));
+  return amountsIn(text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => formatDay(day)));
 }
 
 /** The day `count` calendar days after `day` (negative: before). */

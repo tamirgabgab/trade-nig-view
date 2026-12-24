@@ -1,7 +1,12 @@
 import vectors from './formatVectors.json';
 import {
+  amountMark,
+  amountsIn,
   direction,
   format,
+  HIDDEN,
+  isCurrency,
+  setAmountsHidden,
   formatChange,
   formatPercent,
   formatPrice,
@@ -27,6 +32,7 @@ import {
 afterEach(() => {
   setNumberSettings(NUMBER_DEFAULTS);
   setCurrencySettings(CURRENCY_DEFAULTS);
+  setAmountsHidden(false);
 });
 
 const use = (patch: Partial<NumberSettings>) => {
@@ -228,6 +234,69 @@ describe('format with Settings › Numbers (DEF1)', () => {
     expect(sanitizeNumbers({ rounding: 'up', grouping: ';', priceDigits: 9, plus: 0 })).toEqual(
       NUMBER_DEFAULTS,
     );
+  });
+});
+
+describe('Hide amounts (QW5, ADR 0254)', () => {
+  it('writes money and quantities as dots, whatever their size, sign or brackets', () => {
+    setAmountsHidden(true);
+    expect(format(0, 'money')).toBe(HIDDEN);
+    expect(format(-1234.5, 'money', { currency: '₪', signed: true })).toBe(HIDDEN);
+    expect(format(5000, 'money', { currency: '₪', rate: 3.7, brackets: true })).toBe(HIDDEN);
+    expect(format(0.0123, 'quantity', { crypto: true })).toBe(HIDDEN);
+    expect(format(12, 'count', { yours: true })).toBe(HIDDEN);
+    setAmountsHidden(false);
+    expect(format(12, 'count', { yours: true })).toBe('12');
+  });
+
+  it('leaves prices, percents, counts and what is not the user’s', () => {
+    setAmountsHidden(true);
+    expect(format(189.2, 'price', { decimals: 2 })).toBe('189.20');
+    expect(format(4.2, 'percent')).toBe('4.20%');
+    expect(format(7, 'count')).toBe('7');
+    expect(format(0.24, 'money', { currency: '$', yours: false })).toBe('$0.24');
+    expect(format(null, 'money')).toBe('—');
+  });
+
+  it.each([
+    ['A plan of ₪1,234.50 a month', 'A plan of •••• a month'],
+    [
+      'The loss at the stop, −$250.00, is above $200.00',
+      'The loss at the stop, ••••, is above ••••',
+    ],
+    ['above ILS 1,000 and 2,000 ₪ (+$3.5K).', 'above •••• and •••• (••••).'],
+    ['Only 12.5 units of AAPL are held', 'Only •••• units of AAPL are held'],
+    [
+      'Selling 30 AAPL on 01/02/2026 is more than the 10 held then',
+      'Selling •••• AAPL on 01/02/2026 is more than the •••• held then',
+    ],
+    ['40 units sold, but only 25 have vested', '•••• units sold, but only •••• have vested'],
+    ['bought 12 AAPL at 189.20 (signal)', 'bought •••• AAPL at 189.20 (signal)'],
+    ['sold short 1,200 TSLA at 250.00', 'sold short •••• TSLA at 250.00'],
+  ])('hides the amounts of a sentence: %s', (text, hidden) => {
+    expect(amountsIn(text)).toBe(text);
+    setAmountsHidden(true);
+    expect(amountsIn(text)).toBe(hidden);
+  });
+
+  it.each([
+    'AAPL dividend $0.24 a share, up 4.20% in 12 months',
+    'SMA(20) crossed above 189.20 on 2026-01-05 at 16:30, 3 bars ago',
+    'Reward:risk is 1.50, under the minimum 2.00; sold in 2026',
+  ])('leaves a sentence with no amount of the user’s: %s', (text) => {
+    setAmountsHidden(true);
+    expect(amountsIn(text)).toBe(text);
+  });
+
+  it('marks a field that holds an amount', () => {
+    expect([amountMark('12'), amountMark(0), amountMark(' ')]).toEqual(['', '', undefined]);
+    expect(['₪', '$', 'ILS', '%', undefined].map(isCurrency)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 

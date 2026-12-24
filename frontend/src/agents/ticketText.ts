@@ -54,7 +54,7 @@ export function unitsText(units: number): string {
 
 /** The number alone, for a table column whose header names the unit (UX10). */
 export const unitsNumber = (units: number) =>
-  Number.isInteger(units) ? format(units, 'count') : format(units, 'quantity', { crypto: true });
+  format(units, Number.isInteger(units) ? 'count' : 'quantity', { crypto: true, yours: true });
 
 /** A ticket's action as a badge's tone (UX3): buy up, sell short and close down. */
 export const actionTone = (action: Ticket['action']): 'up' | 'down' | 'neutral' =>

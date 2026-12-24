@@ -6,6 +6,7 @@ import { formatDay } from '../components/calendar.ts';
 import confirm from '../components/ConfirmDialog.module.css';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
+import { amountMark } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -49,6 +50,7 @@ export function AwardDialog({
         step={field === 'vest_years' || field === 'cliff_months' ? 1 : 'any'}
         {...limits}
         required
+        data-amount={field === 'units' || field === 'sold' ? amountMark(typed[field]) : undefined}
         value={typed[field]}
         onChange={(e) => {
           setTyped({ ...typed, [field]: e.target.value });

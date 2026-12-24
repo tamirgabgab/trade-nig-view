@@ -15816,13 +15816,19 @@ export interface components {
         };
         /**
          * HoldingsView
-         * @description How the portfolio's Holdings show, as a watchlist's view: the columns that show and the sort
-         *     (None: by account and symbol).
+         * @description How the portfolio's Holdings show: a table or a map (QW5); and, as a watchlist's view, the
+         *     table's columns and sort (None: by account and symbol).
          */
         HoldingsView: {
             /** Columns */
             columns?: ("units" | "price" | "day" | "value" | "weight" | "gain" | "gain_pct" | "average_cost" | "cost" | "average_cost_ils" | "cost_ils" | "lots" | "tax")[];
             sort?: components["schemas"]["HoldingSort"] | null;
+            /**
+             * View
+             * @default table
+             * @enum {string}
+             */
+            view: "table" | "map";
         };
         /** HoldoutOut */
         HoldoutOut: {
@@ -26988,8 +26994,8 @@ export interface components {
         };
         /**
          * Privacy
-         * @description Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; and whether
-         *     Claude may read the real portfolio (XY16).
+         * @description Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; whether
+         *     Claude may read the real portfolio (XY16); and the top bar's Hide amounts (QW5).
          */
         Privacy: {
             /** Log Level */
@@ -26999,6 +27005,11 @@ export interface components {
              * @default false
              */
             portfolio_tools: boolean;
+            /**
+             * Hide Amounts
+             * @default false
+             */
+            hide_amounts: boolean;
         };
         /** PrivacyOut */
         PrivacyOut: {

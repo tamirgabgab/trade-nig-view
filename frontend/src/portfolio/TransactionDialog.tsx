@@ -13,6 +13,7 @@ import { DateField } from '../components/DateField.tsx';
 import { Button } from '../components/Button.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import confirm from '../components/ConfirmDialog.module.css';
+import { amountMark } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -126,6 +127,9 @@ export function TransactionDialog({
         type={numeric ? 'number' : 'text'}
         step="any"
         dir="auto"
+        data-amount={
+          numeric && key !== 'price' && key !== 'ratio' ? amountMark(text[key]) : undefined
+        }
         value={text[key]}
         onChange={(e) => {
           setText({ ...text, [key]: e.target.value });

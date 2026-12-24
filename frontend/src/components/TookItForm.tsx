@@ -8,6 +8,7 @@ import { Button } from './Button.tsx';
 import { flatByOf } from './exitRulesView.ts';
 import { windowBars } from './tookIt.ts';
 import styles from './ForecastPanel.module.css';
+import { amountMark } from './formatNumber.ts';
 import { symbolName } from './symbolName.ts';
 
 const typed = (x: number | null | undefined) => (x == null ? '' : String(x));
@@ -61,6 +62,7 @@ export function TookItForm({
         type="number"
         inputMode="decimal"
         min={0}
+        data-amount={label.startsWith('Units') ? amountMark(value) : undefined}
         value={value}
         onChange={(event) => {
           set(event.target.value);

@@ -8,7 +8,7 @@ import {
 } from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
@@ -213,7 +213,7 @@ function Nothing({ rows, counted }: { rows: LedgerYearEnd['nothing']; counted: b
               <td>{name(x.account_id)}</td>
               <th scope="row">{x.symbol}</th>
               <td className={styles.num}>{x.fall > 0 ? ils(x.fall) : '—'}</td>
-              <td>{x.reason}</td>
+              <td>{datesIn(x.reason)}</td>
               <td>
                 <Simulate row={x} />
               </td>

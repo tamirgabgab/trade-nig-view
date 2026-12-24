@@ -4,6 +4,7 @@ import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useShownTheme } from './useShownTheme.ts';
 import { useSnapshotStore } from '../store/snapshotStore.ts';
@@ -36,6 +37,7 @@ export function MoreMenu() {
   const withBackdrop = useSnapshotStore((s) => s.withBackdrop);
   const theme = useShownTheme();
   const fullscreen = useFullscreen();
+  const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const status = useLayoutStore((s) => s.status);
   const compareFull = useChartStore((s) => s.compare.length >= MAX_COMPARE);
   const replaying = useReplayStore((s) => s.mode !== 'off');
@@ -80,6 +82,10 @@ export function MoreMenu() {
       { label: 'Redo', shortcut: 'Ctrl+Y', disabled: !canRedo, onSelect: redo },
     ],
     [
+      // On, it stays in the bar (QW5).
+      ...(amountsHidden
+        ? []
+        : [{ label: 'Hide amounts', shortcut: 'Alt+Shift+M', onSelect: toggleAmounts }]),
       {
         label: isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme',
         onSelect: useThemeStore.getState().toggleTheme,

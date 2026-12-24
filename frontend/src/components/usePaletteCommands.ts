@@ -9,6 +9,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useShownTheme } from './useShownTheme.ts';
 import { PAGE_PREFIX, showsTab, useUiStore, VIEW_ORDER } from '../store/uiStore.ts';
@@ -45,6 +46,7 @@ export function usePaletteCommands(): Command[] {
   const act = useChartStore.getState;
   const ui = useUiStore.getState;
   const theme = useShownTheme();
+  const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const narrow = useMediaQuery(NARROW_QUERY);
   const symbols = useSymbols().data ?? [];
@@ -215,6 +217,14 @@ export function usePaletteCommands(): Command[] {
       label: `Switch to ${isLightTheme(theme) ? 'dark' : 'light'} theme`,
       keywords: 'dark light mode colors',
       run: toggleTheme,
+    },
+    {
+      id: 'amounts',
+      group: 'View',
+      label: amountsHidden ? 'Show my amounts' : 'Hide my amounts',
+      hint: 'Alt+Shift+M',
+      keywords: 'privacy private money mask balance',
+      run: toggleAmounts,
     },
     ...(
       [

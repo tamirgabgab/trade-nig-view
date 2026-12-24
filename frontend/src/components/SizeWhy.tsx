@@ -55,7 +55,7 @@ export function SizeWhy({ e, decimals }: { e: SizeExplain; decimals: number }) {
                   <td>
                     {m.units_raw === null
                       ? '—'
-                      : `${format(m.units_raw, 'number')} → ${m.units === null ? '—' : unitsNumber(m.units)}`}
+                      : `${format(m.units_raw, 'number', { yours: true })} → ${m.units === null ? '—' : unitsNumber(m.units)}`}
                   </td>
                 </tr>
               ))}

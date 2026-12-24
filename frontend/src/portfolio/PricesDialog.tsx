@@ -15,7 +15,7 @@ import confirm from '../components/ConfirmDialog.module.css';
 import { IconButton } from '../components/IconButton.tsx';
 import { ModalShell } from '../components/ModalShell.tsx';
 import planner from '../planner/Planner.module.css';
-import { money } from './ledgerView.ts';
+import { unitPrice } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
@@ -111,7 +111,7 @@ export function PricesDialog({
               {[...rows].reverse().map((r) => (
                 <tr key={r.day}>
                   <td>{formatDay(r.day)}</td>
-                  <td className={styles.num}>{money(r.price, currency)}</td>
+                  <td className={styles.num}>{unitPrice(r.price, currency)}</td>
                   <td>
                     <IconButton
                       label={`Remove the price of ${formatDay(r.day)}`}

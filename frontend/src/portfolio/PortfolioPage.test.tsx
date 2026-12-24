@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
@@ -605,7 +605,60 @@ describe('The portfolio’s face (QW4)', () => {
     expect(useSettingsStore.getState().portfolio.holdings).toEqual({
       columns: ['units', 'price', 'day', 'value', 'gain', 'gain_pct'],
       sort: { column: 'value', descending: true },
+      view: 'table',
     });
+  });
+
+  it('shows the holdings as a map: by value, coloured by the day or the gain, with the arrows (QW5)', async () => {
+    two();
+    const fund = { id: 3, name: 'Pension', currency: 'ILS', kind: 'pension' };
+    accounts = [...accounts, fund];
+    overview = {
+      total: { ...HEADLINE, value: 14_000 },
+      accounts: {
+        '1': { ...HEADLINE, value: 4000 },
+        '2': { ...HEADLINE, value: 7000 },
+        '3': { ...HEADLINE, value: 3000, still: ['Pension'] },
+      },
+      holdings: TWO.holdings,
+    } as unknown as typeof OVERVIEW;
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await user.click(await screen.findByRole('radio', { name: 'Map' }));
+    expect(screen.queryByRole('table', { name: 'Holdings' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Holdings columns' })).toBeNull();
+    const map = screen.getByRole('group', {
+      name: 'Holdings by value, coloured by the day’s change',
+    });
+    const [msft, aapl] = within(map).getAllByRole('button').reverse();
+    expect(msft).toHaveAccessibleName(
+      'MSFT +1.01%: Broker; ₪7,000.00, 50.00% of the portfolio; day’s change ₪30.00',
+    );
+    expect(aapl).toHaveAccessibleName(/^AAPL \+1\.01%: Bank; ₪3,000\.00, 21\.43%/);
+    // The cash is what an account holds beside its holdings; with no price it has no colour.
+    const rest = within(map).getAllByRole('img');
+    expect(rest.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Cash, Bank: ₪1,000.00, 7.14% of the portfolio; no day’s change known',
+      'Pension: ₪3,000.00, 21.43% of the portfolio; no day’s change known',
+    ]);
+    expect(rest[0]?.style.background).toBe('');
+    expect(msft?.style.background).toContain('gain-fill');
+    // One Tab stop, which the arrows move.
+    expect([msft, aapl].filter((b) => b?.tabIndex === 0)).toHaveLength(1);
+    act(() => {
+      msft?.focus();
+    });
+    await user.keyboard('{ArrowRight}');
+    expect(aapl).toHaveFocus();
+    expect(aapl).toHaveAttribute('tabindex', '0');
+
+    await user.click(screen.getByRole('radio', { name: 'Gain' }));
+    expect(aapl).toHaveAccessibleName(/^AAPL −5\.37%: .*; gain −₪170\.33$/);
+    expect(aapl?.style.background).toContain('loss-fill');
+    // Outside the universe there is no chart: its prices, as in the table.
+    await user.click(aapl as HTMLElement);
+    expect(await screen.findByRole('dialog')).toHaveTextContent('AAPL');
+    expect(useSettingsStore.getState().portfolio.holdings.view).toBe('map');
   });
 
   it('a value that cannot be computed is said, with the holdings, and is not asked for on and on', async () => {

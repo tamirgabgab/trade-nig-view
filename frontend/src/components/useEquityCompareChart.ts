@@ -12,8 +12,10 @@ import { EQUITY_GROUP, type ChartEngine, type IndicatorLine } from '../chart/Cha
 import type { EquityLevel, EquityMarks } from '../chart/equityLayer.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useChartSetting } from '../store/workspaceStore.ts';
+import { format, HIDDEN } from './formatNumber.ts';
 
 /** The three buyers' colours (the ESPP's is the `espp_price` indicator's). */
 export const EQUITY_COLORS = { regular: '#2962FF', espp: '#7E57C2', rsu: '#00897B' } as const;
@@ -81,6 +83,7 @@ export function useEquityCompareChart(
   settings: EquityCompare | null;
 } {
   const { settings, query } = useChartEquityCompare(slot);
+  const hidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const result = settings?.time == null ? null : (query.data ?? null);
 
   const times = useMemo(() => bars.map((bar) => barSeconds(bar.time)), [bars]);
@@ -158,6 +161,9 @@ export function useEquityCompareChart(
       lineWidth: 2,
       visible: true,
       style: { ...(settings.unit === 'money' ? {} : { format: 'fraction' }), ...style },
+      ...(settings.unit === 'money'
+        ? { axis: hidden ? () => HIDDEN : (v: number) => format(v, 'money') }
+        : {}),
       displayShift: 0,
       levels: [],
       levelFill: null,
@@ -194,7 +200,7 @@ export function useEquityCompareChart(
     const first = out[0];
     if (first !== undefined) out[0] = { ...first, levels: [0] };
     return out;
-  }, [result, settings, indexOf, bars.length]);
+  }, [result, settings, indexOf, bars.length, hidden]);
 
   // Pick on chart: the next click on a bar of the active chart sets the purchase day.
   const picking = useUiStore((s) => s.equityPick) && active;

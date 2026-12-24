@@ -46,6 +46,7 @@ import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import { DayTradingSettings } from './DayTradingSettings.tsx';
 import { DatesSettings } from './DatesSettings.tsx';
+import { sayFullNumbers } from './csv.ts';
 import { downloadBlob } from './downloadBlob.ts';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
@@ -132,6 +133,7 @@ function download(
     new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
     'chartlab-settings.json',
   );
+  sayFullNumbers();
 }
 
 /**

@@ -1,3 +1,4 @@
+import { amountsIn } from '../components/formatNumber.ts';
 import type { Notify, Sounds } from './generalSettings.ts';
 import { useSettingsStore } from './settingsStore.ts';
 
@@ -114,6 +115,6 @@ export async function notifyHidden(
     const { held } = await navigator.locks.query();
     if (held?.some((lock) => lock.name === VISIBLE)) return false;
   }
-  new Notification(title, { body, tag });
+  new Notification(amountsIn(title), { body: amountsIn(body), tag });
   return true;
 }

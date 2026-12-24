@@ -1,4 +1,22 @@
-import { csvFileName, csvTime, toCsv } from './csv.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { csvFileName, csvTime, downloadCsv, toCsv } from './csv.ts';
+import { setAmountsHidden } from './formatNumber.ts';
+
+const blobs = vi.hoisted(() => [] as Blob[]);
+vi.mock('./downloadBlob.ts', () => ({ downloadBlob: (blob: Blob) => blobs.push(blob) }));
+
+describe('downloadCsv', () => {
+  it('keeps the full numbers while the screen hides them, and says so (QW5)', async () => {
+    const table = { headers: ['value'], rows: [[1234.5]] };
+    downloadCsv(table, 'a.csv');
+    expect(useUiStore.getState().toast).toBeNull();
+    setAmountsHidden(true);
+    downloadCsv(table, 'a.csv');
+    setAmountsHidden(false);
+    expect(await blobs.at(-1)?.text()).toContain('1234.5');
+    expect(useUiStore.getState().toast?.message).toContain('full numbers');
+  });
+});
 
 describe('toCsv', () => {
   it('writes raw numbers and ISO dates, a row a line, for Excel', () => {

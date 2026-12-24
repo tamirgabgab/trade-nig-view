@@ -38161,12 +38161,21 @@
                 "type": "null"
               }
             ]
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "table",
+              "map"
+            ],
+            "title": "View",
+            "default": "table"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "HoldingsView",
-        "description": "How the portfolio's Holdings show, as a watchlist's view: the columns that show and the sort\n(None: by account and symbol)."
+        "description": "How the portfolio's Holdings show: a table or a map (QW5); and, as a watchlist's view, the\ntable's columns and sort (None: by account and symbol)."
       },
       "HoldoutOut": {
         "properties": {
@@ -62828,12 +62837,17 @@
             "type": "boolean",
             "title": "Portfolio Tools",
             "default": false
+          },
+          "hide_amounts": {
+            "type": "boolean",
+            "title": "Hide Amounts",
+            "default": false
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Privacy",
-        "description": "Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; and whether\nClaude may read the real portfolio (XY16)."
+        "description": "Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; whether\nClaude may read the real portfolio (XY16); and the top bar's Hide amounts (QW5)."
       },
       "PrivacyOut": {
         "properties": {

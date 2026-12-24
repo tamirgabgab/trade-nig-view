@@ -1,4 +1,6 @@
+import { useUiStore } from '../store/uiStore.ts';
 import { downloadBlob } from './downloadBlob.ts';
+import { amountsHidden } from './formatNumber.ts';
 
 export type CsvCell = string | number | boolean | null;
 
@@ -65,10 +67,19 @@ export function csvFileName(
   return `${[...safe, day].join('_')}.csv`;
 }
 
-/** Saves `table` as the file `fileName`. */
+/** Saves `table` as the file `fileName`: always the full numbers. */
 export function downloadCsv(table: CsvTable, fileName: string): void {
   downloadBlob(
     new Blob([toCsv(table.headers, table.rows)], { type: 'text/csv;charset=utf-8' }),
     fileName,
   );
+  sayFullNumbers();
+}
+
+/** After an export: its file holds the numbers the screen hides (QW5). */
+export function sayFullNumbers(): void {
+  if (!amountsHidden()) return;
+  useUiStore
+    .getState()
+    .showToast('The file holds the full numbers: amounts are hidden on the screen only.');
 }

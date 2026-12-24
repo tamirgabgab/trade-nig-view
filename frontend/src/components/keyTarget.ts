@@ -38,6 +38,9 @@ export function altKey(code: string, shift = false): (event: KeyboardEvent) => b
     event.code === code;
 }
 
+/** Alt+Shift+M: hide or show amounts (QW5), also inside a field or a dialog. */
+export const hidesAmounts = altKey('KeyM', true);
+
 /** Not typed into a text field (those have their own Ctrl+Z). */
 function outsideField(event: KeyboardEvent): boolean {
   const target = event.target;

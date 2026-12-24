@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<ActionStatus, string> = {
 
 function value(row: ActionRow, x: number | null): string {
   if (x === null) return '—';
-  if (row.kind !== 'split') return format(x, 'money'); // a dividend per share
+  if (row.kind !== 'split') return format(x, 'money', { yours: false }); // a dividend per share
   return `×${format(x, Number.isInteger(x) ? 'count' : 'ratio')}`;
 }
 

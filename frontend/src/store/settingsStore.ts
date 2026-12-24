@@ -31,6 +31,7 @@ import {
   oneOf,
   sanitizeCurrency,
   sanitizeNumbers,
+  setAmountsHidden,
   setCurrencySettings,
   setNumberSettings,
   type CurrencySettings,
@@ -410,6 +411,13 @@ function apply(s: Persisted): void {
   setNumberSettings(s.numbers);
   setDateSettings(s.dates);
   setCurrencySettings(s.currency);
+  setAmountsHidden(s.privacy.hide_amounts);
+}
+
+/** The top bar's button and Alt+Shift+M (QW5). */
+export function toggleAmounts(): void {
+  const { privacy, set } = useSettingsStore.getState();
+  set({ privacy: { ...privacy, hide_amounts: !privacy.hide_amounts } });
 }
 apply(useSettingsStore.getState());
 useSettingsStore.subscribe(apply);

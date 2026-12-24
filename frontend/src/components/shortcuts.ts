@@ -22,6 +22,7 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
           'Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board or the Portfolio',
       },
       { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
+      { keys: ['Alt+Shift+M'], action: 'Hide or show your amounts' },
       { keys: ['Ctrl+S'], action: 'Save the layout' },
       { keys: ['Esc'], action: 'Close a dialog, panel or menu' },
     ],

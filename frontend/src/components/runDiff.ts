@@ -1,6 +1,6 @@
 import type { Metrics } from '../api/backtest.ts';
 import type { SavedRun } from '../api/savedRuns.ts';
-import { format } from './formatNumber.ts';
+import { amountsHidden, format, HIDDEN } from './formatNumber.ts';
 import { symbolName } from './symbolName.ts';
 
 /** A bar time as UTC seconds: a 'YYYY-MM-DD' day at its midnight, epoch seconds as they are. */
@@ -50,8 +50,10 @@ function leaves(value: unknown, at = '', out = new Map<string, Fact>()): Map<str
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
     for (const [k, v] of Object.entries(value)) leaves(v, at === '' ? k : `${at}.${k}`, out);
   } else if (at !== '') {
+    // The capital, and a size in units or money: the user's own (QW5).
+    const yours = amountsHidden() && /(capital|sizing\.value)$/.test(at);
     const text = typeof value === 'number' ? format(value, 'number') : JSON.stringify(value);
-    out.set(at, { raw: value, text });
+    out.set(at, { raw: value, text: yours ? HIDDEN : text });
   }
   return out;
 }
@@ -77,7 +79,8 @@ export function runDiff(a: SavedRun, b: SavedRun): { key: string; a: string; b: 
     const [x, y] = [fa.get(key), fb.get(key)];
     if (JSON.stringify(x?.raw) === JSON.stringify(y?.raw)) return [];
     const typed = x?.text === y?.text;
-    const text = (f: Fact | undefined) => (f === undefined ? '—' : typed ? String(f.raw) : f.text);
+    const text = (f: Fact | undefined) =>
+      f === undefined ? '—' : typed && f.text !== HIDDEN ? String(f.raw) : f.text;
     return [{ key, a: text(x), b: text(y) }];
   });
 }

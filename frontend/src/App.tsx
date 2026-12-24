@@ -168,6 +168,8 @@ export function App() {
   // Settings › Dates & time and Currency (DEF2): the same, for every date, time and amount.
   useSettingsStore((s) => s.dates);
   useSettingsStore((s) => s.currency);
+  // Hide amounts (QW5): the same, and the fields that hold one (global.css).
+  const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   // The view shown, behind the store's by one cross-fade (UT2).
   const view = useFadedView();
   const chatOver = useUiStore((s) => s.chatOver);
@@ -206,6 +208,7 @@ export function App() {
     Object.assign(root.dataset, { density, pnl, focus, font, numberFont, tone, correlation });
     root.toggleAttribute('data-reduced', reduced);
     root.toggleAttribute('data-terminal', terminal);
+    root.toggleAttribute('data-amounts-hidden', amountsHidden);
     applyGainColors(root, { gain: gainColor, loss: lossColor }); // reads the tokens set above
   }, [
     theme,
@@ -223,6 +226,7 @@ export function App() {
     correlation,
     reduced,
     terminal,
+    amountsHidden,
   ]);
   useAppHotkeys();
   useAlertFirings();

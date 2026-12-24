@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { amountsIn } from './formatNumber.ts';
 import styles from './Toast.module.css';
 import { usePresence } from './usePresence.ts';
 
@@ -41,7 +42,7 @@ export function Toast() {
   if (shown === null) return null;
   return (
     <div className={styles.toast} role="status" {...attrs} key={shown.seq}>
-      <span>{shown.message}</span>
+      <span>{amountsIn(shown.message)}</span>
       {shown.action !== null && (
         <button
           type="button"

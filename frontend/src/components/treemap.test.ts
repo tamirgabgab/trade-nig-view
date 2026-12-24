@@ -1,4 +1,4 @@
-import { squarify, type Tile } from './treemap.ts';
+import { neighbour, squarify, type Tile } from './treemap.ts';
 
 const BOX: Tile = { x: 10, y: 20, w: 300, h: 200 };
 const area = (t: Tile) => t.w * t.h;
@@ -64,5 +64,45 @@ describe('squarify', () => {
   it('places the largest first, at the corner', () => {
     const tiles = squarify([1, 6, 2], BOX);
     expect(tiles[1]).toMatchObject({ x: BOX.x, y: BOX.y });
+  });
+});
+
+describe('neighbour (QW5)', () => {
+  // A tall tile on the left; two on its right, one above the other; one far right.
+  const tiles: Tile[] = [
+    { x: 0, y: 0, w: 100, h: 200 },
+    { x: 100, y: 0, w: 100, h: 80 },
+    { x: 100, y: 80, w: 100, h: 120 },
+    { x: 200, y: 0, w: 50, h: 200 },
+  ];
+
+  it.each([
+    [0, 'ArrowRight', 2],
+    [1, 'ArrowDown', 2],
+    [2, 'ArrowUp', 1],
+    [1, 'ArrowLeft', 0],
+    [3, 'ArrowLeft', 2],
+    [3, 'ArrowRight', null],
+    [0, 'Enter', null],
+    [9, 'ArrowLeft', null],
+  ])('from tile %i, %s goes to %s', (from, key, to) => {
+    expect(neighbour(tiles, from, key)).toBe(to);
+  });
+
+  it('reaches every tile of a layout from any other', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const laid = squarify(values(seed, 2 + (seed % 15)), BOX);
+      const seen = new Set([0]);
+      const queue = [0];
+      for (let from = queue.pop(); from !== undefined; from = queue.pop()) {
+        for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+          const to = neighbour(laid, from, key);
+          if (to === null || seen.has(to)) continue;
+          seen.add(to);
+          queue.push(to);
+        }
+      }
+      expect(seen.size).toBe(laid.length);
+    }
   });
 });

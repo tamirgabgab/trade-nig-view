@@ -1,16 +1,21 @@
 import { Sunrise } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
-import { useLedgerAdvanceDue, useLedgerReviews } from '../api/ledger.ts';
+import {
+  useLedgerAdvanceDue,
+  useLedgerOverview,
+  useLedgerReviews,
+  type LedgerOverview,
+} from '../api/ledger.ts';
 import { useSymbols } from '../api/market.ts';
 import { useToday, type Today } from '../api/today.ts';
 import { Button } from '../components/Button.tsx';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { EventTime } from '../components/EventTime.tsx';
-import { format, plural } from '../components/formatNumber.ts';
+import { amountsIn, format, plural } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { goToLink } from '../components/goToLink.ts';
 import { PageBackdrop } from '../components/PageBackdrop.tsx';
@@ -19,7 +24,7 @@ import { Sparkline } from '../components/Sparkline.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
-import { halfText } from '../portfolio/ledgerView.ts';
+import { dayPercent, halfText } from '../portfolio/ledgerView.ts';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -42,14 +47,16 @@ interface BlockProps {
   title: string;
   count: number;
   open: [label: string, go: () => void];
+  /** Shown first, and the block with it, with nothing new too. */
+  lead?: ReactNode;
   rows: ReactNode;
 }
 
 /** One block with something new: its title and count, its rows, and the page that holds the rest. */
-function Block({ title, count, open, rows }: BlockProps) {
+function Block({ title, count, open, lead, rows }: BlockProps) {
   return (
     <Card
-      title={`${title} · ${format(count, 'count')}`}
+      title={count === 0 ? title : `${title} · ${format(count, 'count')}`}
       className={styles.block}
       actions={
         <Button variant="ghost" size="sm" onClick={open[1]}>
@@ -57,7 +64,10 @@ function Block({ title, count, open, rows }: BlockProps) {
         </Button>
       }
     >
-      <ul className={styles.rows}>{rows}</ul>
+      <ul className={styles.rows}>
+        {lead}
+        {rows}
+      </ul>
     </Card>
   );
 }
@@ -99,7 +109,40 @@ const side = (tab: SidebarTab) => () => {
   ui().openSidebar(tab);
 };
 
-function Blocks({ day }: { day: Today }) {
+/** The portfolio's last session in one line (QW5): its change, as the page's headline has it, and
+ *  the holding that moved it most, by shekels. Null: nothing held had a session. */
+function sessionLine({ total, holdings }: LedgerOverview): ReactNode {
+  if (total.closes_to === null) return null;
+  const moved = new Map<string, { amount: number; base: number }>();
+  for (const { symbol, day, weight_pct } of holdings) {
+    if (day === null || weight_pct === null) continue; // a Model's is in no total
+    const { amount = 0, base = 0 } = moved.get(symbol) ?? {};
+    moved.set(symbol, { amount: amount + day.amount, base: base + day.base });
+  }
+  const [most] = [...moved].sort(([, a], [, b]) => Math.abs(b.amount) - Math.abs(a.amount));
+  const change = (d: { amount: number; base: number }) => (
+    <Gain value={d.amount} text={`${money(d.amount, 'ILS')} (${pct(dayPercent(d))})`} />
+  );
+  return (
+    <Row
+      title="Open the portfolio"
+      go={() => {
+        ui().openPage('portfolio', 'holdings');
+      }}
+    >
+      <span className={styles.main}>
+        {formatDay(total.closes_to)}: {change(total.day)}
+        {most !== undefined && most[1].amount !== 0 && (
+          <>
+            , {most[0]} moved it most: {change(most[1])}
+          </>
+        )}
+      </span>
+    </Row>
+  );
+}
+
+function Blocks({ day, session }: { day: Today; session: ReactNode }) {
   const { portfolio } = day;
   const symbols = useSymbols().data;
   const blocks: BlockProps[] = [
@@ -110,12 +153,12 @@ function Blocks({ day }: { day: Today }) {
       rows: day.fired.map((m) => (
         <Row
           key={m.id}
-          title={m.body || m.title}
+          title={amountsIn(m.body || m.title)}
           go={() => {
             if (m.link) goToLink(m.link);
           }}
         >
-          <span className={styles.main}>{m.title}</span>
+          <span className={styles.main}>{amountsIn(m.title)}</span>
           <EventTime time={m.created} />
         </Row>
       )),
@@ -249,7 +292,7 @@ function Blocks({ day }: { day: Today }) {
           }}
         >
           <span className={styles.main}>
-            {p.symbol === null ? p.text : `${symbolName(p.symbol)}: ${p.text}`}
+            {datesIn(p.symbol === null ? p.text : `${symbolName(p.symbol)}: ${p.text}`)}
           </span>
           {p.created !== null && <EventTime time={p.created} />}
         </Row>
@@ -287,6 +330,7 @@ function Blocks({ day }: { day: Today }) {
       title: 'Portfolio',
       count: portfolio.added.length + portfolio.holdings.length,
       open: ['Open portfolio', page('portfolio')],
+      lead: session,
       rows: (
         <>
           {portfolio.added.map((t) => (
@@ -316,15 +360,14 @@ function Blocks({ day }: { day: Today }) {
       ),
     },
   ];
-  const quiet = blocks.filter((b) => b.count === 0);
+  const shows = (b: BlockProps) => b.count > 0 || b.lead != null;
+  const quiet = blocks.filter((b) => !shows(b));
   return (
     <>
       <div className={styles.grid}>
-        {blocks
-          .filter((b) => b.count > 0)
-          .map((b) => (
-            <Block key={b.title} {...b} />
-          ))}
+        {blocks.filter(shows).map((b) => (
+          <Block key={b.title} {...b} />
+        ))}
       </div>
       {quiet.length > 0 && (
         <p className={styles.quiet}>
@@ -429,6 +472,8 @@ export function TodayPage({ className }: { className: string | undefined }) {
   const setSettings = useSettingsStore((s) => s.set);
   const query = useToday(general.todaySeen);
   const day = query.data;
+  const overview = useLedgerOverview();
+  const session = overview.data === undefined ? null : sessionLine(overview.data);
 
   const actions = (
     <>
@@ -460,13 +505,13 @@ export function TodayPage({ className }: { className: string | undefined }) {
           {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
           {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}
           {day !== undefined &&
-            (empty(day) ? (
+            (empty(day) && session === null ? (
               <EmptyState icon={<Sunrise size={32} />}>
                 Nothing changed in your alerts, accounts, journal, calendar, data or portfolio since
                 the last look.
               </EmptyState>
             ) : (
-              <Blocks day={day} />
+              <Blocks day={day} session={session} />
             ))}
         </div>
       </PageBackdrop>

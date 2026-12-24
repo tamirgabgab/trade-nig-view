@@ -252,6 +252,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Every view | `?` | Show keyboard shortcuts |
 | Every view | `Alt+Shift+1–9` | Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board or the Portfolio |
 | Every view | `Alt+←` | Back: the place before, or close the open dialog |
+| Every view | `Alt+Shift+M` | Hide or show your amounts |
 | Every view | `Ctrl+S` | Save the layout |
 | Every view | `Esc` | Close a dialog, panel or menu |
 | Chart | `A–Z` | Search a symbol (start typing a ticker) |

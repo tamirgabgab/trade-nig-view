@@ -109,7 +109,7 @@ export function NumbersSettings() {
             <tr key={name}>
               <th scope="row">{name}</th>
               {SAMPLES.map((value) => {
-                const text = format(value, kind, opts);
+                const text = format(value, kind, { ...opts, yours: false }); // a sample
                 const dir = value > 0 ? 'up' : value < 0 ? 'down' : undefined;
                 return gain ? (
                   <td key={value} data-dir={dir}>

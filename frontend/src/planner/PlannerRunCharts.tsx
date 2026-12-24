@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { JobProgress } from '../api/jobs.ts';
 import type { BreakevenMap, ScenarioResult } from '../api/planner.ts';
 import { Button } from '../components/Button.tsx';
+import { datesIn } from '../components/calendar.ts';
 import { objectiveLabel } from './objective.ts';
 import styles from './Planner.module.css';
 import { PlannerBreakevenMap } from './PlannerBreakevenMap.tsx';
@@ -83,7 +84,7 @@ export function PlannerRunCharts({
           )}
           {[...map.result.warnings, ...map.result.assumptions].map((text) => (
             <p key={text} className={styles.note}>
-              {text}
+              {datesIn(text)}
             </p>
           ))}
         </>

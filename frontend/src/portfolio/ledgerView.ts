@@ -103,12 +103,16 @@ export const FIELDS = Object.keys(FIELD_LABELS) as MappedField[];
 export const sign = (currency: LedgerCurrency) => (currency === 'ILS' ? '₪' : '$');
 export const money = (value: number | null | undefined, currency: LedgerCurrency) =>
   format(value, 'money', { currency: sign(currency) });
+/** A price of the market's, in money: Hide amounts leaves it (QW5). */
+export const unitPrice = (value: number | null | undefined, currency: LedgerCurrency) =>
+  format(value, 'money', { currency: sign(currency), yours: false });
 
 /** The day's change (QW4) as a percent of what was there before; null: nothing was. */
 export const dayPercent = ({ amount, base }: { amount: number; base: number }) =>
   base > 0 ? (100 * amount) / base : null;
 
-export const unitsText = (n: number) => format(n, Number.isInteger(n) ? 'count' : 'quantity');
+export const unitsText = (n: number) =>
+  format(n, Number.isInteger(n) ? 'count' : 'quantity', { yours: true });
 
 /** The fields the form shows for a kind (the date, currency and note always). */
 export function kindFields(kind: LedgerKind) {

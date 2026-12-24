@@ -5,7 +5,7 @@ import { useInbox, useInboxActions, type InboxKind, type InboxMessage } from '..
 import { askFirst } from './askFirst.ts';
 import { Button } from './Button.tsx';
 import { EventTime } from './EventTime.tsx';
-import { format } from './formatNumber.ts';
+import { amountsIn, format } from './formatNumber.ts';
 import { goToLink } from './goToLink.ts';
 import { IconButton } from './IconButton.tsx';
 import styles from './InboxButton.module.css';
@@ -152,8 +152,8 @@ export function InboxButton() {
                         <EventTime time={Math.round(m.created)} />
                       </span>
                     </span>
-                    <span className={styles.text}>{m.title}</span>
-                    {m.body && <span className={styles.body}>{m.body}</span>}
+                    <span className={styles.text}>{amountsIn(m.title)}</span>
+                    {m.body && <span className={styles.body}>{amountsIn(m.body)}</span>}
                   </button>
                 </li>
               ))}

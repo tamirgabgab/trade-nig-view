@@ -1,6 +1,8 @@
 import {
   BellPlus,
   ChartSpline,
+  Eye,
+  EyeOff,
   Keyboard,
   Maximize2,
   MessageSquare,
@@ -18,6 +20,7 @@ import {
 import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useShownTheme } from './useShownTheme.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -58,6 +61,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const compareFull = useChartStore((s) => s.compare.length >= MAX_COMPARE);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const fullscreen = useFullscreen();
+  const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const replaying = useReplayStore((s) => s.mode !== 'off');
   const chart = useUiStore((s) => s.view === 'chart');
   const toggleChat = useUiStore((s) => s.toggleChat);
@@ -168,6 +172,18 @@ export function TopToolbar({ className }: TopToolbarProps) {
           <LayoutMenu />
         </div>
       )}
+      {/* While on it is the bar's mark that amounts are hidden (QW5): never out of the bar. */}
+      <IconButton
+        className={chart && !amountsHidden ? styles.spaciousOnly : ''}
+        label="Hide amounts"
+        tooltip={amountsHidden ? 'Your amounts are hidden: show them' : 'Hide your amounts'}
+        shortcut="Alt+Shift+M"
+        tooltipSide="bottom-end"
+        text={amountsHidden && !chart ? 'Amounts hidden' : undefined}
+        icon={amountsHidden ? <EyeOff size={ICON_SIZE} /> : <Eye size={ICON_SIZE} />}
+        pressed={amountsHidden}
+        onClick={toggleAmounts}
+      />
       <IconButton
         className={chart ? styles.spaciousOnly : ''}
         label={isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme'}

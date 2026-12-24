@@ -51,14 +51,19 @@ export function CurrencySettings() {
           {PREVIEW.map(([sign, name]) => (
             <tr key={sign}>
               <th scope="row">{name}</th>
-              <td>{format(1234, 'money', { currency: sign })}</td>
-              <td>{format(-1234, 'money', { currency: sign })}</td>
+              <td>{format(1234, 'money', { currency: sign, yours: false })}</td>
+              <td>{format(-1234, 'money', { currency: sign, yours: false })}</td>
             </tr>
           ))}
           <tr>
             <th scope="row">A card’s total</th>
             <td colSpan={2}>
-              {format(12345, 'money', { currency: '₪', rate: SAMPLE_RATE, brackets: true })}
+              {format(12345, 'money', {
+                currency: '₪',
+                rate: SAMPLE_RATE,
+                brackets: true,
+                yours: false,
+              })}
             </td>
           </tr>
         </tbody>

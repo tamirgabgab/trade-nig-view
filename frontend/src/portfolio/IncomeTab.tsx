@@ -12,13 +12,13 @@ import {
 import { formatDay } from '../components/calendar.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
-import { format } from '../components/formatNumber.ts';
+import { amountMark, format } from '../components/formatNumber.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
-import { COUNTRIES, money, nearSale, unitsText } from './ledgerView.ts';
+import { COUNTRIES, money, nearSale, unitPrice, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
@@ -151,7 +151,7 @@ export function IncomeTab() {
                       <td>{formatDay(e.day)}</td>
                       <td>{e.pay_date === null ? '—' : formatDay(e.pay_date)}</td>
                       <th scope="row">{e.symbol}</th>
-                      <td className={styles.num}>{money(e.per_share, e.currency)}</td>
+                      <td className={styles.num}>{unitPrice(e.per_share, e.currency)}</td>
                       <td className={styles.num}>{unitsText(e.units)}</td>
                       <td className={styles.num}>{money(e.amount, e.currency)}</td>
                       <td className={styles.num}>{ils(e.amount_ils)}</td>
@@ -462,6 +462,7 @@ function CarriedLoss({ saved }: { saved: LedgerIncome['carried_loss'] }) {
         <input
           className={styles.small}
           inputMode="decimal"
+          data-amount={amountMark(amount)}
           value={amount}
           onChange={(e) => {
             setAmount(e.target.value);

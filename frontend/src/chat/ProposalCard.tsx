@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ChatProposal } from '../api/chat.ts';
 import { useIndicatorList } from '../api/indicators.ts';
 import { Button } from '../components/Button.tsx';
-import { format } from '../components/formatNumber.ts';
+import { amountsIn, format } from '../components/formatNumber.ts';
 import { symbolName } from '../components/symbolName.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -84,13 +84,13 @@ function Card({ proposal: p }: { proposal: ChatProposal }) {
       {p.kind === 'watcher' && p.state !== 'refused' && (
         <p className={styles.untested}>Untested: no research run tested this condition.</p>
       )}
-      {p.reason !== '' && <div dir="auto">{p.reason}</div>}
+      {p.reason !== '' && <div dir="auto">{amountsIn(p.reason)}</div>}
       {p.kind === 'agent' && p.body && <AgentCompare body={bodyOf<AgentBody>(p)} />}
       {(p.basis ?? []).length > 0 && (
         <ul className={styles.basis}>
           {(p.basis ?? []).map((b, i) => (
             <li key={i}>
-              {b.label}: {format(b.value, 'number')}
+              {b.label}: {format(b.value, 'number', { yours: true })}
               <span className={styles.muted}>
                 {b.tool === null ? ' · not from a tool' : ` · from ${b.tool}`}
               </span>

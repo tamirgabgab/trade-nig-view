@@ -25,10 +25,16 @@ export class ApiError extends Error {
   readonly code: string;
   readonly field: string | undefined;
   readonly fix: string | undefined;
+  private readonly said: string;
+
+  /** Its dates and amounts as the settings say when it is read (ADR 0079, QW5). */
+  override get message(): string {
+    return datesIn(this.said);
+  }
 
   constructor(problem: Problem) {
-    // Dates in the backend's words read DD/MM/YYYY, as everywhere (ADR 0079).
-    super(datesIn(problem.detail || problem.title));
+    super();
+    this.said = problem.detail || problem.title;
     this.name = 'ApiError';
     this.status = problem.status;
     this.code = problem.code;
