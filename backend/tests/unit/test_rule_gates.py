@@ -269,21 +269,25 @@ def test_the_bars_a_rule_reads() -> None:
     assert lookback(price("lt", 30, until=35), hold_bars=5) == plain + 103
 
 
-def test_a_rule_on_a_yearly_sharpe_reads_all_it_may() -> None:
-    """LK16: its scale is the bars a year, measured on the bars read. 1,280 of them (its window's
-    tail) moved it by up to a quarter on 1-minute bars."""
-    sharpe = {"id": "rolling_sharpe"}
-    row = {"left": {"indicator": 0, "output": "sharpe"}, "op": "gt", "right": {"value": 1}}
-    down = {"when": "rolling_sharpe(63) < 0", "to": "Idle"}
-    states = [{"name": "Up", "ring": True, "moves": [down]}]
-    machine = {"start": [{"when": "rolling_sharpe(63) > 0", "to": "Up"}], "states": states}
+@pytest.mark.parametrize(
+    ("indicator", "output", "text", "daily"),
+    [("rolling_sharpe", "sharpe", "rolling_sharpe(63)", 1280), ("hv", "hv", "hv(length=21)", 500)],
+)
+def test_a_rule_on_a_yearly_scale_reads_all_it_may(
+    indicator: str, output: str, text: str, daily: int
+) -> None:
+    """LK16, ADR 0252: the scale is the bars a year, measured on the bars read. The tail of the
+    indicator's own window moved it by up to a third on 1-minute bars."""
+    row = {"left": {"indicator": 0, "output": output}, "op": "gt", "right": {"value": 1}}
+    states = [{"name": "Up", "ring": True, "moves": [{"when": f"{text} < 0", "to": "Idle"}]}]
+    machine = {"start": [{"when": f"{text} > 0", "to": "Up"}], "states": states}
     rules: list[dict[str, Any]] = [
-        {"filters": {"indicators": [sharpe], "groups": [{"rows": [row]}]}},
-        {"filters": {"groups": [{"rows": [{"left": {"expr": "rolling_sharpe(63) > 1"}}]}]}},
+        {"filters": {"indicators": [{"id": indicator}], "groups": [{"rows": [row]}]}},
+        {"filters": {"groups": [{"rows": [{"left": {"expr": f"{text} > 1"}}]}]}},
         {"filters": {}, "machine": machine},
     ]
     for rule in rules:
-        for interval, tail in (("5m", MAX_TAIL), ("1D", 1280)):
+        for interval, tail in (("5m", MAX_TAIL), ("1D", daily)):
             made = WatcherRule.model_validate({"kind": "watcher", "interval": interval, **rule})
             assert abs(tail_bars(made.lookback()) - tail) <= 40
 

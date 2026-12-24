@@ -31,8 +31,8 @@ rules, bar by bar. Where they did not, one of them was wrong, and some of the fi
   | 1m | 9.29 % / 24.7 % | 3.27 % / 7.37 % |
 
   **A number moves:** an intraday watcher on `rolling_sharpe` may fire on another bar than before. Daily and longer bars do not
-  move: there the year is not measured. Historical Volatility annualised has the same limit; it is older than this phase and is
-  left as it is.
+  move: there the year is not measured. Historical Volatility annualised has the same limit; it is older than this phase and was
+  left as it is here (ADR 0252 gives it the same 5,000 bars).
 - **A σ only where the gap moves on every bar.** The Watch board's σ is the size of a typical one-bar change. An indicator on a longer
   interval changes once in many bars, and a flag (the Squeeze's `on`, `sign`, an `if` between two numbers) jumps between a few
   values, so a σ of theirs was a number about something else. They have none, like a clock or a counter. The price against a weekly average

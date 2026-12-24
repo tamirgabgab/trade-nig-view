@@ -252,6 +252,11 @@ daily estimator with it.
   describe the history well, but are not independent samples.
 - **Intraday bars.** On 1h bars only the first bar of a session has a gap. Yang–Zhang still counts it; the per-bar
   volatility is per hour.
+- **Intraday, an alert's value can differ a little from the chart's.** $N_t$ is measured on the bars that were read, and
+  an alert or a watcher reads about 5,000 of them. On 1h and 30m bars that is more than a year, and the two agree; on 5m
+  bars $\sqrt{N_t}$ is off by about 1 % (4 % at most), on 1m bars by 1 to 3 % (11 % at most). The chart reads 9,000 bars
+  before the first one shown, so its own 5m and 1m values have a smaller error of the same kind. With *Annualised* off
+  there is none, and on daily and longer bars neither.
 
 ## Exercise
 1. In the widget, compare `accumulation` with `random_walk`: where does the squeeze probability leave the base rate,

@@ -40,7 +40,7 @@ registry indicator against its full-history value on its defaults.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any, Literal, NamedTuple
 
 import numpy as np
@@ -80,8 +80,8 @@ Int8Array = npt.NDArray[np.int8]
 TRUE, FALSE, UNDECIDED = 1, 0, -1
 MIN_TAIL, MAX_TAIL, TAIL_LENGTHS = 500, 5000, 20
 #: Scaled by the bars a year, measured on the bars read (``hv.bars_per_year``): on intraday bars a
-#: check reads :data:`MAX_TAIL` of them for one, as an indicator alert does (LK16, ADR 0246).
-YEARLY = frozenset({"rolling_sharpe"})
+#: check reads :data:`MAX_TAIL` of them for one, as an indicator alert does (ADR 0246, 0252).
+YEARLY = frozenset({"hv", "rolling_sharpe"})
 
 #: Indicators whose last value reads the whole history (OBV's and A/D's running sums,
 #: an anchored VWAP's start before the tail): no tail gives the chart's value, so a watcher
@@ -199,6 +199,12 @@ def rule_inputs(
 def tail_bars(lookback: int) -> int:
     """The bars a check reads for a rule whose longest look-back is ``lookback`` bars."""
     return min(MAX_TAIL, max(MIN_TAIL, TAIL_LENGTHS * max(lookback, 1)))
+
+
+def yearly(interval: Interval, read: Collection[str]) -> int:
+    """The look-back whose tail is the longest there is, where one of the indicators ``read`` is
+    :data:`YEARLY` (0: none is, or a year of ``interval``'s bars is in any tail)."""
+    return MAX_TAIL // TAIL_LENGTHS if interval.is_intraday and YEARLY & {*read} else 0
 
 
 def _decided(c: Condition, frame: BarFrame, outputs: Sequence[Mapping[str, FloatArray]]):  # noqa: ANN202
