@@ -144,6 +144,8 @@ export function useBackfill() {
   return useQuery({
     queryKey: BACKFILL_KEY,
     queryFn: fetchBackfill,
+    // The shell read it at start, before the chart's bars were in the cache: Data quality reads it anew.
+    refetchOnMount: 'always',
     refetchInterval: (query) => {
       const status = query.state.data;
       return status !== undefined && (status.running || status.current !== null) ? 5000 : 30_000;
