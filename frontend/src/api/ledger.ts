@@ -22,6 +22,7 @@ export type LedgerAccount = Schemas['LedgerAccount'];
 export type LedgerAccountIn = Schemas['LedgerAccountIn'];
 export type LedgerTransaction = Schemas['LedgerTransaction'];
 export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
+export type LedgerChangeIn = Schemas['LedgerChangeIn'];
 export type LedgerHoldings = Schemas['LedgerHoldings'];
 export type LedgerHolding = Schemas['LedgerHolding'];
 export type LedgerOverview = Schemas['LedgerOverview'];
@@ -154,12 +155,26 @@ export const useDeleteAccount = () =>
   useLedgerMutation((id: number) => apiDelete(`/ledger/accounts/${String(id)}`));
 
 export const useAddTransaction = () =>
-  useLedgerMutation((body: LedgerTransactionIn) =>
+  useLedgerMutation((body: LedgerTransactionIn | Schemas['LedgerAddIn']) =>
     apiPost(
       '/ledger/transactions',
       body,
       (b) => checked(b, 'id', 'transaction') as LedgerTransaction,
     ),
+  );
+
+/** A transaction changed in its place (UI2): it stays in its import. */
+export const useChangeTransaction = () =>
+  useLedgerMutation(
+    ({
+      id,
+      ...body
+    }: { id: number } & Pick<LedgerChangeIn, 'transaction'> & Partial<LedgerChangeIn>) =>
+      apiPut(
+        `/ledger/transactions/${String(id)}`,
+        body,
+        (b) => checked(b, 'said', 'change') as Schemas['LedgerChanged'],
+      ),
   );
 
 export const useDeleteTransaction = () =>
@@ -181,7 +196,7 @@ export const useSaveMapping = () =>
     apiPut(`/ledger/mappings/${encodeURIComponent(name)}`, mapping, () => undefined),
   );
 
-/** The transaction a deleted one was, to add it again (Undo). */
+/** What is saved of a transaction, to put it back as it was (Undo). */
 export function transactionIn(t: LedgerTransaction): LedgerTransactionIn {
   return {
     account_id: t.account_id,
@@ -709,11 +724,13 @@ export const useSaveAnswer = () =>
 export const useRuleCheck = (
   transaction: LedgerTransactionIn | null,
   thesis = false,
+  /** The saved one it changes; 0: a new one. */
+  instead = 0,
 ): readonly LedgerBroken[] => {
   const { data } = useQuery({
-    queryKey: ['rule-check', transaction, thesis],
+    queryKey: ['rule-check', transaction, thesis, instead],
     queryFn: () =>
-      apiPost('/ledger/rules/check', { transaction, thesis }, list<LedgerBroken>('rules')),
+      apiPost('/ledger/rules/check', { transaction, thesis, instead }, list<LedgerBroken>('rules')),
     enabled: transaction !== null,
     placeholderData: keepPreviousData,
     retry: false,
@@ -721,6 +738,14 @@ export const useRuleCheck = (
   });
   return transaction === null ? [] : (data ?? []);
 };
+
+/** What was said of the trades: the form that changes one starts from it (UI2). */
+export const useLedgerAnswers = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'answers'],
+    queryFn: get('/answers', list<Schemas['LedgerSaid']>('answers')),
+    enabled,
+  });
 
 /** A buy or a sale with the words typed with it, in one request. */
 export const useAddTrade = () =>

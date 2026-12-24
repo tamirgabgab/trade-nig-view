@@ -1,4 +1,4 @@
-import { Trash2, WalletCards } from 'lucide-react';
+import { WalletCards } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -25,10 +25,9 @@ import {
 import { errorText } from '../api/client.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
-import { datesIn, formatDay } from '../components/calendar.ts';
+import { formatDay } from '../components/calendar.ts';
 import { PageEmpty } from '../components/PageEmpty.tsx';
-import { amountsIn, format } from '../components/formatNumber.ts';
-import { IconButton } from '../components/IconButton.tsx';
+import { format } from '../components/formatNumber.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { tabPanel } from '../components/tabPanel.ts';
@@ -49,29 +48,33 @@ import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
 import { NetWorthTab } from './NetWorthTab.tsx';
-import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money, unitPrice } from './ledgerView.ts';
+import { ACCOUNT_KINDS, BASKET_KINDS, money, transactionName } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
 import { PortfolioHeadline } from './PortfolioHeadline.tsx';
 import { removeWithUndo } from './removeWithUndo.ts';
 import { PricesDialog } from './PricesDialog.tsx';
 import { RiskTab } from './RiskTab.tsx';
+import { SectionJumps } from './SectionJumps.tsx';
 import { StressTab } from './StressTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
 import { Theses } from './Theses.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
+import { Transactions } from './Transactions.tsx';
 import { useEmployer } from './useEmployer.ts';
 import { Warnings } from './Warnings.tsx';
 
 type Open =
   | { dialog: 'account' }
   | { dialog: 'import' }
-  | { dialog: 'transaction'; seed: TransactionSeed }
+  | { dialog: 'transaction'; seed: TransactionSeed; edit?: LedgerTransaction }
   | { dialog: 'basket'; account: LedgerAccount }
   | { dialog: 'terms'; account: LedgerAccount }
   | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
 /** The tabs of the account chosen; the others are always of the whole portfolio. */
 const BY_ACCOUNT: readonly PageTab<'portfolio'>[] = ['holdings', 'performance', 'decisions'];
+/** The tabs of more than two screens: their sections are in a row that stays (UI2). */
+const LONG: readonly PageTab<'portfolio'>[] = ['holdings', 'decisions', 'income', 'stress', 'risk'];
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
@@ -113,9 +116,14 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
 
   const removeTxn = (t: LedgerTransaction) => {
     removeWithUndo(
-      `Deleted the ${KIND_LABELS[t.kind].toLowerCase()} of ${formatDay(t.day)}`,
+      `Deleted the ${transactionName(t)}`,
       () => deleteTxn.mutateAsync(t.id),
-      () => addTxn.mutateAsync(transactionIn(t)),
+      () =>
+        addTxn.mutateAsync({
+          ...transactionIn(t),
+          import_id: t.import_id,
+          as_imported: t.as_imported,
+        }),
     );
   };
   const imported = (done: LedgerImported) => {
@@ -221,6 +229,12 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               }}
             />
             <div {...tabPanel('portfolio', tab)} className={styles.panel}>
+              {LONG.includes(tab) && (
+                <SectionJumps
+                  key={tab}
+                  tab={PAGE_TABS.portfolio.find(([id]) => id === tab)?.[1] ?? ''}
+                />
+              )}
               {byAccount && (
                 <div className={styles.bar}>
                   <label className={styles.field}>
@@ -411,87 +425,14 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   )}
 
                   {transactions.data !== undefined && (
-                    <section className={styles.section} aria-label="Transactions">
-                      <h2 className={styles.heading}>Transactions</h2>
-                      <table className={planner.table} aria-label="Transactions">
-                        <thead>
-                          <tr>
-                            <th scope="col">Date</th>
-                            <th scope="col">Account</th>
-                            <th scope="col">Kind</th>
-                            <th scope="col">Symbol</th>
-                            <th scope="col" className={styles.num}>
-                              Units
-                            </th>
-                            <th scope="col" className={styles.num}>
-                              Price
-                            </th>
-                            <th scope="col" className={styles.num}>
-                              Amount
-                            </th>
-                            <th scope="col" className={styles.num}>
-                              Commission
-                            </th>
-                            <th scope="col" className={styles.num}>
-                              Tax
-                            </th>
-                            <th scope="col">Note</th>
-                            <th scope="col">
-                              <span className="visually-hidden">Delete</span>
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {shown(transactions.data).map((t) => (
-                            <tr key={t.id}>
-                              <td>
-                                {formatDay(t.day)}{' '}
-                                {t.warning !== null && (
-                                  <Badge tone="warning" title={datesIn(t.warning)}>
-                                    Closed
-                                  </Badge>
-                                )}
-                              </td>
-                              <td>{named.get(t.account_id)?.name}</td>
-                              <td>{KIND_LABELS[t.kind]}</td>
-                              <td>{t.symbol ?? ''}</td>
-                              <td className={styles.num}>
-                                {t.kind === 'split'
-                                  ? `×${format(t.ratio, 'ratio')}`
-                                  : t.units === null
-                                    ? ''
-                                    : format(t.units, 'quantity')}
-                              </td>
-                              <td className={styles.num}>
-                                {t.price === null ? '' : unitPrice(t.price, t.currency)}
-                              </td>
-                              <td className={styles.num}>
-                                {money(t.amount, t.currency)}
-                                {t.kind === 'fx' &&
-                                  t.to_currency !== null &&
-                                  ` → ${money(t.to_amount, t.to_currency)}`}
-                              </td>
-                              <td className={styles.num}>
-                                {t.fee === 0 ? '' : money(t.fee, t.currency)}
-                              </td>
-                              <td className={styles.num}>
-                                {t.tax === 0 ? '' : money(t.tax, t.currency)}
-                              </td>
-                              <td dir="auto">{amountsIn(t.note)}</td>
-                              <td>
-                                <IconButton
-                                  label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${formatDay(t.day)}`}
-                                  icon={<Trash2 size={14} />}
-                                  onClick={() => {
-                                    removeTxn(t);
-                                  }}
-                                />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </section>
+                    <Transactions
+                      rows={shown(transactions.data)}
+                      accountOf={(id) => named.get(id)?.name ?? ''}
+                      onEdit={(t) => {
+                        setOpen({ dialog: 'transaction', seed: t, edit: t });
+                      }}
+                      onDelete={removeTxn}
+                    />
                   )}
 
                   {shown(imports.data ?? []).length > 0 && (
@@ -566,6 +507,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               <TransactionDialog
                 accounts={list}
                 seed={open.seed}
+                edit={open.edit}
                 onClose={() => {
                   setOpen(null);
                 }}

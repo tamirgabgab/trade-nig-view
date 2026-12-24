@@ -25,7 +25,7 @@ def test_nothing_yet_is_a_day_back_and_every_block_empty(client: TestClient) -> 
     assert before - 86_400 - 1 <= got["since"] <= got["now"] - 86_400 + 1
     for block in EMPTY_BLOCKS:
         assert got[block] == [], block
-    assert got["portfolio"] == {"added": [], "holdings": []}
+    assert got["portfolio"] == {"added": [], "imported": [], "holdings": []}
 
 
 def test_only_what_came_after_since_is_listed(client: TestClient) -> None:

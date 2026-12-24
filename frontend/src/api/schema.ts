@@ -4517,7 +4517,13 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Change Transaction
+         * @description Change a transaction in its place (UI2): it stays in its import, and what was said of its
+         *     trade goes with it. A 422 names what the ledger cannot hold of it, a 409 the later one that
+         *     would be left impossible.
+         */
+        put: operations["change_transaction_api_ledger_transactions__txn_id__put"];
         post?: never;
         /**
          * Delete Transaction
@@ -5495,7 +5501,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Answers
+         * @description What was said of each trade: the form that changes one starts from it (UI2).
+         */
+        get: operations["list_answers_api_ledger_answers_get"];
         /** Save Answer */
         put: operations["save_answer_api_ledger_answers_put"];
         post?: never;
@@ -16563,6 +16573,25 @@ export interface components {
             ideas: components["schemas"]["IdeaOut"][];
             usage: components["schemas"]["Usage"];
         };
+        /**
+         * ImportedRows
+         * @description What one file added (UI2).
+         */
+        ImportedRows: {
+            /** Id */
+            id: number;
+            /** File Name */
+            file_name: string;
+            /** Account */
+            account: string;
+            /** Rows */
+            rows: number;
+            /**
+             * Transactions
+             * @description The newest 100 of them
+             */
+            transactions: components["schemas"]["AddedTransaction"][];
+        };
         /** InboxList */
         InboxList: {
             /**
@@ -18186,6 +18215,88 @@ export interface components {
             tax: number;
         };
         /**
+         * LedgerAddIn
+         * @description A new transaction, or a deleted one put back as it was (Undo): then a row of an import is
+         *     in it again, while the import is there.
+         */
+        LedgerAddIn: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             * @description The trade day (the rate's day)
+             */
+            day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opening_lot" | "buy" | "sell" | "dividend" | "interest" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Symbol */
+            symbol?: string | null;
+            /**
+             * Units
+             * @description A trade's units
+             */
+            units?: number | null;
+            /**
+             * Price
+             * @description A trade's price per unit
+             */
+            price?: number | null;
+            /**
+             * Amount
+             * @description A trade's gross total, a dividend's gross, a balance, or the cash moved (a tax below 0 is a refund)
+             */
+            amount?: number | null;
+            /**
+             * Fee
+             * @description A trade's or a conversion's commission
+             * @default 0
+             */
+            fee: number;
+            /**
+             * Tax
+             * @description A dividend's tax withheld
+             * @default 0
+             */
+            tax: number;
+            /**
+             * Ratio
+             * @description A split's new units per old unit
+             */
+            ratio?: number | null;
+            /**
+             * To Currency
+             * @description A conversion's other currency
+             */
+            to_currency?: ("ILS" | "USD") | null;
+            /**
+             * To Amount
+             * @description A conversion's amount received
+             */
+            to_amount?: number | null;
+            /**
+             * Value Date
+             * @description Kept; not computed with
+             */
+            value_date?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Import Id */
+            import_id?: number | null;
+            as_imported?: components["schemas"]["LedgerTransactionIn"] | null;
+        };
+        /**
          * LedgerAdvanceDue
          * @description A half-year's report that is near, or late, and not marked as reported.
          */
@@ -18609,6 +18720,40 @@ export interface components {
             /** Amount */
             amount: number;
         };
+        /**
+         * LedgerChangeIn
+         * @description A transaction as it should be, and what the user says of its trade now: what is left out
+         *     stays as it was said.
+         */
+        LedgerChangeIn: {
+            transaction: components["schemas"]["LedgerTransactionIn"];
+            /**
+             * Reason
+             * @description Why it broke a rule (RM9)
+             * @default
+             */
+            reason: string;
+            /**
+             * As Written
+             * @description A sale's: for the thesis's reason
+             */
+            as_written?: boolean | null;
+            /**
+             * Restore
+             * @description An Undo's: the `said` that the change it undoes answered. Only what is of the trade it was or the one it is counts.
+             * @default []
+             */
+            restore: components["schemas"]["LedgerSaid"][];
+        };
+        /** LedgerChanged */
+        LedgerChanged: {
+            transaction: components["schemas"]["LedgerTransaction"];
+            /**
+             * Said
+             * @description What was said until now of the trade it was and of the one it is
+             */
+            said: components["schemas"]["LedgerSaid"][];
+        };
         /** LedgerChart */
         LedgerChart: {
             /** Symbol */
@@ -18680,6 +18825,12 @@ export interface components {
              * @default false
              */
             thesis: boolean;
+            /**
+             * Instead
+             * @description The saved transaction it changes; 0: a new one
+             * @default 0
+             */
+            instead: number;
         };
         /** LedgerContribution */
         LedgerContribution: {
@@ -19819,6 +19970,12 @@ export interface components {
              */
             content: string;
             mapping: components["schemas"]["ColumnMapping"];
+            /**
+             * Keep
+             * @description Lines the ledger has already, to save once more (UI2)
+             * @default []
+             */
+            keep: number[];
         };
         /** LedgerImported */
         LedgerImported: {
@@ -20441,6 +20598,11 @@ export interface components {
              * @description Why the row is skipped
              */
             error: string | null;
+            /**
+             * Known
+             * @description The ledger has this transaction already: saved only with its line in `keep`
+             */
+            known: boolean;
         };
         /** LedgerPrice */
         LedgerPrice: {
@@ -20702,6 +20864,30 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /**
+         * LedgerSaid
+         * @description What was said of a trade (RM9); an empty reason and no answer: nothing.
+         */
+        LedgerSaid: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /** Reason */
+            reason: string;
+            /** As Written */
+            as_written: boolean | null;
         };
         /** LedgerSale */
         LedgerSale: {
@@ -21529,6 +21715,8 @@ export interface components {
             note: string;
             /** Import Id */
             import_id: number | null;
+            /** @description What its file gave, for a row of an import changed since (UI2) */
+            as_imported: components["schemas"]["LedgerTransactionIn"] | null;
             /**
              * Warning
              * @description A trade on a day its exchange was closed
@@ -26371,8 +26559,13 @@ export interface components {
         };
         /** PortfolioDay */
         PortfolioDay: {
-            /** Added */
+            /**
+             * Added
+             * @description Typed one by one
+             */
             added: components["schemas"]["AddedTransaction"][];
+            /** Imported */
+            imported: components["schemas"]["ImportedRows"][];
             /**
              * Holdings
              * @description The largest moves first
@@ -46972,7 +47165,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LedgerTransactionIn"];
+                "application/json": components["schemas"]["LedgerAddIn"];
             };
         };
         responses: {
@@ -46983,6 +47176,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerTransaction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_transaction_api_ledger_transactions__txn_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerChanged"];
                 };
             };
             /** @description Validation Error */
@@ -48639,6 +48867,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_answers_api_ledger_answers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerSaid"][];
                 };
             };
         };

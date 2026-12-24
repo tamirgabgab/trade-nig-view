@@ -1044,7 +1044,8 @@ opens where its item lives. Information, not advice.
   and a line of its last 20 closes (a row opens its chart).
 - **Portfolio:** first, on every day you hold something, the last session in one line with its day: the portfolio's change
   in shekels and percent, and the holding that moved it most (by shekels; a click opens the **Holdings** tab). Then the
-  ledger's transactions added since the last look, and the holdings that moved most (**Open portfolio**). Claude reads the ledger only with Settings › Keys & privacy's switch on.
+  ledger's transactions added since the last look, and the holdings that moved most (**Open portfolio**). A file you
+  imported is one line, **Imported 84 transactions**, with its name and account; a click on it opens its transactions. Claude reads the ledger only with Settings › Keys & privacy's switch on.
 
 In December one more line stands above the blocks when a sale by the 31st would lower this year's tax: how many holdings
 and how many days are left, with no amount. It opens [the year-end list](learn:guide-portfolio#the-year-end-list).
@@ -1106,6 +1107,13 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 
 - **Screen:** **The trading universe** (the app's symbols) or **Watchlist: …** (one of yours). The research universe
   is not offered.
+- **Start from** fills the rows with one of four ready-made screens: places to look, not rules that were found to pay.
+  Nothing runs until **Run screen**, every row can be changed, the symbols screened stay as they were, and **Undo** in the message brings your own rows back:
+  - **Near the year’s high:** less than 5% under the highest price of the last 252 bars.
+  - **Unusual volume:** more than twice the mean volume of the 20 bars before.
+  - **A dip in an uptrend:** RSI 14 under 30, with the price over its 200-day mean.
+  - **Quiet before a move:** a volatility in the lowest tenth of the symbol's past year. It says that the price is calm, not
+    which way it will move, or that it will.
 - **Groups and rows.** A row is a **field**, an operator (**>**, **<**, **crosses above**, **crosses below**, **=**,
   **is one of**) and a number or another field, as in the strategy editor; **bars ago** reads a field earlier.
   Each group passes when **all of these (AND)**, **any of these (OR)** or **an odd number of these (XOR)** of its

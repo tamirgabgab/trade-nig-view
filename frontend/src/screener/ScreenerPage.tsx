@@ -33,6 +33,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
 import { useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { READY_SCREENS } from './readyScreens.ts';
 import { RuleGroups } from './RuleGroups.tsx';
 import {
   fieldOptions,
@@ -64,7 +65,8 @@ function openOnChart(symbol: string) {
  * The free screener (LP9, ADR 0161): groups of rows (field, operator, value or another field;
  * each group's rows joined by AND, OR or XOR, every group needed) run on a watchlist or the
  * trading universe, on each symbol's last closed daily bar, as a background job (Stop keeps what
- * it reached). Screens are saved by name with their last result; information, not advice.
+ * it reached). Start from fills the rows of a ready-made screen (UI2). Screens are saved by name
+ * with their last result; information, not advice.
  * Watch this screen (NT2) opens Create watcher on its groups and symbols.
  */
 export function ScreenerPage({ className }: { className: string | undefined }) {
@@ -387,6 +389,25 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
           <span className={planner.note}>
             On each symbol&apos;s last closed daily bar. Every group must pass.
           </span>
+        </div>
+        <div className={styles.bar} role="group" aria-label="Start from">
+          <span>Start from</span>
+          {READY_SCREENS.map((ready) => (
+            <Button
+              key={ready.name}
+              size="sm"
+              title={ready.about}
+              onClick={() => {
+                const { load: put } = useScreenerDraft.getState();
+                put(ready.groups, source);
+                ui().showToast(`Filled in ${ready.name}.`, () => {
+                  put(groups, source);
+                });
+              }}
+            >
+              {ready.name}
+            </Button>
+          ))}
         </div>
         <RuleGroups
           groups={groups}

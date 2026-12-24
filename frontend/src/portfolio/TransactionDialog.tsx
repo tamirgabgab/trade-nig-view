@@ -1,13 +1,18 @@
 import { useRef, useState } from 'react';
 
+import { errorText } from '../api/client.ts';
 import {
+  transactionIn,
   useAddTrade,
   useAddTransaction,
+  useChangeTransaction,
+  useLedgerAnswers,
   useLedgerTheses,
   useRuleCheck,
   type LedgerAccount,
   type LedgerCurrency,
   type LedgerKind,
+  type LedgerTransaction,
 } from '../api/ledger.ts';
 import { DateField } from '../components/DateField.tsx';
 import { Button } from '../components/Button.tsx';
@@ -17,12 +22,15 @@ import { amountMark } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import {
   CURRENCIES,
+  formText,
   KIND_LABELS,
   KINDS,
   kindFields,
   transactionBody,
+  transactionName,
   type FormText,
 } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
@@ -30,28 +38,31 @@ import styles from './Portfolio.module.css';
 import { thesisOf } from './rulesView.ts';
 import { TradeWords, type Words } from './TradeWords.tsx';
 
-/** What a new transaction starts from (a split proposal fills it). */
-export interface TransactionSeed {
-  account_id: number;
-  kind?: LedgerKind;
-  symbol?: string;
-  day?: string;
-  ratio?: number;
-  currency?: LedgerCurrency;
-}
+/** What the form starts from: a split proposal fills some of it, a saved transaction all. */
+export type TransactionSeed = Pick<LedgerTransaction, 'account_id'> & Partial<LedgerTransaction>;
+
+const UNSAID: Words = {
+  thesis: { why: '', sell_when: '', review: '' },
+  reason: '',
+  as_written: null,
+};
 
 /** The ledger holds no earlier day; a year half typed (0202) is not sent. */
 const FIRST_DAY = '1900-01-01';
 
-/** Add a transaction by hand; the server refuses what the ledger cannot hold (an oversell). A buy
- *  or a sale is saved with what the user says of it, if anything (RM9). */
+/** Add a transaction by hand, or change a saved one in its place, with an Undo (UI2); the server
+ *  refuses what the ledger cannot hold (an oversell). A buy or a sale is saved with what the user
+ *  says of it, if anything (RM9). */
 export function TransactionDialog({
   accounts,
   seed,
+  edit,
   onClose,
 }: {
   accounts: LedgerAccount[];
   seed: TransactionSeed;
+  /** The saved one to change, which is the seed too. */
+  edit?: LedgerTransaction | undefined;
   onClose: () => void;
 }) {
   const [account, setAccount] = useState(seed.account_id);
@@ -60,35 +71,42 @@ export function TransactionDialog({
   const [currency, setCurrency] = useState<LedgerCurrency>(
     seed.currency ?? accounts.find((a) => a.id === seed.account_id)?.currency ?? 'ILS',
   );
-  const [note, setNote] = useState('');
-  const [text, setText] = useState<FormText>({
-    symbol: seed.symbol ?? '',
-    units: '',
-    price: '',
-    amount: '',
-    fee: '',
-    tax: '',
-    ratio: seed.ratio === undefined ? '' : String(seed.ratio),
-    to_amount: '',
-  });
-  const [words, setWords] = useState<Words>({
-    thesis: { why: '', sell_when: '', review: '' },
-    reason: '',
-    as_written: null,
-  });
+  const [note, setNote] = useState(seed.note ?? '');
+  const [text, setText] = useState<FormText>(() => formText(seed));
+  // What was said of the trade it is, under what is typed now.
+  const was =
+    useLedgerAnswers(edit !== undefined).data?.find(
+      (a) =>
+        a.account_id === edit?.account_id &&
+        a.day === edit.day &&
+        a.symbol === edit.symbol &&
+        a.side === edit.kind,
+    ) ?? UNSAID;
+  const [typed, setTyped] = useState<Partial<Words>>({});
+  const words: Words = {
+    ...UNSAID,
+    reason: was.reason,
+    as_written: was.as_written,
+    ...typed,
+  };
   const [stopped, setStopped] = useState(false);
   const plain = useAddTransaction();
   const withWords = useAddTrade();
-  const add = withWords.isIdle ? plain : withWords;
+  const change = useChangeTransaction();
+  const add = edit !== undefined ? change : withWords.isIdle ? plain : withWords;
   const theses = useLedgerTheses(useSettingsStore((s) => s.portfolio.thesis_months)).data;
-  const body = transactionBody(account, kind, day, currency, text, note);
+  const body = {
+    ...transactionBody(account, kind, day, currency, text, note),
+    value_date: edit?.value_date ?? null,
+  };
   // A Model portfolio's trades have no thesis and keep no rule.
   const trade =
     (kind === 'buy' || kind === 'sell') &&
     body.symbol != null &&
     accounts.find((a) => a.id === account)?.kind !== 'model';
   const versions = trade ? thesisOf(theses, text.symbol) : [];
-  const offered = trade && kind === 'buy' && versions.length === 0 ? theses : undefined;
+  const offered =
+    edit === undefined && trade && kind === 'buy' && versions.length === 0 ? theses : undefined;
   // A sale of the past is asked by what was written by its day, as Decisions counts it.
   const then = kind === 'sell' ? versions.find((v) => v.written <= day) : undefined;
   const sellWhen = then?.sell_when || undefined;
@@ -100,8 +118,39 @@ export function TransactionDialog({
   const broken = useRuleCheck(
     useDebounced(complete && !add.isPending ? { ...body, note: '' } : null),
     why !== '',
+    edit?.id,
   );
+  const saveChange = (before: LedgerTransaction) => {
+    const { id } = before;
+    change.mutate(
+      {
+        id,
+        transaction: body,
+        // Only what was typed: the rest goes with the trade as it is.
+        ...(broken.length > 0 && typed.reason !== undefined && { reason: typed.reason }),
+        ...(sellWhen !== undefined &&
+          typed.as_written !== undefined && { as_written: typed.as_written }),
+      },
+      {
+        onSuccess: ({ said }) => {
+          const { showToast, showError } = useUiStore.getState();
+          onClose();
+          showToast(`Changed the ${transactionName(before)}`, () => {
+            change
+              .mutateAsync({ id, transaction: transactionIn(before), restore: said })
+              .catch((e: unknown) => {
+                showError(errorText(e));
+              });
+          });
+        },
+      },
+    );
+  };
   const save = () => {
+    if (edit !== undefined) {
+      saveChange(edit);
+      return;
+    }
     if (half) {
       setStopped(true);
       return;
@@ -132,14 +181,20 @@ export function TransactionDialog({
         }
         value={text[key]}
         onChange={(e) => {
-          setText({ ...text, [key]: e.target.value });
+          // A trade has a price or a total: the total typed before would win over the new price.
+          const other = { price: 'amount', amount: 'price' }[key as string];
+          setText({
+            ...text,
+            ...(show.price && other !== undefined && { [other]: '' }),
+            [key]: e.target.value,
+          });
         }}
       />
     </label>
   );
   return (
     <ModalShell
-      title="Add transaction"
+      title={edit === undefined ? 'Add transaction' : 'Edit transaction'}
       onClose={onClose}
       initialFocus={ref}
       className={styles.dialog}
@@ -160,7 +215,8 @@ export function TransactionDialog({
               const id = Number(e.target.value);
               setAccount(id);
               const of = accounts.find((a) => a.id === id);
-              if (of !== undefined) setCurrency(of.currency);
+              // A saved one keeps the currency it was made in.
+              if (of !== undefined && edit === undefined) setCurrency(of.currency);
             }}
           >
             {accounts.map((a) => (
@@ -229,7 +285,9 @@ export function TransactionDialog({
           sellWhen={sellWhen}
           broken={broken}
           words={words}
-          onChange={setWords}
+          onChange={(now) => {
+            setTyped({ ...typed, ...now });
+          }}
         />
         {stopped && half && (
           <p className={`${styles.error} ${styles.wide}`} role="alert">
@@ -240,7 +298,7 @@ export function TransactionDialog({
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={add.isPending}>
-            Add transaction
+            {edit === undefined ? 'Add transaction' : 'Save changes'}
           </Button>
         </div>
       </form>

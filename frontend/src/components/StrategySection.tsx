@@ -7,7 +7,7 @@ import {
   useStrategyStore,
   type SectionId,
 } from '../store/strategyStore.ts';
-import styles from './StrategySections.module.css';
+import styles from './Sections.module.css';
 
 /**
  * One section of the Strategy tab (UX8): a region named by its heading, whose button folds it.

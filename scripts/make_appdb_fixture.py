@@ -287,6 +287,13 @@ def ledger(client: TestClient) -> None:
     ):
         if not response.is_success:
             raise SystemExit(response.text)
+    row = {"account_id": account, "kind": "buy", "currency": "USD", "day": "2026-01-06"}
+    changed = client.put(  # UI2: the import's row, no longer as its file gave it
+        "/api/ledger/transactions/3",
+        json={"transaction": row | {"symbol": "AAA", "units": 2, "amount": 21}},
+    )
+    if not changed.is_success:
+        raise SystemExit(changed.text)
     fund = client.post(
         "/api/ledger/accounts", json={"name": "Fund", "currency": "ILS", "kind": "study_fund"}
     )

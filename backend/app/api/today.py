@@ -12,6 +12,7 @@ Not a Claude tool: it carries the ledger, which no tool reads (ADR 0190).
 
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal, cast
 
@@ -56,6 +57,8 @@ router = APIRouter(tags=["today"])
 DAY = 86_400.0
 #: The movers shown: the largest moves of the watchlists' symbols, and of the holdings.
 MOVERS = 8
+#: An opened import shows so many of its rows; the portfolio has them all.
+IMPORT_SHOWN = 100
 FIRED_KINDS = frozenset({"alert", "watcher", "follow_up", "portfolio"})
 
 
@@ -122,6 +125,16 @@ class AddedTransaction(BaseModel):
     currency: str
 
 
+class ImportedRows(BaseModel):
+    """What one file added (UI2)."""
+
+    id: int
+    file_name: str
+    account: str
+    rows: int
+    transactions: list[AddedTransaction] = Field(description=f"The newest {IMPORT_SHOWN} of them")
+
+
 class HoldingMove(BaseModel):
     account_id: int
     symbol: str
@@ -135,7 +148,8 @@ class HoldingMove(BaseModel):
 
 
 class PortfolioDay(BaseModel):
-    added: list[AddedTransaction]
+    added: list[AddedTransaction] = Field(description="Typed one by one")
+    imported: list[ImportedRows]
     holdings: list[HoldingMove] = Field(description="The largest moves first")
 
 
@@ -257,8 +271,23 @@ def _by_move(change: float | None) -> float:
 def _portfolio(
     ledger: LedgerStore, played: book.Book, quotes: dict[str, Quote], since: float
 ) -> PortfolioDay:
-    added = [
-        AddedTransaction.model_validate(t, from_attributes=True) for t in ledger.added_since(since)
+    names = {a.id: a.name for a in ledger.accounts()}
+    files = {i.id: i for i in ledger.imports()}
+    added: list[AddedTransaction] = []
+    by_file: defaultdict[int, list[AddedTransaction]] = defaultdict(list)
+    for t in ledger.added_since(since):
+        file = files.get(t.import_id or 0)  # none: typed, or its import's account is deleted
+        rows = added if file is None else by_file[file.id]
+        rows.append(AddedTransaction.model_validate(t, from_attributes=True))
+    imported = [
+        ImportedRows(
+            id=i,
+            file_name=files[i].file_name,
+            account=names.get(files[i].account_id, ""),
+            rows=len(rows),
+            transactions=rows[:IMPORT_SHOWN],
+        )
+        for i, rows in by_file.items()
     ]
     moves: list[HoldingMove] = []
     for h in played.holdings.values():
@@ -275,7 +304,7 @@ def _portfolio(
             )
         )
     moves.sort(key=lambda m: _by_move(m.change_pct))
-    return PortfolioDay(added=added, holdings=moves[:MOVERS])
+    return PortfolioDay(added=added, imported=imported, holdings=moves[:MOVERS])
 
 
 @router.get("/today", response_model=TodayResponse)

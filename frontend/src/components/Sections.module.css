@@ -1,4 +1,4 @@
-/* The Strategy tab's anchor menu and sections (UX8). */
+/* A row of anchors to a page's sections, and the Strategy tab's sections (UX8, UI2). */
 .menu {
   position: sticky;
   top: 0;

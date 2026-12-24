@@ -44,6 +44,7 @@ const DAY = {
   ],
   portfolio: {
     added: [],
+    imported: [],
     holdings: [
       {
         account_id: 1,
@@ -320,4 +321,42 @@ test('the theses that are due a look, by name, open the holdings (RM9)', async (
     view: 'portfolio',
     pageTabs: { portfolio: 'holdings' },
   });
+});
+
+test('an import is one line that opens to its transactions, and one of the block’s count (UI2)', async () => {
+  const user = userEvent.setup();
+  const t = { account_id: 1, currency: 'USD', symbol: 'AAPL', units: 1, amount: 50 };
+  stubApi({
+    '/api/today': {
+      body: {
+        ...emptyToday(),
+        portfolio: {
+          added: [{ ...t, id: 1, day: '2026-12-01', kind: 'sell' }],
+          imported: [
+            {
+              id: 4,
+              file_name: 'bank.csv',
+              account: 'Bank',
+              rows: 84,
+              transactions: [
+                { ...t, id: 9, day: '2026-11-20', kind: 'buy' },
+                { ...t, id: 8, day: '2026-11-19', kind: 'opening_lot' },
+              ],
+            },
+          ],
+          holdings: [],
+        },
+      },
+    },
+  });
+  renderWithQuery(<TodayPage className={undefined} />);
+  const card = await screen.findByRole('group', { name: 'Portfolio · 2' });
+  expect(within(card).getByRole('button', { name: /^Added sell AAPL/ })).toBeVisible();
+  const line = within(card).getByText('Imported 84 transactions');
+  expect(line.closest('summary')).toHaveTextContent('bank.csv, Bank');
+  expect(within(card).getByText(/^Added buy/)).not.toBeVisible();
+  await user.click(line);
+  expect(within(card).getByText(/^Added buy/)).toBeVisible();
+  expect(within(card).getByText(/^Added opening lot/)).toBeVisible();
+  expect(within(card).getByText('The newest 2; the portfolio has them all.')).toBeVisible();
 });

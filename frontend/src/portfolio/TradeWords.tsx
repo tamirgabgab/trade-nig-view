@@ -32,7 +32,8 @@ export function TradeWords({
   sellWhen: string | undefined;
   broken: readonly LedgerBroken[];
   words: Words;
-  onChange: (words: Words) => void;
+  /** The words typed now, alone. */
+  onChange: (typed: Partial<Words>) => void;
 }) {
   return (
     <>
@@ -43,7 +44,7 @@ export function TradeWords({
             <ThesisFields
               value={{ ...words.thesis, review: words.thesis.review || offer.next_review }}
               onChange={(thesis) => {
-                onChange({ ...words, thesis });
+                onChange({ thesis });
               }}
               today={localToday()}
             />
@@ -62,7 +63,7 @@ export function TradeWords({
               value={words.as_written === null ? '' : String(words.as_written)}
               onChange={(e) => {
                 const v = e.target.value;
-                onChange({ ...words, as_written: v === '' ? null : v === 'true' });
+                onChange({ as_written: v === '' ? null : v === 'true' });
               }}
             >
               <option value="">Skip</option>
@@ -82,7 +83,7 @@ export function TradeWords({
               maxLength={300}
               value={words.reason}
               onChange={(e) => {
-                onChange({ ...words, reason: e.target.value });
+                onChange({ reason: e.target.value });
               }}
             />
           </label>

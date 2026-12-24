@@ -22,9 +22,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.ledger import (
     LedgerNotFoundError,
     LedgerRefusedError,
+    LedgerSaid,
     LedgerTransaction,
     LedgerTransactionIn,
     Store,
+    said_of,
     save,
     symbol_info,
     typed,
@@ -397,6 +399,7 @@ class LedgerCheckIn(BaseModel):
 
     transaction: LedgerTransactionIn
     thesis: bool = Field(default=False, description="One is written with it, today")
+    instead: int = Field(default=0, description="The saved transaction it changes; 0: a new one")
 
 
 @router.post("/rules/check", response_model=list[LedgerBroken])
@@ -405,8 +408,10 @@ def check_rules(
 ) -> list[LedgerBroken]:
     """The rules a buy or a sale not saved yet would break, with the rows of its trade that are;
     only rules that were on that day. Nothing is written."""
-    # The last of its day, as it will be once it is saved: its number in the month is by the order.
-    txn = replace(typed(body.transaction, store), id=sys.maxsize)
+    # A new one is the last of its day, as it will be once saved: its number in the month is by the
+    # order.
+    txn = typed(body.transaction, store, body.instead)
+    txn = replace(txn, id=body.instead or sys.maxsize)
     accounts = {a.id: a.kind for a in store.accounts()}
     history = _history(store)
     if (
@@ -416,7 +421,7 @@ def check_rules(
     ):
         return []
     end = max(israel_today(), txn.day)
-    txns = [*_real(store, end), txn]
+    txns = [*(t for t in _real(store, end) if t.id != body.instead), txn]
     days = _days(txns, end)
     m = market(store, universe, service, macro, days)
     facts = _facts(store, txns, days, m, [txn.symbol or ""] if body.thesis else ())
@@ -441,6 +446,12 @@ class LedgerAnswerIn(BaseModel):
     as_written: bool | None = Field(
         default=None, description="Sold for the reason the thesis has; null: not answered"
     )
+
+
+@router.get("/answers", response_model=list[LedgerSaid])
+def list_answers(store: Store) -> list[LedgerSaid]:
+    """What was said of each trade: the form that changes one starts from it (UI2)."""
+    return said_of(store.answers())
 
 
 @router.put("/answers", status_code=HTTPStatus.NO_CONTENT)
