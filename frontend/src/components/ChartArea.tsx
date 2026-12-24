@@ -47,7 +47,14 @@ import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import { barSpan, barStarts, closedBy, intervalSeconds } from '../chart/syncTime.ts';
 import { zoneOffsetSeconds } from '../chart/timeZone.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
-import { barSeconds, logicalRangeFrom, RANGE_INTERVAL, rangeStart } from '../chart/visibleRange.ts';
+import {
+  barSeconds,
+  logicalRangeFrom,
+  RANGE_INTERVAL,
+  rangeStart,
+  restoreRange,
+  saveRange,
+} from '../chart/visibleRange.ts';
 import { DEFAULT_SYMBOL, useChartStore, type ChartSettings } from '../store/chartStore.ts';
 import { useIndicatorStore, type IndicatorInstance } from '../store/indicatorStore.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -627,14 +634,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   useEffect(() => {
     const capture = () => {
       const engine = engineRef.current;
-      const shown = latest.current.bars;
       const range = engine?.visibleLogicalRange() ?? null;
-      const at = (i: number) => shown[Math.min(Math.max(Math.round(i), 0), shown.length - 1)]?.time;
-      const from = range === null ? undefined : at(range.from);
-      const to = range === null ? undefined : at(range.to);
       return {
         stretches: engine?.paneStretches() ?? {},
-        visibleRange: from === undefined || to === undefined ? null : { from, to },
+        visibleRange: range === null ? null : saveRange(latest.current.bars, range),
       };
     };
     registerViewCapture(slot, capture);
@@ -751,14 +754,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     engine.setPaneStretches(pendingView.stretches);
     const range = pendingView.visibleRange;
     if (range !== null && times.length > 0) {
-      const index = (t: string | number) => {
-        const i = times.findIndex((s) => s >= barSeconds(t));
-        return i < 0 ? times.length - 1 : i;
-      };
-      engine.setVisibleRange({ from: index(range.from), to: index(range.to) });
+      engine.setVisibleRange(restoreRange(times, range, look));
     }
     clearPending(slot);
-  }, [pendingView, data, history.isLoading, times, slot]);
+  }, [pendingView, data, history.isLoading, times, slot, look]);
 
   // Gap zones of the loaded bars (Structure menu), shared with the Gaps panel.
   const structure = useStructureStore();

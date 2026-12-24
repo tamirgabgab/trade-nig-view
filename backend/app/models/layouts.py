@@ -149,6 +149,13 @@ class VisibleRange(BaseModel):
 
     from_: str | int = Field(alias="from")
     to: str | int
+    ahead: int | None = Field(
+        default=None,
+        ge=0,
+        description="Empty bars right of ``to`` when it was the newest bar: the chart opens on its"
+        " newest bar again, with this room. None: the view ended inside the history",
+        exclude_if=omit_null,
+    )
 
 
 EsppSource = Literal["close", "open", "hl2", "oc2"]
