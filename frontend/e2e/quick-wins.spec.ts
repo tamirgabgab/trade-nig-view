@@ -115,6 +115,30 @@ test('My colors read on every theme of the built app', async ({ page }) => {
   }
 });
 
+// Said when the field is left, it must not move the button that the same click is on.
+test('an alert’s error keeps the form where it was, so the click is not lost', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  await page.keyboard.press('Alt+a');
+  const form = page.getByRole('dialog', { name: 'Create alert on AAPL' });
+  const send = form.getByRole('button', { name: 'Create alert' });
+  for (const [watch, name] of [
+    [null, 'Level'],
+    ['Opening bell', 'Minutes after the open'],
+  ] as const) {
+    if (watch !== null) await form.getByLabel('Watch').selectOption({ label: watch });
+    const field = form.getByLabel(name);
+    await field.fill('');
+    const before = await send.boundingBox();
+    await field.press('Tab');
+    await expect(field).toHaveAccessibleDescription(/^Enter /);
+    const after = await send.boundingBox();
+    expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0)), name).toBeLessThan(4);
+  }
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  await expect(form).toBeHidden();
+});
+
 /** The widest any button of the top bar passes the window's right edge, in px (0: none does). */
 const overflow = (page: Page) =>
   page.evaluate(() => {

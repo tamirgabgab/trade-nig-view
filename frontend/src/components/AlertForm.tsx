@@ -385,7 +385,10 @@ export function AlertForm({
   );
   const numberField = (id: string, label: string, text: string, set: (t: string) => void) => (
     <div className={styles.field}>
-      <label htmlFor={id}>{label}</label>
+      <div className={styles.name}>
+        <label htmlFor={id}>{label}</label>
+        {error?.field === id && problemText}
+      </div>
       <NumberInput
         id={id}
         className={panel.control}
@@ -402,7 +405,6 @@ export function AlertForm({
           setError(problem === null ? null : { field: id, text: problem });
         }}
       />
-      {error?.field === id && problemText}
     </div>
   );
 

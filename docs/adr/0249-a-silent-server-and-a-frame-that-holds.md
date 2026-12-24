@@ -44,7 +44,9 @@ a table is drawn only from its own answer, so the transactions stay when only th
   Cumulative layout shift at 1440 × 900: Markets 0.14 to 0.04, Sectors' map 0.33 to 0.01.
 - On the Desk, only the step that asks for the drawing (Exits) is Missing. The steps that read it have a state of their
   own, "Waits for the plan", in the muted colour.
-- An error of the alert's form is under its field, which gets the keyboard; its date is the app's `DateField`.
+- An error of the alert's form is beside its field's name, in a row that is already there, and the field gets the
+  keyboard. It is said when the field is left: a line of its own moved the buttons, and the click that left the field
+  was lost. The form's date is the app's `DateField`.
 
 ## Consequences
 - New code calls the API through `request()` or the helpers over it in `api/client.ts`, never `fetch`. A mutation that

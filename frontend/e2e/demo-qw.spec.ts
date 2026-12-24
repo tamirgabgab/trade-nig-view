@@ -145,7 +145,7 @@ test('the frame holds: a silent server, the bar, the alert and the Desk', async 
     'The Desk: only Exits asks for the plan; the steps after it wait for the plan, in grey',
     async () => {
       await openTab(page, 'Desk');
-      const desk = page.getByRole('tabpanel', { name: 'Desk' });
+      const desk = page.getByRole('list', { name: 'Desk steps' });
       await expect(desk.getByText('Waits for the plan').first()).toBeVisible();
       await expect(desk.getByText('Draw the plan first')).toHaveCount(1);
     },

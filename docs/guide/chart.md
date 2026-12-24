@@ -227,8 +227,8 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
   - **Send to Telegram** (NT1): starts from the kind's Telegram channel in
     [Settings › Notifications](learn:guide-settings#notifications); changed, it is this alert's own and no longer
     follows the kind's. Alert my plan's three follow the **Alert my plan** row.
-  - **Create alert** saves it; **Cancel** and **Close** drop it. What is missing or wrong is written under its own
-    field, and the keyboard goes there.
+  - **Create alert** saves it; **Cancel** and **Close** drop it. What is missing or wrong is written beside the
+    field's name, and the keyboard goes there.
 - **The Alerts tab** (sidebar): **Create alert** again; **Allow browser notifications** while the browser has not
   been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol, its
   date, **Expired**, **Waiting for the price back** (re-arm) and why it is silent today; **Delete expired** while
