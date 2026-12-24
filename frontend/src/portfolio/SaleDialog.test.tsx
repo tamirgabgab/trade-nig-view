@@ -123,7 +123,7 @@ test('the whole holding at the last close at once, this year beside January (RM1
   expect(stays.queryByRole('row', { name: /dividend tax/ })).toBeNull(); // 0 in both
   expect(row(/^What stays/)).toEqual(['₪6,690.00', '₪6,590.00']);
   expect(screen.getByText(/In January the same sale leaves ₪100.00 less/)).toBeInTheDocument();
-  expect(screen.getByLabelText('The sale')).toHaveTextContent('the close of 2026-12-21');
+  expect(screen.getByLabelText('The sale')).toHaveTextContent('the close of 21/12/2026');
   expect(screen.queryByRole('table', { name: /The same money/ })).toBeNull();
 });
 

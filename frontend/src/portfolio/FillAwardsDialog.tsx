@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useAddAwards, useProposedAwards } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import confirm from '../components/ConfirmDialog.module.css';
 import { format } from '../components/formatNumber.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
@@ -12,6 +11,7 @@ import planner from '../planner/Planner.module.css';
 import { useEquityStore } from '../store/equityStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { awardName, unitsText } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /** The grants and purchases the Planner's Equity tab had by today, to choose from (RM10): nothing
@@ -49,7 +49,7 @@ export function FillAwardsDialog({ onClose }: { onClose: () => void }) {
         )}
         {(data?.warnings ?? []).map((w) => (
           <p key={w} className={`${styles.warning} ${styles.wide}`}>
-            {w}
+            {datesIn(w)}
           </p>
         ))}
         {data !== undefined && awards.length === 0 && (
@@ -103,11 +103,7 @@ export function FillAwardsDialog({ onClose }: { onClose: () => void }) {
             </table>
           </div>
         )}
-        {(error ?? add.error) !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {errorText(error ?? add.error)}
-          </p>
-        )}
+        <Failed error={error ?? add.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={add.isPending || chosen.length === 0}>

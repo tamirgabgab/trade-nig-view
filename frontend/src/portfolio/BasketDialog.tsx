@@ -11,8 +11,8 @@ import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import { format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /** The funds' average management fees a year, as the Planner's (2024): a new basket's start. */
@@ -65,7 +65,6 @@ export function BasketDialog({
     <label className={styles.field}>
       {label}
       <input
-        className={shell.input}
         type="number"
         min={0}
         max={max}
@@ -118,7 +117,6 @@ export function BasketDialog({
               Security {k + 1}
               <input
                 ref={k === 0 ? first : undefined}
-                className={shell.input}
                 value={r.symbol}
                 placeholder="SPY"
                 onChange={(e) => {
@@ -129,7 +127,6 @@ export function BasketDialog({
             <label className={styles.field}>
               Weight of security {k + 1} (%)
               <input
-                className={shell.input}
                 type="number"
                 min={0}
                 max={100}
@@ -169,11 +166,7 @@ export function BasketDialog({
           Total {format(total, 'percent')}
           {Math.abs(total - 100) > 0.01 && ': the weights and the cash must add up to 100%'}
         </p>
-        {error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {error.message}
-          </p>
-        )}
+        <Failed error={error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           {basket !== undefined && (
             <Button

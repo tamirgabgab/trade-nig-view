@@ -62,6 +62,7 @@ export function EquityChart({
   controls = true,
   drawdown: showDd = true,
   title = 'Equity',
+  subject = 'strategy',
 }: {
   time: readonly (string | number)[];
   equity: readonly number[];
@@ -82,6 +83,8 @@ export function EquityChart({
   controls?: boolean;
   /** The drawdown strip (false for a value with deposits in it, XY13: its fall is not a loss). */
   drawdown?: boolean;
+  /** Whose equity it is, in the Scale's reason (the real portfolio's: "portfolio", QW4). */
+  subject?: string;
   /** Its short name: the PNG's title and file, and its buttons' names. */
   title?: string;
 }) {
@@ -110,8 +113,8 @@ export function EquityChart({
         : axis === 'log'
           ? null
           : auto
-            ? 'Log: the strategy would fill under ¼ of a linear axis'
-            : 'Linear: the strategy fills ¼ or more of the axis';
+            ? `Log: the ${subject} would fill under ¼ of a linear axis`
+            : `Linear: the ${subject} fills ¼ or more of the axis`;
   /** The bars from `from` to `to`, with the bar either side (its segment crosses into them). */
   const bars = (from: number, to: number) =>
     [Math.max(Math.floor(from), 0), Math.min(Math.ceil(to), last) + 1] as const;

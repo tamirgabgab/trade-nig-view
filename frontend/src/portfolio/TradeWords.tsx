@@ -1,5 +1,4 @@
 import type { LedgerBroken, LedgerTheses } from '../api/ledger.ts';
-import shell from '../components/ModalShell.module.css';
 import { localToday } from '../components/lessonsView.ts';
 import styles from './Portfolio.module.css';
 import { RulesBroken } from './RulesBroken.tsx';
@@ -59,7 +58,7 @@ export function TradeWords({
           <label className={styles.field}>
             Is this the reason?
             <select
-              className={`${shell.input} ${styles.small}`}
+              className={styles.small}
               value={words.as_written === null ? '' : String(words.as_written)}
               onChange={(e) => {
                 const v = e.target.value;
@@ -79,7 +78,6 @@ export function TradeWords({
           <label className={styles.field}>
             Why, in a line (you can save without it)
             <input
-              className={shell.input}
               dir="auto"
               maxLength={300}
               value={words.reason}

@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useSaveStandIn, type LedgerStandIn, type LedgerStressHolding } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { STAND_IN_HOWS } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /** What stands for a holding before it had prices (RM5): the user's choice, or the suggestion. */
@@ -53,7 +52,6 @@ export function StandInDialog({
           Security
           <input
             ref={first}
-            className={shell.input}
             value={symbol}
             placeholder="SPY"
             required
@@ -65,7 +63,6 @@ export function StandInDialog({
         <label className={styles.field}>
           How it is used
           <select
-            className={shell.input}
             value={how}
             onChange={(e) => {
               setHow(e.target.value as LedgerStandIn['how']);
@@ -78,11 +75,7 @@ export function StandInDialog({
             ))}
           </select>
         </label>
-        {save.error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {errorText(save.error)}
-          </p>
-        )}
+        <Failed error={save.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           {holding.chosen !== null && (
             <Button

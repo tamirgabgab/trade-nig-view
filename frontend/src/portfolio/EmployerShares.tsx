@@ -2,7 +2,6 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { errorText } from '../api/client.ts';
 import { useAddAwards, useDeleteAward, type LedgerAward } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -11,6 +10,8 @@ import planner from '../planner/Planner.module.css';
 import { AwardDialog } from './AwardDialog.tsx';
 import { FillAwardsDialog } from './FillAwardsDialog.tsx';
 import { SHARES_ID, awardIn, awardName, money, unitsText } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { removeWithUndo } from './removeWithUndo.ts';
 import { useEmployer } from './useEmployer.ts';
@@ -44,18 +45,10 @@ export function EmployerShares() {
         counted twice. What has not vested is lost if you leave, and is in no total. Claude does not
         read them.
       </p>
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(error)}
-        </p>
-      )}
+      <Failed error={error} />
       {(data?.awards ?? []).length > 0 && data !== undefined && (
         <>
-          {data.warnings.map((w) => (
-            <p key={w} className={styles.warning}>
-              {w}
-            </p>
-          ))}
+          <Warnings of={data.warnings} />
           <div className={styles.preview}>
             <table className={planner.table} aria-label="Employer’s shares">
               <thead>

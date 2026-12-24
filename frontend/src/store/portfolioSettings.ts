@@ -1,4 +1,5 @@
 import { isRecord, type Schemas } from '../api/client.ts';
+import type { Sort } from '../components/columns.ts';
 
 /**
  * Settings › Portfolio (XY14 and XY15, ADR 0194): the real portfolio's smallest trade and the
@@ -9,15 +10,25 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0228), with
  * their band, Telegram and the days a typed balance or price holds; and the months until a thesis
  * is due a look (RM9). Every number is a percent but the shekels, the days and the months.
+ * `holdings` is no control of Settings: the columns and the sort of Holdings, picked on the page
+ * (QW4).
  */
-export type PortfolioSettings = Required<Schemas['PortfolioSettings']>;
+export type PortfolioSettings = Omit<Required<Schemas['PortfolioSettings']>, 'holdings'> & {
+  holdings: HoldingsView;
+};
+export type HoldingSort = Sort<Schemas['HoldingSort']['column']>;
+export type HoldingColumn = Exclude<HoldingSort['column'], 'symbol' | 'account'>;
+export interface HoldingsView {
+  columns: HoldingColumn[];
+  sort: HoldingSort | null;
+}
 export type TaxBase = PortfolioSettings['tax_base'];
 export type BoughtBack = NonNullable<PortfolioSettings['bought_back']>;
 export type AdvanceLosses = PortfolioSettings['advance_losses'];
 export type GuardRule = PortfolioSettings['guard_rules'][number];
 type Numeric = Exclude<
   keyof PortfolioSettings,
-  'tax_base' | 'bought_back' | 'advance_losses' | 'guard_rules' | 'guard_telegram'
+  'tax_base' | 'bought_back' | 'advance_losses' | 'guard_rules' | 'guard_telegram' | 'holdings'
 >;
 
 /** The portfolio's rules by their names, in the order they are shown. */
@@ -32,6 +43,24 @@ export const GUARD_RULES: Readonly<Record<GuardRule, string>> = {
   health: 'Ledger health',
 };
 export const GUARD_RULE_IDS = Object.keys(GUARD_RULES) as GuardRule[];
+
+/** Every column of Holdings beside the symbol, in the table's order, by its header. */
+export const HOLDING_COLUMNS: Readonly<Record<HoldingColumn, string>> = {
+  units: 'Units',
+  price: 'Price',
+  day: 'Day',
+  value: 'Value (₪)',
+  weight: 'Weight',
+  gain: 'Gain (₪)',
+  gain_pct: 'Gain %',
+  average_cost: 'Average cost',
+  cost: 'Cost',
+  average_cost_ils: 'Average cost (₪)',
+  cost_ils: 'Cost (₪)',
+  lots: 'Lots',
+  tax: 'Tax if sold (₪)',
+};
+export const HOLDING_COLUMN_IDS = Object.keys(HOLDING_COLUMNS) as HoldingColumn[];
 
 export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   min_trade_ils: 1000,
@@ -59,6 +88,10 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   thesis_months: 12,
   goal_odds_pct: 80,
   goal_real_pct: 3,
+  holdings: {
+    columns: ['units', 'price', 'day', 'value', 'weight', 'gain', 'gain_pct'],
+    sort: null,
+  },
 };
 
 /** Each number's range (the backend's), the least excluded where `ABOVE` says. */
@@ -132,6 +165,23 @@ function ranged(key: Numeric, v: unknown): number {
   return ok ? v : PORTFOLIO_DEFAULTS[key];
 }
 
+function sanitizeHoldings(raw: unknown): HoldingsView {
+  if (!isRecord(raw)) return PORTFOLIO_DEFAULTS.holdings;
+  const { columns, sort } = raw;
+  const by = isRecord(sort)
+    ? (['symbol', 'account', ...HOLDING_COLUMN_IDS] as const).find((c) => c === sort['column'])
+    : undefined;
+  return {
+    columns: Array.isArray(columns)
+      ? HOLDING_COLUMN_IDS.filter((c) => columns.includes(c))
+      : PORTFOLIO_DEFAULTS.holdings.columns,
+    sort:
+      by === undefined
+        ? null
+        : { column: by, descending: isRecord(sort) && sort['descending'] === true },
+  };
+}
+
 export function sanitizePortfolio(raw: unknown): PortfolioSettings {
   const r = isRecord(raw) ? raw : {};
   const numbers = Object.fromEntries(
@@ -149,5 +199,6 @@ export function sanitizePortfolio(raw: unknown): PortfolioSettings {
       ? GUARD_RULE_IDS.filter((id) => rules.includes(id))
       : PORTFOLIO_DEFAULTS.guard_rules,
     guard_telegram: r['guard_telegram'] === true,
+    holdings: sanitizeHoldings(r['holdings']),
   };
 }

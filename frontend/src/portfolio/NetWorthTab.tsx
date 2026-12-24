@@ -1,4 +1,3 @@
-import { errorText } from '../api/client.ts';
 import { useLedgerIfSold, useLedgerPerformance } from '../api/ledger.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { localToday } from '../components/lessonsView.ts';
@@ -7,6 +6,8 @@ import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { money, netWorth } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { NO_APARTMENT, useApartment } from './useApartment.ts';
 import { useEmployer } from './useEmployer.ts';
@@ -44,11 +45,7 @@ export function NetWorthTab() {
           ? 'Pick a Planner scenario (or save one) to add its apartment, less the mortgage’s balance.'
           : 'The apartment’s value and the mortgage’s balance are the Planner’s simulation of it: none before its purchase, held at its last month after its end.'}
       </p>
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(error)}
-        </p>
-      )}
+      <Failed error={error} />
       {home.data === null && <p className={styles.warning}>This scenario has no apartment.</p>}
       {portfolio.data !== undefined && !valued && shares === undefined && (
         <p className={styles.note}>No value yet: add a deposit, a trade or a balance.</p>
@@ -137,20 +134,10 @@ export function NetWorthTab() {
                 An estimate, not tax advice.
               </p>
               <NotComputed items={sold.data.not_modelled} />
-              {sold.data.warnings.map((w) => (
-                <p key={w} className={styles.warning}>
-                  {w}
-                </p>
-              ))}
+              <Warnings of={sold.data.warnings} />
             </>
           )}
-          {shares?.warnings
-            .filter((w) => sold.data?.warnings.includes(w) !== true)
-            .map((w) => (
-              <p key={w} className={styles.warning}>
-                {w}
-              </p>
-            ))}
+          <Warnings of={shares?.warnings.filter((w) => sold.data?.warnings.includes(w) !== true)} />
           {valued && (
             <section className={styles.section} aria-label="Net worth chart">
               {shares !== undefined && (
@@ -169,6 +156,7 @@ export function NetWorthTab() {
                 zone={zone}
                 label="Net worth (ILS)"
                 heldLabel="Portfolio"
+                subject="portfolio"
                 drawdown={false}
               />
             </section>

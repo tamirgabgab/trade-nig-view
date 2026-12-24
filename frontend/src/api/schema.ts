@@ -18826,10 +18826,10 @@ export interface components {
             /** Amount */
             amount: number;
             /**
-             * Pct
-             * @description Percent of what was there before; null: nothing was
+             * Base
+             * @description What was there before, and came in; 0: nothing
              */
-            pct: number | null;
+            base: number;
             /**
              * Prices
              * @description What the prices made

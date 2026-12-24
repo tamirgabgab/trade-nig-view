@@ -17,6 +17,7 @@ import { localToday } from '../components/lessonsView.ts';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 import { ThesisDialog } from './ThesisDialog.tsx';
 
@@ -37,11 +38,7 @@ export function Theses() {
   const showToast = useUiStore((s) => s.showToast);
   const today = localToday();
   if (error !== null) {
-    return (
-      <p className={styles.error} role="alert">
-        {errorText(error)}
-      </p>
-    );
+    return <Failed error={error} />;
   }
   if (data === undefined) return null;
   const failed = {

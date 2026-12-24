@@ -33,7 +33,7 @@ class LedgerDayChange(BaseModel):
     """The last session's change, in shekels."""
 
     amount: float
-    pct: float | None = Field(description="Percent of what was there before; null: nothing was")
+    base: float = Field(description="What was there before, and came in; 0: nothing")
     prices: float = Field(description="What the prices made")
     dollar: float = Field(description="What the dollar's move made")
 
@@ -77,13 +77,11 @@ class LedgerOverview(BaseModel):
 
 
 def _change(moves: Sequence[last.Move], of: Sequence[last.Move]) -> LedgerDayChange:
-    """What ``moves`` made together, in percent of what ``of`` had."""
+    """What ``moves`` made together, and what ``of`` had."""
     prices, dollar = sum(m.prices for m in moves), sum(m.dollar for m in moves)
-    before, flow = sum(m.before for m in of), sum(m.flow for m in of)
-    share = last.percent(prices + dollar, before, flow)
     return LedgerDayChange(
         amount=prices + dollar,
-        pct=None if share is None else 100.0 * share,
+        base=last.base(sum(m.before for m in of), sum(m.flow for m in of)),
         prices=prices,
         dollar=dollar,
     )

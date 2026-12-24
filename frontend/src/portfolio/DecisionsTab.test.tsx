@@ -93,7 +93,7 @@ test('the same money in the index, after tax, and what could not be computed', a
   expect(screen.getByText(/more had been taken out .* than there was/)).toHaveTextContent(
     /^SPY: from/,
   );
-  expect(screen.getByText('AAA: price carried from 2024-01-02')).toBeInTheDocument();
+  expect(screen.getByText('AAA: price carried from 02/01/2024')).toBeInTheDocument();
 });
 
 test('a gap is not called skill before its range leaves zero out', async () => {

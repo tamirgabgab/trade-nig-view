@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { errorText } from '../api/client.ts';
 import {
   useDeleteTargets,
   useLedgerAllocation,
@@ -15,11 +14,12 @@ import {
 } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatFraction } from '../components/formatNumber.ts';
-import shell from '../components/ModalShell.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
 import { ExposureTable } from './ExposureTable.tsx';
 import { money, unitsText } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { removeWithUndo } from './removeWithUndo.ts';
 import { TargetsDialog } from './TargetsDialog.tsx';
@@ -87,16 +87,8 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
         never in it). A fund counts by its basket; cash is a group of its own.
         {data?.active === dimension && ' These targets are the active ones.'}
       </p>
-      {query.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
-      )}
-      {(data?.warnings ?? []).map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Failed error={query.error} />
+      <Warnings of={data?.warnings} />
       {data !== undefined && data.total === 0 && (
         <p className={styles.note}>Nothing held yet: add a deposit, a trade or a balance.</p>
       )}
@@ -202,7 +194,7 @@ function PlanSection({
         <label className={styles.field}>
           New money (₪)
           <input
-            className={`${shell.input} ${styles.small}`}
+            className={styles.small}
             inputMode="decimal"
             value={typed}
             placeholder="0"
@@ -214,7 +206,6 @@ function PlanSection({
         <label className={styles.field}>
           Into
           <select
-            className={shell.input}
             value={account ?? ''}
             disabled={tradable.length === 0}
             onChange={(e) => {
@@ -244,11 +235,7 @@ function PlanSection({
         anywhere. Whole units; each trade with the account&apos;s fee (Fees &amp; tax), each sale
         with its capital-gains tax on its first-in lots. Money never moves between accounts.
       </p>
-      {plan.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(plan.error)}
-        </p>
-      )}
+      <Failed error={plan.error} />
       {plan.data !== undefined && <PlanResult plan={plan.data} named={named} />}
     </section>
   );
@@ -328,11 +315,7 @@ function PlanResult({ plan, named }: { plan: LedgerPlan; named: ReadonlyMap<numb
   const before = new Map(plan.before.map((g) => [g.name, g]));
   return (
     <>
-      {plan.warnings.map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Warnings of={plan.warnings} />
       {plan.trades.length === 0 ? (
         <p className={styles.note}>No trade: the portfolio is as near its targets as it gets.</p>
       ) : (

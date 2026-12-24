@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useCheckNow,
   useLedgerRisk,
@@ -21,6 +20,8 @@ import { GUARD_RULES } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { AHEAD, METHOD, failures, verdictText } from './riskView.ts';
 import { VarOnPast } from './VarOnPast.tsx';
@@ -115,11 +116,7 @@ function Rules({ data }: { data: LedgerRisk }) {
           Change rules
         </Button>
       </div>
-      {checkNow.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(checkNow.error)}
-        </p>
-      )}
+      <Failed error={checkNow.error} />
     </section>
   );
 }
@@ -316,16 +313,8 @@ export function RiskTab() {
   const error = query.error ?? longer.error;
   return (
     <div aria-label="Risk">
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(error)}
-        </p>
-      )}
-      {(data?.warnings ?? []).map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Failed error={error} />
+      <Warnings of={data?.warnings} />
       {data !== undefined && (
         <>
           <Rules data={data} />

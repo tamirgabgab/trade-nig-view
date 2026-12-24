@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useLedgerDecisions,
   type LedgerAccount,
@@ -13,7 +12,6 @@ import panel from '../components/ForecastPanel.module.css';
 import { format, formatFraction } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { localToday } from '../components/lessonsView.ts';
-import shell from '../components/ModalShell.module.css';
 import { RollingChart, type RollingLine } from '../components/RollingChart.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
@@ -21,6 +19,8 @@ import { CURRENCIES, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import { MyRules } from './MyRules.tsx';
 import { PastSales } from './PastSales.tsx';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -422,7 +422,6 @@ export function DecisionsTab({
         <label className={styles.field}>
           Compare with
           <input
-            className={shell.input}
             value={typed}
             placeholder={DEFAULT_INDEX}
             onChange={(e) => {
@@ -462,16 +461,8 @@ export function DecisionsTab({
         not say what to buy or sell. The index&apos;s dividends are taxed at Settings ›
         Planner&apos;s rate for the money of your taxed accounts.
       </p>
-      {query.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
-      )}
-      {(data?.warnings ?? []).map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Failed error={query.error} />
+      <Warnings of={data?.warnings} />
       {data !== undefined && start === undefined && (
         <p className={styles.note}>Nothing to compare yet: add a deposit, a trade or a balance.</p>
       )}

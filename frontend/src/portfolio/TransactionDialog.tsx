@@ -9,10 +9,10 @@ import {
   type LedgerCurrency,
   type LedgerKind,
 } from '../api/ledger.ts';
+import { DateField } from '../components/DateField.tsx';
 import { Button } from '../components/Button.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import confirm from '../components/ConfirmDialog.module.css';
-import shell from '../components/ModalShell.module.css';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -24,6 +24,7 @@ import {
   transactionBody,
   type FormText,
 } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 import { thesisOf } from './rulesView.ts';
 import { TradeWords, type Words } from './TradeWords.tsx';
@@ -122,7 +123,6 @@ export function TransactionDialog({
     <label className={styles.field}>
       {label}
       <input
-        className={shell.input}
         type={numeric ? 'number' : 'text'}
         step="any"
         dir="auto"
@@ -151,7 +151,6 @@ export function TransactionDialog({
         <label className={styles.field}>
           Account
           <select
-            className={shell.input}
             value={account}
             onChange={(e) => {
               const id = Number(e.target.value);
@@ -171,7 +170,6 @@ export function TransactionDialog({
           Kind
           <select
             ref={ref}
-            className={shell.input}
             value={kind}
             onChange={(e) => {
               setKind(e.target.value as LedgerKind);
@@ -184,23 +182,13 @@ export function TransactionDialog({
             ))}
           </select>
         </label>
-        <label className={styles.field}>
-          Trade date
-          <input
-            className={shell.input}
-            type="date"
-            value={day}
-            min={FIRST_DAY}
-            required
-            onChange={(e) => {
-              setDay(e.target.value);
-            }}
-          />
-        </label>
+        <div className={styles.field}>
+          <span>Trade date</span>
+          <DateField label="Trade date" value={day} min={FIRST_DAY} onChange={setDay} />
+        </div>
         <label className={styles.field}>
           {show.conversion ? 'From currency' : 'Currency'}
           <select
-            className={shell.input}
             value={currency}
             onChange={(e) => {
               setCurrency(e.target.value as LedgerCurrency);
@@ -223,7 +211,6 @@ export function TransactionDialog({
         <label className={`${styles.field} ${styles.wide}`}>
           Note
           <input
-            className={shell.input}
             dir="auto"
             maxLength={500}
             value={note}
@@ -245,11 +232,7 @@ export function TransactionDialog({
             Type why you buy it too, or clear what would make you sell.
           </p>
         )}
-        {add.error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {add.error.message}
-          </p>
-        )}
+        <Failed error={add.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={add.isPending}>

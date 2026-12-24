@@ -15,10 +15,10 @@ import {
   type LedgerPreview,
   type MappedField,
 } from '../api/ledger.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import { format } from '../components/formatNumber.ts';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import planner from '../planner/Planner.module.css';
 import {
@@ -134,7 +134,6 @@ export function ImportDialog({
         <label className={styles.field}>
           Account
           <select
-            className={shell.input}
             value={account}
             onChange={(e) => {
               setAccount(Number(e.target.value));
@@ -150,7 +149,6 @@ export function ImportDialog({
         <label className={styles.field}>
           Saved mapping
           <select
-            className={shell.input}
             value=""
             onChange={(e) => {
               const found = mappings.data?.[e.target.value];
@@ -167,7 +165,6 @@ export function ImportDialog({
           CSV file (UTF-8 or Windows-1255; save an Excel file as CSV first)
           <input
             ref={ref}
-            className={shell.input}
             type="file"
             accept=".csv,.txt,text/csv"
             onChange={(e) => {
@@ -185,7 +182,6 @@ export function ImportDialog({
               <label key={field} className={styles.field}>
                 {FIELD_LABELS[field]}
                 <select
-                  className={shell.input}
                   dir="auto"
                   aria-label={`${FIELD_LABELS[field]} column`}
                   value={mapping.columns[field] ?? ''}
@@ -206,7 +202,6 @@ export function ImportDialog({
               <label key={value} className={styles.field}>
                 <span dir="auto">Kind “{value}”</span>
                 <select
-                  className={shell.input}
                   value={mapping.kinds?.[value] ?? ''}
                   onChange={(e) => {
                     kind(value, e.target.value);
@@ -225,7 +220,6 @@ export function ImportDialog({
             <label className={styles.field}>
               Currency of rows without one
               <select
-                className={shell.input}
                 value={mapping.currency}
                 onChange={(e) => {
                   setMapping({ ...mapping, currency: e.target.value as LedgerCurrency });
@@ -262,7 +256,6 @@ export function ImportDialog({
               <label className={styles.field}>
                 Save this mapping as
                 <input
-                  className={shell.input}
                   dir="auto"
                   maxLength={60}
                   value={saveAs}
@@ -282,7 +275,7 @@ export function ImportDialog({
             </div>
             <div className={`${styles.wide} ${styles.preview}`}>
               {preview.problem !== null ? (
-                <p className={styles.warning}>{preview.problem}</p>
+                <p className={styles.warning}>{datesIn(preview.problem)}</p>
               ) : (
                 <p className={styles.note}>
                   {rowsText(valid, preview.rows.length)} can be imported ({preview.encoding},{' '}
@@ -311,7 +304,7 @@ export function ImportDialog({
                     return (
                       <tr key={r.line} className={t === null ? styles.skipped : undefined}>
                         <td>{format(r.line, 'count')}</td>
-                        <td>{t?.day ?? ''}</td>
+                        <td>{t === null ? '' : formatDay(t.day)}</td>
                         <td>{t === null ? '' : KIND_LABELS[t.kind]}</td>
                         <td>{t?.symbol ?? ''}</td>
                         <td className={styles.num}>
@@ -320,7 +313,7 @@ export function ImportDialog({
                         <td className={styles.num}>
                           {t === null ? '' : money(t.amount, t.currency)}
                         </td>
-                        <td dir="auto">{r.error ?? t?.warning ?? ''}</td>
+                        <td dir="auto">{datesIn(r.error ?? t?.warning ?? '')}</td>
                       </tr>
                     );
                   })}

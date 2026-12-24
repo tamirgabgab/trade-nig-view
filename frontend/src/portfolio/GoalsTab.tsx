@@ -2,7 +2,6 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { errorText } from '../api/client.ts';
 import { useDeleteGoal, useLedgerGoals, useSaveGoal, type LedgerGoal } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -14,6 +13,8 @@ import { useUiStore } from '../store/uiStore.ts';
 import { GoalDialog } from './GoalDialog.tsx';
 import { GoalPath } from './GoalPath.tsx';
 import { goalIn, money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { removeWithUndo } from './removeWithUndo.ts';
 import { useEmployerKey } from './useEmployer.ts';
@@ -71,11 +72,7 @@ function Goal({
         .
       </p>
       {goal.reason !== null && <p className={styles.warning}>Not computed: {goal.reason}</p>}
-      {goal.warnings.map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Warnings of={goal.warnings} />
       {rows.length > 0 && (
         <div className={styles.preview}>
           <table className={planner.table} aria-label={`Odds of ${goal.name}`}>
@@ -158,16 +155,8 @@ export function GoalsTab() {
         An amount you want by a day, and the odds of getting there with today’s mix of each account,
         drawn from whole years of its own past. Not advice, and Claude does not read it.
       </p>
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(error)}
-        </p>
-      )}
-      {data?.warnings.map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Failed error={error} />
+      <Warnings of={data?.warnings} />
       {data?.goals.map((g) => (
         <Goal
           key={g.id}

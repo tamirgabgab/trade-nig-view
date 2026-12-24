@@ -33,7 +33,7 @@ def test_an_empty_ledger_and_an_empty_account_are_zeros(client: TestClient) -> N
     empty = _overview(client)
     assert (empty["accounts"], empty["holdings"]) == ({}, [])
     assert empty["total"]["value"] == 0
-    assert (empty["total"]["start"], empty["total"]["day"]["pct"]) == (None, None)
+    assert (empty["total"]["start"], empty["total"]["day"]["base"]) == (None, 0)
     a = _account(client)
     assert _overview(client)["accounts"][str(a)] == empty["total"]
 
@@ -88,7 +88,7 @@ def test_the_headline_is_performances_and_the_rows_add_up_to_it(client: TestClie
     k = ils["days"].index("2026-02-20")
     made = ils["value"][k] - ils["value"][k - 1]
     assert rows[b]["day"]["amount"] == pytest.approx(made)
-    assert rows[b]["day"]["pct"] == pytest.approx(100 * made / ils["value"][k - 1])
+    assert rows[b]["day"]["base"] == pytest.approx(ils["value"][k - 1])
     rate = ils["value"][k] / usd["value"][k]
     assert rows[b]["day"]["prices"] == pytest.approx(2 * quote["change"] * rate)
     day = total["day"]

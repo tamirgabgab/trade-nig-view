@@ -174,7 +174,7 @@ describe('The basket and the prices (XY13)', () => {
     await user.type(within(dialog).getByRole('spinbutton', { name: 'Price (ILS)' }), '13');
     await user.click(within(dialog).getByRole('button', { name: 'Add price' }));
     await user.click(
-      within(dialog).getByRole('button', { name: 'Remove the price of 2026-03-02' }),
+      within(dialog).getByRole('button', { name: 'Remove the price of 02/03/2026' }),
     );
     await waitFor(() => {
       expect(sent).toHaveLength(2);

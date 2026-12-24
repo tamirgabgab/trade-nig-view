@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useAddAwards, useSaveAward, type LedgerAward, type LedgerAwardIn } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -8,11 +7,11 @@ import confirm from '../components/ConfirmDialog.module.css';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { localToday } from '../components/lessonsView.ts';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { awardName } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 type NumberField = 'units' | 'price' | 'sold' | 'vest_years' | 'cliff_months';
@@ -46,7 +45,6 @@ export function AwardDialog({
     <label className={styles.field}>
       {label}
       <input
-        className={shell.input}
         type="number"
         step={field === 'vest_years' || field === 'cliff_months' ? 1 : 'any'}
         {...limits}
@@ -105,7 +103,6 @@ export function AwardDialog({
           Symbol
           <input
             ref={first}
-            className={shell.input}
             value={symbol}
             maxLength={20}
             required
@@ -135,7 +132,6 @@ export function AwardDialog({
             <label className={styles.field}>
               Then every
               <select
-                className={shell.input}
                 value={every}
                 onChange={(e) => {
                   setEvery(Number(e.target.value) as typeof every);
@@ -163,11 +159,7 @@ export function AwardDialog({
             They count every split up to today (now: up to {formatDay(award.saved)})
           </label>
         )}
-        {error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {errorText(error)}
-          </p>
-        )}
+        <Failed error={error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button

@@ -1,15 +1,14 @@
 import { useRef, useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useSaveGoal, type LedgerGoal, type LedgerGoals } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { localToday } from '../components/lessonsView.ts';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /** Adds a dated goal, or corrects one (RM10, ADR 0244). */
@@ -73,7 +72,6 @@ export function GoalDialog({
           Name
           <input
             ref={first}
-            className={shell.input}
             value={name}
             maxLength={60}
             required
@@ -89,7 +87,6 @@ export function GoalDialog({
         <label className={styles.field}>
           Amount after tax (₪)
           <input
-            className={shell.input}
             type="number"
             min={0}
             step="any"
@@ -103,7 +100,6 @@ export function GoalDialog({
         <label className={styles.field}>
           Deposit a month (₪)
           <input
-            className={shell.input}
             type="number"
             min={0}
             step="any"
@@ -157,11 +153,7 @@ export function GoalDialog({
           The deposit is split between the accounts by what each holds today. It starts as the last
           12 months’ average into them.
         </p>
-        {save.error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {errorText(save.error)}
-          </p>
-        )}
+        <Failed error={save.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button

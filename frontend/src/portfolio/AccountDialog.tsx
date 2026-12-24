@@ -3,9 +3,9 @@ import { useRef, useState } from 'react';
 import { useAddAccount, type LedgerAccount, type LedgerCurrency } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { ACCOUNT_KINDS, CURRENCIES } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /** A new account of the ledger: its name, its kind and the currency it is shown in. */
@@ -42,7 +42,6 @@ export function AccountDialog({ onClose }: { onClose: (made?: LedgerAccount) => 
           Name
           <input
             ref={ref}
-            className={shell.input}
             dir="auto"
             value={name}
             maxLength={60}
@@ -55,7 +54,6 @@ export function AccountDialog({ onClose }: { onClose: (made?: LedgerAccount) => 
         <label className={styles.field}>
           Kind
           <select
-            className={shell.input}
             value={kind}
             onChange={(e) => {
               setKind(e.target.value as LedgerAccount['kind']);
@@ -71,7 +69,6 @@ export function AccountDialog({ onClose }: { onClose: (made?: LedgerAccount) => 
         <label className={styles.field}>
           Shown in
           <select
-            className={shell.input}
             value={currency}
             onChange={(e) => {
               setCurrency(e.target.value as LedgerCurrency);
@@ -82,11 +79,7 @@ export function AccountDialog({ onClose }: { onClose: (made?: LedgerAccount) => 
             ))}
           </select>
         </label>
-        {add.error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {add.error.message}
-          </p>
-        )}
+        <Failed error={add.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button
             onClick={() => {

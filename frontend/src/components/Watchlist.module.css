@@ -8,21 +8,6 @@
   width: max-content;
 }
 
-.sort {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.sort:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: 1px;
-}
-
 /* A value of a bar behind its calendar's newest: shown, muted, the tooltip says why. */
 .stale {
   color: var(--color-text-muted);

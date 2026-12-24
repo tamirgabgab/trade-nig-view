@@ -45,6 +45,17 @@ export const PAGE_TABS = {
     ['paper', 'Paper agents'],
     ['reviews', 'Reviews'],
   ],
+  portfolio: [
+    ['holdings', 'Holdings'],
+    ['performance', 'Performance'],
+    ['decisions', 'Decisions'],
+    ['allocation', 'Allocation'],
+    ['risk', 'Risk'],
+    ['stress', 'Stress'],
+    ['income', 'Income & tax'],
+    ['worth', 'Net worth'],
+    ['goals', 'Goals'],
+  ],
 } as const;
 type TabbedView = keyof typeof PAGE_TABS;
 export type PageTab<V extends TabbedView> = (typeof PAGE_TABS)[V][number][0];
@@ -78,7 +89,7 @@ export const VIEW_NAME: Record<View, string> = {
   today: 'Today',
 };
 
-const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-');
+const slug = (name: string) => name.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-');
 const tabbed = (view: View): view is TabbedView => view in PAGE_TABS;
 
 /** The page's tab on screen: the kept one, or its first. */

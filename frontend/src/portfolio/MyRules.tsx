@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useLedgerRules,
   useSaveAnswer,
@@ -11,11 +10,12 @@ import {
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
-import shell from '../components/ModalShell.module.css';
 import { NumberField } from '../components/NumberField.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
 import { money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { brokeText, RULE_TEXTS } from './rulesView.ts';
 
@@ -46,11 +46,7 @@ function RuleRow({ rule }: { rule: Rule }) {
           />
           {text.label}
         </label>
-        {save.error !== null && (
-          <p className={styles.error} role="alert">
-            {errorText(save.error)}
-          </p>
-        )}
+        <Failed error={save.error} />
       </th>
       <td>
         {text.unit === undefined ? null : value === null ? (
@@ -144,7 +140,6 @@ function Reason({ breach, name }: { breach: Breach; name: string }) {
   return (
     <>
       <input
-        className={shell.input}
         aria-label={`Why: ${name}`}
         dir="auto"
         maxLength={300}
@@ -166,11 +161,7 @@ function Reason({ breach, name }: { breach: Breach; name: string }) {
           );
         }}
       />
-      {save.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(save.error)}
-        </p>
-      )}
+      <Failed error={save.error} />
     </>
   );
 }
@@ -250,11 +241,7 @@ export function MyRules({
   const [months, setMonths] = useState<Months>('12');
   const { data, error } = useLedgerRules({ currency, index: asked });
   if (error !== null) {
-    return (
-      <p className={styles.error} role="alert">
-        {errorText(error)}
-      </p>
-    );
+    return <Failed error={error} />;
   }
   if (data === undefined) return <p className={styles.note}>Reading your rules…</p>;
   const on = data.rules.filter((r) => r.value !== null);
@@ -267,11 +254,7 @@ export function MyRules({
         asked why, never stopped. Each is judged by the limit of its own day, and the trades from
         before a rule by today&apos;s, counted apart.
       </p>
-      {data.warnings.map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Warnings of={data.warnings} />
       <div className={styles.preview}>
         <table className={planner.table} aria-label="My rules">
           <thead>

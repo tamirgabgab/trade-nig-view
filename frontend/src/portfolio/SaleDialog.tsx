@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useLedgerAccounts,
   useLedgerHoldings,
@@ -10,11 +9,11 @@ import {
   type LedgerSale,
   type LedgerSaleTax,
 } from '../api/ledger.ts';
+import { formatDay } from '../components/calendar.ts';
 import { Badge } from '../components/Badge.tsx';
 import { format } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { localToday } from '../components/lessonsView.ts';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { usePresence, type OverlayAttrs } from '../components/usePresence.ts';
@@ -23,6 +22,8 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SaleOf } from '../store/uiStore.ts';
 import { holdingId, money, nearSale, sellable, sign, unitsText } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { RulesBroken } from './RulesBroken.tsx';
 import { thesisOf } from './rulesView.ts';
@@ -91,7 +92,6 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
           <label className={`${styles.field} ${styles.wide}`}>
             Account
             <select
-              className={shell.input}
               value={held === undefined ? '' : holdingId(held)}
               onChange={(e) => {
                 setPicked(e.target.value);
@@ -123,7 +123,6 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
             ? `Units (of ${unitsText(held?.units ?? 0)})`
             : 'Needed after the fee and the tax (₪)'}
           <input
-            className={shell.input}
             inputMode="decimal"
             value={amount}
             onChange={(e) => {
@@ -134,7 +133,6 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
         <label className={styles.field}>
           Price ({sign(held?.currency ?? 'ILS')}, empty: the last close)
           <input
-            className={shell.input}
             inputMode="decimal"
             value={price}
             onChange={(e) => {
@@ -152,9 +150,7 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
               Type {by === 'units' ? 'the units' : 'the amount'} above 0.
             </p>
           ) : sale.error !== null ? (
-            <p className={styles.error} role="alert">
-              {errorText(sale.error)}
-            </p>
+            <Failed error={sale.error} />
           ) : sale.data === undefined ? (
             <p className={styles.note}>Computing…</p>
           ) : (
@@ -304,14 +300,10 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
       <p className={styles.note} aria-label="The sale">
         {unitsText(sale.units)} of {unitsText(sale.held)} units at{' '}
         {money(sale.price, sale.currency)}
-        {sale.price_day !== null && ` (the close of ${sale.price_day})`}{' '}
+        {sale.price_day !== null && ` (the close of ${formatDay(sale.price_day)})`}{' '}
         <Badge tone="warning">Estimated</Badge>
       </p>
-      {sale.warnings.map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Warnings of={sale.warnings} />
       <WhatStays sale={sale} />
       <details>
         <summary className={styles.note}>
@@ -338,7 +330,7 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
           <tbody>
             {sale.lots.map((lot, i) => (
               <tr key={`${lot.buy_day}-${String(i)}`}>
-                <th scope="row">{lot.buy_day}</th>
+                <th scope="row">{formatDay(lot.buy_day)}</th>
                 <td className={styles.num}>{unitsText(lot.units)}</td>
                 <td className={styles.num}>{money(lot.cost, sale.currency)}</td>
                 <td className={styles.num}>{money(lot.proceeds, sale.currency)}</td>

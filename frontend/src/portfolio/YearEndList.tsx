@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useLedgerAccounts,
   useLedgerHoldings,
@@ -14,6 +13,8 @@ import { format, plural } from '../components/formatNumber.ts';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import { holdingId, money, nearSale, unitsText } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { useYearEnd } from './useYearEnd.ts';
 
@@ -35,21 +36,13 @@ export function YearEndList({ said = [] }: { said?: string[] }) {
         Losses that would lower this year&apos;s tax <Badge tone="warning">Estimated</Badge>
       </h2>
       {query.error !== null ? (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
+        <Failed error={query.error} />
       ) : data === undefined ? (
         <p className={styles.note}>Computing…</p>
       ) : (
         <>
           <Days data={data} />
-          {data.warnings
-            .filter((w) => !said.includes(w))
-            .map((w) => (
-              <p key={w} className={styles.warning}>
-                {w}
-              </p>
-            ))}
+          <Warnings of={data.warnings.filter((w) => !said.includes(w))} />
           {data.lines.length === 0 ? (
             <p className={styles.note}>
               No holding would lower {data.year}&apos;s tax by {ils(data.min_saving)} or more if all

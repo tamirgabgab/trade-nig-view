@@ -59,7 +59,10 @@ describe('The ledger’s health (RM4)', () => {
       '2026-06-01',
     );
     const region = await screen.findByRole('region', { name: 'Ledger health' });
-    expect(await within(region).findByText(/^5 things to fix/)).toHaveTextContent(/2026/);
+    const line = await within(region).findByText('Ledger health: 5 things to fix');
+    expect(within(region).getByText(/^Splits as Yahoo had them/)).not.toBeVisible();
+    await user.click(line);
+    expect(within(region).getByText(/^Splits as Yahoo had them .* 01\/06\/2026\.$/)).toBeVisible();
     const [none, typed, split, cash, balance] = within(region).getAllByRole('listitem');
     expect(none).toHaveTextContent('ZZZ has no price: it counts at its cost.');
     expect(typed).toHaveTextContent('The price you typed for YYY is of');
@@ -100,7 +103,8 @@ describe('The ledger’s health (RM4)', () => {
     shares.scrollIntoView = scroll;
     document.body.append(shares);
     show([issue('award_split', { symbol: 'ACME', day: '2026-02-01', ratio: 2 })], '2026-06-01');
-    await userEvent.click(await screen.findByRole('button', { name: 'Show the shares: ACME' }));
+    await userEvent.click(await screen.findByText('Ledger health: 1 thing to fix'));
+    await userEvent.click(screen.getByRole('button', { name: 'Show the shares: ACME' }));
     expect(scroll).toHaveBeenCalled();
     expect(screen.getByText(/split of ACME, 2\.00 for 1 on .* employer’s shares/)).toBeVisible();
     shares.remove();
@@ -108,7 +112,7 @@ describe('The ledger’s health (RM4)', () => {
 
   it('says so when there is nothing to fix', async () => {
     show([], '2026-06-01');
-    expect(await screen.findByText(/^Nothing to fix\./)).toBeInTheDocument();
+    expect(await screen.findByText('Ledger health: nothing to fix')).toBeInTheDocument();
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 });

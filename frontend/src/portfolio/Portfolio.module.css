@@ -29,6 +29,43 @@
   font-weight: 600;
 }
 
+/* QW4: a section's name and, at its end, its Columns menu. */
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* QW4: the page's face above its tabs; its room is kept while it is read. */
+.headline {
+  min-height: 104px;
+}
+
+/* QW4: one line that opens (the ledger's health); a warning while there is something to fix. */
+.fold {
+  width: fit-content;
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.fold[data-warn] {
+  color: var(--color-warning-text);
+}
+
+.fold:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* QW4: the sum of the rows above it. */
+.total > * {
+  border-top: 1px solid var(--color-border-strong);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
 .note {
   margin: 0 0 var(--space-2);
   color: var(--color-text-muted);

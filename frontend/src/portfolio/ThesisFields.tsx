@@ -1,5 +1,4 @@
 import { DateField } from '../components/DateField.tsx';
-import shell from '../components/ModalShell.module.css';
 import styles from './Portfolio.module.css';
 
 /** A thesis as typed. */
@@ -23,7 +22,6 @@ export function ThesisFields({
     <label className={`${styles.field} ${styles.wide}`}>
       {label}
       <input
-        className={shell.input}
         dir="auto"
         maxLength={500}
         value={value[key]}

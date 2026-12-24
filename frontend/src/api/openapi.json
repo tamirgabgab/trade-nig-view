@@ -44789,17 +44789,10 @@
             "type": "number",
             "title": "Amount"
           },
-          "pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pct",
-            "description": "Percent of what was there before; null: nothing was"
+          "base": {
+            "type": "number",
+            "title": "Base",
+            "description": "What was there before, and came in; 0: nothing"
           },
           "prices": {
             "type": "number",
@@ -44815,7 +44808,7 @@
         "type": "object",
         "required": [
           "amount",
-          "pct",
+          "base",
           "prices",
           "dollar"
         ],

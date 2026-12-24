@@ -7,14 +7,16 @@ import {
   useSetPrice,
   type LedgerCurrency,
 } from '../api/ledger.ts';
+import { DateField } from '../components/DateField.tsx';
+import { formatDay } from '../components/calendar.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import { IconButton } from '../components/IconButton.tsx';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import planner from '../planner/Planner.module.css';
 import { money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /**
@@ -63,23 +65,14 @@ export function PricesDialog({
         <p className={`${styles.note} ${styles.wide}`}>
           {symbol} has no bars in ChartLab: its value uses these prices, each carried to the next.
         </p>
-        <label className={styles.field}>
-          Date
-          <input
-            ref={first}
-            className={shell.input}
-            type="date"
-            value={day}
-            required
-            onChange={(e) => {
-              setDay(e.target.value);
-            }}
-          />
-        </label>
+        <div className={styles.field}>
+          <span>Date</span>
+          <DateField label="Date" value={day} onChange={setDay} />
+        </div>
         <label className={styles.field}>
           Price ({currency})
           <input
-            className={shell.input}
+            ref={first}
             type="number"
             min={0}
             step="any"
@@ -90,11 +83,7 @@ export function PricesDialog({
             }}
           />
         </label>
-        {error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {error.message}
-          </p>
-        )}
+        <Failed error={error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Close</Button>
           <Button
@@ -121,11 +110,11 @@ export function PricesDialog({
             <tbody>
               {[...rows].reverse().map((r) => (
                 <tr key={r.day}>
-                  <td>{r.day}</td>
+                  <td>{formatDay(r.day)}</td>
                   <td className={styles.num}>{money(r.price, currency)}</td>
                   <td>
                     <IconButton
-                      label={`Remove the price of ${r.day}`}
+                      label={`Remove the price of ${formatDay(r.day)}`}
                       onClick={() => {
                         deletePrice.mutate({ symbol, day: r.day });
                       }}

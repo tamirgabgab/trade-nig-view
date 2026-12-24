@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useDeleteCarriedLoss,
   useLedgerIncome,
@@ -10,15 +9,17 @@ import {
   type LedgerIssuer,
   type LedgerSecurity,
 } from '../api/ledger.ts';
+import { formatDay } from '../components/calendar.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { format } from '../components/formatNumber.ts';
-import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
 import { COUNTRIES, money, nearSale, unitsText } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { TaxPapers } from './TaxPapers.tsx';
 import { useTaxKey } from './useTaxKey.ts';
@@ -95,16 +96,8 @@ export function IncomeTab() {
   const data = query.data;
   return (
     <div aria-label="Income and tax">
-      {query.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
-      )}
-      {(data?.warnings ?? []).map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Failed error={query.error} />
+      <Warnings of={data?.warnings} />
       {data !== undefined && (
         <>
           <section className={styles.section} aria-label="Dividends received">
@@ -153,8 +146,8 @@ export function IncomeTab() {
                 <tbody>
                   {data.expected.map((e) => (
                     <tr key={`${e.symbol}-${e.day}`}>
-                      <td>{e.day}</td>
-                      <td>{e.pay_date ?? '—'}</td>
+                      <td>{formatDay(e.day)}</td>
+                      <td>{e.pay_date === null ? '—' : formatDay(e.pay_date)}</td>
                       <th scope="row">{e.symbol}</th>
                       <td className={styles.num}>{money(e.per_share, e.currency)}</td>
                       <td className={styles.num}>{unitsText(e.units)}</td>
@@ -392,7 +385,6 @@ function Securities({ saved }: { saved: LedgerSecurity[] }) {
               </th>
               <td>
                 <select
-                  className={shell.input}
                   aria-label={`Kind of ${r.symbol}`}
                   value={r.kind}
                   onChange={(event) => {
@@ -408,7 +400,6 @@ function Securities({ saved }: { saved: LedgerSecurity[] }) {
               </td>
               <td>
                 <select
-                  className={shell.input}
                   aria-label={`Issuer's country of ${r.symbol}`}
                   value={r.country}
                   onChange={(event) => {
@@ -441,11 +432,7 @@ function Securities({ saved }: { saved: LedgerSecurity[] }) {
           Confirm all
         </Button>
       )}
-      {save.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(save.error)}
-        </p>
-      )}
+      <Failed error={save.error} />
     </section>
   );
 }
@@ -471,7 +458,7 @@ function CarriedLoss({ saved }: { saved: LedgerIncome['carried_loss'] }) {
       <label className={styles.field}>
         Loss carried from before the ledger (₪)
         <input
-          className={`${shell.input} ${styles.small}`}
+          className={styles.small}
           inputMode="decimal"
           value={amount}
           onChange={(e) => {
@@ -482,7 +469,7 @@ function CarriedLoss({ saved }: { saved: LedgerIncome['carried_loss'] }) {
       <label className={styles.field}>
         Enters the year
         <input
-          className={`${shell.input} ${styles.small}`}
+          className={styles.small}
           inputMode="numeric"
           value={year}
           onChange={(e) => {
@@ -506,11 +493,7 @@ function CarriedLoss({ saved }: { saved: LedgerIncome['carried_loss'] }) {
           Remove
         </Button>
       )}
-      {(save.error ?? remove.error) !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(save.error ?? remove.error)}
-        </p>
-      )}
+      <Failed error={save.error ?? remove.error} />
     </form>
   );
 }

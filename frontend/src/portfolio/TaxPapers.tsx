@@ -1,6 +1,5 @@
 import { useCallback, useId, useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useDeleteAdvance,
   useLedgerAccounts,
@@ -16,7 +15,6 @@ import { formatDay } from '../components/calendar.ts';
 import { csvFileName } from '../components/csv.ts';
 import { CsvButton } from '../components/CsvButton.tsx';
 import { format, plural } from '../components/formatNumber.ts';
-import shell from '../components/ModalShell.module.css';
 import { PrintSheet } from '../components/PrintSheet.tsx';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -29,6 +27,8 @@ import {
   papersTable,
   unitsText,
 } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -71,7 +71,6 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
     <label className={styles.field}>
       Tax year
       <select
-        className={shell.input}
         value={value}
         onChange={(e) => {
           setYear(Number(e.target.value));
@@ -98,9 +97,7 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
       {query.error !== null ? (
         <>
           {year !== null && picker(year)}
-          <p className={styles.error} role="alert">
-            {errorText(query.error)}
-          </p>
+          <Failed error={query.error} />
         </>
       ) : data === undefined ? (
         <p className={styles.note}>Computing…</p>
@@ -135,13 +132,7 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
               </Button>
             )}
           </div>
-          {data.warnings
-            .filter((w) => !said.includes(w))
-            .map((w) => (
-              <p key={w} className={styles.warning}>
-                {w}
-              </p>
-            ))}
+          <Warnings of={data.warnings.filter((w) => !said.includes(w))} />
           <div className={styles.halves}>
             {data.halves.map((h) => (
               <HalfYear key={`${String(data.year)}-${String(h.half)}`} year={data.year} half={h} />
@@ -289,7 +280,6 @@ function HalfYear({ year, half: h }: { year: number; half: LedgerHalfYear }) {
             <label className={styles.field}>
               Advance paid (₪, optional)
               <input
-                className={shell.input}
                 inputMode="decimal"
                 value={paid}
                 aria-invalid={wrong}
@@ -304,11 +294,7 @@ function HalfYear({ year, half: h }: { year: number; half: LedgerHalfYear }) {
           </form>
         )
       )}
-      {failed !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(failed)}
-        </p>
-      )}
+      <Failed error={failed} />
     </div>
   );
 }

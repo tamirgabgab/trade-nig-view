@@ -55,7 +55,8 @@ def _change(*moves: last.Move) -> float:
 
 
 def _percent(m: last.Move) -> float | None:
-    return last.percent(_change(m), m.before, m.flow)
+    base = last.base(m.before, m.flow)
+    return _change(m) / base if base else None
 
 
 def test_a_holding_against_the_close_before_its_last_one_with_the_dollar() -> None:

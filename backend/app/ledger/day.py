@@ -123,7 +123,7 @@ def moves(
     return [*out, Move(account.id, None, now, prices, usd, value(v, a), flow(v, a, b), on)]
 
 
-def percent(change: float, before: float, flow: float) -> float | None:
-    """``change`` as a fraction of what was there (module docstring); None: nothing was."""
-    base = before + max(flow, 0.0)
-    return change / base if base > EMPTY else None
+def base(before: float, flow: float) -> float:
+    """What the change is a percent of (module docstring); 0: nothing was there."""
+    there = before + max(flow, 0.0)
+    return there if there > EMPTY else 0.0

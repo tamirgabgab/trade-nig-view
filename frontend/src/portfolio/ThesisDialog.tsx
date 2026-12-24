@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useWriteThesis, type LedgerTheses } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import confirm from '../components/ConfirmDialog.module.css';
 import { plural } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 import { ThesisFields, type ThesisText } from './ThesisFields.tsx';
 
@@ -58,7 +57,6 @@ export function ThesisDialog({
             Symbol
             <input
               ref={first}
-              className={shell.input}
               value={symbol}
               maxLength={32}
               required
@@ -84,11 +82,7 @@ export function ThesisDialog({
             </ul>
           </details>
         )}
-        {write.error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {errorText(write.error)}
-          </p>
-        )}
+        <Failed error={write.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button

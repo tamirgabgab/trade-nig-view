@@ -20,7 +20,8 @@ export const START_VIEWS: readonly StartView[] = [
   ),
   'last',
 ];
-type TabbedView = keyof typeof PAGE_TABS;
+/** The pages with a start tab (the portfolio opens on its first). */
+type TabbedView = keyof GeneralSettings['startTabs'];
 type StartTab<V extends TabbedView> = PageTab<V> | 'last';
 
 export const CONFIRMS = ['never', 'bulk', 'always'] as const;

@@ -60,6 +60,11 @@ function show(broken: (asked: Asked) => object[] = () => []) {
 const type = (name: string, value: string) => {
   fireEvent.change(screen.getByLabelText(name), { target: { value } });
 };
+/** Typed as Settings › Dates & time writes it, and left. */
+const day = (text: string) => {
+  type('Trade date', text);
+  fireEvent.blur(screen.getByLabelText('Trade date'));
+};
 const trade = (symbol: string, fee = '') => {
   type('Symbol', symbol);
   type('Units', '1');
@@ -134,7 +139,9 @@ test('another account brings its currency, and no day is before 1900 (RM11)', as
     expect(currency).toHaveValue(a.currency);
   }
   expect(new Set(ACCOUNTS.map((a) => a.currency)).size).toBe(2);
-  expect(screen.getByLabelText('Trade date')).toHaveAttribute('min', '1900-01-01');
+  const field = screen.getByLabelText('Trade date');
+  day('31/12/1899');
+  expect(field).toHaveAttribute('aria-invalid', 'true');
 });
 
 test('a broken rule asks why and never stops the row', async () => {
@@ -178,9 +185,9 @@ test('a sale shows what was written and asks whether it is the reason', async ()
     await screen.findByText('You wrote that this would make you sell OLD: Dear'),
   ).toBeVisible();
   // One from before the thesis was written has nothing to be asked by.
-  type('Trade date', '2024-02-04');
+  day('04/02/2024');
   expect(screen.queryByText(/would make you sell/)).toBeNull();
-  type('Trade date', '2026-07-08');
+  day('08/07/2026');
   await user.selectOptions(screen.getByRole('combobox', { name: 'Is this the reason?' }), 'No');
   await add(user);
   await waitFor(() => {

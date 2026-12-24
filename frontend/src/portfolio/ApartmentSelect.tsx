@@ -1,4 +1,3 @@
-import shell from '../components/ModalShell.module.css';
 import styles from './Portfolio.module.css';
 import { HOME_TAB, NO_APARTMENT } from './useApartment.ts';
 
@@ -16,7 +15,6 @@ export function ApartmentSelect({
     <label className={styles.field}>
       Apartment
       <select
-        className={shell.input}
         value={choice}
         onChange={(e) => {
           onChange(e.target.value);

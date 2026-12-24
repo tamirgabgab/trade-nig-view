@@ -1,5 +1,6 @@
 import type { WatchColumn, WatchlistView, WatchSort } from '../api/watchlists.ts';
 import { sortBy } from '../screener/screenValues.ts';
+import { toggledColumn } from './columns.ts';
 
 export type ColumnId = Exclude<WatchColumn, 'symbol'>;
 type FieldKind = 'price' | 'pct' | 'ratio' | 'count' | 'volume' | 'days' | 'label';
@@ -40,19 +41,12 @@ export const fieldsOf = (columns: readonly ColumnId[]): ColumnId[] =>
   columns.filter((id) => columnOf(id).kind !== null);
 
 /** `columns` with `id` shown or hidden, in `COLUMNS`' order; a hidden sort column unsorts. */
-export function toggled(view: WatchlistView, id: ColumnId): WatchlistView {
-  const on = !view.columns.includes(id);
-  const columns = COLUMNS.map((c) => c.id).filter((c) =>
-    c === id ? on : view.columns.includes(c),
+export const toggled = (view: WatchlistView, id: ColumnId): WatchlistView =>
+  toggledColumn(
+    COLUMNS.map((c) => c.id),
+    view,
+    id,
   );
-  return { columns, sort: !on && view.sort?.column === id ? null : view.sort };
-}
-
-/** A header's click: up, then down, then the list's own order. */
-export function nextSort(sort: WatchSort | null, column: WatchSort['column']): WatchSort | null {
-  if (sort?.column !== column) return { column, descending: false };
-  return sort.descending ? null : { column, descending: true };
-}
 
 /** The symbols of one section in `sort`'s order (an empty value last either way). */
 export function sortedSymbols(

@@ -2,6 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { PORTFOLIO_DEFAULTS } from '../store/portfolioSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PortfolioPage } from './PortfolioPage.tsx';
@@ -49,9 +51,35 @@ const HOLDINGS = {
   balances: [],
   warnings: [],
 };
+const HEADLINE = {
+  value: 10_000,
+  day: { amount: 100, base: 9900, prices: 150, dollar: -50 },
+  closes_from: '2026-12-22',
+  closes_to: '2026-12-23',
+  still: ['ZZZ'],
+  start: '2026-01-05',
+  profit: 1500,
+  twr_pct: 12.345,
+  gain: -170.33,
+  gain_pct: -5.37,
+  no_gain: [],
+};
+const NOW = {
+  account_id: 1,
+  symbol: 'AAPL',
+  price: 95,
+  currency: 'USD',
+  value: 3000,
+  weight_pct: 30,
+  day: { amount: 30, base: 2970, prices: 45, dollar: -15 },
+  gain: -170.33,
+  gain_pct: -5.37,
+};
+const OVERVIEW = { total: HEADLINE, accounts: { '1': HEADLINE }, holdings: [NOW] };
 const CSV = 'תאריך,סוג,נייר,כמות,סכום\n05/01/2026,קנייה,AAPL,10,1000\n06/01/2026,העברה,AAPL,1,1\n';
 
 let held = HOLDINGS;
+let overview: typeof OVERVIEW | null = OVERVIEW;
 /** The holdings cannot be worked out: the server answers with an error. */
 let broken = false;
 let accounts: (typeof ACCOUNT)[] = [];
@@ -91,6 +119,7 @@ function preview(url: URL, init?: RequestInit) {
 
 beforeEach(() => {
   held = HOLDINGS;
+  overview = OVERVIEW;
   broken = false;
   accounts = [ACCOUNT];
   sent = [];
@@ -105,6 +134,12 @@ beforeEach(() => {
     },
     '/api/ledger/holdings': () =>
       broken ? jsonResponse({ detail: 'A lot is missing' }, 500) : jsonResponse(held),
+    '/api/ledger/overview': (url, init) => {
+      record(url, init);
+      return overview === null
+        ? jsonResponse({ detail: 'No dollar rate' }, 422)
+        : jsonResponse(overview);
+    },
     '/api/ledger/if-sold': {
       body: {
         value: 3000,
@@ -168,7 +203,8 @@ beforeEach(() => {
       return jsonResponse({ import_id: 9, saved: 1, skipped: 1 }, 201);
     },
   });
-  useUiStore.setState({ toast: null, ask: null });
+  useUiStore.setState({ toast: null, ask: null, pageTabs: {} });
+  useSettingsStore.setState({ portfolio: PORTFOLIO_DEFAULTS });
 });
 
 afterEach(() => {
@@ -178,7 +214,11 @@ afterEach(() => {
 const writes = () => sent.filter((s) => s.method !== 'GET');
 
 describe('The Portfolio page (XY12)', () => {
-  it('is marked Real and shows the holdings at their cost through format', async () => {
+  it('is marked Real and shows the holdings and their cost through format', async () => {
+    const columns = ['average_cost', 'cost', 'average_cost_ils', 'cost_ils', 'lots'] as const;
+    useSettingsStore.setState({
+      portfolio: { ...PORTFOLIO_DEFAULTS, holdings: { columns: [...columns], sort: null } },
+    });
     renderWithQuery(<PortfolioPage className={undefined} />);
     expect(screen.getByRole('heading', { name: 'Portfolio' })).toBeInTheDocument();
     expect(screen.getByText('Real')).toBeInTheDocument();
@@ -270,9 +310,9 @@ describe('The Portfolio page (XY12)', () => {
   it('deletes a transaction with an Undo that adds it again', async () => {
     const user = userEvent.setup();
     renderWithQuery(<PortfolioPage className={undefined} />);
-    await user.click(await screen.findByRole('button', { name: 'Delete the buy of 2026-01-05' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete the buy of 05/01/2026' }));
     await waitFor(() => {
-      expect(useUiStore.getState().toast?.message).toBe('Deleted the buy of 2026-01-05');
+      expect(useUiStore.getState().toast?.message).toBe('Deleted the buy of 05/01/2026');
     });
     useUiStore.getState().toast?.action?.run();
     await waitFor(() => {
@@ -365,7 +405,7 @@ describe('The Portfolio page (XY12)', () => {
       await screen.findByRole('table', { name: 'Holdings' });
       await user.click(screen.getByRole('button', { name: 'Add transaction' }));
       const dialog = screen.getByRole('dialog', { name: 'Add transaction' });
-      expect(within(dialog).getByLabelText('Trade date')).toHaveValue('2026-12-20');
+      expect(within(dialog).getByLabelText('Trade date')).toHaveValue('20/12/2026');
     } finally {
       vi.useRealTimers();
       if (zone === undefined) delete process.env.TZ;
@@ -400,14 +440,20 @@ test('the fees and tax dialog waits for the saved terms, so it never saves zeros
 
 test('a holding shows its value, gain and tax if sold, and opens the simulator (RM1)', async () => {
   const user = userEvent.setup();
+  useSettingsStore.setState({
+    portfolio: {
+      ...PORTFOLIO_DEFAULTS,
+      holdings: { columns: ['value', 'gain', 'tax'], sort: null },
+    },
+  });
   renderWithQuery(<PortfolioPage className={undefined} />);
   const table = await screen.findByRole('table', { name: 'Holdings' });
   const row = await within(table).findByRole('row', { name: /AAPL/ });
   await waitFor(() => {
-    expect(row).toHaveTextContent('₪3,000.00');
+    expect(row).toHaveTextContent('−₪42.58');
   });
+  expect(row).toHaveTextContent('₪3,000.00');
   expect(row).toHaveTextContent('−₪170.33');
-  expect(row).toHaveTextContent('−₪42.58');
   await user.click(within(row).getByRole('button', { name: 'Simulate sale of AAPL' }));
   expect(useUiStore.getState()).toMatchObject({
     modal: 'sale',
@@ -466,4 +512,99 @@ test('the employer’s shares are there with no account, with what is said of th
   expect(await screen.findByRole('button', { name: /^Edit ACME RSU of/ })).toBeInTheDocument();
   expect(screen.getByText('ACME: a split')).toBeInTheDocument();
   expect(screen.getByText(/add an account, then type its transactions/)).toBeInTheDocument();
+});
+
+describe('The portfolio’s face (QW4)', () => {
+  const second = { id: 2, name: 'Broker', currency: 'USD', kind: 'brokerage' };
+  const TWO = {
+    total: HEADLINE,
+    accounts: { '1': HEADLINE, '2': { ...HEADLINE, value: 7000 } },
+    holdings: [
+      NOW,
+      {
+        ...NOW,
+        account_id: 2,
+        symbol: 'MSFT',
+        value: 7000,
+        weight_pct: 60,
+        gain: 200,
+        gain_pct: 4,
+      },
+    ],
+  };
+  const two = () => {
+    accounts = [ACCOUNT, second];
+    held = {
+      ...HOLDINGS,
+      holdings: HOLDINGS.holdings.flatMap((h) => [h, { ...h, account_id: 2, symbol: 'MSFT' }]),
+    };
+    overview = TWO;
+  };
+  const kpi = (name: string) => screen.getByText(name, { selector: 'dt' }).parentElement;
+
+  it('says the value, the day, and both gains, with the dates of the closes', async () => {
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    expect(await screen.findByText('Prices of 22/12/2026 to 23/12/2026.')).toBeInTheDocument();
+    expect(kpi('Value')).toHaveTextContent('Value₪10,000.00All accounts');
+    const day = kpi('Day’s change');
+    expect(day).toHaveTextContent('₪100.00+1.01% · 23/12/2026');
+    expect(day).toHaveAttribute('data-dir', 'up');
+    expect(day?.title).toContain('From the prices: ₪150.00\nFrom the dollar: −₪50.00');
+    expect(day?.title).toContain('ZZZ');
+    expect(kpi('Gain since the start')).toHaveTextContent('₪1,500.00+12.35% time-weighted');
+    expect(kpi('Gain on what is held')).toHaveTextContent('−₪170.33−5.37% of its cost');
+  });
+
+  it('follows the account chosen, and every account where a tab is always of all', async () => {
+    two();
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Account' }), '2');
+    expect(kpi('Value')).toHaveTextContent('₪7,000.00Broker');
+    const table = screen.getByRole('table', { name: 'Holdings' });
+    expect(within(table).queryByRole('columnheader', { name: 'Account' })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
+    expect(kpi('Value')).toHaveTextContent('₪10,000.00All accounts');
+    expect(screen.queryByRole('combobox', { name: 'Account' })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Holdings' }));
+    expect(kpi('Value')).toHaveTextContent('₪7,000.00Broker');
+  });
+
+  it('sorts by a header, adds the rows up and keeps the columns picked', async () => {
+    two();
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    const table = await screen.findByRole('table', { name: 'Holdings' });
+    const order = () =>
+      within(table)
+        .getAllByRole('row')
+        .map((r) => /AAPL|MSFT|Total/.exec(r.textContent)?.[0]);
+    expect(order()).toEqual([undefined, 'AAPL', 'MSFT', 'Total']);
+    expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent(
+      'Total₪60.00 (1.01%)₪10,000.0090.00%₪29.67',
+    );
+    await user.click(within(table).getByRole('button', { name: 'Value (₪)' }));
+    await user.click(within(table).getByRole('button', { name: /^Value/ }));
+    expect(order()).toEqual([undefined, 'MSFT', 'AAPL', 'Total']);
+    expect(within(table).getByRole('columnheader', { name: /^Value/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    await user.click(screen.getByRole('button', { name: 'Holdings columns' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Weight' }));
+    expect(within(table).queryByRole('columnheader', { name: 'Weight' })).toBeNull();
+    expect(useSettingsStore.getState().portfolio.holdings).toEqual({
+      columns: ['units', 'price', 'day', 'value', 'gain', 'gain_pct'],
+      sort: { column: 'value', descending: true },
+    });
+  });
+
+  it('a value that cannot be computed is said, with the holdings, and is not asked for on and on', async () => {
+    overview = null;
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    expect(await screen.findByText('No dollar rate')).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Holdings' })).toHaveTextContent('AAPL');
+    await screen.findByRole('table', { name: 'Transactions' });
+    expect(sent.filter((s) => s.path.endsWith('/overview')).length).toBeLessThan(5);
+  });
 });

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useLedgerGoalPath, type LedgerGoal } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { PlannerBandChart } from '../planner/PlannerBandChart.tsx';
 import { money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 const ils = (v: number) => money(v, 'ILS');
@@ -31,9 +31,7 @@ export function GoalPath({ goal, settings }: { goal: LedgerGoal; settings: reado
         onChange={setMean}
       />
       {error !== null ? (
-        <p className={styles.error} role="alert">
-          {errorText(error)}
-        </p>
+        <Failed error={error} />
       ) : data === undefined ? (
         <p className={styles.note}>Computing…</p>
       ) : (

@@ -1,28 +1,32 @@
 import { Columns3 } from 'lucide-react';
 
-import { DEFAULT_VIEW, type WatchlistView } from '../api/watchlists.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import menuStyles from './ActionMenu.module.css';
 import { IconButton } from './IconButton.tsx';
 import { useMenuButton } from './useMenuButton.ts';
-import { COLUMNS, toggled } from './watchlistColumns.ts';
 
 /**
- * The watchlist's columns (XY4): the quotes' and the screener's fields, each shown or hidden
- * (the menu stays open for several), and back to the quotes' alone; kept with the list.
+ * A table's columns (XY4, QW4): each shown or hidden (the menu stays open for several), and back
+ * to the first ones; the caller keeps them.
  */
-export function WatchlistColumnsMenu({
-  view,
-  onChange,
+export function ColumnsMenu<C extends string>({
+  label,
+  columns,
+  shown,
+  onToggle,
+  onReset,
 }: {
-  view: WatchlistView;
-  onChange: (view: WatchlistView) => void;
+  label: string;
+  columns: readonly { id: C; name: string }[];
+  shown: readonly C[];
+  onToggle: (id: C) => void;
+  onReset: () => void;
 }) {
   const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
   return (
     <div ref={wrapperRef} className={menuStyles.wrapper}>
       <IconButton
-        label="Watchlist columns"
+        label={label}
         icon={<Columns3 size={18} />}
         tooltipSide="bottom-end"
         aria-haspopup="menu"
@@ -36,27 +40,21 @@ export function WatchlistColumnsMenu({
         <ActionMenu
           key={menu.key}
           id={menuId}
-          label="Watchlist columns"
+          label={label}
           attrs={menu.attrs}
           anchor={wrapperRef}
           onClose={close}
           style={{ right: 0, left: 'auto' }}
           items={[
-            ...COLUMNS.map((c) => ({
+            ...columns.map((c) => ({
               label: c.name,
-              checked: view.columns.includes(c.id),
+              checked: shown.includes(c.id),
               keepOpen: true,
               onSelect: () => {
-                onChange(toggled(view, c.id));
+                onToggle(c.id);
               },
             })),
-            {
-              label: 'Reset columns',
-              divider: true,
-              onSelect: () => {
-                onChange(DEFAULT_VIEW);
-              },
-            },
+            { label: 'Reset columns', divider: true, onSelect: onReset },
           ]}
         />
       )}

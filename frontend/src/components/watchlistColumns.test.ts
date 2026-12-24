@@ -1,5 +1,6 @@
 import { DEFAULT_VIEW } from '../api/watchlists.ts';
-import { fieldsOf, nextSort, sortedSymbols, toggled } from './watchlistColumns.ts';
+import { nextSort } from './columns.ts';
+import { fieldsOf, sortedSymbols, toggled } from './watchlistColumns.ts';
 
 describe('watchlistColumns (XY4)', () => {
   it('shows or hides a column in the fixed order, and a hidden sort column unsorts', () => {
@@ -21,7 +22,7 @@ describe('watchlistColumns (XY4)', () => {
   });
 
   it('sorts up, then down, then back to the list', () => {
-    const up = nextSort(null, 'atr_pct');
+    const up = nextSort<'atr_pct' | 'symbol'>(null, 'atr_pct');
     expect(up).toEqual({ column: 'atr_pct', descending: false });
     const down = nextSort(up, 'atr_pct');
     expect(down).toEqual({ column: 'atr_pct', descending: true });

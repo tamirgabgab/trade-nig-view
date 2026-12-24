@@ -1,15 +1,16 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useLedgerPerformance, type LedgerAccount, type LedgerCurrency } from '../api/ledger.ts';
+import { formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { formatFraction } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
-import shell from '../components/ModalShell.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import planner from '../planner/Planner.module.css';
 import { CURRENCIES, money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 
 type Chart = 'value' | 'growth';
@@ -65,7 +66,6 @@ export function PerformanceTab({
         <label className={styles.field}>
           Benchmark
           <input
-            className={shell.input}
             value={typed}
             placeholder="^SP500TR"
             onChange={(e) => {
@@ -99,16 +99,8 @@ export function PerformanceTab({
         {PRICE_ONLY.has(benchmark) &&
           ` ${benchmark} is a price index: its dividends are not in it.`}
       </p>
-      {query.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
-      )}
-      {(data?.warnings ?? []).map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Failed error={query.error} />
+      <Warnings of={data?.warnings} />
       {data !== undefined && data.days.length === 0 && (
         <p className={styles.note}>No value yet: add a deposit, a trade or a balance.</p>
       )}
@@ -126,6 +118,7 @@ export function PerformanceTab({
                 zone={zone}
                 label={`Value (${currency})`}
                 heldLabel="Put in"
+                subject="portfolio"
                 drawdown={false}
               />
             ) : (
@@ -139,6 +132,7 @@ export function PerformanceTab({
                 zone={zone}
                 label="Portfolio (time-weighted)"
                 heldLabel={benchFrom >= 0 ? benchName : 'No benchmark'}
+                subject="portfolio"
               />
             )}
           </section>
@@ -180,7 +174,7 @@ export function PerformanceTab({
                 {data.periods.map((p) => (
                   <tr key={p.name}>
                     <th scope="row">{p.name}</th>
-                    <td>{p.start}</td>
+                    <td>{formatDay(p.start)}</td>
                     <td className={styles.num}>
                       <Gain value={p.twr} text={formatFraction(p.twr)} />
                     </td>
@@ -241,7 +235,7 @@ export function PerformanceTab({
                   {data.anchors.map((a) => (
                     <tr key={`${String(a.account_id)}-${a.day}`}>
                       <td>{named.get(a.account_id)}</td>
-                      <td>{a.day}</td>
+                      <td>{formatDay(a.day)}</td>
                       <td className={styles.num}>{money(a.balance, a.currency)}</td>
                       <td className={styles.num}>{money(a.estimate, a.currency)}</td>
                       <td className={styles.num}>{formatFraction(a.gap)}</td>

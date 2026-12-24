@@ -1,4 +1,3 @@
-import { errorText } from '../api/client.ts';
 import { useLedgerHealth, type LedgerAccount, type LedgerIssue } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -7,6 +6,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { SHARES_ID, sign } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 import type { TransactionSeed } from './TransactionDialog.tsx';
 
@@ -70,7 +70,8 @@ function described(
 
 /**
  * The ledger's health (RM4, ADR 0228): what in it makes the other numbers wrong, each with the
- * way to fix it. The splits are Yahoo's as the last daily check read them.
+ * way to fix it. The splits are Yahoo's as the last daily check read them. One line that opens
+ * (QW4): how many things there are to fix.
  */
 export function LedgerHealth({
   accounts,
@@ -81,39 +82,48 @@ export function LedgerHealth({
 }) {
   const query = useLedgerHealth(useSettingsStore((s) => s.portfolio.typed_days));
   const data = query.data;
+  const count = data?.issues.length ?? 0;
   return (
     <section className={styles.section} aria-label="Ledger health" aria-busy={query.isFetching}>
-      <h2 className={styles.heading}>Ledger health</h2>
-      {query.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
-      )}
-      {data !== undefined && (
-        <>
-          <p className={styles.note}>
-            {data.issues.length === 0
-              ? 'Nothing to fix.'
-              : `${plural(data.issues.length, 'thing')} to fix.`}{' '}
-            {data.checked === null
-              ? 'Splits are read from Yahoo by the daily check, which has not run yet.'
-              : `Splits as Yahoo had them at the check of ${formatDay(data.checked)}.`}
-          </p>
-          <ul className={styles.list}>
-            {data.issues.map((i) => {
-              const account = accounts.get(i.account_id ?? 0)?.name ?? '';
-              const [text, label, fix] = described(i, account, onFix);
-              return (
-                <li key={[i.kind, i.account_id, i.symbol, i.currency, i.day].join('|')}>
-                  {text}{' '}
-                  <Button size="sm" aria-label={`${label}: ${i.symbol ?? account}`} onClick={fix}>
-                    {label}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+      <Failed error={query.error} />
+      {(data !== undefined || query.error === null) && (
+        <details>
+          <summary className={styles.fold} data-warn={count > 0 ? '' : undefined}>
+            Ledger health:{' '}
+            {data === undefined
+              ? 'checking…'
+              : count === 0
+                ? 'nothing to fix'
+                : `${plural(count, 'thing')} to fix`}
+          </summary>
+          {data !== undefined && (
+            <>
+              <p className={styles.note}>
+                {data.checked === null
+                  ? 'Splits are read from Yahoo by the daily check, which has not run yet.'
+                  : `Splits as Yahoo had them at the check of ${formatDay(data.checked)}.`}
+              </p>
+              <ul className={styles.list}>
+                {data.issues.map((i) => {
+                  const account = accounts.get(i.account_id ?? 0)?.name ?? '';
+                  const [text, label, fix] = described(i, account, onFix);
+                  return (
+                    <li key={[i.kind, i.account_id, i.symbol, i.currency, i.day].join('|')}>
+                      {text}{' '}
+                      <Button
+                        size="sm"
+                        aria-label={`${label}: ${i.symbol ?? account}`}
+                        onClick={fix}
+                      >
+                        {label}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </details>
       )}
     </section>
   );

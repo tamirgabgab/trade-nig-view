@@ -2,6 +2,7 @@ import { errorText } from '../api/client.ts';
 import type { LedgerEmployer } from '../api/ledger.ts';
 import { formatFraction } from '../components/formatNumber.ts';
 import planner from '../planner/Planner.module.css';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { useEmployer } from './useEmployer.ts';
 
@@ -32,11 +33,7 @@ export function ExposureTable() {
         The same employer pays your salary: if it stumbles, both can fall together. Shares of
         everything, before tax. A fund’s own holdings of the employer are not looked into.
       </p>
-      {data.warnings.map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Warnings of={data.warnings} />
       <table className={planner.table} aria-label="Exposure to your employer">
         <thead>
           <tr>

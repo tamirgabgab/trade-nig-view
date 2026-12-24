@@ -36,11 +36,11 @@ import styles from './RightSidebar.module.css';
 import { Sparkline } from './Sparkline.tsx';
 import { usePriceFlash } from './usePriceFlash.ts';
 import { datesIn } from './calendar.ts';
+import { SortHead } from './SortHead.tsx';
 import own from './Watchlist.module.css';
 import {
   columnOf,
   fieldsOf,
-  nextSort,
   sortedSymbols,
   type ColumnDef,
   type ColumnId,
@@ -253,28 +253,18 @@ export function Watchlist() {
   // One Tab stop, the arrows go on from it; in a replay they are off and every row is a stop.
   const stop = order.includes(marked) ? marked : order[0];
   const columns = view.columns.map(columnOf);
-  const header = (id: WatchSort['column'], label: string, name: string) => {
-    const on = view.sort?.column === id ? view.sort : null;
-    return (
-      <th
-        key={id}
-        scope="col"
-        aria-sort={on === null ? undefined : on.descending ? 'descending' : 'ascending'}
-      >
-        <button
-          type="button"
-          className={own.sort}
-          title={`Sort by ${name} (again: the other way, then the list's order)`}
-          onClick={() => {
-            editor.setView({ ...view, sort: nextSort(view.sort, id) });
-          }}
-        >
-          {label}
-          {on === null ? '' : on.descending ? ' ▼' : ' ▲'}
-        </button>
-      </th>
-    );
-  };
+  const header = (id: WatchSort['column'], label: string, name: string) => (
+    <SortHead
+      key={id}
+      column={id}
+      label={label}
+      name={name}
+      sort={view.sort}
+      onSort={(sort) => {
+        editor.setView({ ...view, sort });
+      }}
+    />
+  );
   const drop = (section: number, before: string | null) => {
     const symbol = dragged.current;
     dragged.current = null;

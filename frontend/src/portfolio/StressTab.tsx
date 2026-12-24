@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import { useLedgerStress, type LedgerStress, type LedgerStressHolding } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -14,6 +13,8 @@ import { NumberInput } from '../components/NumberInput.tsx';
 import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { money, partText } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { ReverseStress } from './ReverseStress.tsx';
 import { LOSS, lossOf } from './riskView.ts';
@@ -350,11 +351,7 @@ function WithApartment({ data }: { data: LedgerStress }) {
           />
         </label>
       </div>
-      {home.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(home.error)}
-        </p>
-      )}
+      <Failed error={home.error} />
       {home.data === null && <p className={styles.warning}>This scenario has no apartment.</p>}
       {now !== undefined && (
         <table className={planner.table} aria-label="Net worth after">
@@ -570,16 +567,8 @@ export function StressTab() {
           <p className={styles.note}>Only what vested, before the tax of selling it.</p>
         </>
       )}
-      {query.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(query.error)}
-        </p>
-      )}
-      {(data?.warnings ?? []).map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
+      <Failed error={query.error} />
+      <Warnings of={data?.warnings} />
       {data !== undefined && data.holdings.length === 0 && (
         <p className={styles.note}>No security held: add a trade or an opening lot.</p>
       )}

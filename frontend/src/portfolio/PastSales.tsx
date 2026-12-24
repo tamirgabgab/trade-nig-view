@@ -9,10 +9,11 @@ import {
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
-import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -101,7 +102,6 @@ function AsWritten({ sale }: { sale: Sale }) {
   const now = save.isPending ? save.variables.as_written : sale.as_written;
   return (
     <select
-      className={shell.input}
       aria-label={`For the reason you wrote: ${sale.symbol}, ${formatDay(sale.day)}`}
       title={sale.sell_when}
       value={now == null ? '' : String(now)}
@@ -204,11 +204,7 @@ export function PastSales({
   );
   const data = query.data;
   if (query.error !== null) {
-    return (
-      <p className={styles.error} role="alert">
-        {errorText(query.error)}
-      </p>
-    );
+    return <Failed error={query.error} />;
   }
   if (data === undefined) return <p className={styles.note}>Reading the sales…</p>;
   const index = data.index ?? 'the index';
@@ -229,11 +225,7 @@ export function PastSales({
               after it, less what the symbol you sold made. A plus: selling paid. Its money is what
               the same account bought up to 30 days after it, and cash for the rest.
             </p>
-            {data.warnings.map((w) => (
-              <p key={w} className={styles.warning}>
-                {w}
-              </p>
-            ))}
+            <Warnings of={data.warnings} />
             <table className={planner.table} aria-label="The sales together">
               <thead>
                 <tr>

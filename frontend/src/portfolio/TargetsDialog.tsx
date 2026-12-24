@@ -6,9 +6,9 @@ import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import { format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import planner from '../planner/Planner.module.css';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /** Two hundredths of a percent: the backend's tolerance on 100%. */
@@ -102,7 +102,7 @@ export function TargetsDialog({
                 <td className={styles.num}>
                   <input
                     ref={i === 0 ? first : undefined}
-                    className={`${shell.input} ${styles.small}`}
+                    className={styles.small}
                     inputMode="decimal"
                     aria-label={`Target for ${name}`}
                     value={value}
@@ -128,7 +128,6 @@ export function TargetsDialog({
           <label className={styles.field}>
             {dimension === 'holding' ? 'Add a symbol' : 'Add a group'}
             <input
-              className={shell.input}
               value={added}
               maxLength={40}
               onChange={(e) => {
@@ -149,11 +148,7 @@ export function TargetsDialog({
           The targets must add up to 100%. Cash is a line of its own (by currency, it is in its
           currency). A fund counts by its basket and never trades: the plan moves the rest.
         </p>
-        {save.error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {save.error.message}
-          </p>
-        )}
+        <Failed error={save.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={!ready || save.isPending}>

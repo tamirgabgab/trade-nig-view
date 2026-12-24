@@ -1,9 +1,11 @@
 import { ChevronDown, Plus } from 'lucide-react';
 
+import { DEFAULT_VIEW } from '../api/watchlists.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import menuStyles from './ActionMenu.module.css';
+import { ColumnsMenu } from './ColumnsMenu.tsx';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { IconButton } from './IconButton.tsx';
 import { NameDialog } from './NameDialog.tsx';
@@ -12,7 +14,7 @@ import type { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { addSection, renameSection } from './watchlistEdit.ts';
 import styles from './WatchlistHeader.module.css';
 import { useMenuButton } from './useMenuButton.ts';
-import { WatchlistColumnsMenu } from './WatchlistColumnsMenu.tsx';
+import { COLUMNS, toggled } from './watchlistColumns.ts';
 
 type Editor = ReturnType<typeof useWatchlistEditor>;
 
@@ -131,7 +133,17 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
       </div>
       <div className={styles.tools}>
         {active !== undefined && (
-          <WatchlistColumnsMenu view={active.view} onChange={editor.setView} />
+          <ColumnsMenu
+            label="Watchlist columns"
+            columns={COLUMNS}
+            shown={active.view.columns}
+            onToggle={(id) => {
+              editor.setView(toggled(active.view, id));
+            }}
+            onReset={() => {
+              editor.setView(DEFAULT_VIEW);
+            }}
+          />
         )}
         <IconButton
           label="Add symbol to the watchlist"

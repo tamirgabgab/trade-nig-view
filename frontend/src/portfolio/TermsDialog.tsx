@@ -4,9 +4,9 @@ import { useSaveTerms, type LedgerAccount, type LedgerTerms } from '../api/ledge
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import panel from '../components/IndicatorSettingsPanel.module.css';
-import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { sign } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 
 /** A flag of the account's, or as the app takes it when it is not set. */
@@ -79,7 +79,6 @@ export function TermsDialog({
           Smallest fee ({sign(account.currency)})
           <input
             ref={first}
-            className={shell.input}
             inputMode="decimal"
             value={feeMin}
             onChange={(e) => {
@@ -90,7 +89,6 @@ export function TermsDialog({
         <label className={styles.field}>
           Fee (% of the trade)
           <input
-            className={shell.input}
             inputMode="decimal"
             value={feePct}
             onChange={(e) => {
@@ -101,7 +99,6 @@ export function TermsDialog({
         <label className={`${styles.field} ${styles.wide}`}>
           Capital-gains tax
           <select
-            className={shell.input}
             value={exempt}
             onChange={(e) => {
               setExempt(e.target.value as Flag);
@@ -115,7 +112,6 @@ export function TermsDialog({
         <label className={`${styles.field} ${styles.wide}`}>
           Israel&apos;s tax at a sale
           <select
-            className={shell.input}
             value={withheld}
             onChange={(e) => {
               setWithheld(e.target.value as Flag);
@@ -144,11 +140,7 @@ export function TermsDialog({
           withheld are in Income &amp; tax&apos;s papers: Form 1325 and the half-year report. A US
           broker&apos;s dollar cash is shown beside the US assets on the Risk tab.
         </p>
-        {save.error !== null && (
-          <p className={`${styles.error} ${styles.wide}`} role="alert">
-            {save.error.message}
-          </p>
-        )}
+        <Failed error={save.error} wide />
         <div className={`${confirm.actions} ${styles.wide}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={!ready || save.isPending}>

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { errorText } from '../api/client.ts';
 import {
   useLedgerCosts,
   useSaveFundFees,
@@ -15,6 +14,8 @@ import { localToday } from '../components/lessonsView.ts';
 import { NumberInput } from '../components/NumberInput.tsx';
 import planner from '../planner/Planner.module.css';
 import { money } from './ledgerView.ts';
+import { Failed } from './Failed.tsx';
+import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -176,11 +177,7 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
           Confirm all fees
         </Button>
       )}
-      {save.error !== null && (
-        <p className={styles.error} role="alert">
-          {errorText(save.error)}
-        </p>
-      )}
+      <Failed error={save.error} />
     </section>
   );
 }
@@ -193,11 +190,7 @@ export function Costs({ said }: { said: string[] }) {
   const query = useLedgerCosts(useTaxKey());
   const data = query.data;
   if (query.error !== null) {
-    return (
-      <p className={styles.error} role="alert">
-        {errorText(query.error)}
-      </p>
-    );
+    return <Failed error={query.error} />;
   }
   if (data === undefined || data.years.length === 0) return null;
   const unknown = data.funds.filter((f) => f.fee_pct === null).map((f) => f.symbol);
@@ -215,13 +208,7 @@ export function Costs({ said }: { said: string[] }) {
     <>
       <section className={styles.section} aria-label="What it costs">
         <h2 className={styles.heading}>What it costs</h2>
-        {data.warnings
-          .filter((w) => !said.includes(w))
-          .map((w) => (
-            <p key={w} className={styles.warning}>
-              {w}
-            </p>
-          ))}
+        <Warnings of={data.warnings.filter((w) => !said.includes(w))} />
         <div className={styles.preview}>
           <table className={planner.table} aria-label="What it costs">
             <thead>

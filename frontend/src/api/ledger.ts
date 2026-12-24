@@ -16,6 +16,7 @@ export type LedgerTransaction = Schemas['LedgerTransaction'];
 export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
 export type LedgerHoldings = Schemas['LedgerHoldings'];
 export type LedgerHolding = Schemas['LedgerHolding'];
+export type LedgerOverview = Schemas['LedgerOverview'];
 export type LedgerImportIn = Schemas['LedgerImportIn'];
 export type LedgerPreview = Schemas['LedgerPreview'];
 export type LedgerImported = Schemas['LedgerImported'];
@@ -70,6 +71,13 @@ export const useLedgerHoldings = () =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'holdings'],
     queryFn: get('/holdings', (b) => checked(b, 'holdings', 'holdings') as LedgerHoldings),
+  });
+
+/** The page's headline and each holding's numbers of today (QW4). */
+export const useLedgerOverview = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'overview'],
+    queryFn: get('/overview', (b) => checked(b, 'holdings', 'overview') as LedgerOverview),
   });
 
 export const useLedgerImports = () =>
@@ -440,8 +448,9 @@ export type LedgerSale = Schemas['LedgerSale'];
 export type LedgerSaleIn = Schemas['LedgerSaleIn'];
 export type LedgerSaleTax = Schemas['LedgerSaleTax'];
 
-export const useLedgerIfSold = (settings: unknown) =>
+export const useLedgerIfSold = (settings: unknown, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: [...LEDGER_KEY, 'if-sold', settings],
     queryFn: withSettings('/if-sold', (b) => checked(b, 'holdings', 'if-sold') as LedgerIfSold),
     retry: false, // its refusal is the answer
