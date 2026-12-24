@@ -48,20 +48,20 @@ LK4_IDS = frozenset({"skew", "kurtosis", "autocorr", "vol_of_vol", "rolling_shar
 LK5_IDS = frozenset({"rotation"})
 
 
-#: AB4's Tel Aviv funds (ADR 0178): the benchmark param offers every universe symbol, so they
-#: joined its options after the earlier rounds' snapshots.
-AB4_FUNDS = frozenset(
+#: AB4's Tel Aviv funds (ADR 0178) and BT1's four ETFs (ADR 0258): the benchmark param offers every
+#: universe symbol, so they joined its options after the earlier rounds' snapshots.
+LATER_FUNDS = frozenset(
     info.symbol
     for info in Universe.load(Settings.model_fields["universe_file"].default).symbols
     if info.group == TEL_AVIV_FUNDS
-)
+) | {"EFA", "EEM", "DBC", "VNQ"}
 
 
 def _without_funds(param: dict[str, Any]) -> dict[str, Any]:
     options = param.get("options")
-    if not options or not AB4_FUNDS & set(options):
+    if not options or not LATER_FUNDS & set(options):
         return param
-    keep = [i for i, o in enumerate(options) if o not in AB4_FUNDS]
+    keep = [i for i, o in enumerate(options) if o not in LATER_FUNDS]
     labels = param.get("option_labels")
     return {
         **param,
@@ -72,7 +72,7 @@ def _without_funds(param: dict[str, Any]) -> dict[str, Any]:
 
 def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """``GET /api/indicators`` without XY5's and LK1's indicators and XY5's outputs' added key, and
-    without AB4's funds among a param's options."""
+    without the funds that joined a param's options later."""
     return [
         {
             **spec,

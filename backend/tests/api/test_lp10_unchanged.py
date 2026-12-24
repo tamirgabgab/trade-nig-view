@@ -48,6 +48,7 @@ def test_the_backtest_reads_as_before(api: TestClient) -> None:
     response = api.post("/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS})
     assert response.status_code == 200, response.text
     got = {k: v for k, v in response.json().items() if k not in ("drawdowns", "rolling")}  # XY1
+    assert got["calc"].pop("cash_interest") is False  # BT1: not paid unless it is asked for
     assert got == near(_before("backtest", got))
 
 
@@ -77,6 +78,9 @@ def test_a_paper_account_reads_as_before(
     clock: Clock,  # noqa: F811
     model: str,  # noqa: F811
 ) -> None:
+    # BT1's interest on idle cash is Settings', on at first: off here, as it was.
+    off = {"calculations": {"risk_free_pct": 0, "cash_interest": False}}
+    assert api.put("/api/settings", json={"revision": 0, "settings": off}).status_code == 200
     account = _open(api)["id"]
     service = _service(api, clock)
     for close in _closes(date(2026, 11, 2), date(2026, 11, 20)):
