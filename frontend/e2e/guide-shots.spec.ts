@@ -532,6 +532,12 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio'));
+    // QW5: the holdings as a map.
+    await region.getByRole('radio', { name: 'Map' }).click();
+    await region.getByRole('group', { name: /^Holdings by value/ }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-map'));
+    await region.getByRole('radio', { name: 'Table' }).click();
     await region.getByRole('button', { name: 'Import CSV' }).click();
     const dialog = page.getByRole('dialog', { name: 'Import CSV' });
     await dialog.getByLabel(/CSV file/).setInputFiles({

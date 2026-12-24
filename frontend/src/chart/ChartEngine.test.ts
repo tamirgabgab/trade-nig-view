@@ -905,6 +905,22 @@ describe('ChartEngine', () => {
     expect(lwc.state.removed).toContain(line);
   });
 
+  it('writes a money line’s axis by its own formatter, and again when that changes (QW5)', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    const label = () => {
+      const { priceFormat } = lwc.state.series.at(-1)?.applyOptions.mock.lastCall?.[0] as {
+        priceFormat: { formatter: (v: number) => string };
+      };
+      return priceFormat.formatter(12_345);
+    };
+    const line = { ...EMA_LINE, values: [1, 2, 3] };
+    chart.setIndicatorLines([{ ...line, axis: (v) => `₪${String(v)}` }]);
+    expect(label()).toBe('₪12345');
+    chart.setIndicatorLines([{ ...line, axis: () => '••••' }]);
+    expect(label()).toBe('••••');
+  });
+
   it('draws a dashed line, hides a display-only output, and shows a fraction axis in %', () => {
     const { engine: chart } = engine();
     chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });

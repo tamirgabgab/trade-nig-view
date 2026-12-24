@@ -30,7 +30,8 @@ export function useAppHotkeys(): void {
     ui().openModal('symbols', event.key.toUpperCase());
   });
   // Ctrl+S also while a dialog is open (the global hotkeys pause then): never the browser's save.
-  // Hide amounts too (QW5): a dialog shows them as a page does.
+  // Hide amounts too (QW5): a dialog shows them as a page does. Heard before the widgets, which keep
+  // the letters typed in them (an open calendar).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (savesLayout(event)) saveLayoutNow();
@@ -38,9 +39,9 @@ export function useAppHotkeys(): void {
       else return;
       event.preventDefault();
     };
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
     };
   }, []);
   useGlobalHotkey(undoesChart, () => {

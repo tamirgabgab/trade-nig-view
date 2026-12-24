@@ -226,7 +226,10 @@ describe('The Portfolio page (XY12)', () => {
   it('is marked Real and shows the holdings and their cost through format', async () => {
     const columns = ['average_cost', 'cost', 'average_cost_ils', 'cost_ils', 'lots'] as const;
     useSettingsStore.setState({
-      portfolio: { ...PORTFOLIO_DEFAULTS, holdings: { columns: [...columns], sort: null } },
+      portfolio: {
+        ...PORTFOLIO_DEFAULTS,
+        holdings: { ...PORTFOLIO_DEFAULTS.holdings, columns: [...columns] },
+      },
     });
     renderWithQuery(<PortfolioPage className={undefined} />);
     expect(screen.getByRole('heading', { name: 'Portfolio' })).toBeInTheDocument();
@@ -452,7 +455,7 @@ test('a holding shows its value, gain and tax if sold, and opens the simulator (
   useSettingsStore.setState({
     portfolio: {
       ...PORTFOLIO_DEFAULTS,
-      holdings: { columns: ['value', 'gain', 'tax'], sort: null },
+      holdings: { ...PORTFOLIO_DEFAULTS.holdings, columns: ['value', 'gain', 'tax'] },
     },
   });
   renderWithQuery(<PortfolioPage className={undefined} />);
@@ -677,7 +680,10 @@ describe('The portfolio’s face (QW4)', () => {
       holdings: [known, { ...known, symbol: 'OLD', cost_ils: null }],
     } as unknown as typeof HOLDINGS;
     useSettingsStore.setState({
-      portfolio: { ...PORTFOLIO_DEFAULTS, holdings: { columns: ['cost_ils'], sort: null } },
+      portfolio: {
+        ...PORTFOLIO_DEFAULTS,
+        holdings: { ...PORTFOLIO_DEFAULTS.holdings, columns: ['cost_ils'] },
+      },
     });
     renderWithQuery(<PortfolioPage className={undefined} />);
     const table = await screen.findByRole('table', { name: 'Holdings' });

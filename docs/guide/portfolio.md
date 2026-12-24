@@ -37,6 +37,9 @@ accounts** (**Every real account** when you also have a Model portfolio, which i
 Each tab has its own address (`#/portfolio/income-tax`): Back returns to the tab before, and a tab can be bookmarked or
 opened in a second window.
 
+To show the page to someone without its amounts, press [**Hide
+amounts**](learn:guide-chart#the-right-end-of-the-toolbar) (`Alt+Shift+M`): the percents and the weights stay.
+
 ## Accounts
 
 **Add account** asks for a name, a kind and the currency it is shown in:
@@ -117,6 +120,18 @@ more than one.
 - **Average cost** and **Cost** are in the transaction's currency, and again in shekels at each lot's buy day's Bank of
   Israel rate (the last published on or before that day, so a Saturday takes Friday's). The cost is first in, first out,
   with the buy commissions, as the Planner's tax engine counts it.
+
+**Table** and **Map** change the view, and the one you pick is kept. The **Map** draws every holding as a square as large
+as its value, so its share of the area is its weight; the cash and the funds are squares too.
+
+![The holdings as a map, coloured by the day's change](img/portfolio-map.png)
+
+- **Day's change** and **Gain** pick the colour, in your colours for gains and losses: the last session (the strongest
+  colour at 3%) or the gain on what is held (at 50%). A grey square has no change to show: cash, a fund with no basket, a
+  holding with no close.
+- A click opens the holding's chart, as in the table. From the keyboard the map is one `Tab` stop: the arrows go to the
+  square beside, and `Enter` opens it. Every number of it is in the table.
+- What is too small to draw, or below zero (an account in debt), is named under the map.
 
 A click on a symbol charts it, and a right-click opens [its
 menu](learn:guide-chart#the-symbol-menu). A symbol outside the universe is kept and marked **No bars**; its **Prices** button
@@ -401,7 +416,8 @@ gains are taxed:
 
 The **Allocation** tab shows every real account today in shekels, valued as on the Performance tab (a Model portfolio
 is never in it), **By** **Holding**, **Asset type**, **Sector**, **Currency** or **Account**: each group's value,
-**Weight**, **Target**, **Drift** (the weight less the target) and **Off by** (in shekels).
+**Weight**, **Target**, **Drift** (the weight less the target) and **Off by** (in shekels). The bar beside the weight
+draws it, with a mark at the target: a bar short of its mark is under its target.
 
 ![The Allocation tab](img/portfolio-allocation.png)
 

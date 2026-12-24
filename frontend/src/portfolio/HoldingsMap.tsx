@@ -120,7 +120,7 @@ export function HoldingsMap({
     })),
     ...rests(held, overview, shown),
   ];
-  const height = Math.round(Math.min(Math.max(width * 0.45, 260), 520));
+  const height = Math.round(Math.min(Math.max(width * 0.45, 260), 440));
   const boxes = squarify(
     squares.map((s) => s.value),
     { x: 0, y: 0, w: width, h: height },
@@ -206,9 +206,7 @@ export function HoldingsMap({
             <>
               <span className={research.tileSymbol}>{s.name}</span>
               {box.h >= 46 && <span>{change ?? weight}</span>}
-              {box.h >= 64 && change !== null && weight !== null && (
-                <span className={research.name}>{weight}</span>
-              )}
+              {box.h >= 64 && change !== null && weight !== null && <span>{weight}</span>}
             </>
           );
           return s.open === null ? (

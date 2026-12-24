@@ -7,7 +7,7 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase QW's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos QW` records it. QW1 (ADR 0248) and QW2 (ADR 0249): 1991 to 2001;
- * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0253): 2023 to 2027.
+ * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0253): 2023 to 2027; QW5 (ADR 0254): 2032 to 2036.
  */
 
 test.afterEach(saveDemo);
@@ -362,6 +362,107 @@ test('the portfolio’s face', async ({ page }) => {
       await line.click();
       await expect(fix).toBeVisible();
     });
+  } finally {
+    await clearLedger(page);
+  }
+});
+
+test('the portfolio seen, and private', async ({ page }) => {
+  await freshStart(page);
+  await seedLedger(page);
+  const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+  const table = region.getByRole('table', { name: 'Holdings' });
+  const total = table.getByRole('row', { name: /^Total/ });
+  const mark = page.getByRole('button', { name: 'Hide amounts', exact: true });
+  try {
+    await openTab(page, 'Portfolio');
+
+    await demoStep(
+      page,
+      '2032',
+      'The eye in the top bar (Alt+Shift+M): every amount and unit is ••••, the percents and prices stay',
+      async () => {
+        await expect(total).toContainText(/₪\d/);
+        await mark.click();
+        await expect(total).toContainText('••••');
+        await expect(total).not.toContainText(/₪\d/);
+        await expect(total).toContainText(/\d%/);
+        await page.reload(); // kept until it is turned off
+        await expect(mark).toHaveAttribute('aria-pressed', 'true');
+        await expect(total).toContainText('••••');
+      },
+    );
+
+    await demoStep(
+      page,
+      '2033',
+      'A field with an amount shows it only while you type in it',
+      async () => {
+        await region.getByRole('button', { name: 'Add transaction' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Add transaction' });
+        const units = dialog.getByRole('spinbutton', { name: 'Units', exact: true });
+        await units.fill('120');
+        await expect(units).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+        await dialog.getByRole('textbox', { name: 'Note' }).click();
+        await expect(units).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await page.keyboard.press('Alt+Shift+M');
+        await expect(total).toContainText(/₪\d/);
+      },
+    );
+
+    await demoStep(
+      page,
+      '2034',
+      'Holdings as a map: a square a holding by its value, the cash too, coloured by the day or the gain',
+      async () => {
+        await region.getByRole('radio', { name: 'Map' }).click();
+        const map = region.getByRole('group', { name: /^Holdings by value/ });
+        await expect(map.getByRole('button', { name: /^AAPL/ })).toBeVisible();
+        await expect(map.getByRole('img', { name: /^Cash/ })).toBeVisible();
+        await region.getByRole('radio', { name: 'Gain' }).click();
+        await expect(map.getByRole('button', { name: /^AAPL −/ })).toHaveAttribute(
+          'title',
+          /; gain −₪/,
+        );
+        await map.getByRole('button', { name: /^AAPL/ }).click();
+        await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
+      },
+    );
+
+    await demoStep(
+      page,
+      '2035',
+      'Allocation: each weight is a bar, with a mark at its target',
+      async () => {
+        await page.request.put('/api/ledger/targets/holding', {
+          data: { weights: { AAPL: 40, 'TEVA.TA': 30, Cash: 30 }, active: true },
+        });
+        await openTab(page, 'Portfolio');
+        await region.getByRole('tab', { name: 'Allocation' }).click();
+        const row = region
+          .getByRole('table', { name: 'Allocation by holding' })
+          .getByRole('row', { name: /^TEVA/ });
+        await expect(row.getByTitle(/%, the target 30\.00% at the mark$/)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '2036',
+      'Today opens the portfolio’s card with the last session: its change, and what moved it most',
+      async () => {
+        await page.getByRole('button', { name: /^Page: / }).click();
+        await page.getByRole('menuitemradio', { name: 'Today' }).click();
+        const line = page.getByRole('button', { name: /moved it most/ });
+        await expect(line).toHaveText(
+          /^\d\d\/\d\d\/\d{4}: [+−]?₪[\d.,]+ \([+−]?[\d.]+%\), \S+ moved it most: /,
+        );
+        await line.click();
+        await expect(region).toBeVisible();
+      },
+    );
   } finally {
     await clearLedger(page);
   }

@@ -24,7 +24,7 @@ What is saved where, in short:
 From left to right: ChartLab's name and the views; on the chart only, the symbol and **Compare with another
 symbol**, the minute menu and the intervals, the chart type, **Indicators** and **Structure**, **Alert**,
 **Replay**, **Undo** and **Redo**. At the right end: a long run's chip and the API dot (every view); the chart grid
-and the layout (the chart only); then the theme, the keyboard shortcuts, **Notifications**, **Settings**, fullscreen, the snapshot
+and the layout (the chart only); then **Hide amounts**, the theme, the keyboard shortcuts, **Notifications**, **Settings**, fullscreen, the snapshot
 (the chart only) and **More** (the chart, on a narrow window). Each group has its section below.
 
 **Menus.** The arrows move through a menu, `Enter` picks and `Esc` closes it. A menu with a setting that turns on
@@ -34,7 +34,7 @@ the left of every row: a tick there marks what is on, and an empty place a setti
 **Narrow windows.** Under 1,440 px the chart's bar moves buttons into its **More** menu (`⋯`, at the right end),
 which holds exactly what the width leaves out:
 
-- below 1,440 px: **Undo**, **Redo**, the theme, **Show keyboard shortcuts** and the snapshot (**Copy image**,
+- below 1,440 px: **Undo**, **Redo**, **Hide amounts** (while they are hidden it stays in the bar), the theme, **Show keyboard shortcuts** and the snapshot (**Copy image**,
   **Download PNG**, **With the background**); **Indicators** and **Replay** show their icons only;
 - below 1,120 px: **Create alert** and fullscreen;
 - below 1,000 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
@@ -664,6 +664,13 @@ nothing in the rule, its log or its messages changes.
   when it does not answer. Then a note over the page says so too, with **Retry**
   ([The server does not answer](learn:guide-troubleshooting#the-server-does-not-answer)).
 - **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
+- **Hide amounts** (`Alt+Shift+M`, on every view, in a dialog too): every amount of yours is written `••••`, so the
+  screen can be shown or shared: the money and the units in the Portfolio, Today, the Agents, the Planner, a position's
+  size, a backtest and the chat, in titles, messages and a chart's axis too. Percents, weights and market prices stay.
+  A field with an amount shows what it holds only while you type in it. It stays on, after a restart too, until you
+  press it again; while it is on, its button is lit with a crossed eye, and on every page but the chart, in a window of
+  1,440 px and wider, it says **Amounts hidden**. A file you export holds the full numbers, and a message says so. A
+  page you print is printed as the screen shows it. Telegram's messages are not changed.
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
 - **Notifications** (the bell), on every view, with the unread count: the
@@ -1009,8 +1016,9 @@ opens where its item lives. Information, not advice.
   Data quality, a backup Settings › Storage; **Open data quality**).
 - **Movers:** the watchlists' symbols that moved most from the previous close, up to 8, each with its company's name
   and a line of its last 20 closes (a row opens its chart).
-- **Portfolio:** the ledger's transactions added since the last look, and the holdings that moved most (**Open
-  portfolio**). Claude reads the ledger only with Settings › Keys & privacy's switch on.
+- **Portfolio:** first, on every day you hold something, the last session in one line with its day: the portfolio's change
+  in shekels and percent, and the holding that moved it most (by shekels; a click opens the **Holdings** tab). Then the
+  ledger's transactions added since the last look, and the holdings that moved most (**Open portfolio**). Claude reads the ledger only with Settings › Keys & privacy's switch on.
 
 In December one more line stands above the blocks when a sale by the 31st would lower this year's tax: how many holdings
 and how many days are left, with no amount. It opens [the year-end list](learn:guide-portfolio#the-year-end-list).

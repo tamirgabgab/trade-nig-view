@@ -66,6 +66,12 @@ def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, An
     return {"ahead": ahead, "start": "2000-01-03", "tested": [tested | {"verdict": verdict}]}
 
 
+def _row(account: int, value: float, weight: float | None, gain: float | None) -> dict[str, Any]:
+    """A holding of the Portfolio's overview."""
+    row = {"account_id": account, "symbol": SECRET_SYMBOL, "value": value}
+    return row | {"weight_pct": weight, "gain": gain}
+
+
 def _goal_odds(reached: float, deposit: float) -> dict[str, Any]:
     """A goal's odds, with the deposit it needs."""
     ends = {"low": 0.8 * SECRET_AMOUNT, "median": SECRET_AMOUNT, "high": 2 * SECRET_AMOUNT}
@@ -1005,12 +1011,25 @@ def _good() -> dict[str, Any]:
                     "profit": SECRET_AMOUNT - 100.0,
                     "gain": 700.0,
                 },
+                "accounts": {
+                    "1": {"value": 0.6 * SECRET_AMOUNT},
+                    "2": {"value": 0.4 * SECRET_AMOUNT},
+                    "3": {"value": 5.0},
+                },
                 "holdings": [
-                    {"symbol": SECRET_SYMBOL, "weight_pct": 60.0, "gain": 700.0},
-                    {"symbol": SECRET_SYMBOL, "weight_pct": 40.0, "gain": None},
-                    {"symbol": SECRET_SYMBOL, "weight_pct": None, "gain": 9.0},
+                    _row(1, 0.6 * SECRET_AMOUNT, 60.0, 700.0),
+                    _row(2, 0.3 * SECRET_AMOUNT, 30.0, None),
+                    _row(3, 5.0, None, 9.0),
                 ],
             },
+        ),
+        "/ledger/accounts": (
+            200,
+            [
+                {"id": 1, "kind": "brokerage", "name": SECRET_NAME},
+                {"id": 2, "kind": "brokerage", "name": SECRET_NAME},
+                {"id": 3, "kind": "model", "name": SECRET_NAME},
+            ],
         ),
         "/ledger/performance?benchmark=QQQ": (
             200,
@@ -1081,6 +1100,7 @@ def test_every_check_passes_on_good_answers() -> None:
             "value, gains and day agree; closes of 2024-01-01 to 2024-01-02; 2 rows, 1 with no "
             "session to count",
         ),
+        ("2037 [QW5]", "2 holdings and the rest of 2 accounts make the whole"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
@@ -1615,6 +1635,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2028 [QW4]", _set(OVERVIEW, "total", "profit", to=1.0), "FAIL", "gain since the start"),
     ("2028 [QW4]", _set(OVERVIEW, "total", "day", "dollar", to=1.0), "FAIL", "the day's parts"),
     ("2028 [QW4]", _set(OVERVIEW, "holdings", 0, "gain", to=1.0), "FAIL", "do not add up"),
+    ("2037 [QW5]", _set(OVERVIEW, to=(422, {})), "SKIP", "dollar rate"),
+    ("2037 [QW5]", _set("/ledger/accounts", to=(200, [])), "SKIP", "no real account"),
+    ("2037 [QW5]", _set(OVERVIEW, "accounts", "2", "value", to=1.0), "FAIL", "do not add up"),
+    ("2037 [QW5]", _set(OVERVIEW, "holdings", 0, "value", to=1.0), "FAIL", "not its weight"),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

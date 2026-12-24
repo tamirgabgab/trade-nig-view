@@ -97,7 +97,7 @@ export function neighbour(tiles: readonly Tile[], from: number, key: string): nu
     const ahead = x * dx + y * dy;
     // From edge to edge ahead, from middle to middle across.
     const half = Math.abs((dx * (t.w + at.w)) / 2 + (dy * (t.h + at.h)) / 2);
-    const away = ahead - half + Math.abs(x * dy + y * dx);
+    const away = Math.max(ahead - half, 0) + Math.abs(x * dy + y * dx);
     if (i !== from && ahead > 0.5 && away < least) {
       best = i;
       least = away;
