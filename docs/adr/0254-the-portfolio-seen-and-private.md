@@ -53,6 +53,16 @@ most, added over the accounts. It is read again every minute with the rest of th
   hide on (a new page would leak until it was added); a password (this is for a glance over the shoulder or a shared
   screen, not for a computer left open).
 
+**Amended in QW7** (the review of the phase, `docs/QW_REVIEW.md`), each by the same rule:
+- The chart's average cost line is not drawn while the amounts are hidden: its label on the axis is the price itself, and
+  a line with no label would still be read off the axis.
+- The user's own words go through `amountsIn` too: a symbol's note, a thesis's sell condition, a day note's tooltip, a
+  void's reason, and the lists in Claude's answers.
+- An import keeps the switch as it is when the file has no privacy section, and an Undo of a reset does not turn it off.
+- Turned on and not saved yet, it is marked in the browser (`chartlab.hideAmountsUnsaved`) until `app.db` holds the
+  same, so a reload meanwhile does not bring the server's older value. Turned off, it is not marked: if that is lost,
+  the amounts are hidden, not shown.
+
 ## Consequences
 - `e2e/hide-amounts.spec.ts` opens every page with a known ledger, waits until its amounts are there, hides, and fails on an
   amount left in a text, a title or an accessible name. A new page with amounts belongs in it.

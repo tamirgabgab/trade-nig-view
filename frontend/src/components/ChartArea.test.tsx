@@ -116,6 +116,7 @@ describe('ChartArea', () => {
     expect(call?.bars).toHaveLength(3);
     expect(call?.options).toEqual({
       decimals: 2,
+      tick: 2,
       hasVolume: true,
       provisionalFrom: null,
       regularHours: null,

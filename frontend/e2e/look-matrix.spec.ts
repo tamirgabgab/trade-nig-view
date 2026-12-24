@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import type { components } from '../src/api/schema.ts';
-import { freshStart } from './fixtures.ts';
+import { clearLedger, freshStart } from './fixtures.ts';
+import { seedSales } from './ledgerSeed.ts';
 
 /**
  * The look matrix (ER0, ADR 0220): every theme with every chart background, every view in Dark
- * and Light, and ER6's pages over their backgrounds and Terminal mode on Amber terminal, at
- * 1440 × 900 on the E2E data, into data/look-matrix/<label>/ (not in git), so a
- * round of Phase ER has its before and after side by side. Only `scripts/look-matrix` runs it
+ * and Light, ER6's pages over their backgrounds and Terminal mode on Amber terminal, and QW7's
+ * Portfolio with a ledger and My colors on every theme, at 1440 × 900 on the E2E data, into
+ * data/look-matrix/<label>/ (not in git), so a phase has its before and after side by side. Only `scripts/look-matrix` runs it
  * (LOOK_MATRIX=<label>). Animated backgrounds are shot as their still frame (Motion: Reduced).
  */
 const LABEL = process.env['LOOK_MATRIX'] ?? '';
@@ -191,3 +192,45 @@ test('Terminal mode on Amber terminal (ER6)', async ({ page }) => {
     await page.screenshot({ path: join(OUT, 'views', `amber-terminal-${view}.png`) });
   }
 });
+
+/** Portfolio on the seeded ledger, its numbers in. */
+async function portfolio(page: Page, theme: Appearance['theme']) {
+  await open(page, 'portfolio', theme);
+  await expect(page.getByRole('table', { name: 'Holdings', exact: true })).toBeVisible();
+  await expect(page.locator('[data-late], [aria-busy="true"]')).toHaveCount(0);
+}
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`Portfolio with a ledger: ${theme} (QW7)`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await freshStart(page);
+    await seedSales(page);
+    await look(page, theme, 'solid');
+    await portfolio(page, theme);
+    for (const tab of ['Holdings', 'Allocation', 'Performance', 'Income & tax']) {
+      await page.getByRole('tab', { name: tab, exact: true }).click();
+      await expect(page.locator('[data-late], [aria-busy="true"]')).toHaveCount(0);
+      await page.waitForTimeout(600);
+      const file = `${theme}-${tab.replace(' & ', '-').toLowerCase()}.png`;
+      await page.screenshot({ path: join(OUT, 'portfolio', file) });
+    }
+    await clearLedger(page);
+  });
+}
+
+// Blue for a gain, orange for a loss: far from every theme's own green and red.
+const MINE = { pnl: 'my_colors', gain_color: '#2f6fe4', loss_color: '#ffa657' } as const;
+
+for (const theme of THEMES) {
+  test(`My colors: ${theme} (QW7)`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await freshStart(page);
+    await seedSales(page);
+    await look(page, theme, 'solid', MINE);
+    await portfolio(page, theme);
+    await page.screenshot({ path: join(OUT, 'mine', `${theme}-portfolio.png`) });
+    await open(page, 'markets', theme);
+    await page.screenshot({ path: join(OUT, 'mine', `${theme}-markets.png`) });
+    await clearLedger(page);
+  });
+}

@@ -560,7 +560,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   useEffect(() => {
     engineRef.current?.refreshTimeLabels();
   }, [dates]);
-  const decimals = priceDigits(info?.decimals ?? DEFAULT_DECIMALS);
+  const tick = info?.decimals ?? DEFAULT_DECIMALS;
+  const decimals = priceDigits(tick);
   const hasVolume = info?.hasVolume ?? true;
   const name = selected?.display ?? symbol;
 
@@ -1556,6 +1557,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       <ChartView
         bars={bars}
         decimals={decimals}
+        tick={tick}
         hasVolume={hasVolume}
         provisionalFrom={data?.provisionalFrom ?? null}
         regularHours={history.regularHours}
@@ -1609,7 +1611,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       {active && contextMenu.shown !== null && (
         <ChartContextMenu
           at={contextMenu.shown}
-          decimals={decimals}
+          decimals={tick}
           alert={contextMenu.shown.alert}
           live={ownLive}
           forecastBar={

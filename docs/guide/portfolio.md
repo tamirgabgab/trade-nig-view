@@ -814,7 +814,7 @@ between them by what each holds. An account in two goals is counted whole in eac
 - **The chart:** your trades of the symbol as marks on the bars and a dotted **cost** line per account that holds
   it (its first-in-first-out cost of the units held today, in the symbol's currency), named by the account. On at
   first; Settings › Chart › **My real trades and average cost** turns them off, and a box per account under it
-  hides that account's ([The chart area](learn:guide-chart#the-chart-area)).
+  hides that account's ([The chart area](learn:guide-chart#the-chart-area)). Hidden amounts hide the cost line too.
 - **The watchlist:** a read-only **Holdings: <account>** list per account, kept in step with the ledger
   ([The watchlist](learn:guide-chart#the-watchlist)).
 - **The Planner:** **Start from my portfolio** fills a Market or a Withdraw plan from the accounts you pick

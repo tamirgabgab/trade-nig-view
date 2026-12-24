@@ -123,11 +123,12 @@ describe('SettingsDialog (DEF0)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
     expect(useThemeStore.getState().theme).toBe('dark');
     expect(useSettingsStore.getState().volume).toBe(false); // Chart: another section
-    useUiStore.getState().toast?.action?.run();
-    expect(useThemeStore.getState().theme).toBe('paper');
-
     const { privacy } = useSettingsStore.getState();
     useSettingsStore.getState().set({ privacy: { ...privacy, hide_amounts: true } });
+    useUiStore.getState().toast?.action?.run();
+    expect(useThemeStore.getState().theme).toBe('paper');
+    expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true); // QW7: hidden since
+
     fireEvent.click(screen.getByRole('button', { name: 'Reset all' }));
     expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true); // QW5: still hidden
     expect(useThemeStore.getState().theme).toBe('dark');

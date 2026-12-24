@@ -21,6 +21,7 @@ import {
   savedNow,
   startSettingsSync,
   setDocument,
+  whenSettingsLoaded,
 } from './settingsSync.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import { useThemeStore } from './themeStore.ts';
@@ -274,6 +275,95 @@ describe('settings sync (DEF0)', () => {
     await importSettings({ app: 'ChartLab settings', settings: withTheme('midnight') });
     expect(server.settings.privacy.hide_amounts).toBe(true);
     expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+    // A file from before the section was, or a part of one, says nothing of it (QW7).
+    const old: Partial<AppSettings> = withTheme('light');
+    delete old.privacy;
+    await importSettings({ app: 'ChartLab settings', settings: old });
+    expect(useThemeStore.getState().theme).toBe('light');
+    expect(server.settings.privacy.hide_amounts).toBe(true);
+    expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+  });
+
+  const hidden = () => useSettingsStore.getState().privacy.hide_amounts;
+  const hide = (hide_amounts: boolean) => {
+    useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, hide_amounts } });
+  };
+
+  it('Hide amounts turned on while an older save is on its way holds over a reload (QW7)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await whenSettingsLoaded();
+    const old = structuredClone(server.settings);
+    let answer: (saved: Promise<Response>) => void = () => undefined;
+    const put = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => put),
+    );
+    useThemeStore.getState().setTheme('light');
+    const saving = savedNow();
+    hide(true);
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+    answer(jsonResponse({ revision: 2, settings: old }));
+    await saving;
+    stop();
+    resetSettingsSync();
+    const back = backend(2, old);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(back.settings.privacy.hide_amounts).toBe(true);
+    });
+    expect(hidden()).toBe(true);
+  });
+
+  it('Hide amounts pressed twice is no change: another browser’s choice wins (QW7)', async () => {
+    for (const saved of [false, true]) {
+      const privacy = { ...PRIVACY_DEFAULTS, hide_amounts: saved };
+      const server = backend(1, { ...appDefaults(), privacy });
+      stop = startSettingsSync();
+      await whenSettingsLoaded();
+      hide(!saved);
+      hide(saved);
+      await savedNow();
+      stop();
+      resetSettingsSync();
+      server.settings = { ...server.settings, privacy: { ...privacy, hide_amounts: !saved } };
+      stop = startSettingsSync();
+      await waitFor(() => {
+        expect(hidden()).toBe(!saved);
+      });
+      stop();
+      resetSettingsSync();
+    }
+  });
+
+  it('Hide amounts switched while the server is silent holds over a reload (QW7)', async () => {
+    stubApi({ '/api/settings': () => jsonResponse({ status: 503 }, 503) });
+    stop = startSettingsSync([60_000]);
+    hide(true);
+    // The page again, from this browser's copy, with the server back and its older document.
+    stop();
+    resetSettingsSync();
+    const server = backend(1);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(server.settings.privacy.hide_amounts).toBe(true);
+    });
+    expect(hidden()).toBe(true);
+    await savedNow();
+
+    // Saved, it is no change any more: what another browser turned off is off here too.
+    stop();
+    resetSettingsSync();
+    server.settings = { ...server.settings, privacy: PRIVACY_DEFAULTS };
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(hidden()).toBe(false);
+    });
   });
 
   it('maps Dates & time and Currency both ways, the time zone into dates (DEF2)', async () => {

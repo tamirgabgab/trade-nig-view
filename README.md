@@ -166,7 +166,8 @@ user's machine.
   demo steps that need your own data through the app's API, read only, and saves `data/demo-day.txt`: PASS, FAIL
   or SKIP by step number, never an amount, a holding or a key.
 - **The look matrix** (ER0, ADR 0220): `.\scripts\look-matrix.ps1 before` shoots every theme with every chart
-  background, every view in Dark and Light, the page backgrounds and Terminal mode, on the test data into
+  background, every view in Dark and Light, the page backgrounds, Terminal mode, and the Portfolio and your own gain
+  and loss colours in every theme, on the test data into
   `data/look-matrix/before`, to compare a change to the look before and after. A selected control looks the same
   everywhere: filled with the accent, no frame.
 - **Chart backgrounds that keep out of the way** (ER1, ADR 0223): the Ticker tape runs in its own band under the

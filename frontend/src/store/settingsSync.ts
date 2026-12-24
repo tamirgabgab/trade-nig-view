@@ -6,7 +6,12 @@ import { sanitizeWhyKnobs } from '../components/whyView.ts';
 import { sanitizeAlertKnobs, sanitizeScan } from '../components/scanView.ts';
 import { sanitizeCheck, sanitizeSizing } from '../components/sizingView.ts';
 import { ApiError, isRecord } from '../api/client.ts';
-import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.ts';
+import {
+  fetchSettings,
+  saveSettings,
+  type AppSettings,
+  type StoredSettings,
+} from '../api/settings.ts';
 import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
 import { sanitizeAgents, sanitizeClaude } from './agentSettings.ts';
 import { sanitizePlanner } from './plannerSettings.ts';
@@ -362,6 +367,24 @@ const resetLoaded = () => {
 resetLoaded();
 export const whenSettingsLoaded = (): Promise<void> => loaded;
 let queue: Promise<void> = Promise.resolve();
+/** Hide amounts was turned on and app.db does not know yet: kept over a reload, whose document (read
+ *  from a server that was silent) would show the amounts again. Turning it off is not kept: lost,
+ *  it only hides them (ADR 0254). */
+const HIDE_UNSAVED = 'chartlab.hideAmountsUnsaved';
+
+/** The server's document as it is now. */
+function adopt(doc: StoredSettings): void {
+  revision = doc.revision;
+  synced = doc.settings;
+  hideKnown();
+}
+
+/** Drop the mark once app.db holds the switch as this page does (an old document has no section). */
+function hideKnown(): void {
+  const { hide_amounts } = sanitizePrivacy(synced?.privacy);
+  if (hide_amounts === useSettingsStore.getState().privacy.hide_amounts)
+    localStorage.removeItem(HIDE_UNSAVED);
+}
 
 function fromServer(doc: AppSettings): void {
   applying = true;
@@ -381,11 +404,12 @@ async function save(keepalive = false): Promise<void> {
     if (revision === null || synced === null) return; // not loaded (offline): the local copy
     const local = currentDocument();
     const paths = changedPaths(synced, local);
-    if (paths.length === 0) return;
+    if (paths.length === 0) {
+      hideKnown();
+      return;
+    }
     try {
-      const saved = await saveSettings(revision, overlay(synced, local, paths), keepalive);
-      revision = saved.revision;
-      synced = saved.settings;
+      adopt(await saveSettings(revision, overlay(synced, local, paths), keepalive));
       return;
     } catch (error) {
       const folder = local.storage.backup_dir;
@@ -409,8 +433,7 @@ async function save(keepalive = false): Promise<void> {
       }
       if (!(error instanceof ApiError && error.status === 409)) throw error;
       const latest = await fetchSettings();
-      revision = latest.revision;
-      synced = latest.settings;
+      adopt(latest);
       fromServer(overlay(latest.settings, local, paths));
     }
   }
@@ -440,10 +463,10 @@ function schedule(): void {
 /** Read the document; the fields changed since `started` (before it arrived) win and are saved. */
 async function load(started: AppSettings): Promise<void> {
   const got = await fetchSettings();
-  revision = got.revision;
-  synced = got.settings;
+  adopt(got);
   const local = currentDocument();
   const changed = changedPaths(started, local);
+  if (localStorage.getItem(HIDE_UNSAVED) !== null) changed.push('privacy.hide_amounts');
   if (got.revision > 0) fromServer(overlay(got.settings, local, changed));
   markLoaded();
   // The news marks' switch this browser kept before DEF8 moves in once, as a change of its own.
@@ -492,7 +515,14 @@ export function startSettingsSync(retryMs = [2000, 5000, 10_000, 30_000]): () =>
       }
     });
   const stops = [
-    useSettingsStore.subscribe(schedule),
+    useSettingsStore.subscribe((now, was) => {
+      const hide = now.privacy.hide_amounts;
+      if (!applying && hide !== was.privacy.hide_amounts) {
+        if (hide) localStorage.setItem(HIDE_UNSAVED, '1');
+        else localStorage.removeItem(HIDE_UNSAVED);
+      }
+      schedule();
+    }),
     useThemeStore.subscribe(schedule),
     useMyDefaults.subscribe(schedule),
     subscribeTools(schedule),
@@ -601,7 +631,7 @@ async function importNow(file: unknown): Promise<void> {
     exported ? file['schema_version'] : undefined,
   ) as unknown as AppSettings;
   // Not the file's: an import must not show the amounts (Hide amounts, QW5).
-  if (isRecord(doc) && isRecord(doc.privacy))
+  if (isRecord(doc))
     doc.privacy = {
       ...doc.privacy,
       hide_amounts: useSettingsStore.getState().privacy.hide_amounts,
@@ -614,8 +644,7 @@ async function importNow(file: unknown): Promise<void> {
     if (!(error instanceof ApiError && error.status === 409)) throw error;
     saved = await saveSettings((await fetchSettings()).revision, doc);
   }
-  revision = saved.revision;
-  synced = saved.settings;
+  adopt(saved);
   fromServer(saved.settings);
 }
 

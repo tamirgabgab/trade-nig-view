@@ -7,7 +7,7 @@ import { isSynthetic } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { formatDay } from './calendar.ts';
-import { direction, formatChange, formatPrice, inColor } from './formatNumber.ts';
+import { amountsIn, direction, formatChange, formatPrice, inColor } from './formatNumber.ts';
 import { MarketStatus } from './MarketStatus.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
@@ -84,7 +84,7 @@ export function SymbolCard() {
           <div className={styles.note}>
             {note !== undefined && (
               <>
-                <p dir="auto">{note.note}</p>
+                <p dir="auto">{amountsIn(note.note)}</p>
                 <span className={styles.noteDate}>
                   Updated {formatDay(note.updated_at.slice(0, 10))}
                 </span>
