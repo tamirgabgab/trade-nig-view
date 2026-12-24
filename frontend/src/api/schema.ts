@@ -18734,7 +18734,7 @@ export interface components {
             as_written?: boolean | null;
             /**
              * Restore
-             * @description An Undo's: the `said` that the change it undoes answered
+             * @description An Undo's: the `said` that the change it undoes answered. Only what is of the trade it was or the one it is counts.
              * @default []
              */
             restore: components["schemas"]["LedgerSaid"][];

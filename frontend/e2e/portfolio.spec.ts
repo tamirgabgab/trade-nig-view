@@ -258,27 +258,57 @@ test('targets, a rebalancing plan, the risk warnings and the tax by year', async
   await expect(years.getByRole('row', { name: /2025/ })).toContainText('₪500.00');
 });
 
+/** Its tables whose header stands over their first row, and by how much. */
+const covered = (box: Locator) =>
+  box.evaluate((el) =>
+    [...el.querySelectorAll('table')].flatMap((t) => {
+      const [head, row] = [t.querySelector('thead th'), t.querySelector('tbody tr')];
+      if (head === null || row === null || !t.checkVisibility()) return [];
+      const over = head.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+      return over > 1 ? [`${t.getAttribute('aria-label') ?? '?'}: ${String(over)}px`] : [];
+    }),
+  );
+
 test('no table’s header covers its first row in a tab with a row of sections (UI2)', async ({
   page,
 }) => {
   await seedYearEnd(page, await seedLedger(page));
   await seedPapers(page);
   const region = await openPortfolio(page);
-  for (const name of ['Holdings', 'Decisions', 'Income & tax', 'Stress', 'Risk']) {
+  // Each tab's tables in a box of their own, the ones the row of sections could reach into.
+  for (const [name, boxed] of [
+    ['Holdings', ['Holdings', 'Theses']],
+    ['Decisions', ['Each sale', 'My rules']],
+    ['Income & tax', ['What it costs']],
+    ['Stress', ['Past episodes']],
+    ['Risk', ["Today's holdings on the past", 'The portfolio as it was']],
+  ] as const) {
     await region.getByRole('tab', { name, exact: true }).click();
     await region.getByRole('navigation', { name: `${name} sections` }).waitFor();
-    await region.locator('tbody tr').first().waitFor();
-    // Each table, at the top of the page: how far its header reaches into its first row.
-    const covered = await region.evaluate((el) =>
-      [...el.querySelectorAll('table')].flatMap((t) => {
-        const [head, row] = [t.querySelector('thead th'), t.querySelector('tbody tr')];
-        if (head === null || row === null || !t.checkVisibility()) return [];
-        const over = head.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
-        return over > 1 ? [`${t.getAttribute('aria-label') ?? '?'}: ${String(over)}px`] : [];
-      }),
-    );
-    expect(covered, name).toEqual([]);
+    for (const table of boxed)
+      await region.getByRole('table', { name: table, exact: true }).waitFor();
+    expect(await covered(region), name).toEqual([]);
   }
+});
+
+test('a tab’s row of sections is not moved aside by a tooltip at the page’s edge (UI2)', async ({
+  page,
+}) => {
+  await seedLedger(page);
+  const region = await openPortfolio(page);
+  await region
+    .getByRole('button', { name: /^Delete the/ })
+    .first()
+    .waitFor();
+  const aside = await region
+    .getByRole('navigation', { name: 'Holdings sections' })
+    .evaluate((row) => {
+      let box: Element = row;
+      while (getComputedStyle(box).overflowY !== 'auto' || box === row)
+        box = box.parentElement ?? document.documentElement;
+      return box.scrollWidth - box.clientWidth;
+    });
+  expect(aside).toBe(0);
 });
 
 test('a list of sales longer than the screen is whole on paper (RM3)', async ({ page }) => {

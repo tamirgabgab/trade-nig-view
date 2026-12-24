@@ -167,7 +167,9 @@ class LedgerChangeIn(BaseModel):
     reason: str = Field(default="", max_length=300, description="Why it broke a rule (RM9)")
     as_written: bool | None = Field(default=None, description="A sale's: for the thesis's reason")
     restore: list[LedgerSaid] = Field(
-        default=[], description="An Undo's: the `said` that the change it undoes answered"
+        default=[],
+        description="An Undo's: the `said` that the change it undoes answered. Only what is "
+        "of the trade it was or the one it is counts.",
     )
 
 

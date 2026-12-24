@@ -149,7 +149,9 @@ def test_an_undo_gives_back_the_words_of_both_trades(client: TestClient) -> None
     sent = {"transaction": body(row, day="2026-01-08"), "reason": "Third"}
     done = send(client, "PUT", path, sent, 200)
     assert said_of(client) == {("2026-01-08", "AAPL", "buy"): ("Third", None)}
-    send(client, "PUT", path, {"transaction": body(row), "restore": done["said"]}, 200)
+    another = done["said"][0] | {"symbol": "MSFT"}  # neither of the two trades
+    restore = [*done["said"], another]
+    send(client, "PUT", path, {"transaction": body(row), "restore": restore}, 200)
     assert said_of(client) == before
 
 
@@ -258,10 +260,12 @@ def test_a_deleted_edited_row_put_back_is_of_its_import_as_before(
     a = account(client, "Bank")
     done = send(client, "POST", "import", _import(a, FILE), 201)
     row = change(client, rows(client)[1], units=3)
+    added = stored(settings)[1][-1]
     again = {k: v for k, v in row.items() if k not in ("id", "price", "warning")}
     send(client, "DELETE", f"transactions/{row['id']}")
     back = send(client, "POST", "transactions", again, 201)
     assert back == row | {"id": back["id"]}
+    assert stored(settings)[1][-1] == added  # not new to Today
     assert preview(client, a, FILE) == ([True, True], 0)
     send(client, "DELETE", f"imports/{done['import_id']}")
     assert stored(settings) == stored(settings, "ledger_edits") == []

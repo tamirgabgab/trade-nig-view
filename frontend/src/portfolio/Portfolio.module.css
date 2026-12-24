@@ -214,12 +214,6 @@
   font-size: var(--text-small);
 }
 
-/* A box that scrolls has its own top: its tables' headers stay there. */
-.dialog,
-.preview {
-  --table-head-top: 0;
-}
-
 .dialog {
   width: min(760px, calc(100vw - 2 * var(--space-4)));
   max-height: 90vh;
@@ -230,7 +224,10 @@
   overflow-y: auto;
 }
 
+/* A box that scrolls has its own top: its table's header stays there. */
 .preview {
+  --table-head-top: 0;
+
   min-width: 0;
   overflow-x: auto;
 }

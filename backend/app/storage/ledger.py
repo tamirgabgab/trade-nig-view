@@ -544,11 +544,14 @@ class LedgerStore:
         return ids, import_id
 
     def _insert(self, t: Txn, import_id: int | None) -> int:
+        """A row of an import was added when its import was, also when a deleted one is put back:
+        Today does not show it as new."""
         cur = self._conn.execute(
             "INSERT INTO ledger_transactions (account_id, day, kind, currency, symbol, units, "
             "amount, fee, tax, ratio, to_currency, to_amount, value_date, note, import_id, created)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (*_values(t), import_id, self._clock()),
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
+            " COALESCE((SELECT created FROM ledger_imports WHERE id = ?), ?))",
+            (*_values(t), import_id, import_id, self._clock()),
         )
         txn_id = int(cur.lastrowid or 0)
         self._keep_imported(replace(t, id=txn_id, import_id=import_id))
@@ -592,7 +595,8 @@ class LedgerStore:
                     self._move_answer(old, new, {_trade(x) for x in every if x.id != t.id})
                 if said and new is not None:
                     self._update_answer(new, said)
-                for key, (reason, as_written) in restore.items():
+                for key in was.keys() & restore.keys():
+                    reason, as_written = restore[key]
                     self._drop_answer(key)
                     if reason or as_written is not None:
                         self._update_answer(key, {"reason": reason, "as_written": as_written})

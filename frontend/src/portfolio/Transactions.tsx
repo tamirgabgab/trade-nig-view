@@ -87,6 +87,7 @@ export function Transactions({
             <IconButton
               label={`Edit the ${transactionName(t)}`}
               icon={<Pencil size={14} />}
+              tooltipSide="left"
               onClick={() => {
                 onEdit(t);
               }}
@@ -94,6 +95,7 @@ export function Transactions({
             <IconButton
               label={`Delete the ${transactionName(t)}`}
               icon={<Trash2 size={14} />}
+              tooltipSide="left"
               onClick={() => {
                 onDelete(t);
               }}
