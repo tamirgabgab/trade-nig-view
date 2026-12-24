@@ -1,7 +1,7 @@
 # ADR 0254 — The portfolio seen, and private
 
 - Status: Accepted (2026-12-24)
-- Round: QW5 (`docs/QW_PLAN.md`). Builds on ADR [0105](0105-two-decimals-on-the-main-screens.md) (every number through
+- Round: QW5 (`docs/QW_PLAN.md`). Builds on ADR [0105](0105-numbers-page-header-page-state.md) (every number through
   `format`), [0190](0190-the-real-portfolio-ledger.md) and [0253](0253-a-portfolio-that-opens-on-its-number.md) (whose
   overview the map and Today's line read). No calculated number moves, no `app.db` migration (two fields in the settings
   document), no new route, no new dependency.
