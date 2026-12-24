@@ -28,7 +28,10 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await deposits.getByRole('button', { name: '2015' }).click();
   await expect(deposits.getByRole('row')).toHaveCount(23);
   await expect(deposits.getByRole('row').nth(2)).toContainText('02/01/2015₪10,000.00AAPL');
-  await expect(planner.getByText('Deposited').locator('..')).toContainText('₪188,500');
+  // The number's own card: the chart above draws the deposits too (UI1).
+  await expect(planner.locator('dt', { hasText: 'Deposited' }).locator('..')).toContainText(
+    '₪188,500',
+  );
   await expect(planner.getByText('The earliest day a plan with this mix can start')).toContainText(
     shown(first),
   );
