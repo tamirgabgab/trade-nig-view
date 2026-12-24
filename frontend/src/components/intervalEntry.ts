@@ -1,4 +1,4 @@
-import { isInterval, isSecondInterval, type Interval } from '../api/bars.ts';
+import { INTERVALS, isInterval, isSecondInterval, type Interval } from '../api/bars.ts';
 import type { SymbolInfo } from '../api/market.ts';
 import { hasMinuteBars } from '../api/synthetic.ts';
 import { isBareKeyOutsideField } from './keyTarget.ts';
@@ -12,22 +12,20 @@ export function opensInterval(event: KeyboardEvent): boolean {
 }
 
 /**
- * The interval typed, or null: `15` and `15m` are minutes, `60` and `240` the hours they make, `4h`,
- * `30s`, and `D`, `W` or `M` with or without its 1. Only after a number does the case of an m count:
- * `1m` is a minute and `1M` a month.
+ * The interval typed, or null: a number alone or with an m is minutes (`60` and `240` are the hours
+ * they make); else its name in any case, a letter alone being one of it (`D` is 1D). So `1m` is a
+ * minute, and `1M` and a lone m are the month.
  */
 export function parseInterval(text: string): Interval | null {
-  const [, count = '', unit = ''] = /^(\d*)([smhdw]?)$/i.exec(text.trim()) ?? [];
-  const n = Number(count);
-  const minutes = count !== '' && (unit === '' || unit === 'm');
-  const typed = minutes
-    ? n % 60 === 0
-      ? `${String(n / 60)}h`
-      : `${String(n)}m`
-    : count === '' || /[dwm]/i.test(unit)
-      ? `${String(count === '' ? 1 : n)}${unit.toUpperCase()}`
-      : `${String(n)}${unit.toLowerCase()}`;
-  return isInterval(typed) ? typed : null;
+  const typed = text.trim();
+  const minutes = /^(\d+)m?$/.exec(typed)?.[1];
+  if (minutes !== undefined) {
+    const n = Number(minutes);
+    const name = n % 60 === 0 ? `${String(n / 60)}h` : `${String(n)}m`;
+    return isInterval(name) ? name : null;
+  }
+  const name = (/^\d/.test(typed) ? typed : `1${typed}`).toLowerCase();
+  return INTERVALS.findLast((i) => i.toLowerCase() === name) ?? null; // the last: 1M, not 1m
 }
 
 /** The interval typed for `info`'s chart, or what is wrong with it. */

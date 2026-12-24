@@ -11,7 +11,13 @@ import { StripSettings } from './StripSettings.tsx';
 
 beforeEach(() => {
   stubApi({
-    '/api/symbols': { body: SYMBOLS },
+    '/api/symbols': {
+      body: [
+        ...SYMBOLS,
+        { ...SYMBOLS[1], symbol: 'MS', display: 'MS' },
+        { ...SYMBOLS[1], symbol: 'MSFT', display: 'MSFT' },
+      ],
+    },
     '/api/quotes': { body: QUOTES },
   });
   useUiStore.setState({ ...useUiStore.getInitialState(), view: 'markets' });
@@ -50,7 +56,8 @@ it('Settings replaces, removes and adds a symbol, each once', async () => {
   await userEvent.clear(field(1));
   await userEvent.tab();
   expect(symbols()).toEqual(['AAPL']);
-  await userEvent.type(field(4), 'SPX');
-  await userEvent.tab();
-  expect(symbols()).toEqual(['AAPL', '^GSPC']); // the first free place
+  // The one empty field, typed letter by letter through another known ticker: it adds one symbol.
+  expect(screen.getAllByRole('combobox')).toHaveLength(2);
+  await userEvent.type(field(2), 'MSFT');
+  expect(symbols()).toEqual(['AAPL', 'MSFT']);
 });

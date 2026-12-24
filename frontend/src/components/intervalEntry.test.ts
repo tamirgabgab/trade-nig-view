@@ -15,17 +15,19 @@ describe('parseInterval', () => {
     ['4h', '4h'],
     ['4H', '4h'],
     ['30s', '30s'],
+    ['h', '1h'],
     ['D', '1D'],
     ['d', '1D'],
     [' 1w ', '1W'],
     ['M', '1M'],
+    ['1', '1m'],
     ['1M', '1M'],
     ['1m', '1m'],
   ])('reads %j as %s', (text, interval) => {
     expect(parseInterval(text)).toBe(interval);
   });
 
-  it.each(['', '0', '7', '2D', '120', 'h', '15x', 'D1', '-5', '1.5h'])('refuses %j', (text) => {
+  it.each(['', '0', '7', '2D', '120', '15x', 'D1', '-5', '1.5h'])('refuses %j', (text) => {
     expect(parseInterval(text)).toBeNull();
   });
 });

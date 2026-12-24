@@ -27,17 +27,18 @@ export function StripSettings() {
         />
         Show it in the pages’ top bar
       </label>
-      {Array.from({ length: STRIP_MAX }, (_, i) => (
+      {/* The symbols and one empty field, while there is room for another. */}
+      {[...strip.symbols, undefined].slice(0, STRIP_MAX).map((symbol, i) => (
         <SymbolField
           key={i}
           id={`general-strip-${String(i + 1)}`}
           label={`Symbol ${format(i + 1, 'count')}`}
-          symbol={strip.symbols[i]}
+          symbol={symbol}
           describedBy="general-strip-hint"
-          onPick={(symbol) => {
-            if (strip.symbols.includes(symbol)) return;
+          onPick={(picked) => {
+            if (strip.symbols.includes(picked)) return;
             const symbols = [...strip.symbols];
-            symbols[Math.min(i, symbols.length)] = symbol;
+            symbols[i] = picked;
             setStrip({ symbols });
           }}
           onClear={() => {

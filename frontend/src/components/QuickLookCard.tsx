@@ -50,8 +50,7 @@ export function QuickLookCard({ info, at }: { info: SymbolInfo; at: CSSPropertie
             {inColor(formatChange(quote.change, quote.changePct, decimals))}
           </span>
         )}
-        {quote?.pending === true && 'Downloading its history…'}
-        {quote?.pending !== true && quote?.error}
+        {quote?.pending === true ? 'Downloading its history…' : quote?.error}
       </p>
       <div className={styles.chart}>
         <Sparkline values={closes.data ?? []} width={270} height={56} />

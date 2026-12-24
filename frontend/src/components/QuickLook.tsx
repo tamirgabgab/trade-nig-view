@@ -23,7 +23,7 @@ export function QuickLook() {
   const [opened, setOpened] = useState<(Listed & { x: number | null }) | null>(null);
 
   useEffect(() => {
-    let shown: 'mouse' | 'key' | null = null;
+    let shown: { row: HTMLElement; byKey: boolean } | null = null;
     let timer: number | undefined;
     // The row under the mouse, and whether its card has had its turn: it opens once a visit.
     let over: HTMLElement | null = null;
@@ -32,6 +32,11 @@ export function QuickLook() {
     const listed = (at: EventTarget | null) => {
       const found = at instanceof Element ? listedAt(at) : null;
       return symbols?.some((s) => s.symbol === found?.symbol) === true ? found : null;
+    };
+    const open = (found: Listed, x: number | null) => {
+      done = true;
+      shown = { row: found.row, byKey: x === null };
+      setOpened({ ...found, x });
     };
     const close = () => {
       window.clearTimeout(timer);
@@ -43,17 +48,14 @@ export function QuickLook() {
       if (event.pointerType !== 'mouse') return;
       const found = listed(event.target);
       if ((found?.row ?? null) !== over) {
-        if (shown === 'mouse') close();
+        if (shown?.byKey !== true) close();
         over = found?.row ?? null;
         done = false;
       }
       window.clearTimeout(timer);
       if (!byMouse || found === null || done || shown !== null) return;
       timer = window.setTimeout(() => {
-        if (!found.row.isConnected) return;
-        done = true;
-        shown = 'mouse';
-        setOpened({ ...found, x: event.clientX });
+        if (found.row.isConnected) open(found, event.clientX);
       }, REST_MS);
     };
     // A press picks the row, or drags it: its card is no longer waited for.
@@ -63,56 +65,47 @@ export function QuickLook() {
     };
     const onLeave = () => {
       over = null;
-      if (shown !== 'key') close();
+      if (shown?.byKey !== true) close();
     };
     const onScroll = (event: Event) => {
-      if (event.target instanceof Node && event.target.contains(over)) close();
+      if (event.target instanceof Node && event.target.contains(shown?.row ?? over)) close();
     };
     const onKey = (event: KeyboardEvent) => {
       if (toggles(event)) {
         const found = shown === null ? listed(document.activeElement) : null;
         if (event.repeat || (shown === null && found === null)) return;
         event.preventDefault();
-        done = true;
-        close();
-        if (found === null) return;
-        shown = 'key';
-        setOpened({ ...found, x: null });
+        onPress();
+        if (found !== null) open(found, null);
       } else if (!MODIFIERS.includes(event.key)) {
-        done = true;
         if (shown !== null && event.key === 'Escape') {
           event.preventDefault(); // the card's alone: not the floating side panel's too
           event.stopPropagation();
         }
-        close();
+        onPress();
       }
     };
-    const root = document.documentElement;
-    window.addEventListener('pointerover', onPointer);
-    window.addEventListener('pointermove', onPointer);
-    window.addEventListener('pointerdown', onPress, true);
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('keydown', onKey, true);
-    root.addEventListener('pointerleave', onLeave);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    window.addEventListener('pointerover', onPointer, { signal });
+    window.addEventListener('pointermove', onPointer, { signal });
+    window.addEventListener('pointerdown', onPress, { signal, capture: true });
+    window.addEventListener('scroll', onScroll, { signal, capture: true });
+    window.addEventListener('keydown', onKey, { signal, capture: true });
+    document.documentElement.addEventListener('pointerleave', onLeave, { signal });
     return () => {
+      listeners.abort();
       close();
-      window.removeEventListener('pointerover', onPointer);
-      window.removeEventListener('pointermove', onPointer);
-      window.removeEventListener('pointerdown', onPress, true);
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('keydown', onKey, true);
-      root.removeEventListener('pointerleave', onLeave);
     };
   }, [symbols, byMouse]);
 
   // The browser's own tooltip of the row or its button would cover the card: away while it is open.
   useEffect(() => {
     if (opened === null) return;
-    const titled = [...new Set([opened.row, opened.mark])].filter((e) => e.title !== '');
-    const titles = titled.map((e) => e.title);
-    for (const e of titled) e.removeAttribute('title');
+    const titles = new Map([opened.row, opened.mark].map((e) => [e, e.title]));
+    for (const e of titles.keys()) e.removeAttribute('title');
     return () => {
-      for (const [i, e] of titled.entries()) if (e.title === '') e.title = titles[i] ?? '';
+      for (const [e, title] of titles) if (title !== '' && e.title === '') e.title = title;
     };
   }, [opened]);
 
