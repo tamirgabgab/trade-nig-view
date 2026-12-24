@@ -20,11 +20,14 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   const history = planner.getByRole('table', { name: 'Assets history' });
   await expect(history.getByRole('row').nth(1)).toContainText(`AAPL${shown(first)}`);
 
-  // One deposit of ₪10,000 and 119 monthly ones of ₪1,500 (the defaults): 120 rows.
+  // One deposit of ₪10,000 and 119 monthly ones of ₪1,500 (the defaults): a row a year (UI1),
+  // which opens to its deposits.
   await planner.getByRole('button', { name: 'Run', exact: true }).click();
   const deposits = planner.getByRole('table', { name: 'Deposits' });
-  await expect(deposits.getByRole('row')).toHaveCount(121);
-  await expect(deposits.getByRole('row').nth(1)).toContainText('02/01/2015₪10,000.00AAPL');
+  await expect(deposits.getByRole('row')).toHaveCount(11);
+  await deposits.getByRole('button', { name: '2015' }).click();
+  await expect(deposits.getByRole('row')).toHaveCount(23);
+  await expect(deposits.getByRole('row').nth(2)).toContainText('02/01/2015₪10,000.00AAPL');
   await expect(planner.getByText('Deposited').locator('..')).toContainText('₪188,500');
   await expect(planner.getByText('The earliest day a plan with this mix can start')).toContainText(
     shown(first),
@@ -36,7 +39,8 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
   await planner.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(planner.getByText('Bank of Israel rate is used')).toBeHidden();
-  await expect(deposits.getByRole('row').nth(1)).not.toContainText('×');
+  await expect(deposits.getByRole('row').nth(2)).toContainText('02/01/2015');
+  await expect(deposits.getByRole('row').nth(2)).not.toContainText('×');
 
   // A plan that cannot run says why; the inputs survive a reload.
   await planner.getByLabel('Deposit date 1', { exact: true }).fill('02/01/1990');
@@ -101,12 +105,12 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   await expect(home.getByRole('table', { name: 'Mortgage tracks' }).getByRole('row')).toHaveCount(
     2,
   );
-  // Ten years to the sale (a row per month and the purchase day); the loan runs for twenty.
+  // Ten years to the sale (eleven calendar ones); the loan runs for twenty: a row a year (UI1).
   await expect(home.getByRole('table', { name: 'Until the sale' }).getByRole('row')).toHaveCount(
-    122,
+    12,
   );
   await expect(home.getByRole('table', { name: 'Mortgage schedule' }).getByRole('row')).toHaveCount(
-    241,
+    22,
   );
 
   // An additional home pays 8% from the first shekel; an edited table is saved under a name.

@@ -346,6 +346,29 @@
   font-weight: 400;
 }
 
+/* A year of rows and the button that opens it to them (UI1). */
+.year {
+  font-weight: 500;
+}
+
+.year button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  vertical-align: top;
+  cursor: pointer;
+}
+
+.year button[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
 .scroll {
   max-height: 60vh;
   overflow: auto;

@@ -316,10 +316,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               >
                 Deposits ({result.deposits.length})
               </PlannerHeading>
-              {/* Reached from the keyboard, to scroll it with the arrows (WCAG 2.1.1). */}
-              <div className={styles.scroll} tabIndex={0} role="region" aria-label="Deposits">
-                <PlannerDepositsTable deposits={result.deposits} yearly={result.years.length > 0} />
-              </div>
+              <PlannerDepositsTable deposits={result.deposits} yearly={result.years.length > 0} />
             </>
           )}
         </PlannerRan>

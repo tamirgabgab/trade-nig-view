@@ -7,6 +7,7 @@ import styles from './Planner.module.css';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { percent, shekels, signedShekels } from './plannerFormat.ts';
+import { flow, level } from './plannerColumns.ts';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 
 type TrackRow = HomeResult['tracks'][number];
@@ -26,23 +27,28 @@ const TRACKS: PlannerColumn<TrackRow>[] = [
 
 const PATH: PlannerColumn<PathRow>[] = [
   ['Date', (p) => datesIn(p.date)],
-  ['Value', (p) => shekels(p.value)],
-  ['Mortgage balance', (p) => shekels(p.balance)],
-  ['Payment', (p) => shekels(p.payment)],
-  ['Owner costs', (p) => shekels(p.costs)],
-  ['Rent', (p) => shekels(p.rent)],
-  ['Net worth if sold', (p) => shekels(p.net_worth)],
+  level('Value', (p) => p.value),
+  level('Mortgage balance', (p) => p.balance),
+  flow('Payment', (p) => p.payment),
+  flow('Owner costs', (p) => p.costs),
+  flow('Rent', (p) => p.rent),
+  level('Net worth if sold', (p) => p.net_worth),
 ];
 
 const SCHEDULE: PlannerColumn<ScheduleRow>[] = [
   ['Date', (r) => datesIn(r.date)],
-  ['Payment', (r) => shekels(r.payment)],
-  ['Principal', (r) => shekels(r.principal)],
-  ['Interest', (r) => shekels(r.interest)],
-  ['Linkage', (r) => shekels(r.linkage)],
-  ['Balance', (r) => shekels(r.balance)],
+  flow('Payment', (r) => r.payment),
+  flow('Principal', (r) => r.principal),
+  flow('Interest', (r) => r.interest),
+  flow('Linkage', (r) => r.linkage),
+  level('Balance', (r) => r.balance),
   ['Rate', (r) => percent(r.rate)],
 ];
+
+const dayOf = (row: { date: string }) => row.date;
+
+const YEAR_NOTE =
+  'A year adds up its payments; a balance or a value is the year’s last. Open a year for its months.';
 
 /** A rise of a yearly rate in whole points: `+1 point`, `+2 points`. */
 const rise = (fraction: number) => {
@@ -165,7 +171,14 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
       >
         Until the sale ({s.months} months)
       </PlannerHeading>
-      <PlannerTable label="Until the sale" columns={PATH} rows={result.path} scroll />
+      <PlannerTable
+        label="Until the sale"
+        columns={PATH}
+        rows={result.path}
+        scroll
+        dayOf={dayOf}
+        yearNote={YEAR_NOTE}
+      />
       {result.schedule.length > 0 && (
         <>
           <PlannerHeading
@@ -180,6 +193,8 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
             columns={SCHEDULE}
             rows={result.schedule}
             scroll
+            dayOf={dayOf}
+            yearNote={YEAR_NOTE}
           />
         </>
       )}
