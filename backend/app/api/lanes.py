@@ -33,7 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.analysis import machine, machine_history
 from app.analysis.expr import MAX_LENGTH
 from app.analysis.expr_eval import Context, Values
-from app.analysis.lanes import Firing, Lane, LaneMark, fired_at, lanes_of, marks_of, shown
+from app.analysis.lanes import Firing, Lane, LaneMark, lanes_of, marks_of, shown
 from app.analysis.transforms import Transform
 from app.analysis.watch import RuleInputs, WatchTrigger, rule_inputs, verdicts
 from app.api.deps import get_alerts, get_bar_service, get_universe
@@ -245,13 +245,14 @@ def rule_occurrences(
     read = _read(body, service, alerts, universe, clock)
     if isinstance(read, MachineRead):
         closed = len(read.result.frame)
-        at = [m.at for m in machine_history.marks(read.machine, read.track, 0, read.logged)]
+        marks = machine_history.marks(read.machine, read.track, 0, read.logged)
     else:
         frame = read.result.frame
         closed = _closed(read.result, clock)
         with np.errstate(all="ignore"):
             v = verdicts(read.filters.groups, frame, read.inputs.outputs)
-        at = fired_at(v[:closed], read.firing, read.logged)
+        marks = marks_of(v[:closed], read.firing, 0, read.logged, watcher=True)
+    at = [m.at for m in marks if m.kind != "swallowed"]
     result = read.result
     times = result.frame.time[np.array(at, dtype=np.int64)]
     return OccurrencesResponse(

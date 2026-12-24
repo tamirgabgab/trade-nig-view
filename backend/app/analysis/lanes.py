@@ -308,16 +308,6 @@ def marks_of(
     ]
 
 
-def fired_at(v: Int8Array, firing: Firing, logged: Mapping[int, str]) -> list[int]:
-    """The bars ``marks_of`` marks as a firing, in the log or not (an expression's: where it
-    becomes true), on all of the closed bars ``v`` (Find, WV1)."""
-    _, fires = step(
-        v, WatchState(checked=0), hold=holding(v, firing.hold_bars), trigger=firing.trigger,
-        rearm_bars=firing.rearm_bars, cooldown=firing.cooldown,
-    )  # fmt: skip
-    return sorted({*fires, *(at for at in logged if at < len(v))})
-
-
 def _why(s: Swallowed, firing: Firing) -> str:
     if s.cool > 0:
         bar = firing.cooldown - s.cool + 1
