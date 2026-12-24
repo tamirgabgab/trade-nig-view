@@ -16,6 +16,7 @@ const MARKS: Record<StepState, readonly [typeof Check, BadgeTone]> = {
   done: [Check, 'neutral'],
   waiting: [Clock, 'neutral'],
   missing: [CircleDashed, 'warning'],
+  plan: [Clock, 'neutral'],
   blocked: [Ban, 'warning'],
   stale: [RefreshCw, 'warning'],
 };
@@ -23,7 +24,7 @@ const MARKS: Record<StepState, readonly [typeof Check, BadgeTone]> = {
 /**
  * The Desk tab (DT14, ADR 0135): one trade on the charted symbol and its Trade plan drawing,
  * walked in the pack's order from the scan to the journal. Each step is a part that already
- * exists, shown with its state (done, waiting, missing, blocked, stale) and why; it opens to
+ * exists, shown with its state (done, waiting, missing, waits for the plan, blocked, stale) and why; it opens to
  * that part's own component. The order guides and does not gate: a step passed over is marked
  * Skipped. Paper only: the walk ends at today's entries and the journal, never at a broker.
  */

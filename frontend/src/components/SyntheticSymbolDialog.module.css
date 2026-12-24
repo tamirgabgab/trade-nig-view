@@ -59,6 +59,12 @@
   padding: 0;
 }
 
+/* A field's own error, under its control (QW2). */
+.field > .error {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
 /* The warning, the error and the buttons, kept in view while a long form (a parametric
    symbol's) scrolls. */
 .footer {

@@ -148,9 +148,8 @@ describe('AlertsPanel', () => {
     const user = userEvent.setup();
     renderWithQuery(<AlertsPanel />);
     expect(await screen.findByText('No alert has fired yet.')).toBeInTheDocument();
-    const create = screen.getAllByRole('button', { name: 'Create alert' });
-    expect(create).toHaveLength(2); // the header's and the empty state's
-    await user.click(create[1] as HTMLElement);
+    // One button: the empty state's (QW2).
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
     expect(useUiStore.getState().modal).toBe('alert');
     await user.click(screen.getByRole('button', { name: 'Allow browser notifications' }));
     expect(requestPermission).toHaveBeenCalled();

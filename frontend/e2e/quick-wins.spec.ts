@@ -1,0 +1,153 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { clearLedger, freshStart, openTab } from './fixtures.ts';
+import { seedLedger } from './ledgerSeed.ts';
+
+/** Phase QW (docs/QW_PLAN.md): the gains' and the losses' own colours (QW1, ADR 0248), and the
+ *  frame that does not break (QW2, ADR 0249). */
+
+test.beforeEach(async ({ page }) => {
+  await freshStart(page);
+});
+
+/** A colour as the browser computes it: 'rgb(r, g, b)'. */
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => String(parseInt(hex.slice(i, i + 2), 16))).join(', ')})`;
+
+test('My colors: numbers, cards and tinted cells take the picked pair; the candles do not', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // Both read well on the dark theme, so they are shown as they are.
+  const [gain, loss] = ['#58a6ff', '#ffa657'];
+  const token = (name: string) =>
+    page.evaluate(
+      (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
+      name,
+    );
+  const candles = [await token('--color-up'), await token('--color-down')];
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('tab', { name: 'Appearance' }).click();
+  await dialog.getByLabel('Gain and loss colors').selectOption('my_colors');
+  await dialog.getByLabel('Gains', { exact: true }).fill(gain);
+  await dialog.getByLabel('Losses', { exact: true }).fill(loss);
+  await expect(dialog.getByText('+1.23%')).toHaveCSS('color', rgb(gain));
+  await expect(dialog.getByText('−1.23%')).toHaveCSS('color', rgb(loss));
+  await page.keyboard.press('Escape');
+  expect([await token('--color-up'), await token('--color-down')]).toEqual(candles);
+
+  await page.getByRole('button', { name: 'Markets', exact: true }).click();
+  const markets = page.getByRole('region', { name: 'Markets', exact: true });
+  await markets.getByRole('group', { name: /members by/ }).waitFor();
+  // Every number on the page that says which way it went is in one of the two.
+  const colours = await markets
+    .locator('[class*="_up_"], [class*="_down_"]')
+    .evaluateAll((all) =>
+      all.map((e) => [e.matches('[class*="_up_"]') ? 'up' : 'down', getComputedStyle(e).color]),
+    );
+  expect(colours.length).toBeGreaterThan(3);
+  for (const [dir, colour] of colours) expect(colour).toBe(rgb(dir === 'up' ? gain : loss));
+});
+
+/** The widest any button of the top bar passes the window's right edge, in px (0: none does). */
+const overflow = (page: Page) =>
+  page.evaluate(() => {
+    const right = window.innerWidth;
+    // Not a menu's rows: one that is closing keeps its place of before.
+    const buttons = [
+      ...document.querySelectorAll('[aria-label="App toolbar"] button:not([role^="menuitem"])'),
+    ];
+    return Math.max(0, ...buttons.map((b) => Math.round(b.getBoundingClientRect().right - right)));
+  });
+
+test('no button of the top bar leaves the window, from 1280 to 1920, long layout name or not', async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto('/');
+  const layout = page.getByRole('button', { name: /^Layout: / });
+  await layout.waitFor();
+  // Every 20 px, and each width where the bar changes with one pixel above it.
+  const steps = [1279, 1280, 1439, 1440, 1499, 1500, 1559, 1560, 1679, 1680];
+  const widths = Array.from({ length: 33 }, (_, i) => 1280 + 20 * i).concat(steps);
+  const bad: string[] = [];
+  const walk = async (what: string) => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      const over = await overflow(page);
+      if (over > 0) bad.push(`${what} at ${String(width)}: ${String(over)} px`);
+    }
+  };
+  await walk('short');
+  await layout.click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
+  const rename = page.getByRole('dialog');
+  await rename.getByRole('textbox').fill('Swing trades on small caps, weekly review and more');
+  await rename.getByRole('textbox').press('Enter');
+  await expect(layout).toHaveAccessibleName(/^Layout: Swing trades/);
+  await walk('long');
+  expect(bad).toEqual([]);
+});
+
+/** The page's cumulative layout shift, from its first paint (`watchShift` before it opens). */
+const shift = (page: Page) => page.evaluate(() => (window as unknown as { shift: number }).shift);
+
+for (const [name, path] of [
+  ['Markets', '/#/markets'],
+  ['Sectors › Map', '/#/sectors/map'],
+] as const)
+  test(`${name} holds its place while it loads: a layout shift under 0.1`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(() => {
+      const w = window as unknown as { shift: number };
+      w.shift = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as (PerformanceEntry & { value: number })[])
+          w.shift += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto('about:blank'); // a hash alone would not load the page again
+    await page.goto(path);
+    await page.getByRole('group', { name: /members by/ }).waitFor();
+    await page.waitForLoadState('networkidle');
+    expect(await shift(page)).toBeLessThan(0.1);
+  });
+
+test('a server that does not answer: one note over every page, and it fills in by itself', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await seedLedger(page);
+  await page.reload();
+  await page.getByRole('button', { name: /^Layout: / }).waitFor();
+  const note = page.getByRole('alert').filter({ hasText: "ChartLab's server does not answer." });
+  await expect(note).toHaveCount(0);
+
+  await page.route('**/api/**', (route) => route.abort());
+  await expect(note).toBeVisible({ timeout: 15_000 }); // the next look at the server
+  await expect(note).toContainText('What is on the screen is from before');
+  await page.getByRole('button', { name: 'Markets', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Markets', exact: true })).toBeVisible();
+  await expect(note).toHaveCount(1);
+  await expect(page.getByText('Failed to fetch')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Chart', exact: true }).click();
+  await openTab(page, 'Portfolio');
+  const portfolio = page.getByRole('region', { name: 'Portfolio', exact: true });
+  await expect(portfolio.getByText('Reading your portfolio…')).toBeAttached();
+  await expect(page.getByText('Failed to fetch')).toHaveCount(0);
+  // An empty table, or "add an account", would say "you hold nothing".
+  await expect(portfolio.getByRole('table', { name: 'Holdings' })).toHaveCount(0);
+  await expect(portfolio).not.toContainText('add an account');
+
+  await page.unroute('**/api/**');
+  await note.getByRole('button', { name: 'Retry' }).click();
+  await expect(note).toHaveCount(0);
+  await expect(
+    portfolio
+      .getByRole('table', { name: 'Holdings' })
+      .getByRole('cell', { name: 'AAPL', exact: true }),
+  ).toBeVisible();
+  await page.unrouteAll();
+  await clearLedger(page);
+});

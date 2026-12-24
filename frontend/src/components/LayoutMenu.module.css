@@ -1,9 +1,15 @@
+/* The bar's one part that gives way (QW2): a long name shortens, so no button leaves the window. */
+.room {
+  min-width: 0;
+}
+
 .button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   height: 32px;
-  max-width: 260px;
+  min-width: 0;
+  max-width: min(260px, 100%);
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
@@ -40,6 +46,14 @@
   color: var(--color-error-text);
 }
 
+/* Below 1560px the bar has no room for the quiet state, only for a save that failed; the others
+   stay in the button's accessible name. */
+@media (max-width: 1559px) {
+  .status:not([data-status='error']) {
+    display: none;
+  }
+}
+
 /* Below 1280px: the save state stays in the button's accessible name. */
 @media (max-width: 1279px) {
   .status {
@@ -47,7 +61,7 @@
   }
 
   .button {
-    max-width: 160px;
+    max-width: min(160px, 100%);
   }
 }
 

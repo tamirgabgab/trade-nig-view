@@ -64,6 +64,11 @@
   outline-offset: 2px;
 }
 
+/* A number under its header, both at the right (QW2). */
+.num {
+  text-align: right;
+}
+
 /* The line and the cell's own space, so the column is as wide with no line in it (FL1). */
 .spark {
   width: calc(36px + var(--space-3));

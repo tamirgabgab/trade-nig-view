@@ -145,9 +145,12 @@ export function AlertsPanel() {
         ) : (
           <>
             <div className={styles.head}>
-              <Button variant="primary" onClick={create}>
-                {createLabel}
-              </Button>
+              {/* An empty list has the button in its middle (QW2). */}
+              {(data === undefined || listed.length > 0) && (
+                <Button variant="primary" onClick={create}>
+                  {createLabel}
+                </Button>
+              )}
               {watchers && (
                 <Button
                   onClick={() => {

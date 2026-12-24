@@ -36,6 +36,7 @@ import { SymbolMenu } from './components/SymbolMenu.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
 import { ChartBackdropDialog } from './components/ChartBackdropDialog.tsx';
 import { TaseSearchDialog } from './components/TaseSearchDialog.tsx';
+import { ServerDown } from './components/ServerDown.tsx';
 import { Toast } from './components/Toast.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
@@ -313,6 +314,7 @@ export function App() {
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
+      <ServerDown />
       <WindowTitle />
       <SymbolSearchDialog />
       <OnceOpened modals={['synthetic', 'syntheticDelete']}>

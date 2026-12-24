@@ -14,6 +14,11 @@
   margin: 0 0 var(--space-3);
 }
 
+/* A tab's first row stands clear of the tabs' line (QW2). */
+.panel {
+  padding-top: var(--space-3);
+}
+
 .section {
   margin: 0 0 var(--space-4);
 }

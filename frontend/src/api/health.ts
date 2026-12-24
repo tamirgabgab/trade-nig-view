@@ -17,14 +17,19 @@ export function parseHealth(body: unknown): Health {
 }
 
 const HEALTH_POLL_MS = 10_000;
+/** How often the server is tried while it does not answer: the badge and every waiting query. */
+export const DOWN_POLL_MS = 3_000;
 
-/** Polls GET /api/health so the status badge reacts when the backend stops or starts. */
+/** Polls GET /api/health so the status badge and the note over the views (`ServerDown`) react when
+ *  the backend stops or starts. `down` holds between two tries (`isError` does not, before the
+ *  first answer). */
 export function useHealth() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['health'],
     queryFn: ({ signal }) => apiGet('/health', parseHealth, { signal }),
-    refetchInterval: HEALTH_POLL_MS,
+    refetchInterval: (q) => (q.state.status === 'error' ? DOWN_POLL_MS : HEALTH_POLL_MS),
     retry: false,
     staleTime: 0,
   });
+  return { ...query, down: query.errorUpdatedAt > query.dataUpdatedAt };
 }

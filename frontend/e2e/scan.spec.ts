@@ -29,7 +29,7 @@ test('DT7: a time-of-day alert from the dialog, dated, shows its day in the Aler
   await dialog.getByLabel('Watch').selectOption('time');
   await dialog.getByLabel('At (exchange clock)').fill('10:00');
   await expect(dialog.getByRole('checkbox', { name: /Before the close/ })).not.toBeChecked();
-  await dialog.getByLabel(/Only on/).fill('2030-01-02');
+  await dialog.getByRole('textbox', { name: /Only on/ }).fill('02/01/2030');
   await dialog.getByRole('button', { name: 'Create alert' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Created alert: AAPL at 10:00' }),

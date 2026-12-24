@@ -14,7 +14,7 @@ export function LayoutMenu() {
   const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
 
   return (
-    <div ref={wrapperRef} className={menuStyles.wrapper}>
+    <div ref={wrapperRef} className={`${menuStyles.wrapper} ${styles.room}`}>
       <button
         type="button"
         className={styles.button}

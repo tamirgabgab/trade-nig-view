@@ -26,8 +26,10 @@ import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { PageEmpty } from '../components/PageEmpty.tsx';
 import { format } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
@@ -190,7 +192,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
             {errorText(failed)}
           </p>
         )}
-        {accounts.data !== undefined && list.length === 0 ? (
+        {accounts.data === undefined ? (
+          failed === undefined && <Skeleton label="Reading your portfolio…" />
+        ) : list.length === 0 ? (
           <>
             <PageEmpty
               icon={<WalletCards size={28} />}
@@ -276,7 +280,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 useUiStore.getState().setPageTab('portfolio', next);
               }}
             />
-            <div {...tabPanel('portfolio', tab)}>
+            <div {...tabPanel('portfolio', tab)} className={styles.panel}>
               {tab === 'performance' ? (
                 <PerformanceTab account={filter} accounts={list} />
               ) : tab === 'decisions' ? (
@@ -293,6 +297,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 <NetWorthTab />
               ) : tab === 'goals' ? (
                 <GoalsTab />
+              ) : holdings.data === undefined || transactions.data === undefined ? (
+                failed === undefined && <Skeleton label="Reading your holdings…" />
               ) : (
                 <>
                   <LedgerHealth
@@ -363,10 +369,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                       </p>
                     )}
                     {[
-                      ...new Set([
-                        ...(holdings.data?.warnings ?? []),
-                        ...(ifSold.data?.warnings ?? []),
-                      ]),
+                      ...new Set([...holdings.data.warnings, ...(ifSold.data?.warnings ?? [])]),
                     ].map((w) => (
                       <p key={w} className={styles.warning}>
                         {w}
@@ -408,7 +411,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                         </tr>
                       </thead>
                       <tbody>
-                        {shown(holdings.data?.holdings ?? []).map((h) => (
+                        {shown(holdings.data.holdings).map((h) => (
                           <tr key={holdingId(h)}>
                             <td>{named.get(h.account_id)?.name}</td>
                             <td title={h.name ?? undefined}>
@@ -443,7 +446,12 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                             <td className={styles.num}>{money(h.cost_ils, 'ILS')}</td>
                             <td className={styles.num}>{format(h.lots.length, 'count')}</td>
                             <td className={styles.num}>{money(soldRow(h)?.value, 'ILS')}</td>
-                            <td className={styles.num}>{money(soldRow(h)?.gain, 'ILS')}</td>
+                            <td className={styles.num}>
+                              <Gain
+                                value={soldRow(h)?.gain}
+                                text={money(soldRow(h)?.gain, 'ILS')}
+                              />
+                            </td>
                             <td className={styles.num}>{money(soldRow(h)?.tax, 'ILS')}</td>
                             <td>
                               {!h.model && (
@@ -483,14 +491,14 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                         </tr>
                       </thead>
                       <tbody>
-                        {shown(holdings.data?.cash ?? []).map((c) => (
+                        {shown(holdings.data.cash).map((c) => (
                           <tr key={`${String(c.account_id)}-${c.currency}`}>
                             <td>{named.get(c.account_id)?.name}</td>
                             <td>Cash in {c.currency}</td>
                             <td className={styles.num}>{money(c.amount, c.currency)}</td>
                           </tr>
                         ))}
-                        {shown(holdings.data?.balances ?? []).map((b) => (
+                        {shown(holdings.data.balances).map((b) => (
                           <tr key={`b-${String(b.account_id)}`}>
                             <td>{named.get(b.account_id)?.name}</td>
                             <td>Balance on {b.day}</td>
@@ -532,7 +540,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                         </tr>
                       </thead>
                       <tbody>
-                        {shown(transactions.data ?? []).map((t) => (
+                        {shown(transactions.data).map((t) => (
                           <tr key={t.id}>
                             <td>
                               {t.day}{' '}

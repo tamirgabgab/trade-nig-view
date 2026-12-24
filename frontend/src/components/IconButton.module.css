@@ -86,8 +86,11 @@
   transition-delay: 300ms;
 }
 
-/* The menu or popover it opened says the same, and the tooltip would cover it (UT9). */
-.button[aria-expanded='true'][aria-haspopup] > .tooltip {
+/* The menu or popover it opened says the same, and the tooltip would cover it (UT9); so would the
+   tooltip of a button just clicked, over the panel it opened (QW2): it is back once the button is
+   left, or at once from the keyboard. */
+.button[aria-expanded='true'][aria-haspopup] > .tooltip,
+.button:focus:not(:focus-visible) > .tooltip {
   opacity: 0;
 }
 
