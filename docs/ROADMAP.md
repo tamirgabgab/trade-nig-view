@@ -1165,6 +1165,19 @@ additions that Phase QW does not have. No calculated number moves.
   a file's rows the ledger has already marked and left out, a row of a tab's sections in the five long tabs, one line for an
   import in Today, four ready-made screens (2026-12-24, ADR 0256)
 
+### Phase WV — Find it, see it whole, know where it came from (planned 2026-12-24)
+Picked by the user on 2026-12-24 out of 14 proposals ([WV_PLAN.md](WV_PLAN.md)): twelve of them, and four small faults.
+No calculated number moves. The models, the efforts and the questions of each round are in the plan.
+- [ ] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults
+- [ ] WV2 — Two cursors with the difference between them; one period of a symbol over another
+- [ ] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols
+- [ ] WV4 — A wall of small charts for a watchlist, the Screener's results or Holdings
+- [ ] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value
+- [ ] WV6 — A page for a day
+- [ ] WV7 — A page for a symbol
+- [ ] WV8 — Where a number comes from
+- [ ] WV9 — The close: the guide, a review of the phase, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
