@@ -1,7 +1,7 @@
 # ADR 0254 — Results that know their inputs
 
 - Status: Accepted (2026-12-24)
-- Round: UI1 (`docs/UI_PLAN.md`). Amends ADR [0195](0195-planner-results-as-a-story.md) (the results as a story). One new
+- Round: UI1 (`docs/UI_PLAN.md`). Amends ADR [0195](0195-the-planners-results-as-a-story.md) (the results as a story). One new
   field in a response; no existing number moves, no `app.db` migration, no new dependency.
 
 ## Context
@@ -16,8 +16,8 @@ does not use never sets it, and a setting it reads (Settings › Tax, the issuer
 those through one hook, `useRequestSources`, so that the request it compares, and the one its buttons send, is always today's.
 
 **Marked, not removed.** A line over the results, the numbers at 0.7 opacity and without colour (0.85 in the Contrast theme),
-and **Run again**, which runs the same button. They stay readable: comparing with them is why the input was changed. The line
-sticks to the top while the results scroll.
+and **Run again**, which runs the same button. They stay readable: comparing with them is why the input was changed. In the
+Planner the line stays at the top while the results scroll.
 
 **The backtest marks only its own form.** A run remembers that the form started it; an idea's run or a saved one is never
 marked. Another symbol on the chart is no change, since the results name their own. A commission that was not typed follows the

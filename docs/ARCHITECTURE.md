@@ -455,7 +455,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `watchlists` | `/watchlists`, `/watchlists/holdings` | Named watchlists; an unsaved `Default` until the first save; a `Sectors` list seeded once (ADR 0064); each real account's holdings as a read-only list, the screen's read only (XY16, ADR 0197) |
 | `synthetic` | `/synthetic` | Synthetic symbol definitions, previews and references (ADR 0031 to 0034); `POST /synthetic/pairs` opens or saves the pair of two market symbols, `{a, b, op: ratio\|spread}` (ADR 0158) |
 | `macro` | `/macro/series` | Bank of Israel series (ADR 0018) |
-| `planner` | `/planner/assets`, `/planner/market` | Ticker history depth; the market account (ADR 0019), its tax by year and the savings vehicles (ADR 0096) |
+| `planner` | `/planner/assets`, `/planner/market` | Ticker history depth; the market account (ADR 0019), its path with the value in shekels of the first deposit's day (`real`, ADR 0254), its tax by year and the savings vehicles (ADR 0096) |
 | `withdraw_retire` | `/planner/withdraw/retire/study`, `/planner/withdraw/retire/simulate` | Both phases of a retirement plan on every start and world, each vehicle alone, and the months drawn past the data (ADR 0099) |
 | `home` | `/planner/home`, `/planner/tax-presets` | The apartment and mortgage; built-in tax tables (ADR 0020, 0025) |
 | `scenario` | `/planner/run`, `/planner/study` | Two options on the same money; every start in history (ADR 0021, 0023) |
