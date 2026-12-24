@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from app.backtest.evaluation import deflated_sharpe, moments
-from app.backtest.metrics import Metrics, bar_returns
+from app.backtest.metrics import Metrics, excess_returns
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import structure_key
 from app.backtest.strategy import PythonStrategy, Strategy
@@ -100,11 +100,16 @@ def record_run(
 
 
 def deflated(
-    equity: FloatArray, capital: float, trials: Trials, bars_per_year: float
+    equity: FloatArray,
+    capital: float,
+    trials: Trials,
+    bars_per_year: float,
+    idle: FloatArray | None = None,
 ) -> float | None:
-    """The Deflated Sharpe of a run's equity among ``trials`` (None: not defined)."""
+    """The Deflated Sharpe of a run's equity among ``trials`` (None: not defined); ``idle``: the
+    growth of its idle cash, which its returns are read above (BT1)."""
     if not bars_per_year > 0:
         return None
-    m = moments(bar_returns(equity, capital))
+    m = moments(excess_returns(equity, capital, idle))
     value = deflated_sharpe(m, trials.count, trials.variance / bars_per_year)
     return value if math.isfinite(value) else None

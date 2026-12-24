@@ -53,6 +53,7 @@ import numpy as np
 from app.analysis.covariance import last_per
 from app.api.backtest import BacktestSettings, engine_settings
 from app.api.strategies import signals_of, source_of
+from app.backtest.cash import since
 from app.backtest.engine import AT_CLOSE, AT_OPEN, BoolArray, Run, Settings
 from app.backtest.market import YEAR_SECONDS, close_times, first_bar, open_times
 from app.backtest.metrics import Metrics, compute
@@ -124,7 +125,14 @@ class SleeveRun:
             trades[-1] = replace(trades[-1], exit_index=len(equity))
             equity[-1] = r.marked
         opens = open_times(self.frame.time[s:], self.interval, self.info)
-        return Sleeve(self.closes[s:], equity, trades, opens=opens, sold=float(r.equity[-1]))
+        return Sleeve(
+            self.closes[s:],
+            equity,
+            trades,
+            opens=opens,
+            sold=float(r.equity[-1]),
+            since=since(self.closes, s),
+        )
 
     def volatility(self) -> FloatArray:
         """The HAR volatility forecast a year at each close (NaN before the first fit)."""
@@ -318,7 +326,8 @@ def run_agent(
         None if limits is None else Gates(limits, [r.info.symbol for r in sleeves], nyse_hours()[1])
     )
     weight = _weight(definition, strategies, sleeves, n)
-    account = combine([r.sleeve() for r in sleeves], capital, weight, gates)
+    calc = definition.settings.calc
+    account = combine([r.sleeve() for r in sleeves], capital, weight, gates, calc)
     kill = None if limits is None else limits.kill_drawdown_pct
     if killed is None and kill is not None:
         # On final bars only: a kill is for good, and a provisional bar may be revised.
@@ -333,18 +342,35 @@ def run_agent(
         if len(hit):  # flat from its close: the sleeves again (it fires once)
             killed = int(account.times[hit[0]])
             strategies, sleeves = sleeves_to(killed)
-            account = combine([r.sleeve() for r in sleeves], capital, weight, gates)
+            account = combine([r.sleeve() for r in sleeves], capital, weight, gates, calc)
     # The years from the first bar opened to the last: as a watchlist's portfolio reads them.
     opened = [r.frame.time[r.start :] for r in sleeves]
     years = float(max(t[-1] for t in opened) - min(t[0] for t in opened)) / YEAR_SECONDS
     per_year = (len(account.times) - 1) / years if years > 0 else float("nan")
-    metrics = compute(account.equity, account.trades, account.in_market, years, per_year, capital)
+    metrics = compute(
+        account.equity,
+        account.trades,
+        account.in_market,
+        years,
+        per_year,
+        capital,
+        idle=account.idle,
+    )
     held = held_equally(
         [(r.closes[r.start :], hold(r.frame, r.start, r.settings, r.info)[0]) for r in sleeves],
         capital,
         account.times,
+        account.idle,
     )
-    held_metrics = compute(held, [], np.ones(len(held), dtype=np.bool_), years, per_year, capital)
+    held_metrics = compute(
+        held,
+        [],
+        np.ones(len(held), dtype=np.bool_),
+        years,
+        per_year,
+        capital,
+        idle=account.idle,
+    )
     events = _events(sleeves, account, killed, capital)
     until = max(f.data_until for f in frozen)
     return AgentRun(

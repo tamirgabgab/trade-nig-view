@@ -533,6 +533,24 @@ describe('settings sync (DEF0)', () => {
       expect(server.settings.appearance.accent).toBe(read);
     }
   });
+  it('imports a file from before BT1 with its rate of 0 as the new default (BT1)', async () => {
+    const server = backend(0);
+    stop = startSettingsSync();
+    const old = appDefaults();
+    for (const [version, saved, read] of [
+      [4, 0, 2],
+      [4, 3.5, 3.5],
+      [5, 0, 0],
+    ] as const) {
+      await importSettings({
+        app: 'ChartLab settings',
+        schema_version: version,
+        settings: { ...old, calculations: { ...old.calculations, risk_free_pct: saved } },
+      });
+      expect(server.settings.calculations.risk_free_pct).toBe(read);
+    }
+  });
+
   it('moves the favourites and tool options this browser kept before DEF10 in once', async () => {
     // As the old code wrote them (zustand persist: the state under "state").
     localStorage.setItem(

@@ -12,6 +12,8 @@ import {
   SPREADS,
   START_PROFILES,
   calcOf,
+  DEFAULT_CALC,
+  interestOf,
   isDefaultCalc,
   sanitizeBacktests,
   sanitizeCalculations,
@@ -84,6 +86,8 @@ describe('the sanitizers keep only what the backend accepts', () => {
       seed: 1.5,
       holdout_pct: 20,
       min_trades: 5,
+      cash_interest: 'yes',
+      risk_fall_pct: 5,
     });
     expect(c).toEqual({
       ...CALCULATIONS_DEFAULTS,
@@ -115,13 +119,28 @@ describe('the sanitizers keep only what the backend accepts', () => {
     expect([rv('equity'), rv('volatility')]).toEqual(['har', 'har_rv']);
   });
 
-  it("a run's calc is sent only when it is not today's", () => {
-    expect(isDefaultCalc(calcOf(CALCULATIONS_DEFAULTS))).toBe(true);
-    expect(isDefaultCalc(calcOf({ ...CALCULATIONS_DEFAULTS, risk_free_pct: 2 }))).toBe(false);
+  it("a run's calc is sent only when it is not the API's own default", () => {
+    // BT1: the API's own default pays no interest; Settings' does.
+    const off = { ...CALCULATIONS_DEFAULTS, risk_free_pct: 0, cash_interest: false };
+    expect(isDefaultCalc(calcOf(off))).toBe(true);
+    expect(isDefaultCalc(calcOf({ ...off, risk_free_pct: 2 }))).toBe(false);
+    expect(isDefaultCalc(calcOf({ ...off, cash_interest: true }))).toBe(false);
     expect(calcOf({ ...CALCULATIONS_DEFAULTS, seed: 9 })).toEqual({
       annualisation: 'measured',
-      risk_free_pct: 0,
+      risk_free_pct: 2,
       sigma: 'sample',
+      cash_interest: true,
     });
+    for (const [field, value] of Object.entries(DEFAULT_CALC)) {
+      expect(property('Calc', field).default, field).toEqual(value);
+    }
+  });
+});
+
+describe('What a leaderboard run and a paper agent take of the calculations (BT1)', () => {
+  it('is the interest alone, and no rate at all when idle cash earns nothing', () => {
+    const c = { ...CALCULATIONS_DEFAULTS, sigma: 'population', risk_free_pct: 3 } as const;
+    expect(interestOf(c)).toEqual({ ...DEFAULT_CALC, risk_free_pct: 3, cash_interest: true });
+    expect(interestOf({ ...c, cash_interest: false })).toEqual(DEFAULT_CALC);
   });
 });

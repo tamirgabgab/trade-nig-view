@@ -95,6 +95,17 @@ def test_a_definition_from_before_hashes_as_it_did() -> None:
     assert (
         digest(live, frozen) == "2cafd580a7a4045727eba59594652af3bf0effb7f2d49678ee0b172409f1bfc2"
     )
+    # A calc of its own, before BT1's interest on idle cash (computed at ed0c0ff7).
+    calc: dict[str, Any] = {"risk_free_pct": 4, "sigma": "population"}
+    own = {"settings": {"calc": calc}}
+    measured = AgentDefinition.model_validate(live.model_dump(mode="json") | own)
+    assert (
+        digest(measured, frozen)
+        == "2571a24f4a178fccbc218a18f62e0b98929da0209103196421de29f2ba425517"
+    )
+    calc["cash_interest"] = True
+    paid = AgentDefinition.model_validate(live.model_dump(mode="json") | own)
+    assert digest(paid, frozen) != digest(measured, frozen)
     limited = plain.model_copy(update={"limits": Limits(max_positions=1)})
     assert digest(limited, frozen) != digest(plain, frozen)
     # A Python strategy's copy (its file's hash), the spread on: computed at 897e505, before

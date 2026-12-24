@@ -62,7 +62,7 @@ async function save(request: APIRequestContext, row: object): Promise<string> {
   return ((await saved.json()) as { name: string }).name;
 }
 
-async function deleteStrategy(request: APIRequestContext, name: string) {
+export async function deleteStrategy(request: APIRequestContext, name: string) {
   const path = `/api/strategies/${encodeURIComponent(name)}`;
   const { revision } = (await (await request.get(path)).json()) as { revision: number };
   const gone = await request.delete(`${path}?revision=${String(revision)}`);

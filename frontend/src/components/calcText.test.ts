@@ -12,11 +12,21 @@ describe('calcText', () => {
 
   it('names only what differs, each number through format()', () => {
     expect(calcText({ ...DEFAULT_CALC, risk_free_pct: 4 })).toBe(
-      'The volatility, Sharpe and Sortino computed with a risk-free rate of 4.00% a year (Settings › Calculations).',
+      'The volatility, Sharpe and Sortino computed with a risk-free rate of 4.00% a year. (Settings › Calculations)',
     );
-    expect(calcText({ annualisation: 'trading_252', risk_free_pct: 0, sigma: 'population' })).toBe(
-      'The volatility, Sharpe and Sortino computed with years of 252 trading days, the population standard deviation (n) (Settings › Calculations).',
+    const other = { ...DEFAULT_CALC, annualisation: 'trading_252', sigma: 'population' } as const;
+    expect(calcText(other)).toBe(
+      'The volatility, Sharpe and Sortino computed with years of 252 trading days, the population standard deviation (n). (Settings › Calculations)',
     );
+  });
+
+  it('names the interest on idle cash instead of the rate it measures by (BT1)', () => {
+    const paid = { ...DEFAULT_CALC, risk_free_pct: 2, cash_interest: true };
+    expect(calcText(paid)).toBe(
+      'Idle cash earns 2.00% a year; the Sharpe and Sortino read the return above it. (Settings › Calculations)',
+    );
+    expect(calcText({ ...paid, risk_free_pct: 0 })).toBeNull();
+    expect(calcText({ ...paid, sigma: 'population' })).toContain('above it. The volatility, ');
   });
 });
 

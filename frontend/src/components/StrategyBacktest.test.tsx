@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { withCalc } from '../api/calc.ts';
 import { DEFAULT_COSTS, parseBacktest } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -362,7 +363,8 @@ describe('StrategyBacktest', () => {
         symbol: 'AAPL',
         interval: '1D',
         strategy: STRATEGY,
-        settings: { ...DEFAULT_COSTS, capital: 100000, cost_pct: 0.1 },
+        // BT1: Settings' rate, paid on idle cash.
+        settings: { ...withCalc(DEFAULT_COSTS), capital: 100000, cost_pct: 0.1 },
         start: null,
         until: null,
       },

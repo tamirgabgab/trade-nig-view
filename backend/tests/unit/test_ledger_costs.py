@@ -168,4 +168,4 @@ def test_the_list_of_fees_names_its_sources() -> None:
     # Every fund of the trading universe, but the ones whose sources disagree.
     universe = Universe.load(REPO_ROOT / "backend" / "config" / "universe.toml")
     funds = {s.symbol for s in universe.symbols if s.type == "etf"}
-    assert funds - listed.keys() == {"UUP", "HRL-F4.TA", "MTF-F115.TA"}
+    assert funds - listed.keys() == {"DBC", "EFA", "UUP", "HRL-F4.TA", "MTF-F115.TA"}

@@ -17,6 +17,7 @@ import {
   sanitizeCalculations,
   type Backtests,
   type Calculations,
+  withNewRate,
 } from './calcSettings.ts';
 import { DISPLAY_TIME_ZONE } from '../chart/timeZone.ts';
 import {
@@ -392,14 +393,16 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'chartlab.settings',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Persisted => sanitizePersisted(s),
       // v2 (ER3): blue was the default, so a copy saved before it holds the theme's own, as the
-      // backend's settings_v3_to_v4 moves the document.
+      // backend's settings_v3_to_v4 moves the document. v3 (BT1): the rate's default was 0, as
+      // settings_v4_to_v5 moves it.
       migrate: (persisted, version) => {
         const s = sanitizePersisted(persisted);
-        return version < 2 && s.accent === 'blue' ? { ...s, accent: 'theme' } : s;
+        if (version < 2 && s.accent === 'blue') s.accent = 'theme';
+        return version < 3 ? { ...s, calculations: withNewRate(s.calculations) } : s;
       },
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

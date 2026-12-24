@@ -46,10 +46,18 @@ from app.api.family import FamilyParams, FamilyTests, family
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import HISTORY_LIMIT, Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
+from app.backtest.cash import idle
 from app.backtest.engine import Trade
 from app.backtest.holdout import MIN_TRADES, annual_return, decided, pct
 from app.backtest.market import YEAR_SECONDS
-from app.backtest.metrics import Metrics, bar_returns, compute, metric_bars, span_years
+from app.backtest.metrics import (
+    Metrics,
+    bar_returns,
+    compute,
+    excess_returns,
+    metric_bars,
+    span_years,
+)
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import moved, numbers, with_number
@@ -352,7 +360,13 @@ def sweep(
     # Points that traded alike are one configuration to CSCV.
     matrix = (
         np.unique(
-            np.column_stack([bar_returns(t.result.equity, settings.capital) for t in runs if t]),
+            np.column_stack(
+                [
+                    excess_returns(t.result.equity, settings.capital, t.result.idle)
+                    for t in runs
+                    if t
+                ]
+            ),
             axis=1,
         )
         if ran
@@ -368,7 +382,9 @@ def sweep(
     if best is not None:
         t, p = runs[best], points[best]
         assert t is not None  # noqa: S101 - ``ran``
-        dsr = tr.deflated(t.result.equity, settings.capital, tried, t.market.bars_per_year)
+        dsr = tr.deflated(
+            t.result.equity, settings.capital, tried, t.market.bars_per_year, t.result.idle
+        )
         metric = _LABELS[body.metric]
         idea = save(
             ideas,
@@ -638,7 +654,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     begin0 = spans[0][1]
     years = float(frame.time[-1] - frame.time[begin0]) / YEAR_SECONDS
     per_year = (len(frame) - begin0 - 1) / years if years > 0 else math.nan
-    curve = np.asarray(stitched_equity)
+    curve, grown = np.asarray(stitched_equity), idle(frame.time, begin0, settings.calc)
     stitched = compute(
         curve,
         traded,
@@ -647,6 +663,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         metric_bars(settings.calc, per_year, frame, begin0, info.always_open),
         settings.capital,
         settings.calc,
+        grown,
     )
     held_equity, held = hold(frame, begin0, settings, info)
     # The last window ends at the last bar: a position open there counts, as in a backtest.
@@ -655,7 +672,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     mean_in = statistics.fmean(inner) if inner and all(map(math.isfinite, inner)) else math.nan
     outer = annual_return(stitched)
     efficiency = outer / mean_in if mean_in > 0 and math.isfinite(outer) else None
-    dsr = tr.deflated(curve, settings.capital, tried, per_year)
+    dsr = tr.deflated(curve, settings.capital, tried, per_year, grown)
     span = (
         "every year before it" if body.anchored else f"the {body.in_sample_years:g} years before it"
     )
@@ -733,13 +750,16 @@ class LuckResponse(BaseModel):
     bars: int
     seed: int = Field(description="The bootstraps' seed (DEF6)")
     by_trade: stats.Resampled | None = Field(
-        description="The trades' returns on the equity, redrawn; null: no trades"
+        description="The trades' returns on the equity, redrawn, without the interest on idle "
+        "cash; null: no trades"
     )
     by_bar: stats.Resampled | None = Field(
         description="The bar returns in blocks of `block_bars` on average, redrawn"
     )
     block_bars: int
-    probabilistic_sharpe: float | None = Field(description="P(the true Sharpe is above 0)")
+    probabilistic_sharpe: float | None = Field(
+        description="P(the true Sharpe is above 0), above the interest on idle cash (BT1)"
+    )
     deflated_sharpe: float | None
     trials: int = Field(description="Configurations of these rules tried on this symbol")
     against_hold: FamilyTests | None = Field(
@@ -779,7 +799,7 @@ def luck(
     per_year = t.market.bars_per_year
     block = max(1, round(per_year / 12)) if math.isfinite(per_year) else 1  # a month of bars
     r = bar_returns(equity, capital)
-    psr = stats.psr(stats.moments(r), 0.0)
+    psr = stats.psr(stats.moments(excess_returns(equity, capital, t.result.idle)), 0.0)
     held = bar_returns(hold(frame, start, settings, info)[0], capital)
     params = body.family.model_copy(update={"draws": body.draws, "seed": body.seed})
     alone = family((r - held)[:, None], params, per_year, "buy_and_hold")
@@ -792,7 +812,7 @@ def luck(
         by_bar=stats.bootstrap_bars(r, span_years(t.years, len(r)), block, body.draws, body.seed),
         block_bars=block,
         probabilistic_sharpe=psr if math.isfinite(psr) else None,
-        deflated_sharpe=tr.deflated(equity, capital, tried, per_year),
+        deflated_sharpe=tr.deflated(equity, capital, tried, per_year, t.result.idle),
         trials=tried.count,
         against_hold=alone,
     )

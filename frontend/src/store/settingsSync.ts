@@ -16,7 +16,7 @@ import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
 import { sanitizeAgents, sanitizeClaude } from './agentSettings.ts';
 import { sanitizePlanner } from './plannerSettings.ts';
 import { sanitizeEquity } from './equitySettings.ts';
-import { sanitizeBacktests, sanitizeCalculations } from './calcSettings.ts';
+import { sanitizeBacktests, sanitizeCalculations, withNewRate } from './calcSettings.ts';
 import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
 import { withInterval, stylesDoc } from './indicatorStore.ts';
@@ -600,8 +600,9 @@ export function saveBackupDir(dir: string | null): Promise<void> {
 
 /** A file exported before DEF2 keeps its time zone in `chart`: it moves to `dates`; one before
  *  DEF3 has the heatmap on or off: on is "normal"; one before ER3 (`version` under 4) saved the
- *  default accent as blue: the theme's own. As the backend's `settings_v1_to_v2`,
- *  `settings_v2_to_v3` and `settings_v3_to_v4` move a saved document. */
+ *  default accent as blue: the theme's own; one before BT1 (under 5) saved the default rate as 0:
+ *  the new default. As the backend's `settings_v1_to_v2` to `settings_v4_to_v5` move a saved
+ *  document. */
 function upgrade(doc: Record<string, unknown>, version: unknown): Record<string, unknown> {
   let out = doc;
   const chart = out['chart'];
@@ -620,6 +621,10 @@ function upgrade(doc: Record<string, unknown>, version: unknown): Record<string,
   const after = out['appearance'];
   if (typeof version === 'number' && version < 4 && isRecord(after) && after['accent'] === 'blue') {
     out = { ...out, appearance: { ...after, accent: 'theme' } };
+  }
+  const calc = out['calculations'];
+  if (typeof version === 'number' && version < 5 && isRecord(calc)) {
+    out = { ...out, calculations: withNewRate(calc) };
   }
   return out;
 }

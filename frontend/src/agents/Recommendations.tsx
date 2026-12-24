@@ -10,7 +10,8 @@ import { fetchStrategy, useProfiles } from '../api/strategies.ts';
 import { formatDay } from '../components/calendar.ts';
 import { DateField } from '../components/DateField.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
-import { format } from '../components/formatNumber.ts';
+import { format, formatFraction } from '../components/formatNumber.ts';
+import { CUTS_RISK_NOTE, cutsRisk, noEdgeText } from '../components/modelRole.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import { ProfilePicker } from '../components/ProfilePicker.tsx';
 import { symbolName } from '../components/symbolName.ts';
@@ -53,18 +54,27 @@ function Empty({ board, label }: { board: Board; label: string }) {
   }
   const e = board.evidence;
   if (board.edge === false) {
+    const accounts = [
+      ['out of sample', e?.account],
+      ['on the holdout', e?.holdout_account],
+    ] as const;
     return (
       <section className={styles.noEdge} aria-labelledby="no-edge">
         <h2 id="no-edge">No edge found: hold the index</h2>
         <p>
-          {board.model} does not beat buy-and-hold out of sample, so it gives no recommendation.
-          Buying and holding an index fund is the plan this evidence supports.
+          {board.model} {noEdgeText(board.model)} out of sample and on the holdout, so it gives no
+          recommendation. Buying and holding an index fund is the plan this evidence supports.
         </p>
         {e && (
           <p className={styles.muted}>
             {e.family}: beat buy-and-hold on {e.beat} of {e.scored} symbols out of sample and{' '}
             {e.holdout_beat} of {e.holdout_symbols} on the holdout; median Deflated Sharpe{' '}
             {format(e.median_dsr, 'ratio')}.
+            {accounts.map(
+              ([where, a]) =>
+                a &&
+                ` On one account ${where}: ${formatFraction(a.strategy.cagr)} a year against holding’s ${formatFraction(a.buy_and_hold.cagr)}, deepest fall ${formatFraction(a.strategy.max_drawdown)} against ${formatFraction(a.buy_and_hold.max_drawdown)}.`,
+            )}
           </p>
         )}
         <Button size="sm" onClick={openLeaderboard}>
@@ -269,6 +279,7 @@ export function Recommendations() {
                   .map(([s, why]) => `${symbolName(s)} (${why})`)
                   .join(', ')}`}
             </p>
+            {cutsRisk(board.model) && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
             {ticket === undefined ? (
               <Empty board={board} label={label} />
             ) : (

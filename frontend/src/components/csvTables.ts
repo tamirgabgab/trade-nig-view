@@ -440,8 +440,20 @@ export function screenLeftOut(result: ScreenResult): CsvTable {
   return fields(result.left_out, ['symbol', 'reason']);
 }
 
-export function leaderboard(rows: readonly LeaderboardRow[]): CsvTable {
-  return fields(rows, [
+/** `judged`: a run with a role (BT1): each row's account beside its symbols' medians. */
+export function leaderboard(rows: readonly LeaderboardRow[], judged: boolean): CsvTable {
+  const flat = rows.map((row) => ({
+    ...row,
+    account_return: row.account?.strategy.cagr,
+    account_hold_return: row.account?.buy_and_hold.cagr,
+    account_after_tax: row.account?.after_tax,
+    account_hold_after_tax: row.account?.hold_after_tax,
+    account_sharpe: row.account?.strategy.sharpe,
+    account_hold_sharpe: row.account?.buy_and_hold.sharpe,
+    account_drawdown: row.account?.strategy.max_drawdown,
+    account_hold_drawdown: row.account?.buy_and_hold.max_drawdown,
+  }));
+  return fields(flat, [
     'rank',
     'family',
     'side',
@@ -456,6 +468,19 @@ export function leaderboard(rows: readonly LeaderboardRow[]): CsvTable {
     'median_hold_return',
     'survives',
     'tested',
+    ...(judged
+      ? ([
+          'passes',
+          'account_return',
+          'account_hold_return',
+          'account_after_tax',
+          'account_hold_after_tax',
+          'account_sharpe',
+          'account_hold_sharpe',
+          'account_drawdown',
+          'account_hold_drawdown',
+        ] as const)
+      : []),
     'note',
   ]);
 }

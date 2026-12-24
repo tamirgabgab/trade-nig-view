@@ -81,6 +81,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         f.close.tolist(),
     )
     n = len(opens)
+    times = [int(x) for x in f.time]
     cost = settings.cost
     decision_cost = settings.cost + settings.slippage  # a fill's proportional costs, for decisions
     big_h = settings.reversal_window
@@ -548,6 +549,18 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             value = st["cash"] + (
                 p["units"] * closes[t] if p["side"] == 1 else -p["units"] * closes[t]
             )
+        # 5b. The account's idle cash earns the time since the last close: compound interest at
+        # the fixed rate, on the cash that is its own (a short's proceeds are not), and it is no
+        # part of a trade's profit.
+        if settings.calc.cash_interest:
+            rate = 1 + settings.calc.risk_free_pct / 100
+            passed = times[t] - times[t - 1] if t > 0 else 0
+            own = max(min(st["cash"], value), 0.0)
+            paid_in = own * (rate ** (passed / (365.25 * 86400)) - 1)
+            st["cash"] += paid_in
+            value += paid_in
+            if st["pos"] is not None:
+                st["pos"]["before"] += paid_in
         # Ruin, whichever fill lost the equity (with or without a position left).
         if value <= 0:
             if st["pos"] is not None:

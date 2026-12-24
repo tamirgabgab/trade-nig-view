@@ -104,7 +104,10 @@ def test_runs_start_on_a_sessions_first_bar_when_sessions_span_midnight(
         starts.append(int(frame.time[start]))
         bars = len(frame) - start
         result = SimpleNamespace(
-            equity=np.full(bars, settings.capital), in_market=np.zeros(bars, bool), trades=[]
+            equity=np.full(bars, settings.capital),
+            in_market=np.zeros(bars, bool),
+            trades=[],
+            idle=None,
         )
         return SimpleNamespace(metrics=SimpleNamespace(sharpe=0.5), result=result)
 
@@ -135,7 +138,7 @@ def _fake_trade(table: dict[tuple[str, int], float]) -> Any:
         bars = len(frame) - start
         growth = 1.01 if length == 2 else 1.0
         equity = settings.capital * growth ** np.arange(1, bars + 1)
-        result = SimpleNamespace(equity=equity, in_market=np.ones(bars, bool), trades=[])
+        result = SimpleNamespace(equity=equity, in_market=np.ones(bars, bool), trades=[], idle=None)
         sharpe = table.get((x.symbol, length))
         return SimpleNamespace(metrics=SimpleNamespace(sharpe=sharpe), result=result)
 
@@ -335,7 +338,10 @@ def test_a_close_at_a_windows_end_is_not_counted_among_the_trades(
             Trade(1, start + 2, 100.0, last, 101.0, "end", 1, 10.0, 0.01, None, 0.0, 0.0),
         ]
         result = SimpleNamespace(
-            equity=np.full(bars, settings.capital), in_market=np.ones(bars, bool), trades=trades
+            equity=np.full(bars, settings.capital),
+            in_market=np.ones(bars, bool),
+            trades=trades,
+            idle=None,
         )
         return SimpleNamespace(metrics=SimpleNamespace(sharpe=0.5), result=result)
 
@@ -485,9 +491,9 @@ def test_ties_are_broken_by_the_median_sharpe() -> None:
     assert [r.family for r in api.ranked(tied)] == ["b", "a"]
 
 
-def test_beats_needs_most_symbols_out_of_sample_and_on_the_holdout() -> None:
+def test_a_run_before_roles_needs_most_symbols_out_of_sample_and_on_the_holdout() -> None:
     good = row("g", [2.0, 2.0, 0.1], 60)  # beats on 2 of 3
-    assert not api.beats(good)  # no holdout yet
+    assert not api.beats(good, None)  # no holdout yet
     held = api.HoldoutOut(
         first=lb.day_of(0),
         symbols=[],
@@ -503,14 +509,47 @@ def test_beats_needs_most_symbols_out_of_sample_and_on_the_holdout() -> None:
     assert api.beats(
         good.model_copy(
             update={"holdout": held.model_copy(update={"symbols": [one, one, two], "beat": 2})}
-        )
+        ),
+        None,
     )
     assert not api.beats(
         good.model_copy(
             update={"holdout": held.model_copy(update={"symbols": [one, two], "beat": 1})}
-        )
+        ),
+        None,
     )
-    assert not api.beats(row("b", [0.1, 0.1, 2.0], 60).model_copy(update={"holdout": held}))
+    assert not api.beats(row("b", [0.1, 0.1, 2.0], 60).model_copy(update={"holdout": held}), None)
+
+
+def test_a_role_needs_its_account_to_pass_out_of_sample_and_on_the_holdout() -> None:
+    """BT1: the symbols that beat buy-and-hold no longer decide."""
+    held = api.HoldoutOut(
+        first=lb.day_of(0),
+        symbols=[],
+        beat=0,
+        trades=0,
+        median_return=None,
+        median_hold_return=None,
+    )
+    for out, on, good in ((True, True, True), (True, False, False), (False, True, False)):
+        r = row("g", [0.1, 0.1, 0.1], 60).model_copy(
+            update={"passes": out, "holdout": held.model_copy(update={"passes": on})}
+        )
+        assert (r.beat, api.beats(r, "beat"), api.beats(r, "risk")) == (0, good, good)
+    assert not api.beats(row("n", [2.0], 60).model_copy(update={"passes": True}), "risk")
+    assert [api.ending(role, good) for role in ("beat", "risk") for good in (True, False)] == [
+        "",
+        " (does not beat buy-and-hold)",
+        " · cuts risk",
+        " (does not cut risk)",
+    ]
+
+
+def test_a_row_that_ran_on_no_symbol_is_not_judged() -> None:
+    """Review: it said No, as if its account had failed."""
+    config = api.DEFAULTS[ProfileId.POSITION]
+    assert config.role == "beat"
+    assert api.judged(config, SETTINGS, [], []) == {"account": None, "passes": None}
 
 
 def test_a_proposed_familys_axes_skip_the_short_side() -> None:

@@ -22,6 +22,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
 from app.macro.service import MacroService
+from app.models.calc import Calc
 from app.storage.backtest_runs import BacktestRuns
 from app.storage.backup import BackupService
 from app.storage.documents import DocumentStore
@@ -213,6 +214,11 @@ def get_records(request: Request) -> Records:
 def get_agent_settings(request: Request) -> Agents:
     """Settings > Agents as saved now (DEF7)."""
     return cast("LiveSettings", request.app.state.live).get().agents
+
+
+def get_interest(request: Request) -> Calc:
+    """The interest a new live account's idle cash earns: Settings > Calculations' (BT1)."""
+    return cast("LiveSettings", request.app.state.live).get().calculations.interest()
 
 
 def get_planner_settings(request: Request) -> Planner:

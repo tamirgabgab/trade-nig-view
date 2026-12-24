@@ -528,3 +528,30 @@ def test_fixed_weights_on_a_day_one_model_has_no_return_count_its_share_only() -
     early = [d for d in _days(200) if d < cut]
     expected = np.prod([1 + 0.2 * a[d] + 0.2 * b.get(d, 0.0) for d in early]) - 1
     assert got.proposed.out_of_sample.total_return == pytest.approx(expected, rel=1e-12)
+
+
+def test_the_interest_is_paid_once_beside_a_model_from_before_it() -> None:
+    """Review (BT1): 40% on a model whose record earned nothing, 40% on one at 2% a year, and the
+    fifth no model holds: only that fifth earns beside them."""
+    a = 0.02 / 365.25
+    old, new = _record(A, "2025-06-01"), _record(B, "2025-06-01")
+    assert new.record is not None
+    paid = new.record.model_copy(update={"interest": [a] * len(B)})
+    records = {MODEL: old, OTHER: RecordState(status="ready", record=paid)}
+    definition = AgentDefinition.model_validate(
+        {
+            "profile": "position",
+            "strategies": [
+                {"strategy": MODEL, "symbols": ["AAPL"], "weight": 40},
+                {"strategy": OTHER, "symbols": ["MSFT"], "weight": 40},
+            ],
+            "weighting": "fixed",
+            "start": "2025-01-02",
+            "mode": "forward",
+        }
+    )
+    got = variant.compare(definition, definition, lambda n: records[n], {}, "k")
+    cut = date(2025, 6, 1).toordinal() - EPOCH
+    early = [k for k, d in enumerate(_days(200)) if d < cut]
+    want = np.prod([1 + 0.4 * A[k] + 0.4 * B[k] + 0.2 * a for k in early]) - 1
+    assert got.current.out_of_sample.total_return == pytest.approx(want, rel=1e-12)

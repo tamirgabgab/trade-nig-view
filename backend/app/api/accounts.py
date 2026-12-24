@@ -81,6 +81,7 @@ from app.api.deps import (
     get_agent_service,
     get_agent_settings,
     get_backfill,
+    get_interest,
     get_macro_service,
     get_universe,
 )
@@ -102,6 +103,7 @@ from app.errors import ChartLabError
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, Interval
+from app.models.calc import Calc
 from app.models.layouts import DocumentName
 from app.models.lessons import PaperLessons, PaperLessonsQuery, StrategyLesson
 from app.models.settings import Agents
@@ -320,10 +322,11 @@ def start_account(
     service: Annotated[AgentService, Depends(get_agent_service)],
     now: Annotated[datetime, Depends(clock)],
     agents: Annotated[Agents, Depends(get_agent_settings)],
+    interest: Annotated[Calc, Depends(get_interest)],
 ) -> PaperAccountOut:
     """A new account of the profile on one of its saved models, flat until the next session."""
     with service.lock:  # two starts at once: one account
-        agent_id = _start(body, desk, macro, now, agents)
+        agent_id = _start(body, desk, macro, now, agents, interest)
     return _summary(desk, agent_id, _series(macro), now)
 
 
@@ -333,6 +336,7 @@ def _start(
     macro: MacroService,
     now: datetime,
     agents: Agents,
+    interest: Calc,
 ) -> str:
     label = PROFILES[body.profile].label
     for agent_id in _accounts(desk):
@@ -345,7 +349,7 @@ def _start(
     capital = agents.account_capital if body.capital is None else body.capital
     strategies = [AgentStrategy(strategy=body.model, symbols=symbols)]
     definition = _definition(
-        desk, macro, now, body.profile, strategies, capital, body.profile, limits
+        desk, macro, now, body.profile, strategies, capital, body.profile, limits, interest
     )
     return start_agent(desk, f"{label} account", definition, now).id
 
@@ -356,7 +360,7 @@ def _symbols(desk: Desk, profile: ProfileId, model: str) -> list[str]:
     if model not in [n for _, n in saved_models(desk.strategies, profile)]:
         raise StrategyNotFoundError(f"{model!r} is not a saved model of the {label} profile")
     if model.endswith(NO_EDGE):
-        raise NoEdgeError(f"{model} does not beat buy-and-hold: the plan is to hold the index")
+        raise NoEdgeError(f"{model}: no account starts on it, the plan is to hold the index")
     found = desk.strategies.get(model)
     data = None if found is None else model_of(model, found[1])
     if data is None or not data.symbols:
@@ -373,15 +377,18 @@ def _definition(
     capital: float,
     costs: ProfileId,
     limits: Limits,
+    interest: Calc,
     portfolio: bool = False,
     **weights: object,
 ) -> AgentDefinition:
     """A live account flat until the next session, its shekels in dollars at the BoI's rate
-    before it, at ``costs``' profile's costs; one the definition refuses (fixed weights over
-    100%, too many sleeves) is a 422."""
+    before it, at ``costs``' profile's costs, its idle cash earning ``interest``; one the
+    definition refuses (fixed weights over 100%, too many sleeves) is a 422."""
     start = first_session(now)
     rate, day = rate_before(_usd_ils(macro), start)
-    settings = DEFAULTS[costs].settings.model_copy(update={"capital": capital / rate})
+    settings = DEFAULTS[costs].settings.model_copy(
+        update={"capital": capital / rate, "calc": interest}
+    )
     try:
         return AgentDefinition.model_validate(
             {
@@ -407,6 +414,7 @@ def start_portfolio(
     service: Annotated[AgentService, Depends(get_agent_service)],
     now: Annotated[datetime, Depends(clock)],
     agents: Annotated[Agents, Depends(get_agent_settings)],
+    interest: Annotated[Calc, Depends(get_interest)],
 ) -> PaperAccountOut:
     """A new portfolio account (module docstring), flat until the next session."""
     with service.lock:
@@ -432,7 +440,7 @@ def start_portfolio(
         definition = _definition(
             desk, macro, now, quickest, strategies,
             agents.account_capital if body.capital is None else body.capital, costliest, limits,
-            True, weighting=body.weighting,
+            interest, True, weighting=body.weighting,
             target_volatility_pct=agents.target_volatility_pct
             if body.target_volatility_pct is None else body.target_volatility_pct,
         )  # fmt: skip

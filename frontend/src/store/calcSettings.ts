@@ -32,6 +32,7 @@ export const START_PROFILE: Schemas['ProfileId'] = 'position';
 /** [min, max] of each number, as the backend's model says (capital and sizing: above the min). */
 export const CALC_RANGES = {
   risk_free_pct: [0, 20],
+  risk_fall_pct: [10, 100],
   seed: [0, 2 ** 31 - 1],
   holdout_pct: [10, 50],
   min_trades: [10, 200],
@@ -44,14 +45,24 @@ export const CALC_RANGES = {
 } as const;
 type Ranged = keyof typeof CALC_RANGES;
 /** Whole numbers only. */
-const WHOLE: readonly Ranged[] = ['seed', 'holdout_pct', 'min_trades'];
+const WHOLE: readonly Ranged[] = ['seed', 'holdout_pct', 'min_trades', 'risk_fall_pct'];
 /** Above the minimum, not at it. */
 const ABOVE: readonly Ranged[] = ['capital'];
 
-export const DEFAULT_CALC: Calc = { annualisation: 'measured', risk_free_pct: 0, sigma: 'sample' };
+/** What a request without a `calc`, and a run from before BT1, was computed with. */
+export const DEFAULT_CALC: Calc = {
+  annualisation: 'measured',
+  risk_free_pct: 0,
+  sigma: 'sample',
+  cash_interest: false,
+};
 
+/** BT1 (ADR 0259): a new run's idle cash earns 2% a year. */
 export const CALCULATIONS_DEFAULTS: Calculations = {
   ...DEFAULT_CALC,
+  risk_free_pct: 2,
+  cash_interest: true,
+  risk_fall_pct: 50,
   var_levels: [0.9, 0.95, 0.99],
   draws: 1_000,
   seed: 0,
@@ -90,6 +101,10 @@ function varLevels(v: unknown): number[] {
     : CALCULATIONS_DEFAULTS.var_levels;
 }
 
+/** Calculations saved before BT1 with the rate at its old default, 0: the new default. */
+export const withNewRate = <T extends { risk_free_pct?: unknown }>(c: T): T =>
+  c.risk_free_pct === 0 ? { ...c, risk_free_pct: CALCULATIONS_DEFAULTS.risk_free_pct } : c;
+
 export function sanitizeCalculations(raw: unknown): Calculations {
   const r = isRecord(raw) ? raw : {};
   const D = CALCULATIONS_DEFAULTS;
@@ -97,6 +112,8 @@ export function sanitizeCalculations(raw: unknown): Calculations {
     annualisation: oneOf(ANNUALISATIONS, r['annualisation'], D.annualisation),
     risk_free_pct: ranged('risk_free_pct', r['risk_free_pct']) ?? D.risk_free_pct,
     sigma: oneOf(SIGMAS, r['sigma'], D.sigma),
+    cash_interest: typeof r['cash_interest'] === 'boolean' ? r['cash_interest'] : D.cash_interest,
+    risk_fall_pct: ranged('risk_fall_pct', r['risk_fall_pct']) ?? D.risk_fall_pct,
     var_levels: varLevels(r['var_levels']),
     draws: DRAWS_CHOICES.find((d) => d === r['draws']) ?? D.draws,
     seed: ranged('seed', r['seed']) ?? D.seed,
@@ -166,12 +183,21 @@ export const calcOf = (c: Calculations): Calc => ({
   annualisation: c.annualisation,
   risk_free_pct: c.risk_free_pct,
   sigma: c.sigma,
+  cash_interest: c.cash_interest,
 });
+
+/** What a leaderboard run and a paper agent take of it (BT1): the interest on idle cash, whose rate
+ *  is then their Sharpe's hurdle too. Off: no rate at all, as before BT1. */
+export const interestOf = (c: Calculations): Calc =>
+  c.cash_interest
+    ? { ...DEFAULT_CALC, risk_free_pct: c.risk_free_pct, cash_interest: true }
+    : DEFAULT_CALC;
 
 export const isDefaultCalc = (c: Calc): boolean =>
   c.annualisation === DEFAULT_CALC.annualisation &&
   c.risk_free_pct === DEFAULT_CALC.risk_free_pct &&
-  c.sigma === DEFAULT_CALC.sigma;
+  c.sigma === DEFAULT_CALC.sigma &&
+  c.cash_interest === DEFAULT_CALC.cash_interest;
 
 /** A form's costs as Settings › Backtests fills them (a coin's commission for a crypto symbol). */
 export function formCosts(

@@ -40,7 +40,9 @@ from app.models.calc import (
     FORM_SPREAD,
     HOLDOUT_PCT,
     MIN_TRADES,
+    NEW_RISK_FREE_PCT,
     PROFILE,
+    RISK_FALL_PCT,
     SEED,
     VAR_LEVEL_CHOICES,
     VAR_LEVELS,
@@ -49,6 +51,7 @@ from app.models.calc import (
     HoldoutPct,
     MinTrades,
     ProfileId,
+    RiskFallPct,
     Seed,
     SpreadMode,
     VarLevels,
@@ -106,8 +109,8 @@ from app.planner.vehicles import PRESETS, Kind
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
 #: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength; v4,
-#: ER3, made a saved blue accent the theme's own).
-SCHEMA_VERSION = 4
+#: ER3, made a saved blue accent the theme's own; v5, BT1, made a risk-free rate of 0 the new 2%).
+SCHEMA_VERSION = 5
 
 #: The light presets (Follow Windows' day) and the dark ones (its night).
 DayTheme = Literal["light", "paper"]
@@ -694,6 +697,19 @@ def settings_v3_to_v4(document: dict[str, object]) -> dict[str, object]:
     return {**document, "appearance": {**appearance, "accent": "theme"}}
 
 
+def settings_v4_to_v5(document: dict[str, object]) -> dict[str, object]:
+    """BT1: a rate of 0 was the default a document could not tell from a pick, and new runs now
+    pay the rate on idle cash, so it becomes the new default."""
+    calculations = document.get("calculations")
+    if not isinstance(calculations, dict):
+        return document
+    calculations = cast("dict[str, object]", calculations)
+    if calculations.get("risk_free_pct") != 0:
+        return document
+    calculations = {**calculations, "risk_free_pct": NEW_RISK_FREE_PCT}
+    return {**document, "calculations": calculations}
+
+
 class RiskDefaults(BaseModel):
     """The Risk card's fields as the user saved them ("Save as my default")."""
 
@@ -877,11 +893,24 @@ class Calculations(Calc):
 
     model_config = ConfigDict(extra="forbid", frozen=False)
 
+    risk_free_pct: float = Field(default=NEW_RISK_FREE_PCT, ge=0, le=20, description="A year, %")
+    cash_interest: bool = Field(default=True, description="Idle cash earns `risk_free_pct` (BT1)")
     var_levels: VarLevels = Field(default=list(VAR_LEVELS))
     draws: Draws = DRAWS
     seed: Seed = SEED
     holdout_pct: HoldoutPct = HOLDOUT_PCT
     min_trades: MinTrades = MIN_TRADES
+    risk_fall_pct: RiskFallPct = Field(
+        default=RISK_FALL_PCT,
+        description="A cuts-risk model's deepest fall, at most this % of holding's (BT1)",
+    )
+
+    def interest(self) -> Calc:
+        """What a new leaderboard run and a new live account take of it (BT1): the interest on idle
+        cash, whose rate is then their Sharpe's hurdle too. Off: no rate at all, as before BT1."""
+        if not self.cash_interest:
+            return Calc()
+        return Calc(risk_free_pct=self.risk_free_pct, cash_interest=True)
 
 
 class Backtests(BaseModel):

@@ -1,10 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { withCalc } from '../api/calc.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import type { ScreenQuery, WatchlistQuery } from '../api/watchlistRuns.ts';
+import { calcOf, CALCULATIONS_DEFAULTS } from '../store/calcSettings.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -46,6 +48,7 @@ const portfolio = (weighting: string, end: number) => ({
   strategy: metrics(end / 100_000 - 1, 0.9, 12),
   buy_and_hold: metrics(0.07, 0.5, 2),
   skipped: weighting === 'equal' ? 0 : 3,
+  interest: 0,
   time: ['2015-01-02', '2015-01-05'],
   equity: [100_000, end],
   buy_and_hold_equity: [100_000, 101_000],
@@ -165,7 +168,7 @@ describe('the Watchlist section and its tabs', () => {
       symbols: ['^GSPC', 'AAPL', 'TSLA', 'GBPUSD=X'],
       strategy: STRATEGY,
       interval: null,
-      settings: DEFAULT_COSTS,
+      settings: withCalc(DEFAULT_COSTS), // BT1: Settings' rate, paid on idle cash
       start: '2015-01-01',
       until: null,
       target_volatility_pct: 15,
@@ -212,8 +215,20 @@ describe('the Watchlist section and its tabs', () => {
       'No HAR-RV forecast to size by on 2 of 3 symbols: TEVA.TA: not a US stock; NEW: too few.',
     );
     await userEvent.setup().click(within(panel).getByRole('tab', { name: 'All symbols together' }));
+    expect(panel).toHaveTextContent('at most the cash; idle cash earns nothing.');
     await userEvent.setup().click(within(panel).getByRole('radio', { name: 'Risk parity' }));
     expect(panel).toHaveTextContent('by its HAR-RV forecast');
+    // BT1: a run that paid interest says so.
+    act(() => {
+      const query = useStrategyStore.getState().watchlistRun;
+      if (query === null) throw new Error('no run');
+      const settings = { ...query.settings, calc: calcOf(CALCULATIONS_DEFAULTS) };
+      useStrategyStore.getState().showWatchlistRun({ ...query, settings });
+    });
+    await userEvent
+      .setup()
+      .click(await within(panel).findByRole('tab', { name: 'All symbols together' }));
+    expect(await within(panel).findByText(/idle cash earns 2\.00% a year\./)).toBeInTheDocument();
   });
 
   it('says of each symbol which fills missed their auction or a halt moved', async () => {

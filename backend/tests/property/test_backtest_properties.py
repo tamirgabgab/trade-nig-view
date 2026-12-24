@@ -10,9 +10,11 @@ import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from app.backtest.cash import idle
 from app.backtest.engine import Entry, Market, Run, Settings, run
 from app.backtest.signals import Signals
 from app.backtest.strategy import Sizing
+from app.models.calc import Calc
 from tests.golden.test_backtest_golden import cases
 
 
@@ -98,13 +100,14 @@ def _compounded(r: Run, capital: float) -> float:
 @given(case=cases())
 def test_the_final_equity_compounds_the_trades(case: dict[str, object]) -> None:
     """All in or all out: the equity between trades is cash, so it is the product of the trades
-    (a trade's return is on its traded value: the whole equity, in fractions of a unit, B3)."""
-    m = case["market"]
+    (a trade's return is on its traded value: the whole equity, in fractions of a unit, B3), with
+    no interest on that cash (BT1)."""
+    m, s = case["market"], case["settings"]
     assert isinstance(m, Market)
-    case = {**case, "sizing": Sizing(), "market": replace(m, whole_units=False)}
-    r = run(**case)  # type: ignore[arg-type]
-    s = case["settings"]
     assert isinstance(s, Settings)
+    s = replace(s, calc=Calc())
+    case = {**case, "sizing": Sizing(), "market": replace(m, whole_units=False), "settings": s}
+    r = run(**case)  # type: ignore[arg-type]
     if any(t.reason == "ruin" for t in r.trades):
         return
     np.testing.assert_allclose(r.equity[-1], _compounded(r, s.capital), rtol=1e-9)
@@ -121,8 +124,12 @@ def test_a_strategy_that_never_trades_keeps_its_cash(case: dict[str, object]) ->
     n = len(m.frame)
     none = Signals(*(np.zeros(n, dtype=np.bool_) for _ in range(4)))
     r = run(**{**case, "signals": none})  # type: ignore[arg-type]
-    s = case["settings"]
+    s, start = case["settings"], case["start"]
     assert isinstance(s, Settings)
+    assert isinstance(start, int)
     assert r.trades == []
-    assert (r.equity == s.capital).all()
+    # And the interest on it (BT1), when it is paid: the rate over the time that passed.
+    grown = idle(m.frame.time, start, s.calc)
+    assert (grown is None) == (not s.calc.cash_interest or s.calc.risk_free_pct == 0)
+    np.testing.assert_allclose(r.equity, s.capital * (1.0 if grown is None else grown), rtol=1e-12)
     assert not r.in_market.any()

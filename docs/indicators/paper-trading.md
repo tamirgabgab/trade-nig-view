@@ -55,7 +55,8 @@ its band would be its own backtest.
 
 ## No edge is an answer
 
-When a profile has no model that beats buy-and-hold after costs, the app does not invent a pick. The Recommendations
+When a profile has no model that beats buy-and-hold after costs, or cuts its risk when that is what it is for, the app
+does not invent a pick. The Recommendations
 tab says **No edge found: hold the index**, and an account refuses a model that was saved with no edge. Most models on
 real symbols are expected to land below a Deflated Sharpe of 0.95; finding that out on paper costs nothing, and
 finding it out with real money does. The same holds one level down: the [meta-label filter](learn:meta-labeling) says

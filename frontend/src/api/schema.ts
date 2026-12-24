@@ -7099,6 +7099,24 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /**
+         * AgainstHolding
+         * @description The model's account beside holding the same symbols.
+         */
+        AgainstHolding: {
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /**
+             * After Tax
+             * @description The account's return a year after an estimated 25% tax each year
+             */
+            after_tax: number | null;
+            /**
+             * Hold After Tax
+             * @description Holding's, taxed once at the end
+             */
+            hold_after_tax: number | null;
+        };
         /** AgentDefinition */
         AgentDefinition: {
             /** @description A label: whose account this is. Each strategy trades by its own profile */
@@ -8076,7 +8094,7 @@ export interface components {
         AttributionOut: {
             /**
              * Share
-             * @description What the sector's allocations added to the portfolio, over the capital: the sectors' shares add up to the portfolio's total return
+             * @description What the sector's allocations added to the portfolio, over the capital: the sectors' shares and the portfolio's `interest` add up to its total return
              */
             share: number;
             /** Allocations */
@@ -8428,7 +8446,8 @@ export interface components {
              * @default {
              *       "annualisation": "measured",
              *       "risk_free_pct": 0,
-             *       "sigma": "sample"
+             *       "sigma": "sample",
+             *       "cash_interest": false
              *     }
              */
             calc: components["schemas"]["Calc"];
@@ -9370,6 +9389,12 @@ export interface components {
              * @enum {string}
              */
             sigma: "sample" | "population";
+            /**
+             * Cash Interest
+             * @description The run's idle cash earns `risk_free_pct`, and the risk-adjusted numbers read the return above it (BT1); false: a run from before
+             * @default false
+             */
+            cash_interest: boolean;
         };
         /**
          * Calculations
@@ -9386,7 +9411,7 @@ export interface components {
             /**
              * Risk Free Pct
              * @description A year, %
-             * @default 0
+             * @default 2
              */
             risk_free_pct: number;
             /**
@@ -9395,6 +9420,12 @@ export interface components {
              * @enum {string}
              */
             sigma: "sample" | "population";
+            /**
+             * Cash Interest
+             * @description Idle cash earns `risk_free_pct` (BT1)
+             * @default true
+             */
+            cash_interest: boolean;
             /**
              * Var Levels
              * @default [
@@ -9424,6 +9455,12 @@ export interface components {
              * @default 30
              */
             min_trades: number;
+            /**
+             * Risk Fall Pct
+             * @description A cuts-risk model's deepest fall, at most this % of holding's (BT1)
+             * @default 50
+             */
+            risk_fall_pct: number;
         };
         /** CalendarEventOut */
         CalendarEventOut: {
@@ -13645,6 +13682,15 @@ export interface components {
             holdout_symbols: number;
             /** Symbols */
             symbols: components["schemas"]["SymbolEvidence"][];
+            /**
+             * Role
+             * @description What it was chosen for (BT1): beat the index, or cut risk; null: a run before roles, judged by the symbols it beat
+             */
+            role?: ("beat" | "risk") | null;
+            /** @description Its symbols on one account, out of sample (BT1) */
+            account?: components["schemas"]["AgainstHolding"] | null;
+            /** @description The same on the holdout */
+            holdout_account?: components["schemas"]["AgainstHolding"] | null;
         };
         /** EvidenceOut */
         EvidenceOut: {
@@ -15883,6 +15929,13 @@ export interface components {
             median_return: number | null;
             /** Median Hold Return */
             median_hold_return: number | null;
+            /** @description As the row's, on the holdout */
+            account?: components["schemas"]["AgainstHolding"] | null;
+            /**
+             * Passes
+             * @description As the row's, on the holdout
+             */
+            passes?: boolean | null;
         };
         /**
          * HomeIn
@@ -18064,6 +18117,17 @@ export interface components {
              * @default 30
              */
             min_trades: number;
+            /**
+             * Role
+             * @description What the models are for, declared before the run (BT1): `beat` the index, or cut `risk`; null: a run before roles, judged by the symbols that beat buy-and-hold
+             */
+            role?: ("beat" | "risk") | null;
+            /**
+             * Risk Fall Pct
+             * @description A cuts-risk model's deepest fall, at most this % of holding's
+             * @default 50
+             */
+            risk_fall_pct: number;
             /** @description The tests on each symbol's rows when the run ends (QB3) */
             family?: components["schemas"]["FamilyParams"];
         };
@@ -18080,6 +18144,11 @@ export interface components {
              * @description The universe's sectors, then the symbols without one (E4)
              */
             sectors: components["schemas"]["SectorChoice"][];
+            /**
+             * Diversified
+             * @description The ready list of ETFs of many kinds, those in the universe (BT1)
+             */
+            diversified: string[];
             /**
              * Saved
              * @description The profile's saved models, newest first
@@ -22655,7 +22724,7 @@ export interface components {
              * @description The bootstraps' seed (DEF6)
              */
             seed: number;
-            /** @description The trades' returns on the equity, redrawn; null: no trades */
+            /** @description The trades' returns on the equity, redrawn, without the interest on idle cash; null: no trades */
             by_trade: components["schemas"]["Resampled"] | null;
             /** @description The bar returns in blocks of `block_bars` on average, redrawn */
             by_bar: components["schemas"]["Resampled"] | null;
@@ -22663,7 +22732,7 @@ export interface components {
             block_bars: number;
             /**
              * Probabilistic Sharpe
-             * @description P(the true Sharpe is above 0)
+             * @description P(the true Sharpe is above 0), above the interest on idle cash (BT1)
              */
             probabilistic_sharpe: number | null;
             /** Deflated Sharpe */
@@ -23607,7 +23676,7 @@ export interface components {
             name: string;
             /**
              * Edge
-             * @description False: it does not beat buy-and-hold (no ticket)
+             * @description False: it does not do what its role asks (no ticket)
              */
             edge: boolean;
             /**
@@ -26675,6 +26744,12 @@ export interface components {
              * @description Entries not taken: no cash left, or no forecast yet
              */
             skipped: number;
+            /**
+             * Interest
+             * @description What the portfolio's own idle cash earned, over the capital (BT1)
+             * @default 0
+             */
+            interest: number;
             /** Time */
             time: string[] | number[];
             /** Equity */
@@ -29054,7 +29129,8 @@ export interface components {
              * @default {
              *       "annualisation": "measured",
              *       "risk_free_pct": 0,
-             *       "sigma": "sample"
+             *       "sigma": "sample",
+             *       "cash_interest": false
              *     }
              */
             calc: components["schemas"]["Calc"];
@@ -29075,7 +29151,7 @@ export interface components {
             costs: components["schemas"]["CostRow"][];
             /**
              * Break Even Cost Pct
-             * @description Per fill, % where the profit is gone; 0: not profitable even without commission (the run's other costs kept); null: still profitable at the highest cost tried
+             * @description Per fill, % where the profit above what idle cash alone earned is gone; 0: not profitable even without commission (the run's other costs kept); null: still profitable at the highest cost tried
              */
             break_even_cost_pct: number | null;
             /** Variations */
@@ -30032,6 +30108,13 @@ export interface components {
              * @default 0
              */
             tested: number;
+            /** @description Its symbols on one account beside holding them all, out of sample (BT1); null: a run before it, or a sector's rows */
+            account?: components["schemas"]["AgainstHolding"] | null;
+            /**
+             * Passes
+             * @description Its account does what the run's role asks, out of sample; null: not judged
+             */
+            passes?: boolean | null;
             /** Note */
             note?: string | null;
             holdout?: components["schemas"]["HoldoutOut"] | null;

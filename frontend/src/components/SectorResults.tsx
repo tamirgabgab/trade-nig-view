@@ -14,8 +14,9 @@ const ratio = (v: number | null | undefined) => format(v, 'ratio');
 /**
  * A watchlist run by sector (E4, ADR 0069), from the same runs as the Symbols tab (nothing ran
  * twice). Each row: what the sector's allocations added to the watchlist's one portfolio, over the
- * capital (the shares add up to the portfolio's total return), then the sector's stocks alone on
- * the full capital against buy-and-hold of its ETF. A click on a sector shows its own portfolio.
+ * capital (the shares and the idle cash's interest, BT1, add up to its total return), then the
+ * sector's stocks alone on the full capital against buy-and-hold of its ETF. A click on a sector
+ * shows its own portfolio.
  */
 export function SectorResults({
   run,
@@ -34,6 +35,7 @@ export function SectorResults({
   const k = parity ? 1 : 0;
   const whole = run.portfolios[k];
   if (whole === undefined) return null;
+  const interest = whole.interest;
   const own = (s: SectorRun) => s.portfolios[k];
   const shown =
     run.sectors.find((s) => s.sector === picked && own(s) !== undefined) ??
@@ -49,8 +51,9 @@ export function SectorResults({
       <p className={f.note}>
         The watchlist&apos;s one portfolio made {formatFraction(whole.strategy.total_return)}: a
         sector&apos;s share is what its allocations added over the capital (its ETF&apos;s
-        included), and the shares sum to that total. Then each sector&apos;s stocks alone on the
-        full capital, against buy-and-hold of its ETF.
+        included), and the shares{interest !== 0 && ', with the interest on its idle cash,'} sum to
+        that total. Then each sector&apos;s stocks alone on the full capital, against buy-and-hold
+        of its ETF.
       </p>
       <table className={`${f.table} ${styles.wide}`} aria-label="Sectors">
         <thead>
@@ -121,11 +124,25 @@ export function SectorResults({
               </tr>
             );
           })}
+          {interest !== 0 && (
+            <tr>
+              <th scope="row">Interest on idle cash</th>
+              <td>—</td>
+              <td>{formatFraction(interest)}</td>
+              <td>—</td>
+              <td colSpan={asked ? 5 : 4}>
+                {format(query.settings.calc?.risk_free_pct, 'percent')} a year on the cash no
+                allocation holds
+              </td>
+            </tr>
+          )}
           <tr>
             <th scope="row">All sectors</th>
             <td>{run.sectors.reduce((n, s) => n + s.symbols.length, 0)}</td>
             <td>
-              {formatFraction(run.sectors.reduce((x, s) => x + (s.attribution[k]?.share ?? 0), 0))}
+              {formatFraction(
+                run.sectors.reduce((x, s) => x + (s.attribution[k]?.share ?? 0), interest),
+              )}
             </td>
             <td>{whole.strategy.trades}</td>
             <td colSpan={asked ? 5 : 4}>

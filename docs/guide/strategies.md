@@ -315,7 +315,8 @@ After a run, **Research** runs tens of variations of it at once and shows how mu
 
 - **By year:** each calendar year's return against buy-and-hold, with its trades.
 - **Costs:** the run again at 0, 1, 2 and 4 times its commission (0.05 % as the unit when the commission is 0),
-  and the commission at which the profit is gone. Only the commission changes: slippage, borrow and spread stay.
+  and the commission at which the profit is gone (with interest on idle cash, the profit above what that cash alone
+  earned). Only the commission changes: slippage, borrow and spread stay.
 - **Variations:** every number of the strategy (an indicator's setting, a threshold, a stop or target, the time
   stop, the cap, a Python parameter) moved one at a time by −50, −25, −10, +10, +25 and +50 %: how many did better
   than this run. **All variations** lists them.
@@ -426,7 +427,8 @@ than the cash), which follows its trade and comes back as cash when it is flat a
   together (a conservative size).
 
 An entry with no cash left, or no forecast, is skipped and counted. The benchmark is buy-and-hold of the same
-symbols with an equal share each. Idle cash earns nothing.
+symbols with an equal share each. Idle cash earns Settings › Calculations' rate, in its own row (**Interest on idle
+cash**).
 
 ### By sector
 
@@ -467,7 +469,13 @@ they did out of sample, after correcting for every try.
   walked **long only** and **long and short**, and **short only** too when **Short only too** is on (a family
   with a short side). In a "by a limit" family the limit's distance under the close is one
   of the numbers walked (0 is a market order), so each distance is a trial too.
-- **Symbols** (up to 20; ten large US names at first) and **Fill with a sector's stocks**.
+- **Symbols** (up to 20; ten large US names at first) and **Fill with a ready list**: **Diversified ETFs** (20 funds of
+  US and foreign stocks, bonds, gold, commodities, real estate and the sectors), or a sector's stocks.
+- **What the models are for:** chosen before the run, and every row is judged by it, on one account that holds all the
+  run's symbols in equal parts, against holding the same symbols:
+  - **Beats the index** (at first): the account returns more a year than holding;
+  - **Cuts risk:** a better Sharpe than holding, and a deepest fall of at most half of holding's (the share is
+    Settings › Calculations' **Cuts risk: fall against holding's**). Such a model is not expected to beat holding.
 - **Commission %**, **Slippage, bps**, **Borrow %, a year**, **In sample, years** and **Out of sample, years:**
   the run's choices (per profile at first: Day 0.25 and 1/12 years, Swing 1 and 0.25, Position 4 and 1,
   Long-term 10 and 3). **Defaults** restores them.
@@ -486,7 +494,9 @@ they did out of sample, after correcting for every try.
   window's point is the **final model**.
 - **The rank:** the median over the symbols of the out-of-sample Deflated Sharpe, deflated by every configuration
   of every family of the profile ever tried on that symbol. A row with fewer than 30 (Settings › Calculations)
-  out-of-sample trades in all stays unranked, with a note. **Beat** counts the symbols where it beat buy-and-hold.
+  out-of-sample trades in all stays unranked, with a note. **Passes** says whether its account does out of sample what
+  the models are for. (A run from before the choice, and the rows read on one sector, show **Beat** instead: the
+  symbols where the row beat buy-and-hold.)
   **Survives** counts the symbols where it survives the run's rows on that symbol as one family against
   buy-and-hold (QB3, Settings › Quant's **Family of strategies**; the excess is each day's, from the out-of-sample
   walk); a row's detail says it per symbol in words, with its q and p, and **Tests on each symbol's family** under
@@ -496,13 +506,18 @@ they did out of sample, after correcting for every try.
 - **Leaderboard rows:** click a row to open its detail under it (its symbols and its holdout), one row at a time;
   the top row is open at first, and a click on the open row closes it. The top row is run on the holdout, as is any
   row you save.
+- **The account against holding,** in the detail: the return a year, the same after tax, the Sharpe and the deepest
+  fall, out of sample and on the holdout. **After tax** is an estimate for information and judges nothing: 25 % of
+  each year's gains and interest, losses carried forward, while holding pays once, when it is sold at the end. A rule
+  that trades pays earlier, so the tax costs it more.
 - **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long+short, or short
-  only), marked "(does not beat buy-and-hold)" unless more than half the symbols beat it out of sample and on the
-  holdout. Then "Saved as “<name>”." and three buttons:
+  only). When its account does what the models are for both out of sample and on the holdout, a model that cuts risk
+  ends with "· cuts risk"; when it does not, the name says "(does not beat buy-and-hold)" or "(does not cut risk)".
+  Then "Saved as “<name>”." and three buttons:
   - **See its recommendations:** Agents › [Recommendations](learn:guide-agents#recommendations) on that model and
     its profile;
   - **Start an account:** Agents › Accounts with [Start an account](learn:guide-agents#starting-an-account) open on
-    that model. Disabled, with its reason under it and as its tooltip, when the model does not beat buy-and-hold or
+    that model. Disabled, with its reason under it and as its tooltip, when the model does not do what it is for or
     the profile already has a live account;
   - **Open in the tab:** loads it in the Strategy tab.
 - **Read the rows on:** re-reads the rows on one sector's symbols, without running again.
@@ -590,7 +605,7 @@ view.
   side's own exit signal and, on the Day profile, the session's last minutes cancel it; an order that outlives its
   time in force expires.
 - One position at a time, entered only when flat: no adding to a position, no leverage, never more than the
-  equity. Idle cash earns no interest.
+  equity. Idle cash earns Settings › Calculations' rate (2 % a year at first).
 - Stops, targets and trailing stops fill inside a bar at their level, or at the open when the bar opened beyond
   it. When a stop and a target are both inside one bar, the stop is assumed first.
 - A fill moves against you by the slippage and the costs below. With **Auction fills** on, a fill at a session's
@@ -623,10 +638,13 @@ of those decisions taken by its own future. It is a ceiling no rule can reach, n
 
 ### How the numbers are computed
 
-Every number is net of costs, from the equity at each close. The Sharpe ratio is
-the mean bar return over its standard deviation, times the square root of the bars a year, with a risk-free rate
-of 0. [Settings › Calculations](learn:guide-settings#calculations) can set the risk-free rate, the bars a year and
-the standard deviation; a run computed with values other than these says so under its results. The drawdown counts the capital as the first peak. The win rate is the share of trades with a positive net
-return; the profit factor is the gains over the losses; the exposure is the share of bars in a position.
+Every number is net of costs, from the equity at each close. The Sharpe ratio is the mean bar return above the
+risk-free rate over its standard deviation, times the square root of the bars a year. Idle cash earns that rate:
+2 % a year at first, so between two closes $\Delta t$ years apart it grows by $1.02^{\Delta t} - 1$. The money of a
+short sale is not idle cash and earns nothing. A trade's own return holds no interest. [Settings ›
+Calculations](learn:guide-settings#calculations) can set the rate, stop the interest, and set the bars a year and
+the standard deviation; the results name what a run was computed with. The drawdown counts the capital as the first
+peak. The win rate is the share of trades with a positive net return; the profit factor is the gains over the
+losses; the exposure is the share of bars in a position.
 
 With the commission alone, a long round trip from price $p$ to $q$ returns $(1-c)\,q/p - c - 1$.

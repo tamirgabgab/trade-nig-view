@@ -9,7 +9,9 @@ the sleeve, flat at the close before, trades on a bar, the portfolio allocates t
 of its equity at the last close :math:`E_{t^-}` (never more than the cash: no leverage); the
 allocation then follows the sleeve's equity, :math:`A \, S_t / S_{e-1}`, through its trades
 (costs, reversals and all), and goes back to cash at the first close the sleeve is flat again.
-Idle cash earns nothing; nothing trades between entries. The weight is
+Idle cash earns the run's interest (BT1, ADR 0259: the time since the grid's last close, at each
+close, on the cash its entries left; ``app.backtest.cash``) or nothing; nothing trades between
+entries. The weight is
 
 * **equal**: :math:`w = 1/N`;
 * **risk parity**: :math:`w = \tau / (N \, \sigma)`, the target volatility a year :math:`\tau`
@@ -51,7 +53,7 @@ last mark. Shortcut: a commission a fill or a unit scales with the allocation, a
 the sleeve does; exact only for a commission in % (the default).
 
 The benchmark is buy-and-hold of the same symbols, :math:`C/N` each from its first bar traded
-(cash before), at the same costs.
+(cash before, which earns the same interest), at the same costs.
 
 **Bars of several lengths (AG0, ADR 0086).** A sleeve whose ``opens`` are given has its bars on
 the grid at their closes (``times``): an entry is booked when its bar closes, sized on the equity
@@ -73,13 +75,13 @@ are taken as above, first come first served, exactly as before AG4.
 
 **Attribution (E4, ADR 0069).** Each mark changes an allocation's value; the sum of a sleeve's
 changes is what it added to the capital, :math:`P_i`. Cash only moves between the account and the
-allocations, so at every close
+allocations and earns its interest :math:`I_t`, so at every close
 
 .. math::
-    E_t - C = \sum_i P_{i,t}
+    E_t - C = I_t + \sum_i P_{i,t}
 
-and a group of sleeves (a sector) added the sum of its sleeves' :math:`P_i`: the groups' parts add
-up to the whole portfolio's result, whatever the grouping.
+and a group of sleeves (a sector) added the sum of its sleeves' :math:`P_i`: the groups' parts and
+the interest add up to the whole portfolio's result, whatever the grouping.
 """
 
 from __future__ import annotations
@@ -92,7 +94,9 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from app.models.bars import FloatArray, IntArray
+from app.models.calc import DEFAULT_CALC, Calc
 
+from .cash import earned, growth
 from .engine import BoolArray, Trade
 
 
@@ -101,13 +105,15 @@ class Sleeve:
     """One symbol's run: its bars' times and its equity at each close, from its first bar traded,
     and its trades (indexes into those bars). An agent's (AG0): ``opens``, when each bar opens,
     its ``times`` being when it closes; ``sold``, its equity were what it holds at its last close
-    sold there (its ``equity`` marks it), at which the account sells it at the end."""
+    sold there (its ``equity`` marks it), at which the account sells it at the end. ``since``: the
+    time of the bar before its first one (BT1), from which its idle cash earns."""
 
     times: IntArray
     equity: FloatArray
     trades: Sequence[Trade]
     opens: IntArray | None = None
     sold: float | None = None
+    since: int | None = None
 
     def positions(self) -> tuple[BoolArray, BoolArray]:
         """(held at the close, touched during the bar) for each bar."""
@@ -239,11 +245,13 @@ class Combined:
     trades: list[Trade]  # one an allocation, its indexes on the grid
     skipped: IntArray  # by sleeve: episodes not taken (no cash or no size)
     taken: IntArray  # by sleeve: allocations made
-    added: FloatArray  # by sleeve: what its allocations added; sums to equity[-1] - capital
+    added: FloatArray  # by sleeve: what its allocations added (the module's identity)
     scale: list[FloatArray]  # by sleeve, at each of its bars: its allocation's A / S_{e-1}, or 0
     gates: list[Gate]  # the entries a limit cut (AG4)
     stops: list[tuple[int, float]]  # each daily loss stop: its grid index, the day's change
     values: FloatArray  # by sleeve: its allocation at the last close, before the sale (0: none)
+    interest: FloatArray  # at each close, what the account's own idle cash earned there (BT1)
+    idle: FloatArray | None  # the growth of 1 of idle cash at each close; None: it earns nothing
 
 
 @dataclass(slots=True)
@@ -256,10 +264,18 @@ class _Open:
 
 
 def combine(  # noqa: PLR0912, PLR0915 - one pass, its state in one place
-    sleeves: Sequence[Sleeve], capital: float, weight: Weight, gates: Gates | None = None
+    sleeves: Sequence[Sleeve],
+    capital: float,
+    weight: Weight,
+    gates: Gates | None = None,
+    calc: Calc = DEFAULT_CALC,
 ) -> Combined:
-    """The sleeves on one capital (module docstring); ``gates``: an account's limits (AG4)."""
+    """The sleeves on one capital (module docstring); ``gates``: an account's limits (AG4);
+    ``calc``: the interest of its idle cash (BT1)."""
     grid = np.unique(np.concatenate([s.times for s in sleeves]))
+    origin = min(int(s.times[0]) if s.since is None else s.since for s in sleeves)
+    grown = growth(grid, origin, calc)
+    rates = None if grown is None else earned(grown)
     where = [np.searchsorted(grid, s.times) for s in sleeves]  # each bar's grid index
     states = [s.positions() for s in sleeves]
     by_entry = [{t.entry_index: t for t in s.trades} for s in sleeves]
@@ -270,6 +286,7 @@ def combine(  # noqa: PLR0912, PLR0915 - one pass, its state in one place
             on_grid[int(g)].append((i, k))
 
     cash, last = capital, capital
+    interest = np.zeros(len(grid))
     alloc: list[_Open | None] = [None] * len(sleeves)
     equity = np.empty(len(grid))
     in_market = np.zeros(len(grid), dtype=np.bool_)
@@ -395,6 +412,9 @@ def combine(  # noqa: PLR0912, PLR0915 - one pass, its state in one place
                 taken[i] += 1
                 first = by_entry[i].get(k) or sleeves[i].trades[0]
                 alloc[i] = _Open(amount, base, amount, g, first)
+        if rates is not None:  # before the allocations handed back: those earned it themselves
+            interest[g] = max(cash, 0.0) * float(rates[g])
+            cash += float(interest[g])
         for i, k in here:  # then each close's mark; a flat sleeve hands its allocation back
             a = alloc[i]
             if a is None:
@@ -418,22 +438,44 @@ def combine(  # noqa: PLR0912, PLR0915 - one pass, its state in one place
     open_ = [a for a in alloc if a is not None]
     equity[-1], in_market[-1] = cash + sum(a.value for a in open_), bool(open_)
     return Combined(
-        grid, equity, in_market, trades, skipped, taken, added, scale, gated, stops, values
+        grid,
+        equity,
+        in_market,
+        trades,
+        skipped,
+        taken,
+        added,
+        scale,
+        gated,
+        stops,
+        values,
+        interest,
+        grown,
     )
 
 
 def held_equally(
-    sleeves: Sequence[tuple[IntArray, FloatArray]], capital: float, grid: IntArray | None = None
+    sleeves: Sequence[tuple[IntArray, FloatArray]],
+    capital: float,
+    grid: IntArray | None = None,
+    idle: FloatArray | None = None,
 ) -> FloatArray:
     """Buy-and-hold of each symbol (its times and equity from ``capital``) with 1/N of the capital,
     on ``grid`` (the union of their times unless given): cash before a symbol's first bar, its
-    last value where it has no bar."""
+    last value where it has no bar. ``idle``: the growth of idle cash on the grid (BT1), which the
+    cash before that bar earns and the symbol starts from, and which it earns once sold at its last
+    bar, as the account does."""
     if grid is None:
         grid = np.unique(np.concatenate([t for t, _ in sleeves]))
+    grown = np.ones(len(grid)) if idle is None else idle
     total = np.zeros(len(grid))
     for times, equity in sleeves:
         at = np.searchsorted(times, grid, side="right") - 1  # the last bar at or before
-        total += np.where(at >= 0, equity[np.maximum(at, 0)], capital)
+        first = int(np.searchsorted(grid, int(times[0])))
+        start = float(grown[first - 1]) if first > 0 else 1.0
+        end = max(int(np.searchsorted(grid, int(times[-1]), side="right")) - 1, 0)
+        since_sold = np.maximum(grown / grown[end], 1.0)
+        total += np.where(at >= 0, equity[np.maximum(at, 0)] * start * since_sold, capital * grown)
     return total / len(sleeves)
 
 

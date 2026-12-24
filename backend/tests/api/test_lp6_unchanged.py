@@ -105,6 +105,7 @@ def test_my_defaults_read_as_before(client: TestClient) -> None:
     doc = AppSettings().model_dump(mode="json")
     doc["my_defaults"]["indicators"] = MINE
     doc["appearance"]["accent"] = "blue"  # the recording's default (ER3's is the theme's own)
+    doc["calculations"]["risk_free_pct"] = 0  # the recording's default (BT1's is 2)
     saved = client.put("/api/settings", json={"revision": 0, "settings": doc})
     assert saved.status_code == 200, saved.text
     got = {k: v for k, v in client.get("/api/settings").json().items() if k != "updated_at"}

@@ -4,9 +4,9 @@ r"""A variant of a paper agent that the chat proposes, against the agent (XY11, 
 (AG5, ``app.agent.record``): each model's family walked forward to its holdout, then the model on
 the holdout, as daily returns; the account's record is their weighted mean each day
 (``evaluate.combined_days`` with ``evaluate.model_weights``, the band's); fixed weights as
-:math:`\sum_i w_i r_i / 100` each day (what they leave is cash at 0). A variant changes the
-models and the weights only (the user's answer 1): the limits, the capital and the profile move
-no return of a record, so they are never proposed. No record, no card.
+:math:`\sum_i w_i r_i / 100` each day (what they leave is cash, at the records' interest or 0). A
+variant changes the models and the weights only (the user's answer 1): the limits, the capital and
+the profile move no return of a record, so they are never proposed. No record, no card.
 
 **The comparison.** The two records on the days both have, cut at the latest of every model's
 holdout (on both sides): a day before it is out of sample for every model (its walk-forward or
@@ -73,14 +73,15 @@ class Compared(BaseModel):
     dsr: float | None = Field(description="The variant's Deflated Sharpe among them")
 
 
-def _part(r: FloatArray) -> Part:
+def _part(r: FloatArray, x: FloatArray) -> Part:
+    """``r``'s part of the record; ``x``: the same returns above the interest on idle cash."""
     if len(r) == 0:
         return Part(days=0, total_return=None, sharpe=None, max_drawdown=None)
     equity = np.cumprod(1 + r)
     return Part(
         days=len(r),
         total_return=float(equity[-1] - 1),
-        sharpe=sharpe_out(r).annual,
+        sharpe=sharpe_out(x).annual,
         max_drawdown=float(drawdown(equity, 1.0).min()),
     )
 
@@ -100,19 +101,29 @@ def _states(
 
 def _combined(
     definition: AgentDefinition, states: list[tuple[RecordState, float]]
-) -> tuple[list[int], FloatArray]:
-    r"""The record at the account's weights: fixed weights as :math:`\sum_i w_i r_i / 100` over the
-    models with a return that day (the rest is cash at 0, which a weighted mean would hide), the
+) -> tuple[list[int], FloatArray, FloatArray]:
+    r"""The record at the account's weights, and the same above the interest on idle cash: fixed
+    weights as :math:`\sum_i w_i r_i / 100` over the models with a return that day (the rest is
+    cash, which a weighted mean would hide: it earns the records' interest, BT1, or 0), the
     others as the band's weighted mean."""
     if definition.weighting != "fixed":
-        return combined_days(states)
-    by_day: dict[int, float] = {}
+        days, r = combined_days(states)
+        return days, r, combined_days(states, excess=True)[1]
+    paid: dict[int, float] = {}
+    above: dict[int, float] = {}
+    idle: dict[int, float] = {}  # the share of the account no model holds
+    cash: dict[int, float] = {}
     for state, w in states:
         assert state.record is not None  # noqa: S101 - ready (_states)
-        for d, r in zip(state.record.days, state.record.returns, strict=True):
-            by_day[d] = by_day.get(d, 0.0) + w * r / 100
-    days = sorted(by_day)
-    return days, np.asarray([by_day[d] for d in days], dtype=np.float64)
+        rows = zip(state.record.days, state.record.returns, state.record.excess(), strict=True)
+        for d, r, x in rows:
+            paid[d] = paid.get(d, 0.0) + w * r / 100
+            above[d] = above.get(d, 0.0) + w * x / 100
+            idle[d] = idle.get(d, 1.0) - w / 100
+            cash[d] = max(cash.get(d, 0.0), r - x)
+    days = sorted(paid)
+    r_all = [paid[d] + idle[d] * cash[d] for d in days]
+    return days, np.asarray(r_all), np.asarray([above[d] for d in days])
 
 
 def compare(
@@ -127,29 +138,29 @@ def compare(
     now, new = _states(current, records), _states(proposed, records)
     cut = max(s.record.holdout_from for s, _ in now + new if s.record is not None)
     cut_day = cut.toordinal() - EPOCH
-    a_days, a = _combined(current, now)
-    b_days, b = _combined(proposed, new)
+    a_days, a, ax = _combined(current, now)
+    b_days, b, bx = _combined(proposed, new)
     common = sorted(set(a_days) & set(b_days))
     if not common:
         raise NotReadyError("The two records share no day")
     at = {d: i for i, d in enumerate(a_days)}
     bt = {d: i for i, d in enumerate(b_days)}
-    ra = a[[at[d] for d in common]]
-    rb = b[[bt[d] for d in common]]
+    i, j = [at[d] for d in common], [bt[d] for d in common]
+    ra, xa, rb, xb = a[i], ax[i], b[j], bx[j]
     held = np.asarray(common) >= cut_day
     pick = np.unique(np.linspace(0, len(common) - 1, min(POINTS, len(common))).astype(int))
     exact = all(s.record is not None and s.record.exact for s, _ in now + new)
-    full = sharpe_out(rb).annual
+    full = sharpe_out(xb).annual
     sharpe = 0.0 if full is None else full
     tried = {**variants, key: sharpe}
     dsr = None
     if len(rb) >= MIN_RETURNS:
         variance = statistics.pvariance(tried.values()) if len(tried) > 1 else 0.0
-        value = stats.deflated_sharpe(stats.moments(rb), len(tried), variance / SESSIONS)
+        value = stats.deflated_sharpe(stats.moments(xb), len(tried), variance / SESSIONS)
         dsr = value if math.isfinite(value) else None
     return Compared(
-        current=Side(out_of_sample=_part(ra[~held]), holdout=_part(ra[held])),
-        proposed=Side(out_of_sample=_part(rb[~held]), holdout=_part(rb[held])),
+        current=Side(out_of_sample=_part(ra[~held], xa[~held]), holdout=_part(ra[held], xa[held])),
+        proposed=Side(out_of_sample=_part(rb[~held], xb[~held]), holdout=_part(rb[held], xb[held])),
         holdout_from=cut,
         days=[common[i] for i in pick],
         current_curve=np.cumprod(1 + ra)[pick].tolist(),

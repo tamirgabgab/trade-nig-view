@@ -1183,6 +1183,44 @@ type = "etf"
 group = "Industry, factor and cross-asset ETFs"
 exchange = "NYSE Arca"
 
+# The rest of the leaderboard's Diversified ETFs (BT1, ADR 0259).
+
+[[symbols]]
+symbol = "EFA"
+display = "EFA"
+name = "iShares MSCI EAFE ETF"
+about = "Large and mid companies of the developed markets outside the US and Canada"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "EEM"
+display = "EEM"
+name = "iShares MSCI Emerging Markets ETF"
+about = "Large and mid companies of the emerging markets"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "DBC"
+display = "DBC"
+name = "Invesco DB Commodity Index Tracking Fund"
+about = "The most traded commodities, energy the largest part, through futures"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "VNQ"
+display = "VNQ"
+name = "Vanguard Real Estate ETF"
+about = "US real estate investment trusts (REITs)"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
 # Tel Aviv: Yahoo quotes the shares in agorot; they are read in shekels (app.data.providers.yahoo).
 # Hours as ^TA125.TA's above.
 

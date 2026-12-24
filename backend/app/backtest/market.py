@@ -32,6 +32,7 @@ from app.indicators.catalog import get_spec
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval, date_to_ts
 from app.models.symbols import MINUTES_PER_DAY, SymbolInfo, parse_session_start
 
+from .cash import YEAR_SECONDS
 from .engine import AuctionFills, BoolArray, Market
 from .profiles import TraderProfile
 from .signals import bar_days
@@ -40,7 +41,6 @@ from .strategy import Sizing
 
 US_CASH_HOURS = "09:30-16:00"
 FRIDAY = 4  # Monday = 0
-YEAR_SECONDS = 365.25 * SECONDS_PER_DAY
 
 
 def first_bar(frame: BarFrame, interval: Interval, day: date) -> int:

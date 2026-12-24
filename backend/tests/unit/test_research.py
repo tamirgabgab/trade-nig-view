@@ -28,6 +28,7 @@ from app.backtest.strategy import PythonStrategy, RulesStrategy, Sizing
 from app.data.resample import resample
 from app.data.synthetic_shuffle import shuffled
 from app.models.bars import BarFrame, Interval, date_to_ts
+from app.models.calc import Calc
 from app.models.symbols import SymbolInfo
 
 REPO = Path(__file__).resolve().parents[3]
@@ -299,6 +300,10 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
     assert "not profitable even without costs." in rs.summary(lost, 0.05)
     # V1a-10: the sweep moves only the commission; slippage and the other costs stay.
     assert "even without commission (the other costs kept)." in rs.summary(lost, 0.05, others=True)
+    # BT1: with interest on idle cash the profit counted is the part above it.
+    paid = lost.model_copy(update={"calc": Calc(risk_free_pct=2, cash_interest=True)})
+    over = "profitable above what idle cash alone earned even without costs."
+    assert over in rs.summary(paid, 0.05)
 
 
 RW = SymbolInfo(symbol="RW", display="RW", name="RW", type="stock", group="G", exchange="NYSE")

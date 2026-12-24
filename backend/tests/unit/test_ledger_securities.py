@@ -57,7 +57,7 @@ def test_every_fund_with_a_listed_fee_is_a_fund_of_its_country(
 ) -> None:
     """VOO bought in shekels is American, CSPX.L in dollars Irish: neither is in the universe."""
     listed = fund_fees.suggested()
-    assert sum(universe.resolve(s) is None for s in listed) == 30
+    assert sum(universe.resolve(s) is None for s in listed) == 29
     of: dict[str, Country] = {"TA": "IL", "L": "other", "": "US"}
     got = secs.securities([_t(s, currency) for s in listed], {}, universe.resolve)
     assert {s: x.issuer for s, x in got.items()} == {

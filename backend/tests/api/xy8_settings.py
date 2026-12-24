@@ -64,6 +64,11 @@ def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
         if section in settings:
             for name in names:
                 assert settings[section].pop(name) == default[section][name], (section, name)
+    if "calculations" in settings:  # BT1: idle cash earns the rate, whose default was 0 before it
+        calc = settings["calculations"]
+        added = (calc.pop("cash_interest"), calc.pop("risk_fall_pct"), calc["risk_free_pct"])
+        assert added == (True, 50, 2)
+        calc["risk_free_pct"] = 0
     if "chart" in settings:  # XY16's real trades on the chart and QW3's alert lines
         marks = settings["chart"]["marks"]
         assert (marks.pop("ledger"), marks.pop("ledger_off")) == (True, [])

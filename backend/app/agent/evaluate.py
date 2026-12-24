@@ -54,7 +54,7 @@ from app.agent.runner import AgentRun, cursor_of
 from app.backtest import evaluation as stats
 from app.backtest.families import FORECAST
 from app.backtest.holdout import annual_return
-from app.backtest.metrics import Metrics
+from app.backtest.metrics import Metrics, above
 from app.backtest.profiles import PROFILES
 from app.backtest.rolling import SESSIONS, rolling_sharpe
 from app.data.trading_calendar import nyse_hours
@@ -241,13 +241,24 @@ def rolling(r: FloatArray, window: int = ROLLING) -> FloatArray:
     return rolling_sharpe(r, window)
 
 
-def combined_days(states: Sequence[tuple[RecordState, float]]) -> tuple[list[int], FloatArray]:
+def excess_of(ran: AgentRun, r: FloatArray, upto: int) -> FloatArray:
+    """``record``'s returns ``r`` above what the account's idle cash earned (BT1): the Sharpes'."""
+    if ran.account.idle is None:
+        return r
+    _, grown, base = record(ran, ran.account.idle * ran.capital, upto)
+    return above(r, returns_of(grown, base))
+
+
+def combined_days(
+    states: Sequence[tuple[RecordState, float]], *, excess: bool = False
+) -> tuple[list[int], FloatArray]:
     """The ready records at their weights: each day that has a return, and the weighted mean of
-    the returns that day (module docstring)."""
+    the returns that day (module docstring); ``excess``: above the interest on idle cash."""
     by_day: dict[int, list[tuple[float, float]]] = {}
     for s, w in states:
         assert s.record is not None  # noqa: S101 - ready
-        for d, r in zip(s.record.days, s.record.returns, strict=True):
+        values = s.record.excess() if excess else s.record.returns
+        for d, r in zip(s.record.days, values, strict=True):
             by_day.setdefault(d, []).append((r, w))
     days = sorted(by_day)
     out = [sum(r * w for r, w in by_day[d]) / sum(w for _, w in by_day[d]) for d in days]
@@ -394,8 +405,8 @@ def band_of(
     records: Callable[[str], RecordState],
     rates: FloatArray | None,
 ) -> tuple[BandOut, FloatArray | None]:
-    """``ran``'s band (module docstring) and the models' returns it is drawn from (None: not
-    ready); ``rates`` as ``evaluate``'s."""
+    """``ran``'s band (module docstring) and the models' returns above the interest, which their
+    Sharpe reads (None: not ready); ``rates`` as ``evaluate``'s."""
     times = ran.account.times.astype(np.int64)
     _, equity, base = record(ran, ran.account.equity, int(now.timestamp()) - FINAL_S)
     t = len(equity)
@@ -413,7 +424,8 @@ def band_of(
     exact = all(s.record is not None and s.record.exact for s, _ in states)
     last = float(equity[-1] / base) if t else None
     own = ran.account.equity * money
-    return band_out(source, exact, t, point, base * money, last, own), source
+    above_cash = combined_days(states, excess=True)[1]
+    return band_out(source, exact, t, point, base * money, last, own), above_cash
 
 
 def evaluate(
@@ -435,6 +447,7 @@ def evaluate(
     _, held, held_base = record(ran, ran.held, upto)
     r = returns_of(equity, base)
     r_bh = returns_of(held, held_base)
+    x = excess_of(ran, r, upto)
     t = len(r)
 
     band, source = band_of(definition, ran, now, records, rates)
@@ -445,14 +458,14 @@ def evaluate(
         m = stats.moments(source)
         needed = stats.min_track_record(m, 0.0)
         finite = math.isfinite(needed)
-        own = stats.min_track_record(stats.moments(r), 0.0) if t >= MIN_RETURNS else math.inf
+        own = stats.min_track_record(stats.moments(x), 0.0) if t >= MIN_RETURNS else math.inf
         track = TrackOut(
             out_of_sample=m.sharpe * math.sqrt(SESSIONS),
             needed=needed if finite else None,
             months_left=max(0.0, needed - t) / MONTH if finite else None,
             own=own if math.isfinite(own) else None,
         )
-    roll = rolling(r)
+    roll = rolling(x)
 
     forward_parts, history_parts = _calibrations(ran)
 
@@ -476,7 +489,7 @@ def evaluate(
         currency="USD" if rates is None else "ILS",
         sessions=t,
         band=band,
-        forward=sharpe_out(r),
+        forward=sharpe_out(x),
         excess=sharpe_out(r - r_bh),
         track=track,
         rolling=roll.tolist(),
@@ -485,7 +498,7 @@ def evaluate(
         history=calibration_out(history_parts),
         practice=practice_out(kept, forward_excess),
         candidates=candidates,
-        compare=None if compare is None else compare_out(closes, r, compare, upto),
+        compare=None if compare is None else compare_out(closes, r, x, compare, upto),
         by_symbol=[
             SymbolForward(
                 strategy=s[0],
@@ -541,8 +554,13 @@ def _trades(ran: AgentRun) -> list[tuple[str, str, float, bool]]:
 
 
 def compare_out(
-    closes: IntArray, r: FloatArray, other: tuple[Candidate, AgentRun | str], upto: int
+    closes: IntArray,
+    r: FloatArray,
+    x: FloatArray,
+    other: tuple[Candidate, AgentRun | str],
+    upto: int,
 ) -> CompareOut:
+    """The record's returns ``r`` (``x``: above its interest) beside ``other``'s."""
     who, ran = other
     if isinstance(ran, str):
         nothing = dict.fromkeys(("mine", "theirs", "mine_sharpe", "theirs_sharpe", "psr"))
@@ -551,6 +569,7 @@ def compare_out(
         )
     their_closes, their_equity, base = record(ran, ran.account.equity, upto)
     theirs = returns_of(their_equity, base)
+    their_x = excess_of(ran, theirs, upto)
     common, mine_at, their_at = np.intersect1d(closes, their_closes, return_indices=True)
     a, b = r[mine_at], theirs[their_at]
     e = enough(len(common), MIN_RETURNS)
@@ -572,7 +591,7 @@ def compare_out(
         enough=e,
         mine=100 * (float(np.prod(1 + a)) - 1),
         theirs=100 * (float(np.prod(1 + b)) - 1),
-        mine_sharpe=stats.moments(a).sharpe * math.sqrt(SESSIONS),
-        theirs_sharpe=stats.moments(b).sharpe * math.sqrt(SESSIONS),
+        mine_sharpe=stats.moments(x[mine_at]).sharpe * math.sqrt(SESSIONS),
+        theirs_sharpe=stats.moments(their_x[their_at]).sharpe * math.sqrt(SESSIONS),
         psr=None if math.isnan(p) else p,
     )

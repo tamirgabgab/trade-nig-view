@@ -1,8 +1,8 @@
 """The engine against its golden model (ADR 0037, 0046): every bar of the equity, every trade, every
 decision count, every order and fill (AG0, ADR 0086), on random signals, exits, sizing, costs
-(commission, slippage, borrow), whole units, caps, session flags, both decision modes and a last
-close that decides or not; and (AG1a, ADR 0088) every priced entry order with each time in force,
-the break-even stop and the scale out."""
+(commission, slippage, borrow), interest on idle cash (BT1), whole units, caps, session flags, both
+decision modes and a last close that decides or not; and (AG1a, ADR 0088) every priced entry order
+with each time in force, the break-even stop and the scale out."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from app.backtest.signals import Signals
 from app.backtest.strategy import Exits, Fill, Level, OrderKind, Sizing, SizingKind
 from app.indicators.catalog import get_spec
 from app.models.bars import BarFrame, Interval
+from app.models.calc import Calc
 from tests.golden.backtest_model import golden_run
 
 RTOL, ATOL = 1e-9, 1e-12
@@ -130,6 +131,10 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
             slippage=draw(st.sampled_from([0.0, 0.0, 0.0005, 0.002])),
             slippage_range=draw(st.sampled_from([0.0, 0.0, 0.05])),
             borrow=draw(st.sampled_from([0.0, 0.0, 0.03])),
+            calc=Calc(
+                risk_free_pct=draw(st.sampled_from([0.0, 2.0, 5.0])),
+                cash_interest=draw(st.booleans()),  # BT1: paid, or a rate that only measures
+            ),
         ),
         "start": draw(st.integers(0, 20)),
         "fills": Fills(draw(FILLS), draw(FILLS), draw(FILLS), draw(FILLS)),

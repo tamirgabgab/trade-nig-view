@@ -182,8 +182,8 @@ The context is shown beside the order; it changes no number above, unless the mo
   recommendations as of a past day. The recommendation is what the model would have done then, not a test of it.
 - **Bar not final yet:** the last bar is provisional and may still change when the final data arrive. See
   [Backtest vs live](learn:backtest-vs-live).
-- **No edge found: hold the index:** the model does not beat buy-and-hold, so it gives no recommendation, and the tab
-  shows its evidence instead. That is an answer, not a gap.
+- **No edge found: hold the index:** the model does not beat buy-and-hold (or does not cut risk, when it was run for
+  that), so it gives no recommendation, and the tab shows its evidence instead. That is an answer, not a gap.
 
 ### The filter line and the Why
 

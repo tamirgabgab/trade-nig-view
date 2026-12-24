@@ -15,12 +15,18 @@ export function calcText(calc: Calc | undefined): string | null {
   if (calc === undefined) return null;
   const parts = [
     calc.annualisation === DEFAULT_CALC.annualisation ? null : YEARS[calc.annualisation],
-    calc.risk_free_pct === DEFAULT_CALC.risk_free_pct
+    calc.risk_free_pct === DEFAULT_CALC.risk_free_pct || calc.cash_interest
       ? null
       : `a risk-free rate of ${format(calc.risk_free_pct, 'percent')} a year`,
     calc.sigma === DEFAULT_CALC.sigma ? null : 'the population standard deviation (n)',
   ].filter((p) => p !== null);
-  return parts.length === 0
-    ? null
-    : `The volatility, Sharpe and Sortino computed with ${parts.join(', ')} (Settings › Calculations).`;
+  const text = [
+    calc.cash_interest && calc.risk_free_pct > 0
+      ? `Idle cash earns ${format(calc.risk_free_pct, 'percent')} a year; the Sharpe and Sortino read the return above it.`
+      : null,
+    parts.length === 0
+      ? null
+      : `The volatility, Sharpe and Sortino computed with ${parts.join(', ')}.`,
+  ].filter((p) => p !== null);
+  return text.length === 0 ? null : `${text.join(' ')} (Settings › Calculations)`;
 }

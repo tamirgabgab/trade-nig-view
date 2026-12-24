@@ -91,6 +91,8 @@ AAPL_GAP, TEVA_GAP = 0.005, (0.1, 0.3)
 OIL, MFI_DAY, MFI_VALUE = "CL=F", "2020-04-20", 39.83
 MFI_SPAN = (1_585_699_200, 1_588_204_800)  # 2020-04-01 and 2020-04-30, UTC
 FACTOR_STOCKS = ("AAPL", "MSFT", "JPM")
+#: The leaderboard's profiles, and its ready list of diversified ETFs (BT1).
+LEADERBOARDS, DIVERSIFIED = ("position", "long_term", "swing", "day"), 20
 PLANNER = REPO / ".claude" / "skills" / "chartlab-planner" / "run.py"
 #: A Market plan taxed every year, whose answer carries the model's assumptions (UT7).
 PLAN = {
@@ -1387,6 +1389,25 @@ def _find(api: Api) -> str:
     )
 
 
+def _yardstick(api: Api) -> str:
+    """The leaderboard's ready list has your bars, and each last run is read by its own yardstick:
+    one from before the roles has no account, a later one is judged by its account."""
+    boards = [api.get(f"/leaderboard/{p}") for p in LEADERBOARDS]
+    listed = boards[0]["diversified"]
+    need(len(listed) == DIVERSIFIED, f"{len(listed)} of {DIVERSIFIED} diversified ETFs are listed")
+    empty = [s for s in listed if not api.get(f"/bars?symbol={q(s)}&interval=1D&limit=1")["bars"]]
+    need(not empty, f"no daily bars yet: {', '.join(empty)}")
+    runs = [b["run"] for b in boards if b["run"] is not None]
+    for run in runs:
+        role = run["config"]["role"]
+        for row in run["rows"]:
+            judged = row["passes"] is not None
+            need(judged == (role is not None and row["account"] is not None), "a row's judgement")
+    calc = api.get("/settings")["settings"]["calculations"]
+    paid = f"earns {calc['risk_free_pct']:g}% a year" if calc["cash_interest"] else "earns nothing"
+    return f"{DIVERSIFIED} ETFs with daily bars; last runs read: {len(runs)}; idle cash {paid}"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1910,6 +1931,7 @@ CHECKS: list[Check] = [
     Check("2037 [QW5]", "the Holdings map: its squares make the whole", _squares),
     Check("2069 [QW6]", "the market strip: a price and a change for each symbol", _strip),
     Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),
+    Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
 ]
 
 

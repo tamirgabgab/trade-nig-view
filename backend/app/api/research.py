@@ -258,6 +258,8 @@ def run_research(
     }
     decided = [t.entry_index if close[t.side] else max(t.entry_index - 1, 0) for t in trades]
     costs = _costs(ev, body, settings, start)
+    idle = main.result.idle
+    paid = 0.0 if idle is None else float(idle[-1]) - 1  # what idle cash alone earned (BT1)
     luck, luck_note = _luck(ev, body, settings, main.metrics.total_return, service, files)
     first, last = ts_to_iso_dates(frame.time[[start, -1]])
     result = rs.ResearchResult(
@@ -279,7 +281,8 @@ def run_research(
         ),
         costs=costs,
         break_even_cost_pct=rs.break_even(
-            [c.cost_pct for c in costs], [c.total_return for c in costs]
+            [c.cost_pct for c in costs],
+            [c.total_return - paid for c in costs],
         ),
         variations=_variations(ev, strategy, settings, start, files, trials),
         watchlist=_watchlist(ev, body, settings, service, files),

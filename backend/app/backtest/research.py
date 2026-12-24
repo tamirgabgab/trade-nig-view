@@ -143,8 +143,8 @@ class ResearchResult(BaseModel):
     years: list[YearRow]
     costs: list[CostRow]
     break_even_cost_pct: float | None = Field(
-        description="Per fill, % where the profit is gone; 0: not profitable even without "
-        "commission (the run's other costs kept); "
+        description="Per fill, % where the profit above what idle cash alone earned is gone; 0: "
+        "not profitable even without commission (the run's other costs kept); "
         "null: still profitable at the highest cost tried"
     )
     variations: list[VariantRow]
@@ -502,19 +502,22 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
             f"in {beat}."
         )
     top = r.costs[-1].cost_pct if r.costs else cost_pct
+    # With interest on idle cash the profit counted is the part above it (BT1).
+    paid = r.calc.cash_interest and r.calc.risk_free_pct > 0
+    over = " above what idle cash alone earned" if paid else ""
     if r.break_even_cost_pct is None:
         highest = fmt(top, "percent")
-        out.append(f"It stayed profitable up to {highest} a fill, the highest cost tried.")
+        out.append(f"It stayed profitable{over} up to {highest} a fill, the highest cost tried.")
     elif r.break_even_cost_pct == 0:  # the sweep moves only the commission (V1a-10)
         out.append(
-            "It was not profitable even without commission (the other costs kept)."
+            f"It was not profitable{over} even without commission (the other costs kept)."
             if others
-            else "It was not profitable even without costs."
+            else f"It was not profitable{over} even without costs."
         )
     else:
         cost = fmt(r.break_even_cost_pct, "percent")
         cost = "less than 0.01%" if cost == "0.00%" else f"about {cost}"
-        out.append(f"Its profit was gone at {cost} a fill.")
+        out.append(f"Its profit{over} was gone at {cost} a fill.")
     if r.variations:
         returns = [v.total_return for v in r.variations]
         better = sum(x > s.total_return for x in returns)

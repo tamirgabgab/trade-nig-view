@@ -88,6 +88,8 @@ NEW = {
     "lane_style",  # LK9b: a line or filled blocks
     "quick_look",  # QW6: the card about a list's symbol
     "strip",  # QW6: the market strip
+    "cash_interest",  # BT1: idle cash earns the risk-free rate
+    "risk_fall_pct",  # BT1: the cuts-risk role's share of holding's fall
     *NEW_INDICATORS,
 }
 

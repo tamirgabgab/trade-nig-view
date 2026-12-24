@@ -69,6 +69,7 @@ from app.analysis import meta_models as mm
 from app.analysis.walk import NEVER, known_at, trainable
 from app.api import trials as tr
 from app.backtest import evaluation as stats
+from app.backtest.cash import earned
 from app.backtest.engine import Trade
 from app.backtest.families import FORECAST
 from app.backtest.profiles import PROFILES
@@ -360,20 +361,27 @@ def null_test(
 
 
 def flat(
-    equity: FloatArray, start: int, capital: float, trades: Sequence[Trade], passed: set[int]
+    equity: FloatArray,
+    start: int,
+    capital: float,
+    trades: Sequence[Trade],
+    passed: set[int],
+    idle: FloatArray | None = None,
 ) -> FloatArray:
     """``equity`` (from bar ``start``) with the trades entering at a bar of ``passed`` made flat
-    (module docstring)."""
+    (module docstring): their money is idle cash (``idle``: its growth, BT1)."""
     if not passed:
         return equity
     before = np.concatenate(([capital], equity[:-1]))
     g = np.divide(equity, before, out=np.ones(len(equity)), where=before > 0)
+    cash = np.ones(len(equity)) if idle is None else 1 + earned(idle)
     entering = {t.entry_index for t in trades}
     for t in trades:
         if t.entry_index in passed:
             shared = t.exit_index > t.entry_index and t.exit_index in entering
             last = t.exit_index - 1 if shared else t.exit_index
-            g[max(t.entry_index - start, 0) : last - start + 1] = 1.0
+            out = slice(max(t.entry_index - start, 0), last - start + 1)
+            g[out] = cash[out]
     return capital * np.cumprod(g)
 
 
@@ -386,12 +394,21 @@ def adjusts(walk: ModelWalk, rows: Rows, taken: BoolArray) -> tuple[Adjust, Adju
         )
     trades = {(r.info.symbol, False): r.trades for r in walk.walked.runs}
     trades |= {(h.info.symbol, True): h.trades for h in walk.held}
+    idle = {(r.info.symbol, False): r.idle for r in walk.walked.runs}
+    idle |= {(h.info.symbol, True): h.idle for h in walk.held}
     capital = walk.settings.capital
 
     def adjust(holdout: bool) -> Adjust:
         def one(symbol: str, start: int, equity: FloatArray) -> FloatArray:
             key = (symbol, holdout)
-            return flat(equity, start, capital, trades.get(key, ()), passed.get(key, set()))
+            return flat(
+                equity,
+                start,
+                capital,
+                trades.get(key, ()),
+                passed.get(key, set()),
+                idle.get(key),
+            )
 
         return one
 
@@ -465,7 +482,7 @@ def _trials(
             walked=replace(walk.walked, runs=[r for r in walk.walked.runs if r.info is x.info]),
             held=[h for h in walk.held if h.info is x.info],
         )
-        r = np.asarray(record_of(one, oos, held).returns)
+        r = np.asarray(record_of(one, oos, held).excess())
         if len(r) <= 1:  # no record on it: no trial
             continue
         sharpe = stats.moments(r).sharpe * math.sqrt(SESSIONS)
@@ -531,8 +548,8 @@ def filter_of(
         days=without.days,
         without=without.returns,
         filtered=filtered.returns,
-        unfiltered_stats=_side(np.asarray(without.returns), rows.ret.tolist(), counted),
-        filtered_stats=_side(np.asarray(filtered.returns), rows.ret[fw.taken].tolist(), counted),
+        unfiltered_stats=_side(np.asarray(without.excess()), rows.ret.tolist(), counted),
+        filtered_stats=_side(np.asarray(filtered.excess()), rows.ret[fw.taken].tolist(), counted),
         null=null,
         refits=[
             _refit_out(

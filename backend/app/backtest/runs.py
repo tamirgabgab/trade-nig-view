@@ -16,6 +16,7 @@ from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 
+from .cash import idle
 from .engine import Entry, Fills, Run, Settings, Trade, run
 from .market import YEAR_SECONDS, Market, build_market, first_bar, whole_units
 from .metrics import Metrics, buy_and_hold, compute, metric_bars
@@ -160,17 +161,24 @@ def trade(
         metric_bars(settings.calc, market.bars_per_year, frame, start, info.always_open),
         settings.capital,
         settings.calc,
+        result.idle,
     )
     return Traded(result, metrics, market, max_trades, years)
 
 
 def plain_metrics(traded: Traded, capital: float) -> Metrics:
-    """``traded``'s metrics the way they were before DEF6 (the measured bars a year, no risk-free
-    rate, the sample deviation): what the trials and the Deflated Sharpe count, whatever the
-    run's own."""
+    """``traded``'s metrics the way they were before DEF6 (the measured bars a year, the sample
+    deviation, no risk-free rate but the interest its idle cash earned, BT1): what the trials and
+    the Deflated Sharpe count, whatever the run's own."""
     r = traded.result
     return compute(
-        r.equity, r.trades, r.in_market, traded.years, traded.market.bars_per_year, capital
+        r.equity,
+        r.trades,
+        r.in_market,
+        traded.years,
+        traded.market.bars_per_year,
+        capital,
+        idle=r.idle,
     )
 
 
@@ -202,6 +210,7 @@ def hold(
             0.0 if np.isfinite(official[0][start]) else halves[0],
             0.0 if np.isfinite(official[1][-1]) else halves[1],
         )
+    grown = idle(frame.time, start, settings.calc)
     equity, units, buy, sell = buy_and_hold(
         opens[start:],
         closes[start:],
@@ -209,6 +218,7 @@ def hold(
         whole_units=whole_units(info),
         spreads=spreads,
         halves=halves,
+        idle=grown,
     )
     pnl = float(equity[-1] - settings.capital)
     held = Trade(
@@ -229,5 +239,7 @@ def hold(
     years = _years(frame, start)
     per_year = (len(frame) - start - 1) / years if years > 0 else float("nan")  # as build_market
     per_year = metric_bars(settings.calc, per_year, frame, start, info.always_open)
-    metrics = compute(equity, [held], in_market, years, per_year, settings.capital, settings.calc)
+    metrics = compute(
+        equity, [held], in_market, years, per_year, settings.capital, settings.calc, grown
+    )
     return equity, metrics

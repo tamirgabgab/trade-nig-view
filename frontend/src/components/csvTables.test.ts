@@ -686,7 +686,20 @@ describe('the leaderboard and the ranking', () => {
       note: 'not ranked',
       axes: ['a'],
     });
-    expect(leaderboard([row])).toEqual({
+    // BT1: a run with a role has each row's account too; none (a part of its symbols): empty.
+    expect(leaderboard([row], true).headers.slice(14)).toEqual([
+      'passes',
+      'account_return',
+      'account_hold_return',
+      'account_after_tax',
+      'account_hold_after_tax',
+      'account_sharpe',
+      'account_hold_sharpe',
+      'account_drawdown',
+      'account_hold_drawdown',
+      'note',
+    ]);
+    expect(leaderboard([row], false)).toEqual({
       headers: [
         'rank',
         'family',

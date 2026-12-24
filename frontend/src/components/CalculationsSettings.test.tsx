@@ -31,6 +31,19 @@ describe('Settings › Calculations (DEF6)', () => {
     expect([c.sigma, c.risk_free_pct, c.holdout_pct]).toEqual(['population', 4, 20]);
   });
 
+  it('pays the rate on idle cash at first, and holds the risk role’s fall (BT1)', async () => {
+    render(<CalculationsSettings />);
+    const paid = screen.getByRole('checkbox', { name: 'Idle cash earns this rate' });
+    expect(screen.getByLabelText('Risk-free rate, a year (%)')).toHaveValue(2);
+    expect(paid).toBeChecked();
+    await userEvent.click(paid);
+    commit("Cuts risk: fall against holding's (%)", '40');
+    const c = useSettingsStore.getState().calculations;
+    expect([c.cash_interest, c.risk_fall_pct]).toEqual([false, 40]);
+    commit("Cuts risk: fall against holding's (%)", '52.5'); // the backend takes a whole number
+    expect(useSettingsStore.getState().calculations.risk_fall_pct).toBe(53);
+  });
+
   it('keeps one to three VaR levels', async () => {
     render(<CalculationsSettings />);
     expect(screen.getByRole('checkbox', { name: '80.00%' })).toBeDisabled(); // three on

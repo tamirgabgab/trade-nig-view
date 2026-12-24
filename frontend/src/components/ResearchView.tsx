@@ -39,6 +39,9 @@ export function ResearchView({
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const better = r.variations.filter((v) => v.total_return > r.strategy.total_return).length;
+  // With interest on idle cash the profit counted is the part above it (BT1).
+  const paid = r.calc.cash_interest && r.calc.risk_free_pct > 0;
+  const over = paid ? ' above what idle cash alone earned' : '';
   const label = (id: string) => info?.models.find((m) => m.id === id)?.label ?? id;
 
   const explain = () => {
@@ -107,10 +110,10 @@ export function ResearchView({
       </table>
       <p className={f.note}>
         {r.break_even_cost_pct === null
-          ? 'Still profitable at the highest cost tried.'
+          ? `Still profitable${over} at the highest cost tried.`
           : r.break_even_cost_pct === 0
-            ? 'Not profitable even without commission.'
-            : `The profit is gone at about ${format(r.break_even_cost_pct, 'percent')} a fill.`}
+            ? `Not profitable${over} even without commission.`
+            : `The profit${over} is gone at about ${format(r.break_even_cost_pct, 'percent')} a fill.`}
       </p>
 
       <h4 className={styles.subheading}>Variations</h4>
