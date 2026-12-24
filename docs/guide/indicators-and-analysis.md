@@ -211,7 +211,7 @@ the oscillator, not of the price.
 - [Rolling Autocorrelation](learn:rolling-autocorrelation): whether a bar's move carried into the next one over the
   last 63 bars (above 0) or reversed (below 0), with the dashed 95 % band of pure noise.
 - [Rolling Sharpe Ratio](learn:rolling-sharpe): the last 63 bars' average return for each unit of its noise, a year,
-  over a risk-free rate you set (0 by default). Very noisy on short windows.
+  over a risk-free rate you set there (0 by default). Very noisy on short windows.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
   a few bars.
 

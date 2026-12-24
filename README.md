@@ -107,7 +107,7 @@ user's machine.
   second backup folder, the memory and bars a run may use, and what this browser keeps. Settings › Currency adds
   the home currency (₪ or $), the other currency in brackets on the summary cards, and € and £.
 - **Settings › Calculations and Backtests** (ADR 0131): how a run's volatility, Sharpe and Sortino are annualised
-  (measured, 365 or 252 days), a risk-free rate and the sample or population σ, the Risk card's VaR levels, the luck
+  (measured, 365 or 252 days), a risk-free rate that idle cash earns, the sample or population σ, the Risk card's VaR levels, the luck
   check's draws and seed, the share held out and the trades a leaderboard row needs; the capital and costs the run
   forms open with, a new strategy's sizing and the profile at start-up. A change applies to new runs only, each run
   records what it used, and a result computed with other values says so. Save as my default on the Backtest form
@@ -446,6 +446,11 @@ user's machine.
 - Research in depth (by year, cost sweep, every number moved, by regime, against shuffled copies), watchlist runs
   with a one-capital portfolio and a screener, practice by hand in replay, and a leaderboard of final models per
   profile.
+- **A fair yardstick for a model** (BT1, ADR 0258): idle cash earns a rate you set (2% a year at first) and the Sharpe reads
+  the return above it; before a leaderboard run you say what its models are for, to beat the index or to cut risk, and
+  every row is judged by that as one account of its symbols, beside holding them, with the result after tax for
+  information. A ready list has 20 diversified ETFs, and `scripts/bt_real_run.py` runs all four profiles on your own bars
+  without touching the board.
 - Backtests by sector: a watchlist run split by sector (what each sector added to the one portfolio, and its
   stocks alone on the full capital against buy-and-hold of its ETF), and the leaderboard read on one sector's
   symbols or filled with a sector's stocks.

@@ -1,6 +1,6 @@
 # Phase BT — Bots that stand up to a test (plan)
 
-- Status: **BT0 and BT1 in progress** (2026-12-24). BT2 to BT6 are proposals: each starts only when the user asks for it.
+- Status: **BT0 and BT1 done** (2026-12-24, ADR [0258](adr/0258-a-fair-yardstick-for-a-model.md)). BT2 to BT6 are proposals: each starts only when the user asks for it.
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
 - **Safety, unchanged** (CLAUDE.md §10): paper only. No order, no broker, no credential. Claude never sees a holdout
@@ -42,7 +42,7 @@ and October 2016). The long rows, with interest on the idle cash:
 - **Interest on idle cash:** one fixed rate, from Settings › Calculations (**Risk-free rate**). No series of past rates.
 - **Its default:** 2% a year, for every new run: Backtest, Leaderboard and a new paper account. The same rate is what the
   Sharpe is measured above. A saved run and a running account do not change.
-- **The role:** one of two, chosen in the Leaderboard's form before Run; every row is judged by it. **Beats holding** or
+- **The role:** one of two, chosen in the Leaderboard's form before Run; every row is judged by it. **Beats the index** or
   **Cuts risk**.
 - **Cuts risk:** the deepest fall at most a share of holding's, 50% at first, a field in Settings; and always a Sharpe above
   holding's, after the interest and the costs.
@@ -63,6 +63,6 @@ See ADR 0258. In one line each:
   zero and no Sharpe.
 - **The account.** A row's symbols share one capital, in equal parts, against the same symbols held in equal parts. The gate
   reads that account, out of sample and on the holdout.
-- **Beats holding:** the account's return a year is above the basket's in both. **Cuts risk:** the Sharpe is above the
+- **Beats the index:** the account's return a year is above the basket's in both. **Cuts risk:** the Sharpe is above the
   basket's and the deepest fall is at most the run's share of the basket's, in both.
 - **After tax:** 25% of each year's realised gains, losses carried forward, against holding, which is taxed once at the end.

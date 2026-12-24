@@ -79,8 +79,9 @@ run leaves after its last close is the recommendation: an order waiting, or a po
 - **The order of the list:** what needs an action first (an entry, a close, an order waiting), then what is held;
   within each, the higher expected value first (a recommendation with none last), then the model's holdout result on
   the symbol above buy-and-hold. The evidence is shown but does not reorder.
-- **No edge found: hold the index:** a model saved "(does not beat buy-and-hold)" gives no recommendation. The tab
-  shows its evidence instead (out-of-sample and holdout symbols that beat buy-and-hold, the median Deflated Sharpe),
+- **No edge found: hold the index:** a model saved "(does not beat buy-and-hold)" or "(does not cut risk)" gives no
+  recommendation. The tab shows its evidence instead (out-of-sample and holdout symbols that beat buy-and-hold, its
+  account's return and deepest fall against holding's, the median Deflated Sharpe),
   and **Open the leaderboard**, which opens the Strategy tab to run it again.
 - "Nothing to do on the model's symbols": every symbol is flat with no order.
 
@@ -333,8 +334,9 @@ time what it made or lost. There is at most one live account a profile, and any 
 - **The Portfolio card:** "No portfolio", or how many portfolios run. Click it to show them below: with more than one,
   **Portfolios** lists them to choose one; **Start a portfolio** opens [Starting a portfolio](#starting-a-portfolio).
 - **Start an account:** "No … account yet" and this button, when the profile has none: it opens
-  [Starting an account](#starting-an-account). When no model of the profile beats buy-and-hold, it is disabled, with
-  its reason under it and as its tooltip ("No … model beats buy-and-hold: save one from its leaderboard."). With no
+  [Starting an account](#starting-an-account). When no model of the profile beats buy-and-hold or cuts risk, it is
+  disabled, with its reason under it and as its tooltip ("No … model beats buy-and-hold or cuts risk: save one from
+  its leaderboard."). With no
   portfolio yet, the Portfolio card says so the same way, with **Start a portfolio**.
 - **The account:** its name, its status (Live, Paused, Stopped, Retired), its model (a portfolio's models and how
   they are weighted: equal weights, fixed weights or risk parity), its first session, its shekels at the rate of the
@@ -367,23 +369,26 @@ time what it made or lost. There is at most one live account a profile, and any 
 ![Start an account: the side, the model and the amount in shekels](img/agents-start.png)
 
 1. Save a model of the profile from its [leaderboard](learn:guide-strategies#the-leaderboard). Only a model that
-   beats buy-and-hold can run an account; one saved "(does not beat buy-and-hold)" is listed but cannot be chosen.
+   does [what it is for](learn:guide-strategies#the-leaderboard) can run an account; one saved "(does not beat
+   buy-and-hold)" or "(does not cut risk)" is listed but cannot be chosen. A model that ends with "· cuts risk" says
+   beside its account that it is not expected to beat holding.
 2. In **Accounts**, choose the profile's card and **Start an account** (or, after **Save** on the leaderboard, its
    **Start an account**, which opens the panel on that model). The panel **Start the … account**:
    - **Side:** **Long only**, **Short only** or **Long and short**: the side the model's rules trade (at first, the
-     side of the newest model that beats buy-and-hold);
+     side of the newest model that may run an account);
    - **Model:** the profile's saved models of that side, newest first;
    - **Amount ₪** (Settings › Agents' **Account capital**, 100,000 at first);
    - **Limits:** the profile's in Settings › Agents (see [Limits and the kill switch](#limits-and-the-kill-switch)),
      each on or off;
    - **Save as my default** writes the amount and the limits to [Settings › Agents](learn:guide-settings#agents);
      **Reset to app default** puts the app's back.
-3. **Start the account** (or **Cancel**, **Close**, `Esc` or **Back**). When no model of the chosen side beats buy-and-hold, the
+3. **Start the account** (or **Cancel**, **Close**, `Esc` or **Back**). When no model of the chosen side may run one, the
    button is disabled, with its reason under it and as its tooltip.
 
 The account starts **flat** at the next session that has not opened yet, and its first entry is a new signal of the
 model, not a position the model already held. It trades every symbol of the model at an equal share, with the
-profile's leaderboard costs (its slippage, a 1 % borrow a year, the default commission). The shekels become dollars
+profile's leaderboard costs (its slippage, a 1 % borrow a year, the default commission). Its idle cash earns Settings
+› Calculations' rate as it was at the start; an account started before that interest existed keeps earning none. The shekels become dollars
 once, at the Bank of Israel's representative rate of the last day before the start; the rate shows under the
 account's name, and its day in the **₪ per $** tooltip.
 
@@ -393,7 +398,7 @@ A **portfolio** runs several saved models, of any profiles, on one amount of she
 In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The panel:
 
 - **Name:** each running portfolio has its own (a second one of the same name is refused while the first runs).
-- **Models:** every profile's saved models; check the ones it runs, each once (one that does not beat buy-and-hold
+- **Models:** every profile's saved models; check the ones it runs, each once (one that does not do what it is for
   cannot be checked). It trades every symbol of each, a symbol of two models twice (once a model).
 - **Weights:** how the capital splits:
   - **Equal: a share each:** every symbol of every model the same share;

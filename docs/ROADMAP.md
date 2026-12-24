@@ -1166,6 +1166,19 @@ additions that Phase QW does not have. No calculated number moves.
   a file's rows the ledger has already marked and left out, a row of a tab's sections in the five long tabs, one line for an
   import in Today, four ready-made screens (2026-12-24, ADR 0256)
 
+### Phase BT — Bots that stand up to a test (planned 2026-12-24)
+Asked for by the user on 2026-12-24 after a second review, which also ran the leaderboard's walk-forward on real data
+([BT_PLAN.md](BT_PLAN.md)). Paper only. BT2 to BT6 are proposals: each starts when the user asks for it.
+- [x] BT0 — The leaderboard's tables no longer cut at 1280 to 1600 px (Phase WV's F1 too), and a script that runs the four
+  profiles on the user's real bars, beside the board and with no number of the holdout (2026-12-24, ADR 0258)
+- [x] BT1 — A fair yardstick: interest on idle cash, a row judged as one account by a role chosen before the run, the result
+  after tax for information, a ready list of 20 diversified ETFs (2026-12-24, ADR 0258)
+- [ ] BT2 — A trend portfolio bot: one capital split between assets once a month
+- [ ] BT3 — A robustness passport for a rule
+- [ ] BT4 — A life cycle for a bot, with a stop rule set in advance
+- [ ] BT5 — A home screen for Agents, and the review's other findings about the look
+- [ ] BT6 — The close: a review, the guide, one demo
+
 ### Phase WV — Find it, see it whole, know where it came from (planned 2026-12-24)
 Picked by the user on 2026-12-24 out of 14 proposals ([WV_PLAN.md](WV_PLAN.md)): twelve of them, and four small faults.
 No calculated number moves. The models, the efforts and the questions of each round are in the plan.

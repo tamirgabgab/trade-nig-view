@@ -223,7 +223,8 @@ for an account are sized on that account's dollars.
 ### Why can't I start an account on a model that does not beat buy-and-hold?
 
 A model saved "(does not beat buy-and-hold)" did not beat holding its symbols out of sample and on the holdout. On
-that evidence the plan is to hold the index, so the model gives no recommendation and runs no account. **Start an
+that evidence the plan is to hold the index, so the model gives no recommendation and runs no account. The same holds
+for "(does not cut risk)", in a run whose models are to [cut risk](learn:guide-strategies#the-leaderboard). **Start an
 account** is then disabled, with its reason under it and as its tooltip.
 
 ### Why is there no reset in place?

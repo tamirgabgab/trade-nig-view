@@ -28,7 +28,7 @@ Four small faults the review measured, fixed in WV1:
 
 | # | Fault | Where |
 |---|---|---|
-| F1 | The results table is wider than its column at window widths 1280 to 1600: by 97, 75, 57 and 17 px at 1280, 1366, 1440 and 1600. Trades and Survives are cut | Strategy, widened › Leaderboard |
+| F1 | The results table is wider than its column at window widths 1280 to 1600: by 97, 75, 57 and 17 px at 1280, 1366, 1440 and 1600. Trades and Survives are cut. **Fixed in BT0** (2026-12-24), with an E2E check at 1280 and 1440 | Strategy, widened › Leaderboard |
 | F2 | The name and its number stand at opposite edges of a 1920 px screen | Portfolio › Net worth |
 | F3 | A gain is written without its sign (`₪45,080.09`), while Today writes `+₪55.88` | Portfolio's headline and Holdings |
 | F4 | Two buttons side by side both read **Download CSV** (their accessible names differ) | Sectors › Events |

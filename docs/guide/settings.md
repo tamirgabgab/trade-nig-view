@@ -457,22 +457,24 @@ field left empty takes `.env`'s value, shown beside it.
 ## Calculations
 
 How a run's numbers are computed. A change applies to the runs asked after it: a run on screen keeps the values it
-was computed with, and a run computed with values other than the app's names them on its results ("The volatility,
-Sharpe and Sortino computed with …"). Each run records the values it used, so a saved research or leaderboard opens
-as it was.
+was computed with, and its results name them ("Idle cash earns 2.00% a year …", "The volatility, Sharpe and Sortino
+computed with …"). Each run records the values it used, so a saved research or leaderboard opens as it was.
 
 ![Settings › Calculations](img/settings-calculations.png)
 
 - **Metrics of a run:**
   - **Annualisation:** **Measured from the bars (365.25 days)** at first (the bars a year measured over the
     run's calendar span), **365 days**, or **252 trading days** (365 for a coin), times the bars a day.
-  - **Risk-free rate, a year** (%, 0 at first, 0 to 20): taken off each bar's return before the Sharpe and the
-    Sortino.
+  - **Risk-free rate, a year** (%, 2 at first, 0 to 20): what money earns without risk. It is taken off each bar's
+    return before the Sharpe and the Sortino.
+  - **Idle cash earns this rate** (on at first): the capital a strategy keeps out of the market earns it, day by day.
+    A rule that never trades then earns the rate and has no Sharpe: it did nothing the rate does not do. Off, idle
+    cash earns nothing.
   - **Standard deviation:** **Sample (n − 1)** at first, or **Population (n)**.
 
-  They move the volatility, the Sharpe and the Sortino of a backtest, research and the evaluations. The CAGR, the
-  trades, the trial count and the Deflated Sharpe (always on the app's convention) and the leaderboard's rows do
-  not move.
+  They move the volatility, the Sharpe and the Sortino of a new backtest, research and evaluation. The rate and its
+  interest also move the return, and go with a new leaderboard run and a new paper account (its rate is frozen in it
+  at its start). A rule's entries and exits never move.
 
 - **VaR levels:** one to three of 80 %, 90 %, 95 %, 97.5 %, 99 % and 99.5 % (90 %, 95 % and 99 % at first): the
   confidences the [Risk tab](learn:guide-indicators-and-analysis#risk) offers.
@@ -482,6 +484,9 @@ as it was.
   - **Held out** (%, 30 at first, 10 to 50): the last part of the history that Ideas and a new leaderboard run
     never fit on.
   - **Trades a leaderboard row needs** (30, 10 to 200).
+  - **Cuts risk: fall against holding's** (%, 50 at first, 10 to 100): the deepest fall a model that "cuts risk" may
+    have, as a share of holding's ([the leaderboard](learn:guide-strategies#the-leaderboard)). A run keeps the share
+    it started with: a change judges the next run, never the rows already seen.
 
 ## Backtests
 
