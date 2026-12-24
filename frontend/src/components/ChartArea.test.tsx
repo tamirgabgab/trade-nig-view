@@ -1,9 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { parseAlerts } from '../api/alerts.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import userEvent from '@testing-library/user-event';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useDrawingStore } from '../store/drawingStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { NEWS_DEFAULTS } from './newsView.ts';
@@ -14,6 +16,7 @@ import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { GRID_CHARTS, setGrid, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { engines, liveEngine } from '../test/fakeChartEngine.ts';
+import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { NEWS_BODY } from '../test/newsBody.ts';
 import {
   AAPL_BARS,
@@ -926,6 +929,96 @@ describe('ChartArea status', () => {
     expect(await within(legend()).findByText(/Homes/)).toBeInTheDocument();
     expect(await within(legend()).findByText('Cached data (refresh failed)')).toBeInTheDocument();
     expect(within(legend()).queryByText(/Serving cached data/)).toBeNull();
+  });
+});
+
+describe('alert lines (QW3)', () => {
+  afterEach(() => {
+    useReplayStore.setState(useReplayStore.getInitialState());
+    useSettingsStore.setState(useSettingsStore.getInitialState());
+  });
+
+  it("draws the symbol's active price alerts, saves a drag, and hides them in a replay", async () => {
+    const other = (id: string, over: object) => ({ ...PRICE_ALERT, id, ...over });
+    const moved: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': { body: barsBody('AAPL', '1D', AAPL_BARS) },
+      '/api/alerts/a1': (_url, init) => {
+        moved.push(JSON.parse(init?.body as string));
+        return jsonResponse(PRICE_ALERT);
+      },
+    });
+    useDrawingStore.setState({ symbol: 'AAPL' }); // its drawings are read (App does it)
+    const { client } = renderWithQuery(<ChartArea />);
+    client.setQueryDefaults(['alerts'], { gcTime: Infinity });
+    act(() => {
+      client.setQueryData(
+        ['alerts'],
+        parseAlerts(
+          alertsBody(
+            1,
+            [],
+            [
+              PRICE_ALERT,
+              other('paused', { active: false }),
+              other('msft', { symbol: 'MSFT' }),
+              other('timed', { rule: { kind: 'time', at: '15:55', before_close: true } }),
+              other('stop', { plan: true, rule: { ...PRICE_ALERT.rule, level: 150 } }),
+            ],
+          ),
+        ),
+      );
+    });
+    const shown = () =>
+      liveEngine()
+        .alertLines.priceAxisViews()
+        .map((v) => v.text());
+    await waitFor(() => {
+      expect(shown()).toEqual(['200', '150']);
+    });
+
+    const el = liveEngine().element();
+    const fire = (target: EventTarget, type: string, y: number) => {
+      target.dispatchEvent(new MouseEvent(type, { clientX: 5, clientY: y, bubbles: true }));
+    };
+    act(() => {
+      fire(el, 'pointerdown', 50); // the plan's, at 150: not dragged
+      fire(el, 'pointermove', 20);
+      fire(window, 'pointerup', 20);
+      fire(el, 'pointerdown', 1); // 200 is at y = 0
+      fire(el, 'pointermove', 20);
+      fire(window, 'pointerup', 20);
+    });
+    await waitFor(() => {
+      expect(moved).toEqual([
+        expect.objectContaining({
+          title: 'AAPL crossing up 180',
+          rule: { ...PRICE_ALERT.rule, level: 180 },
+        }),
+      ]);
+    });
+    expect(shown()).toEqual(['180', '150']);
+
+    act(() => {
+      useReplayStore.getState().start('AAPL');
+      useReplayStore.getState().setCursor('2026-11-19', true);
+    });
+    await waitFor(() => {
+      expect(shown()).toEqual([]);
+    });
+    act(() => {
+      useReplayStore.getState().exit();
+    });
+    await waitFor(() => {
+      expect(shown()).toHaveLength(2);
+    });
+    const { chart, set } = useSettingsStore.getState();
+    act(() => {
+      set({ chart: { ...chart, marks: { ...chart.marks, alerts: false } } });
+    });
+    expect(shown()).toEqual([]);
   });
 });
 

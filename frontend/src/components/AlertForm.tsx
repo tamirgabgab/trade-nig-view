@@ -18,8 +18,16 @@ import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
 import { flushDrawingSave } from './drawingRemoval.ts';
 import { FollowUpFields } from './FollowUpFields.tsx';
+import {
+  armedText,
+  DIRECTIONS,
+  movedTitle,
+  priceRule,
+  priceTitle,
+  type Direction,
+} from './alertChanges.ts';
 import { DateField } from './DateField.tsx';
-import { format } from './formatNumber.ts';
+import { atTick, format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import { symbolName } from './symbolName.ts';
@@ -28,14 +36,8 @@ import { intervalUse, ruleOutputs, type IndicatorView } from './useChartIndicato
 import type { OverlayAttrs } from './usePresence.ts';
 import { Button } from './Button.tsx';
 
-type Direction = Extract<AlertBody['rule'], { kind: 'price' }>['direction'];
 type Op = 'crosses_above' | 'crosses_below' | 'gt' | 'lt';
 
-const DIRECTIONS: { id: NonNullable<Direction>; label: string }[] = [
-  { id: 'crossing', label: 'Crossing' },
-  { id: 'crossing_up', label: 'Crossing up' },
-  { id: 'crossing_down', label: 'Crossing down' },
-];
 const OPS: { id: Op; label: string }[] = [
   { id: 'crosses_above', label: 'Crosses above' },
   { id: 'crosses_below', label: 'Crosses below' },
@@ -79,8 +81,7 @@ interface Line {
 
 /** A field's prefilled text (an input's value, not display text). */
 const rounded = (x: number | null | undefined, decimals: number) =>
-  // eslint-disable-next-line no-restricted-syntax -- an input's value keeps its tick (ADR 0105)
-  x === null || x === undefined ? '' : String(Number(x.toFixed(decimals)));
+  x === null || x === undefined ? '' : String(atTick(x, decimals));
 
 /**
  * Create an alert (G8) on the chart's symbol: its price crossing a level (checked on every price),
@@ -91,7 +92,8 @@ const rounded = (x: number | null | undefined, decimals: number) =>
  * (a price alert that rings again once the price is back across the level). LP5 (ADR 0154): opened
  * on a drawing, its line (as the chart draws it, on this chart's interval and scale) or a
  * rectangle's zone, on every price or at each bar's close. FL1 (ADR 0245): on a symbol that is not
- * the chart's (`offChart`), from its `last` price, without the kinds that read the chart.
+ * the chart's (`offChart`), from its `last` price, without the kinds that read the chart. QW3 (ADR
+ * 0251): at the level right-clicked on the chart, or on a price alert's own values, to change it.
  */
 export function AlertForm({
   attrs,
@@ -110,7 +112,7 @@ export function AlertForm({
   const data = useChartDataStore((s) => (offChart === null ? s.data : null));
   const display = symbolName(symbol);
   const info = useSymbols().data?.find((s) => s.symbol === symbol);
-  const { create } = useAlertActions();
+  const { create, update } = useAlertActions();
   const decimals = data?.decimals ?? info?.decimals ?? 2;
   const views = data?.views ?? NO_VIEWS;
   const seconds = isSecondInterval(interval);
@@ -147,14 +149,23 @@ export function AlertForm({
   const [zoning, setZoning] = useState<Zoning>('entering');
   const [atClose, setAtClose] = useState(false);
 
+  const [seed] = useState(() => useUiStore.getState().alertSeed);
+  const edited = typeof seed === 'object' ? seed : null;
+  const was = edited === null ? null : priceRule(edited);
   const [source, setSource] = useState(drawing === undefined ? PRICE : DRAWING);
-  const [direction, setDirection] = useState<NonNullable<Direction>>('crossing');
-  const [level, setLevel] = useState(rounded(close, decimals));
+  const [direction, setDirection] = useState<Direction>(was?.direction ?? 'crossing');
+  // The last price, once there is one, unless a level was given or typed.
+  const [given, setLevel] = useState(
+    was !== null ? String(was.level) : typeof seed === 'number' ? rounded(seed, decimals) : null,
+  );
+  if (given === null && close !== null) setLevel(rounded(close, decimals));
+  const level = given ?? '';
   const [op, setOp] = useState<Op>('crosses_above');
   const [target, setTarget] = useState(VALUE);
   const [value, setValue] = useState('');
-  const [trigger, setTrigger] = useState<Trigger>('once');
+  const [trigger, setTrigger] = useState<Trigger>(edited?.trigger ?? 'once');
   const knobs = useSettingsStore((s) => s.alerts);
+  const rearmPct = edited?.body.rearm_pct ?? knobs.rearm_pct;
   const scan = useSettingsStore((s) => s.scan);
   const windowEnd = useSettingsStore((s) => s.check.window_end);
   const [at, setAt] = useState('15:55');
@@ -165,10 +176,11 @@ export function AlertForm({
   const [orbSide, setOrbSide] = useState<'long' | 'short'>(
     scan.side === 'short' ? 'short' : 'long',
   );
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(edited?.date ?? '');
   // NT1: the kind's Telegram channel until this alert's own switch is changed.
-  const [telegram, setTelegram] = useState<boolean | null>(null);
-  const [followUp, setFollowUp] = useState<FollowUpPlan | null>(null); // NT4: none unless given
+  const [telegram, setTelegram] = useState<boolean | null>(edited?.body.telegram ?? null);
+  // NT4: none unless given
+  const [followUp, setFollowUp] = useState<FollowUpPlan | null>(edited?.body.follow_up ?? null);
   const channels = useSettingsStore((s) => s.notifications.channels);
   const watchlists = useWatchlists().data ?? [];
   const [watchlist, setWatchlist] = useState('');
@@ -275,14 +287,16 @@ export function AlertForm({
       };
     }
     if (line === undefined) {
-      const label = DIRECTIONS.find((d) => d.id === direction)?.label ?? '';
       return {
         symbol,
-        title: `${display} ${label.toLowerCase()} ${level}`,
+        title:
+          edited !== null && was !== null && was.direction === direction
+            ? movedTitle(edited, was, Number(level))
+            : priceTitle(symbol, direction, level),
         trigger,
         active: true,
         ...dated,
-        ...(trigger === 'rearm' && { rearm_pct: knobs.rearm_pct }),
+        ...(trigger === 'rearm' && { rearm_pct: rearmPct }),
         rule: { kind: 'price', direction, level: Number(level) },
       };
     }
@@ -369,9 +383,9 @@ export function AlertForm({
     };
     try {
       if (onDrawing) await flushDrawingSave(); // the server reads the drawing as saved
-      const made = await create(alert);
+      const made = await (edited === null ? create(alert) : update(edited.id, alert));
       onClose();
-      showToast(`Created alert: ${alert.title}${made.note === null ? '' : `. ${made.note}`}`);
+      showToast(armedText(edited === null ? 'Created' : 'Changed', alert.title, made.note));
     } catch (e) {
       setError({ field: '', text: errorText(e) });
       setBusy(false);
@@ -410,7 +424,7 @@ export function AlertForm({
 
   return (
     <ModalShell
-      title={`Create alert on ${display}`}
+      title={`${edited === null ? 'Create' : 'Edit'} alert on ${display}`}
       attrs={attrs}
       guide="guide-chart#alerts"
       initialFocus={firstRef}
@@ -424,43 +438,48 @@ export function AlertForm({
           void submit();
         }}
       >
-        <div className={styles.field}>
-          <label htmlFor="alert-source">Watch</label>
-          <select
-            id="alert-source"
-            ref={firstRef}
-            className={panel.control}
-            value={source}
-            onChange={(event) => {
-              const next = lines.find((l) => l.key === event.target.value);
-              setSource(event.target.value);
-              if (event.target.value === BREAK)
-                setTrigger('every'); // each stock rings once
-              else if (
-                event.target.value !== PRICE &&
-                event.target.value !== DRAWING &&
-                trigger === 'rearm'
-              )
-                setTrigger('once'); // price and lines only
-              if (next !== undefined) setValue(rounded(next.last, decimals));
-              setError(null);
-            }}
-          >
-            {drawing !== undefined && <option value={DRAWING}>{TOOL_LABELS[drawing.type]}</option>}
-            <option value={PRICE}>Price</option>
-            {lines.map((l) => (
-              <option key={l.key} value={l.key}>
-                {l.label}
-              </option>
-            ))}
-            {CLOCK.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-            <option value={BREAK}>Correlation break in a watchlist</option>
-          </select>
-        </div>
+        {/* A price alert is changed as one (the server refuses another kind). */}
+        {edited === null && (
+          <div className={styles.field}>
+            <label htmlFor="alert-source">Watch</label>
+            <select
+              id="alert-source"
+              ref={firstRef}
+              className={panel.control}
+              value={source}
+              onChange={(event) => {
+                const next = lines.find((l) => l.key === event.target.value);
+                setSource(event.target.value);
+                if (event.target.value === BREAK)
+                  setTrigger('every'); // each stock rings once
+                else if (
+                  event.target.value !== PRICE &&
+                  event.target.value !== DRAWING &&
+                  trigger === 'rearm'
+                )
+                  setTrigger('once'); // price and lines only
+                if (next !== undefined) setValue(rounded(next.last, decimals));
+                setError(null);
+              }}
+            >
+              {drawing !== undefined && (
+                <option value={DRAWING}>{TOOL_LABELS[drawing.type]}</option>
+              )}
+              <option value={PRICE}>Price</option>
+              {lines.map((l) => (
+                <option key={l.key} value={l.key}>
+                  {l.label}
+                </option>
+              ))}
+              {CLOCK.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+              <option value={BREAK}>Correlation break in a watchlist</option>
+            </select>
+          </div>
+        )}
         {onDrawing ? (
           <>
             {channel && (
@@ -597,6 +616,7 @@ export function AlertForm({
               <label htmlFor="alert-direction">Condition</label>
               <select
                 id="alert-direction"
+                ref={edited === null ? undefined : firstRef}
                 className={panel.control}
                 value={direction}
                 onChange={(event) => {
@@ -728,14 +748,14 @@ export function AlertForm({
                     : clock === 'orb'
                       ? `Once, on today’s session (the next one once it has closed): rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
                       : line === undefined
-                        ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}${seconds && alertable ? ' A drawing alert needs a chart of 1m or longer.' : ''}`
+                        ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(rearmPct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}${seconds && alertable ? ' A drawing alert needs a chart of 1m or longer.' : ''}`
                         : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
         </p>
         {error?.field === '' && problemText}
         <div className={confirm.actions}>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={busy}>
-            Create alert
+            {edited === null ? 'Create alert' : 'Save alert'}
           </Button>
         </div>
       </form>

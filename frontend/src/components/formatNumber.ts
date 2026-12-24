@@ -318,6 +318,9 @@ export function inColor(text: string): string {
   return numbers.negative === 'red' && numbers.colorGains ? text.replaceAll(MINUS, '') : text;
 }
 
+/** A price at its symbol's tick, to store or to type: a number, not display text. */
+export const atTick = (price: number, decimals: number): number => Number(price.toFixed(decimals));
+
 /** A price with its symbol's digits, e.g. (6910.39, 2) -> "6,910.39". */
 export function formatPrice(value: number, decimals: number): string {
   return format(value, 'price', { decimals });

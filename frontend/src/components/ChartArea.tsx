@@ -10,6 +10,7 @@ import {
   volumeUnit,
   type Bar,
 } from '../api/bars.ts';
+import type { Alert } from '../api/alerts.ts';
 import { useRunResult } from '../api/savedRuns.ts';
 import { usePractice } from '../api/practice.ts';
 import { useLiveStore } from '../api/live.ts';
@@ -125,6 +126,7 @@ import { useChartIndicators } from './useChartIndicators.ts';
 import { useLogicLanes } from './useLogicLanes.ts';
 import { useChartSnapshot } from './useChartSnapshot.ts';
 import { useLiveBar } from './useLiveBar.ts';
+import { useAlertLines } from './useAlertLines.ts';
 import { useDrawingManager, useSymbolDrawings } from './useDrawings.ts';
 import { useDelayedFlag } from './useDelayedFlag.ts';
 import { altKey, stepsReplay } from './keyTarget.ts';
@@ -340,6 +342,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     price: number | null;
     bar: Bar | null;
     index: number;
+    alert: Alert | null;
   } | null>(null);
   const contextMenu = usePresence(menuAt);
   // Stable: ActionMenu re-subscribes its click-away listener when onClose changes.
@@ -927,6 +930,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     costLinesRef.current = sameSeries && !history.isLoading ? chartMarks.costs : [];
     engineRef.current?.setCostLines(costLinesRef.current);
   }, [chartMarks.costs, sameSeries, history.isLoading]);
+  const alertAt = useAlertLines(engine, symbol, ownBars && !replaying);
 
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
@@ -1568,7 +1572,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         onEngine={onEngine}
         onContextMenu={(at) => {
           const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
-          setMenuAt({ ...at, bar: bars[i] ?? null, index: i });
+          const alert = at.price === null ? null : alertAt(at.y);
+          setMenuAt({ ...at, bar: bars[i] ?? null, index: i, alert });
         }}
         theme={`${theme}/${accent}/${pnl}/${font}/${terminal ? 'terminal' : ''}`}
         backdrop={backdrop}
@@ -1602,6 +1607,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         <ChartContextMenu
           at={contextMenu.shown}
           decimals={decimals}
+          alert={contextMenu.shown.alert}
+          live={!replaying}
           forecastBar={
             replay.mode === 'off' &&
             contextMenu.shown.bar !== null &&

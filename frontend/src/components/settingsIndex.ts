@@ -126,6 +126,7 @@ export const INDEX: readonly Entry[] = [
   ['Half days (Markers on the bars)', 'chart', 'chart.marks.half_days'],
   ['My journal’s fills and exits (Markers on the bars)', 'chart', 'chart.marks.journal'],
   ['The paper accounts’ entries and exits (Markers on the bars)', 'chart', 'chart.marks.paper'],
+  ['Alert lines (Markers on the bars)', 'chart', 'chart.marks.alerts'],
   // The accounts under it: none hidden is the default.
   [
     'My real trades and average cost (Markers on the bars)',

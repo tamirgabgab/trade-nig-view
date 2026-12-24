@@ -37,7 +37,8 @@ import {
 import type { Bar } from '../api/bars.ts';
 import type { OutputInfo } from '../api/indicators.ts';
 import { chartTickLabel, chartTimeLabel } from '../components/formatClock.ts';
-import { format as formatNumber } from '../components/formatNumber.ts';
+import { atTick, format as formatNumber } from '../components/formatNumber.ts';
+import { AlertLines } from './alertLines.ts';
 import { BandFill } from './bandFill.ts';
 import { LeadTail } from './leadTail.ts';
 import { drawsLine, type ChartType, type LineSource, type ScaleMode } from './chartTypes.ts';
@@ -402,6 +403,14 @@ export class ChartEngine {
     logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
   );
   /** Session breaks (DEF4): a dashed line before each day's first bar. */
+  /** The active price alerts' lines (QW3): `set` draws them and hears a drag's end. */
+  readonly alertLines = new AlertLines({
+    priceToY: (price) => this.priceToY(price),
+    priceAt: (y) => this.priceAt(y),
+    round: (price) => atTick(price, this.decimals),
+    text: (price) => formatNumber(price, 'price', { decimals: this.decimals }),
+    colors: () => ({ line: this.theme.warning, background: this.theme.background }),
+  });
   private readonly breakLayer = new SessionBreakLayer(
     (index) => logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
     () => this.theme.grid,
@@ -570,6 +579,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.profileLayer);
     this.main.attachPrimitive(this.tradeLayer);
+    this.main.attachPrimitive(this.alertLines);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
     this.main.attachPrimitive(this.equityLayer);
@@ -1319,6 +1329,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.profileLayer);
     this.main.attachPrimitive(this.tradeLayer);
+    this.main.attachPrimitive(this.alertLines);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
     this.main.attachPrimitive(this.equityLayer);
@@ -1342,7 +1353,7 @@ export class ChartEngine {
     };
   }
 
-  /** The chart as an image (panes, axes, drawings; no crosshair) on the theme's background (the
+  /** The chart as an image (panes, axes, drawings; no crosshair or alert lines) on the theme's background (the
    *  canvas is transparent), over `under` when given: the chart's background as an image (ER5;
    *  the backdrop is DOM beneath the canvas, so it is made outside the engine). */
   snapshot(under?: CanvasImageSource): HTMLCanvasElement {
@@ -1351,12 +1362,14 @@ export class ChartEngine {
     const { drawingView, replayPick } = this;
     this.drawingLayer.set({ ...drawingView, selectedId: null, hoverId: null, draft: null });
     this.replayLayer.set(null);
+    this.alertLines.hide(true);
     let shot: HTMLCanvasElement;
     try {
       shot = this.chart.takeScreenshot(true);
     } finally {
       this.drawingLayer.set(drawingView);
       this.replayLayer.set(replayPick);
+      this.alertLines.hide(false);
     }
     const out = document.createElement('canvas');
     out.width = shot.width;

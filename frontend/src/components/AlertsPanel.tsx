@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   ChartNoAxesGantt,
@@ -15,9 +16,8 @@ import { useAlertActions, useAlerts, type Alert } from '../api/alerts.ts';
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
-import { followWatcher } from '../store/laneLooks.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { askFirst } from './askFirst.ts';
+import { deleteAlert } from './alertChanges.ts';
 import { datesIn } from './calendar.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { CsvButton } from './CsvButton.tsx';
@@ -101,6 +101,7 @@ export function AlertsPanel() {
   const alerts = useAlerts();
   const symbols = useSymbols().data;
   const actions = useAlertActions();
+  const client = useQueryClient();
   const openModal = useUiStore((s) => s.openModal);
   const openWatcher = useUiStore((s) => s.openWatcher);
   const [tab, setTab] = useState<Tab>('alerts');
@@ -320,26 +321,7 @@ export function AlertsPanel() {
                         aria-label={`Delete ${a.title}`}
                         title="Delete"
                         onClick={() => {
-                          askFirst({
-                            title: `Delete the alert “${a.title}”?`,
-                            message: 'Undo in the next message puts it back.',
-                            confirmLabel: 'Delete alert',
-                            run: () => {
-                              actions
-                                .remove(a.id)
-                                .then(() => {
-                                  showToast(`Deleted alert: ${a.title}`, () => {
-                                    actions
-                                      .create(a.body)
-                                      .then((made) => {
-                                        followWatcher(a.id, made.id);
-                                      })
-                                      .catch(failed);
-                                  });
-                                })
-                                .catch(failed);
-                            },
-                          });
+                          deleteAlert(client, a);
                         }}
                       >
                         <Trash2 size={ICON} />

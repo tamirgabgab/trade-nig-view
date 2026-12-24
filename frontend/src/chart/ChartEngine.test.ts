@@ -533,6 +533,16 @@ describe('ChartEngine', () => {
     expect(line?.priceLines).toEqual([]);
   });
 
+  it('keeps the alert lines across a change of chart type (QW3)', () => {
+    const { engine: chart, candles } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    chart.alertLines.set([{ id: 'a', level: 101.256, fixed: false }]);
+    expect(candles.primitives).toContain(chart.alertLines);
+    expect(chart.alertLines.priceAxisViews()[0]?.text()).toBe('101.26');
+    chart.setChartType('line');
+    expect(lwc.state.series.at(-1)?.primitives).toContain(chart.alertLines);
+  });
+
   it('swaps the main series for another chart type and re-renders the same bars', () => {
     const { engine: chart, candles } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });

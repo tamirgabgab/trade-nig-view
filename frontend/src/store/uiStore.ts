@@ -179,6 +179,10 @@ export interface UiState {
   alertDrawing: string | null;
   /** Create alert on a drawing's line (LP5). */
   openDrawingAlert: (id: string) => void;
+  /** What else the alert dialog opens with (QW3): the level right-clicked on the chart, or the
+   *  price alert whose line is edited; or null. */
+  alertSeed: number | Alert | null;
+  openAlert: (seed: number | Alert) => void;
   /** What the Create watcher dialog opens with (Watch this screen, NT2; Edit a copy), or null. */
   watcherSeed: WatcherStart | null;
   openWatcher: (seed?: WatcherStart) => void;
@@ -313,7 +317,14 @@ export const useUiStore = create<UiState>()(
       modal: null,
       symbolSeed: '',
       openModal: (modal, symbolSeed = '') => {
-        set({ modal, symbolSeed, alertDrawing: null, watcherSeed: null, settingsSection: null });
+        set({
+          modal,
+          symbolSeed,
+          alertDrawing: null,
+          alertSeed: null,
+          watcherSeed: null,
+          settingsSection: null,
+        });
       },
       watcherSeed: null,
       openWatcher: (seed) => {
@@ -329,7 +340,11 @@ export const useUiStore = create<UiState>()(
       },
       alertDrawing: null,
       openDrawingAlert: (id) => {
-        set({ modal: 'alert', alertDrawing: id, symbolSeed: '' });
+        set({ modal: 'alert', alertDrawing: id, alertSeed: null, symbolSeed: '' });
+      },
+      alertSeed: null,
+      openAlert: (seed) => {
+        set({ modal: 'alert', alertDrawing: null, alertSeed: seed, symbolSeed: '' });
       },
       closeModal: (modal) => {
         set((s) => (s.modal === modal ? { modal: null } : s));

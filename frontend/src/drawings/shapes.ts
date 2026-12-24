@@ -8,7 +8,9 @@ import type { Drawing, FibLevel, Point } from './types.ts';
  */
 
 /** How close (CSS px) the pointer must be to a line or a handle to grab it. */
-const HIT_PX = 6;
+export const HIT_PX = 6;
+/** A click that moves less than this (CSS px) is a click, not a drag. */
+export const CLICK_SLOP = 4;
 export const HANDLE_RADIUS = 4.5;
 
 export interface Size {

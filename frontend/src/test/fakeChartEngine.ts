@@ -1,3 +1,4 @@
+import { AlertLines } from '../chart/alertLines.ts';
 import type { EquityMarks } from '../chart/equityLayer.ts';
 import type { CostLine, EventMark } from '../chart/eventMarks.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
@@ -6,6 +7,7 @@ import type { GapZone } from '../chart/gapLayer.ts';
 import type { LaneView } from '../chart/laneLayer.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
+import { atTick } from '../components/formatNumber.ts';
 import type { Anchor, DrawingView, Point } from '../drawings/types.ts';
 /**
  * Test double for chart/ChartEngine.ts (jsdom has no canvas). Use with
@@ -259,6 +261,15 @@ export class FakeChartEngine {
   setCostLines(lines: readonly CostLine[]): void {
     this.costLines = lines;
   }
+
+  /** The real lines (no canvas in them), on this chart's plain scale. */
+  readonly alertLines = new AlertLines({
+    priceToY: (price) => this.priceToY(price),
+    priceAt: (y) => 200 - y,
+    round: (price) => atTick(price, 2),
+    text: String,
+    colors: () => ({ line: '', background: '' }),
+  });
 
   readonly markerClicks = new Set<(id: string) => void>();
 

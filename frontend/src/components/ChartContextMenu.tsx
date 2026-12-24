@@ -1,3 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
+
+import type { Alert } from '../api/alerts.ts';
 import type { Bar } from '../api/bars.ts';
 import { useLedgerHoldings } from '../api/ledger.ts';
 import { useSymbols } from '../api/market.ts';
@@ -12,10 +15,11 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
+import { deleteAlert, pauseAlert, priceRule } from './alertChanges.ts';
 import { copyText } from './copyText.ts';
 import { downloadChartBars, zonesOf } from './csvTables.ts';
 import { defaultChartItems } from './defaultChartActions.ts';
-import { formatPrice } from './formatNumber.ts';
+import { atTick, formatPrice } from './formatNumber.ts';
 import { symbolName } from './symbolName.ts';
 import { usePastOrigin } from './useChartForecast.ts';
 import type { OverlayAttrs } from './usePresence.ts';
@@ -23,6 +27,10 @@ import type { OverlayAttrs } from './usePresence.ts';
 interface ChartContextMenuProps {
   at: { x: number; y: number; price: number | null };
   decimals: number;
+  /** The price alert whose line is under the click (QW3). */
+  alert: Alert | null;
+  /** Not a replay: the price under the click is one the market can reach. */
+  live: boolean;
   /** The past bar under the click a forecast can be made at (not the last bar, not in replay). */
   forecastBar: Bar['time'] | null;
   attrs: OverlayAttrs;
@@ -36,6 +44,8 @@ interface ChartContextMenuProps {
 export function ChartContextMenu({
   at,
   decimals,
+  alert,
+  live,
   forecastBar,
   attrs,
   onClose,
@@ -55,12 +65,51 @@ export function ChartContextMenu({
   const requestSnapshot = useUiStore((s) => s.requestSnapshot);
   const showToast = useUiStore((s) => s.showToast);
   const openDrawingAlert = useUiStore((s) => s.openDrawingAlert);
+  const openAlert = useUiStore((s) => s.openAlert);
+  const client = useQueryClient();
   // A right click on a drawing selects it (DrawingManager): an alert on its line (LP5).
   const picked = useDrawingStore((s) =>
     s.tool === null ? s.drawings.find((d) => d.id === s.selectedId) : undefined,
   );
 
   const held = sellable(useLedgerHoldings().data?.holdings).some((h) => h.chart_symbol === symbol);
+
+  const alertItems = (): MenuItem[] => {
+    if (alert !== null) {
+      const level = `alert at ${formatPrice(priceRule(alert)?.level ?? 0, decimals)}`;
+      const change = (label: string, onSelect: () => void) => ({
+        label: `${label} ${level}`,
+        onSelect,
+      });
+      return [
+        // A trade plan's alert keeps the plan's level.
+        ...(alert.body.plan === true
+          ? []
+          : [
+              change('Edit', () => {
+                openAlert(alert);
+              }),
+            ]),
+        change('Pause', () => {
+          pauseAlert(client, alert);
+        }),
+        change('Delete', () => {
+          deleteAlert(client, alert);
+        }),
+      ];
+    }
+    const { price } = at;
+    const level = price === null ? 0 : atTick(price, decimals);
+    if (!live || level <= 0) return [];
+    return [
+      {
+        label: `Create alert at ${formatPrice(level, decimals)}`,
+        onSelect: () => {
+          openAlert(level);
+        },
+      },
+    ];
+  };
 
   const items: MenuItem[] = [
     ...(picked !== undefined && ALERTABLE.has(picked.type)
@@ -73,6 +122,7 @@ export function ChartContextMenu({
           },
         ]
       : []),
+    ...alertItems(),
     ...(held
       ? [
           {

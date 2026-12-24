@@ -1,6 +1,14 @@
 import { useDrawingStore } from '../store/drawingStore.ts';
-import { DrawingManager, type ChartSurface } from './manager.ts';
+import { DrawingManager, type ChartSurface, type PaneGrip } from './manager.ts';
 import type { Anchor, DrawingView, Point } from './types.ts';
+
+/** An alert line at y = 300, as the chart's grip. */
+const grip = {
+  grips: vi.fn((p: Point) => Math.abs(p.y - 300) < 5),
+  grab: vi.fn((p: Point) => Math.abs(p.y - 300) < 5),
+  move: vi.fn(),
+  drop: vi.fn(),
+} satisfies PaneGrip;
 
 /** A plain linear chart: x = time * 10 px, y = 200 - price. */
 const zoomTo = vi.fn();
@@ -23,6 +31,7 @@ function surface(): ChartSurface & { view: DrawingView | null; panZoom: boolean 
       s.view = view;
     },
     zoomTo,
+    alertLines: grip,
   };
   return s;
 }
@@ -54,6 +63,47 @@ afterEach(() => {
 });
 
 describe('DrawingManager', () => {
+  it('drags an alert line where no drawing is, and lets go of it with the button', () => {
+    const el = chart.element();
+    fire(el, 'pointermove', 100, 301);
+    expect(el.style.cursor).toBe('ns-resize');
+    fire(el, 'pointerdown', 100, 301);
+    expect(chart.panZoom).toBe(false);
+    fire(el, 'pointermove', 100, 250);
+    expect(grip.move).toHaveBeenCalledWith({ x: 100, y: 250 });
+    fire(window, 'pointerup', 100, 250);
+    expect(grip.drop.mock.calls).toEqual([[true]]);
+    expect(chart.panZoom).toBe(true);
+    // Esc puts it back; the chart pans again only once the button is up.
+    fire(el, 'pointerdown', 100, 301);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(grip.drop.mock.calls.at(-1)).toEqual([false]);
+    expect(chart.panZoom).toBe(false);
+    fire(window, 'pointerup', 100, 250);
+    expect(chart.panZoom).toBe(true);
+    fire(el, 'pointerdown', 100, 301);
+    fire(window, 'pointercancel', 100, 250);
+    expect(grip.drop.mock.calls.at(-1)).toEqual([false]);
+    expect(chart.panZoom).toBe(true);
+  });
+
+  it('leaves the alert lines alone under a drawing, with a tool, or while all is locked', () => {
+    const el = chart.element();
+    store.getState().setTool('horizontal_line', 'lines');
+    fire(el, 'pointermove', 100, 300);
+    click(el, 100, 300); // draws on it
+    expect(store.getState().drawings).toHaveLength(1);
+    click(el, 100, 300); // takes the drawing
+    expect(grip.grab).not.toHaveBeenCalled();
+    store.getState().remove(store.getState().drawings[0]?.id ?? '');
+    store.getState().toggle('lockAll');
+    fire(el, 'pointermove', 100, 300);
+    expect(el.style.cursor).toBe('');
+    click(el, 100, 300);
+    expect(grip.grab).not.toHaveBeenCalled();
+    expect(chart.panZoom).toBe(true);
+  });
+
   it('places the picked icon with one click, and draws an XABCD with five', () => {
     const el = chart.element();
     store.getState().setIconName('flag');

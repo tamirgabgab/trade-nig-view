@@ -88,6 +88,8 @@ describe('Add alert on a drawing', () => {
       <ChartContextMenu
         at={{ x: 10, y: 10, price: null }}
         decimals={2}
+        alert={null}
+        live
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}

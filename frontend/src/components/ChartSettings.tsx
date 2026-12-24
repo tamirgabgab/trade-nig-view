@@ -46,6 +46,7 @@ const MARKS: [MarkSwitch, string][] = [
   ['halfDays', 'Half days (H)'],
   ['journal', 'My journal’s fills and exits'],
   ['paper', 'The paper accounts’ entries and exits'],
+  ['alerts', 'Alert lines'],
   ['ledger', 'My real trades and average cost'],
 ];
 

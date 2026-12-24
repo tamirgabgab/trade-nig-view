@@ -1,13 +1,14 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { parseAlerts } from '../api/alerts.ts';
 import type { IndicatorInfo } from '../api/indicators.ts';
 import { parseQuotes, useSymbols } from '../api/market.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { PRICE_ALERT } from '../test/alertsBody.ts';
+import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { jsonResponse, QUOTES, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { AlertDialog } from './AlertDialog.tsx';
 import { symbolName } from './symbolName.ts';
@@ -89,6 +90,74 @@ afterEach(() => {
 });
 
 describe('AlertDialog', () => {
+  it('opens at the level right-clicked on the chart (QW3)', () => {
+    useUiStore.getState().openAlert(185.5);
+    renderWithQuery(<AlertDialog />);
+    expect(screen.getByRole('spinbutton', { name: 'Level' })).toHaveValue(185.5);
+    expect(screen.getByRole('button', { name: 'Create alert' })).toBeInTheDocument();
+  });
+
+  it('fills the last price in once the bars are there, unless a level was typed (QW3)', async () => {
+    const { data } = useChartDataStore.getState();
+    if (data === null) throw new Error('no data');
+    const user = userEvent.setup();
+    const late = () => {
+      useChartDataStore.getState().setData(data);
+    };
+    useChartDataStore.setState({ data: null });
+    const { unmount } = renderWithQuery(<AlertDialog />);
+    const level = () => screen.getByRole('spinbutton', { name: 'Level' });
+    expect(level()).toHaveValue(null);
+    act(late);
+    expect(level()).toHaveValue(190.46);
+    await user.clear(level());
+    expect(level()).toHaveValue(null); // emptied by hand: it stays so
+    unmount();
+    act(() => {
+      useChartDataStore.setState({ data: null });
+    });
+    renderWithQuery(<AlertDialog />);
+    await user.type(level(), '180');
+    act(late);
+    expect(level()).toHaveValue(180);
+  });
+
+  it('changes a price alert from its line: its own values, saved in place (QW3)', async () => {
+    const changed: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: [] },
+      '/api/alerts/a1': (_url, init) => {
+        changed.push([init?.method, JSON.parse(init?.body as string)]);
+        return jsonResponse(PRICE_ALERT);
+      },
+    });
+    const follow_up = { wait_min: 2, entry: 200, stop: 190, target: 230 };
+    const [alert] = parseAlerts(
+      alertsBody(1, [], [
+        { ...PRICE_ALERT, title: 'AAPL breakout over 200', trigger: 'rearm', rearm_pct: 0.4,
+          date: '2026-12-31', telegram: false, follow_up },
+      ]),
+    ).alerts; // prettier-ignore
+    if (alert === undefined) throw new Error('no alert');
+    useUiStore.getState().openAlert(alert);
+    const user = userEvent.setup();
+    renderWithQuery(<AlertDialog />);
+    expect(screen.getByRole('dialog', { name: 'Edit alert on AAPL' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Watch' })).toBeNull(); // it stays a price's
+    expect(screen.getByRole('combobox', { name: 'Condition' })).toHaveValue('crossing_up');
+    const level = screen.getByRole('spinbutton', { name: 'Level' });
+    await user.clear(level);
+    await user.type(level, '205');
+    await user.click(screen.getByRole('button', { name: 'Save alert' }));
+    await waitFor(() => {
+      expect(useUiStore.getState().modal).toBeNull();
+    });
+    expect(changed).toEqual([
+      ['PATCH', { ...alert.body, title: 'AAPL breakout over 205', rule: { ...PRICE_ALERT.rule, level: 205 } }],
+    ]); // prettier-ignore
+    expect(useUiStore.getState().toast?.message).toBe('Changed alert: AAPL breakout over 205');
+  });
+
   it('creates a price alert at the level it offers, the last close', async () => {
     const user = userEvent.setup();
     renderWithQuery(<AlertDialog />);

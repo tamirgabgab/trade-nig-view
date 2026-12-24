@@ -97,6 +97,8 @@ export interface ChartMarks {
   ledger: boolean;
   /** The real accounts hidden from the chart (a new account shows). */
   ledgerOff: number[];
+  /** A line at each active price alert's level (QW3). */
+  alerts: boolean;
 }
 
 /** The marks that are a switch each. */
@@ -111,6 +113,7 @@ export const CHART_MARKS: ChartMarks = {
   paper: false,
   ledger: true,
   ledgerOff: [],
+  alerts: true,
 };
 
 /** Under either size a chart of a grid is small (UX11). */
@@ -209,6 +212,7 @@ function sanitizeMarks(value: unknown): ChartMarks {
     paper: flag('paper'),
     ledger: flag('ledger'),
     ledgerOff: off.filter((id): id is number => Number.isInteger(id) && (id as number) > 0),
+    alerts: flag('alerts'),
   };
 }
 
@@ -240,6 +244,7 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
       paper: c.marks.paper,
       ledger: c.marks.ledger,
       ledger_off: c.marks.ledgerOff,
+      alerts: c.marks.alerts,
     },
     profile: {
       rows: c.profile.rows,

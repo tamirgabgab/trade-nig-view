@@ -10,7 +10,7 @@ import {
 } from '../store/myDefaultsStore.ts';
 import { DEFAULT_FIB_LEVELS } from './fib.ts';
 import { snapAngle } from './geometry.ts';
-import { hitTest, type Hit, type Size } from './shapes.ts';
+import { CLICK_SLOP, hitTest, type Hit, type Size } from './shapes.ts';
 import { magnetPrice } from './snap.ts';
 import {
   DEFAULT_STYLE,
@@ -36,6 +36,19 @@ export interface ChartSurface {
   setDrawings(view: DrawingView): void;
   /** Fill the chart with the box between two pane points (the Zoom in tool). */
   zoomTo(a: Point, b: Point): void;
+  /** What else on the pane is dragged, where no drawing is (the alert lines). */
+  readonly alertLines?: PaneGrip;
+}
+
+/** Something on the price pane, not a drawing, that the pointer drags (QW3). */
+export interface PaneGrip {
+  /** Something at `p` drags. */
+  grips(p: Point): boolean;
+  /** Take it (false: nothing there drags). */
+  grab(p: Point): boolean;
+  move(p: Point): void;
+  /** Let go: keep the move, or put it back. */
+  drop(keep: boolean): void;
 }
 
 export interface DrawingCallbacks {
@@ -52,8 +65,6 @@ export interface DrawingCallbacks {
   created?: (drawing: Drawing) => void;
 }
 
-/** A click that moves less than this (CSS px) is a click, not a drag. */
-const CLICK_SLOP = 4;
 /** Line tools that Shift snaps to 45 degrees. */
 const ANGLE_TOOLS: ReadonlySet<DrawingType> = new Set([
   'trend_line',
@@ -222,7 +233,8 @@ interface Dragging {
 
 /**
  * Drawing interaction on the chart: draw with the active tool (click-click or drag), hover,
- * select, move, resize by the handles, Shift for 45 degrees, the magnet, Del and Esc. The state
+ * select, move, resize by the handles, Shift for 45 degrees, the magnet, Del and Esc. Where no
+ * drawing is, the alert lines are dragged (`PaneGrip`). The state
  * lives in the drawing store; the manager turns pointer and key events into store changes and
  * shows the store (plus the drawing being drawn) on the chart.
  */
@@ -230,6 +242,8 @@ export class DrawingManager {
   private creating: Creating | null = null;
   private dragging: Dragging | null = null;
   private zooming: Zooming | null = null;
+  /** The surface's grip has the pointer, until its button is up (after Esc too: no pan starts). */
+  private gripping = false;
   private shift = false;
   /** The primary button went down on the price pane (its release is ours). */
   private down = false;
@@ -246,6 +260,7 @@ export class DrawingManager {
     el.addEventListener('pointerleave', this.onPointerLeave);
     el.addEventListener('dblclick', this.onDoubleClick, true);
     window.addEventListener('pointerup', this.onPointerUp, true);
+    window.addEventListener('pointercancel', this.onPointerCancel, true);
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     this.unsubscribe = store.subscribe((s) => {
@@ -260,6 +275,7 @@ export class DrawingManager {
   }
 
   dispose(): void {
+    this.letGo(false);
     if (this.creating !== null || this.dragging !== null || this.zooming !== null) {
       this.surface.setPanZoom(true);
     }
@@ -269,6 +285,7 @@ export class DrawingManager {
     el.removeEventListener('pointerleave', this.onPointerLeave);
     el.removeEventListener('dblclick', this.onDoubleClick, true);
     window.removeEventListener('pointerup', this.onPointerUp, true);
+    window.removeEventListener('pointercancel', this.onPointerCancel, true);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     this.unsubscribe();
@@ -395,6 +412,10 @@ export class DrawingManager {
     const found = this.hitAt(p);
     if (found === null) {
       if (s.selectedId !== null) s.select(null);
+      if (!s.lockAll && this.surface.alertLines?.grab(p) === true) {
+        this.gripping = true;
+        this.surface.setPanZoom(false);
+      }
       return;
     }
     s.select(found.drawing.id);
@@ -428,6 +449,11 @@ export class DrawingManager {
       return;
     }
 
+    if (this.gripping) {
+      if (p !== null) this.surface.alertLines?.move(p);
+      return;
+    }
+
     if (this.zooming !== null) {
       if (p === null) return;
       const a = this.surface.unproject(this.zooming.start)?.anchor;
@@ -455,9 +481,13 @@ export class DrawingManager {
     }
     const found = p === null ? null : this.hitAt(p);
     s.hover(found?.drawing.id ?? null);
+    const grips =
+      p !== null && s.pointerTool === null && !s.lockAll && this.surface.alertLines?.grips(p);
     el.style.cursor =
       found === null
-        ? ''
+        ? grips === true
+          ? 'ns-resize'
+          : ''
         : s.pointerTool === 'eraser'
           ? 'pointer'
           : found.hit.kind === 'handle'
@@ -540,7 +570,20 @@ export class DrawingManager {
       this.dragging = null;
       this.surface.setPanZoom(true);
     }
+    this.letGo(true);
   };
+
+  /** The system took the pointer (a touch become a gesture): what the grip held goes back. */
+  private readonly onPointerCancel = (): void => {
+    this.letGo(false);
+  };
+
+  private letGo(keep: boolean): void {
+    if (!this.gripping) return;
+    this.gripping = false;
+    this.surface.alertLines?.drop(keep);
+    this.surface.setPanZoom(true);
+  }
 
   private cancelCreating(): void {
     this.creating = null;
@@ -577,7 +620,9 @@ export class DrawingManager {
     if (!isBareKeyOutsideField(event) || this.callbacks.blocked()) return;
     const s = this.store.getState();
     if (event.key === 'Escape') {
-      if (this.creating !== null) {
+      if (this.gripping) {
+        this.surface.alertLines?.drop(false);
+      } else if (this.creating !== null) {
         this.cancelCreating();
         this.render();
       } else if (s.pointerTool !== null) {

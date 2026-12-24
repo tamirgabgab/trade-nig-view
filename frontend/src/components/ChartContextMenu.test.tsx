@@ -1,9 +1,11 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
+import { parseAlerts, type Alert } from '../api/alerts.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { renderWithQuery, stubApi } from '../test/render.tsx';
+import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { NUMBER_DEFAULTS } from './formatNumber.ts';
 import { layoutItems } from './toolbarItems.ts';
@@ -13,6 +15,80 @@ afterEach(() => {
 });
 
 describe('ChartContextMenu', () => {
+  describe('alerts (QW3)', () => {
+    const labels = (alert: Alert | null, price: number | null, live = true) => {
+      const { unmount } = renderWithQuery(
+        <ChartContextMenu
+          at={{ x: 10, y: 10, price }}
+          decimals={2}
+          alert={alert}
+          live={live}
+          forecastBar={null}
+          attrs={{ 'data-closing': undefined, inert: false }}
+          onClose={() => undefined}
+          onResetView={() => undefined}
+          slot={0}
+        />,
+      );
+      const named = screen.getAllByRole('menuitem').map((i) => i.textContent);
+      return { alerts: named.filter((n) => n.includes('alert at')), unmount };
+    };
+    const alertOf = (over: object = {}) =>
+      parseAlerts(alertsBody(1, [], [{ ...PRICE_ALERT, ...over }])).alerts[0] ?? null;
+
+    it('creates one at the price under the click, by the form', () => {
+      expect(labels(null, 22.2549).alerts).toEqual(['Create alert at 22.25']);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Create alert at 22.25' }));
+      expect(useUiStore.getState()).toMatchObject({ modal: 'alert', alertSeed: 22.25 });
+    });
+
+    it('creates none in a replay, below the price pane or below zero', () => {
+      for (const [price, live] of [
+        [22, false],
+        [null, true],
+        [-3, true],
+      ] as const) {
+        const { alerts, unmount } = labels(null, price, live);
+        expect(alerts).toEqual([]);
+        unmount();
+      }
+    });
+
+    it('edits, pauses or deletes the one whose line is under the click', async () => {
+      const paused: unknown[] = [];
+      stubApi({
+        '/api/alerts/a1': (_url, init) => {
+          paused.push([init?.method, JSON.parse(init?.body as string)]);
+          return jsonResponse(PRICE_ALERT);
+        },
+      });
+      const alert = alertOf();
+      expect(labels(alert, 201).alerts).toEqual([
+        'Edit alert at 200.00',
+        'Pause alert at 200.00',
+        'Delete alert at 200.00',
+      ]);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit alert at 200.00' }));
+      expect(useUiStore.getState()).toMatchObject({ modal: 'alert', alertSeed: alert });
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Pause alert at 200.00' }));
+      await waitFor(() => {
+        expect(useUiStore.getState().toast).toMatchObject({
+          message: 'Paused alert: AAPL crossing up 200',
+          action: { label: 'Undo' },
+        });
+      });
+      expect(paused).toEqual([['PUT', { active: false }]]);
+      vi.unstubAllGlobals();
+    });
+
+    it("a trade plan's keeps the plan's level: no Edit", () => {
+      expect(labels(alertOf({ plan: true }), 200).alerts).toEqual([
+        'Pause alert at 200.00',
+        'Delete alert at 200.00',
+      ]);
+    });
+  });
+
   it('copies a plain number whatever the thousands separator (DEF1)', () => {
     useSettingsStore.getState().set({ numbers: { ...NUMBER_DEFAULTS, grouping: 'space' } });
     const writeText = vi.fn(() => Promise.resolve());
@@ -21,6 +97,8 @@ describe('ChartContextMenu', () => {
       <ChartContextMenu
         at={{ x: 10, y: 10, price: 6910.394 }}
         decimals={2}
+        alert={null}
+        live
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
@@ -37,6 +115,8 @@ describe('ChartContextMenu', () => {
       <ChartContextMenu
         at={{ x: 10, y: 10, price: null }}
         decimals={2}
+        alert={null}
+        live
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
@@ -54,6 +134,8 @@ describe('ChartContextMenu', () => {
         <ChartContextMenu
           at={{ x: 10, y: 10, price: null }}
           decimals={2}
+          alert={null}
+          live
           forecastBar={null}
           attrs={{ 'data-closing': undefined, inert: false }}
           onClose={() => undefined}
@@ -83,6 +165,8 @@ describe('ChartContextMenu', () => {
       <ChartContextMenu
         at={{ x: 10, y: 10, price: null }}
         decimals={2}
+        alert={null}
+        live
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
@@ -109,6 +193,8 @@ describe('ChartContextMenu', () => {
         <ChartContextMenu
           at={{ x: 10, y: 10, price: null }}
           decimals={2}
+          alert={null}
+          live
           forecastBar={null}
           attrs={{ 'data-closing': undefined, inert: false }}
           onClose={() => undefined}

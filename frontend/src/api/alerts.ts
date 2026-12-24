@@ -6,7 +6,16 @@ import { ALERT_KINDS, channelsOf, type AlertKind } from '../store/notificationSe
 import { chime, notifyHidden } from '../store/notify.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
+  fieldsOf,
+  isRecord,
+  type Schemas,
+} from './client.ts';
 
 /**
  * Alerts (G8, ADR 0082), `/api/alerts`: a price crossing a level, or a condition on the chart's
@@ -250,7 +259,7 @@ function created(body: unknown): Alert {
   return alert;
 }
 
-/** Create, pause or resume, delete, clear the log; the list reloads after each. */
+/** Create, change, pause or resume, delete, clear the log; the list reloads after each. */
 export function useAlertActions() {
   return alertActions(useQueryClient());
 }
@@ -264,6 +273,25 @@ export function alertActions(client: QueryClient) {
     /** The alert as armed: its note says why it is silent today, if it is. */
     create: (body: AlertBody) => after(apiPost('/alerts', body, created)),
     plan: (body: PlanBody) => after(apiPost('/alerts/plan', body, parsePlanned)),
+    /** Change a price alert in place (QW3), shown changed at once and put back if it is not
+     *  saved: a dragged line never jumps back while the server answers. */
+    update: async (id: string, body: AlertBody) => {
+      await client.cancelQueries({ queryKey: ALERTS_KEY }); // an older answer would undo it
+      const show = (to: (alert: Alert) => Alert) => {
+        client.setQueryData<Alerts>(
+          ALERTS_KEY,
+          (now) => now && { ...now, alerts: now.alerts.map((a) => (a.id === id ? to(a) : a)) },
+        );
+      };
+      const old = client.getQueryData<Alerts>(ALERTS_KEY)?.alerts.find((a) => a.id === id);
+      show((a) => ({ ...a, title: body.title, body }));
+      try {
+        return await after(apiPatch(path(id), body, created));
+      } catch (e) {
+        show((a) => old ?? a);
+        throw e;
+      }
+    },
     removeExpired: () => after(apiDelete('/alerts/expired')),
     setActive: (id: string, active: boolean) =>
       after(apiPut(path(id), { active }, () => undefined)),
