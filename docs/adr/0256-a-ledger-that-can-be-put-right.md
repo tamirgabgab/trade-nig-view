@@ -17,7 +17,8 @@ refused with that transaction's name. The row keeps its id, its import and the m
 
 **What a file gave is kept.** `ledger_edits(txn_id, imported)` holds a row of an import as its file gave it, from its first
 change until it is as the file gave it again. The API sends it as `as_imported`, which is also what marks the row **Edited**.
-Undo of a delete sends it back with the import, so a row deleted and restored is the row it was.
+Undo of a delete sends it back with the import, so a row deleted and restored is the row it was: it has its import's date,
+and Today does not tell of it as new.
 
 **The words go with the trade.** What is said of a trade (`ledger_answers`) has the trade for its key: the account, the day,
 the symbol and the side. When the change makes it another trade, its words are copied to the new key and leave the old one,
@@ -26,7 +27,7 @@ there by a deleted trade are nobody's, and give way. The form sends only the wor
 
 **Undo gives back both trades' words.** The answer to a change carries what was said until then of the trade it was and of the
 one it is (`said`), and Undo sends it back (`restore`). Nothing else can: an edit into another trade's day drops the words of
-the first for the words of the second.
+the first for the words of the second. Words sent for any other trade than those two are not written.
 
 **A row the ledger has is known, not refused.** A row of a file is **Already in the ledger** when a saved transaction has the
 same account, day, kind, currency, symbol and numbers (`book.same`; not the note, nor the value date). Each saved one stands

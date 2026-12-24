@@ -230,7 +230,8 @@ test('a ledger put right, and a screen to start from', async ({ page }) => {
         'aria-current',
         'location',
       );
-      await expect(jumps).toBeInViewport({ ratio: 1 });
+      // Not 1: half a pixel under the page's bar was measured once, and is not seen (docs/FLAKES.md).
+      await expect(jumps).toBeInViewport({ ratio: 0.95 });
     },
   );
 
