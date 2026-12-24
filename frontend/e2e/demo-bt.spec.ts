@@ -70,8 +70,11 @@ test('a leaderboard of models that cut risk', async ({ page }) => {
     '2075',
     'Every row is judged by that role on one account of all its symbols: the Passes column',
     async () => {
+      // An earlier spec's run may stand on the board: this one's start, then its role's answer.
+      const started = page.waitForResponse((r) => r.url().endsWith('/long_term/run'));
       await board.getByRole('button', { name: 'Run', exact: true }).click();
-      await expect(board).toContainText('is seen only by the chosen model', { timeout: 180_000 });
+      await started;
+      await expect(board).toContainText('Cuts risk, on one account', { timeout: 180_000 });
       const rows = board.getByRole('table', { name: 'Leaderboard rows' });
       await expect(rows.getByRole('columnheader', { name: 'Passes' })).toBeVisible();
       await expect(rows.getByRole('cell', { name: /^(Yes|No)$/ })).not.toHaveCount(0);

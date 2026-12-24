@@ -104,8 +104,8 @@ const CONTAINERS = new Set([
   'radiogroup',
 ]);
 // One line of Playwright's aria snapshot: `- role "Name" [attrs]: text`, quoted whole when the
-// name has a colon (`- 'button "Chart type: Candles"'`).
-const LINE = /^(\s*)- '?([a-z]+) "((?:[^"\\]|\\.)*)"/;
+// name has a colon (`- 'button "Chart type: Candles"'`), its own apostrophes then doubled.
+const LINE = /^(\s*)- ('?)([a-z]+) "((?:[^"\\]|\\.)*)"/;
 
 /** The controls `page` shows now, each as its named containers and name: `Outer › Inner › Name`. */
 export async function controlsShown(page: Page): Promise<string[]> {
@@ -116,8 +116,9 @@ export async function controlsShown(page: Page): Promise<string[]> {
     const m = LINE.exec(line);
     if (!m) continue;
     const indent = m[1]?.length ?? 0;
-    const role = m[2] ?? '';
-    const name = (m[3] ?? '').replace(/\\(.)/g, '$1');
+    const role = m[3] ?? '';
+    const text = m[2] === '' ? (m[4] ?? '') : (m[4] ?? '').replaceAll("''", "'");
+    const name = text.replace(/\\(.)/g, '$1');
     while (stack.length > 0 && (stack.at(-1)?.indent ?? 0) >= indent) stack.pop();
     if (CONTAINERS.has(role)) stack.push({ indent, name });
     else if (ROLES.has(role)) out.push([...stack.map((c) => c.name), name].join(' › '));
