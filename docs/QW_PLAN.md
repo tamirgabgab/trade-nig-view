@@ -1,6 +1,6 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
-- Status: **done (2026-12-24), the demo waiting for the user** ([QW_REVIEW.md](QW_REVIEW.md)): QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
+- Status: **done and approved by the user (2026-12-24)** ([QW_REVIEW.md](QW_REVIEW.md)): QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
   request), QW3 (ADR 0251, 2026-12-24), QW4 (ADR 0253, 2026-12-24), QW5 (ADR 0254,
   2026-12-24), QW6 (ADR 0257, 2026-12-24), QW7, the close (2026-12-24).
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in

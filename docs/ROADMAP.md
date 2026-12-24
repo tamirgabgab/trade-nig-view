@@ -1134,7 +1134,7 @@ the two findings that need his real data. No number moves.
   Settings with headings, a mark on what was changed and a Reset for each; Sectors' tabs in groups; sparklines in the
   movers and the Screener; a term's definition on hover; Recent in Ctrl+K; the longest explanations shortened (2026-12-23, ADR 0245)
 
-### Phase QW — Gains in your colours, alerts on the chart, the portfolio's face (planned 2026-12-24)
+### Phase QW — Gains in your colours, alerts on the chart, the portfolio's face (planned 2026-12-24; done and approved 2026-12-24)
 Asked for by the user on 2026-12-24 ([QW_PLAN.md](QW_PLAN.md)): all the fixes and additions of the third UX/UI review, and
 gain and loss colours of their own. No calculated number moves. The models and the questions of each round are in the plan.
 - [x] QW1 — Gain and loss colours: two of your own in Settings beside the three pairs (green and red stay the default),
@@ -1153,7 +1153,8 @@ gain and loss colours of their own. No calculated number moves. The models and t
   (2026-12-24, ADR 0257)
 - [x] QW7 — The close: the guide checked, the look matrix before QW1 and after QW6 with My colors in the eight themes, a
   review of the phase ([QW_REVIEW.md](QW_REVIEW.md)) whose seven findings are fixed, three wide tables of the Portfolio
-  in their own frame (2026-12-24; the phase's demo waits for the user)
+  in their own frame (2026-12-24). After the user's approval: a chart opened again keeps the room right of its newest
+  bar
 
 ### Phase UI — Results you can trust at a glance, and the ledger easier to work with (planned 2026-12-24)
 Asked for by the user on 2026-12-24 after a review of the interface ([UI_PLAN.md](UI_PLAN.md)): three fixes and seven

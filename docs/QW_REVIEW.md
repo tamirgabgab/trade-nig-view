@@ -65,7 +65,7 @@
 | QW7-6 | medium | Undo after a reset of the settings could show amounts hidden since | **fixed.** `SettingsDialog.test.tsx` |
 | QW7-7 | medium | The chart's average cost line said the user's price on the axis | **fixed:** no cost line while the amounts are hidden. `useChartMarks.test.tsx` |
 | QW7-8 | medium | Sentences written raw: a thesis's sell condition, a day note's tooltip, a void's reason, Claude's lists | **fixed.** `hide-amounts.spec.ts` (the thesis); the others use the same function |
-| QW7-9 | low | A chart opened again loses the free space at its right (Settings › Chart's right margin): the layout keeps the first and last bars seen, not the space after them. It was so before the phase too | **open:** not of this phase; for the user to decide |
+| QW7-9 | low | A chart opened again loses the free space at its right (Settings › Chart's right margin): the layout keeps the first and last bars seen, not the space after them. It was so before the phase too | **fixed** (the user's request, 2026-12-24): the layout keeps the empty bars after the newest one, and such a chart opens on its newest bar again with that room, whatever came since. `visibleRange.test.ts`, `workspace.spec.ts`, `multichart.spec.ts` |
 
 ## Before and after
 
@@ -90,8 +90,7 @@
 
 ## What is left
 
-- **The demo of the phase**, waiting for the user: the walkthrough's videos (`scripts/demo-videos QW`), the demo day's
-  steps 2028, 2037 and 2069, and the 15 steps in `HANDOFF.md`, the videos the first of them. None was done before QW7.
+- **The demo of the phase:** the user approved the phase on 2026-12-24; its steps are in `docs/history/demo-archive.md`.
 - **Not reviewed** (the plan's Left out, and the user's choice in QW7): a backtest's results, the Planner after a run,
   and the dialogs, as screens. Hide amounts was tested on them.
 - **Known limits, written in the guide:**
