@@ -683,7 +683,8 @@ nothing in the rule, its log or its messages changes.
   1,440 px and wider, it says **Amounts hidden**. A file you export holds the full numbers, and a message says so. A
   page you print is printed as the screen shows it. Telegram's messages are not changed.
   In a free text (an answer of Claude's, a note of yours) an amount is known by the currency or the unit beside it: a
-  number that stands alone stays.
+  number that stands alone stays. The chart draws no average cost line while the amounts are hidden, as its axis would
+  say the price. A day note's own field shows its text while you write it.
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
 - **Notifications** (the bell), on every view, with the unread count: the
@@ -976,6 +977,8 @@ Rest the mouse on a symbol's row for a moment, anywhere on the row, and a small 
 and what it is, its last price and the day's change, its closes of the last three months, its next earnings, dividend
 or split in the coming three months, and [your note](#the-chart-area) on it. It works in every list the symbol menu
 does, on the maps' tiles and on the market strip.
+
+![The quick look of NVDA beside its row in the watchlist](img/quick-look.png)
 
 - `Alt+Q` opens it on the focused row, and closes it. `Esc` closes it too, and so do leaving the row, a click and a
   scroll. A card you closed does not open again before the mouse leaves the row.
