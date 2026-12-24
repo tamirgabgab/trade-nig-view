@@ -82,6 +82,10 @@ flag = st.booleans()
 small = st.integers(0, 4)
 
 
+def _taxed_abroad(amount: float, there: float) -> Paid:
+    return Paid(amount, RATE - there, abroad=True, foreign=there)
+
+
 def _dividends(
     amounts: st.SearchStrategy[float], rates: st.SearchStrategy[float]
 ) -> st.SearchStrategy[Paid]:
@@ -91,11 +95,7 @@ def _dividends(
     return st.one_of(
         st.builds(Paid, amounts, rates, st.just(False), flag, never),
         st.builds(Paid, amounts, rates, st.just(True), st.just(False), never),
-        st.builds(
-            lambda amount, there: Paid(amount, RATE - there, abroad=True, foreign=there),
-            amounts,
-            rates,
-        ),
+        st.builds(_taxed_abroad, amounts, rates),
     )
 
 

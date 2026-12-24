@@ -1434,6 +1434,7 @@ test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
       expect(added.ok()).toBe(true);
     }
     await page.reload();
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
 
     await demoStep(
       page,
