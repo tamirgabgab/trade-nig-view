@@ -1151,7 +1151,9 @@ gain and loss colours of their own. No calculated number moves. The models and t
   (2026-12-24, ADR 0254)
 - [x] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys
   (2026-12-24, ADR 0257)
-- [ ] QW7 — The close: the guide, the look matrix before and after, a review of the phase, one combined demo
+- [x] QW7 — The close: the guide checked, the look matrix before QW1 and after QW6 with My colors in the eight themes, a
+  review of the phase ([QW_REVIEW.md](QW_REVIEW.md)) whose seven findings are fixed, three wide tables of the Portfolio
+  in their own frame (2026-12-24; the phase's demo waits for the user)
 
 ### Phase UI — Results you can trust at a glance, and the ledger easier to work with (planned 2026-12-24)
 Asked for by the user on 2026-12-24 after a review of the interface ([UI_PLAN.md](UI_PLAN.md)): three fixes and seven
