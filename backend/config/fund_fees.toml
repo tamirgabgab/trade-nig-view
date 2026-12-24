@@ -3,8 +3,9 @@
 # says of each `source`; the pages themselves were not opened, so every one is shown "Not checked".
 # A US fund's is its expense ratio; a Tel Aviv fund's its management fee and its trustee's, without
 # the variable fee, a cap on what it may take or return for tracking its index.
-# Left out, as their sources disagree: ACWI, UUP, HRL-F4.TA, MTF-F115.TA. Such a fund, and one that
-# is not here, is "not known" until it is typed.
+# Left out, as their sources disagree: ACWI, DBC, EFA, UUP, HRL-F4.TA, MTF-F115.TA. Such a fund, and
+# one that is not here, is "not known" until it is typed. A fund gathered on another day has its own
+# `as_of`.
 
 as_of = 2026-12-22
 
@@ -272,6 +273,12 @@ source = "https://advisors.vanguard.com/investments/products/vnq/vanguard-real-e
 symbol = "IVV"
 fee_pct = 0.03
 source = "https://www.ishares.com/us/products/etf-investments"
+
+[[funds]]
+symbol = "EEM"
+fee_pct = 0.72
+source = "https://www.ishares.com/us/products/239637/ishares-msci-emerging-markets-etf"
+as_of = 2026-12-24
 
 [[funds]]
 symbol = "IEFA"

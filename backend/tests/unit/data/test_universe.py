@@ -26,7 +26,7 @@ def test_real_universe_loads_with_expected_sections() -> None:
         "Tel Aviv 35",
         "Tel Aviv funds",
     ]
-    assert len(universe.search(group="Industry, factor and cross-asset ETFs")) == 25
+    assert len(universe.search(group="Industry, factor and cross-asset ETFs")) == 29
     assert universe.resolve("SPX") == universe.resolve("^gspc")
     # Phase H: total-return benchmarks, Israel, and the shekel.
     assert [i.display for i in universe.search(group="Benchmarks")] == ["SPXTR", "TA125"]
