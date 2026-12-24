@@ -95,6 +95,14 @@ test('UT1: the Strategy panel and its results cut no text, the equity axis clips
     await sections.filter({ hasText: name }).click();
   }
   await expect(sections.last()).toHaveAttribute('aria-current', 'location');
+  // Each anchor marks its own section, not the one above it (UI1).
+  for (const name of ['Build', 'Backtest', 'Evaluate', 'Leaderboard', 'Ideas']) {
+    const anchor = sections.filter({ hasText: name });
+    await anchor.click();
+    await expect(anchor).toHaveAttribute('aria-current', 'location');
+    await page.waitForTimeout(150); // past the scroll the click started
+    await expect(anchor).toHaveAttribute('aria-current', 'location');
+  }
   const inRow = await sections.last().evaluate((anchor) => {
     const a = anchor.getBoundingClientRect();
     const row = anchor.parentElement?.getBoundingClientRect();

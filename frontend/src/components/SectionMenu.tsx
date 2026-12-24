@@ -16,8 +16,8 @@ import styles from './StrategySections.module.css';
 export function SectionMenu() {
   const nav = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<SectionId>('build');
-  // The anchor clicked last: it stays current while the panel is scrolled to its end (a short
-  // last section cannot scroll up to the menu).
+  // The anchor clicked last: it stays current where its click left it, also while the panel is
+  // scrolled to its end (a short last section cannot scroll up to the menu).
   const clicked = useRef<SectionId | null>(null);
   useEffect(() => {
     // The panel scrolls, not the window: scroll events do not bubble, so listen while capturing,
@@ -25,15 +25,26 @@ export function SectionMenu() {
     const onScroll = (e: Event) => {
       const box = e.target instanceof Document ? e.target.scrollingElement : e.target;
       if (!(box instanceof Element) || !box.contains(nav.current)) return;
-      if (clicked.current !== null && box.scrollTop + box.clientHeight >= box.scrollHeight - 1) {
-        return;
+      // Where an anchor's click puts its heading: the heading's own scroll margin (UI1).
+      const top = box.getBoundingClientRect().top;
+      const below = (id: SectionId) => {
+        const heading = document.getElementById(sectionHeadingId(id));
+        if (heading === null) return null;
+        const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+        return heading.getBoundingClientRect().top - top - margin;
+      };
+      if (clicked.current !== null) {
+        const at = below(clicked.current);
+        const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+        if (end || (at !== null && Math.abs(at) <= 2)) return;
       }
       clicked.current = null;
-      const bottom = nav.current?.getBoundingClientRect().bottom ?? 0;
       let inView: SectionId = 'build';
+      let last = -Infinity;
       for (const id of SECTIONS) {
-        const top = document.getElementById(sectionHeadingId(id))?.getBoundingClientRect().top;
-        if (top !== undefined && top <= bottom + 8) inView = id;
+        const at = below(id);
+        // Two sections side by side start on one line: the first of them.
+        if (at !== null && at <= 8 && at > last) [inView, last] = [id, at];
       }
       setCurrent(inView);
     };
