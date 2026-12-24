@@ -1071,7 +1071,7 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   a learn page to start from (Rules and logic) and the 23 indicators' pages in the enforced template, the guide's table of
   what is new and where, one combined demo of 8 steps (2026-12-23, ADR 0246)
 - [x] After the phase, by the user's decision: Stochastic RSI is empty while the price stands still, and an intraday
-  watcher's annualised Historical Volatility is the chart's (2026-12-24, ADR 0252)
+  watcher measures the year of an annualised Historical Volatility on 5,000 bars, as a Rolling Sharpe's (2026-12-24, ADR 0252)
 
 ### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21; done 2026-12-23, demo pending)
 Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 12 rounds that answer "what if I sell",

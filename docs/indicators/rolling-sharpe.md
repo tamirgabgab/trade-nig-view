@@ -48,9 +48,9 @@ In its own pane: the **Sharpe** line (green), with a zero line.
 - **Dividends** are in it only when the chart's prices are adjusted for them.
 - **Not the backtest's number** of a strategy: here the symbol is always held, with no costs.
 - **Intraday, an alert's value can differ a little from the chart's.** The bars a year are measured on the bars that
-  were read, and an alert or a watcher reads about 5,000 of them. On 1h and 30m bars that is more than a year, and the two
-  agree; on 5m bars the scale is off by about 1 % (4 % at most), on 1m bars by 1 to 3 % (11 % at most). The sign never
-  changes. On daily and longer bars the two agree.
+  were read, and an alert or a watcher reads about 5,000 of them. On 1h and 30m bars of regular hours that is more than a
+  year, and the two agree; on 5m bars the scale is off by about 1 % (4 % at most), on 1m bars by 1 to 3 % (11 % at
+  most). The sign never changes. On daily and longer bars the two agree.
 - **No value** where the returns did not vary, and while a price that is not positive is in the window.
 
 ## Where it comes from
