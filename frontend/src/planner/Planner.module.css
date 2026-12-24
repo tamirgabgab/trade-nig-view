@@ -551,6 +551,15 @@
   font-family: var(--font-numbers);
 }
 
+/* Three amounts and their names on a narrow chart: two lines, always. */
+.histogram.twoLines figcaption {
+  min-height: 3em;
+}
+
+.histogram.twoLines figcaption > span:first-child {
+  white-space: normal;
+}
+
 /* The name over a small chart (the rate and inflation scenario's path). */
 .chartTitle {
   color: var(--color-text);

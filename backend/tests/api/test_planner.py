@@ -6,6 +6,8 @@ AAA: closes 101 .. 119 (one a day from 2026-01-26), a 2 % dividend on 2026-02-09
 
 from __future__ import annotations
 
+import calendar
+from datetime import date
 from typing import Any
 
 import pytest
@@ -120,6 +122,35 @@ def test_recurring_deposits_and_the_real_result(client: TestClient) -> None:
     # Monthly steps over 25 days: about the yearly rate (months differ in length).
     assert body["summary"]["inflation_yearly"] == pytest.approx(0.10, abs=0.01)
     assert body["summary"]["net_value_real"] < body["summary"]["net_value"]
+
+
+def cpi_level(day: str) -> float:
+    """Golden: 10 % a year in equal monthly steps from January 2026, geometric inside a month."""
+    d = date.fromisoformat(day)
+    month = calendar.monthrange(d.year, d.month)[1]
+    months = (d.year - 2026) * 12 + (d.month - 1) + (d.day - 1) / month
+    return 1.10 ** (months / 12)
+
+
+@pytest.mark.parametrize("timing", ["end", "yearly"])
+def test_the_path_in_shekels_of_the_first_deposit(client: TestClient, timing: str) -> None:
+    """UI1: each value over the CPI's rise since the first deposit's day, against a scalar loop;
+    the last one agrees with the net value, real."""
+    taxes = {"gains_pct": 25, "timing": timing}
+    flat = run(client, taxes=taxes, inflation={"mean_pct": 0})
+    assert [p["real"] for p in flat["path"]] == pytest.approx([p["value"] for p in flat["path"]])
+
+    body = run(client, taxes=taxes, inflation={"mean_pct": 10})
+    summary = body["summary"]
+    assert len(body["path"]) > 1
+    for point in body["path"]:
+        rise = cpi_level(point["date"]) / cpi_level("2026-01-26")
+        assert rise > 1
+        assert point["real"] == pytest.approx(point["value"] / rise, rel=1e-9)
+    last = body["path"][-1]
+    assert last["real"] / last["value"] == pytest.approx(
+        summary["net_value_real"] / summary["net_value"]
+    )
 
 
 def test_a_deposit_with_a_time_fills_from_the_hourly_bar(client: TestClient) -> None:

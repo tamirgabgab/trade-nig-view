@@ -7,6 +7,7 @@ import { RollingSharpe } from '../../agents/RollingSharpe.tsx';
 import { MacroChart } from '../../markets/MacroChart.tsx';
 import { PlannerBandChart } from '../../planner/PlannerBandChart.tsx';
 import { PlannerLeadChart } from '../../planner/PlannerLeadChart.tsx';
+import { PlannerLinesChart } from '../../planner/PlannerLinesChart.tsx';
 import { PlannerRatesChart } from '../../planner/PlannerRatesChart.tsx';
 import { PlannerWithdrawChart } from '../../planner/PlannerWithdrawChart.tsx';
 import { PlannerWorthChart } from '../../planner/PlannerWorthChart.tsx';
@@ -16,6 +17,12 @@ import { SCENARIO_RESULT } from '../../test/plannerCompareBody.ts';
 import { WITHDRAW_HOME_RESULT } from '../../test/plannerWithdrawBody.ts';
 import { EquityChart } from '../EquityChart.tsx';
 import { RollingChart } from '../RollingChart.tsx';
+
+const PLAN = [
+  ['2015-01-15', 100_000],
+  ['2018-01-15', 140_000],
+  ['2025-01-15', 320_000],
+] as const;
 
 /**
  * UT6's guard that no number moved: each page chart's words (its accessible name, its readout and
@@ -121,6 +128,22 @@ const CHARTS: [string, () => ReactElement][] = [
   [
     'PlannerWorthChart',
     () => <PlannerWorthChart paths={SCENARIO.paths} names={['Apartment', 'Market']} />,
+  ],
+  [
+    'PlannerLinesChart',
+    () => (
+      <PlannerLinesChart
+        title="The account along the plan"
+        lines={[
+          { name: 'Value', path: PLAN.map(([date, value]) => ({ date, value })) },
+          { name: 'Deposited', path: PLAN.map(([date]) => ({ date, value: 100_000 })) },
+          {
+            name: 'Value, real',
+            path: PLAN.map(([date, value]) => ({ date, value: value * 0.9 })),
+          },
+        ]}
+      />
+    ),
   ],
   [
     'PlannerBandChart',

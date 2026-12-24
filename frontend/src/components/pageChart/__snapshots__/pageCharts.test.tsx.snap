@@ -110,6 +110,27 @@ exports[`PlannerLeadChart keeps every word it wrote (UT6) > on fixed data > Plan
 ]
 `;
 
+exports[`PlannerLinesChart keeps every word it wrote (UT6) > on fixed data > PlannerLinesChart 1`] = `
+[
+  "label: The account along the plan: Value, Deposited and Value, real",
+  "readout: 15/01/2025 · Value ₪320,000.00 · Deposited ₪100,000.00 · Value, real ₪288,000.00",
+  "2016",
+  "2018",
+  "2020",
+  "2022",
+  "2024",
+  "Deposited",
+  "Deposited: ₪100,000.00 on 15/01/2025",
+  "Value",
+  "Value, real",
+  "Value, real: ₪288,000.00 on 15/01/2025",
+  "Value: ₪320,000.00 on 15/01/2025",
+  "₪100,000.00",
+  "₪200,000.00",
+  "₪300,000.00",
+]
+`;
+
 exports[`PlannerRatesChart keeps every word it wrote (UT6) > on fixed data > PlannerRatesChart 1`] = `
 [
   "label: CPI, 100 on the first day: the scenario 104.50 on 15/01/2017",

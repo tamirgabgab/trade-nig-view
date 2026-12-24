@@ -478,6 +478,7 @@ class PathPoint(BaseModel):
     date: dt.date
     value: float
     deposited: float
+    real: float = Field(description="The value in shekels of the first deposit's day")
 
 
 class Summary(BaseModel):
@@ -1124,6 +1125,9 @@ def _run(
         )
     years = (last - first) / 365.25
     growth = float(cpi.at(last) / cpi.at(first))
+    # As the summary's net value, real: a path's value in shekels of the first deposit's day.
+    started = day_number(min(d.day for d in result.deposits))
+    deflate = cpi.at(started) / cpi.at(np.array(result.path_days))
     rule = rule_out(body, service, ran)
     if vehicles and rule is not None:
         warnings.append(VEHICLES_RULED)
@@ -1173,9 +1177,9 @@ def _run(
         years=[TaxYearOut(**asdict(y)) for y in result.years],
         vehicles=vehicles,
         path=[
-            PathPoint(date=_to_date(d), value=v, deposited=p)
-            for d, v, p in zip(
-                result.path_days, result.path_value, result.path_deposited, strict=True
+            PathPoint(date=_to_date(d), value=v, deposited=p, real=v * float(real))
+            for d, v, p, real in zip(
+                result.path_days, result.path_value, result.path_deposited, deflate, strict=True
             )
         ],
         warnings=warnings,

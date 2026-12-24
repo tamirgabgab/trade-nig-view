@@ -25858,6 +25858,11 @@ export interface components {
             value: number;
             /** Deposited */
             deposited: number;
+            /**
+             * Real
+             * @description The value in shekels of the first deposit's day
+             */
+            real: number;
         };
         /**
          * PathsOut

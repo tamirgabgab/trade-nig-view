@@ -36,7 +36,7 @@ const RESULT = {
   deposits: [],
   years: [],
   vehicles: [],
-  path: [{ date: '2025-01-02', value: 432_671.45, deposited: 188_500 }],
+  path: [{ date: '2025-01-02', value: 432_671.45, deposited: 188_500, real: 338_002.31 }],
   warnings: [],
   assumptions: [],
   equity_deposits: [],

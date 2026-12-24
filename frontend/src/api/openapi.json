@@ -60459,13 +60459,19 @@
           "deposited": {
             "type": "number",
             "title": "Deposited"
+          },
+          "real": {
+            "type": "number",
+            "title": "Real",
+            "description": "The value in shekels of the first deposit's day"
           }
         },
         "type": "object",
         "required": [
           "date",
           "value",
-          "deposited"
+          "deposited",
+          "real"
         ],
         "title": "PathPoint"
       },

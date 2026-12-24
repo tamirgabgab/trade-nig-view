@@ -15,6 +15,7 @@ import { PlannerHeading } from './PlannerHeading.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { PlannerInflation } from './PlannerInflation.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { PlannerLinesChart } from './PlannerLinesChart.tsx';
 import { PlannerOptions } from './PlannerOptions.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { PlannerStory } from './PlannerStory.tsx';
@@ -122,6 +123,9 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   };
 
   const assets = depths ?? result?.assets ?? null;
+  const along = (pick: (point: MarketResult['path'][number]) => number) =>
+    (result?.path ?? []).map((point) => ({ date: point.date, value: pick(point) }));
+
   return (
     <div
       className={styles.page}
@@ -208,6 +212,15 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
                 fxSource={result.fx_source}
               />
               <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
+              <PlannerLinesChart
+                title="The account along the plan"
+                lines={[
+                  { name: 'Value', path: along((p) => p.value) },
+                  { name: 'Deposited', path: along((p) => p.deposited) },
+                  { name: 'Value, real', path: along((p) => p.real) },
+                ]}
+                note="Before the costs and the tax of the sale. Real: in shekels of the first deposit’s day."
+              />
               {result.deposit_rule != null && (
                 <>
                   <PlannerDepositRuleResult result={result.deposit_rule} />

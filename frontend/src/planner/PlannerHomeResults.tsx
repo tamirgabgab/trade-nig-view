@@ -6,6 +6,7 @@ import { format } from '../components/formatNumber.ts';
 import styles from './Planner.module.css';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
+import { PlannerLinesChart } from './PlannerLinesChart.tsx';
 import { percent, shekels, signedShekels } from './plannerFormat.ts';
 import { flow, level } from './plannerColumns.ts';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
@@ -62,6 +63,8 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
   // The stress rows are over the loan's whole term, so they are set against its highest payment.
   const highest = Math.max(0, ...result.schedule.map((row) => row.payment));
   const sold = result.path.at(-1)?.date;
+  const along = (pick: (row: PathRow) => number) =>
+    result.path.map((row) => ({ date: row.date, value: pick(row) }));
   return (
     <>
       <PlannerStory
@@ -128,6 +131,15 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
             ],
           ],
         ]}
+      />
+      <PlannerLinesChart
+        title="The apartment along the plan"
+        lines={[
+          { name: 'Value', path: along((p) => p.value) },
+          { name: 'Mortgage balance', path: along((p) => p.balance) },
+          { name: 'Net worth if sold', path: along((p) => p.net_worth) },
+        ]}
+        note="Net worth if sold on that day: the value less the selling costs, the balance and the tax."
       />
       {result.tracks.length > 0 && (
         <>
