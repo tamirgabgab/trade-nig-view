@@ -1,3 +1,8 @@
+/* Out of the app's grid: an empty item there would add a row, and its gap. */
+.live {
+  position: fixed;
+}
+
 /* Read, never clicked: the pointer passes through it to the rows it covers. */
 .card {
   z-index: var(--z-tooltip);

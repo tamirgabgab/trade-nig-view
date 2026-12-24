@@ -58,6 +58,10 @@ export function SymbolField({
           if (typed !== null && empty) onClear();
           setTyped(null);
         }}
+        onKeyDown={(event) => {
+          // Esc closes the dialog, at once under Reduced motion: an emptied field is kept first.
+          if (event.key === 'Escape') event.currentTarget.blur();
+        }}
       />
       <datalist id={`${id}-list`}>
         {matches.map((s) => (

@@ -86,6 +86,8 @@ NEW = {
     "losses",  # RM0: Settings > Tax
     "lanes",  # LK9b: the names, colours and buses of the Logic analyzer's lanes
     "lane_style",  # LK9b: a line or filled blocks
+    "quick_look",  # QW6: the card about a list's symbol
+    "strip",  # QW6: the market strip
     *NEW_INDICATORS,
 }
 

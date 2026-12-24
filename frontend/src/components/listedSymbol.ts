@@ -29,22 +29,36 @@ export function listedAt(at: Element | null): Listed | null {
 }
 
 /**
- * Where the quick look opens, never over its own row: beside a table's row (the watchlist, a narrow
- * table) and a map's tall tile, where there is room; else under or over it by the pointer's `x`
- * (null: at its left edge).
+ * Where the quick look opens, always inside the window and never over its own row: beside a table's
+ * row (the watchlist, a narrow table) and a map's tall tile, where there is room; else under or over
+ * it by the pointer's `x` (null: at its left edge). Only a tile with room on no side has it over it,
+ * at the window's edge.
  */
 export function placeBy(row: HTMLElement, x: number | null): CSSProperties {
-  const { left, top, right, bottom } = row.getBoundingClientRect();
   const { innerWidth, innerHeight } = window;
-  if (row.matches('tr') || Math.max(top, innerHeight - bottom) < TALL) {
-    const before = left - WIDTH - GAP;
-    const after = right + GAP;
+  const box = row.getBoundingClientRect();
+  // The part on the screen: Alt+Q may be of a row that was scrolled away.
+  const [top, bottom] = [box.top, box.bottom].map((y) => Math.min(Math.max(y, 0), innerHeight)) as [
+    number,
+    number,
+  ];
+  const under = innerHeight - bottom;
+  const cramped = Math.max(top, under) <= TALL;
+  if (row.matches('tr') || cramped) {
+    const before = box.left - WIDTH - GAP;
+    const after = box.right + GAP;
     const beside = before >= GAP ? before : after + WIDTH + GAP <= innerWidth ? after : null;
     if (beside !== null) {
-      const high = top < innerHeight / 2;
-      return { width: WIDTH, left: beside, ...(high ? { top } : { bottom: innerHeight - bottom }) };
+      const at =
+        top < innerHeight / 2 ? { top: Math.max(top, GAP) } : { bottom: Math.max(under, GAP) };
+      return { width: WIDTH, left: beside, ...at };
     }
   }
-  const at = { top, bottom, right: x === null ? left + WIDTH : x + WIDTH / 2 };
-  return { width: WIDTH, ...floatAt(at, WIDTH, innerHeight / 2) };
+  const right = x === null ? box.left + WIDTH : x + WIDTH / 2;
+  const edge = under > top ? { top: 'auto', bottom: GAP } : { top: GAP, bottom: 'auto' };
+  return {
+    width: WIDTH,
+    ...floatAt({ top, bottom, right }, WIDTH, TALL),
+    ...(cramped && edge),
+  };
 }

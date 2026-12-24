@@ -54,7 +54,7 @@ it('Settings replaces, removes and adds a symbol, each once', async () => {
   await userEvent.tab();
   expect(symbols()).toEqual(['^GSPC', 'AAPL']);
   await userEvent.clear(field(1));
-  await userEvent.tab();
+  await userEvent.keyboard('{Escape}'); // before it closes the dialog
   expect(symbols()).toEqual(['AAPL']);
   // The one empty field, typed letter by letter through another known ticker: it adds one symbol.
   expect(screen.getAllByRole('combobox')).toHaveLength(2);

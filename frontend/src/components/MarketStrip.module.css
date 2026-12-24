@@ -45,7 +45,11 @@
   outline-offset: -2px;
 }
 
+/* A long name gives way to its price. */
 .strip strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-text-strong);
   font-weight: 600;
 }

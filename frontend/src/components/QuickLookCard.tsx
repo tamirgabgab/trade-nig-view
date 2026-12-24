@@ -63,7 +63,7 @@ export function QuickLookCard({ info, at }: { info: SymbolInfo; at: CSSPropertie
             ? 'Its events could not be read'
             : reading
               ? 'Reading its events…'
-              : 'No event in the next 3 months'}
+              : 'No known event in the next 3 months'}
       </p>
       {note !== undefined && (
         <p className={styles.note} dir="auto">

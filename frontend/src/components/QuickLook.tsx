@@ -4,6 +4,7 @@ import { useSymbols } from '../api/market.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { altKey } from './keyTarget.ts';
 import { listedAt, placeBy, type Listed } from './listedSymbol.ts';
+import styles from './QuickLookCard.module.css';
 import { QuickLookCard } from './QuickLookCard.tsx';
 
 /** How long the mouse rests on a row before its card opens. */
@@ -111,7 +112,7 @@ export function QuickLook() {
 
   const info = opened && symbols?.find((s) => s.symbol === opened.symbol);
   return (
-    <div aria-live="polite">
+    <div aria-live="polite" className={styles.live}>
       {opened && info && (
         <QuickLookCard key={info.symbol} info={info} at={placeBy(opened.row, opened.x)} />
       )}

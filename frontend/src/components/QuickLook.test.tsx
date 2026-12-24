@@ -224,7 +224,13 @@ describe('listedAt and placeBy', () => {
     expect(at('tr', [60, 100, 600, 130])).toMatchObject({ left: 608, top: 100 });
     expect(at('tr', [60, 100, 1000, 130])).toMatchObject({ left: 356, top: 138 });
     expect(at('button', [700, 600, 740, 630])).toMatchObject({ left: 356, bottom: 176 });
-    // A map's tile with no room under or over it.
+    // A map's tile with no room under or over it; a wide one has none beside it either.
     expect(at('button', [60, 100, 500, 700])).toMatchObject({ left: 508, top: 100 });
+    expect(at('button', [60, 100, 1000, 540])).toMatchObject({ top: 'auto', bottom: 8 });
+    expect(at('button', [60, 300, 1000, 740])).toMatchObject({ top: 8, bottom: 'auto' });
+    // A focused row that was scrolled away, over the window and under it.
+    expect(at('tr', [700, -400, 1000, -370])).toMatchObject({ left: 404, top: 8 });
+    expect(at('tr', [700, 900, 1000, 930])).toMatchObject({ left: 404, bottom: 8 });
+    expect(at('tr', [60, -400, 1000, -370])).toMatchObject({ top: 8, bottom: 'auto' });
   });
 });
