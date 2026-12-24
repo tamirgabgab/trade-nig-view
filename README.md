@@ -686,6 +686,10 @@ user's machine.
   conditions with their values, a gate's score and an expression's parts; a symbol opens
   the chart with the watcher's indicators; pause or mute one row (mute holds all its Telegram messages, the
   follow-up's check-ins and exit included, NT8). Closed bars only.
+- Find a condition on the chart (WV1, ADR 0258): `Ctrl+F` and an expression, `rsi(14) < 30`, say how many times it became true
+  over the symbol's whole history, and Enter takes the chart from one to the next; a watcher's firings too. A bar replay
+  runs until it: Play pauses on the bar where it becomes true, or a button goes straight there, and nothing on the
+  screen says whether it comes later.
 - The Logic analyzer (LK9, ADR 0221): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
   chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
   to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or

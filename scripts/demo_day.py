@@ -1365,6 +1365,28 @@ def _strip(api: Api) -> str:
     return f"{whole} symbols with a price and a day's change"
 
 
+def _find(api: Api) -> str:
+    """Find: the days it gives for RSI below 30 are those its own line crosses 30 on."""
+    of = {"kind": "expression", "text": "rsi(14) < 30", "interval": "1D"}
+    found = api.post("/occurrences", {"symbol": "SPY", "of": of})
+    out = api.post("/indicators/compute", {"symbol": "SPY", "id": "rsi", "params": {"length": 14}})
+    points = list(zip(out["time"], out["outputs"]["rsi"], strict=True))
+    crossed = [
+        day
+        for (_, before), (day, value) in itertools.pairwise(points)
+        if value is not None and value < 30 and before is not None and before >= 30  # noqa: PLR2004
+    ]
+    last = points[-1][0]  # may still be forming: Find leaves it out
+    need(
+        [d for d in found["time"] if d != last] == [d for d in crossed if d != last],
+        f"SPY: Find gives {len(found['time'])} days, the RSI line crosses 30 on {len(crossed)}",
+    )
+    return (
+        f"rsi(14) < 30 became true on {fmt(len(found['time']), 'count')} of "
+        f"{fmt(found['bars'], 'count')} days of SPY, those its RSI line crosses 30 on"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1887,6 +1909,7 @@ CHECKS: list[Check] = [
     Check("2028 [QW4]", "the Portfolio's headline against its tabs", _headline),
     Check("2037 [QW5]", "the Holdings map: its squares make the whole", _squares),
     Check("2069 [QW6]", "the market strip: a price and a change for each symbol", _strip),
+    Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),
 ]
 
 

@@ -35,6 +35,7 @@ export function FindBar() {
   const bar = useRef<HTMLDivElement>(null);
   /** Enter pressed before the answer was in: which way to go once it is. */
   const pending = useRef(0);
+  const back = useRef<HTMLButtonElement>(null);
   const last = find.times.length - 1;
   const own = watcher && find.watcher !== null;
 
@@ -56,10 +57,9 @@ export function FindBar() {
   useEffect(() => {
     if (bar.current?.contains(document.activeElement) !== true)
       opener.current = document.activeElement;
-    const field = bar.current?.querySelector('input[type="text"], input:not([type])');
-    if (!(field instanceof HTMLInputElement)) return;
-    field.focus();
-    field.select();
+    const field = bar.current?.querySelector<HTMLInputElement>('input:not([type])');
+    (field ?? back.current)?.focus(); // a watcher has no field: Enter goes back through its firings
+    field?.select();
   }, [calls]);
   useEffect(() => {
     const node = bar.current;
@@ -131,6 +131,7 @@ export function FindBar() {
         </span>
       )}
       <IconButton
+        ref={back}
         label="Previous one"
         shortcut="Shift+Enter"
         icon={<ChevronLeft size={ICON} />}

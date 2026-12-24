@@ -267,6 +267,18 @@ test('the Logic analyzer', async ({ page }) => {
   }
 });
 
+test('find a condition', async ({ page }) => {
+  await freshStart(page);
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('rsi(14) < 30');
+  const status = page.getByRole('search').getByRole('status');
+  await expect(status).toHaveText(/found$/);
+  for (let k = 0; k < 9; k++) await page.keyboard.press('Shift+Enter');
+  await expect(status).toHaveText('47 of 55 · 20/01/2025');
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('find'));
+});
+
 test('the Phase plane', async ({ page }) => {
   await freshStart(page);
   const made = (await (await page.request.post('/api/alerts', { data: LANES })).json()) as {

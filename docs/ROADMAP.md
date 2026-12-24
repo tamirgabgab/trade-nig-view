@@ -1168,7 +1168,7 @@ additions that Phase QW does not have. No calculated number moves.
 ### Phase WV — Find it, see it whole, know where it came from (planned 2026-12-24)
 Picked by the user on 2026-12-24 out of 14 proposals ([WV_PLAN.md](WV_PLAN.md)): twelve of them, and four small faults.
 No calculated number moves. The models, the efforts and the questions of each round are in the plan.
-- [ ] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults
+- [x] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults (2026-12-24, ADR 0258)
 - [ ] WV2 — Two cursors with the difference between them; one period of a symbol over another
 - [ ] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols
 - [ ] WV4 — A wall of small charts for a watchlist, the Screener's results or Holdings

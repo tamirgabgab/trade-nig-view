@@ -267,6 +267,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Chart | `Alt+R` | Reset the chart view |
 | Chart | `Alt+1–4` | Make chart 1 to 4 of the grid the active one |
 | Chart | `Alt+A` | Create an alert |
+| Chart | `Ctrl+F` | Find where a condition became true on the chart; Enter and Shift+Enter move |
 | Chart | `Shift+→` | Next bar in a bar replay |
 | Chart | `Ctrl+Z` | Undo the last chart change |
 | Chart | `Ctrl+Y` `Ctrl+Shift+Z` | Redo |

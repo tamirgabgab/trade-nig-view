@@ -594,6 +594,33 @@ nothing in the rule, its log or its messages changes.
   pointer; on a bar still forming, the one the last closed bar left it in.
 - In a [bar replay](#bar-replay) the lanes and firings stop at the replay's bar. A number has no lanes: compare it
   (`rsi(14) < 30`).
+- **Find its firings** (the magnifier in its header, for a watcher) goes from one firing to the next:
+  [Find a condition](#find-a-condition).
+
+### Find a condition
+
+![Find over AAPL's daily chart: rsi(14) < 30 became true 55 times, the chart is on the 47th and its bar is tinted](img/find.png)
+
+Where did a condition become true, over the symbol's whole history? **Find** (WV1) answers with a count and takes the chart
+to each one.
+
+- **Open it:** `Ctrl+F` on the chart (on the other pages, and beside an open page of the guide, `Ctrl+F` stays the browser's),
+  **Find a condition** in the chart's right-click menu, or **Find a condition on the chart…** in the command palette.
+- **Condition to find:** an [expression](#expressions) that is true or false: `rsi(14) < 30`, `cross_over(ema(9), ema(21))`, or a
+  saved one by its `$name`. It is checked as you type; the pencil opens the full editor. A number alone has to be compared
+  with something.
+- **What is one time:** the bar where the condition *became* true. Ten bars in a row under 30 are one, on the first of them, as an
+  alert would count them. The bar still forming does not count.
+- **Go through them:** `Enter` (**Next one**) and `Shift+Enter` (**Previous one**). The first press goes to the newest. **47 of 55 ·
+  20/01/2025** says where you are; the bars are tinted, the current one stronger. It does not go round: at the first and
+  the last its button is off. Older bars load by themselves.
+- Another symbol or interval asks the same question again. `Esc` or **Close Find** closes it; the condition stays until a reload.
+- **A watcher's firings:** with a watcher open in [the Logic analyzer](#the-logic-analyzer), choose **Firings of** it instead of
+  **Expression** (its magnifier does this too): the bars it fired on or would have, by its own re-arm and cooldown. It
+  reads its own bars, so the chart has to show the same interval.
+- **In a grid** Find works on the active chart.
+- In a [bar replay](#bar-replay) it knows only the bars up to the replay's: **2 of 2 so far**. Nothing in it says whether the condition comes
+  later.
 
 ### Bar replay
 
@@ -604,6 +631,11 @@ nothing in the rule, its log or its messages changes.
   - **Exit replay** (or **Replay** again) ends it.
 - Once started: Play and Pause, **Next bar** (`Shift+→`), the speed (0.5 to 10 bars a second), the date at the
   cursor, and the Practice controls (the Strategies chapter).
+- **Run until a condition** (the flag, WV1) opens [Find](#find-a-condition) over the chart. While it is open:
+  - **Pause Play there** (on by default): Play runs at its speed and pauses on the bar where the condition becomes true.
+    Play again goes on to the next. If it never does, the replay reaches the latest bar.
+  - **Run to the next one** goes straight to that bar. If there is none before the latest bar, it says so and stays.
+    It is not there during a practice, which moves bar by bar.
 - Every chart's watermark reads **REPLAY** and the date of the last bar it shows, in place of the symbol: with the
   watermark setting off and on a grid's small charts too, sized to fit the chart.
 - Indicators are computed only on the bars shown, so nothing leaks from the future. The other charts of the grid
@@ -823,7 +855,7 @@ background: see [Settings](learn:guide-settings#chart).
 - **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
   the drawing when it can have one): **Create alert at** the price under the pointer, or on an alert's line **Edit**,
   **Pause** and **Delete** it ([Alerts](#alerts)), **Simulate a sale of** the symbol while a real account holds it ([Simulating a
-  sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
+  sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Find a condition** ([Find](#find-a-condition)), **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Background of this
   chart…** (below), **Copy chart image**,
@@ -1270,7 +1302,7 @@ The numbers do not change: the frame only draws the same series.
   views and the chart's actions. **Search commands** finds, as you type:
   - the indicators on the chart (edit, learn, hide, remove);
   - chart commands: every interval (seconds included), chart type (Baseline too), grid and sync, range, scale
-    (%, indexed to 100, log, auto) and ADJ, and Create alert;
+    (%, indexed to 100, log, auto) and ADJ, Create alert and Find a condition on the chart;
   - view commands: the theme, every sidebar tab, the other views (and each page **in a new window**), the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and

@@ -100,6 +100,7 @@ const CONTAINERS = new Set([
   'complementary',
   'main',
   'contentinfo',
+  'search',
   'form',
   'radiogroup',
 ]);
@@ -285,6 +286,12 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await visit('command palette', () => page.keyboard.press('Control+k'));
   await visit('interval', () => page.keyboard.press(','));
   await visit('replay', click('Replay'), click('Exit replay'));
+  // Find, and a replay that runs until its condition (WV1).
+  await visit('find', () => page.keyboard.press('Control+f'));
+  await click('Replay')();
+  await click('Start at a random bar')();
+  await visit('find: in a replay', click('Run until a condition'), click('Close Find'));
+  await click('Exit replay')();
   // An indicator's legend row and its settings.
   for (const query of ['sma', 'rsi']) {
     await page.getByTestId('chart-canvas').click();
@@ -525,6 +532,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await button(/^Edit lane: /).click();
     await collect('Logic analyzer: a lane’s editor');
     await page.keyboard.press('Escape');
+    await visit("find: a watcher's firings", click('Find its firings'), click('Close Find'));
     await page.getByRole('button', { name: 'Close the Logic analyzer' }).click();
     // Two of its numbers against each other (LK10).
     await openTab(page, 'Phase plane');

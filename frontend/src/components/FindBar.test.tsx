@@ -178,12 +178,14 @@ describe('Find on the chart (WV1)', () => {
       expect(status(bar)).toHaveTextContent('3 found');
     });
     expect(asked.at(-1)?.of).toEqual({ kind: 'watcher', alert_id: 'w1' });
+    await user.keyboard('{Enter}{Enter}'); // it has no field: the way back has the focus
+    expect(status(bar)).toHaveTextContent('2 of 3 · 07/11/2026');
     expect(within(bar).queryByLabelText('Condition to find')).not.toBeInTheDocument();
     await user.click(within(bar).getByRole('radio', { name: 'Expression' }));
     expect(within(bar).getByLabelText('Condition to find')).toBeInTheDocument();
     expect(status(bar)).toHaveTextContent('');
     await user.click(within(bar).getByRole('radio', { name: 'Firings of Dip' }));
-    expect(status(bar)).toHaveTextContent('3 found');
+    expect(status(bar)).toHaveTextContent('2 of 3');
     act(() => {
       useLaneStore.getState().open(null); // its analyzer closed: back to the expression
     });
