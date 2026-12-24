@@ -32,12 +32,13 @@ WALL = {"seconds", "elapsed_s", "took_s"}
 #: rule's outputs (``test_planner_withdraw_target``), empty under the rules recorded here, and
 #: TY2/TY3's horizon, capital and needs (``test_planner_withdraw_dynamic``), and TY4's deposit
 #: rule, null without one (``test_planner_deposit_rules``), and TY8's fan and each world's colours
-#: (``test_planner_fan``).
+#: (``test_planner_fan``), and UI1's real value on the path (``test_planner``).
 NEW = {
     *("used", "objective", "x_objective", "y_objective", "injected_real", "targets"),
     *("injections", "horizon", "capital", "spent", "deposit_rule"),
     *("options", "ranking", "objectives", "all", "best"),  # TY7
     *("fan", "market_return", "inflation"),  # TY8
+    "real",  # UI1
 }
 
 
