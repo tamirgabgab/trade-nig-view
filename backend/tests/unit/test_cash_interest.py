@@ -26,6 +26,7 @@ from app.backtest.signals import Signals
 from app.backtest.strategy import Exits
 from app.models.bars import Interval
 from app.models.calc import Calc
+from app.models.settings import Calculations
 from app.models.symbols import SymbolInfo
 
 DAY = 86_400
@@ -224,6 +225,25 @@ def test_holding_a_symbol_that_starts_later_earns_until_then() -> None:
     assert got.tolist() == pytest.approx(want, rel=1e-12)
 
 
+def test_the_money_of_a_symbol_that_ends_earns_as_the_accounts_does() -> None:
+    """Review: sold at its last bar, its money is idle cash; the account's grew, holding's did
+    not."""
+    grid = np.arange(400, dtype=np.int64) * DAY
+    whole, short = np.full(400, 100.0), np.full(100, 100.0)
+    sleeves = [
+        Sleeve(grid, whole, [_trade(0, 399)], since=-DAY),
+        Sleeve(grid[:100], short, [_trade(0, 99)], since=-DAY),
+    ]
+    c = combine(sleeves, 100, lambda _i, _k: 1 / 2, calc=PAID)
+    held = held_equally([(grid, whole), (grid[:100], short)], 100, grid, c.idle)
+    sold = [1.02 ** (max(d - 99, 0) / 365.25) for d in range(400)]
+    assert held.tolist() == pytest.approx([50 + 50 * g for g in sold], rel=1e-12)
+    assert held.tolist() == pytest.approx(c.equity.tolist(), rel=1e-12)
+    # Without the interest its last value stays, as before.
+    still = held_equally([(grid, whole), (grid[:100], short)], 100, grid)
+    assert still.tolist() == [100.0] * 400
+
+
 def test_a_window_out_of_the_market_earns_and_the_next_starts_from_it() -> None:
     times = np.arange(11, dtype=np.int64) * DAY
     track = _Track(100.0)
@@ -235,3 +255,10 @@ def test_a_window_out_of_the_market_earns_and_the_next_starts_from_it() -> None:
     still = _Track(100.0)
     still.flat(times, 1, 11, Calc())
     assert (still.curve, still.equity) == ([100.0] * 10, 100.0)
+
+
+def test_a_run_from_settings_takes_the_interest_or_no_rate_at_all() -> None:
+    """Review: with the interest off, a leaderboard run chose by a 2% hurdle and ranked by 0%."""
+    on = Calculations(risk_free_pct=3, sigma="population")
+    assert on.interest() == Calc(risk_free_pct=3, cash_interest=True)
+    assert Calculations(risk_free_pct=3, cash_interest=False).interest() == Calc()

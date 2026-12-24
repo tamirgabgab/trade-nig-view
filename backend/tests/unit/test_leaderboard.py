@@ -545,6 +545,13 @@ def test_a_role_needs_its_account_to_pass_out_of_sample_and_on_the_holdout() -> 
     ]
 
 
+def test_a_row_that_ran_on_no_symbol_is_not_judged() -> None:
+    """Review: it said No, as if its account had failed."""
+    config = api.DEFAULTS[ProfileId.POSITION]
+    assert config.role == "beat"
+    assert api.judged(config, SETTINGS, [], []) == {"account": None, "passes": None}
+
+
 def test_a_proposed_familys_axes_skip_the_short_side() -> None:
     """The long-only variant drops the short side: a number of it cannot be an axis."""
     ema = {"indicator": 0, "output": "ma"}

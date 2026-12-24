@@ -523,7 +523,9 @@ def judged(
         at = t[r.start : r.start + len(r.equity)]
         shares.append(Share(Sleeve(at, r.equity, trades, since=since(t, r.start)), r.held_equity))
     account = account_of(shares, settings.capital, settings.calc)
-    good = None if config.role is None else passes(config.role, config.risk_fall_pct, account)
+    if config.role is None or account is None:
+        return {"account": account, "passes": None}
+    good = passes(config.role, config.risk_fall_pct, account)
     return {"account": account, "passes": good}
 
 

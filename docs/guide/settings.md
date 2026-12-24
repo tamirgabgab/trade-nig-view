@@ -469,12 +469,12 @@ computed with …"). Each run records the values it used, so a saved research or
     return before the Sharpe and the Sortino.
   - **Idle cash earns this rate** (on at first): the capital a strategy keeps out of the market earns it, day by day.
     A rule that never trades then earns the rate and has no Sharpe: it did nothing the rate does not do. Off, idle
-    cash earns nothing.
+    cash earns nothing, and a leaderboard run and a paper account take no rate at all.
   - **Standard deviation:** **Sample (n − 1)** at first, or **Population (n)**.
 
   They move the volatility, the Sharpe and the Sortino of a new backtest, research and evaluation. The rate and its
-  interest also move the return, and go with a new leaderboard run and a new paper account (its rate is frozen in it
-  at its start). A rule's entries and exits never move.
+  interest also move the return, and go with a new leaderboard run and a new paper account or agent (its rate is
+  frozen in it at its start). A rule's entries and exits never move.
 
 - **VaR levels:** one to three of 80 %, 90 %, 95 %, 97.5 %, 99 % and 99.5 % (90 %, 95 % and 99 % at first): the
   confidences the [Risk tab](learn:guide-indicators-and-analysis#risk) offers.

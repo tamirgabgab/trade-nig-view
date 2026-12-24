@@ -96,6 +96,8 @@ export function WatchlistResults({
     if (p === undefined) return null;
     const ran = r.symbols.filter((s) => s.note === null || s.note === undefined).length;
     // The parity reads the forecast the run sized by, when it sized by one (E6: maybe HAR-RV).
+    const calc = query.settings.calc;
+    const paid = calc?.cash_interest === true ? calc.risk_free_pct : 0;
     const forecast = query.strategy.sizing?.forecast === 'har_rv' ? 'HAR-RV' : 'HAR';
     return (
       <>
@@ -114,9 +116,10 @@ export function WatchlistResults({
           {parity
             ? `its share of a ${String(query.target_volatility_pct)}% volatility a year (by its ${forecast} forecast, assuming full correlation)`
             : `1/${String(ran)}`}{' '}
-          of the equity at the last close, at most the cash; idle cash earns nothing.{' '}
-          {p.strategy.trades} allocations; {p.skipped} entries not taken (no cash left, or no
-          forecast yet). Against equal-weight buy-and-hold of the symbols.
+          of the equity at the last close, at most the cash; idle cash earns{' '}
+          {paid > 0 ? `${format(paid, 'percent')} a year` : 'nothing'}. {p.strategy.trades}{' '}
+          allocations; {p.skipped} entries not taken (no cash left, or no forecast yet). Against
+          equal-weight buy-and-hold of the symbols.
         </p>
         <MetricsTable label="All symbols together" strategy={p.strategy} held={p.buy_and_hold} />
       </>

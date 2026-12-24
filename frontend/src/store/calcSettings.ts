@@ -45,7 +45,7 @@ export const CALC_RANGES = {
 } as const;
 type Ranged = keyof typeof CALC_RANGES;
 /** Whole numbers only. */
-const WHOLE: readonly Ranged[] = ['seed', 'holdout_pct', 'min_trades'];
+const WHOLE: readonly Ranged[] = ['seed', 'holdout_pct', 'min_trades', 'risk_fall_pct'];
 /** Above the minimum, not at it. */
 const ABOVE: readonly Ranged[] = ['capital'];
 
@@ -185,6 +185,13 @@ export const calcOf = (c: Calculations): Calc => ({
   sigma: c.sigma,
   cash_interest: c.cash_interest,
 });
+
+/** What a leaderboard run and a paper agent take of it (BT1): the interest on idle cash, whose rate
+ *  is then their Sharpe's hurdle too. Off: no rate at all, as before BT1. */
+export const interestOf = (c: Calculations): Calc =>
+  c.cash_interest
+    ? { ...DEFAULT_CALC, risk_free_pct: c.risk_free_pct, cash_interest: true }
+    : DEFAULT_CALC;
 
 export const isDefaultCalc = (c: Calc): boolean =>
   c.annualisation === DEFAULT_CALC.annualisation &&

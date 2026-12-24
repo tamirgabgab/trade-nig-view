@@ -315,7 +315,8 @@ After a run, **Research** runs tens of variations of it at once and shows how mu
 
 - **By year:** each calendar year's return against buy-and-hold, with its trades.
 - **Costs:** the run again at 0, 1, 2 and 4 times its commission (0.05 % as the unit when the commission is 0),
-  and the commission at which the profit is gone. Only the commission changes: slippage, borrow and spread stay.
+  and the commission at which the profit is gone (with interest on idle cash, the profit above what that cash alone
+  earned). Only the commission changes: slippage, borrow and spread stay.
 - **Variations:** every number of the strategy (an indicator's setting, a threshold, a stop or target, the time
   stop, the cap, a Python parameter) moved one at a time by −50, −25, −10, +10, +25 and +50 %: how many did better
   than this run. **All variations** lists them.

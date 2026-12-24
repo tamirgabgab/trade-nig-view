@@ -192,7 +192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         DocumentStore(data / "app.db", "trials", ChartLabError),
     )
     c = live.get().calculations
-    calc = Calc(risk_free_pct=c.risk_free_pct, cash_interest=c.cash_interest)
+    calc = c.interest()
     paid = f"earns {fmt(calc.risk_free_pct, 'percent')} a year" if calc.cash_interest else "earns 0"
     lines = [
         "ChartLab: the leaderboard on real bars, beside the board (BT1)",

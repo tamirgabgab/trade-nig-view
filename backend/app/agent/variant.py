@@ -109,18 +109,21 @@ def _combined(
     if definition.weighting != "fixed":
         days, r = combined_days(states)
         return days, r, combined_days(states, excess=True)[1]
+    paid: dict[int, float] = {}
     above: dict[int, float] = {}
+    idle: dict[int, float] = {}  # the share of the account no model holds
     cash: dict[int, float] = {}
     for state, w in states:
         assert state.record is not None  # noqa: S101 - ready (_states)
         rows = zip(state.record.days, state.record.returns, state.record.excess(), strict=True)
         for d, r, x in rows:
+            paid[d] = paid.get(d, 0.0) + w * r / 100
             above[d] = above.get(d, 0.0) + w * x / 100
+            idle[d] = idle.get(d, 1.0) - w / 100
             cash[d] = max(cash.get(d, 0.0), r - x)
-    days = sorted(above)
-    x = np.asarray([above[d] for d in days])
-    # r = x + a on the invested part, and a on the rest: the whole is x + a.
-    return days, x + np.asarray([cash[d] for d in days]), x
+    days = sorted(paid)
+    r_all = [paid[d] + idle[d] * cash[d] for d in days]
+    return days, np.asarray(r_all), np.asarray([above[d] for d in days])
 
 
 def compare(

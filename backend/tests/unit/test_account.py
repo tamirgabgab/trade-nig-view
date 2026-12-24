@@ -140,9 +140,7 @@ def test_each_role_asks_its_own(mine: Numbers, beat: bool, risk: bool) -> None:
     assert (passes("beat", 50, account), passes("risk", 50, account)) == (beat, risk)
 
 
-def test_the_threshold_is_the_runs_and_no_account_passes_nothing() -> None:
+def test_the_threshold_is_the_runs() -> None:
     account = _account((0.07, 0.9, -0.3), (0.10, 0.6, -0.5))
     assert not passes("risk", 50, account)
     assert passes("risk", 60, account)
-    assert not passes("beat", 50, None)
-    assert not passes("risk", 50, None)

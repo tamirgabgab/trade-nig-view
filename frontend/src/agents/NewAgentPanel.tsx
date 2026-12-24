@@ -5,7 +5,7 @@ import type { Limits } from '../api/accounts.ts';
 import { createAgent, fetchModel, type Agent } from '../api/agents.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { AGENTS_DEFAULTS, strictest } from '../store/agentSettings.ts';
-import { formCosts } from '../store/calcSettings.ts';
+import { formCosts, interestOf } from '../store/calcSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { errorText } from '../api/client.ts';
 import { useStrategyCatalog, type ProfileId } from '../api/strategies.ts';
@@ -123,7 +123,12 @@ export function NewAgentPanel({
         weight: how === 'fixed' ? weight(m.name) : null,
       })),
       currency: 'USD',
-      settings: { ...DEFAULT_COSTS, ...costs, capital },
+      settings: {
+        ...DEFAULT_COSTS,
+        ...costs,
+        capital,
+        calc: interestOf(useSettingsStore.getState().calculations), // as an account's (BT1)
+      },
       start,
       mode,
       end: mode === 'replay' ? end : null,

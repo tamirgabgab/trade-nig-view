@@ -14,7 +14,7 @@ import {
 } from '../api/leaderboard.ts';
 import { useAccountModels, useAccounts } from '../api/accounts.ts';
 import { fetchStrategy, useProfiles } from '../api/strategies.ts';
-import { DEFAULT_CALC } from '../store/calcSettings.ts';
+import { interestOf } from '../store/calcSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -62,7 +62,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   // and the risk role's fall (BT1),
   const calculations = useSettingsStore((s) => s.calculations);
   const quant = useSettingsStore((s) => s.quant);
-  const { holdout_pct, min_trades, risk_free_pct, cash_interest, risk_fall_pct } = calculations;
+  const { holdout_pct, min_trades, risk_fall_pct } = calculations;
   const data = board.data;
   if (board.isError) {
     return (
@@ -80,7 +80,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   // and Settings › Quant's tests on a family (QB3) with the Calculations' draws and seed.
   const asking = (c: LeaderboardConfig): LeaderboardConfig => ({
     ...c,
-    settings: { ...c.settings, calc: { ...DEFAULT_CALC, risk_free_pct, cash_interest } },
+    settings: { ...c.settings, calc: interestOf(calculations) },
     holdout_pct,
     min_trades,
     family: familyFrom(quant, calculations),

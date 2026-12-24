@@ -463,7 +463,8 @@ def held_equally(
     """Buy-and-hold of each symbol (its times and equity from ``capital``) with 1/N of the capital,
     on ``grid`` (the union of their times unless given): cash before a symbol's first bar, its
     last value where it has no bar. ``idle``: the growth of idle cash on the grid (BT1), which the
-    cash before that bar earns and the symbol starts from."""
+    cash before that bar earns and the symbol starts from, and which it earns once sold at its last
+    bar, as the account does."""
     if grid is None:
         grid = np.unique(np.concatenate([t for t, _ in sleeves]))
     grown = np.ones(len(grid)) if idle is None else idle
@@ -472,7 +473,9 @@ def held_equally(
         at = np.searchsorted(times, grid, side="right") - 1  # the last bar at or before
         first = int(np.searchsorted(grid, int(times[0])))
         start = float(grown[first - 1]) if first > 0 else 1.0
-        total += np.where(at >= 0, equity[np.maximum(at, 0)] * start, capital * grown)
+        end = max(int(np.searchsorted(grid, int(times[-1]), side="right")) - 1, 0)
+        since_sold = np.maximum(grown / grown[end], 1.0)
+        total += np.where(at >= 0, equity[np.maximum(at, 0)] * start * since_sold, capital * grown)
     return total / len(sleeves)
 
 

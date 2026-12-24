@@ -388,8 +388,8 @@ time what it made or lost. There is at most one live account a profile, and any 
 The account starts **flat** at the next session that has not opened yet, and its first entry is a new signal of the
 model, not a position the model already held. It trades every symbol of the model at an equal share, with the
 profile's leaderboard costs (its slippage, a 1 % borrow a year, the default commission). Its idle cash earns Settings
-› Calculations' rate as it was at the start; an account started before that interest existed keeps earning none. The shekels become dollars
-once, at the Bank of Israel's representative rate of the last day before the start; the rate shows under the
+› Calculations' rate as it was at the start; an account started before that interest existed keeps earning none. The
+shekels become dollars once, at the Bank of Israel's representative rate of the last day before the start; the rate shows under the
 account's name, and its day in the **₪ per $** tooltip.
 
 ### Starting a portfolio
@@ -701,7 +701,7 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
     out, and **Add a model** adds another;
   - with two models or more, **Weights** as a portfolio's ([Starting a portfolio](#starting-a-portfolio)), with
     **Save as my default** and **Reset to app default** for the target volatility (Settings › Agents);
-  - **Capital** (dollars);
+  - **Capital** (dollars; what is out of the market earns Settings › Calculations' rate, as an account's);
   - **Use limits** (off at first): the strictest limits of its models' profiles, each on or off
     ([Limits and the kill switch](#limits-and-the-kill-switch));
   - **Start** (its first session);

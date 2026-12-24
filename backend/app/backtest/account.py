@@ -107,10 +107,8 @@ def _annual(growth: float, years: float) -> float | None:
     return growth ** (1 / years) - 1 if growth > 0 else None
 
 
-def passes(role: Role, fall_pct: float, account: AgainstHolding | None) -> bool:
+def passes(role: Role, fall_pct: float, account: AgainstHolding) -> bool:
     """Whether ``account`` does what its ``role`` asks (module docstring)."""
-    if account is None:
-        return False
     mine, held = account.strategy, account.buy_and_hold
     if role == "beat":
         return annual_return(mine) > annual_return(held)

@@ -213,6 +213,21 @@ describe('StrategyResearch', () => {
     expect(saved[1]).toMatchObject({ revision: 1 }); // saved again under its name: replaced
   });
 
+  it('with interest on idle cash, says what the profit is above (BT1)', async () => {
+    const calc = { ...DEFAULT_CALC, risk_free_pct: 2, cash_interest: true };
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/research/run': () => jsonResponse({ ...RESULT, calc, break_even_cost_pct: 0 }),
+    });
+    renderWithQuery(<StrategyResearch query={QUERY} />);
+    await screen.findByText(/Default \(\d+ symbols, cached bars\)/);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Research' }));
+    // Its table shows a return above 0 at no commission: less than the cash alone earned.
+    expect(await screen.findByRole('region', { name: 'Research results' })).toHaveTextContent(
+      'Not profitable above what idle cash alone earned even without commission.',
+    );
+  });
+
   it('drops an explanation that lands after the research was run again (V5b-2)', async () => {
     let runs = 0;
     let explain: (() => void) | undefined;

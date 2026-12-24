@@ -91,8 +91,8 @@ export function CalculationsSettings() {
         />
         <p className={styles.hint}>
           The volatility, the Sharpe and the Sortino of a backtest, research and the evaluations.
-          The rate and its interest also apply to a new leaderboard run and a new paper account; a
-          rule&apos;s entries and exits never move.
+          The interest on idle cash also applies to a new leaderboard run, paper account and paper
+          agent; a rule&apos;s entries and exits never move.
         </p>
       </fieldset>
       <fieldset className={styles.group}>
@@ -178,8 +178,8 @@ export function CalculationsSettings() {
             min={CALC_RANGES.risk_fall_pct[0]}
             max={CALC_RANGES.risk_fall_pct[1]}
             step={5}
-            onCommit={(risk_fall_pct) => {
-              set({ risk_fall_pct });
+            onCommit={(v) => {
+              set({ risk_fall_pct: Math.round(v) });
             }}
           />
         </div>

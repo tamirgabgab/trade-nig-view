@@ -13,6 +13,7 @@ import {
   START_PROFILES,
   calcOf,
   DEFAULT_CALC,
+  interestOf,
   isDefaultCalc,
   sanitizeBacktests,
   sanitizeCalculations,
@@ -133,5 +134,13 @@ describe('the sanitizers keep only what the backend accepts', () => {
     for (const [field, value] of Object.entries(DEFAULT_CALC)) {
       expect(property('Calc', field).default, field).toEqual(value);
     }
+  });
+});
+
+describe('What a leaderboard run and a paper agent take of the calculations (BT1)', () => {
+  it('is the interest alone, and no rate at all when idle cash earns nothing', () => {
+    const c = { ...CALCULATIONS_DEFAULTS, sigma: 'population', risk_free_pct: 3 } as const;
+    expect(interestOf(c)).toEqual({ ...DEFAULT_CALC, risk_free_pct: 3, cash_interest: true });
+    expect(interestOf({ ...c, cash_interest: false })).toEqual(DEFAULT_CALC);
   });
 });

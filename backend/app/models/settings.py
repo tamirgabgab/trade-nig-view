@@ -905,6 +905,13 @@ class Calculations(Calc):
         description="A cuts-risk model's deepest fall, at most this % of holding's (BT1)",
     )
 
+    def interest(self) -> Calc:
+        """What a new leaderboard run and a new live account take of it (BT1): the interest on idle
+        cash, whose rate is then their Sharpe's hurdle too. Off: no rate at all, as before BT1."""
+        if not self.cash_interest:
+            return Calc()
+        return Calc(risk_free_pct=self.risk_free_pct, cash_interest=True)
+
 
 class Backtests(BaseModel):
     """Settings > Backtests (DEF6, ADR 0131): what the user's run forms (Strategy, Practice, a

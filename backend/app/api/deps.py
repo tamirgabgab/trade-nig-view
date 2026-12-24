@@ -218,8 +218,7 @@ def get_agent_settings(request: Request) -> Agents:
 
 def get_interest(request: Request) -> Calc:
     """The interest a new live account's idle cash earns: Settings > Calculations' (BT1)."""
-    c = cast("LiveSettings", request.app.state.live).get().calculations
-    return Calc(risk_free_pct=c.risk_free_pct, cash_interest=c.cash_interest)
+    return cast("LiveSettings", request.app.state.live).get().calculations.interest()
 
 
 def get_planner_settings(request: Request) -> Planner:

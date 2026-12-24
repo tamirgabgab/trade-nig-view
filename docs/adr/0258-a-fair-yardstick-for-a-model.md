@@ -24,8 +24,10 @@ number (Sharpe, Sortino, the Deflated and the rolling Sharpe, the choice of a po
 it. A rule that never trades has an excess of exactly 0 and no Sharpe, so the interest alone can never rank a row.
 
 - *Who earns:* the engine's cash, what buying and holding did not spend, the shared account of a portfolio, a paper
-  account. The proceeds of a short sale are not the account's money and earn nothing. A trade's own profit holds no
+  account and a paper agent. The proceeds of a short sale are not the account's money and earn nothing. A trade's own profit holds no
   interest.
+- *With the interest off* (Settings › Calculations' **Idle cash earns this rate**) a leaderboard run and a paper account
+  take no rate at all, so the choice of a point, the ranking and holding's numbers all read the same hurdle, 0.
 - *Who does not change:* a run, a model and an account that exist. `Calc.cash_interest` is false on the wire and in the
   hash when it is missing, which is what they all were; a paper account freezes the rate it started with.
 - *One fixed rate, not the rate of each year:* the user's choice. It is one number that can be read and changed, and a
