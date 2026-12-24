@@ -113,7 +113,8 @@ export function AlertForm({
   const display = symbolName(symbol);
   const info = useSymbols().data?.find((s) => s.symbol === symbol);
   const { create, update } = useAlertActions();
-  const decimals = data?.decimals ?? info?.decimals ?? 2;
+  // The symbol's own tick, not the digits Settings › Numbers shows: the level is saved at it.
+  const decimals = info?.decimals ?? data?.decimals ?? 2;
   const views = data?.views ?? NO_VIEWS;
   const seconds = isSecondInterval(interval);
   const lines = useMemo<Line[]>(

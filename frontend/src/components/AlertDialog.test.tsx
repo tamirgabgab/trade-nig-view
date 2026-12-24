@@ -97,6 +97,19 @@ describe('AlertDialog', () => {
     expect(screen.getByRole('button', { name: 'Create alert' })).toBeInTheDocument();
   });
 
+  it('takes that level at the symbol’s tick when fewer digits are shown (QW7)', async () => {
+    const { data } = useChartDataStore.getState();
+    if (data === null) throw new Error('no data');
+    useChartDataStore.setState({ data: { ...data, decimals: 0 } }); // Settings › Numbers: fixed at 0
+    stubApi({ '/api/symbols': { body: SYMBOLS } });
+    useUiStore.getState().openAlert(185.25);
+    function Symbols() {
+      return useSymbols().data === undefined ? null : <AlertDialog />; // as over the chart
+    }
+    renderWithQuery(<Symbols />);
+    expect(await screen.findByRole('spinbutton', { name: 'Level' })).toHaveValue(185.25);
+  });
+
   it('fills the last price in once the bars are there, unless a level was typed (QW3)', async () => {
     const { data } = useChartDataStore.getState();
     if (data === null) throw new Error('no data');

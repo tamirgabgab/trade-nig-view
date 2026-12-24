@@ -21,6 +21,7 @@ import {
   savedNow,
   startSettingsSync,
   setDocument,
+  whenSettingsLoaded,
 } from './settingsSync.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import { useThemeStore } from './themeStore.ts';
@@ -283,11 +284,64 @@ describe('settings sync (DEF0)', () => {
     expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
   });
 
+  const hidden = () => useSettingsStore.getState().privacy.hide_amounts;
+  const hide = (hide_amounts: boolean) => {
+    useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, hide_amounts } });
+  };
+
+  it('Hide amounts turned on while an older save is on its way holds over a reload (QW7)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await whenSettingsLoaded();
+    const old = structuredClone(server.settings);
+    let answer: (saved: Promise<Response>) => void = () => undefined;
+    const put = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => put),
+    );
+    useThemeStore.getState().setTheme('light');
+    const saving = savedNow();
+    hide(true);
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+    answer(jsonResponse({ revision: 2, settings: old }));
+    await saving;
+    stop();
+    resetSettingsSync();
+    const back = backend(2, old);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(back.settings.privacy.hide_amounts).toBe(true);
+    });
+    expect(hidden()).toBe(true);
+  });
+
+  it('Hide amounts pressed twice is no change: another browser’s choice wins (QW7)', async () => {
+    for (const saved of [false, true]) {
+      const privacy = { ...PRIVACY_DEFAULTS, hide_amounts: saved };
+      const server = backend(1, { ...appDefaults(), privacy });
+      stop = startSettingsSync();
+      await whenSettingsLoaded();
+      hide(!saved);
+      hide(saved);
+      await savedNow();
+      stop();
+      resetSettingsSync();
+      server.settings = { ...server.settings, privacy: { ...privacy, hide_amounts: !saved } };
+      stop = startSettingsSync();
+      await waitFor(() => {
+        expect(hidden()).toBe(!saved);
+      });
+      stop();
+      resetSettingsSync();
+    }
+  });
+
   it('Hide amounts switched while the server is silent holds over a reload (QW7)', async () => {
-    const hidden = () => useSettingsStore.getState().privacy.hide_amounts;
-    const hide = (hide_amounts: boolean) => {
-      useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, hide_amounts } });
-    };
     stubApi({ '/api/settings': () => jsonResponse({ status: 503 }, 503) });
     stop = startSettingsSync([60_000]);
     hide(true);
