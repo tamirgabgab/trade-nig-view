@@ -2,6 +2,7 @@ import { useLedgerIfSold, useLedgerPerformance } from '../api/ledger.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { money, netWorth } from './ledgerView.ts';
@@ -33,6 +34,8 @@ export function NetWorthTab() {
   const employer = useEmployer();
   const shares = employer.data?.awards.length ? employer.data : undefined;
   const valued = days.length > 0;
+  // The table and the chart come at once, with the rows of the tax and the shares (QW4).
+  const read = portfolio.isFetched && sold.isFetched && employer.isFetched;
   const error = portfolio.error ?? home.error ?? sold.error ?? employer.error;
   return (
     <div aria-label="Net worth">
@@ -47,10 +50,11 @@ export function NetWorthTab() {
       </p>
       <Failed error={error} />
       {home.data === null && <p className={styles.warning}>This scenario has no apartment.</p>}
-      {portfolio.data !== undefined && !valued && shares === undefined && (
+      {!read && <Skeleton label="Reading the net worth…" />}
+      {read && portfolio.data !== undefined && !valued && shares === undefined && (
         <p className={styles.note}>No value yet: add a deposit, a trade or a balance.</p>
       )}
-      {portfolio.data !== undefined && (valued || shares !== undefined) && (
+      {read && portfolio.data !== undefined && (valued || shares !== undefined) && (
         <>
           <table className={planner.table} aria-label="Net worth today">
             <tbody>

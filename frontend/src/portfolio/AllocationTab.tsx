@@ -15,6 +15,7 @@ import {
 import { Button } from '../components/Button.tsx';
 import { formatFraction } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { ExposureTable } from './ExposureTable.tsx';
 import { money, unitsText } from './ledgerView.ts';
@@ -88,6 +89,7 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
         {data?.active === dimension && ' These targets are the active ones.'}
       </p>
       <Failed error={query.error} />
+      {query.isLoading && <Skeleton label="Reading the allocation…" />}
       <Warnings of={data?.warnings} />
       {data !== undefined && data.total === 0 && (
         <p className={styles.note}>Nothing held yet: add a deposit, a trade or a balance.</p>

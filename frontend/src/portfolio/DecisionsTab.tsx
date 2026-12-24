@@ -14,6 +14,7 @@ import { Gain } from '../components/Gain.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import { RollingChart, type RollingLine } from '../components/RollingChart.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { CURRENCIES, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
@@ -462,6 +463,7 @@ export function DecisionsTab({
         Planner&apos;s rate for the money of your taxed accounts.
       </p>
       <Failed error={query.error} />
+      {query.isLoading && <Skeleton label="Reading the decisions…" />}
       <Warnings of={data?.warnings} />
       {data !== undefined && start === undefined && (
         <p className={styles.note}>Nothing to compare yet: add a deposit, a trade or a balance.</p>
@@ -517,7 +519,10 @@ export function DecisionsTab({
           <Years data={data} currency={currency} />
         </>
       )}
-      <MyRules accounts={accounts} currency={currency} index={index} />
+      {/* Its own reading, of every account: shown once what stands above it is there (QW4). */}
+      <div hidden={query.isLoading}>
+        <MyRules accounts={accounts} currency={currency} index={index} />
+      </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { formatFraction } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { CURRENCIES, money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
@@ -100,6 +101,7 @@ export function PerformanceTab({
           ` ${benchmark} is a price index: its dividends are not in it.`}
       </p>
       <Failed error={query.error} />
+      {query.isLoading && <Skeleton label="Reading the performance…" />}
       <Warnings of={data?.warnings} />
       {data !== undefined && data.days.length === 0 && (
         <p className={styles.note}>No value yet: add a deposit, a trade or a balance.</p>

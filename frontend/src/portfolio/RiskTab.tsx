@@ -15,6 +15,7 @@ import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { GUARD_RULES } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -314,6 +315,7 @@ export function RiskTab() {
   return (
     <div aria-label="Risk">
       <Failed error={error} />
+      {query.isLoading && <Skeleton label="Reading the risk…" />}
       <Warnings of={data?.warnings} />
       {data !== undefined && (
         <>

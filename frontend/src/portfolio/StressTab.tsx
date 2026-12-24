@@ -10,6 +10,7 @@ import { Gain } from '../components/Gain.tsx';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { NumberInput } from '../components/NumberInput.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { money, partText } from './ledgerView.ts';
@@ -568,6 +569,7 @@ export function StressTab() {
         </>
       )}
       <Failed error={query.error} />
+      {query.isLoading && <Skeleton label="Reading the stress tests…" />}
       <Warnings of={data?.warnings} />
       {data !== undefined && data.holdings.length === 0 && (
         <p className={styles.note}>No security held: add a trade or an opening lot.</p>

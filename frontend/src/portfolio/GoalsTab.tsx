@@ -7,6 +7,7 @@ import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -147,7 +148,7 @@ function Goal({
 export function GoalsTab() {
   const { goal_odds_pct, goal_real_pct } = useSettingsStore((s) => s.portfolio);
   const settings = [...useEmployerKey(), goal_odds_pct, goal_real_pct];
-  const { data, error } = useLedgerGoals(settings);
+  const { data, error, isLoading } = useLedgerGoals(settings);
   const [open, setOpen] = useState<{ goal: LedgerGoal | null } | null>(null);
   return (
     <div aria-label="Goals">
@@ -156,6 +157,7 @@ export function GoalsTab() {
         drawn from whole years of its own past. Not advice, and Claude does not read it.
       </p>
       <Failed error={error} />
+      {isLoading && <Skeleton label="Reading the goals…" />}
       <Warnings of={data?.warnings} />
       {data?.goals.map((g) => (
         <Goal

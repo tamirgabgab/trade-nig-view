@@ -13,6 +13,7 @@ import { formatDay } from '../components/calendar.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { format } from '../components/formatNumber.ts';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -97,6 +98,7 @@ export function IncomeTab() {
   return (
     <div aria-label="Income and tax">
       <Failed error={query.error} />
+      {query.isLoading && <Skeleton label="Reading the income…" />}
       <Warnings of={data?.warnings} />
       {data !== undefined && (
         <>
