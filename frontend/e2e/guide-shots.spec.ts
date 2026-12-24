@@ -873,6 +873,26 @@ test('an alert on a drawing', async ({ page }) => {
   await clearDrawings(page);
 });
 
+// QW3's picture: an active price alert's line, its bell and its level on the axis.
+test('alert line', async ({ page }) => {
+  await clearDrawings(page);
+  const alerts = async () =>
+    ((await (await page.request.get('/api/alerts')).json()) as { alerts: { id: string }[] }).alerts;
+  for (const a of await alerts()) await page.request.delete(`/api/alerts/${a.id}`);
+  await page.request.post('/api/alerts', {
+    data: {
+      symbol: 'AAPL',
+      title: 'AAPL crossing 24.5',
+      rule: { kind: 'price', direction: 'crossing', level: 24.5 },
+    },
+  });
+  await freshStart(page);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('alert-line'));
+  for (const a of await alerts()) await page.request.delete(`/api/alerts/${a.id}`);
+});
+
 test('indicators and analysis', async ({ page }) => {
   test.setTimeout(180_000);
   await chartWithIndicators(page);

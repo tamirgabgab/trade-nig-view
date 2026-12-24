@@ -6,7 +6,8 @@ import { seedLedger } from './ledgerSeed.ts';
 
 /**
  * Phase QW's demo (OP3): each round's steps on the E2E data, as the screen shows them.
- * `scripts/demo-videos QW` records it. QW1 (ADR 0248) and QW2 (ADR 0249): 1991 to 2001.
+ * `scripts/demo-videos QW` records it. QW1 (ADR 0248) and QW2 (ADR 0249): 1991 to 2001;
+ * QW3 (ADR 0251): 2016 to 2020.
  */
 
 test.afterEach(saveDemo);
@@ -180,4 +181,95 @@ test('the frame holds: a silent server, the bar, the alert and the Desk', async 
       expect((box?.x ?? 1440) + (box?.width ?? 0)).toBeLessThanOrEqual(1440);
     },
   );
+});
+
+test('alerts on the chart', async ({ page }) => {
+  await clearDrawings(page);
+  const alerts = async () =>
+    (
+      (await (await page.request.get('/api/alerts')).json()) as {
+        alerts: { id: string; active: boolean; rule: { level: number } }[];
+      }
+    ).alerts;
+  for (const a of await alerts()) await page.request.delete(`/api/alerts/${a.id}`);
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  const chart = page.getByTestId('chart-canvas');
+  const menu = async (name: RegExp) => {
+    await chart.click({ button: 'right', position: { x: 300, y: 150 } });
+    return page.getByRole('menuitem', { name });
+  };
+  const status = (text: string) => page.getByRole('status').filter({ hasText: text });
+  const drag = async (dy: number) => {
+    const box = await chart.boundingBox();
+    if (box === null) throw new Error('no chart');
+    await page.mouse.move(box.x + 300, box.y + 150);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 300, box.y + 150 + dy, { steps: 10 });
+  };
+  let level: number | undefined;
+
+  await demoStep(
+    page,
+    '2016',
+    'A right click on the chart: Create alert at that price, the form opens with the level in it',
+    async () => {
+      await (await menu(/^Create alert at/)).click();
+      const form = page.getByRole('dialog', { name: 'Create alert on AAPL' });
+      await expect(form.getByLabel('Level')).not.toHaveValue('');
+      await form.getByRole('button', { name: 'Create alert' }).click();
+      await expect(status('Created alert')).toBeVisible();
+      level = (await alerts())[0]?.rule.level;
+    },
+  );
+
+  await demoStep(
+    page,
+    '2017',
+    'Its line, dashed with a bell, is dragged to a new level; Undo puts it back',
+    async () => {
+      await drag(60);
+      await page.mouse.up();
+      await expect(status('Moved alert')).toBeVisible();
+      expect((await alerts())[0]?.rule.level).toBeLessThan(level ?? 0);
+      await status('Moved alert').getByRole('button', { name: 'Undo' }).click();
+      await expect.poll(async () => (await alerts())[0]?.rule.level).toBe(level);
+    },
+  );
+
+  await demoStep(page, '2018', 'Esc in the middle of a drag changes nothing', async () => {
+    await drag(60);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect((await alerts())[0]?.rule.level).toBe(level);
+  });
+
+  await demoStep(
+    page,
+    '2019',
+    'A right click on the line edits, pauses or deletes the alert; Pause takes the line away',
+    async () => {
+      await (await menu(/^Edit alert at/)).click();
+      const form = page.getByRole('dialog', { name: 'Edit alert on AAPL' });
+      await form.getByLabel('Condition').selectOption('Crossing up');
+      await form.getByRole('button', { name: 'Save alert' }).click();
+      await expect(status('Changed alert: AAPL crossing up')).toBeVisible();
+      await (await menu(/^Pause alert at/)).click();
+      await expect(status('Paused alert')).toBeVisible();
+      expect((await alerts())[0]?.active).toBe(false);
+      await status('Paused alert').getByRole('button', { name: 'Undo' }).click();
+      await expect.poll(async () => (await alerts())[0]?.active).toBe(true);
+    },
+  );
+
+  await demoStep(page, '2020', 'In Bar Replay the lines are hidden', async () => {
+    await page.getByRole('button', { name: 'Replay', exact: true }).click();
+    const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+    await bar.getByRole('button', { name: 'Start at a random bar' }).click();
+    await expect(await menu(/^Reset chart view/)).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /alert at/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await bar.getByRole('button', { name: 'Exit replay' }).click();
+  });
+  for (const a of await alerts()) await page.request.delete(`/api/alerts/${a.id}`);
 });

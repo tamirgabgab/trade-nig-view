@@ -179,7 +179,7 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
     own symbol), or one of the clock's kinds (below).
   - **Condition**, for a price: **Crossing**, **Crossing up**, **Crossing down**; for an indicator: crosses above or
     below, greater than, less than, **Against** a value, the close or another indicator.
-  - **Level:** the price to cross, prefilled with the last close.
+  - **Level:** the price to cross, prefilled with the last price (once the bars are there, unless you typed one).
   - **Trigger:** **Only once** (the alert pauses after it fires) or **Every time** (a price alert fires at most once
     a minute; a time, the bell or a % move once a day, **Every day**). A price alert can also **Re-arm when the
     price is back**: after it fires it waits until the price is back across the level by the re-arm distance
@@ -229,6 +229,23 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
     follows the kind's. Alert my plan's three follow the **Alert my plan** row.
   - **Create alert** saves it; **Cancel** and **Close** drop it. What is missing or wrong is written beside the
     field's name, and the keyboard goes there.
+- **On the chart** (QW3): each active price alert of the charted symbol is a dashed line with a bell, its level on the
+  price axis, on every chart of the symbol.
+
+  ![An alert's line on the chart, dashed, with its bell and its level on the price axis](img/alert-line.png)
+
+  - **Create alert at** a price: the first line of a right-click on the chart opens the form with that level.
+  - **Drag the line** on the active chart to move the level, by the symbol's tick. It is saved when you let go, with
+    **Undo** in the message; **Esc** before that puts it back, and a slip of a few pixels moves nothing. The alert keeps
+    its history, and is armed afresh: the move itself is not a crossing. A drawing under the pointer is taken first,
+    and **Lock all drawings** locks the lines too.
+  - **Right-click the line:** **Edit alert at** (the form with the alert's own values, saved by **Save alert**),
+    **Pause alert at** and **Delete alert at**, each with **Undo**.
+  - **Alert my plan**'s stop and target have a line too; their level is the plan's, so they are paused or deleted
+    there, not moved.
+  - No line: a paused or fired alert, one without a price level (a time, a % move, an indicator, a watcher) or one on
+    a drawing, which has its own. The lines are hidden in Bar Replay and left out of the chart's picture; Settings ›
+    Chart › **Alert lines** turns them off.
 - **The Alerts tab** (sidebar): **Create alert** again; **Allow browser notifications** while the browser has not
   been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol, its
   date, **Expired**, **Waiting for the price back** (re-arm) and why it is silent today; **Delete expired** while
@@ -782,7 +799,8 @@ background: see [Settings](learn:guide-settings#chart).
   `Home` goes to the first bar and `End` to the latest. A grid's small charts have none; Settings › Chart ›
   **Navigator under the chart** turns it off.
 - **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
-  the drawing when it can have one): **Simulate a sale of** the symbol while a real account holds it ([Simulating a
+  the drawing when it can have one): **Create alert at** the price under the pointer, or on an alert's line **Edit**,
+  **Pause** and **Delete** it ([Alerts](#alerts)), **Simulate a sale of** the symbol while a real account holds it ([Simulating a
   sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Background of this

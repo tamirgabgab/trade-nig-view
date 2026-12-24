@@ -165,7 +165,8 @@ The background picture of **My image** stays in this browser only (it is large).
   it is false, or **Filled blocks** ([The Logic analyzer](learn:guide-chart#the-logic-analyzer)).
 - **Markers on the bars** ([The chart area](learn:guide-chart#the-chart-area)): **Earnings (E)**, **Dividends, on
   the ex-date (D)**, **Splits (S)** and **Half days (H)** (on at first), **My journal's fills and exits** (on) and
-  **The paper accounts' entries and exits** (off), **My real trades and average cost** (on, [the
+  **The paper accounts' entries and exits** (off), **Alert lines** (on, [the active price
+  alerts](learn:guide-chart#alerts)), **My real trades and average cost** (on, [the
   ledger](learn:guide-portfolio#the-ledger-elsewhere)'s trades and a cost line per account), with a box per real
   account under it to hide that account's.
 - Every one of these applies at once to every open chart, as the candle colours do.
