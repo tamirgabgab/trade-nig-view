@@ -202,6 +202,21 @@ input:is([type='number'], [inputmode='decimal'], [inputmode='numeric']) {
   font-family: var(--font-numbers);
 }
 
+/* Hide amounts (QW5, ADR 0254): a field that holds one shows four dots, however long the number
+   is, until it is edited. */
+:root[data-amounts-hidden] input[data-amount]:not(:focus) {
+  --dot: radial-gradient(circle, var(--color-text) 2px, transparent 2.5px);
+  color: transparent;
+  background-image: var(--dot), var(--dot), var(--dot), var(--dot);
+  background-position:
+    8px center,
+    15px center,
+    22px center,
+    29px center;
+  background-repeat: no-repeat;
+  background-size: 7px 100%;
+}
+
 /* Density = Comfortable (DEF3): every table row 4 px taller, its padding kept (the line box
    grows; set only here, so Compact keeps the inherited unitless line height). */
 :root[data-density='comfortable'] tbody {

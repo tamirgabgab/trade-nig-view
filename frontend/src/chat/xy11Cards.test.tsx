@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { ChatMessage, ChatProposal } from '../api/chat.ts';
 import { AGENT_LOG_KEY } from '../api/researchAgent.ts';
+import { setAmountsHidden } from '../components/formatNumber.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
@@ -214,6 +215,13 @@ beforeEach(() => {
 });
 
 describe('XY11 cards', () => {
+  it('a research run’s reason hides its amounts with Hide amounts on (QW5)', async () => {
+    setAmountsHidden(true);
+    show({ ...RESEARCH, reason: 'You hold 120 shares worth $22,000.' });
+    expect(await screen.findByText('You hold •••• shares worth ••••.')).toBeTruthy();
+    setAmountsHidden(false);
+  });
+
   it('marks a watcher Claude wrote as untested, and applies and undoes it as an alert', async () => {
     show(WATCHER);
     expect(await screen.findByText(/Untested: no research run tested/)).toBeTruthy();

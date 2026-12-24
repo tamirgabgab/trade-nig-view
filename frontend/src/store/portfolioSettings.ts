@@ -10,7 +10,7 @@ import type { Sort } from '../components/columns.ts';
  * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0228), with
  * their band, Telegram and the days a typed balance or price holds; and the months until a thesis
  * is due a look (RM9). Every number is a percent but the shekels, the days and the months.
- * `holdings` is no control of Settings: the columns and the sort of Holdings, picked on the page
+ * `holdings` is no control of Settings: the view, the columns and the sort of Holdings, picked on the page
  * (QW4).
  */
 export type PortfolioSettings = Omit<Required<Schemas['PortfolioSettings']>, 'holdings'> & {
@@ -21,6 +21,7 @@ export type HoldingColumn = Exclude<HoldingSort['column'], 'symbol' | 'account'>
 export interface HoldingsView {
   columns: HoldingColumn[];
   sort: HoldingSort | null;
+  view: 'table' | 'map';
 }
 export type TaxBase = PortfolioSettings['tax_base'];
 export type BoughtBack = NonNullable<PortfolioSettings['bought_back']>;
@@ -91,6 +92,7 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   holdings: {
     columns: ['units', 'price', 'day', 'value', 'weight', 'gain', 'gain_pct'],
     sort: null,
+    view: 'table',
   },
 };
 
@@ -167,7 +169,7 @@ function ranged(key: Numeric, v: unknown): number {
 
 function sanitizeHoldings(raw: unknown): HoldingsView {
   if (!isRecord(raw)) return PORTFOLIO_DEFAULTS.holdings;
-  const { columns, sort } = raw;
+  const { columns, sort, view } = raw;
   const by = isRecord(sort)
     ? (['symbol', 'account', ...HOLDING_COLUMN_IDS] as const).find((c) => c === sort['column'])
     : undefined;
@@ -179,6 +181,7 @@ function sanitizeHoldings(raw: unknown): HoldingsView {
       by === undefined
         ? null
         : { column: by, descending: isRecord(sort) && sort['descending'] === true },
+    view: view === 'map' ? 'map' : 'table',
   };
 }
 

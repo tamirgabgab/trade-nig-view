@@ -1,4 +1,6 @@
 import type { ChatMessage } from '../api/chat.ts';
+import { datesIn } from '../components/calendar.ts';
+import { amountsIn } from '../components/formatNumber.ts';
 import { ChatMarkdown } from './ChatMarkdown.tsx';
 import styles from './ChatPanel.module.css';
 import { costText } from './chatCost.ts';
@@ -14,7 +16,7 @@ export function ChatMessageView({ message, live }: { message: ChatMessage; live:
   if (message.role === 'user') {
     return (
       <div className={styles.question} dir="auto">
-        {message.text}
+        {amountsIn(message.text ?? '')}
         {message.screen && <span className={styles.muted}> · with this screen</span>}
       </div>
     );
@@ -40,7 +42,7 @@ export function ChatMessageView({ message, live }: { message: ChatMessage; live:
       )}
       {message.error !== null && message.error !== undefined && (
         <p className={styles.error} role="alert">
-          {message.error}
+          {datesIn(message.error)}
         </p>
       )}
       {message.stopped && <p className={styles.muted}>Stopped.</p>}

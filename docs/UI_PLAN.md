@@ -1,6 +1,6 @@
 # Phase UI — Results you can trust at a glance, and the ledger easier to work with (plan)
 
-- Status: **in progress**: UI1 (ADR 0254) done on 2026-12-24. Next: UI2, once QW5 is done and the user asks for it.
+- Status: **in progress**: UI1 (ADR 0255) done on 2026-12-24. Next: UI2, once the user asks for it (QW5 is done).
 - Asked for by the user on 2026-12-24, after a review of the interface: three fixes and seven additions, in two rounds. None
   of them is in [QW_PLAN.md](QW_PLAN.md).
 - The review ran the app on the E2E data with a sample ledger. The user's real data, the themes and Settings were not
@@ -28,7 +28,7 @@
 | Round | What | Needs |
 |---|---|---|
 | UI1 | The Planner and the Strategy tab: 1, 3, 4, 5, 6, 10 | — |
-| UI2 | The Portfolio, Today and the Screener: 2, 7, 8, 9 | QW5, which changes the same pages |
+| UI2 | The Portfolio, Today and the Screener: 2, 7, 8, 9 | QW5 (done), which changed the same pages |
 
 ## UI1 — the user's answers (2026-12-24)
 - **All six** items in one round.

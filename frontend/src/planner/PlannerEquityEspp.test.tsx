@@ -9,7 +9,9 @@ import {
   useEquityStore,
 } from '../store/equityStore.ts';
 import { renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { setAmountsHidden } from '../components/formatNumber.ts';
 import { PlannerEquity } from './PlannerEquity.tsx';
+import { PlannerEquityResults } from './PlannerEquityResults.tsx';
 
 const T = 1_656_633_600; // 2022-07-01
 const LOT = {
@@ -305,4 +307,13 @@ describe('PlannerEquity plan views', () => {
     expect(screen.getByText('₪8,000.00', { selector: 'dd' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Download CSV: Together lots' })).toBeVisible();
   });
+});
+
+test('with Hide amounts on, a lot’s whole shares are hidden and its closes stay (QW5)', () => {
+  setAmountsHidden(true);
+  renderWithQuery(<PlannerEquityResults plan={PLAN} name="ESPP" />);
+  setAmountsHidden(false);
+  const lots = screen.getByRole('table', { name: 'ESPP lots' });
+  expect(within(lots).queryByText('100')).toBeNull();
+  expect(within(lots).getAllByText('$85.00')).toHaveLength(2);
 });

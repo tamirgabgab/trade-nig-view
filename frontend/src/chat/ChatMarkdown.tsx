@@ -1,6 +1,7 @@
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+import { amountsIn } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { LEARN_SCHEME } from '../components/learnLinks.ts';
 
@@ -25,11 +26,12 @@ const COMPONENTS: Components = {
   img: ({ alt = '' }) => <span>{alt}</span>,
 };
 
-/** An answer's text: Markdown, no raw HTML. */
+/** An answer's text: Markdown, no raw HTML. Every amount in it is hidden while Hide amounts is on
+ *  (QW5): Claude may have read the portfolio. */
 export function ChatMarkdown({ text }: { text: string }) {
   return (
     <Markdown remarkPlugins={REMARK} components={COMPONENTS} urlTransform={urlTransform} skipHtml>
-      {text}
+      {amountsIn(text)}
     </Markdown>
   );
 }

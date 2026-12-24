@@ -10,6 +10,7 @@ import {
   useConversations,
 } from '../api/chat.ts';
 import { errorText } from '../api/client.ts';
+import { amountsIn } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { useChatStore } from '../store/chatStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -73,7 +74,7 @@ export function ConversationList({ onPicked }: { onPicked: () => void }) {
           <li key={c.id} data-current={c.id === open ? '' : undefined}>
             {editing === c.id ? (
               <input
-                aria-label={`New title of ${c.title}`}
+                aria-label={`New title of ${amountsIn(c.title)}`}
                 value={draft}
                 maxLength={80}
                 autoFocus
@@ -99,11 +100,11 @@ export function ConversationList({ onPicked }: { onPicked: () => void }) {
                   void show(c.id, client).then(onPicked);
                 }}
               >
-                {c.title}
+                {amountsIn(c.title)}
               </button>
             )}
             <IconButton
-              label={`Rename ${c.title}`}
+              label={`Rename ${amountsIn(c.title)}`}
               icon={<Pencil size={14} />}
               tooltipSide="left"
               onClick={() => {
@@ -112,7 +113,7 @@ export function ConversationList({ onPicked }: { onPicked: () => void }) {
               }}
             />
             <IconButton
-              label={`Delete ${c.title}`}
+              label={`Delete ${amountsIn(c.title)}`}
               icon={<Trash2 size={14} />}
               tooltipSide="left"
               disabled={streaming}

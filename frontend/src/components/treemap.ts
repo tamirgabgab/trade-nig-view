@@ -74,3 +74,34 @@ export function squarify(values: readonly number[], box: Tile): Tile[] {
   if (row.length > 0) lay(row);
   return out;
 }
+
+const ASIDE: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** The tile an arrow key goes to from tile `from`: of those whose middle is on that side, the
+ *  nearest; null: none, or another key. */
+export function neighbour(tiles: readonly Tile[], from: number, key: string): number | null {
+  const aside = ASIDE[key];
+  const at = tiles[from];
+  if (aside === undefined || at === undefined) return null;
+  const [dx, dy] = aside;
+  let best: number | null = null;
+  let least = Infinity;
+  tiles.forEach((t, i) => {
+    const x = t.x + t.w / 2 - (at.x + at.w / 2);
+    const y = t.y + t.h / 2 - (at.y + at.h / 2);
+    const ahead = x * dx + y * dy;
+    // From edge to edge ahead, from middle to middle across.
+    const half = Math.abs((dx * (t.w + at.w)) / 2 + (dy * (t.h + at.h)) / 2);
+    const away = Math.max(ahead - half, 0) + Math.abs(x * dy + y * dx);
+    if (i !== from && ahead > 0.5 && away < least) {
+      best = i;
+      least = away;
+    }
+  });
+  return best;
+}

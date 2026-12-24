@@ -108,6 +108,40 @@ test('shows each block with its rows and goes where an item lives', async () => 
   expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'alerts' });
 });
 
+test('the portfolio’s last session opens its card, with nothing new too (QW5)', async () => {
+  const change = (amount: number, base: number) => ({ amount, base, prices: amount, dollar: 0 });
+  const held = (symbol: string, account_id: number, amount: number, weight_pct: number | null) => ({
+    symbol,
+    account_id,
+    day: change(amount, 1000),
+    weight_pct,
+  });
+  stubApi({
+    '/api/today': { body: emptyToday() },
+    '/api/ledger/overview': {
+      body: {
+        total: { closes_to: '2026-12-23', day: change(-250, 50_000) },
+        accounts: {},
+        holdings: [
+          held('AAPL', 1, -100, 10),
+          held('MSFT', 1, -120, 10),
+          held('AAPL', 2, -80, 10),
+          held('NVDA', 3, 900, null), // a Model portfolio's
+        ],
+      },
+    },
+  });
+  renderWithQuery(<TodayPage className={undefined} />);
+  const card = await screen.findByRole('group', { name: 'Portfolio' });
+  const line = within(card).getByRole('button', { name: /moved it most/ });
+  expect(line).toHaveTextContent(
+    '23/12/2026: −₪250.00 (−0.50%), AAPL moved it most: −₪180.00 (−9.00%)',
+  );
+  expect(screen.queryByText(/^Nothing changed/)).toBeNull();
+  await userEvent.click(line);
+  expect(useUiStore.getState().view).toBe('portfolio');
+});
+
 test('a mover shows its short name, its company and its line, and opens its symbol (FL1)', async () => {
   const spx = { last: 6910, change: 80, change_pct: 1.2, time: 1_797_080_000, spark: [1, 2, 3] };
   stubApi({

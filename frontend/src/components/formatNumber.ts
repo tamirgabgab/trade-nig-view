@@ -16,6 +16,8 @@
  *   counts too from the set size.
  * - A missing or non-finite value is "—". The backend's `app/display.py` is the twin; both pass
  *   `formatVectors.json`.
+ * - Hide amounts (QW5, ADR 0254): while it is on, money and quantities are written ••••, here, so
+ *   a place that shows one cannot forget; `yours` says otherwise for one value.
  */
 export type FormatKind =
   | 'price'
@@ -183,6 +185,48 @@ export function setCurrencySettings(next: CurrencySettings): void {
   currency = next;
 }
 
+/** An amount while Hide amounts is on (QW5): always four dots, so its length says nothing. */
+export const HIDDEN = '••••';
+let hidden = false;
+export function setAmountsHidden(next: boolean): void {
+  hidden = next;
+}
+export const amountsHidden = (): boolean => hidden;
+
+// Claude answers in the user's language, so the words are in Hebrew too, and in Markdown (`**`).
+const NUMBER = String.raw`\d[\d,.\u202f]*(?<=\d)(?:[KMBT](?!\p{L})| ?(?:bn|mn|thousand|[mbt]r?illion|אלף|מיליון|מיליארד)(?!\p{L}))?`;
+const SIGN = String.raw`(?:[₪$€£]|(?<!\p{L})(?:ILS|NIS|USD|EUR|GBP|shekels?|dollars?|euros?|pounds?|ש["״'׳]*ח|שקל(?:ים)?|דולר(?:ים)?|אירו|יורו)(?!\p{L}))`;
+const GAP = String.raw`\** ?\**`;
+/** The amounts in a sentence: a number beside its currency (a dividend "a share" is the market's;
+ *  a sign between two numbers may be of either, so both go), a number of units or shares, and the
+ *  units a trade's words name ("bought 12 AAPL"). */
+const AMOUNTS = new RegExp(
+  [
+    String.raw`[−+]?${SIGN}${GAP}${NUMBER}(?! (?:a|per) (?:share|unit)\b)(?![\d,.]*\d)`,
+    String.raw`[−+]?${NUMBER}${GAP}${SIGN}\** \**${NUMBER}(?![\d,.]*\d|[/-]\d)`,
+    String.raw`[−+]?${NUMBER}${GAP}${SIGN}(?!\**\d)`,
+    String.raw`${NUMBER}(?=\** (?:units?|shares?|held|have vested|מני(?:ה|ות)|יחיד(?:ה|ות))(?!\p{L}))`,
+    String.raw`(?<=(?<!\p{L})(?:bought|bought back|sold|sold short|selling|קנ\p{L}*|מכר\p{L}*) \**)${NUMBER}(?=\** )`,
+  ].join('|'),
+  'giu',
+);
+
+/** A sentence written elsewhere (a message, the chat's) with its amounts hidden too while Hide
+ *  amounts is on; the backend's goes through `datesIn`, which does this. */
+export function amountsIn(text: string): string {
+  // The Markdown's stars stay, so its pairs do.
+  return hidden ? text.replace(AMOUNTS, (at) => at.replace(/[^*]*\d[^*]*/g, HIDDEN)) : text;
+}
+
+/** A field's `data-amount`: it holds an amount of the user's, dots until it is edited while Hide
+ *  amounts is on (global.css); an empty one says nothing. */
+export const amountMark = (value: string | number): '' | undefined =>
+  String(value).trim() === '' ? undefined : '';
+
+/** Whether `unit` is a currency: a field with it holds an amount. */
+export const isCurrency = (unit: string | undefined): boolean =>
+  [SHEKELS, DOLLARS, EUROS, POUNDS].some((all) => (all as readonly string[]).includes(unit ?? ''));
+
 /** A currency's sign as Settings › Currency writes it (a field's unit too); any other unit as
  *  it is. */
 export function moneySign(given: string): string {
@@ -223,6 +267,9 @@ export interface FormatOptions {
   rate?: number | null | undefined;
   /** A KPI card's total: the other currency in brackets when Settings › Currency says so. */
   brackets?: boolean;
+  /** Whether Hide amounts hides it (QW5): money and quantities unless false (a market price, a
+   *  sample), any other kind only with true (whole units, a count). */
+  yours?: boolean;
 }
 
 const MINUS = '−';
@@ -289,6 +336,7 @@ export function format(
   opts: FormatOptions = {},
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  if (hidden && (opts.yours ?? (kind === 'money' || kind === 'quantity'))) return HIDDEN;
   const { rate, brackets, ...plain } = opts;
   if (kind === 'money' && isShekel(opts.currency) && rate != null && rate > 0) {
     const shekels = format(value, kind, plain);
@@ -416,11 +464,12 @@ export function rangeProblem(
 
 /** What a number field holds (UX1): it is at least wide enough for its kind's widest value. */
 /** A field's content; a year is written without a thousands separator (2016). */
-export type NumberKind = 'money' | 'price' | 'percent' | 'count' | 'year';
+export type NumberKind = 'money' | 'quantity' | 'price' | 'percent' | 'count' | 'year';
 
 /** The widest value each kind shows whole, grouped as the field shows it. */
 export const KIND_WIDEST: Record<NumberKind, string> = {
   money: '1,000,000,000',
+  quantity: '1,000,000,000',
   price: '123,456.78',
   percent: '-100.25',
   count: '1,000,000',

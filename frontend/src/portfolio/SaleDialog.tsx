@@ -11,7 +11,7 @@ import {
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { Badge } from '../components/Badge.tsx';
-import { format } from '../components/formatNumber.ts';
+import { amountMark, amountsIn, format } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
@@ -20,7 +20,7 @@ import { usePresence, type OverlayAttrs } from '../components/usePresence.ts';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SaleOf } from '../store/uiStore.ts';
-import { holdingId, money, nearSale, sellable, sign, unitsText } from './ledgerView.ts';
+import { holdingId, money, nearSale, sellable, sign, unitPrice, unitsText } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -124,6 +124,7 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
             : 'Needed after the fee and the tax (₪)'}
           <input
             inputMode="decimal"
+            data-amount={amountMark(amount)}
             value={amount}
             onChange={(e) => {
               (by === 'units' ? setUnits : setNet)(e.target.value);
@@ -279,11 +280,11 @@ function OwnWords({ sale }: { sale: LedgerSale }) {
     <>
       {thesis !== undefined && (
         <p className={styles.note} aria-label="Your thesis" dir="auto">
-          You bought {sale.symbol} because: {thesis.why}
+          You bought {sale.symbol} because: {amountsIn(thesis.why)}
           {thesis.sell_when !== '' && (
             <>
               <br />
-              You wrote that this would make you sell: {thesis.sell_when}
+              You wrote that this would make you sell: {amountsIn(thesis.sell_when)}
             </>
           )}
         </p>
@@ -299,7 +300,7 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
       <OwnWords sale={sale} />
       <p className={styles.note} aria-label="The sale">
         {unitsText(sale.units)} of {unitsText(sale.held)} units at{' '}
-        {money(sale.price, sale.currency)}
+        {unitPrice(sale.price, sale.currency)}
         {sale.price_day !== null && ` (the close of ${formatDay(sale.price_day)})`}{' '}
         <Badge tone="warning">Estimated</Badge>
       </p>
@@ -307,7 +308,7 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
       <WhatStays sale={sale} />
       <details>
         <summary className={styles.note}>
-          Lots sold, first in first out ({format(sale.lots.length, 'count')})
+          Lots sold, first in first out ({format(sale.lots.length, 'count', { yours: true })})
         </summary>
         <table className={planner.table} aria-label="Lots sold">
           <thead>

@@ -1,4 +1,4 @@
-# ADR 0254 — Results that know their inputs
+# ADR 0255 — Results that know their inputs
 
 - Status: Accepted (2026-12-24)
 - Round: UI1 (`docs/UI_PLAN.md`). Amends ADR [0195](0195-the-planners-results-as-a-story.md) (the results as a story). One new

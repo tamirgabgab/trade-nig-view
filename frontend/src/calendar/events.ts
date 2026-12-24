@@ -36,7 +36,7 @@ export function eventText(e: CalendarEvent): string {
     case 'earnings':
       return `${who} earnings${WHEN[e.when ?? ''] ?? ''}`;
     case 'dividend': {
-      const amount = format(e.amount, 'money', { currency: '$' });
+      const amount = format(e.amount, 'money', { currency: '$', yours: false });
       const pays = e.pay_date == null ? '' : `, pays ${formatDay(e.pay_date)}`;
       return `${who} dividend ${amount}${pays}`;
     }

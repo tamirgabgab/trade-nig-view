@@ -58,9 +58,9 @@ const YEAR_FIELDS = [
   'cash',
 ] as const satisfies readonly (keyof EquityYear)[];
 
-/** A lot's price in its stock's currency. */
+/** A lot's price in its stock's currency: the market's, which Hide amounts leaves (QW5). */
 const stock = (lot: EquityLot, value: number) =>
-  format(value, 'money', { currency: lot.currency === 'ILS' ? '₪' : '$' });
+  format(value, 'money', { currency: lot.currency === 'ILS' ? '₪' : '$', yours: false });
 
 const BOUGHT: Record<string, string> = { ESPP: 'Bought', RSU: 'Vested' };
 /** The columns a plan alone has no use for (an RSU pays nothing). */
@@ -91,7 +91,11 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
       ['Plan', (lot) => lot.kind.toUpperCase()],
       [BOUGHT[name] ?? 'Bought or vested', (lot) => day(lot.bought)],
       ['Granted', (lot) => (lot.kind === 'rsu' ? day(lot.start) : '')],
-      ['Shares', (lot) => format(lot.shares, Number.isInteger(lot.shares) ? 'count' : 'quantity')],
+      [
+        'Shares',
+        (lot) =>
+          format(lot.shares, Number.isInteger(lot.shares) ? 'count' : 'quantity', { yours: true }),
+      ],
       ['Price paid', (lot) => stock(lot, lot.price_paid)],
       ['102 value', (lot) => stock(lot, lot.reference)],
       ['24 months end', (lot) => day(lot.capital_from)],

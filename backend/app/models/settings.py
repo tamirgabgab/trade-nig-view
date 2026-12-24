@@ -1466,8 +1466,8 @@ LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
 class Privacy(BaseModel):
-    """Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; and whether
-    Claude may read the real portfolio (XY16)."""
+    """Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; whether
+    Claude may read the real portfolio (XY16); and the top bar's Hide amounts (QW5)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1476,6 +1476,9 @@ class Privacy(BaseModel):
     #: The real portfolio's read tools exist for the chat and the MCP server only while this is
     #: on (CLAUDE.md §10, XY16); off at first. No skill reads the ledger.
     portfolio_tools: bool = False
+    #: The screen writes every amount of the user's as dots (ADR 0254). Display only: the API's
+    #: answers, exports and messages to the phone keep the numbers.
+    hide_amounts: bool = False
 
 
 #: The horizons QB8 tests a feature on, in trading days (ADR 0155).
@@ -1712,8 +1715,8 @@ class HoldingSort(BaseModel):
 
 
 class HoldingsView(BaseModel):
-    """How the portfolio's Holdings show, as a watchlist's view: the columns that show and the sort
-    (None: by account and symbol)."""
+    """How the portfolio's Holdings show: a table or a map (QW5); and, as a watchlist's view, the
+    table's columns and sort (None: by account and symbol)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1724,6 +1727,7 @@ class HoldingsView(BaseModel):
         max_length=len(get_args(HoldingColumn)),
     )
     sort: HoldingSort | None = None
+    view: Literal["table", "map"] = "table"
 
 
 class PortfolioSettings(BaseModel):

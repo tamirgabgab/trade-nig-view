@@ -88,6 +88,7 @@ describe('Settings › Keys & privacy (DEF11)', () => {
     expect(useSettingsStore.getState().privacy).toEqual({
       log_level: 'ERROR',
       portfolio_tools: true,
+      hide_amounts: false,
     });
     expect(sanitizePrivacy({ portfolio_tools: 'yes' }).portfolio_tools).toBe(false);
   });

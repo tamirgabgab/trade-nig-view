@@ -61,9 +61,12 @@ test('Holdings keeps its known columns, in the table’s order, and a sort by on
   expect(kept({ columns: ['tax', 'gone', 'units'], sort: { column: 'day' } })).toEqual({
     columns: ['units', 'tax'],
     sort: { column: 'day', descending: false },
+    view: 'table',
   });
-  expect(kept({ columns: [], sort: { column: 'gone', descending: true } })).toEqual({
+  expect(kept({ columns: [], sort: { column: 'gone', descending: true }, view: 'map' })).toEqual({
     columns: [],
     sort: null,
+    view: 'map',
   });
+  expect(kept({ columns: [], view: 'pie' }).view).toBe('table');
 });

@@ -36,7 +36,7 @@ export function useRunForm(): (query?: BacktestQuery) => void {
 
 /**
  * The backtest the form would run now on the bars of the run shown, once it is another than that
- * run (UI1, ADR 0254): the strategy, a cost, the capital or a date changed. Null: the same one, or
+ * run (UI1, ADR 0255): the strategy, a cost, the capital or a date changed. Null: the same one, or
  * a run the form did not start (an idea's, a saved one). Another symbol on the chart is no change:
  * the results name theirs.
  */

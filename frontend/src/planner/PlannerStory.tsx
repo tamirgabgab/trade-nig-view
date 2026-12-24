@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { datesIn } from '../components/calendar.ts';
 import type { PageTab } from '../routes.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import styles from './Planner.module.css';
@@ -39,7 +40,7 @@ export function PlannerStory({
       <p className={styles.story}>{sentence}</p>
       {warnings.map((warning) => (
         <p key={warning} className={styles.warning}>
-          {warning}
+          {datesIn(warning)}
         </p>
       ))}
       {assumptions.length > 0 && (
@@ -52,7 +53,7 @@ export function PlannerStory({
         >
           <summary>Assumptions ({assumptions.length})</summary>
           {assumptions.map((assumption) => (
-            <p key={assumption}>{assumption}</p>
+            <p key={assumption}>{datesIn(assumption)}</p>
           ))}
         </details>
       )}

@@ -63,7 +63,7 @@ user's machine.
 - **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
   (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
   notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
-- **Results that know their inputs** (UI1, ADR 0254): in the Planner and the backtest, results of other inputs are dimmed
+- **Results that know their inputs** (UI1, ADR 0255): in the Planner and the backtest, results of other inputs are dimmed
   under a line that says so, with **Run again** and `Ctrl+Enter` from any field; under each headline number of Market
   and Apartment stands its difference from the previous run, or from a run you keep as the baseline; the account (real
   shekels too) and the apartment (value, mortgage, net worth) are drawn along the plan, and the monthly tables open
@@ -344,6 +344,11 @@ user's machine.
   tab, for the account you pick; Holdings has each symbol's price, day, value, weight and gain, a total, headers that
   sort and a **Columns** menu, both kept; **Ledger health** is one line that opens; each tab has its own address
   (`#/portfolio/risk`).
+- **Hide amounts, and the portfolio seen** (QW5, ADR 0254): a button in the top bar, `Alt+Shift+M`, writes every amount
+  and quantity of yours as `••••` on every page, until you press it again; percents, weights and market prices stay, and
+  an exported file keeps the full numbers. Holdings has a **Map** beside its table (a square a holding, by value, coloured
+  by the day or the gain, the cash and the funds in it), Allocation draws each weight as a bar with its target, and Today
+  opens with the last session's change and what moved it most.
 - **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the
   value each day of an account or of every real one, in shekels or dollars, against the money put in or as growth
   against a benchmark (S&P 500 Total Return by default); the time-weighted and money-weighted returns since the

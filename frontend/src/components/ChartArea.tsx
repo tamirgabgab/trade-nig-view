@@ -556,6 +556,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // Settings › Dates & time and Currency (DEF2): the legends again, and the chart's time labels.
   const dates = useSettingsStore((s) => s.dates);
   useSettingsStore((s) => s.currency);
+  useSettingsStore((s) => s.privacy.hide_amounts); // the panes' legends (QW5)
   useEffect(() => {
     engineRef.current?.refreshTimeLabels();
   }, [dates]);

@@ -9,6 +9,7 @@ import { useDrawingStore } from './drawingStore.ts';
 import { useIndicatorPicks } from './indicatorPicksStore.ts';
 import { useLaneLooks } from './laneLooks.ts';
 import { useMyDefaults } from './myDefaultsStore.ts';
+import { PRIVACY_DEFAULTS } from './privacySettings.ts';
 import {
   appDefaults,
   changedPaths,
@@ -267,6 +268,14 @@ describe('settings sync (DEF0)', () => {
     expect(useThemeStore.getState().theme).toBe('midnight');
   });
 
+  it('an import keeps the amounts hidden (QW5)', async () => {
+    const server = backend(1);
+    useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, hide_amounts: true } });
+    await importSettings({ app: 'ChartLab settings', settings: withTheme('midnight') });
+    expect(server.settings.privacy.hide_amounts).toBe(true);
+    expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+  });
+
   it('maps Dates & time and Currency both ways, the time zone into dates (DEF2)', async () => {
     const doc = appDefaults();
     const saved: AppSettings = {
@@ -502,15 +511,15 @@ describe('settings sync (DEF0)', () => {
   it('a v3 document from before DEF11 reads with .env’s log level, and a level round-trips', async () => {
     const old = { ...(appDefaults() as unknown as Record<string, unknown>) };
     delete old['privacy'];
-    useSettingsStore.setState({ privacy: { log_level: 'ERROR', portfolio_tools: false } });
+    useSettingsStore.setState({ privacy: { ...PRIVACY_DEFAULTS, log_level: 'ERROR' } });
     const server = backend(2, old as unknown as AppSettings);
     stop = startSettingsSync();
     await waitFor(() => {
       expect(useSettingsStore.getState().privacy.log_level).toBeNull();
     });
-    useSettingsStore.getState().set({ privacy: { log_level: 'DEBUG', portfolio_tools: false } });
+    useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, log_level: 'DEBUG' } });
     await waitFor(() => {
-      expect(server.settings.privacy).toEqual({ log_level: 'DEBUG', portfolio_tools: false });
+      expect(server.settings.privacy).toEqual({ ...PRIVACY_DEFAULTS, log_level: 'DEBUG' });
     });
   });
 

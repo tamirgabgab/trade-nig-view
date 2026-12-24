@@ -12,6 +12,7 @@ import {
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
+import { amountsIn } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import planner from '../planner/Planner.module.css';
@@ -101,8 +102,8 @@ export function Theses() {
                       <td colSpan={4}>None written</td>
                     ) : (
                       <>
-                        <td dir="auto">{now.why}</td>
-                        <td dir="auto">{now.sell_when === '' ? '—' : now.sell_when}</td>
+                        <td dir="auto">{amountsIn(now.why)}</td>
+                        <td dir="auto">{now.sell_when === '' ? '—' : amountsIn(now.sell_when)}</td>
                         <td>
                           {formatDay(now.written)}{' '}
                           {row.bought !== null && (first?.written ?? '') > row.bought && (

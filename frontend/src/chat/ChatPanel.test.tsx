@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { parseEvents } from '../api/chat.ts';
+import { setAmountsHidden } from '../components/formatNumber.ts';
 import { togglesChat } from '../components/keyTarget.ts';
 import { useChatStore } from '../store/chatStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -325,6 +326,23 @@ describe('ChatPanel', () => {
     await waitFor(() => {
       expect(restored).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('a conversation’s title hides its amounts with Hide amounts on (QW5)', async () => {
+    setAmountsHidden(true);
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/assistant/usage': { body: MONTH },
+      '/api/assistant/conversations': {
+        body: [{ id: 3, title: 'Sell 40 shares for $9,000?', created: 1, updated: 2 }],
+      },
+    });
+    renderWithQuery(<ChatPanel />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Conversations' }));
+    const hidden = 'Sell •••• shares for ••••?';
+    expect(await screen.findByRole('button', { name: hidden })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Delete ${hidden}` })).toBeInTheDocument();
+    setAmountsHidden(false);
   });
 
   it('while an answer streams, another conversation cannot open and Stop stops the answering one', async () => {

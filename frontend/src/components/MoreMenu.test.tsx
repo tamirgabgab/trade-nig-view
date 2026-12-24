@@ -44,6 +44,7 @@ describe('MoreMenu', () => {
     expect(items()).toEqual([
       'UndoCtrl+Z',
       'RedoCtrl+Y',
+      'Hide amountsAlt+Shift+M',
       'Switch to light theme',
       'Show keyboard shortcuts?',
       'Copy imageAlt+S',
@@ -55,12 +56,15 @@ describe('MoreMenu', () => {
     stubWidth(850);
     render(<MoreMenu />);
     await userEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(items().map((t) => t.replace(/(Alt|Ctrl)\+\w$|\?$|Saved.*$|Loading.*$/, ''))).toEqual([
+    expect(
+      items().map((t) => t.replace(/(Alt|Ctrl)(\+Shift)?\+\w$|\?$|Saved.*$|Loading.*$/, '')),
+    ).toEqual([
       'Compare with another symbol',
       'Bar replay',
       'Create alert',
       'Undo',
       'Redo',
+      'Hide amounts',
       'Switch to light theme',
       'Show keyboard shortcuts',
       'Enter fullscreen',

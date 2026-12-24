@@ -1328,6 +1328,29 @@ def _headline(api: Api) -> str:
     )
 
 
+def _squares(api: Api) -> str:
+    """The Holdings map: its squares, each account's rest included, make the whole portfolio."""
+    status, view = api.answer("GET", "/ledger/overview")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The map: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    real = [
+        a["id"] for a in private(api, "/ledger/accounts", "The accounts") if a["kind"] != "model"
+    ]
+    if not real:
+        raise Skip("no real account: nothing to draw")
+    whole = view["total"]["value"]
+    parts = math.fsum(view["accounts"][str(i)]["value"] for i in real)
+    need(math.isclose(parts, whole, abs_tol=AGORA), "the accounts do not add up to the whole")
+    held = [h for h in view["holdings"] if h["account_id"] in real and h["value"] is not None]
+    for h in held:
+        need(
+            math.isclose(h["value"], whole * (h["weight_pct"] or 0) / 100, abs_tol=AGORA),
+            "a square's size is not its weight",
+        )
+    return f"{len(held)} holdings and the rest of {len(real)} accounts make the whole"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1848,6 +1871,7 @@ CHECKS: list[Check] = [
     Check("1975 [RM11]", "Form 1324: the year's income from abroad", _form_1324),
     Check("1976 [RM11]", "the way to a goal ends at its odds", _goal_way),
     Check("2028 [QW4]", "the Portfolio's headline against its tabs", _headline),
+    Check("2037 [QW5]", "the Holdings map: its squares make the whole", _squares),
 ]
 
 

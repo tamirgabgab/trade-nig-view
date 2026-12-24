@@ -8,7 +8,7 @@ import styles from './Planner.module.css';
 import { ranWith, type Ran } from './plannerRun.ts';
 
 /**
- * A run's results, and whether they are still those of the inputs on screen (UI1, ADR 0254). The
+ * A run's results, and whether they are still those of the inputs on screen (UI1, ADR 0255). The
  * test is on the requests: what the inputs would send now against what the run sent, so a value put
  * back clears the mark and an input the run does not use never sets it. Results of other inputs
  * stay readable, dimmed under a line that says so.

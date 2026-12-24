@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   CURRENCY_DEFAULTS,
   currencySign,
+  setAmountsHidden,
   setCurrencySettings,
   groupThousands,
   KIND_WIDEST,
@@ -30,6 +31,7 @@ describe('groupThousands', () => {
 describe('kindWidth (UX1)', () => {
   it.each<[NumberKind, string]>([
     ['money', '1000000000'],
+    ['quantity', '1000000000'],
     ['price', '123456.78'],
     ['percent', '-100.25'],
     ['count', '1000000'],
@@ -47,6 +49,34 @@ describe('kindWidth (UX1)', () => {
 });
 
 describe('NumberInput', () => {
+  it('marks an amount, and shows no grouped number of it while amounts are hidden (QW5)', () => {
+    setAmountsHidden(true);
+    const field = (label: string, props: object) => (
+      <NumberInput aria-label={label} value={25000} onChange={() => undefined} {...props} />
+    );
+    const { container } = render(
+      <>
+        {field('Salary', { kind: 'money' })}
+        {field('Capital', { unit: '$' })}
+        {field('Limit', { kind: 'price', unit: '$' })}
+        {field('Runs', {})}
+        <NumberInput aria-label="Empty" kind="money" value="" onChange={() => undefined} />
+      </>,
+    );
+    setAmountsHidden(false);
+    const marked = (name: string) =>
+      screen.getByRole('spinbutton', { name }).hasAttribute('data-amount');
+    expect(['Salary', 'Capital', 'Limit', 'Runs', 'Empty'].map(marked)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    // The two that are no amount of the user's keep their grouped layer.
+    expect(container.querySelectorAll('[data-grouped]')).toHaveLength(2);
+  });
+
   it('shows the grouped number while not edited and the raw one while edited', () => {
     const { container } = render(
       <NumberInput aria-label="Amount" value={1000000} onChange={() => undefined} />,

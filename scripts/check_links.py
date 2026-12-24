@@ -57,14 +57,19 @@ def broken(root: Path, files: list[str]) -> list[str]:
     return found
 
 
-def main() -> int:
+def documents(root: Path) -> list[str]:
+    """The Markdown files of ``root``: git's, and the new ones not added to it yet."""
     listed = subprocess.run(  # noqa: S603 - fixed arguments
-        ["git", "-C", str(ROOT), "ls-files", "-z", "*.md"],  # noqa: S607 - git from PATH
+        ["git", "-C", str(root), "ls-files", "-z", "-c", "-o", "--exclude-standard", "*.md"],  # noqa: S607 - git from PATH
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    found = broken(ROOT, [name for name in listed.split("\0") if name])
+    return [name for name in listed.split("\0") if name]
+
+
+def main() -> int:
+    found = broken(ROOT, documents(ROOT))
     for line in found:
         print(line)
     if found:

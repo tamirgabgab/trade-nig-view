@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { toggleAmounts } from '../store/settingsStore.ts';
 import { useUiStore, VIEW_ORDER } from '../store/uiStore.ts';
 import { opensIndicators } from './indicatorSearch.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -8,6 +9,7 @@ import { useHistoryStore } from '../store/historyStore.ts';
 import {
   altKey,
   copiesSnapshot,
+  hidesAmounts,
   opensPalette,
   opensShortcuts,
   redoesChart,
@@ -28,15 +30,18 @@ export function useAppHotkeys(): void {
     ui().openModal('symbols', event.key.toUpperCase());
   });
   // Ctrl+S also while a dialog is open (the global hotkeys pause then): never the browser's save.
+  // Hide amounts too (QW5): a dialog shows them as a page does. Heard before the widgets, which keep
+  // the letters typed in them (an open calendar).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!savesLayout(event)) return;
+      if (savesLayout(event)) saveLayoutNow();
+      else if (hidesAmounts(event) && !event.repeat) toggleAmounts();
+      else return;
       event.preventDefault();
-      saveLayoutNow();
     };
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
     };
   }, []);
   useGlobalHotkey(undoesChart, () => {

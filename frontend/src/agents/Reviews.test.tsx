@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { Hypothesis, Review } from '../api/claudeReviews.ts';
+import { setAmountsHidden } from '../components/formatNumber.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { agoText, statusText } from './reviewText.ts';
 import { Reviews } from './Reviews.tsx';
@@ -64,6 +65,18 @@ describe('Reviews', () => {
     expect(screen.queryByRole('button', { name: 'Review now' })).toBeNull();
     expect(screen.getByText(/record A: Position account · symbol A: AAPL/)).toBeInTheDocument();
     expect(screen.getByText(/median Deflated Sharpe 0.42/)).toBeInTheDocument();
+  });
+
+  it('its words hide the amounts in them with Hide amounts on (QW5)', async () => {
+    setAmountsHidden(true);
+    stubApi({
+      '/api/reviews': {
+        body: [{ ...REVIEW, summary: 'The account made $1,250.00 on 40 shares.' }],
+      },
+    });
+    renderWithQuery(<Reviews />);
+    expect(await screen.findByText('The account made •••• on •••• shares.')).toBeInTheDocument();
+    setAmountsHidden(false);
   });
 
   it('reviews now with the model and effort chosen', async () => {

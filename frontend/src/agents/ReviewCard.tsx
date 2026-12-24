@@ -1,6 +1,6 @@
 import { useAssistantInfo } from '../api/assistant.ts';
 import type { Review } from '../api/claudeReviews.ts';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { usageText } from '../components/claudeUsage.ts';
 import { EventTime } from '../components/EventTime.tsx';
 import { symbolName } from '../components/symbolName.ts';
@@ -29,13 +29,13 @@ export function ReviewCard({ review: r, label }: { review: Review; label: string
             : `since ${formatDay(r.since.slice(0, 10))}`}
         </span>
       </h3>
-      <p>{r.summary}</p>
+      <p>{datesIn(r.summary)}</p>
       {r.observations.length > 0 && (
         <>
           <h4>Observations</h4>
           <ul>
             {r.observations.map((o, i) => (
-              <li key={i}>{o}</li>
+              <li key={i}>{datesIn(o)}</li>
             ))}
           </ul>
         </>
@@ -44,7 +44,7 @@ export function ReviewCard({ review: r, label }: { review: Review; label: string
       <ul>
         {r.hypotheses.map((h) => (
           <li key={h.family}>
-            <strong>{h.name}</strong>: {h.why}
+            <strong>{h.name}</strong>: {datesIn(h.why)}
             <br />
             <span className={styles.muted}>{statusText(h, label)} · saved as an Idea</span>
           </li>

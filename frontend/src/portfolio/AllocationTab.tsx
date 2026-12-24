@@ -13,12 +13,13 @@ import {
   type LedgerPlanTrade,
 } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
-import { formatFraction } from '../components/formatNumber.ts';
+import { datesIn } from '../components/calendar.ts';
+import { amountMark, formatFraction } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { ExposureTable } from './ExposureTable.tsx';
-import { money, unitsText } from './ledgerView.ts';
+import { money, unitPrice, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
@@ -46,6 +47,8 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
   const dimension = picked ?? data?.active ?? 'holding';
   const label = DIMENSIONS.find(([d]) => d === dimension)?.[1] ?? 'Holding';
   const rows = data?.dimensions[dimension] ?? [];
+  const largest = Math.max(...rows.flatMap((g) => [g.weight, g.target ?? 0]));
+  const share = (of: number) => `${String((100 * Math.max(of, 0)) / largest)}%`;
   const saved = data?.targets[dimension];
   const remove = useDeleteTargets();
   const restore = useSaveTargets();
@@ -109,6 +112,8 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
                 <th scope="col" className={styles.num}>
                   Weight
                 </th>
+                {/* The numbers beside it, drawn. */}
+                <td />
                 <th scope="col" className={styles.num}>
                   Target
                 </th>
@@ -126,6 +131,16 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
                   <th scope="row">{g.name}</th>
                   <td className={styles.num}>{money(g.value, 'ILS')}</td>
                   <td className={styles.num}>{formatFraction(g.weight)}</td>
+                  <td>
+                    <span
+                      className={styles.weightBar}
+                      aria-hidden="true"
+                      title={`${formatFraction(g.weight)}${g.target === null ? '' : `, the target ${formatFraction(g.target)} at the mark`}`}
+                    >
+                      <span style={{ width: share(g.weight) }} />
+                      {g.target !== null && <i style={{ left: share(g.target) }} />}
+                    </span>
+                  </td>
                   <td className={styles.num}>{formatFraction(g.target)}</td>
                   <td className={styles.num}>{formatFraction(g.drift)}</td>
                   <td className={styles.num}>{money(g.drift_value, 'ILS')}</td>
@@ -198,6 +213,7 @@ function PlanSection({
           <input
             className={styles.small}
             inputMode="decimal"
+            data-amount={amountMark(typed)}
             value={typed}
             placeholder="0"
             onChange={(e) => {
@@ -260,11 +276,11 @@ function TradeRows({
           <td>{t.side === 'buy' ? 'Buy' : 'Sell'}</td>
           <th scope="row">{t.symbol}</th>
           <td className={styles.num}>{unitsText(t.units)}</td>
-          <td className={styles.num}>{money(t.price, t.currency)}</td>
+          <td className={styles.num}>{unitPrice(t.price, t.currency)}</td>
           <td className={styles.num}>{money(t.gross, t.currency)}</td>
           <td className={styles.num}>{money(t.fee, t.currency)}</td>
           {reason ? (
-            <td>{t.reason}</td>
+            <td>{datesIn(t.reason)}</td>
           ) : (
             <>
               <td className={styles.num}>{t.side === 'sell' ? money(t.taxable, 'ILS') : ''}</td>

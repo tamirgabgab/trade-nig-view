@@ -1,7 +1,8 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
 - Status: **in progress**: QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
-  request), QW3 (ADR 0251, 2026-12-24), QW4 (ADR 0253, 2026-12-24). Next: QW5.
+  request), QW3 (ADR 0251, 2026-12-24), QW4 (ADR 0253, 2026-12-24), QW5 (ADR 0254,
+  2026-12-24). Next: QW6.
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
   one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
   any two colours.
@@ -192,6 +193,14 @@ Done as asked. `docs/adr/0253` has what the day's change is, and what it leaves 
 2. The key? (Recommended: `Alt+Shift+P`; a letter alone, with Shift too, opens the symbol search, and `Alt+Shift+H`
    hides the drawings.)
 3. Does the map colour by the day, or by the total gain? (Recommended: the day, with a switch.)
+
+**Answers (2026-12-24, before QW5):**
+1. Every amount in the app is hidden, by one rule with no exceptions; market prices, percents and weights stay.
+2. Quantities are hidden too: units, lots, the quantities of transactions and of a sale.
+3. A field that holds an amount shows dots until it is edited.
+4. The key is `Alt+Shift+M`, and a button in the top bar.
+5. The map is coloured by the day, with a switch to the gain, and holds everything: holdings, cash and funds.
+6. Today's line shows every day there are holdings, with the session's date.
 
 ## QW6 — quick look and keys
 - **A3, the card:** after a 400 ms hover on a symbol in the watchlist, Markets, the Screener, Holdings and Today, or by a

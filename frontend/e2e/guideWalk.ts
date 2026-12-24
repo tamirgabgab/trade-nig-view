@@ -606,6 +606,10 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
       .first()
       .waitFor();
     await collect('Portfolio');
+    await region.getByRole('radio', { name: 'Map' }).check();
+    await region.getByRole('radio', { name: 'Gain' }).waitFor();
+    await collect('Portfolio: the holdings’ map');
+    await region.getByRole('radio', { name: 'Table' }).check();
     await region.getByRole('button', { name: 'Add transaction' }).click();
     const form = page.getByRole('dialog', { name: 'Add transaction' });
     for (const kind of ['buy', 'dividend', 'split', 'fx', 'balance']) {

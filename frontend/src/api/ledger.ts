@@ -82,8 +82,10 @@ export const useLedgerHoldings = () =>
   });
 
 /** The page's headline and each holding's numbers of today (QW4). */
-export const useLedgerOverview = () =>
+/** `every` (ms): read again so often, for a page left open (Today's). */
+export const useLedgerOverview = (every: number | false = false) =>
   useQuery({
+    refetchInterval: every,
     queryKey: [...LEDGER_KEY, 'overview'],
     queryFn: get('/overview', (b) => checked(b, 'holdings', 'overview') as LedgerOverview),
     // Its refusal (dollars and no rate) is the answer, and Holdings waits for it.

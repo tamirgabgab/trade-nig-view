@@ -5,6 +5,7 @@ import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
+import { amountMark } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { money } from './ledgerView.ts';
@@ -91,6 +92,7 @@ export function GoalDialog({
             min={0}
             step="any"
             required
+            data-amount={amountMark(amount)}
             value={amount}
             onChange={(e) => {
               setAmount(e.target.value);
@@ -104,6 +106,7 @@ export function GoalDialog({
             min={0}
             step="any"
             required
+            data-amount={amountMark(deposit)}
             value={deposit}
             onChange={(e) => {
               setTyped(e.target.value);

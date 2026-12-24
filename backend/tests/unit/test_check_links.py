@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from typing import cast
 
 from app.config import REPO_ROOT
 
 
-def _broken() -> Callable[[Path, list[str]], list[str]]:
+def _script() -> ModuleType:
     spec = importlib.util.spec_from_file_location(
         "check_links", REPO_ROOT / "scripts" / "check_links.py"
     )
@@ -18,7 +20,24 @@ def _broken() -> Callable[[Path, list[str]], list[str]]:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return cast("Callable[[Path, list[str]], list[str]]", module.broken)
+    return module
+
+
+def _broken() -> Callable[[Path, list[str]], list[str]]:
+    return cast("Callable[[Path, list[str]], list[str]]", _script().broken)
+
+
+def test_a_new_document_is_checked_before_git_knows_it(tmp_path: Path) -> None:
+    git = ["git", "-C", str(tmp_path)]
+    subprocess.run([*git, "init", "-q"], check=True)  # noqa: S603 - fixed arguments
+    for name in ("old.md", "new.md", "ignored.md", "note.txt"):
+        (tmp_path / name).write_text("x", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text("ignored.md\n", encoding="utf-8")
+    subprocess.run([*git, "add", "old.md"], check=True)  # noqa: S603 - fixed arguments
+
+    documents = cast("Callable[[Path], list[str]]", _script().documents)
+
+    assert sorted(documents(tmp_path)) == ["new.md", "old.md"]
 
 
 def test_a_link_to_no_file_is_reported_with_its_line(tmp_path: Path) -> None:

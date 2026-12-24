@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
@@ -43,6 +44,27 @@ describe('ShortcutsDialog', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chart).toHaveFocus();
+  });
+
+  it('Alt+Shift+M hides the amounts everywhere: in a field, a dialog and an open calendar (QW5)', async () => {
+    const user = userEvent.setup();
+    const hidden = () => useSettingsStore.getState().privacy.hide_amounts;
+    renderWithQuery(<Harness />);
+    screen.getByRole('textbox', { name: 'Field' }).focus();
+    await user.keyboard('{Alt>}{Shift>}[KeyM]{/Shift}{/Alt}');
+    expect(hidden()).toBe(true);
+    act(() => {
+      useUiStore.getState().openModal('shortcuts');
+    });
+    await user.keyboard('{Alt>}{Shift>}[KeyM]{/Shift}{/Alt}');
+    expect(hidden()).toBe(false);
+    // A widget that keeps the letters typed in it.
+    screen.getByRole('dialog').addEventListener('keydown', (event) => {
+      event.stopPropagation();
+    });
+    await user.keyboard('{Alt>}{Shift>}[KeyM]{/Shift}{/Alt}');
+    expect(hidden()).toBe(true);
+    useSettingsStore.setState(useSettingsStore.getInitialState());
   });
 
   it('ignores ? typed in a text field or with a modifier', () => {

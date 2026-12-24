@@ -9,7 +9,16 @@ import {
 } from 'react';
 
 import fieldStyles from './Field.module.css';
-import { groupThousands, kindWidth, moneySign, unitRoom, type NumberKind } from './formatNumber.ts';
+import {
+  amountMark,
+  amountsHidden,
+  groupThousands,
+  isCurrency,
+  kindWidth,
+  moneySign,
+  unitRoom,
+  type NumberKind,
+} from './formatNumber.ts';
 import styles from './NumberInput.module.css';
 
 interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -34,7 +43,9 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
  * wide as its kind needs. The grouped text is an aria-hidden layer over the input, whose own text
  * turns transparent; focus removes the layer, so the raw number is what is edited. A value wider
  * than the field shows its leading digits, grouped, cut with an ellipsis, and the whole value as
- * the field's title. A `problem` is shown under the field, as DateField's (UX2).
+ * the field's title. A `problem` is shown under the field, as DateField's (UX2). An amount (money,
+ * a quantity, or a currency's sign that is no price) is dots until it is edited while Hide amounts is on (QW5,
+ * `data-amount` in global.css).
  */
 export function NumberInput({
   value,
@@ -58,8 +69,13 @@ export function NumberInput({
   const errorId = useId();
   const invalid = problem !== null && problem !== undefined;
   const text = String(value);
+  const amount = kind === 'money' || kind === 'quantity' || (kind !== 'price' && isCurrency(given));
   const grouped =
-    !editing && kind !== 'year' && text.trim() !== '' && Math.abs(Number(value)) >= 1000
+    !editing &&
+    !(amount && amountsHidden()) &&
+    kind !== 'year' &&
+    text.trim() !== '' &&
+    Math.abs(Number(value)) >= 1000
       ? groupThousands(text)
       : null;
 
@@ -119,6 +135,7 @@ export function NumberInput({
             cut && grouped !== null ? `${grouped}${unit === undefined ? '' : ` ${unit}`}` : title
           }
           data-grouped={grouped === null ? undefined : ''}
+          data-amount={amount ? amountMark(value) : undefined}
           onFocus={(event) => {
             setEditing(true);
             onFocus?.(event);

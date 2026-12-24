@@ -11,10 +11,10 @@ import {
 } from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { csvFileName } from '../components/csv.ts';
 import { CsvButton } from '../components/CsvButton.tsx';
-import { format, plural } from '../components/formatNumber.ts';
+import { amountMark, format, plural } from '../components/formatNumber.ts';
 import { PrintSheet } from '../components/PrintSheet.tsx';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -146,7 +146,7 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
               <h1>{data.year}: accounts with no Israeli tax withheld, by Forms 1325 and 1324</h1>
               <p>An estimate by ChartLab to copy from, not the official form.</p>
               {data.warnings.map((w) => (
-                <p key={w}>{w}</p>
+                <p key={w}>{datesIn(w)}</p>
               ))}
               <HalfSummary data={data} />
               <Sales data={data} names={names} paper />
@@ -281,6 +281,7 @@ function HalfYear({ year, half: h }: { year: number; half: LedgerHalfYear }) {
               Advance paid (₪, optional)
               <input
                 inputMode="decimal"
+                data-amount={amountMark(paid)}
                 value={paid}
                 aria-invalid={wrong}
                 onChange={(e) => {

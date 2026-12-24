@@ -27,7 +27,7 @@ const title = (note: string | undefined) => (note === undefined ? undefined : da
  * A run's results as one headline and groups (G6): the key number (the first) with a few beside
  * it, then each group's numbers as rows. Every number the cards showed is kept, its note shown on
  * hover. Under each headline number, its difference from the run the user kept as the tab's and
- * the option's baseline, or else from the run before this one (UI1, ADR 0254).
+ * the option's baseline, or else from the run before this one (UI1, ADR 0255).
  */
 export function PlannerHeadline({
   tab,

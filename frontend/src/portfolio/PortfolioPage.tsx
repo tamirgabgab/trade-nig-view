@@ -27,7 +27,7 @@ import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { PageEmpty } from '../components/PageEmpty.tsx';
-import { format } from '../components/formatNumber.ts';
+import { amountsIn, format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
@@ -49,7 +49,7 @@ import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
 import { NetWorthTab } from './NetWorthTab.tsx';
-import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money } from './ledgerView.ts';
+import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money, unitPrice } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
 import { PortfolioHeadline } from './PortfolioHeadline.tsx';
@@ -354,6 +354,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   {holdings.data !== undefined && (
                     <HoldingsTable
                       holdings={shown(holdings.data.holdings)}
+                      accounts={filter === null ? list : list.filter((a) => a.id === filter)}
                       accountOf={
                         filter === null && list.length > 1
                           ? (id) => named.get(id)?.name ?? ''
@@ -462,7 +463,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                                     : format(t.units, 'quantity')}
                               </td>
                               <td className={styles.num}>
-                                {t.price === null ? '' : money(t.price, t.currency)}
+                                {t.price === null ? '' : unitPrice(t.price, t.currency)}
                               </td>
                               <td className={styles.num}>
                                 {money(t.amount, t.currency)}
@@ -476,7 +477,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                               <td className={styles.num}>
                                 {t.tax === 0 ? '' : money(t.tax, t.currency)}
                               </td>
-                              <td dir="auto">{t.note}</td>
+                              <td dir="auto">{amountsIn(t.note)}</td>
                               <td>
                                 <IconButton
                                   label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${formatDay(t.day)}`}

@@ -1,12 +1,18 @@
 import type { ReactNode } from 'react';
 
-import { useLedgerIfSold, useLedgerOverview, type LedgerHolding } from '../api/ledger.ts';
+import {
+  useLedgerIfSold,
+  useLedgerOverview,
+  type LedgerAccount,
+  type LedgerHolding,
+} from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { toggledColumn } from '../components/columns.ts';
 import { ColumnsMenu } from '../components/ColumnsMenu.tsx';
 import { format } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { SortHead } from '../components/SortHead.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
 import planner from '../planner/Planner.module.css';
@@ -22,12 +28,17 @@ import {
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Failed } from './Failed.tsx';
-import { dayPercent, holdingId, money } from './ledgerView.ts';
+import { HoldingsMap } from './HoldingsMap.tsx';
+import { dayPercent, holdingId, money, unitPrice } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 import { Warnings } from './Warnings.tsx';
 
 const COLUMNS = HOLDING_COLUMN_IDS.map((id) => ({ id, name: HOLDING_COLUMNS[id] }));
+const VIEWS = [
+  { value: 'table', label: 'Table' },
+  { value: 'map', label: 'Map' },
+] as const;
 const COSTS: readonly HoldingColumn[] = ['average_cost', 'cost', 'average_cost_ils', 'cost_ils'];
 
 /** A holding with its numbers of today; null: not known. */
@@ -82,8 +93,9 @@ function cell(r: Row, column: HoldingColumn): ReactNode {
     case 'units':
       return format(r.units, 'quantity');
     case 'lots':
-      return format(r.lots, 'count');
+      return format(r.lots, 'count', { yours: true });
     case 'price':
+      return unitPrice(r.price, r.currency);
     case 'average_cost':
     case 'cost':
       return money(r[column], r.currency);
@@ -102,16 +114,19 @@ function cell(r: Row, column: HoldingColumn): ReactNode {
 
 /**
  * The holdings as a table (QW4, ADR 0253): the columns chosen in its menu, sorted by a click on a
- * header (both kept in the settings), and a total. The numbers of today are
+ * header, and a total; or as a map (QW5); all kept in the settings. The numbers of today are
  * `/api/ledger/overview`'s; the tax if sold is asked for only while its column shows.
  */
 export function HoldingsTable({
   holdings,
+  accounts,
   accountOf,
   warnings,
   onPrices,
 }: {
   holdings: readonly LedgerHolding[];
+  /** The accounts shown: the map has their cash too. */
+  accounts: readonly LedgerAccount[];
   /** The account's name, in a column of its own; null: one account is shown, with no column. */
   accountOf: ((id: number) => string) | null;
   warnings: readonly string[];
@@ -123,8 +138,9 @@ export function HoldingsTable({
   const setView = (next: HoldingsView) => {
     set({ portfolio: { ...portfolio, holdings: next } });
   };
-  const taxed = view.columns.includes('tax');
   const overview = useLedgerOverview().data;
+  const mapped = view.view === 'map' && overview !== undefined;
+  const taxed = !mapped && view.columns.includes('tax');
   const sold = useLedgerIfSold(useTaxKey(), taxed);
   const now = new Map(overview?.holdings.map((r) => [holdingId(r), r]));
   const tax = new Map(sold.data?.holdings.map((r) => [holdingId(r), r.tax]));
@@ -166,19 +182,31 @@ export function HoldingsTable({
     <section className={styles.section} aria-label="Holdings">
       <div className={styles.headingRow}>
         <h2 className={styles.heading}>Holdings</h2>
-        <ColumnsMenu
-          label="Holdings columns"
-          columns={COLUMNS}
-          shown={view.columns}
-          onToggle={(id) => {
-            setView(toggledColumn(HOLDING_COLUMN_IDS, view, id));
-          }}
-          onReset={() => {
-            setView(PORTFOLIO_DEFAULTS.holdings);
-          }}
-        />
+        <div className={styles.headingTools}>
+          <SegmentedControl
+            label="Holdings as"
+            options={VIEWS}
+            value={view.view}
+            onChange={(next) => {
+              setView({ ...view, view: next });
+            }}
+          />
+          {!mapped && (
+            <ColumnsMenu
+              label="Holdings columns"
+              columns={COLUMNS}
+              shown={view.columns}
+              onToggle={(id) => {
+                setView({ ...view, ...toggledColumn(HOLDING_COLUMN_IDS, view, id) });
+              }}
+              onReset={() => {
+                setView(PORTFOLIO_DEFAULTS.holdings);
+              }}
+            />
+          )}
+        </div>
       </div>
-      {COSTS.some((c) => view.columns.includes(c)) && (
+      {!mapped && COSTS.some((c) => view.columns.includes(c)) && (
         <p className={styles.note}>
           Cost is first in, first out, with the buy commissions, in shekels at the rate of each
           lot’s day.
@@ -195,6 +223,8 @@ export function HoldingsTable({
       <Warnings of={taxed ? [...warnings, ...(sold.data?.warnings ?? [])] : warnings} />
       {holdings.length === 0 ? (
         <p className={styles.note}>Nothing is held here: add a transaction or import a CSV.</p>
+      ) : mapped ? (
+        <HoldingsMap rows={rows} overview={overview} accounts={accounts} onPrices={onPrices} />
       ) : (
         <div className={styles.preview}>
           <table className={planner.table} aria-label="Holdings">

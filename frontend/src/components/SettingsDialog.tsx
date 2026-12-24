@@ -46,6 +46,7 @@ import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import { DayTradingSettings } from './DayTradingSettings.tsx';
 import { DatesSettings } from './DatesSettings.tsx';
+import { sayFullNumbers } from './csv.ts';
 import { downloadBlob } from './downloadBlob.ts';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
@@ -132,6 +133,7 @@ function download(
     new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
     'chartlab-settings.json',
   );
+  sayFullNumbers();
 }
 
 /**
@@ -258,6 +260,8 @@ export function SettingsDialog() {
           recent: before.tools.recent ?? [],
           lanes: before.tools.lanes ?? {}, // the user's own work, as the favourites
         };
+        // Not a setting of the dialog's: a reset must not show the amounts (QW5).
+        next.privacy = { ...next.privacy, hide_amounts: before.privacy.hide_amounts };
         // The tax choices go back with Tax, and stay when only the Planner or the Portfolio does.
         apply(withPaths(next, TAX, parts.includes('tax') ? defaults : before), message);
       },

@@ -11,7 +11,7 @@ import { useSetupRun } from '../store/setupRunStore.ts';
 import { Button } from './Button.tsx';
 import { flatByOf } from './exitRulesView.ts';
 import styles from './ForecastPanel.module.css';
-import { format } from './formatNumber.ts';
+import { amountMark, format } from './formatNumber.ts';
 import { oddsFor } from './journalView.ts';
 import { symbolName } from './symbolName.ts';
 import { TagPicker } from './TagPicker.tsx';
@@ -139,6 +139,7 @@ export function RecordDecision({
             type="number"
             inputMode="decimal"
             min={0}
+            data-amount={amountMark(units)}
             value={units}
             aria-invalid={!okUnits}
             onChange={(event) => {

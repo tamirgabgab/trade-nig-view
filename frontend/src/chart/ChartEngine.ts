@@ -203,6 +203,9 @@ export interface IndicatorLine {
    * `down_weak`, a fill (`fill_to` + `fill`), `price_scale: 'volume'`, `format: 'volume'`.
    */
   style: Readonly<Record<string, string>>;
+  /** How its pane's axis writes a value, when it is no price of the symbol's (the Equity compare's
+   *  money); another function writes the axis again (Hide amounts, QW5). */
+  axis?: (value: number) => string;
   /** Bars the line is drawn to the left of its values' bars (markers only, e.g. pivots). */
   displayShift: number;
   /** Values drawn past the last bar, one per bar slot after it (Ichimoku's cloud ahead). */
@@ -714,14 +717,16 @@ export class ChartEngine {
           ? { type: 'volume' as const }
           : line.style.format === 'fraction'
             ? FRACTION_FORMAT
-            : {
-                type: 'price' as const,
-                ...priceFormat(
-                  line.ownPane
-                    ? paneDecimals(levels.get(line.group) ?? [], this.decimals)
-                    : this.decimals,
-                ),
-              };
+            : line.axis !== undefined
+              ? { type: 'custom' as const, minMove: 0.01, formatter: line.axis }
+              : {
+                  type: 'price' as const,
+                  ...priceFormat(
+                    line.ownPane
+                      ? paneDecimals(levels.get(line.group) ?? [], this.decimals)
+                      : this.decimals,
+                  ),
+                };
       entry.series.applyOptions({
         color: line.color,
         // A volume-scale line has nothing to follow on a symbol without volume (forex, indices);

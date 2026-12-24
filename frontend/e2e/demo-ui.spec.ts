@@ -5,7 +5,7 @@ import { freshStart, openTab, reload } from './fixtures.ts';
 
 /**
  * Phase UI's demo (OP3): each round's steps on the E2E data, as the screen shows them.
- * `scripts/demo-videos UI` records it. UI1 (ADR 0254): 2032 to 2039.
+ * `scripts/demo-videos UI` records it. UI1 (ADR 0255): 2041 to 2048.
  */
 
 test.afterEach(saveDemo);
@@ -26,7 +26,7 @@ test('a plan changed and run again', async ({ page }) => {
 
   await demoStep(
     page,
-    '2032',
+    '2041',
     'Planner › Market: the account along the plan, its value, what was deposited and the value in real shekels',
     async () => {
       await market.getByRole('button', { name: 'Run', exact: true }).click();
@@ -45,7 +45,7 @@ test('a plan changed and run again', async ({ page }) => {
 
   await demoStep(
     page,
-    '2033',
+    '2042',
     'Change the first deposit: the results are dimmed under a line that says so, until the value is back',
     async () => {
       await amount.fill('20000');
@@ -60,7 +60,7 @@ test('a plan changed and run again', async ({ page }) => {
 
   await demoStep(
     page,
-    '2034',
+    '2043',
     'Ctrl+Enter in the field runs it: under each headline number, its difference from the previous run',
     async () => {
       await amount.fill('20000');
@@ -73,7 +73,7 @@ test('a plan changed and run again', async ({ page }) => {
 
   await demoStep(
     page,
-    '2035',
+    '2044',
     'Keep as baseline: the next runs are set against this one, also after a reload, until Clear baseline',
     async () => {
       await market.getByRole('button', { name: 'Keep as baseline' }).click();
@@ -93,7 +93,7 @@ test('a plan changed and run again', async ({ page }) => {
 
   await demoStep(
     page,
-    '2036',
+    '2045',
     'The deposits, a row a year with its sums; a year opens to its deposits, and the CSV keeps every one',
     async () => {
       const table = market.getByRole('table', { name: 'Deposits' });
@@ -106,7 +106,7 @@ test('a plan changed and run again', async ({ page }) => {
 
   await demoStep(
     page,
-    '2037',
+    '2046',
     'Planner › Apartment: its value, the mortgage balance and the net worth if sold, from the purchase to the sale',
     async () => {
       await planner.getByRole('tab', { name: 'Apartment' }).click();
@@ -133,7 +133,7 @@ test('a backtest whose form changed', async ({ page }) => {
 
   await demoStep(
     page,
-    '2038',
+    '2047',
     'Strategy: a click on a section in the menu marks that section, not the one above it',
     async () => {
       const menu = tab.getByRole('navigation', { name: 'Strategy sections' });
@@ -149,7 +149,7 @@ test('a backtest whose form changed', async ({ page }) => {
 
   await demoStep(
     page,
-    '2039',
+    '2048',
     'Run backtest is the blue button; a capital changed after the run dims its results until Run again',
     async () => {
       const run = tab.getByRole('button', { name: 'Run backtest' });

@@ -6,7 +6,7 @@ import type { ChatProposal } from '../api/chat.ts';
 import { ApiError, apiDelete, apiGet, errorText, type Schemas } from '../api/client.ts';
 import { AGENT_LOG_KEY, decideProposal, useAgentLog, type Proposal } from '../api/researchAgent.ts';
 import { Button } from '../components/Button.tsx';
-import { format, plural } from '../components/formatNumber.ts';
+import { amountsIn, format, plural } from '../components/formatNumber.ts';
 import { signedPercent as pct } from '../research/format.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './ChatPanel.module.css';
@@ -125,7 +125,7 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
       aria-label={`Claude's research run: ${proposalTitle(p)}`}
     >
       <div className={styles.cardTitle}>{proposalTitle(p)}</div>
-      {p.reason !== '' && <div dir="auto">{p.reason}</div>}
+      {p.reason !== '' && <div dir="auto">{amountsIn(p.reason)}</div>}
       <div className={styles.cardActions} role="status">
         <span className={styles.muted}>{status}</span>
         {running && (

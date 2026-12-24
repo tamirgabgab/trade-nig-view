@@ -4,6 +4,7 @@ import type { Schemas } from '../api/client.ts';
 import type { Condition, Operand, RulesStrategy, Strategy } from '../api/strategies.ts';
 import { MONTHS, WEEKDAYS } from './ruleDraft.ts';
 import { datesIn } from './calendar.ts';
+import { amountsHidden, HIDDEN } from './formatNumber.ts';
 import { symbolName } from './symbolName.ts';
 
 /** Readable rules for the Strategy tab (P4 B0); the rule builder arrives in B2. */
@@ -119,14 +120,17 @@ export function exitPlanText(exits: Exits | undefined): string[] {
 
 type Sizing = NonNullable<Strategy['sizing']>;
 
+/** An amount as it was typed, or hidden (QW5). */
+const typed = (v: number) => (amountsHidden() ? HIDDEN : String(v));
+
 /** How much each entry trades (B3): "all of the equity" by default. */
 export function sizingText(sizing: Sizing | undefined): string {
   const s: Partial<Sizing> = sizing ?? {};
   const v = s.value ?? 100;
   const size = {
     equity: v === 100 ? 'all of the equity' : `${String(v)}% of the equity`,
-    units: `${String(v)} units`,
-    money: `${String(v)} in the symbol's currency`,
+    units: `${typed(v)} units`,
+    money: `${typed(v)} in the symbol's currency`,
     risk: `the size that loses ${String(v)}% of the equity at the stop`,
     volatility: `a size for ${String(v)}% volatility a year (the ${s.forecast === 'har_rv' ? 'HAR-RV forecast from the 5m bars' : 'HAR forecast'})`,
   }[s.kind ?? 'equity'];

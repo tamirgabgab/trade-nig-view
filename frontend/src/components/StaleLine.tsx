@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { Button } from './Button.tsx';
 import styles from './StaleLine.module.css';
 
-/** The line over results that are no longer the inputs' own (UI1, ADR 0254), and its button. The
+/** The line over results that are no longer the inputs' own (UI1, ADR 0255), and its button. The
  *  results under it take the module's `results` class and `data-stale`. */
 export function StaleLine({
   text,
