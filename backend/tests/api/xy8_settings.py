@@ -37,7 +37,8 @@ DEF12_FIELDS = {
     "market_data": ["background_min"],
     "claude": ["chat_kept", "chat_proposals", "chat_research_a_day", "chat_tool_calls"],
     "tools": ["recent_symbols_kept", "lanes"],
-    "appearance": ["page_backdrop", "terminal_mode"],  # ER6's
+    # ER6's and QW1's
+    "appearance": ["page_backdrop", "terminal_mode", "gain_color", "loss_color"],
     "quant": [
         "agent_max_atoms",
         "agent_pair_share",
