@@ -1,6 +1,7 @@
+import { setAmountsHidden } from '../components/formatNumber.ts';
 import { DEFAULT_HOME } from '../store/plannerHomeStore.ts';
 import { DEFAULT_FORM, type OptionContents, type Slot } from '../store/plannerStore.ts';
-import { optionNames, toScenario, type ComparedOptions } from './compare.ts';
+import { differences, optionNames, toScenario, type ComparedOptions } from './compare.ts';
 import { DEFAULT_OBJECTIVE } from './objective.ts';
 import { LOSS_MODES } from '../store/taxSettings.ts';
 
@@ -174,5 +175,38 @@ describe('optionNames', () => {
       'Market',
       'Apartment and account',
     ]);
+  });
+});
+
+describe('differences', () => {
+  afterEach(() => {
+    setAmountsHidden(false);
+  });
+
+  it('writes the inputs that differ, those in money hidden with Hide amounts on (QW5)', () => {
+    const { market, home } = options();
+    const b = {
+      ...DEFAULT_HOME,
+      price: 3_000_000,
+      costs: { ...DEFAULT_HOME.costs, lawyer: 9_000, broker: 1.5 },
+    };
+    const rows = () =>
+      Object.fromEntries(
+        differences({ ...market, b: market.a }, { ...home, b }, ['a', 'b']).map((d) => [
+          d.input,
+          d.b,
+        ]),
+      );
+    expect(rows()).toEqual({
+      'apartment › price': '3,000,000',
+      'apartment › costs › lawyer': '9,000',
+      'apartment › costs › broker': '1.50',
+    });
+    setAmountsHidden(true);
+    expect(rows()).toEqual({
+      'apartment › price': '••••',
+      'apartment › costs › lawyer': '••••',
+      'apartment › costs › broker': '1.50',
+    });
   });
 });

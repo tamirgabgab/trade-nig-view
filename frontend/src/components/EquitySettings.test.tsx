@@ -17,6 +17,10 @@ describe('Settings › Equity', () => {
     render(<EquitySettings />);
     const runs = screen.getByRole('spinbutton', { name: 'Equity worlds' });
     expect(runs).toHaveValue(1000);
+    // Its two amounts are marked for Hide amounts (QW5), a count is not.
+    expect(screen.getByRole('spinbutton', { name: 'Grant' })).toHaveAttribute('data-amount');
+    expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveAttribute('data-amount');
+    expect(runs).not.toHaveAttribute('data-amount');
     await user.clear(runs);
     await user.type(runs, '250.6{Enter}');
     expect(equity().worlds.runs).toBe(251);

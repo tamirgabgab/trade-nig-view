@@ -13,7 +13,7 @@ import {
 } from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
@@ -390,7 +390,7 @@ export function RiskTab() {
                 <ul className={styles.list}>
                   {data.excluded.map((e) => (
                     <li key={`${e.name}-${e.reason}`}>
-                      {e.name} ({money(e.value, 'ILS')}): {e.reason}
+                      {e.name} ({money(e.value, 'ILS')}): {datesIn(e.reason)}
                     </li>
                   ))}
                 </ul>

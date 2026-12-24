@@ -12,6 +12,23 @@ const BASE: Strategy = { kind: 'python', profile: 'position', module: 'm', descr
 const STOP = { on_opposite: true, atr_length: 14, stop: { kind: 'percent' as const, value: 5 } };
 
 describe('SizingEditor', () => {
+  it('marks its units and its money as amounts, a percent not (QW5)', () => {
+    const at = (kind: 'units' | 'money' | 'equity') => (
+      <SizingEditor
+        strategy={{ ...BASE, sizing: { kind, value: 50, var_cap: null, forecast: 'har' } }}
+        onChange={vi.fn()}
+      />
+    );
+    const { rerender } = render(at('units'));
+    expect(screen.getByRole('spinbutton', { name: 'Units' })).toHaveAttribute('data-amount');
+    rerender(at('money'));
+    expect(screen.getByRole('spinbutton', { name: 'Money' })).toHaveAttribute('data-amount');
+    rerender(at('equity'));
+    expect(screen.getByRole('spinbutton', { name: '% of the equity' })).not.toHaveAttribute(
+      'data-amount',
+    );
+  });
+
   it('sets a kind with its starting value, a value and a VaR cap', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

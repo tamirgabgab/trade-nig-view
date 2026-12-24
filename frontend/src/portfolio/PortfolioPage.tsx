@@ -27,7 +27,7 @@ import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { PageEmpty } from '../components/PageEmpty.tsx';
-import { format } from '../components/formatNumber.ts';
+import { amountsIn, format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
@@ -477,7 +477,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                               <td className={styles.num}>
                                 {t.tax === 0 ? '' : money(t.tax, t.currency)}
                               </td>
-                              <td dir="auto">{t.note}</td>
+                              <td dir="auto">{amountsIn(t.note)}</td>
                               <td>
                                 <IconButton
                                   label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${formatDay(t.day)}`}

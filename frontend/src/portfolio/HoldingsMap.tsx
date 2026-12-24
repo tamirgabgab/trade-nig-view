@@ -24,7 +24,7 @@ type Color = keyof typeof COLORS;
 /** A holding with its numbers of today, a row of Holdings' table; null: not known. */
 type Held = Pick<
   LedgerHolding,
-  'account_id' | 'symbol' | 'chart_symbol' | 'has_bars' | 'currency' | 'model' | 'name'
+  'account_id' | 'symbol' | 'chart_symbol' | 'has_bars' | 'currency' | 'name'
 > &
   Record<'value' | 'weight' | 'gain' | 'gain_pct', number | null> & {
     account: string;
@@ -136,6 +136,8 @@ export function HoldingsMap({
   const { full, label } = COLORS[color];
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Alt+← is the browser's Back.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const from = buttons.findIndex((s) => s.id === stop);
     const next =
       buttons[

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
@@ -654,6 +654,9 @@ describe('The portfolio’s face (QW4)', () => {
     await user.keyboard('{ArrowRight}');
     expect(aapl).toHaveFocus();
     expect(aapl).toHaveAttribute('tabindex', '0');
+    // Alt+← stays the browser's Back.
+    expect(fireEvent.keyDown(aapl as HTMLElement, { key: 'ArrowLeft', altKey: true })).toBe(true);
+    expect(aapl).toHaveFocus();
 
     await user.click(screen.getByRole('radio', { name: 'Gain' }));
     expect(aapl).toHaveAccessibleName(/^AAPL −5\.37%: .*; gain −₪170\.33$/);

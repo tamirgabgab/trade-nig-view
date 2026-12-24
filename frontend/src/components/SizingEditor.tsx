@@ -115,7 +115,7 @@ export function SizingEditor({
         label={kind.value}
         text={kind.text}
         unit={kind.unit === null ? currency : kind.unit}
-        kind={kind.kind === 'money' ? 'money' : undefined}
+        kind={kind.kind === 'money' ? 'money' : kind.kind === 'units' ? 'quantity' : undefined}
         value={sizing.value}
         above={0}
         max={kind.max}

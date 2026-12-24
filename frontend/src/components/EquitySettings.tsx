@@ -31,6 +31,7 @@ import { UNIT_LABELS } from './useEquityCompareChart.ts';
 const named = (pairs: readonly (readonly [string | number, string])[]): Record<string, string> =>
   Object.fromEntries(pairs.map(([v, name]) => [String(v), name]));
 const strings = (path: string) => (EQUITY_CHOICES[path] ?? []).map(String);
+const MONEY = ['rsu.grant', 'compare.amount'];
 /** The two rates the backend keeps below 100 %: the field stops one step short. */
 const SHORT_OF: Readonly<Record<string, number>> = {
   'compare.capital_rate_pct': 99,
@@ -57,7 +58,7 @@ export function EquitySettings() {
         label={label}
         text={text ?? label}
         unit={unit}
-        kind={whole ? 'count' : undefined}
+        kind={MONEY.includes(path) ? 'money' : whole ? 'count' : undefined}
         value={getPath(e, path) as number}
         min={ABOVE.includes(path) ? undefined : lo}
         above={ABOVE.includes(path) ? lo : undefined}

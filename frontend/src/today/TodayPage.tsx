@@ -8,7 +8,7 @@ import {
   type LedgerOverview,
 } from '../api/ledger.ts';
 import { useSymbols } from '../api/market.ts';
-import { useToday, type Today } from '../api/today.ts';
+import { POLL_MS, useToday, type Today } from '../api/today.ts';
 import { Button } from '../components/Button.tsx';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
@@ -472,7 +472,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
   const setSettings = useSettingsStore((s) => s.set);
   const query = useToday(general.todaySeen);
   const day = query.data;
-  const overview = useLedgerOverview();
+  const overview = useLedgerOverview(POLL_MS);
   const session = overview.data === undefined ? null : sessionLine(overview.data);
 
   const actions = (

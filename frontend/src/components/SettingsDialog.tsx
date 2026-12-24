@@ -260,6 +260,8 @@ export function SettingsDialog() {
           recent: before.tools.recent ?? [],
           lanes: before.tools.lanes ?? {}, // the user's own work, as the favourites
         };
+        // Not a setting of the dialog's: a reset must not show the amounts (QW5).
+        next.privacy = { ...next.privacy, hide_amounts: before.privacy.hide_amounts };
         // The tax choices go back with Tax, and stay when only the Planner or the Portfolio does.
         apply(withPaths(next, TAX, parts.includes('tax') ? defaults : before), message);
       },

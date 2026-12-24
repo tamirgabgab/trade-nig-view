@@ -8,7 +8,7 @@ import { apiGet, checked, type Schemas } from './client.ts';
  */
 export type Today = Schemas['TodayResponse'];
 
-const POLL_MS = 60_000;
+export const POLL_MS = 60_000;
 
 export const useToday = (since: number | null) =>
   useQuery({

@@ -31,6 +31,7 @@ describe('groupThousands', () => {
 describe('kindWidth (UX1)', () => {
   it.each<[NumberKind, string]>([
     ['money', '1000000000'],
+    ['quantity', '1000000000'],
     ['price', '123456.78'],
     ['percent', '-100.25'],
     ['count', '1000000'],

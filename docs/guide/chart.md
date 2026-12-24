@@ -668,9 +668,11 @@ nothing in the rule, its log or its messages changes.
   screen can be shown or shared: the money and the units in the Portfolio, Today, the Agents, the Planner, a position's
   size, a backtest and the chat, in titles, messages and a chart's axis too. Percents, weights and market prices stay.
   A field with an amount shows what it holds only while you type in it. It stays on, after a restart too, until you
-  press it again; while it is on, its button is lit with a crossed eye, and on every page but the chart, in a window of
+  press it again; resetting or importing the settings leaves it on; while it is on, its button is lit with a crossed eye, and on every page but the chart, in a window of
   1,440 px and wider, it says **Amounts hidden**. A file you export holds the full numbers, and a message says so. A
   page you print is printed as the screen shows it. Telegram's messages are not changed.
+  In a free text (an answer of Claude's, a note of yours) an amount is known by the currency or the unit beside it: a
+  number that stands alone stays.
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
 - **Notifications** (the bell), on every view, with the unread count: the

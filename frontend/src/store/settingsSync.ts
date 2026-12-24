@@ -596,6 +596,12 @@ async function importNow(file: unknown): Promise<void> {
     (exported ? file['settings'] : file) as Record<string, unknown>,
     exported ? file['schema_version'] : undefined,
   ) as unknown as AppSettings;
+  // Not the file's: an import must not show the amounts (Hide amounts, QW5).
+  if (isRecord(doc) && isRecord(doc.privacy))
+    doc.privacy = {
+      ...doc.privacy,
+      hide_amounts: useSettingsStore.getState().privacy.hide_amounts,
+    };
   const current = revision ?? (await fetchSettings()).revision;
   let saved;
   try {

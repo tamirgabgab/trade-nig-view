@@ -193,24 +193,29 @@ export function setAmountsHidden(next: boolean): void {
 }
 export const amountsHidden = (): boolean => hidden;
 
-const NUMBER = String.raw`\d[\d,.\u202f]*(?<=\d)[KMBT]?`;
-const SIGN = String.raw`[₪$€£]|\b(?:ILS|NIS|USD|EUR|GBP)\b`;
-/** The amounts in a sentence: a number beside its currency (a dividend "a share" is the market's),
- *  a number of units or shares, and the units a trade's words name ("bought 12 AAPL"). */
+// Claude answers in the user's language, so the words are in Hebrew too, and in Markdown (`**`).
+const NUMBER = String.raw`\d[\d,.\u202f]*(?<=\d)(?:[KMBT](?!\p{L})| ?(?:bn|mn|thousand|[mbt]r?illion|אלף|מיליון|מיליארד)(?!\p{L}))?`;
+const SIGN = String.raw`(?:[₪$€£]|(?<!\p{L})(?:ILS|NIS|USD|EUR|GBP|shekels?|dollars?|euros?|pounds?|ש["״'׳]*ח|שקל(?:ים)?|דולר(?:ים)?|אירו|יורו)(?!\p{L}))`;
+const GAP = String.raw`\** ?\**`;
+/** The amounts in a sentence: a number beside its currency (a dividend "a share" is the market's;
+ *  a sign between two numbers may be of either, so both go), a number of units or shares, and the
+ *  units a trade's words name ("bought 12 AAPL"). */
 const AMOUNTS = new RegExp(
   [
-    `[−+]?(?:${SIGN}) ?${NUMBER}(?! (?:a|per) (?:share|unit)\\b)(?![\\d,.]*\\d)`,
-    `[−+]?${NUMBER} ?(?:${SIGN})`,
-    `${NUMBER}(?= (?:units?|shares?|held|have vested)\\b)`,
-    `(?<=\\b(?:bought|bought back|sold|sold short|selling) )${NUMBER}(?= )`,
+    String.raw`[−+]?${SIGN}${GAP}${NUMBER}(?! (?:a|per) (?:share|unit)\b)(?![\d,.]*\d)`,
+    String.raw`[−+]?${NUMBER}${GAP}${SIGN}\** \**${NUMBER}(?![\d,.]*\d|[/-]\d)`,
+    String.raw`[−+]?${NUMBER}${GAP}${SIGN}(?!\**\d)`,
+    String.raw`${NUMBER}(?=\** (?:units?|shares?|held|have vested|מני(?:ה|ות)|יחיד(?:ה|ות))(?!\p{L}))`,
+    String.raw`(?<=(?<!\p{L})(?:bought|bought back|sold|sold short|selling|קנ\p{L}*|מכר\p{L}*) \**)${NUMBER}(?=\** )`,
   ].join('|'),
-  'gi',
+  'giu',
 );
 
 /** A sentence written elsewhere (a message, the chat's) with its amounts hidden too while Hide
  *  amounts is on; the backend's goes through `datesIn`, which does this. */
 export function amountsIn(text: string): string {
-  return hidden ? text.replace(AMOUNTS, HIDDEN) : text;
+  // The Markdown's stars stay, so its pairs do.
+  return hidden ? text.replace(AMOUNTS, (at) => at.replace(/[^*]*\d[^*]*/g, HIDDEN)) : text;
 }
 
 /** A field's `data-amount`: it holds an amount of the user's, dots until it is edited while Hide
@@ -459,11 +464,12 @@ export function rangeProblem(
 
 /** What a number field holds (UX1): it is at least wide enough for its kind's widest value. */
 /** A field's content; a year is written without a thousands separator (2016). */
-export type NumberKind = 'money' | 'price' | 'percent' | 'count' | 'year';
+export type NumberKind = 'money' | 'quantity' | 'price' | 'percent' | 'count' | 'year';
 
 /** The widest value each kind shows whole, grouped as the field shows it. */
 export const KIND_WIDEST: Record<NumberKind, string> = {
   money: '1,000,000,000',
+  quantity: '1,000,000,000',
   price: '123,456.78',
   percent: '-100.25',
   count: '1,000,000',

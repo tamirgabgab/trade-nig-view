@@ -117,6 +117,7 @@
     "^Portfolio › Holdings › Holdings › [\\^A-Z0-9.=-]+$": "guide-portfolio#holdings-and-cost",
     "^Portfolio › Holdings › Holdings › (?:Symbol|Account|Units|Price|Day|Value \\(₪\\)|Weight|Gain \\(₪\\)|Gain %)$": "guide-portfolio#holdings-and-cost",
     "^Portfolio › Holdings › Holdings › Holdings columns › [^›]+$": "guide-portfolio#holdings-and-cost",
+    "^Portfolio › Holdings › Holdings › Holdings by value, coloured by the (?:day’s change|gain) › .+$": "guide-portfolio#holdings-and-cost",
     "^Portfolio › (?:Holdings|Performance|Decisions) › (?:Account|Delete account)$": "guide-portfolio#accounts",
     "^Portfolio › (?:Holdings|Performance|Decisions) › Fees & tax$": "guide-portfolio#fees-and-tax",
     "^Portfolio › Holdings › Holdings › Prices of [^›]+$": "guide-portfolio#your-own-prices",

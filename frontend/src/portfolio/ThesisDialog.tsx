@@ -4,7 +4,7 @@ import { useWriteThesis, type LedgerTheses } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import confirm from '../components/ConfirmDialog.module.css';
-import { plural } from '../components/formatNumber.ts';
+import { amountsIn, plural } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { Failed } from './Failed.tsx';
@@ -75,8 +75,8 @@ export function ThesisDialog({
             <ul className={styles.list}>
               {earlier.map((v, i) => (
                 <li key={`${v.written}-${String(i)}`} dir="auto">
-                  {formatDay(v.written)}: {v.why}
-                  {v.sell_when !== '' && ` / ${v.sell_when}`}
+                  {formatDay(v.written)}: {amountsIn(v.why)}
+                  {v.sell_when !== '' && ` / ${amountsIn(v.sell_when)}`}
                 </li>
               ))}
             </ul>

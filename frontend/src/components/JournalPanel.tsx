@@ -27,7 +27,7 @@ import { EventTime } from './EventTime.tsx';
 import styles from './ForecastPanel.module.css';
 import own from './JournalPanel.module.css';
 import cols from './PanelColumns.module.css';
-import { format } from './formatNumber.ts';
+import { amountsIn, format } from './formatNumber.ts';
 import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { LessonsSection } from './LessonsSection.tsx';
@@ -433,8 +433,8 @@ function Decision({
         {d.broke.length > 0 && ` (${d.broke.map((b) => BROKE[b]).join(', ')})`}.
         {d.odds === null && ` DT11: none (${d.odds_missing ?? ''}).`}
         {d.odds !== null && d.odds.p === null && ` DT11: none (${d.odds.why ?? ''}).`}
-        {d.note !== '' && ` Note: ${d.note}`}
-        {e.notes.map((n) => ` Later: ${n.text}`).join('')}
+        {d.note !== '' && ` Note: ${amountsIn(d.note)}`}
+        {e.notes.map((n) => ` Later: ${amountsIn(n.text)}`).join('')}
       </p>
       {mineTags.length > 0 && (
         <p className={styles.note}>

@@ -11,7 +11,7 @@ import {
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { Badge } from '../components/Badge.tsx';
-import { amountMark, format } from '../components/formatNumber.ts';
+import { amountMark, amountsIn, format } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
@@ -280,11 +280,11 @@ function OwnWords({ sale }: { sale: LedgerSale }) {
     <>
       {thesis !== undefined && (
         <p className={styles.note} aria-label="Your thesis" dir="auto">
-          You bought {sale.symbol} because: {thesis.why}
+          You bought {sale.symbol} because: {amountsIn(thesis.why)}
           {thesis.sell_when !== '' && (
             <>
               <br />
-              You wrote that this would make you sell: {thesis.sell_when}
+              You wrote that this would make you sell: {amountsIn(thesis.sell_when)}
             </>
           )}
         </p>

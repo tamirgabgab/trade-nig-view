@@ -268,6 +268,14 @@ describe('settings sync (DEF0)', () => {
     expect(useThemeStore.getState().theme).toBe('midnight');
   });
 
+  it('an import keeps the amounts hidden (QW5)', async () => {
+    const server = backend(1);
+    useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, hide_amounts: true } });
+    await importSettings({ app: 'ChartLab settings', settings: withTheme('midnight') });
+    expect(server.settings.privacy.hide_amounts).toBe(true);
+    expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+  });
+
   it('maps Dates & time and Currency both ways, the time zone into dates (DEF2)', async () => {
     const doc = appDefaults();
     const saved: AppSettings = {

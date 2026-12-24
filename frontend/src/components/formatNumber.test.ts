@@ -273,6 +273,14 @@ describe('Hide amounts (QW5, ADR 0254)', () => {
     ['40 units sold, but only 25 have vested', '•••• units sold, but only •••• have vested'],
     ['bought 12 AAPL at 189.20 (signal)', 'bought •••• AAPL at 189.20 (signal)'],
     ['sold short 1,200 TSLA at 250.00', 'sold short •••• TSLA at 250.00'],
+    ['The tax of 2026 ₪1,234.50 is due', 'The tax of 2026 •••• is due'],
+    ['from 100 $ to 5,000 $', 'from •••• to ••••'],
+    ['In 2025 $ 3,400 was paid', 'In •••• was paid'], // whose sign it is, is not known
+    ['Paid 1,000 ₪ 12/05/2026', 'Paid •••• 12/05/2026'],
+    ['worth $1.2 million, or 12,500 shekels', 'worth ••••, or ••••'],
+    ['**12** shares worth ₪**5,000**', '**••••** shares worth ₪**••••**'],
+    ['שווי התיק 412,500 ש"ח, 120 מניות AAPL', 'שווי התיק ••••, •••• מניות AAPL'],
+    ['קנית 12 AAPL ב-1.5 מיליון דולר', 'קנית •••• AAPL ב-••••'],
   ])('hides the amounts of a sentence: %s', (text, hidden) => {
     expect(amountsIn(text)).toBe(text);
     setAmountsHidden(true);
@@ -283,6 +291,7 @@ describe('Hide amounts (QW5, ADR 0254)', () => {
     'AAPL dividend $0.24 a share, up 4.20% in 12 months',
     'SMA(20) crossed above 189.20 on 2026-01-05 at 16:30, 3 bars ago',
     'Reward:risk is 1.50, under the minimum 2.00; sold in 2026',
+    'ה-RSI של AAPL ירד ל-28.40 ב-12/05/2026, אחרי 3 ימים',
   ])('leaves a sentence with no amount of the user’s: %s', (text) => {
     setAmountsHidden(true);
     expect(amountsIn(text)).toBe(text);

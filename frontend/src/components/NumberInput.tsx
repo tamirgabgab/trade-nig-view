@@ -44,7 +44,7 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
  * turns transparent; focus removes the layer, so the raw number is what is edited. A value wider
  * than the field shows its leading digits, grouped, cut with an ellipsis, and the whole value as
  * the field's title. A `problem` is shown under the field, as DateField's (UX2). An amount (money,
- * or a currency's sign that is no price) is dots until it is edited while Hide amounts is on (QW5,
+ * a quantity, or a currency's sign that is no price) is dots until it is edited while Hide amounts is on (QW5,
  * `data-amount` in global.css).
  */
 export function NumberInput({
@@ -69,7 +69,7 @@ export function NumberInput({
   const errorId = useId();
   const invalid = problem !== null && problem !== undefined;
   const text = String(value);
-  const amount = kind === 'money' || (kind !== 'price' && isCurrency(given));
+  const amount = kind === 'money' || kind === 'quantity' || (kind !== 'price' && isCurrency(given));
   const grouped =
     !editing &&
     !(amount && amountsHidden()) &&

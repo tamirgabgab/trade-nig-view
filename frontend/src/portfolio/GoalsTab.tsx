@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 
 import { useDeleteGoal, useLedgerGoals, useSaveGoal, type LedgerGoal } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
@@ -72,7 +72,9 @@ function Goal({
           `, with ${ils(goal.deposit)} a month${goal.linked ? ' that rises with prices' : ''}`}
         .
       </p>
-      {goal.reason !== null && <p className={styles.warning}>Not computed: {goal.reason}</p>}
+      {goal.reason !== null && (
+        <p className={styles.warning}>Not computed: {datesIn(goal.reason)}</p>
+      )}
       <Warnings of={goal.warnings} />
       {rows.length > 0 && (
         <div className={styles.preview}>

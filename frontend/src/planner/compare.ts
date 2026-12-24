@@ -152,9 +152,16 @@ export function optionSummary(holds: OptionContents, market: PlannerForm, home: 
   return [...parts, `the mix ${mix === '' ? 'empty' : mix}`].join('; ');
 }
 
+/** The inputs in money, by the end of their path: the user's own (Hide amounts, QW5). */
+const MONEY =
+  /› (?:amount|price|equity|monthly|ceiling|lawyer|renovation|insurance|early repayment|up_to)$/;
+
 /** An input's value as a line of text: numbers, dates and switches as the app shows them. */
-function shownValue(value: unknown): string {
-  if (typeof value === 'number') return format(value, Number.isInteger(value) ? 'count' : 'number');
+function shownValue(input: string, value: unknown): string {
+  if (typeof value === 'number')
+    return format(value, Number.isInteger(value) ? 'count' : 'number', {
+      yours: MONEY.test(input),
+    });
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'string')
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDay(value) : value;
@@ -197,5 +204,9 @@ export function differences(
   const inputs = [...new Set([...a.keys(), ...b.keys()])];
   return inputs
     .filter((input) => JSON.stringify(a.get(input)) !== JSON.stringify(b.get(input)))
-    .map((input) => ({ input, a: shownValue(a.get(input)), b: shownValue(b.get(input)) }));
+    .map((input) => ({
+      input,
+      a: shownValue(input, a.get(input)),
+      b: shownValue(input, b.get(input)),
+    }));
 }

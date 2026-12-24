@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useLedgerStress, type LedgerStress, type LedgerStressHolding } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
-import { formatDay } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { format, formatFraction } from '../components/formatNumber.ts';
@@ -499,7 +499,7 @@ function StandIns({
           <ul className={styles.list}>
             {data.excluded.map((e) => (
               <li key={`${e.name}-${e.reason}`}>
-                {e.name} ({ils(e.value)}): {e.reason}
+                {e.name} ({ils(e.value)}): {datesIn(e.reason)}
               </li>
             ))}
           </ul>
