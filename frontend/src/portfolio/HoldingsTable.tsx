@@ -101,7 +101,7 @@ function cell(r: Row, column: HoldingColumn): ReactNode {
 }
 
 /**
- * The holdings as a table (QW4, ADR 0252): the columns chosen in its menu, sorted by a click on a
+ * The holdings as a table (QW4, ADR 0253): the columns chosen in its menu, sorted by a click on a
  * header (both kept in the settings), and a total. The numbers of today are
  * `/api/ledger/overview`'s; the tax if sold is asked for only while its column shows.
  */

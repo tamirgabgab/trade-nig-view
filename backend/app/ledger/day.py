@@ -1,4 +1,4 @@
-"""The day's change of the real portfolio (QW4, ADR 0252): what the last session made.
+"""The day's change of the real portfolio (QW4, ADR 0253): what the last session made.
 
 **A holding** is measured over its own last session, as the watchlist: from the close before its
 last one, on day :math:`t_0`, to its last one, on :math:`t_1`. With ``performance``'s daily value

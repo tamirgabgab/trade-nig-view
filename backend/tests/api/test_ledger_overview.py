@@ -1,4 +1,4 @@
-"""QW4 (ADR 0252): ``/api/ledger/overview``, the page's headline and Holdings' numbers."""
+"""QW4 (ADR 0253): ``/api/ledger/overview``, the page's headline and Holdings' numbers."""
 
 from __future__ import annotations
 

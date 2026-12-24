@@ -7,7 +7,7 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase QW's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos QW` records it. QW1 (ADR 0248) and QW2 (ADR 0249): 1991 to 2001;
- * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0252): 2023 to 2027.
+ * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0253): 2023 to 2027.
  */
 
 test.afterEach(saveDemo);

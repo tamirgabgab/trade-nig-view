@@ -1685,7 +1685,7 @@ GuardRule = Literal[
 GUARD_RULES: tuple[GuardRule, ...] = get_args(GuardRule)
 
 
-#: Holdings' columns (QW4, ADR 0252); the symbol always shows, and the account beside it when there
+#: Holdings' columns (QW4, ADR 0253); the symbol always shows, and the account beside it when there
 #: is more than one.
 HoldingColumn = Literal[
     "units",

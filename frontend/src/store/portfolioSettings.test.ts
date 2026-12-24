@@ -54,3 +54,16 @@ test('the half-year report: an unknown loss mode and a part of a day fall back (
     PORTFOLIO_DEFAULTS,
   );
 });
+
+test('Holdings keeps its known columns, in the table’s order, and a sort by one of them (QW4)', () => {
+  const kept = (holdings: unknown) => sanitizePortfolio({ holdings }).holdings;
+  expect(kept(undefined)).toEqual(PORTFOLIO_DEFAULTS.holdings);
+  expect(kept({ columns: ['tax', 'gone', 'units'], sort: { column: 'day' } })).toEqual({
+    columns: ['units', 'tax'],
+    sort: { column: 'day', descending: false },
+  });
+  expect(kept({ columns: [], sort: { column: 'gone', descending: true } })).toEqual({
+    columns: [],
+    sort: null,
+  });
+});

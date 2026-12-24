@@ -1,4 +1,4 @@
-"""``GET /api/ledger/overview`` - the real portfolio's face (QW4, ADR 0252): the value today, the
+"""``GET /api/ledger/overview`` - the real portfolio's face (QW4, ADR 0253): the value today, the
 last session's change, the gain since the start (Performance's) and the gain on what is held, of
 every real account together and of each one; and each holding's price, change, value, weight and
 gain.

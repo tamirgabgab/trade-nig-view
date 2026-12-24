@@ -64,4 +64,9 @@ describe('EquityChart (AG5 band)', () => {
     expect(dates).toEqual([...new Set(dates)]);
     expect(dates.length).toBeGreaterThan(0);
   });
+
+  it('says why its scale is what it is, of what it draws (QW4)', () => {
+    render(<EquityChart {...BASE} subject="portfolio" />);
+    expect(screen.getByText(/the portfolio fills ¼ or more of the axis/)).toBeInTheDocument();
+  });
 });

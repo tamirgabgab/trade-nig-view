@@ -26,6 +26,9 @@ describe('the address (UX9)', () => {
     expect(formatRoute({ view: 'agents', tab: 'paper', profile: 'day' })).toBe(
       '#/agents/paper-agents',
     );
+    expect(formatRoute({ view: 'portfolio', tab: 'income', profile: null })).toBe(
+      '#/portfolio/income-tax',
+    );
     // No tab yet: the page's first.
     expect(formatRoute({ view: 'agents', tab: null, profile: 'day' })).toBe(
       '#/agents/recommendations/day',
@@ -39,6 +42,7 @@ describe('the address (UX9)', () => {
       profile: 'long_term',
     });
     expect(parseRoute('#/research/map')).toEqual({ view: 'research', tab: 'map', profile: null });
+    expect(parseRoute('#/portfolio/net-worth')?.tab).toBe('worth');
     expect(parseRoute('#/sectors/nothing')).toEqual({ view: 'research', tab: null, profile: null });
     expect(parseRoute('#/nowhere')).toBeNull();
     expect(parseRoute('')).toBeNull();

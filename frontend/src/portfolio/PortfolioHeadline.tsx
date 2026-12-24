@@ -20,7 +20,7 @@ function closesText({ closes_from: from, closes_to: to }: Headline): string {
 const lines = (...of: (string | false)[]) => of.filter((l) => l !== false).join('\n');
 
 /**
- * The portfolio's face (QW4, ADR 0252), above its tabs: the value, the last session's change, the
+ * The portfolio's face (QW4, ADR 0253), above its tabs: the value, the last session's change, the
  * gain since the start (Performance's own) and the gain on what is held, in shekels and in percent,
  * of the account chosen (`account`) or of every real one together (null).
  */

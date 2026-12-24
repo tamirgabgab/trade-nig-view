@@ -1,4 +1,4 @@
-"""QW4 (ADR 0252): the day's change of the real portfolio against hand portfolios, and its two
+"""QW4 (ADR 0253): the day's change of the real portfolio against hand portfolios, and its two
 invariants: the parts add up to the value's move, and the days' changes to the profit."""
 
 from __future__ import annotations

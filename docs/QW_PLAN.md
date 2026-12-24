@@ -1,7 +1,7 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
 - Status: **in progress**: QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
-  request), QW3 (ADR 0251, 2026-12-24), QW4 (ADR 0252, 2026-12-24). Next: QW5.
+  request), QW3 (ADR 0251, 2026-12-24), QW4 (ADR 0253, 2026-12-24). Next: QW5.
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
   one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
   any two colours.
@@ -170,7 +170,7 @@ earlier firing (ADR 0251).
 5. The headline follows the account chosen and names it. On the tabs that are always of the whole portfolio the account's
    list is hidden and the headline is of every account.
 
-Done as asked. `docs/adr/0252` has what the day's change is, and what it leaves out.
+Done as asked. `docs/adr/0253` has what the day's change is, and what it leaves out.
 
 ## QW5 — the portfolio seen, and private
 - **A2, Hide amounts:** a button in the top bar and a key; every amount of yours shows as `••••`: Portfolio, Today,
