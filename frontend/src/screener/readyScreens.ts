@@ -41,7 +41,7 @@ export const READY_SCREENS: readonly { name: string; about: string; groups: Grou
   },
   {
     name: 'Quiet before a move',
-    about: 'Today’s volatility under 90% of the past year’s days',
+    about: 'Volatility lower than on 90% of the past year’s days',
     groups: [
       { op: 'and', rows: [{ left: field('volatility_percentile'), op: 'lt', right: value(10) }] },
     ],

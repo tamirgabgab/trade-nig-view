@@ -200,26 +200,21 @@ export type FormText = Record<
   string
 >;
 
-const NOTHING: FormText = {
-  symbol: '',
-  units: '',
-  price: '',
-  amount: '',
-  fee: '',
-  tax: '',
-  ratio: '',
-  to_amount: '',
-};
-
 /** The form's fields from a saved transaction (UI2), or from what a new one starts with. A trade
  *  has its price when units times it is exactly the total kept, else the total: saved unchanged,
  *  it is the same transaction. */
 export function formText(of: Partial<LedgerTransaction>): FormText {
-  const text = { ...NOTHING };
-  for (const key of ['symbol', 'units', 'amount', 'ratio', 'to_amount'] as const) {
-    text[key] = String(of[key] ?? '');
-  }
-  for (const key of ['fee', 'tax'] as const) text[key] = of[key] ? String(of[key]) : '';
+  const said = (value: string | number | null | undefined) => String(value ?? '');
+  const text: FormText = {
+    symbol: said(of.symbol),
+    units: said(of.units),
+    price: '',
+    amount: said(of.amount),
+    fee: of.fee === 0 ? '' : said(of.fee),
+    tax: of.tax === 0 ? '' : said(of.tax),
+    ratio: said(of.ratio),
+    to_amount: said(of.to_amount),
+  };
   const { units, amount } = of;
   if (of.kind !== undefined && kindFields(of.kind).price && units != null && amount != null) {
     const price = Math.round((1e6 * amount) / units) / 1e6;

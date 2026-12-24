@@ -1088,7 +1088,7 @@ watchlist's, which is on raw prices). Values of the past, not advice.
   - **Near the year’s high:** less than 5% under the highest price of the last 252 bars.
   - **Unusual volume:** more than twice the mean volume of the 20 bars before.
   - **A dip in an uptrend:** RSI 14 under 30, with the price over its 200-day mean.
-  - **Quiet before a move:** a volatility in the lowest tenth of the symbol's own past. It says that the price is calm, not
+  - **Quiet before a move:** a volatility in the lowest tenth of the symbol's past year. It says that the price is calm, not
     which way it will move, or that it will.
 - **Groups and rows.** A row is a **field**, an operator (**>**, **<**, **crosses above**, **crosses below**, **=**,
   **is one of**) and a number or another field, as in the strategy editor; **bars ago** reads a field earlier.
