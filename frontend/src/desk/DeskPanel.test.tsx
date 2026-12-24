@@ -148,7 +148,8 @@ it('lists the pack’s steps, each with its state and why', async () => {
   });
   expect(step('Trigger')).toHaveTextContent(/Done.*not a buy/);
   expect(step('Exits')).toHaveTextContent('Missing');
-  expect(step('Record in the journal')).toHaveTextContent('Draw the plan first');
+  expect(step('Exits')).toHaveTextContent('Draw the plan first');
+  expect(step('Record in the journal')).toHaveTextContent('Waits for the plan');
   // A hidden step is not listed.
   useSettingsStore.setState({ desk: { ...DESK_DEFAULTS, hidden: ['news', 'why'] } });
   await waitFor(() => {

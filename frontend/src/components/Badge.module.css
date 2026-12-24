@@ -14,12 +14,12 @@
 }
 
 .badge[data-tone='up'] {
-  border-color: var(--color-up);
+  border-color: var(--color-gain-fill);
   color: var(--color-up-text);
 }
 
 .badge[data-tone='down'] {
-  border-color: var(--color-down);
+  border-color: var(--color-loss-fill);
   color: var(--color-down-text);
 }
 

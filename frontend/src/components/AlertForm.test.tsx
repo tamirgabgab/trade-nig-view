@@ -70,7 +70,7 @@ describe('AlertForm (DT7 kinds)', () => {
     expect(box).not.toBeChecked();
     await user.selectOptions(screen.getByLabelText('Trigger'), 'every');
     expect(screen.queryByRole('option', { name: /Re-arm/ })).toBeNull(); // price alerts only
-    await user.type(screen.getByLabelText(/Only on/), '2026-11-20');
+    await user.type(screen.getByRole('textbox', { name: /Only on/ }), '20/11/2026');
     await user.click(screen.getByRole('button', { name: 'Create alert' }));
     expect(sent).toEqual([
       expect.objectContaining({
@@ -90,7 +90,7 @@ describe('AlertForm (DT7 kinds)', () => {
     renderWithQuery(<AlertForm attrs={undefined} />);
     await user.selectOptions(screen.getByLabelText('Watch'), 'break');
     expect(await screen.findByRole('option', { name: 'Default' })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Only on/)).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /Only on/ })).toBeNull();
     expect(screen.getByLabelText('Trigger')).toHaveValue('every'); // each stock rings once
     await user.click(screen.getByRole('button', { name: 'Create alert' }));
     expect(sent).toEqual([

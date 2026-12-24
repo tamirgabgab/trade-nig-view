@@ -12,7 +12,16 @@ export default defineConfig({
     // The learn pages test reads ../docs/indicators (KaTeX check).
     fs: { allow: ['.', '../docs'] },
     proxy: {
-      '/api': { target: backendUrl, changeOrigin: true },
+      '/api': {
+        target: backendUrl,
+        changeOrigin: true,
+        // A backend that is closed: no answer, as in the built app, not the proxy's own 500 (QW2).
+        configure: (proxy) => {
+          proxy.on('error', (_error, _request, response) => {
+            if ('socket' in response) response.socket?.destroy();
+          });
+        },
+      },
     },
   },
   css: {

@@ -8,6 +8,7 @@ import {
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
@@ -87,7 +88,7 @@ function Gaps({
             : `What you sold: ${formatFraction(a.sold)}; ${name}: ${formatFraction(other)}`
         }
       >
-        {formatFraction(gap)}
+        <Gain value={gap} text={formatFraction(gap)} />
       </td>
     );
   });

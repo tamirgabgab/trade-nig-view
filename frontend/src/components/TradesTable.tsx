@@ -2,6 +2,7 @@ import type { BacktestTrade } from '../api/backtest.ts';
 import f from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { format, formatFraction, formatPrice, inColor } from './formatNumber.ts';
+import { Gain } from './Gain.tsx';
 import styles from './BacktestPanel.module.css';
 import { Term } from './Term.tsx';
 
@@ -79,7 +80,9 @@ export function TradesTable({
             {/* Coloured by the row (a win or a loss): "red only" drops their minus. */}
             <td>{inColor(format(t.pnl, 'money', { signed: true }))}</td>
             <td>{inColor(formatFraction(t.ret))}</td>
-            <td>{format(totals[i] ?? 0, 'money', { signed: true })}</td>
+            <td>
+              <Gain value={totals[i]} text={format(totals[i] ?? 0, 'money', { signed: true })} />
+            </td>
             <td>{formatFraction(t.mfe)}</td>
             <td>{formatFraction(t.mae)}</td>
           </tr>

@@ -1,6 +1,7 @@
 import type { LedgerStress, LossOver } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction, plural } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { NumberInput } from '../components/NumberInput.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
@@ -66,10 +67,18 @@ function Scenarios({ r }: { r: Reverse }) {
               <td colSpan={4}>No move is needed: at their own past average they lose it already</td>
             ) : (
               <>
-                <td className={styles.num}>{formatFraction(spy)}</td>
-                <td className={styles.num}>{formatFraction(dollar)}</td>
-                <td className={styles.num}>{formatFraction(-r.loss)}</td>
-                <td className={styles.num}>{money(-r.loss * r.covered, 'ILS')}</td>
+                <td className={styles.num}>
+                  <Gain value={spy} text={formatFraction(spy)} />
+                </td>
+                <td className={styles.num}>
+                  <Gain value={dollar} text={formatFraction(dollar)} />
+                </td>
+                <td className={styles.num}>
+                  <Gain value={-r.loss} text={formatFraction(-r.loss)} />
+                </td>
+                <td className={styles.num}>
+                  <Gain value={-r.loss * r.covered} text={money(-r.loss * r.covered, 'ILS')} />
+                </td>
               </>
             )}
           </tr>
@@ -180,8 +189,12 @@ export function ReverseStress({
                 <tr key={x.name}>
                   <th scope="row">{x.name}</th>
                   <td className={styles.num}>{money(x.value, 'ILS')}</td>
-                  <td className={styles.num}>{formatFraction(x.change)}</td>
-                  <td className={styles.num}>{money(x.value * x.change, 'ILS')}</td>
+                  <td className={styles.num}>
+                    <Gain value={x.change} text={formatFraction(x.change)} />
+                  </td>
+                  <td className={styles.num}>
+                    <Gain value={x.value * x.change} text={money(x.value * x.change, 'ILS')} />
+                  </td>
                 </tr>
               ))}
             </tbody>

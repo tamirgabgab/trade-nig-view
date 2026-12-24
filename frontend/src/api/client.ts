@@ -37,6 +37,24 @@ export class ApiError extends Error {
   }
 }
 
+/** The backend does not answer at all (closed, or not started yet), so no `ApiError` of its own.
+ *  Queries wait for it (main.tsx) and `ServerDown` says so over every view (QW2). */
+export class ServerDownError extends Error {
+  constructor() {
+    super("ChartLab's server does not answer.");
+    this.name = 'ServerDownError';
+  }
+}
+
+/** `fetch` of `/api${path}`; the browser's "Failed to fetch" becomes a `ServerDownError`. */
+export async function request(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`/api${path}`, init);
+  } catch (e) {
+    throw e instanceof TypeError ? new ServerDownError() : e; // an abort stays an abort
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -84,7 +102,7 @@ export async function apiGet<T>(
 ): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set('Accept', 'application/json');
-  const response = await fetch(`/api${path}`, { ...init, headers });
+  const response = await request(path, { ...init, headers });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     throw new ApiError(toProblem(response.status, response.statusText, body));
@@ -149,7 +167,7 @@ export const errorText = (e: unknown) => (e instanceof Error ? e.message : Strin
 /** DELETE `path` (on top of `revision`, for a document); a missing one counts as deleted. */
 export async function apiDelete(path: string, revision?: number): Promise<void> {
   const query = revision === undefined ? '' : `?revision=${String(revision)}`;
-  const response = await fetch(`/api${path}${query}`, { method: 'DELETE' });
+  const response = await request(`${path}${query}`, { method: 'DELETE' });
   if (!response.ok && response.status !== 404) {
     const body: unknown = await response.json().catch(() => null);
     throw new ApiError(toProblem(response.status, response.statusText, body));

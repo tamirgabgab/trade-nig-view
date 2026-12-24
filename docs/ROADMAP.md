@@ -1133,10 +1133,12 @@ the two findings that need his real data. No number moves.
 ### Phase QW — Gains in your colours, alerts on the chart, the portfolio's face (planned 2026-12-24)
 Asked for by the user on 2026-12-24 ([QW_PLAN.md](QW_PLAN.md)): all the fixes and additions of the third UX/UI review, and
 gain and loss colours of their own. No calculated number moves. The models and the questions of each round are in the plan.
-- [ ] QW1 — Gain and loss colours: two of your own in Settings beside the three pairs (green and red stay the default),
-  readable in every theme; every change in percent coloured
-- [ ] QW2 — Fixes across the app: the top bar at 1440 and 1500 px, a server that does not answer, the Screener's numbers,
-  the alert's date, pages that jump while loading, the Desk's badges
+- [x] QW1 — Gain and loss colours: two of your own in Settings beside the three pairs (green and red stay the default),
+  readable in every theme, for numbers and tinted cells and not for the candles; every gain and loss coloured, in percent
+  and in money, the Portfolio's too (2026-12-24, ADR 0248)
+- [x] QW2 — Fixes across the app: the top bar at every width, one note while the server does not answer (the Portfolio
+  too), the Screener's numbers, the alert's date and errors, pages that jump while loading, the Desk's badges, and four
+  small ones (2026-12-24, ADR 0249)
 - [ ] QW3 — Alerts on the chart: a line for each price alert, dragged to change it; Create alert at a price on a right-click
 - [ ] QW4 — The portfolio's face (after RM11): a headline, a total row, sorting and columns, dates, selects, a tab's address
 - [ ] QW5 — The portfolio seen, and private: Hide amounts, a map, Allocation as bars, the day's total in Today

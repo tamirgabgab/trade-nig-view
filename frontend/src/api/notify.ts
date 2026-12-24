@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
+import { settled } from './settled.ts';
 
 /**
  * Settings › Notifications' Telegram state and its test message (NT1, ADR 0162): whether the bot
@@ -29,6 +30,6 @@ export function useSendTest() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost('/notify/test', {}, () => undefined),
-    onSettled: () => client.invalidateQueries({ queryKey: ['notify'] }),
+    onSettled: settled(() => client.invalidateQueries({ queryKey: ['notify'] })),
   });
 }

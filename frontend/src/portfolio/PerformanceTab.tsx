@@ -4,6 +4,7 @@ import { errorText } from '../api/client.ts';
 import { useLedgerPerformance, type LedgerAccount, type LedgerCurrency } from '../api/ledger.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { formatFraction } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import shell from '../components/ModalShell.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
@@ -180,19 +181,31 @@ export function PerformanceTab({
                   <tr key={p.name}>
                     <th scope="row">{p.name}</th>
                     <td>{p.start}</td>
-                    <td className={styles.num}>{formatFraction(p.twr)}</td>
-                    <td className={styles.num}>{formatFraction(p.twr_yearly)}</td>
-                    <td className={styles.num}>{formatFraction(p.mwr)}</td>
                     <td className={styles.num}>
-                      {formatFraction(p.benchmark)}
+                      <Gain value={p.twr} text={formatFraction(p.twr)} />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain value={p.twr_yearly} text={formatFraction(p.twr_yearly)} />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain value={p.mwr} text={formatFraction(p.mwr)} />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain value={p.benchmark} text={formatFraction(p.benchmark)} />
                       {p.benchmark_yearly !== null &&
                         ` (${formatFraction(p.benchmark_yearly)} a year)`}
                     </td>
-                    <td className={styles.num}>{money(p.profit, currency)}</td>
+                    <td className={styles.num}>
+                      <Gain value={p.profit} text={money(p.profit, currency)} />
+                    </td>
                     {currency === 'ILS' && (
                       <>
-                        <td className={styles.num}>{money(p.prices, 'ILS')}</td>
-                        <td className={styles.num}>{money(p.dollar, 'ILS')}</td>
+                        <td className={styles.num}>
+                          <Gain value={p.prices} text={money(p.prices, 'ILS')} />
+                        </td>
+                        <td className={styles.num}>
+                          <Gain value={p.dollar} text={money(p.dollar, 'ILS')} />
+                        </td>
                       </>
                     )}
                   </tr>

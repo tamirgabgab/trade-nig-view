@@ -7,12 +7,16 @@ import { CsvButton } from '../components/CsvButton.tsx';
 import { csvFileName } from '../components/csv.ts';
 import { screenLeftOut, screenRows } from '../components/csvTables.ts';
 import { format } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { Sparkline } from '../components/Sparkline.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import planner from '../planner/Planner.module.css';
 import styles from './Screener.module.css';
 import { KINDS, sortBy } from './screenValues.ts';
+
+/** The columns that are a gain or a loss: the day's change and its gap. */
+const MOVES = new Set(['change_pct', 'gap_pct']);
 
 function cell(column: ScreenColumn, row: ScreenHit): string {
   const value = row.values[column.key];
@@ -59,8 +63,13 @@ export function ScreenResults({
   const [key, setKey] = useState<string | null>(null);
   const [up, setUp] = useState(true);
   const rows = sorted(result.rows, key, up);
-  const header = (id: string, label: string) => (
-    <th key={id} scope="col" aria-sort={key === id ? (up ? 'ascending' : 'descending') : 'none'}>
+  const header = (id: string, label: string, num = false) => (
+    <th
+      key={id}
+      scope="col"
+      className={num ? styles.num : undefined}
+      aria-sort={key === id ? (up ? 'ascending' : 'descending') : 'none'}
+    >
       <button
         type="button"
         className={styles.sort}
@@ -112,7 +121,7 @@ export function ScreenResults({
                   <span className="visually-hidden">Last 20 days</span>
                 </th>
                 {header('time', 'Last bar')}
-                {result.columns.map((c) => header(c.key, c.label))}
+                {result.columns.map((c) => header(c.key, c.label, c.kind !== 'label'))}
               </tr>
             </thead>
             <tbody>
@@ -126,7 +135,13 @@ export function ScreenResults({
                   </td>
                   <td>{datesIn(r.time)}</td>
                   {result.columns.map((c) => (
-                    <td key={c.key}>{cell(c, r)}</td>
+                    <td key={c.key} className={c.kind === 'label' ? undefined : styles.num}>
+                      {MOVES.has(c.key) ? (
+                        <Gain value={Number(r.values[c.key] ?? 0)} text={cell(c, r)} />
+                      ) : (
+                        cell(c, r)
+                      )}
+                    </td>
                   ))}
                 </tr>
               ))}

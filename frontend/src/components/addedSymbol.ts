@@ -16,7 +16,9 @@ import { addSymbol, removeSymbol } from './watchlistEdit.ts';
 /** Put `symbol` into, or take it out of, the watchlist `name`, on its cached revision. */
 async function changeList(client: QueryClient, name: string, symbol: string, add: boolean) {
   // Read again if no screen holds the lists now (an Undo minutes later).
-  const list = (await client.query(watchlistsQuery)).find((l) => l.name === name);
+  const list = (await client.query({ ...watchlistsQuery, retry: false })).find(
+    (l) => l.name === name,
+  );
   if (list === undefined) return;
   const sections = (add ? addSymbol : removeSymbol)(list.sections, symbol);
   const saved = await saveWatchlist(name, list.revision, sections, list.view);

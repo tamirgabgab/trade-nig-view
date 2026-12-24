@@ -103,6 +103,14 @@ The background picture of **My image** stays in this browser only (it is large).
   together. Errors stay red, and candle colours set under **Chart** keep their place on the chart. **Gain and
   loss text:** **Normal** or **Bold**. **Correlation colors:** **Blue and orange** (the default) or **Purple and
   teal**; with blue and orange gains, correlation takes purple and teal by itself.
+  - **My colors** is the fourth choice: **Gains** and **Losses** open a colour picker each, and +1.23% and −1.23%
+    beside them show how the two will look. They colour what is written: gains and losses in percent and in money, in
+    every table and card, and the tinted cells of the heatmap and of Sectors. The candles, the volume and the rest of
+    what a chart draws stay green and red, or the colours set under **Chart**.
+  - A colour that would be hard to read on the theme is made lighter or darker by itself, so each theme may show a
+    slightly different shade. A line says when the two are hard to tell apart, or when one is close to the
+    correlation colours.
+  - **Reset colors** goes back to the theme's green and red. A change of exactly zero has no colour.
 - **Chart background:** tiles in groups, each a small picture of the background; a click puts it on the chart
   at once (the arrows move between the tiles). **Plain:** **Solid** and **Gradient**. **Patterns:** **Topo lines**,
   **Dots** (a fine dot grid), **Blueprint** (a faint grid in the accent colour), **Grain** (a soft paper texture)

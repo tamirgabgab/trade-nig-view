@@ -386,6 +386,11 @@
 :root {
   --color-gain-text: var(--color-up-text);
   --color-loss-text: var(--color-down-text);
+  /* The tint behind a number (a heatmap's tile, a returns cell) and a badge's border. Apart from
+     --color-up/down since QW1: My colors (components/gainColors.ts writes it, the -text and the
+     -flash on the root) never moves the chart's candles. */
+  --color-gain-fill: var(--color-up);
+  --color-loss-fill: var(--color-down);
 }
 
 :root[data-gains='off'] {

@@ -150,7 +150,7 @@ test('each sale: where its money went, what it cost, and the gaps with their leg
     '−4.00%',
     '10.00%',
   ]);
-  expect(within(sale).getByText('3.00%')).toHaveAttribute(
+  expect(within(sale).getByRole('cell', { name: '3.00%' })).toHaveAttribute(
     'title',
     'What you sold: 5.00%; what you bought: 8.00%',
   );

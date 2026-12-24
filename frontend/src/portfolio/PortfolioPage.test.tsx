@@ -52,6 +52,8 @@ const HOLDINGS = {
 const CSV = 'תאריך,סוג,נייר,כמות,סכום\n05/01/2026,קנייה,AAPL,10,1000\n06/01/2026,העברה,AAPL,1,1\n';
 
 let held = HOLDINGS;
+/** The holdings cannot be worked out: the server answers with an error. */
+let broken = false;
 let accounts: (typeof ACCOUNT)[] = [];
 let sent: { method: string; path: string; body: unknown }[] = [];
 
@@ -89,6 +91,7 @@ function preview(url: URL, init?: RequestInit) {
 
 beforeEach(() => {
   held = HOLDINGS;
+  broken = false;
   accounts = [ACCOUNT];
   sent = [];
   stubApi({
@@ -100,7 +103,8 @@ beforeEach(() => {
       }
       return jsonResponse(accounts);
     },
-    '/api/ledger/holdings': () => jsonResponse(held),
+    '/api/ledger/holdings': () =>
+      broken ? jsonResponse({ detail: 'A lot is missing' }, 500) : jsonResponse(held),
     '/api/ledger/if-sold': {
       body: {
         value: 3000,
@@ -199,6 +203,14 @@ describe('The Portfolio page (XY12)', () => {
     renderWithQuery(<PortfolioPage className={undefined} />);
     await user.click(await screen.findByRole('button', { name: 'Type a price: AAPL' }));
     expect(screen.getByRole('dialog', { name: /AAPL/ })).toBeInTheDocument();
+  });
+
+  it('holdings that failed are said, not drawn empty, and the transactions stay (QW2)', async () => {
+    broken = true;
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    expect(await screen.findByRole('table', { name: 'Transactions' })).toHaveTextContent('AAPL');
+    expect(screen.getByText('A lot is missing')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Holdings' })).toBeNull();
   });
 
   it('asks for an account first when there is none', async () => {

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
+import { settled } from './settled.ts';
 
 /**
  * The user's earnings date of a symbol and whether a planned trade holds it (DT8, ADR 0128):
@@ -31,10 +32,11 @@ export const useEarnings = (symbol: string) =>
 export function useEarningsActions(symbol: string) {
   const client = useQueryClient();
   // The pre-trade check (Check) lists the earnings warning too.
-  const settle = () =>
+  const settle = settled(() =>
     Promise.all(
       [['earnings'], ['trade-size']].map((queryKey) => client.invalidateQueries({ queryKey })),
-    );
+    ),
+  );
   const path = `/earnings/${encodeURIComponent(symbol)}`;
   const save = useMutation({
     mutationFn: (report: EarningsDate) => apiPut(path, report, parseOut),

@@ -1,5 +1,6 @@
 import type { Risk } from '../api/accounts.ts';
 import { format } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import styles from './Agents.module.css';
 import { signedPercent } from './ticketText.ts';
@@ -43,9 +44,9 @@ export function RiskCard({ risk, when }: { risk: Risk; when: (t: number) => stri
         position(s) ({limit(l.max_positions, (v) => `limit ${String(v)}`)})
       </p>
       <p>
-        Today {signedPercent(risk.today_pct)} (
+        Today <Gain value={risk.today_pct} text={signedPercent(risk.today_pct)} /> (
         {limit(l.daily_loss_pct, (v) => `stop at −${String(v)}%`)}) · From the peak{' '}
-        {signedPercent(risk.drawdown_pct)} (
+        <Gain value={risk.drawdown_pct} text={signedPercent(risk.drawdown_pct)} /> (
         {limit(l.kill_drawdown_pct, (v) => `kill switch at −${String(v)}%`)})
       </p>
       <p>

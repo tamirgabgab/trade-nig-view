@@ -123,11 +123,10 @@ describe('FollowUpsTab', () => {
     stub({ trades: [TRADE, CLOSED], records: [FEW, SOME] });
     renderWithQuery(<FollowUpsTab />);
     const open = await screen.findByRole('region', { name: 'Open' });
-    expect(
-      within(open).getByText(
-        /Entry 231\.20 · now 236\.10 · \+2\.12% gross, \+2\.02% net, \+1\.00 R/,
-      ),
-    ).toBeVisible();
+    expect(open).toHaveTextContent(
+      /Entry 231\.20 · now 236\.10 · \+2\.12% gross, \+2\.02% net, \+1\.00 R/,
+    );
+    expect(within(open).getByText('+2.02%')).toHaveAttribute('data-dir', 'up');
     expect(
       within(open).getByText(/SPY \+0\.40% · best \+3\.01%, worst −0\.82% · stop 226\.58/),
     ).toBeVisible();

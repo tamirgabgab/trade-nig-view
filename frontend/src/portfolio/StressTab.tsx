@@ -7,6 +7,7 @@ import { formatDay } from '../components/calendar.ts';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { format, formatFraction } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { NumberInput } from '../components/NumberInput.tsx';
@@ -52,8 +53,12 @@ function EpisodeHoldings({ name, played }: { name: string; played: Played }) {
             <tr key={x.name}>
               <th scope="row">{x.name}</th>
               <td className={styles.num}>{ils(x.value)}</td>
-              <td className={styles.num}>{formatFraction(x.change)}</td>
-              <td className={styles.num}>{ils(x.value * x.change)}</td>
+              <td className={styles.num}>
+                <Gain value={x.change} text={formatFraction(x.change)} />
+              </td>
+              <td className={styles.num}>
+                <Gain value={x.value * x.change} text={ils(x.value * x.change)} />
+              </td>
               <td>{x.stand_ins.map(partText).join('; ') || '—'}</td>
             </tr>
           ))}
@@ -155,9 +160,18 @@ function Episodes({
                 </td>
               ) : (
                 <>
-                  <td className={styles.num}>{formatFraction(e.played.change)}</td>
-                  <td className={styles.num}>{ils(e.played.change * e.played.covered)}</td>
-                  <td className={styles.num}>{formatFraction(e.played.low)}</td>
+                  <td className={styles.num}>
+                    <Gain value={e.played.change} text={formatFraction(e.played.change)} />
+                  </td>
+                  <td className={styles.num}>
+                    <Gain
+                      value={e.played.change * e.played.covered}
+                      text={ils(e.played.change * e.played.covered)}
+                    />
+                  </td>
+                  <td className={styles.num}>
+                    <Gain value={e.played.low} text={formatFraction(e.played.low)} />
+                  </td>
                   <td>{formatDay(e.played.low_day)}</td>
                   <td className={styles.num}>{formatFraction(e.played.covered / data.total)}</td>
                   <td className={styles.num}>
@@ -232,10 +246,18 @@ function ShockResult({ data, shock }: { data: LedgerStress; shock: Shock }) {
                 s && (
                   <tr key={name}>
                     <th scope="row">{name}</th>
-                    <td className={styles.num}>{formatFraction(s.spy)}</td>
-                    <td className={styles.num}>{formatFraction(s.dollar)}</td>
-                    <td className={styles.num}>{formatFraction(s.change)}</td>
-                    <td className={styles.num}>{ils(s.change * s.covered)}</td>
+                    <td className={styles.num}>
+                      <Gain value={s.spy} text={formatFraction(s.spy)} />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain value={s.dollar} text={formatFraction(s.dollar)} />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain value={s.change} text={formatFraction(s.change)} />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain value={s.change * s.covered} text={ils(s.change * s.covered)} />
+                    </td>
                     <td className={styles.num}>{formatFraction(s.covered / data.total)}</td>
                   </tr>
                 ),
@@ -268,10 +290,16 @@ function ShockResult({ data, shock }: { data: LedgerStress; shock: Shock }) {
             <tr key={x.name}>
               <th scope="row">{x.name}</th>
               <td className={styles.num}>{ils(x.value)}</td>
-              <td className={styles.num}>{formatFraction(x.change)}</td>
-              <td className={styles.num}>{ils(x.value * x.change)}</td>
+              <td className={styles.num}>
+                <Gain value={x.change} text={formatFraction(x.change)} />
+              </td>
+              <td className={styles.num}>
+                <Gain value={x.value * x.change} text={ils(x.value * x.change)} />
+              </td>
               {data.worst !== null && (
-                <td className={styles.num}>{formatFraction(worst.get(x.name))}</td>
+                <td className={styles.num}>
+                  <Gain value={worst.get(x.name)} text={formatFraction(worst.get(x.name))} />
+                </td>
               )}
             </tr>
           ))}

@@ -74,7 +74,7 @@ export function SweepResults({ query }: { query: SweepQuery }) {
                 const x = value(c);
                 const { tone, strength } = shade(x, full);
                 const style = {
-                  '--shade': `${String(Math.round(strength * 70))}%`,
+                  '--shade': `${String(Math.round(strength * 55))}%`,
                 } as CSSProperties;
                 const at = i * width + j;
                 return (

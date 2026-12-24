@@ -40,15 +40,17 @@ export const STEP_TITLES: Record<StepId, string> = {
 
 /**
  * Done: nothing left to do on it. Waiting: it needs an action or time. Missing: an input it
- * needs is not there. Blocked: it says no. Stale: it ran on another drawing or an earlier bar,
+ * needs is not there. Plan: it waits for the plan, which an earlier step (Exits) asks for: nothing
+ * to do on it now (QW2). Blocked: it says no. Stale: it ran on another drawing or an earlier bar,
  * and its result feeds nothing after it.
  */
-export type StepState = 'done' | 'waiting' | 'missing' | 'blocked' | 'stale';
+export type StepState = 'done' | 'waiting' | 'missing' | 'plan' | 'blocked' | 'stale';
 
 export const STATE_WORDS: Record<StepState, string> = {
   done: 'Done',
   waiting: 'Waiting',
   missing: 'Missing',
+  plan: 'Waits for the plan',
   blocked: 'Blocked',
   stale: 'Stale',
 };
@@ -129,7 +131,8 @@ export interface Step {
 
 type Verdict = readonly [StepState, string];
 
-const NO_DRAWING: Verdict = ['missing', 'Draw the plan first: no Trade plan drawing on the chart'];
+/** Every step after Exits, which is the one that asks for the drawing. */
+const NO_DRAWING: Verdict = ['plan', 'It reads the Trade plan drawing'];
 
 const SCAN_ROW: Record<Exclude<Schemas['ScanRow']['state'], 'no_data'>, string> = {
   not_open: 'the market is not open yet',
@@ -205,7 +208,7 @@ function news(f: DeskFacts): Verdict {
 }
 
 function exits(f: DeskFacts): Verdict {
-  if (!f.drawn) return NO_DRAWING;
+  if (!f.drawn) return ['missing', 'Draw the plan first: no Trade plan drawing on the chart'];
   switch (f.exits) {
     case 'loading':
       return ['waiting', 'Checking the stop and the target'];

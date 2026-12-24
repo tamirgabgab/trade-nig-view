@@ -173,8 +173,12 @@ class Appearance(BaseModel):
     density: Literal["compact", "comfortable"] = "compact"
     #: Follow the OS's reduced-motion, always reduce, or animate whatever the OS asks.
     motion: Literal["system", "reduced", "full"] = "system"
-    #: The up/down colours everywhere: green/red, the reverse, or blue/orange.
-    pnl: Literal["green_red", "reverse", "blue_orange"] = "green_red"
+    #: The up/down colours everywhere: green/red, the reverse, or blue/orange; or the two colours
+    #: below for numbers, cards and tinted cells, the chart keeping green/red (QW1).
+    pnl: Literal["green_red", "reverse", "blue_orange", "my_colors"] = "green_red"
+    #: QW1: My colors' two, or None for the theme's green or red.
+    gain_color: HexColor | None = None
+    loss_color: HexColor | None = None
     focus: Literal["thin", "bold"] = "thin"
     #: An installed font put in front of today's stack (a missing one falls back to it).
     font: Literal["system", "segoe", "calibri", "arial", "verdana", "tahoma"] = "system"

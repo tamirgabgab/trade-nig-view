@@ -8,6 +8,7 @@ import {
   apiPost,
   apiPut,
   isRecord,
+  request,
   type Problem,
   type Schemas,
 } from './client.ts';
@@ -88,7 +89,7 @@ export async function streamChat(
     body: JSON.stringify(body),
   };
   if (signal !== undefined) init.signal = signal;
-  const response = await fetch('/api/assistant/chat', init);
+  const response = await request('/assistant/chat', init);
   if (!response.ok || response.body === null) {
     const problem: unknown = await response.json().catch(() => null);
     const p = isRecord(problem) ? problem : {};
@@ -132,6 +133,7 @@ export const fetchConversation = (client: QueryClient, id: number) =>
   client.query({
     queryKey: ['chat-conversation', id],
     staleTime: 0,
+    retry: false, // the drawer says why, at once
     queryFn: () => apiGet(`/assistant/conversations/${String(id)}`, conversation),
   });
 

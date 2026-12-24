@@ -164,7 +164,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
       <HealthBadge />
       {chart && <ChartLayoutMenu />}
       {chart && (
-        <div className={styles.roomBar}>
+        <div className={`${styles.roomBar} ${styles.gives}`}>
           <LayoutMenu />
         </div>
       )}

@@ -219,11 +219,15 @@ describe('AlertDialog', () => {
     await user.clear(level);
     await user.tab();
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a number.');
+    // In its own field's row, which names it (QW2).
+    expect(level).toHaveAccessibleDescription('Enter a number.');
+    expect(screen.getByText('Level').parentElement).toContainElement(screen.getByRole('alert'));
     await user.click(screen.getByRole('button', { name: 'Create alert' }));
     expect(posted).toEqual([]);
     await user.type(level, '-5');
     await user.click(screen.getByRole('button', { name: 'Create alert' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a price above 0.');
+    expect(level).toHaveFocus();
     expect(posted).toEqual([]);
   });
 });
