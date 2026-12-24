@@ -63,6 +63,11 @@ user's machine.
 - **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
   (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
   notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
+- **Results that know their inputs** (UI1, ADR 0254): in the Planner and the backtest, results of other inputs are dimmed
+  under a line that says so, with **Run again** and `Ctrl+Enter` from any field; under each headline number of Market
+  and Apartment stands its difference from the previous run, or from a run you keep as the baseline; the account (real
+  shekels too) and the apartment (value, mortgage, net worth) are drawn along the plan, and the monthly tables open
+  from a row a year.
 - **Flow** (FL1, ADR 0245): one short name for a symbol on every screen (SPX, not `^GSPC`); a right-click on any
   symbol, in every list, opens it on the chart or beside it, makes an alert or a note on it, or adds it to the
   watchlist; `Space` and `Shift+Space` go through the watchlist from the chart; the window's title shows the

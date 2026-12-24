@@ -1151,6 +1151,15 @@ gain and loss colours of their own. No calculated number moves. The models and t
 - [ ] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys
 - [ ] QW7 — The close: the guide, the look matrix before and after, a review of the phase, one combined demo
 
+### Phase UI — Results you can trust at a glance, and the ledger easier to work with (planned 2026-12-24)
+Asked for by the user on 2026-12-24 after a review of the interface ([UI_PLAN.md](UI_PLAN.md)): three fixes and seven
+additions that Phase QW does not have. No calculated number moves.
+- [x] UI1 — The Planner and the Strategy tab: results of other inputs marked, dimmed and run again (Ctrl+Enter too), the
+  difference from the previous run or a kept baseline, a chart of the account and of the apartment along the plan, a row a
+  year in the monthly tables, the section menu's mark, Run backtest as the main button (2026-12-24, ADR 0254)
+- [ ] UI2 — The Portfolio, Today and the Screener (after QW5): edit and filter transactions, a jump between a tab's sections,
+  one line for an import in Today, ready-made screens
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
