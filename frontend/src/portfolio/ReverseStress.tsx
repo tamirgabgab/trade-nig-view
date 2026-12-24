@@ -5,7 +5,7 @@ import { Gain } from '../components/Gain.tsx';
 import { NumberInput } from '../components/NumberInput.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
-import { money } from './ledgerView.ts';
+import { gainMoney, money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { apart, lossOf, lossText, type Loss } from './riskView.ts';
 
@@ -77,7 +77,7 @@ function Scenarios({ r }: { r: Reverse }) {
                   <Gain value={-r.loss} text={formatFraction(-r.loss)} />
                 </td>
                 <td className={styles.num}>
-                  <Gain value={-r.loss * r.covered} text={money(-r.loss * r.covered, 'ILS')} />
+                  <Gain value={-r.loss * r.covered} text={gainMoney(-r.loss * r.covered, 'ILS')} />
                 </td>
               </>
             )}
@@ -193,7 +193,7 @@ export function ReverseStress({
                     <Gain value={x.change} text={formatFraction(x.change)} />
                   </td>
                   <td className={styles.num}>
-                    <Gain value={x.value * x.change} text={money(x.value * x.change, 'ILS')} />
+                    <Gain value={x.value * x.change} text={gainMoney(x.value * x.change, 'ILS')} />
                   </td>
                 </tr>
               ))}

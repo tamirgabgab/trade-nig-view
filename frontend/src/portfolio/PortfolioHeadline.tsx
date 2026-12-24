@@ -5,7 +5,7 @@ import { Gain } from '../components/Gain.tsx';
 import { Kpi } from '../components/Kpi.tsx';
 import strip from '../components/KpiStrip.module.css';
 import { Failed } from './Failed.tsx';
-import { dayPercent, money } from './ledgerView.ts';
+import { dayPercent, gainMoney, money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 
 type Headline = LedgerOverview['total'];
@@ -41,7 +41,7 @@ export function PortfolioHeadline({ account, name }: { account: number | null; n
             />
             <Kpi
               label="Day’s change"
-              value={money(of.day.amount, 'ILS')}
+              value={gainMoney(of.day.amount, 'ILS')}
               tone={of.day.amount}
               sub={
                 <>
@@ -51,15 +51,15 @@ export function PortfolioHeadline({ account, name }: { account: number | null; n
               }
               title={lines(
                 'The last session of each holding against the close before it; what was bought or sold in it counts from its own price.',
-                `From the prices: ${money(of.day.prices, 'ILS')}`,
-                `From the dollar: ${money(of.day.dollar, 'ILS')}`,
+                `From the prices: ${gainMoney(of.day.prices, 'ILS')}`,
+                `From the dollar: ${gainMoney(of.day.dollar, 'ILS')}`,
                 of.still.length > 0 &&
                   `Not in it (no two closes, or a fund with no basket): ${of.still.join(', ')}`,
               )}
             />
             <Kpi
               label="Gain since the start"
-              value={money(of.start === null ? null : of.profit, 'ILS')}
+              value={gainMoney(of.start === null ? null : of.profit, 'ILS')}
               tone={of.profit}
               sub={
                 <>
@@ -73,7 +73,7 @@ export function PortfolioHeadline({ account, name }: { account: number | null; n
             />
             <Kpi
               label="Gain on what is held"
-              value={money(of.gain, 'ILS')}
+              value={gainMoney(of.gain, 'ILS')}
               tone={of.gain}
               sub={
                 <>

@@ -1,4 +1,4 @@
-"""The leaderboard's four profiles on your own bars, beside the board (BT0, BT1, ADR 0258).
+"""The leaderboard's four profiles on your own bars, beside the board (BT0, BT1, ADR 0259).
 
 Run on the user's machine, from ``backend/``, ChartLab running or not::
 

@@ -1,8 +1,9 @@
-import { ChevronDown, ChevronRight, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { Fragment, useCallback, useState, type CSSProperties } from 'react';
 
 import type { Lane, LaneMark } from '../api/lanes.ts';
 import { LANE_HEAD, LANE_ROW } from '../chart/laneLayer.ts';
+import { useFindStore } from '../store/findStore.ts';
 import { nameOf } from '../store/laneLooks.ts';
 import { useLaneStore } from '../store/laneStore.ts';
 import { format, plural } from './formatNumber.ts';
@@ -71,6 +72,7 @@ function hintOf({ look }: LogicLanes, lane: Lane, at: number | undefined): strin
  *  opens its parts); and the firing on the bar with its reason. */
 export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegendProps) {
   const { open, toggle, setSkip } = useLaneStore.getState();
+  const watcher = useLaneStore((s) => s.target?.kind === 'watcher');
   const [editing, setEditing] = useState<number | null>(null);
   const close = useCallback(() => {
     setEditing(null);
@@ -98,6 +100,17 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
           </button>
         )}
         {shown.message === null && <span className={styles.note}>{shown.key}</span>}
+        {watcher && shown.message === null && (
+          <IconButton
+            className={styles.close}
+            label="Find its firings"
+            icon={<Search size={14} />}
+            tooltipSide="right"
+            onClick={() => {
+              useFindStore.getState().show(true);
+            }}
+          />
+        )}
         <IconButton
           className={styles.close}
           label="Close the Logic analyzer"

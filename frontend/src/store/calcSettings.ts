@@ -57,7 +57,7 @@ export const DEFAULT_CALC: Calc = {
   cash_interest: false,
 };
 
-/** BT1 (ADR 0258): a new run's idle cash earns 2% a year. */
+/** BT1 (ADR 0259): a new run's idle cash earns 2% a year. */
 export const CALCULATIONS_DEFAULTS: Calculations = {
   ...DEFAULT_CALC,
   risk_free_pct: 2,

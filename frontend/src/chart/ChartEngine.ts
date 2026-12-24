@@ -404,9 +404,10 @@ export class ChartEngine {
     }),
   );
   /** A fractional index's x (bands start and end half a bar outside their bars). */
-  private readonly backgroundLayer = new BackgroundLayer((index) =>
-    logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
-  );
+  private readonly bandX = (index: number) =>
+    logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical));
+  private readonly backgroundLayer = new BackgroundLayer(this.bandX);
+  private readonly foundLayer = new BackgroundLayer(this.bandX);
   /** The active price alerts' lines (QW3): `set` draws them and hears a drag's end. */
   readonly alertLines = new AlertLines({
     priceToY: (price) => this.priceToY(price),
@@ -583,6 +584,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.breakLayer);
     this.main.attachPrimitive(this.countdownLayer);
     this.main.attachPrimitive(this.backgroundLayer);
+    this.main.attachPrimitive(this.foundLayer);
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.profileLayer);
     this.main.attachPrimitive(this.tradeLayer);
@@ -1337,6 +1339,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.breakLayer);
     this.main.attachPrimitive(this.countdownLayer);
     this.main.attachPrimitive(this.backgroundLayer);
+    this.main.attachPrimitive(this.foundLayer);
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.profileLayer);
     this.main.attachPrimitive(this.tradeLayer);
@@ -1539,6 +1542,14 @@ export class ChartEngine {
   /** Show these gap zones (bar indexes of the current bars) under the bars. */
   setGaps(zones: readonly GapZone[]): void {
     this.gapLayer.set(zones);
+  }
+
+  /** Tint the bars Find found (WV1; indexes of the current bars), the one it is at strongly. */
+  setFound(bars: readonly number[], at: number | undefined): void {
+    const color = this.theme.warning;
+    this.foundLayer.set(
+      bars.map((i) => ({ start: i, end: i, color, alpha: i === at ? 0.5 : 0.2 })),
+    );
   }
 
   /** The visible bar indexes (fractional), or null without bars. */

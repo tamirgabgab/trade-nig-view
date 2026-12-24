@@ -1,4 +1,4 @@
-# ADR 0258 — A fair yardstick for a model: idle cash earns, one account is judged, by a role chosen first
+# ADR 0259 — A fair yardstick for a model: idle cash earns, one account is judged, by a role chosen first
 
 - Status: Accepted (2026-12-24)
 - Rounds: BT0 and BT1 (`docs/BT_PLAN.md`). Amends ADR [0050](0050-leaderboard-final-models.md) (what a leaderboard's row must

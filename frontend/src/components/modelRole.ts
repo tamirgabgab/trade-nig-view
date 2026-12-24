@@ -1,5 +1,5 @@
 /**
- * What a leaderboard's models are for (BT1, ADR 0258), as the backend says it (`app.api.leaderboard`):
+ * What a leaderboard's models are for (BT1, ADR 0259), as the backend says it (`app.api.leaderboard`):
  * a saved model's name ends with its role when it passed as "cuts risk", or with what it does not do.
  */
 export const ROLES = {

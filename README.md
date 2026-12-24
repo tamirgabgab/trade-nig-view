@@ -446,7 +446,7 @@ user's machine.
 - Research in depth (by year, cost sweep, every number moved, by regime, against shuffled copies), watchlist runs
   with a one-capital portfolio and a screener, practice by hand in replay, and a leaderboard of final models per
   profile.
-- **A fair yardstick for a model** (BT1, ADR 0258): idle cash earns a rate you set (2% a year at first) and the Sharpe reads
+- **A fair yardstick for a model** (BT1, ADR 0259): idle cash earns a rate you set (2% a year at first) and the Sharpe reads
   the return above it; before a leaderboard run you say what its models are for, to beat the index or to cut risk, and
   every row is judged by that as one account of its symbols, beside holding them, with the result after tax for
   information. A ready list has 20 diversified ETFs, and `scripts/bt_real_run.py` runs all four profiles on your own bars
@@ -691,6 +691,10 @@ user's machine.
   conditions with their values, a gate's score and an expression's parts; a symbol opens
   the chart with the watcher's indicators; pause or mute one row (mute holds all its Telegram messages, the
   follow-up's check-ins and exit included, NT8). Closed bars only.
+- Find a condition on the chart (WV1, ADR 0258): `Ctrl+F` and an expression, `rsi(14) < 30`, say how many times it became true
+  over the symbol's whole history, and Enter takes the chart from one to the next; a watcher's firings too. A bar replay
+  runs until it: Play pauses on the bar where it becomes true, or a button goes straight there, and nothing on the
+  screen says whether it comes later.
 - The Logic analyzer (LK9, ADR 0221): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
   chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
   to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or

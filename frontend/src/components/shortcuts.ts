@@ -46,6 +46,10 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['Alt+R'], action: 'Reset the chart view' },
       { keys: ['Alt+1–4'], action: 'Make chart 1 to 4 of the grid the active one' },
       { keys: ['Alt+A'], action: 'Create an alert' },
+      {
+        keys: ['Ctrl+F'],
+        action: 'Find where a condition became true on the chart; Enter and Shift+Enter move',
+      },
       { keys: ['Shift+→'], action: 'Next bar in a bar replay' },
       { keys: ['Ctrl+Z'], action: 'Undo the last chart change' },
       { keys: ['Ctrl+Y', 'Ctrl+Shift+Z'], action: 'Redo' },

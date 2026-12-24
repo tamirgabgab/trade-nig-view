@@ -25,7 +25,7 @@ from app.data.bar_service import BarService, BarsResult, CachedBars
 from app.data.research import ResearchUniverse, Stay
 from app.models.bars import Interval
 from tests.api.test_board_api import _rows  # pyright: ignore[reportPrivateUsage]
-from tests.api.test_lanes import at, lanes, research, watcher
+from tests.api.test_lanes import at, lanes, occurrences, research, watcher
 from tests.api.test_machine_watchers import (
     ALWAYS,
     MACHINE,
@@ -186,6 +186,9 @@ def test_its_lane_is_the_same_run_and_every_ringing_entry_is_marked(
     assert [x["kind"] for x in got["marks"]] == ["would"] * (len(rings) - 1) + ["fired"]
     assert got["marks"][-1]["text"] == "Fired on entering Continuation"
     assert got["marks"][0]["text"] == "Would have fired on entering Breakout: not in the log"
+    assert occurrences(e2e_client, of) == {
+        "time": [got["time"][s.at] for s in rings], "bars": rung.at + 1, "extended": False,
+    }  # fmt: skip
     # a window of it moves nothing
     a = rung.at - 100
     part = lanes(e2e_client, of, start=int(result.frame.time[a]))

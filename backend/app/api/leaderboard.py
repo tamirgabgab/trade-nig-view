@@ -160,7 +160,7 @@ def _costs(slippage_bps: float) -> BacktestSettings:
     return BacktestSettings(slippage_bps=slippage_bps, borrow_pct=1)
 
 
-#: A ready symbol list beside the large companies' (BT1, ADR 0258): stock markets, bonds, credit,
+#: A ready symbol list beside the large companies' (BT1, ADR 0259): stock markets, bonds, credit,
 #: gold, commodities, real estate and the S&P 500's older sectors, so a board is not only shares
 #: that did well.
 DIVERSIFIED_ETFS = [

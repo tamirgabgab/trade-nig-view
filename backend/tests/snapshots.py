@@ -48,7 +48,7 @@ LK4_IDS = frozenset({"skew", "kurtosis", "autocorr", "vol_of_vol", "rolling_shar
 LK5_IDS = frozenset({"rotation"})
 
 
-#: AB4's Tel Aviv funds (ADR 0178) and BT1's four ETFs (ADR 0258): the benchmark param offers every
+#: AB4's Tel Aviv funds (ADR 0178) and BT1's four ETFs (ADR 0259): the benchmark param offers every
 #: universe symbol, so they joined its options after the earlier rounds' snapshots.
 LATER_FUNDS = frozenset(
     info.symbol

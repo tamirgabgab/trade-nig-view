@@ -10,6 +10,7 @@ import { sellable } from '../portfolio/ledgerView.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useFindStore } from '../store/findStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
@@ -134,6 +135,13 @@ export function ChartContextMenu({
         ]
       : []),
     { label: 'Reset chart view', onSelect: onResetView },
+    {
+      label: 'Find a condition',
+      shortcut: 'Ctrl+F',
+      onSelect: () => {
+        useFindStore.getState().show(false);
+      },
+    },
     {
       label: 'Add indicator',
       shortcut: '/',

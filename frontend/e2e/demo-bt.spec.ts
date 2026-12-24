@@ -6,7 +6,7 @@ import { freshStart } from './fixtures.ts';
 
 /**
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
- * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0258): 2073 to 2079.
+ * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091.
  */
 
 let model: string | null = null;
@@ -38,7 +38,7 @@ test('a leaderboard of models that cut risk', async ({ page }) => {
 
   await demoStep(
     page,
-    '2073',
+    '2085',
     'Strategy › Leaderboard: a ready list of diversified ETFs fills the symbols',
     async () => {
       await board.getByLabel('Fill with a ready list').selectOption('Diversified ETFs');
@@ -48,7 +48,7 @@ test('a leaderboard of models that cut risk', async ({ page }) => {
 
   await demoStep(
     page,
-    '2074',
+    '2086',
     'What the models are for is chosen before the run: to beat holding, or to cut risk',
     async () => {
       const role = board.getByLabel('What the models are for');
@@ -67,7 +67,7 @@ test('a leaderboard of models that cut risk', async ({ page }) => {
 
   await demoStep(
     page,
-    '2075',
+    '2087',
     'Every row is judged by that role on one account of all its symbols: the Passes column',
     async () => {
       // An earlier spec's run may stand on the board: this one's start, then its role's answer.
@@ -84,7 +84,7 @@ test('a leaderboard of models that cut risk', async ({ page }) => {
 
   await demoStep(
     page,
-    '2076',
+    '2088',
     'The account beside holding: the return, after tax for information, the Sharpe and the deepest fall',
     async () => {
       const account = board.getByRole('table', { name: /^Account of / });
@@ -102,7 +102,7 @@ test('a leaderboard of models that cut risk', async ({ page }) => {
 
   await demoStep(
     page,
-    '2077',
+    '2089',
     'A saved model carries its role in its name, whether it cuts risk or not',
     async () => {
       await board.getByRole('button', { name: /^Save as v/ }).click();
@@ -121,7 +121,7 @@ test('interest on idle cash', async ({ page }) => {
 
   await demoStep(
     page,
-    '2078',
+    '2090',
     'Settings › Calculations: the rate idle cash earns, 2% at first, and the fall a model that cuts risk may have',
     async () => {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -138,7 +138,7 @@ test('interest on idle cash', async ({ page }) => {
 
   await demoStep(
     page,
-    '2079',
+    '2091',
     'A backtest earns it while it is out of the market, and its Sharpe reads the return above it',
     async () => {
       const tab = await strategyTab(page);

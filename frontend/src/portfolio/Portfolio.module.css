@@ -173,6 +173,11 @@
   font-size: var(--text-small);
 }
 
+/* A name and its number: not at the two edges of a wide screen. */
+.pairs {
+  max-width: 40rem;
+}
+
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;

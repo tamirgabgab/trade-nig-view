@@ -52,6 +52,14 @@
   background: var(--color-field);
 }
 
+/* The symbols' table scrolls in its place: its width does not push the rows above it past the
+   column. */
+.frame {
+  width: 0;
+  min-width: 100%;
+  overflow-x: auto;
+}
+
 .saved {
   display: flex;
   flex-wrap: wrap;

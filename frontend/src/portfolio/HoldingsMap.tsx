@@ -9,7 +9,7 @@ import { diverging, signedPercent } from '../research/format.ts';
 import research from '../research/Research.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { BASKET_KINDS, dayPercent, holdingId, money } from './ledgerView.ts';
+import { BASKET_KINDS, dayPercent, gainMoney, holdingId, money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 
 const GAP = 2;
@@ -190,7 +190,7 @@ export function HoldingsMap({
               ? s.open === null && color === 'gain'
                 ? 'no gain of its own'
                 : `no ${label.toLowerCase()} known`
-              : `${label.toLowerCase()} ${money(s.amount[color], 'ILS')}`,
+              : `${label.toLowerCase()} ${gainMoney(s.amount[color], 'ILS')}`,
           ].join('; ');
           const { box } = s;
           const look = {

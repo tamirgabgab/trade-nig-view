@@ -194,6 +194,7 @@ describe('Leaderboard', () => {
       'Holdout from 03/01/2017: beat buy-and-hold on 1 of 0',
     );
     const symbols = screen.getByRole('table', { name: 'Symbols of weekly_trend, long only' });
+    expect(symbols.parentElement).toHaveAttribute('tabindex', '0'); // scrolls from the keyboard
     expect(within(symbols).getAllByRole('row')[1]).toHaveTextContent('SPY0.979.00%7.00%20');
     expect(screen.getByText(/Not loaded: NOPE \(Unknown symbol\)/)).toBeInTheDocument();
     expect(screen.getByText(/the holdout from 03\/01\/2017 is seen only/)).toBeInTheDocument();

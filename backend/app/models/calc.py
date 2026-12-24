@@ -12,7 +12,7 @@ constants (the user's answer 13), except the leaderboard's minimum trades and ho
   365). The engine (a short's borrow, a sizing by volatility) and the CAGR keep the measured one.
 * **The risk-free rate** :math:`r_f` (a year): each bar's :math:`r_{f,b} = (1 + r_f)^{1/B} - 1`
   is taken off the returns of the Sharpe and the Sortino (the Sortino's target too). 0: today's.
-* **Interest on idle cash** (BT1, ADR 0258): with ``cash_interest`` the same rate is paid on the
+* **Interest on idle cash** (BT1, ADR 0259): with ``cash_interest`` the same rate is paid on the
   run's idle cash, bar by bar over the time that passed, and it is that interest which is taken off
   the returns (``app.backtest.cash``), in the leaderboard's and the agents' numbers too. Off: a run
   from before BT1. A new run from the screen earns Settings' rate, 2% at first

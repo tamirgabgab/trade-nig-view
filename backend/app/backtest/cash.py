@@ -1,4 +1,4 @@
-r"""The interest idle cash earns (BT1, ADR 0258), one fixed rate a year (Settings > Calculations).
+r"""The interest idle cash earns (BT1, ADR 0259), one fixed rate a year (Settings > Calculations).
 
 With the rate :math:`r` a year, one idle unit of money is worth, at the close of bar :math:`t`,
 

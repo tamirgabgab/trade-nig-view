@@ -1,6 +1,6 @@
 # Phase WV — Find it, see it whole, know where it came from (plan)
 
-- Status: **planned** (2026-12-24). Next: WV1.
+- Status: **WV1 done** (2026-12-24, ADR 0258). Next: WV2.
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.
@@ -51,7 +51,7 @@ mistake is costly, **Sonnet** where the parts exist and the round puts them toge
 
 **Order:** the chart first (WV1, WV2), then the ways to get around (WV3, WV4), the portfolio (WV5), and the pages that gather
 (WV6, WV7), each opened from what came before: a day of WV5's calendar opens WV6's page. WV8 is last because it touches the numbers of
-all of them. WV1, WV3 and WV5 do not touch the same files and can run in parallel sessions.
+all of them. Once the faults of WV1 are in (F2 and F3 are in `frontend/src/portfolio`), WV2, WV3 and WV5 can run in parallel sessions.
 
 Each round takes its ADR and demo step numbers when it starts, from `HANDOFF.md`: Phase QW's close and the bots' phase (BT) run beside this one.
 
@@ -69,9 +69,16 @@ bar, and a mark where it became true. Nothing new is computed; `watch.step` stay
 - A condition that is a number, one with a mistake, no occurrence at all, a symbol that changed: each says so in the bar.
 - **The four faults** above, each measured before and after.
 
+**The user's answers (2026-12-24, before the round):** `Ctrl+F` on the chart alone, with Ctrl+K and the chart's right-click menu; one
+occurrence is the bar where the condition became true, as the lanes and the alerts count; a replay pauses there while it plays **and** has a
+button that jumps to it (a practice: the pause alone); besides an expression, the firings of the watcher open in the Logic analyzer.
+
+**Built** (ADR [0258](adr/0258-find-a-condition-and-run-until-it.md)): `POST /api/occurrences`; the find bar over the charts and the tint behind the
+bars; **Run until a condition** on the replay's bar; the four faults. Of F1, measured again: the board fits its column, and the one table
+that does not (the symbols of an opened row) scrolls in its own frame.
+
 ## Questions to ask before each round
-- **WV1:** where Find opens and by which key; what counts as one occurrence; how a replay goes to the next one; whether the rule open in the
-  Logic analyzer can be found too.
+- **WV1:** asked and answered (above).
 - **WV2:** where A and B are set and shown; whether a cursor stays when the symbol changes; periods lined up by session or by calendar day.
 - **WV3:** what is searched first; the calculator's currency rate; which lists get the selection.
 - **WV4:** the sizes, the range and the scale of the wall; whether it is a page or a view of a list.

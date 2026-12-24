@@ -1,4 +1,4 @@
-r"""A model's symbols on one account, judged against holding them all (BT1, ADR 0258).
+r"""A model's symbols on one account, judged against holding them all (BT1, ADR 0259).
 
 A model is chosen and saved as one set of numbers for all its symbols, and lives as one account, so
 it is judged as one: its symbols' runs in equal shares of one capital (``portfolio.combine``, a

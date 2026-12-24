@@ -32,7 +32,7 @@ bar). The equity is :math:`\text{cash} + s\,u\,P` for side
 The reversal and conflict decisions and the hindsight below take :math:`c` as the commission plus
 the slippage by the price.
 
-**Interest** (BT1, ADR 0258; ``Calc.cash_interest``): at each close, after its fills and a short's
+**Interest** (BT1, ADR 0259; ``Calc.cash_interest``): at each close, after its fills and a short's
 borrow, the account's idle cash earns the time since the close before (``app.backtest.cash``); a
 trade's own profit does not hold it.
 

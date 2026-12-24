@@ -2,7 +2,7 @@
    from `laneLayer.ts`), from the pane's left edge. The pointer goes through to the chart, but for
    the buttons. */
 .lanes {
-  overflow: hidden;
+  overflow-y: clip; /* not "hidden": its buttons' tooltips stand beside it, and nothing scrolls it */
   margin-left: calc(-1 * var(--space-3));
   font-size: var(--text-small);
   pointer-events: none;

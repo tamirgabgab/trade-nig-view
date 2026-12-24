@@ -1,4 +1,4 @@
-"""Interest on idle cash (BT1, ADR 0258) against scalar loops written from the rules: the curve of
+"""Interest on idle cash (BT1, ADR 0259) against scalar loops written from the rules: the curve of
 one idle unit, the returns above it, buy-and-hold's leftover, the shared account and the walk's
 flat bars. The engine's own is in its golden model (``tests/golden/test_backtest_golden.py``)."""
 

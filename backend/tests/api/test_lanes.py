@@ -208,6 +208,56 @@ def test_a_research_watchers_member_is_read_on_its_own_bars_and_sector(
     assert "1" not in lanes(e2e_client, watcher(made))["lanes"][2]["states"]
 
 
+def occurrences(client: TestClient, of: dict[str, Any], symbol: str = "AAPL") -> dict[str, Any]:
+    got = client.post("/api/occurrences", json={"symbol": symbol, "of": of})
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+def marked(got: dict[str, Any]) -> list[str]:
+    """The bars the lanes mark as firings."""
+    return [got["time"][m["at"]] for m in got["marks"] if m["kind"] != "swallowed"]
+
+
+@pytest.mark.usefixtures("at")
+def test_a_watchers_occurrences_are_its_lanes_firings_in_the_log_or_not(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    v = _verdicts(result)
+    k = next(i for i in range(3000, 3500) if v[i] == 1 and v[i - 1] == 0)
+    clock[0] = _after_close(result, k - 1)
+    made = _watch(e2e_client, "rearm", filters=ABOVE, rearm_bars=3, cooldown=4, hold_bars=1)
+    held = _watch(e2e_client, "rearm", filters=DEEP, rearm_bars=3, cooldown=4, hold_bars=2)
+    _check(service)
+    clock[0] = _after_close(result, k)
+    _check(service)
+    for one in (made, held):
+        whole = lanes(e2e_client, watcher(one))
+        got = occurrences(e2e_client, watcher(one))
+        assert got["time"] == marked(whole)
+        assert got["bars"] == whole["closed"] == k + 1
+    assert any(m["kind"] == "swallowed" for m in lanes(e2e_client, watcher(held))["marks"])
+
+
+def test_an_expressions_occurrences_are_where_it_becomes_true_on_closed_bars(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _daily(e2e_client)
+    before, last = result.frame.close[-2:]
+    assert last > before
+    of = {"kind": "expression", "text": f"close > {(before + last) / 2}"}
+    whole = occurrences(e2e_client, of)
+    assert whole["time"] == marked(lanes(e2e_client, of))
+    k = len(result.frame) - 1
+    newest = datetime.fromtimestamp(int(result.frame.time[k]), UTC).date().isoformat()
+    assert (whole["bars"], whole["time"][-1]) == (k + 1, newest)
+    # While that bar is still forming it is none of them, and the earlier ones stand.
+    monkeypatch.setattr(lanes_api, "now", lambda: _after_close(result, k) - 5 * 3600)
+    got = occurrences(e2e_client, of)
+    assert (got["bars"], got["time"]) == (k, whole["time"][:-1])
+
+
 TEXT = "at_least(2, close > sma(10), rsi(7) < 50, close > open)"
 
 
@@ -253,6 +303,10 @@ def test_what_has_no_lanes_says_why(e2e_client: TestClient, service: AlertServic
     def refused(of: dict[str, Any], **more: Any) -> tuple[int, str]:
         body = {"symbol": "AAPL", "of": of, "start": 0, "end": END, **more}
         got = e2e_client.post("/api/lanes", json=body)
+        found = e2e_client.post("/api/occurrences", json={"symbol": body["symbol"], "of": of})
+        assert (found.status_code, found.json()) == (got.status_code, {
+            **got.json(), "instance": "/api/occurrences",
+        })  # fmt: skip
         return got.status_code, got.json()["detail"]
 
     status, why = refused({"kind": "expression", "text": "close - open"})
@@ -272,4 +326,5 @@ def test_the_lanes_store_nothing(e2e_client: TestClient, service: AlertService) 
     made = _watch(e2e_client, filters=ABOVE)
     before = service.snapshot()
     lanes(e2e_client, watcher(made))
+    occurrences(e2e_client, watcher(made))
     assert service.snapshot() == before

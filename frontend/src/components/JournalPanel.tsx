@@ -338,7 +338,12 @@ function Rules({ j }: { j: { broke: JournalGroup; kept: JournalGroup; skipped: J
   return (
     <section className={styles.section} aria-label="Rules">
       <h3 className={styles.heading}>Your rules</h3>
-      <div className={styles.scroll}>
+      <div
+        className={styles.scroll}
+        tabIndex={0}
+        role="group"
+        aria-label="Decisions by the rules, scrolls sideways"
+      >
         <table className={styles.table} aria-label="Decisions by the rules">
           <thead>
             <tr>

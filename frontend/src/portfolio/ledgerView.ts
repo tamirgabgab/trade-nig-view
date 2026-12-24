@@ -104,6 +104,9 @@ export const FIELDS = Object.keys(FIELD_LABELS) as MappedField[];
 export const sign = (currency: LedgerCurrency) => (currency === 'ILS' ? '₪' : '$');
 export const money = (value: number | null | undefined, currency: LedgerCurrency) =>
   format(value, 'money', { currency: sign(currency) });
+/** A gain or a loss in money, with its sign: +₪55.88. */
+export const gainMoney = (value: number | null | undefined, currency: LedgerCurrency) =>
+  format(value, 'money', { currency: sign(currency), signed: true });
 /** A price of the market's, in money: Hide amounts leaves it (QW5). */
 export const unitPrice = (value: number | null | undefined, currency: LedgerCurrency) =>
   format(value, 'money', { currency: sign(currency), yours: false });

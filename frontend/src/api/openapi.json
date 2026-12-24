@@ -16328,6 +16328,51 @@
         }
       }
     },
+    "/api/occurrences": {
+      "post": {
+        "tags": [
+          "lanes"
+        ],
+        "summary": "Rule Occurrences",
+        "description": "Where an expression became true, or a watcher fired, over the whole history.",
+        "operationId": "rule_occurrences_api_occurrences_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OccurrencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccurrencesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such alert or symbol (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/machine": {
       "post": {
         "tags": [
@@ -58081,6 +58126,77 @@
           "counted"
         ],
         "title": "Occurrence"
+      },
+      "OccurrencesRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "of": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WatcherLanes"
+              },
+              {
+                "$ref": "#/components/schemas/ExpressionLanes"
+              }
+            ],
+            "title": "Of",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "expression": "#/components/schemas/ExpressionLanes",
+                "watcher": "#/components/schemas/WatcherLanes"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "of"
+        ],
+        "title": "OccurrencesRequest"
+      },
+      "OccurrencesResponse": {
+        "properties": {
+          "time": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The bars it became true on (a watcher: fired or would have), oldest first, as /api/bars gives their times"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "The closed bars they were looked for on"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "Read on the extended hours' bars too"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "bars",
+          "extended"
+        ],
+        "title": "OccurrencesResponse"
       },
       "OddsBin": {
         "properties": {

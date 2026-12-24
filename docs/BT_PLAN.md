@@ -1,6 +1,6 @@
 # Phase BT — Bots that stand up to a test (plan)
 
-- Status: **BT0 and BT1 done** (2026-12-24, ADR [0258](adr/0258-a-fair-yardstick-for-a-model.md)). BT2 to BT6 are proposals: each starts only when the user asks for it.
+- Status: **BT0 and BT1 done** (2026-12-24, ADR [0259](adr/0259-a-fair-yardstick-for-a-model.md)). BT2 to BT6 are proposals: each starts only when the user asks for it.
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
 - **Safety, unchanged** (CLAUDE.md §10): paper only. No order, no broker, no credential. Claude never sees a holdout
@@ -56,7 +56,7 @@ Decided while building, and told to the user: the share of holding's fall is rea
 the run, so a change of the setting never judges again results already seen.
 
 ## What the yardstick is
-See ADR 0258. In one line each:
+See ADR 0259. In one line each:
 - **Interest.** Idle cash earns $(1 + r)^{\Delta t} - 1$ between two closes, $\Delta t$ in years of 365.25 days. The proceeds of a
   short sale are not the account's money and earn nothing.
 - **Risk-adjusted numbers** are read on the return above that interest, so a rule that never trades has an excess of exactly

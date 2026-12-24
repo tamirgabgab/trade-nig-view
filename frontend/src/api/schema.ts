@@ -5898,6 +5898,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rule Occurrences
+         * @description Where an expression became true, or a watcher fired, over the whole history.
+         */
+        post: operations["rule_occurrences_api_occurrences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/machine": {
         parameters: {
             query?: never;
@@ -24794,6 +24814,31 @@ export interface components {
             mfe?: number | null;
             /** Mae */
             mae?: number | null;
+        };
+        /** OccurrencesRequest */
+        OccurrencesRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["ExpressionLanes"];
+        };
+        /** OccurrencesResponse */
+        OccurrencesResponse: {
+            /**
+             * Time
+             * @description The bars it became true on (a watcher: fired or would have), oldest first, as /api/bars gives their times
+             */
+            time: (string | number)[];
+            /**
+             * Bars
+             * @description The closed bars they were looked for on
+             */
+            bars: number;
+            /**
+             * Extended
+             * @description Read on the extended hours' bars too
+             */
+            extended: boolean;
         };
         /** OddsBin */
         OddsBin: {
@@ -49749,6 +49794,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanesResponse"];
+                };
+            };
+            /** @description No such alert or symbol (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rule_occurrences_api_occurrences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OccurrencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrencesResponse"];
                 };
             };
             /** @description No such alert or symbol (problem+json) */

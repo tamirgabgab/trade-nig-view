@@ -28,7 +28,7 @@ const ACCOUNT_ROWS: readonly [string, (a: Against) => string, (a: Against) => st
   ],
 ];
 
-/** BT1 (ADR 0258): the model on one account over all its symbols, beside holding them all. */
+/** BT1 (ADR 0259): the model on one account over all its symbols, beside holding them all. */
 function AccountTable({ row, role }: { row: LeaderboardRow; role: ModelRole }) {
   const held = row.holdout?.account;
   const parts = [row.account, held].filter((a) => a !== null && a !== undefined);
@@ -130,40 +130,47 @@ export function LeaderboardDetail({
         </p>
       )}
       {role !== null && <AccountTable row={row} role={role} />}
-      <table className={`${f.table} ${t.compact}`} aria-label={`Symbols of ${row.name}`}>
-        <thead>
-          <tr>
-            <th>Symbol</th>
-            <th>DSR</th>
-            <th>Return</th>
-            <th title="Buy-and-hold over the same bars">B&amp;H</th>
-            <th>Trades</th>
-            <th title="This row among the run's rows on the symbol, against buy-and-hold (QB3)">
-              Family
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {row.symbols.map((s) => (
-            <tr
-              key={s.symbol}
-              title={
-                s.note ??
-                `Out of sample ${datesIn(s.first ?? '')} to ${datesIn(s.last ?? '')}, ${String(s.trials)} trials`
-              }
-            >
-              <th scope="row">{symbolName(s.symbol)}</th>
-              <td>{ratio(s.deflated_sharpe)}</td>
-              <td>{formatFraction(s.strategy?.cagr)}</td>
-              <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
-              <td>{s.trades ?? s.strategy?.trades ?? '—'}</td>
-              <td className={t.verdict}>
-                <FamilyVerdict row={s.family} />
-              </td>
+      <div
+        className={t.frame}
+        tabIndex={0}
+        role="group"
+        aria-label={`Symbols of ${row.name}, scrolls sideways`}
+      >
+        <table className={`${f.table} ${t.compact}`} aria-label={`Symbols of ${row.name}`}>
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>DSR</th>
+              <th>Return</th>
+              <th title="Buy-and-hold over the same bars">B&amp;H</th>
+              <th>Trades</th>
+              <th title="This row among the run's rows on the symbol, against buy-and-hold (QB3)">
+                Family
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {row.symbols.map((s) => (
+              <tr
+                key={s.symbol}
+                title={
+                  s.note ??
+                  `Out of sample ${datesIn(s.first ?? '')} to ${datesIn(s.last ?? '')}, ${String(s.trials)} trials`
+                }
+              >
+                <th scope="row">{symbolName(s.symbol)}</th>
+                <td>{ratio(s.deflated_sharpe)}</td>
+                <td>{formatFraction(s.strategy?.cagr)}</td>
+                <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
+                <td>{s.trades ?? s.strategy?.trades ?? '—'}</td>
+                <td className={t.verdict}>
+                  <FamilyVerdict row={s.family} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <Button
         size="sm"
         disabled={disabled}

@@ -303,6 +303,9 @@ def _compute(
     def compute(body: Any) -> tuple[int, Any]:
         if body["id"] == "mfi":
             return 200, {"time": ["2020-04-17", "2020-04-20"], "outputs": {"mfi": [45.0, mfi]}}
+        if body["id"] == "rsi":
+            time = [f"2026-12-{day:02}" for day in range(1, 7)]
+            return 200, {"time": time, "outputs": {"rsi": [None, 31.0, 29.0, 28.0, 30.0, 25.0]}}
         if body["id"] == "expr":
             values = expressions.get(body["params"]["expression"], list(band))
             time = [f"2026-12-{day:02}" for day in range(1, len(values) + 1)]
@@ -556,6 +559,8 @@ def _good() -> dict[str, Any]:
         RELATIONS: (200, {"result": relations, "stale": False}),
         RANKING: (200, {"result": ranking, "stale": False}),
         "/indicators/compute": _compute(),
+        # The newest day may be forming: Find leaves it out, the RSI's line does not.
+        "/occurrences": (200, {"time": ["2026-12-03"], "bars": 5, "extended": False}),
         "/sectors/rotation": (
             200,
             {
@@ -1667,15 +1672,16 @@ CASES: list[tuple[str, Change, str, str]] = [
         "SKIP",
         "the strip is off",
     ),
-    ("2080 [BT1]", _set(BOARD, "diversified", to=["SPY"]), "FAIL", "1 of 20 diversified"),
+    ("2080 [WV1]", _set("/occurrences", "time", to=["2026-12-04"]), "FAIL", "crosses 30 on 2"),
+    ("2092 [BT1]", _set(BOARD, "diversified", to=["SPY"]), "FAIL", "1 of 20 diversified"),
     (
-        "2080 [BT1]",
+        "2092 [BT1]",
         _set("/bars?symbol=E7&interval=1D&limit=1", "bars", to=[]),
         "FAIL",
         "no daily bars yet: E7",
     ),
-    ("2080 [BT1]", _set(BOARD, "run", "rows", 0, "passes", to=None), "FAIL", "a row's judgement"),
-    ("2080 [BT1]", _set(BOARD, "run", to=None), "PASS", "last runs read: 1; idle cash earns 2%"),
+    ("2092 [BT1]", _set(BOARD, "run", "rows", 0, "passes", to=None), "FAIL", "a row's judgement"),
+    ("2092 [BT1]", _set(BOARD, "run", to=None), "PASS", "last runs read: 1; idle cash earns 2%"),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

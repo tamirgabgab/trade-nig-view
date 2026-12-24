@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useFindStore } from '../store/findStore.ts';
 import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
@@ -264,6 +265,17 @@ export function usePaletteCommands(): Command[] {
       run: () => {
         const why = downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
         if (why !== null) ui().showToast(why);
+      },
+    },
+    {
+      id: 'chart-find',
+      group: 'Chart',
+      label: 'Find a condition on the chart…',
+      hint: 'Ctrl+F',
+      keywords: 'find search next previous occurrence expression rule true event',
+      run: () => {
+        ui().setView('chart');
+        useFindStore.getState().show(false);
       },
     },
     {

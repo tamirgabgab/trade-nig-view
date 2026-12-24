@@ -1,4 +1,4 @@
-"""A model's account against holding, by its role, and the tax estimate (BT1, ADR 0258)."""
+"""A model's account against holding, by its role, and the tax estimate (BT1, ADR 0259)."""
 
 from __future__ import annotations
 

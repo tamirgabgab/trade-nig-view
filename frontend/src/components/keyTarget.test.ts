@@ -1,4 +1,4 @@
-import { flipStep } from './keyTarget.ts';
+import { flipStep, opensFind } from './keyTarget.ts';
 
 /** What `flipStep` says of `key` pressed on `on` (the body: nothing has the focus). */
 function step(
@@ -103,4 +103,13 @@ describe('flipStep, the keys of the watchlist (FL1)', () => {
     });
     expect(step('ArrowDown', at('button'), { altKey: true })).toBe(0);
   });
+});
+
+it('Ctrl+F is Find by its physical key, on a Hebrew layout too (WV1)', () => {
+  const key = (init: KeyboardEventInit) => opensFind(new KeyboardEvent('keydown', init));
+  expect(key({ code: 'KeyF', key: 'כ', ctrlKey: true })).toBe(true);
+  expect(key({ code: 'KeyF', key: 'f', metaKey: true })).toBe(true);
+  expect(key({ code: 'KeyF', key: 'f' })).toBe(false); // stars the highlighted indicator
+  expect(key({ code: 'KeyF', key: 'F', ctrlKey: true, shiftKey: true })).toBe(false);
+  expect(key({ code: 'KeyF', key: 'f', altKey: true })).toBe(false); // the Fib tool
 });

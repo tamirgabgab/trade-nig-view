@@ -9,7 +9,7 @@ the sleeve, flat at the close before, trades on a bar, the portfolio allocates t
 of its equity at the last close :math:`E_{t^-}` (never more than the cash: no leverage); the
 allocation then follows the sleeve's equity, :math:`A \, S_t / S_{e-1}`, through its trades
 (costs, reversals and all), and goes back to cash at the first close the sleeve is flat again.
-Idle cash earns the run's interest (BT1, ADR 0258: the time since the grid's last close, at each
+Idle cash earns the run's interest (BT1, ADR 0259: the time since the grid's last close, at each
 close, on the cash its entries left; ``app.backtest.cash``) or nothing; nothing trades between
 entries. The weight is
 

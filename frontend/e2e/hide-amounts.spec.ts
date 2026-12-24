@@ -16,6 +16,9 @@ import { seedEmployer, seedLedger } from './ledgerSeed.ts';
 /** The page's requests not answered yet: a place is read once its numbers are in. */
 const waiting = new WeakMap<Page, Set<unknown>>();
 
+// The ledger's day is Israel's; from its midnight to UTC's the browser of the CI was a day behind.
+test.use({ timezoneId: 'Asia/Jerusalem' });
+
 test.beforeEach(async ({ page }) => {
   const open = new Set<unknown>();
   waiting.set(page, open);
