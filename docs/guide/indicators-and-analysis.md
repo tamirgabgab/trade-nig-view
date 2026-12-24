@@ -855,8 +855,8 @@ the shaded region is where the rule is true, and the trail shows whether the las
   its threshold is 0. A rule that compares one number shows it against its own change over 5 bars.
 - **Trail:** the last **10**, **30** (the default), **60** or **120 bars** joined by a line that fades backwards. The ring at its
   end is the last closed bar.
-- **The points** are the last 250 bars: a filled one is a bar on which the rule was true. The dashed lines are the
-  thresholds. Point at the plot to read the nearest bar above it: its day, its two numbers (→ across, ↑ up) and
+- **The points** are the last 250 bars: a filled one is a bar on which the rule was true, a broken ring one on which it was
+  undecided (a number of it was still missing). The dashed lines are the thresholds. Point at the plot to read the nearest bar above it: its day, its two numbers (→ across, ↑ up) and
   whether the rule was true.
 - **The shaded region** is where the rule would be true on the last bar if these two numbers were there and everything
   else stayed as it is. The conditions that stayed are listed under **Held as on the last bar**, and a number that was

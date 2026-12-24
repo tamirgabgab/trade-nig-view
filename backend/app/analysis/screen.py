@@ -4,7 +4,8 @@ r"""The free screener's fields and its filter logic (LP9, ADR 0161).
 bar uses only that bar and the ones before it (with :math:`C, O, H, L, V` the close, open, high,
 low and volume):
 
-* ``price``: :math:`C_t`; ``age_days``: the days from the bar's close to the run;
+* ``price``: :math:`C_t`; ``age_days``: the days from the last closed bar's close to the run, and 0
+  on every bar before it, the age it had when it closed (LK16, ADR 0246);
 * ``change_pct``: :math:`100\,(C_t / C_{t-1} - 1)`; ``gap_pct``: :math:`100\,(O_t / C_{t-1} - 1)`;
 * ``volume``: :math:`V_t`; ``volume_ratio``: ``rvol`` with 20 bars, :math:`V_t` over the mean of
   the 20 bars **before** :math:`t` (NaN for a symbol without volume);
@@ -174,7 +175,11 @@ class Fields(Mapping[str, FloatArray]):
             case "price":
                 return close
             case "age_days":
-                return (self._now - self._close_times) / DAY
+                age = np.zeros(len(f))
+                newest = int(np.searchsorted(self._close_times, self._now, side="right")) - 1
+                if newest >= 0:
+                    age[newest] = (self._now - self._close_times[newest]) / DAY
+                return age
             case "change_pct":
                 return _pct(close, _previous(close))
             case "gap_pct":

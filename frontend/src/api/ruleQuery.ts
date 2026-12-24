@@ -17,6 +17,10 @@ interface OfRule {
   of: unknown;
 }
 
+/** Ask once more, but not after a refusal (a rule that is not whole, a number): it is the answer. */
+export const onceMore = (times: number, error: Error) =>
+  times < 1 && !(error instanceof ApiError && error.status < 500);
+
 /** Another part of the same symbol's bars. */
 export const sameRule = (a: OfRule, b: OfRule) =>
   a.symbol === b.symbol && JSON.stringify(a.of) === JSON.stringify(b.of);
@@ -55,8 +59,7 @@ export function useRuleQuery<Body, Answer>(
     },
     staleTime: REFRESH_MS,
     refetchInterval: live ? REFRESH_MS : false,
-    // A refusal (a rule that is not whole) is the answer.
-    retry: (times, error) => times < 1 && !(error instanceof ApiError && error.status < 500),
+    retry: onceMore,
   });
   const waits = query.isFetching && asked !== null && body !== null && step(asked, body);
   if (JSON.stringify(asked) !== JSON.stringify(body) && !waits) setAsked(body);

@@ -45,7 +45,7 @@ export function RuleEdit({
   const text = String(own.params['expression'] ?? '');
   const apply = async (typed: string) => {
     const full = await writtenOut(typed, interval, true);
-    carryLook(text, full);
+    carryLook(own.uid, text, full);
     setParams(own.uid, { ...own.params, expression: full });
     setEditing(false);
   };

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from app.indicators import core
 from app.indicators.ma import length_param, source_param
-from app.indicators.registry import IndicatorSpec, OutputSpec, Params
+from app.indicators.registry import IndicatorSpec, OutputSpec, Params, length_lookback
 from app.indicators.rsi import rsi
 from app.models.bars import BarFrame, FloatArray
 
@@ -65,6 +65,7 @@ SPEC = IndicatorSpec(
         OutputSpec("d", "D", "line", "#FF6D00"),
     ),
     warmup=warmup,
+    lookback=lambda p: length_lookback(p) + int(p["k_smoothing"]) + int(p["d_smoothing"]),
     compute=compute,
     learn_slug="stochastic-rsi",
     description="Where the RSI sits in its own recent range, from 0 to 100.",

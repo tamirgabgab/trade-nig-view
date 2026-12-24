@@ -171,6 +171,42 @@ def test_the_last_bar_is_in_the_region_exactly_when_the_rule_is_true_on_it(
     assert seen == {True, False}
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "schmitt(open, 98, 103) and volume > 50",
+        "not schmitt(open, 98, 103, 4) and volume > 50",
+        "not schmitt(open, 103, 98, 4) or volume > 90",
+        "rose(open < 100) or volume > 80",
+        "not rose(volume > 50) and open > 97",
+        "fell(open < 100 or volume > 60)",
+        "open > 0.99 * sma(5) and volume < 2 * lag(volume, 1) - 3",
+    ],
+)
+def test_the_region_is_the_rule_on_a_last_bar_that_stands_there(text: str) -> None:
+    """Against the rule itself, on bars whose last one is moved to each place (LK16)."""
+    rng = np.random.default_rng(11)
+    n = 60
+    opens, close, volumes = rng.normal(100, 3, n), rng.normal(100, 3, n), rng.uniform(0, 100, n)
+
+    def frame(at: int, x: float, y: float) -> BarFrame:
+        first, volume, c = (v[: at + 1].copy() for v in (opens, volumes, close))
+        first[-1], volume[-1] = x, y
+        return BarFrame.from_columns(np.arange(at + 1) * 86_400, first, c, c, c, volume=volume)
+
+    held: set[bool] = set()
+    for at in range(30, n):
+        whole = frame(at, opens[at], volumes[at])
+        rule = pair("open", "volume", text, context(whole), Interval.D1, slice(at - 20, at + 1))
+        r = region(rule, *rule.quantities)
+        for x, y in spots(r, 12):
+            moved = context(frame(at, x, y))
+            true = pair("open", "volume", text, moved, Interval.D1, slice(at, at + 1)).met[-1]
+            assert inside(r, x, y) == (true == 1), (at, x, y)
+        held.add(bool(r.held))
+    assert held == ({False, True} if "rose" in text or "fell" in text else {False})
+
+
 def test_a_held_condition_blocks_when_its_other_verdict_alone_would_shade() -> None:
     frame = frame_of(np.linspace(100, 140, 60) + np.sin(np.arange(60.0)))
     text = f"{RSI} < 40 and close > {FAST} and close < 90 and held(close > 0, 2)"

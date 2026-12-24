@@ -13,7 +13,19 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.analysis import blocks, expr, expr_eval, machine, schematic, schematic_edit
+from app.analysis import (
+    blocks,
+    board,
+    expr,
+    expr_eval,
+    lanes,
+    machine,
+    machine_watch,
+    missing,
+    plane,
+    schematic,
+    schematic_edit,
+)
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import compile_expression
 from app.models.bars import Interval
@@ -113,6 +125,8 @@ def test_the_modules_never_evaluate_a_text() -> None:
         r"^\s*(import|from)\s+ast\b",
         re.MULTILINE,
     )
-    for module in (expr, expr_eval, blocks, machine, schematic, schematic_edit):
+    language = (expr, expr_eval, blocks, schematic, schematic_edit)
+    readers = (board, missing, lanes, plane, machine, machine_watch)
+    for module in (*language, *readers):
         source = Path(module.__file__ or "").read_text(encoding="utf-8")
         assert not forbidden.search(source), module.__name__

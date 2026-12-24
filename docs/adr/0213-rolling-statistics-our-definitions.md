@@ -1,6 +1,6 @@
 # ADR 0213 — Rolling statistics: our definitions
 
-- Status: Accepted (2026-12-21)
+- Status: Accepted (2026-12-21); amended by ADR 0246
 - Round: LK4 (`docs/LK_PLAN.md`); the user's answers are under "Answers (2026-12-21, before LK4)". Additions only: no
   existing number, id or default moved. No new dependency.
 
@@ -37,7 +37,8 @@ docstring.
 ## Consequences
 - The estimators are noisy at 63 bars; each learn page gives the standard error and says so.
 - An intraday watcher reads a tail that can be shorter than a year, so its Sharpe's $B_t$ is measured on that tail, as
-  Historical Volatility's already is: on 1-minute bars the scale can be off by about a quarter (the learn page says so).
+  Historical Volatility's already is: on 1-minute bars the scale can be off by about a quarter. (Since ADR 0246 it reads
+  5,000 bars: at most 7 % on 1-minute bars, and nothing on 30-minute and 1-hour ones.)
 - `sectors.rolling_correlation` works in blocks, as `core.stdev`: a window of thousands on a long intraday chart took
   gigabytes. Its numbers are the same bit for bit.
 

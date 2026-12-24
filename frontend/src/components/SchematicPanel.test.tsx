@@ -95,7 +95,6 @@ describe('SchematicPanel (LK12)', () => {
       to: { time: 1000 * HOUR, interval: '1h' },
       start: 998 * HOUR,
     });
-    expect(asked[0]).not.toHaveProperty('replay');
     expect(block('rsi(14): 48.00')).toBeInTheDocument();
     expect(block('rsi(14) < 30: not true')).toBeInTheDocument();
     expect(block('latch(rsi(14) < 30, rsi(14) > 60): undecided')).toBeInTheDocument();
@@ -246,16 +245,6 @@ describe('SchematicPanel (LK12)', () => {
     await waitFor(() => {
       expect(asked.map((b) => b.to?.time)).toEqual([1000 * HOUR, 1003 * HOUR]);
     });
-    expect(asked[1]?.replay).toEqual({ time: 1003 * HOUR, interval: '1h' });
-    // Another symbol's replay is not this chart's.
-    act(() => {
-      useReplayStore.setState({ symbol: 'MSFT' });
-    });
-    waiting[1]?.();
-    await waitFor(() => {
-      expect(asked).toHaveLength(3);
-    });
-    expect(asked[2]).not.toHaveProperty('replay');
   });
 
   it('says when there is no rule, or the one picked is gone', async () => {

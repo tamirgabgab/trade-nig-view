@@ -105,7 +105,7 @@ function SettingsForm({
     if (current === undefined) return;
     const params = effectiveParams(spec, current.params);
     if (typeof patch['expression'] === 'string')
-      carryLook(String(params['expression']), patch['expression']);
+      carryLook(uid, String(params['expression']), patch['expression']);
     setParams(uid, { ...params, ...patch });
   };
   const commitRef = useRef(commit);

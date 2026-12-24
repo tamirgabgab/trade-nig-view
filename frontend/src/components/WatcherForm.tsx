@@ -9,7 +9,7 @@ import {
   type Interval,
 } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
-import { HIGHER_INTERVALS, useIndicatorList } from '../api/indicators.ts';
+import { HIGHER_INTERVALS, useIndicatorList, type OutputInfo } from '../api/indicators.ts';
 import { useScreenFields } from '../api/screens.ts';
 import { useWatchlists } from '../api/watchlists.ts';
 import { RuleGroups } from '../screener/RuleGroups.tsx';
@@ -124,7 +124,8 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     params: copied?.strategy?.params ?? {},
   });
   const [trigger, setTrigger] = useState<Trigger>(
-    original?.trigger === 'every' ? 'every' : 'rearm',
+    // A machine's is always `every`: rows written in its place start as a new watcher's do.
+    original?.trigger === 'every' && copied?.machine == null ? 'every' : 'rearm',
   );
   const [rearmBars, setRearmBars] = useState(
     copied?.rearm_bars ?? notifications.watcher_rearm_bars,
@@ -141,11 +142,24 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const research = scope === RESEARCH; // once a night, on its daily bars
   const daily = interval === '1D';
   const withExtended = extendedHoursOn(true, interval, true);
+  // The rows of the Watch board that the original paused or muted, while it watches the same symbols.
+  const rows = seed !== null && scope === scopeKey(seed.scope) ? original?.body : undefined;
+  const [paused, muted] = [rows?.paused_symbols ?? [], rows?.muted_symbols ?? []];
+  const held = [
+    ...(paused.length > 0 ? [`paused ${paused.map(symbolName).join(', ')}`] : []),
+    ...(muted.length > 0 ? [`muted ${muted.map(symbolName).join(', ')}`] : []),
+  ];
   // The daily fields are a daily bar's: on other bars only the price is one (the bar's close).
   const options = fieldOptions(fields).filter((f) => daily || f.id === 'price');
-  const indicators = all.filter(
-    (i) => !UNWATCHABLE.has(i.id) && (isIntraday(interval) || !i.intradayOnly),
-  );
+  const sides = groups.flatMap((g) => g.rows.flatMap((r) => [r.left, r.right]));
+  // A mark (Buy, a cross) has a value on its own bar only: a row on it is never false between two
+  // of them, so it would fire once and not re-arm. A rule that reads one already keeps it.
+  const watched = (id: string, o: OutputInfo) =>
+    o.plot !== 'markers' ||
+    sides.some((s) => s.kind === 'indicator' && s.id === id && s.output === o.name);
+  const indicators = all
+    .filter((i) => !UNWATCHABLE.has(i.id) && (isIntraday(interval) || !i.intradayOnly))
+    .map((i) => ({ ...i, outputs: i.outputs.filter((o) => watched(i.id, o)) }));
   const longer = research
     ? []
     : HIGHER_INTERVALS.filter((h) => INTERVALS.indexOf(h) > INTERVALS.indexOf(interval));
@@ -196,6 +210,8 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       active: true,
       rule: ruleOf(written, states),
       ...(telegram !== null && { telegram }),
+      ...(paused.length > 0 && { paused_symbols: paused }),
+      ...(muted.length > 0 && { muted_symbols: muted }),
       // A strategy takes its side and exits from its file; it has no exit condition here.
       ...(followUp !== null && {
         follow_up: kind === 'strategy' ? { ...followUp, exit: 'none', exit_expr: null } : followUp,
@@ -464,6 +480,9 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             />
             Pause {original.title}, so that only the copy rings
           </label>
+        )}
+        {held.length > 0 && (
+          <p className={form.hint}>On the Watch board, as in the original: {held.join('; ')}.</p>
         )}
         <p className={form.hint}>
           Checked when each {interval} bar closes on each symbol, while ChartLab runs.{' '}

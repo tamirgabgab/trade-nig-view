@@ -18,7 +18,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.board import events, resume_from
-from app.data.alerts import AlertService, Fired
+from app.data.alerts import AlertIn, AlertService, Fired
 from app.data.board import BoardService, BoardStore, TelegramState, WatchRow, key_of
 from app.data.live import Tick
 from app.errors import ChartLabError
@@ -150,6 +150,26 @@ def test_a_paused_row_is_not_checked_and_resumes_without_firing(
     (row,) = _rows(e2e_client)
     assert row["paused"] is False
     assert row["state"] in ("met", "not_met")
+
+
+def test_a_watcher_made_again_keeps_its_paused_and_muted_symbols(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """A copy of a watcher, and a deleted one put back (LK16)."""
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 300)
+    made = _watch(e2e_client)
+    url = f"/api/board/{made['id']}/AAPL"
+    _check(service)
+    e2e_client.put(url, json={"paused": True, "muted": True})
+    old = service.snapshot().alerts[0]
+    again = AlertIn.model_validate(old.model_dump(include=set(AlertIn.model_fields)))
+    e2e_client.delete(f"/api/alerts/{made['id']}")
+    copy = e2e_client.post("/api/alerts", json=again.model_dump(mode="json"))
+    assert copy.status_code == 201, copy.text
+    _check(service)
+    (row,) = _rows(e2e_client)
+    assert (row["paused"], row["muted"]) == (True, True)
 
 
 def test_a_muted_row_skips_telegram_only(

@@ -4,7 +4,8 @@ import type { Block } from '../api/schematic.ts';
 import styles from './BlockEditor.module.css';
 
 /** A parameter of a block (LK13): a list where its values are known, else a field that is set on
- *  leaving it or with Enter. One left out shows its default. */
+ *  leaving it or with Enter. One left out shows its default. What is typed while the drawing of the
+ *  value before it is read stays. */
 export function BlockParam({
   pin,
   label,
@@ -17,13 +18,22 @@ export function BlockParam({
   const value = pin.text ?? '';
   const [typed, setTyped] = useState(value);
   const [shown, setShown] = useState(value);
+  /** The value that was set, until the drawing has another (null: none is on its way). */
+  const [sent, setSent] = useState<string | null>(null);
   if (value !== shown) {
     setShown(value);
-    setTyped(value);
+    setSent(null);
+    if (typed === (sent ?? shown)) setTyped(value);
   }
   const set = (text: string) => {
-    if (text.trim() !== '' && text !== value) onSet(text.trim());
-    else setTyped(value);
+    const next = text.trim();
+    if (next === '' || (next === value && sent === null)) {
+      setTyped(sent ?? value);
+      return;
+    }
+    setTyped(next);
+    setSent(next);
+    onSet(next);
   };
   if (pin.options.length > 0)
     return (

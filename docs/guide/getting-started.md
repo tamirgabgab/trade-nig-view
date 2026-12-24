@@ -122,6 +122,23 @@ Two of them are pages of their own on the left rail, beside the five views: **Ca
 | A free screener of your rows on the last closed daily bar, with saved screens | **More tabs** › **Screener** at the rail's foot ([The screener](learn:guide-chart#the-screener)) | [The free screener](learn:screener) |
 | CSV files of the tables you analyse | **Download CSV** beside each table, and the chart's right-click menu ([CSV files](learn:guide-chart#csv-files)) | — |
 
+## Phase LK: what's new and where
+
+Indicators and logic for alerts (Phase LK, 2026-12). The page to start from is
+[Rules and logic, page by page](learn:rules-and-logic): one rule through every screen below.
+
+| What | Where | Learn more |
+|---|---|---|
+| 23 indicators: volume flow, momentum, trend and squeeze, the shape and the memory of returns, a rolling Sharpe, drawdown, relative rotation | The Indicators dialog, a watcher's or a screen's rows, and expressions ([Reading the indicators by family](learn:guide-indicators-and-analysis#reading-the-indicators-by-family)) | [The new indicators](learn:rules-and-logic#the-new-indicators) |
+| The rotation of the sectors, a group or a watchlist on one map | **Sectors › Rotation** ([Rotation](learn:guide-research#rotation)) | [Relative rotation](learn:relative-rotation) |
+| Groups that need **at least** so many rows or a **score**, a row that **stays true until** a second number, a rule **held for** so many bars | **Create watcher** ([Watchers](learn:guide-chart#watchers)) | [Watchers](learn:watchers) |
+| The condition that blocks a rule, and how far it is, in σ and in ATR | The rail's **Watch board** ([The watch board](learn:guide-chart#the-watch-board)) | [Watchers](learn:watchers#how-to-read-it) |
+| Every condition as a lane under the bars, with each firing and why another bar did not fire; names, colours and buses | The lanes button beside a rule ([The Logic analyzer](learn:guide-chart#the-logic-analyzer)) | [One rule, four pictures](learn:rules-and-logic#one-rule-four-pictures) |
+| Two numbers of a rule against each other, with the region where it is true | The scatter button beside a rule ([Phase plane](learn:guide-indicators-and-analysis#phase-plane)) | [The phase plane](learn:rules-and-logic#the-phase-plane) |
+| Memory in expressions: a latch and a toggle, a value kept from an event, the highest since it, a count since it, `rose` and `fell`, `then` within a range of bars | A row's **Expression**, and its full editor ([Expressions](learn:guide-chart#expressions)) | [Memory and events](learn:expression#memory-and-events) |
+| A rule as gates and wires with their values, changed there by hand | The circuit button beside a rule, and the full editor of an expression ([Schematic](learn:guide-indicators-and-analysis#schematic)) | [The schematic](learn:rules-and-logic#the-schematic) |
+| State machines: steps that wait for each other, remember values and end by a time limit, with their drawing, their history and what followed each state | **Create watcher** › **A state machine** ([State machines](learn:guide-chart#state-machines)) | [Memory, and how to choose it](learn:rules-and-logic#memory-and-how-to-choose-it) |
+
 ## Help inside the app
 
 - **Learn pages** (the book icon in the sidebar's icons, above Calendar, or `Ctrl+K` and "Open a learn page…"): a

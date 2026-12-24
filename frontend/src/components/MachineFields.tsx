@@ -20,7 +20,7 @@ import {
   withTarget,
 } from './machineDraft.ts';
 import styles from './MachineFields.module.css';
-import { CANCEL, ownerOf, type Part, partOf } from './machineLayout.ts';
+import { boxesOf, ownerOf, type Part, partOf } from './machineLayout.ts';
 import { MachineStateFields } from './MachineStateFields.tsx';
 import { aboutPart, partSaid } from './machineText.ts';
 import { MoveRows } from './MoveRows.tsx';
@@ -72,7 +72,9 @@ export function MachineFields({
   const all = [{ id: IDLE, name: 'Idle' }, ...states];
   const owner = ownerOf(picked);
   const state = value.states.find((s) => String(s.id) === owner);
-  const shown = owner === CANCEL || state !== undefined ? picked : String(IDLE);
+  // A row that was removed leaves its state picked, a state Idle.
+  const parts = boxesOf(value, true).flat();
+  const shown = [picked, owner].find((p) => parts.includes(p)) ?? String(IDLE);
 
   /** Show a part's fields, the cursor in its own. */
   const open = (part: Part) => {

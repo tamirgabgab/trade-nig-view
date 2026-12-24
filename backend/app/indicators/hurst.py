@@ -71,7 +71,7 @@ def slope(scales: tuple[int, ...], f: FloatArray) -> FloatArray:
 
 def rolling_hurst(frame: BarFrame, w: int) -> FloatArray:
     r = hv.returns(frame)
-    profile = np.concatenate(([np.nan], np.cumsum(r[1:])))
+    profile = np.concatenate((core.nan_like(r[:1]), np.cumsum(r[1:])))
     scales = tuple(s for s in SCALES if s <= w // 4)
     h = slope(scales, fluctuations(profile, w, scales))
     h[:w] = np.nan  # the boxes span at most w bars: values only once there are w returns

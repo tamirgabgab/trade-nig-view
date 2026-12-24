@@ -147,9 +147,7 @@ def phase_plane(
         read = (
             lanes.read_expression(of, body.symbol, service)
             if isinstance(of, ExpressionLanes)
-            else lanes.read_watcher(
-                of, body.symbol, service, alerts, sector_index(universe), now, clock
-            )
+            else lanes.read_watcher(of, body.symbol, service, alerts, sector_index(universe), now)
         )
         result = read.result
         shown = window(result)
