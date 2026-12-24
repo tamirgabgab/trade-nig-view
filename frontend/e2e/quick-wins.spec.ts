@@ -50,6 +50,71 @@ test('My colors: numbers, cards and tinted cells take the picked pair; the candl
   for (const [dir, colour] of colours) expect(colour).toBe(rgb(dir === 'up' ? gain : loss));
 });
 
+// The app's own CSS, as the build writes it (`#fff`, not `#ffffff`), and not tokens.css as text.
+test('My colors read on every theme of the built app', async ({ page }) => {
+  await page.goto('/');
+  const read = await page.request.get('/api/settings');
+  let { revision } = (await read.json()) as { revision: number };
+  const { settings } = (await read.json()) as { settings: { appearance: object } };
+  const themes = 'dark light midnight graphite amber paper contrast black'.split(' ');
+  for (const theme of themes) {
+    const saved = await page.request.put('/api/settings', {
+      data: {
+        revision,
+        settings: {
+          ...settings,
+          appearance: {
+            ...settings.appearance,
+            theme,
+            pnl: 'my_colors',
+            gain_color: '#2f6fe4',
+            loss_color: '#ffa657',
+          },
+        },
+      },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+    ({ revision } = (await saved.json()) as { revision: number });
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(page.locator('html')).toHaveAttribute('data-pnl', 'my_colors');
+    // The least contrast of a gain and of a loss on a surface, and of the text on a full tint.
+    const least = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      const ink = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      if (ink === null) throw new Error('no canvas');
+      const light = (...layers: [string, number][]) => {
+        for (const [token, share] of layers) {
+          ink.globalAlpha = share;
+          ink.fillStyle = style.getPropertyValue(token).trim();
+          ink.fillRect(0, 0, 1, 1);
+        }
+        const [r = 0, g = 0, b = 0] = [...ink.getImageData(0, 0, 1, 1).data].map((v) => {
+          const x = v / 255;
+          return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+      };
+      const ratio = (a: number, b: number) => Math.max(a, b) / Math.min(a, b);
+      const surfaces = ['--color-bg', '--color-surface', '--color-surface-raised'];
+      return {
+        text: Math.min(
+          ...['--color-up-text', '--color-down-text'].flatMap((t) =>
+            surfaces.map((s) => ratio(light([t, 1]), light([s, 1]))),
+          ),
+        ),
+        fill: Math.min(
+          ...['--color-gain-fill', '--color-loss-fill'].map((t) =>
+            ratio(light(['--color-text', 1]), light(['--color-surface', 1], [t, 0.55])),
+          ),
+        ),
+      };
+    });
+    expect(least.text, theme).toBeGreaterThanOrEqual(theme === 'contrast' ? 7 : 4.5);
+    expect(least.fill, theme).toBeGreaterThanOrEqual(4.4); // a canvas rounds each layer
+  }
+});
+
 /** The widest any button of the top bar passes the window's right edge, in px (0: none does). */
 const overflow = (page: Page) =>
   page.evaluate(() => {

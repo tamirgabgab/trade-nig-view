@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { keepsPrevious } from './replayPlaceholder.ts';
+import { settled } from './settled.ts';
 
 /**
  * News (E9, ADR 0080): `GET /api/news`, the chart symbol's headlines by bar and its unusual bars
@@ -125,7 +126,7 @@ export function useMarkSeen() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: { symbol: string; time: number }) => apiPost('/news/seen', body, (b) => b),
-    onSettled: () => client.invalidateQueries({ queryKey: ['news'] }),
+    onSettled: settled(() => client.invalidateQueries({ queryKey: ['news'] })),
   });
 }
 

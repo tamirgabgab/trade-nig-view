@@ -69,7 +69,7 @@ export function GainColorFields() {
       </p>
       {notes.alike && (
         <p className={styles.hint} role="status">
-          These two are hard to tell apart; only the sign will say which is a loss.
+          These two are hard to tell apart: a loss may look like a gain.
         </p>
       )}
       {notes.correlation && (

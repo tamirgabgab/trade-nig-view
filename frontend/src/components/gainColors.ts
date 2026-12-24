@@ -9,12 +9,16 @@ type Rgb = readonly [number, number, number];
 const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
 
-/** '#rrggbb' or 'rgb(r g b / a%)', as styles/tokens.css writes them; null for anything else. */
+/** '#rrggbb' or 'rgb(r g b / a%)', as styles/tokens.css writes them, or the build's shorter
+ *  '#rgb' and '#rrggbbaa'; null for anything else. */
 function parse(css: string): { rgb: Rgb; alpha: number } | null {
-  const hex = /^#([0-9a-f]{6})$/i.exec(css.trim())?.[1];
-  if (hex !== undefined) {
-    const n = parseInt(hex, 16);
-    return { rgb: [n >> 16, (n >> 8) & 255, n & 255], alpha: 1 };
+  const short = css
+    .trim()
+    .replace(/^#([0-9a-f]{3,4})$/i, (_, d: string) => `#${d.replace(/./g, '$&$&')}`);
+  const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(short);
+  if (hex !== null) {
+    const n = parseInt(hex[1] ?? '', 16);
+    return { rgb: [n >> 16, (n >> 8) & 255, n & 255], alpha: parseInt(hex[2] ?? 'ff', 16) / 255 };
   }
   const rgb = /^rgb\((\d+) (\d+) (\d+) \/ (\d+)%\)$/.exec(css.trim());
   if (rgb === null) return null;
@@ -52,6 +56,13 @@ function moved(from: Rgb, to: Rgb, passes: (c: Rgb) => boolean): Rgb {
 
 /** The surfaces a gain or a loss is written on, and those a selected row's soft accent covers. */
 const PANELS = ['--color-bg', '--color-surface', '--color-surface-raised'];
+const TOKENS = [
+  ...PANELS,
+  '--color-hover',
+  '--color-accent-soft',
+  '--color-text',
+  '--color-text-strong',
+];
 
 /** A picked colour on the theme `read` gives the tokens of: its text and its tint. */
 export function shades(
@@ -61,6 +72,8 @@ export function shades(
 ): { text: string; fill: string } {
   const at = (token: string) => parse(read(token)) ?? { rgb: BLACK, alpha: 1 };
   const color = parse(picked)?.rgb ?? BLACK;
+  // Never judged against a colour that could not be read: shown as it was picked.
+  if (TOKENS.some((t) => parse(read(t)) === null)) return { text: picked, fill: picked };
   const panels = PANELS.map((t) => at(t).rgb);
   const soft = at('--color-accent-soft');
   const grounds = [

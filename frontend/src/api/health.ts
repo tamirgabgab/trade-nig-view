@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { apiGet, ApiError, fieldsOf, isRecord, type Schemas } from './client.ts';
 
 export type Health = Pick<Schemas['HealthResponse'], 'status' | 'version' | 'offline'>;
 
@@ -31,5 +31,7 @@ export function useHealth() {
     retry: false,
     staleTime: 0,
   });
-  return { ...query, down: query.errorUpdatedAt > query.dataUpdatedAt };
+  // An error the server wrote is an answer.
+  const down = query.errorUpdatedAt > query.dataUpdatedAt && !(query.error instanceof ApiError);
+  return { ...query, down };
 }

@@ -4,12 +4,12 @@ import styles from './BottomBar.module.css';
 /** Backend connection indicator (green = API reachable, red = down), in the top bar on every view
  *  (UX5): a dot with its tooltip, and its words only when the backend is down. */
 export function HealthBadge() {
-  const { data, down } = useHealth();
+  const { data, down, isError } = useHealth();
 
   let state: 'pending' | 'ok' | 'down' = 'pending';
   let text = 'API …';
   let title = 'Checking backend connection';
-  if (down) {
+  if (down || isError) {
     state = 'down';
     text = 'API down';
     title = "ChartLab's server does not answer";

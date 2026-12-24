@@ -133,6 +133,7 @@ export const fetchConversation = (client: QueryClient, id: number) =>
   client.query({
     queryKey: ['chat-conversation', id],
     staleTime: 0,
+    retry: false, // the drawer says why, at once
     queryFn: () => apiGet(`/assistant/conversations/${String(id)}`, conversation),
   });
 

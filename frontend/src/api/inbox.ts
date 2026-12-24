@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, checked, type Schemas } from './client.ts';
+import { settled } from './settled.ts';
 
 /**
  * The notification centre (UT4, ADR 0189), `/api/inbox`: the backend's events (alerts and
@@ -30,14 +31,14 @@ export const useInbox = () =>
 /** Mark messages read (null: every one), and clear the centre. */
 export function useInboxActions() {
   const client = useQueryClient();
-  const settled = () => client.invalidateQueries({ queryKey: KEY });
+  const settle = settled(() => client.invalidateQueries({ queryKey: KEY }));
   const read = useMutation({
     mutationFn: (ids: number[] | null) => apiPost('/inbox/read', { ids }, none),
-    onSettled: settled,
+    onSettled: settle,
   });
   const clear = useMutation({
     mutationFn: () => apiDelete('/inbox'),
-    onSettled: settled,
+    onSettled: settle,
   });
   return { read: read.mutate, clear: clear.mutate };
 }

@@ -298,6 +298,17 @@ function c0(name: string, vars: Map<string, string>): Rgba {
 
 // QW1 (ADR 0248): any colour picked in My colors is readable on every theme, measured with this
 // file's own contrast and not the module's.
+// The build's CSS writes a token shorter, and that is what the app reads: '#fff', '#2962ff2e'.
+const built = (value: string) =>
+  value
+    .replace(
+      /^rgb\((\d+) (\d+) (\d+) \/ (\d+)%\)$/,
+      (_, ...v: string[]) =>
+        `#${[...v.slice(0, 3).map(Number), Math.round(Number(v[3]) * 2.55)]
+          .map((n) => n.toString(16).padStart(2, '0'))
+          .join('')}`,
+    )
+    .replace(/^#(.)\1(.)\2(.)\3$/, '#$1$2$3');
 const PICKS = ['#000000', '#ffffff', '#ffff00', '#000080', '#ff00ff', '#7f7f7f', '#089981'];
 describe.each(THEMES.flatMap((t) => PICKS.map((p) => [t, p])))(
   '%s theme, %s picked',
@@ -309,7 +320,7 @@ describe.each(THEMES.flatMap((t) => PICKS.map((p) => [t, p])))(
       return ref === undefined ? v : raw(ref);
     };
     const min = t === 'contrast' ? 7 : 4.5;
-    const { text, fill } = shades(picked, raw, min);
+    const { text, fill } = shades(picked, (name) => built(raw(name)), min);
     const c = (name: string) => c0(name, vars);
 
     it('as text it passes on every surface and on a selected row', () => {

@@ -108,8 +108,8 @@ The background picture of **My image** stays in this browser only (it is large).
     every table and card, and the tinted cells of the heatmap and of Sectors. The candles, the volume and the rest of
     what a chart draws stay green and red, or the colours set under **Chart**.
   - A colour that would be hard to read on the theme is made lighter or darker by itself, so each theme may show a
-    slightly different shade. A line says when the two are hard to tell apart (the sign still tells a loss), or when
-    one is close to the correlation colours.
+    slightly different shade. A line says when the two are hard to tell apart, or when one is close to the
+    correlation colours.
   - **Reset colors** goes back to the theme's green and red. A change of exactly zero has no colour.
 - **Chart background:** tiles in groups, each a small picture of the background; a click puts it on the chart
   at once (the arrows move between the tiles). **Plain:** **Solid** and **Gradient**. **Patterns:** **Topo lines**,

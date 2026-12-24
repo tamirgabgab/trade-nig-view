@@ -4,6 +4,7 @@ import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
 import type { EquityPlanRequest } from './planner.ts';
+import { settled } from './settled.ts';
 
 /**
  * The real portfolio's ledger (XY12, ADR 0190): `/api/ledger`. Typed or imported from a file;
@@ -111,7 +112,7 @@ function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>, scope?: { id: strin
   return useMutation({
     mutationFn: fn,
     ...(scope && { scope }),
-    onSettled: () => {
+    onSettled: settled(() => {
       for (const heavy of HEAVY) {
         void client.invalidateQueries({ queryKey: [...LEDGER_KEY, heavy] });
       }
@@ -119,7 +120,7 @@ function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>, scope?: { id: strin
         queryKey: LEDGER_KEY,
         predicate: ({ queryKey }) => !HEAVY.includes(queryKey[LEDGER_KEY.length] as string),
       });
-    },
+    }),
   });
 }
 
@@ -661,8 +662,9 @@ function useWords<A>(fn: (arg: A) => Promise<unknown>, reads: string[]) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSettled: () =>
+    onSettled: settled(() =>
       Promise.all(reads.map((r) => client.invalidateQueries({ queryKey: [...LEDGER_KEY, r] }))),
+    ),
   });
 }
 

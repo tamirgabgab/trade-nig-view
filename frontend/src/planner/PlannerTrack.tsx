@@ -198,9 +198,10 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
     setBusy(true);
     setError(null);
     try {
-      const value = await client.query(
-        performanceQuery(account === 'all' ? null : Number(account), 'ILS', ''),
-      );
+      const value = await client.query({
+        ...performanceQuery(account === 'all' ? null : Number(account), 'ILS', ''),
+        retry: false,
+      });
       // The value on the last day on or before the month's date.
       const index = value.days.findLastIndex((d) => d <= day);
       const last = value.days.at(-1);

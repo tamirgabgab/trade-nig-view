@@ -35,5 +35,6 @@ export function useDiagnostics() {
   return useQuery({
     queryKey: ['diagnostics'],
     queryFn: ({ signal }) => apiGet('/diagnostics', parseDiagnostics, { signal }),
+    retry: false, // Copy diagnostics waits for it
   });
 }

@@ -242,7 +242,9 @@ export async function applyProposal(
     }
     case 'indicator': {
       const { id, params } = bodyOf<IndicatorBody>(p);
-      const spec = (await client.query(INDICATOR_LIST)).find((i) => i.id === id);
+      const spec = (await client.query({ ...INDICATOR_LIST, retry: false })).find(
+        (i) => i.id === id,
+      );
       if (spec === undefined) {
         ui.showToast(`No indicator ${id} in this version`);
         return false;

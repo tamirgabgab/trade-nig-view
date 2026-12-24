@@ -137,7 +137,7 @@ export function ScreenResults({
                   {result.columns.map((c) => (
                     <td key={c.key} className={c.kind === 'label' ? undefined : styles.num}>
                       {MOVES.has(c.key) ? (
-                        <Gain value={Number(r.values[c.key])} text={cell(c, r)} />
+                        <Gain value={Number(r.values[c.key] ?? 0)} text={cell(c, r)} />
                       ) : (
                         cell(c, r)
                       )}

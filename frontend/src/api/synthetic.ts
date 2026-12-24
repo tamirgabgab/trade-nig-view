@@ -624,7 +624,10 @@ export function fetchShuffleRange(
   client: QueryClient,
   request: { source: string; seed: number },
 ): Promise<ShufflePreview> {
-  return client.query(shuffleQuery({ ...request, ...WHOLE_RANGE_DRAW, start: null, end: null }));
+  return client.query({
+    ...shuffleQuery({ ...request, ...WHOLE_RANGE_DRAW, start: null, end: null }),
+    retry: false,
+  });
 }
 
 function parsePreview(body: unknown): ReturnPreview {

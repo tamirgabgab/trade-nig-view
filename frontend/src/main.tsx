@@ -41,7 +41,8 @@ const queryClient = new QueryClient({
       staleTime: 60_000,
       refetchOnWindowFocus: false,
       // A server that does not answer is waited for (QW2): what is on the screen stays, and what
-      // is missing fills in when it is back. Any other failure is tried three times more.
+      // is missing fills in when it is back. Any other failure is tried three times more. A read
+      // someone waits for (`client.query`) sets `retry: false`, a mutation uses `settled`.
       retry: (times, e) => e instanceof ServerDownError || times < 3,
       retryDelay: (times, e) =>
         e instanceof ServerDownError ? DOWN_POLL_MS : Math.min(1000 * 2 ** times, 30_000),

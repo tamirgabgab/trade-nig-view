@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ALERTS_KEY, type Alert } from './alerts.ts';
 import { apiDelete, apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
+import { settled } from './settled.ts';
 
 /**
  * The first research (NT5, ADR 0168), `/api/research/events`: "what happened after X?" on a set
@@ -48,7 +49,7 @@ export const loadStudy = (name: string) => apiGet(savedPath(name), parseResult);
 
 export function useStudyActions() {
   const client = useQueryClient();
-  const reload = () => client.invalidateQueries({ queryKey: SAVED_KEY });
+  const reload = settled(() => client.invalidateQueries({ queryKey: SAVED_KEY }));
   const save = useMutation({
     mutationFn: ({ name, id }: { name: string; id: string }) =>
       apiPut(savedPath(name), { id }, (b) => b as SavedStudy),
@@ -61,7 +62,7 @@ export function useStudyActions() {
   const watch = useMutation({
     mutationFn: (body: Schemas['WatchStudy']) =>
       apiPost('/research/events/watch', body, (b) => b as Alert),
-    onSettled: () => client.invalidateQueries({ queryKey: ALERTS_KEY }),
+    onSettled: settled(() => client.invalidateQueries({ queryKey: ALERTS_KEY })),
   });
   return { save, remove, watch };
 }

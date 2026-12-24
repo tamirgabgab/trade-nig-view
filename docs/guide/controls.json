@@ -79,7 +79,7 @@
     "^App toolbar › More › Save layout [^›]+ Ctrl\\+S$": "guide-chart#the-top-toolbar",
     "^Settings › General › Sounds › Volume \\d+%$": "guide-settings#general",
     "^Watchlist and details › Scan › Scan results › [^›]+$": "guide-chart#scan",
-    "^Watchlist and details › Desk › (?:Scan|News and earnings date|Trigger|Exits|Setup history and session clock|Calibrated odds and range|Size and evidence|Pre-trade check|Why card|Alerts from the plan|Record in the journal) (?:Done|Waiting|Missing|Blocked|Stale)(?: Skipped)?$": "guide-desk#the-steps",
+    "^Watchlist and details › Desk › (?:Scan|News and earnings date|Trigger|Exits|Setup history and session clock|Calibrated odds and range|Size and evidence|Pre-trade check|Why card|Alerts from the plan|Record in the journal) (?:Done|Waiting|Missing|Waits for the plan|Blocked|Stale)(?: Skipped)?$": "guide-desk#the-steps",
     "^Watchlist and details › Desk › [^›]+ › ": "guide-desk#inside-a-step",
     "^Sectors › Portfolio › Portfolios › [^›]+$": "guide-research#portfolio",
     "^Watchlist and details › Trade plan › Check › Record decision › Decision tags › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#check",

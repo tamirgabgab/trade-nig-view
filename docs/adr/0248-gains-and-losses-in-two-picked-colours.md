@@ -28,9 +28,10 @@ three built-in pairs go on changing candles and numbers together.
 from the theme's background, in 50 steps, and stops at the first that passes 4.5:1 (7:1 on High contrast) on every
 surface a number is written on, a selected and a hovered row included. As a fill it moves toward the background until the
 number on it passes. It is computed when a colour or the theme changes, and rounded to whole channels before the check, so
-what is written is what was checked.
+what is written is what was checked. The built app's CSS writes a token shorter than `tokens.css` does (`#fff`,
+`#2962ff2e`), so both forms are read; if a token cannot be read, the colour is shown as it was picked.
 
-**What is said, not blocked.** Two colours closer than 0.15 in OKLab get a line saying that only the sign tells a loss.
+**What is said, not blocked.** Two colours closer than 0.15 in OKLab get a line saying that they are hard to tell apart.
 A colour as close to the correlation's pair gets a line too. Correlation does not switch by itself as it does with Blue
 up, orange down, since no fixed rule would hold for any colour.
 
@@ -47,3 +48,6 @@ one component, `Gain`, and the rule that exists (`data-dir`). Zero has no colour
 - A new tinted cell uses `--color-gain-fill` and `--color-loss-fill`, a new drawn mark `--color-up` and `--color-down`.
   `tokens.test.ts` checks the fills on every theme and pair.
 - The same picked colour may look slightly different on two themes.
+- No tint under plain text is stronger than 55%. The parameter sweep's grid went up to 70%, and now stops there too.
+- `e2e/quick-wins.spec.ts` measures the contrast on all eight themes of the built app, since a unit test that reads
+  `tokens.css` as text does not see what the build made of it.

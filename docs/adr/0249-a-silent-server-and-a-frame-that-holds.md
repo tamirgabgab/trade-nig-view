@@ -19,7 +19,13 @@ answered, and becomes a `ServerDownError` with the sentence the user reads. An e
 **Queries wait for the server.** A query that fails with `ServerDownError` is tried again every 3 seconds without end,
 and never turns into an error: the data on screen stays, and a screen with none shows its loading state. Any other failure
 is tried three more times, the library's default. A query that sets its own `retry` still fails, with the same sentence;
-it is asked again when the server is back.
+it is asked again when the server is back. Waiting without end has two exceptions, where someone waits for the answer:
+- a form: a mutation that failed does not wait for the lists it refreshes (`settled` in `api/settled.ts`), so it says
+  why at once;
+- a read on a click (`client.query`): it sets `retry: false`.
+
+In development, Vite's proxy answers 500 for a closed backend; it hangs up instead, so both ways of running look the
+same to the page.
 
 **One note over every view.** `ServerDown`, mounted once: what happened, from when the screen is, what to do, and Retry.
 It is fixed under the top bar and moves nothing. The health check is its only source (every 3 seconds while the server
@@ -29,7 +35,7 @@ closes, and a layout that could not be saved is saved.
   a page that replaces the view (it would hide the data the user was reading).
 
 **Portfolio tells reading from empty.** Until the accounts and the holdings were read it says "Reading your portfolio…";
-an empty table is drawn only from an answer.
+a table is drawn only from its own answer, so the transactions stay when only the holdings failed.
 
 **The frame.**
 - The top bar has one part that gives way, the layout's button: its name shortens, and below 1,560 px only a save that
@@ -41,5 +47,6 @@ an empty table is drawn only from an answer.
 - An error of the alert's form is under its field, which gets the keyboard; its date is the app's `DateField`.
 
 ## Consequences
-- New code calls the API through `request()` or the helpers over it in `api/client.ts`, never `fetch`.
+- New code calls the API through `request()` or the helpers over it in `api/client.ts`, never `fetch`. A mutation that
+  waits for its refresh does it through `settled`.
 - `e2e/quick-wins.spec.ts` holds the widths from 1280 to 1920 px, the layout shift under 0.1, and the silent server.
