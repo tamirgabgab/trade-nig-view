@@ -4,6 +4,7 @@ migration and adds ``app-v<VERSION>.db`` (``scripts/make_appdb_fixture.py``); th
 
 from __future__ import annotations
 
+import base64
 import shutil
 import sqlite3
 from collections.abc import Iterator
@@ -101,6 +102,21 @@ def test_lk14s_machine_reads_back(opened: tuple[TestClient, Path, Path]) -> None
     assert above["moves"] == [{"when": "close > @level", "to": "Higher"}]
     assert above["remember"] == [{"name": "level", "expr": "highest(high, 5)"}]
     assert (higher["ring"], machine["cancel"]) == (True, "close < @entry_low")
+
+
+@pytest.mark.parametrize("opened", [APPDB / "app-v19.db"], indirect=True, ids=lambda p: p.name)
+def test_ui2s_edited_row_is_known_as_its_file_gave_it(
+    opened: tuple[TestClient, Path, Path],
+) -> None:
+    client = opened[0]
+    row = client.get("/api/ledger/transactions").json()[0]
+    assert (row["edited"], row["amount"]) == (True, 21)
+    mapping = client.get("/api/ledger/mappings").json()["Synthetic"]
+    csv = b"day,kind,symbol,units,amount\n2026-01-06,buy,AAA,2,20\n"
+    body = {"account_id": row["account_id"], "file_name": "synthetic.csv", "mapping": mapping}
+    body["content"] = base64.b64encode(csv).decode()
+    preview = client.post("/api/ledger/import/preview", json=body).json()
+    assert [r["known"] for r in preview["rows"]] == [True]
 
 
 @pytest.mark.parametrize("opened", FIXTURES[-1:], indirect=True, ids=lambda p: p.name)

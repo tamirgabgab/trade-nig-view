@@ -11,8 +11,9 @@ version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carrie
 version 10 :data:`SCHEMA_V10` (RM0's securities), version 12 :data:`SCHEMA_V12` (RM3's
 withholding and reported half-years), version 13 :data:`SCHEMA_V13` (RM4's US brokers and guard),
 version 14 :data:`SCHEMA_V14` (RM5's stand-ins), version 15 :data:`SCHEMA_V15` (RM8's fees of
-the funds), version 17 :data:`SCHEMA_V17` (RM9's theses, rules and answers) and version 18
-:data:`SCHEMA_V18` (RM10's awards and goals).
+the funds), version 17 :data:`SCHEMA_V17` (RM9's theses, rules and answers), version 18
+:data:`SCHEMA_V18` (RM10's awards and goals) and version 19 :data:`SCHEMA_V19` (UI2's rows of an
+import as their file gave them, once edited).
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from app.data.issuers import Country, Issuer, IssuerKind
-from app.ledger.book import Currency, Kind, Txn
+from app.ledger.book import Currency, Kind, Txn, same
 from app.ledger.employer import Award
 from app.ledger.goals import Goal
 from app.storage.documents import connect
@@ -230,9 +231,17 @@ SCHEMA_V18 = (
     employer INTEGER NOT NULL
 )""",
 )
+#: UI2 (ADR 0256), schema version 19: a row of an import as its file gave it, kept while the
+#: transaction differs from it. The next file that holds the row is then known by it.
+SCHEMA_V19 = (
+    """CREATE TABLE IF NOT EXISTS ledger_edits (
+    txn_id   INTEGER PRIMARY KEY,
+    imported TEXT NOT NULL
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
-    "to_amount, value_date, note, import_id"
+    "to_amount, value_date, note, import_id, id IN (SELECT txn_id FROM ledger_edits)"
 )
 _GOAL = "name, day, amount, linked, deposit, accounts, employer"
 _AWARD = "kind, symbol, day, units, price, vest_years, cliff_months, vest_every, sold, saved"
@@ -338,6 +347,34 @@ def _txn(row: tuple[Any, ...]) -> Txn:
         value_date=_day(row[13]),
         note=row[14],
         import_id=row[15],
+        edited=bool(row[16]),
+    )
+
+
+def _trade(t: Txn) -> tuple[int, str, str, str] | None:
+    """The key of what was said of a buy or a sale (``ledger_answers``); None: another kind."""
+    if t.kind not in ("buy", "sell") or t.symbol is None:
+        return None
+    return t.account_id, t.day.isoformat(), t.symbol, t.kind
+
+
+def _values(t: Txn) -> tuple[Any, ...]:
+    """A transaction as its row, without its id, its import and when it was added."""
+    return (
+        t.account_id,
+        t.day.isoformat(),
+        t.kind,
+        t.currency,
+        t.symbol,
+        t.units,
+        t.amount,
+        t.fee,
+        t.tax,
+        t.ratio,
+        t.to_currency,
+        t.to_amount,
+        None if t.value_date is None else t.value_date.isoformat(),
+        t.note,
     )
 
 
@@ -381,6 +418,7 @@ class LedgerStore:
                 *SCHEMA_V15,
                 *SCHEMA_V17,
                 *SCHEMA_V18,
+                *SCHEMA_V19,
             ):
                 self._conn.execute(statement)
 
@@ -444,6 +482,7 @@ class LedgerStore:
                     f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
                     (account_id,),
                 )
+            self._drop_edits()
         return gone.rowcount > 0
 
     # Transactions
@@ -501,26 +540,87 @@ class LedgerStore:
             "INSERT INTO ledger_transactions (account_id, day, kind, currency, symbol, units, "
             "amount, fee, tax, ratio, to_currency, to_amount, value_date, note, import_id, created)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                t.account_id,
-                t.day.isoformat(),
-                t.kind,
-                t.currency,
-                t.symbol,
-                t.units,
-                t.amount,
-                t.fee,
-                t.tax,
-                t.ratio,
-                t.to_currency,
-                t.to_amount,
-                None if t.value_date is None else t.value_date.isoformat(),
-                t.note,
-                import_id,
-                self._clock(),
-            ),
+            (*_values(t), import_id, self._clock()),
         )
         return int(cur.lastrowid or 0)
+
+    def change(self, t: Txn, check: Check, said: Mapping[str, str | bool | None]) -> Txn | None:
+        """Put ``t`` in the place of the transaction of its id once ``check`` passes with it (UI2),
+        and what was said of its trade moves with it; None when there is none. Its import and when
+        it was added stay, and a row of an import keeps what its file gave. ``said``: what
+        :meth:`save_answer` takes, of the trade as it is now."""
+        with self._lock:
+            every = self._all()
+            before = next((x for x in every if x.id == t.id), None)
+            if before is None:
+                return None
+            check([t if x.id == t.id else x for x in every])
+            with self._conn:
+                self._conn.execute(
+                    "UPDATE ledger_transactions SET account_id = ?, day = ?, kind = ?, "
+                    "currency = ?, symbol = ?, units = ?, amount = ?, fee = ?, tax = ?, "
+                    "ratio = ?, to_currency = ?, to_amount = ?, value_date = ?, note = ? "
+                    "WHERE id = ?",
+                    (*_values(t), t.id),
+                )
+                if before.import_id is not None:
+                    self._keep_imported(before, t)
+                self._move_answer(_trade(before), _trade(t))
+                if said and t.kind in ("buy", "sell"):
+                    key = (t.account_id, t.day, t.symbol or "", t.kind)
+                    self._update_answer(key, said)
+            return next(x for x in self._all() if x.id == t.id)
+
+    def _keep_imported(self, before: Txn, t: Txn) -> None:
+        """What the file gave the row ``before``, while ``t`` is not that."""
+        self._conn.execute(
+            "INSERT OR IGNORE INTO ledger_edits (txn_id, imported) VALUES (?, ?)",
+            (t.id, json.dumps([t.id, *_values(before), before.import_id])),
+        )
+        (first,) = [o for o in self._as_imported() if o.id == t.id]
+        if (same(first), first.note) == (same(t), t.note):
+            self._conn.execute("DELETE FROM ledger_edits WHERE txn_id = ?", (t.id,))
+
+    def _move_answer(
+        self, old: tuple[int, str, str, str] | None, new: tuple[int, str, str, str] | None
+    ) -> None:
+        """What was said of the trade ``old`` to the trade ``new``, which keeps its own when it has
+        one. The other transactions of ``old``'s day and symbol are the same trade: with any left,
+        it keeps its words too."""
+        if old is None or new is None or old == new:
+            return
+        where = "WHERE account_id = ? AND day = ? AND symbol = ?"
+        left = self._conn.execute(
+            f"SELECT 1 FROM ledger_transactions {where} AND kind = ?",  # noqa: S608 - fixed
+            old,
+        ).fetchone()
+        if left:
+            move = (
+                "INSERT OR IGNORE INTO ledger_answers "  # noqa: S608 - fixed
+                "(account_id, day, symbol, side, reason, as_written) "
+                f"SELECT ?, ?, ?, ?, reason, as_written FROM ledger_answers {where} AND side = ?"
+            )
+        else:
+            move = (
+                "UPDATE OR IGNORE ledger_answers "  # noqa: S608 - fixed
+                f"SET account_id = ?, day = ?, symbol = ?, side = ? {where} AND side = ?"
+            )
+        self._conn.execute(move, (*new, *old))
+
+    def _as_imported(self) -> list[Txn]:
+        rows = self._conn.execute("SELECT imported FROM ledger_edits").fetchall()
+        return [_txn((*json.loads(r[0]), True)) for r in rows]
+
+    def as_imported(self) -> list[Txn]:
+        """The edited rows of the imports as their files gave them, by their transactions' ids."""
+        with self._lock:
+            return self._as_imported()
+
+    def _drop_edits(self) -> None:
+        """What a deleted transaction's file gave goes with it."""
+        self._conn.execute(
+            "DELETE FROM ledger_edits WHERE txn_id NOT IN (SELECT id FROM ledger_transactions)"
+        )
 
     def delete(self, txn_id: int, check: Check) -> bool:
         """Delete a transaction once ``check`` passes without it; False when there is none."""
@@ -531,6 +631,7 @@ class LedgerStore:
             check([t for t in every if t.id != txn_id])
             with self._conn:
                 self._conn.execute("DELETE FROM ledger_transactions WHERE id = ?", (txn_id,))
+                self._drop_edits()
         return True
 
     # Imports
@@ -557,6 +658,7 @@ class LedgerStore:
                     "DELETE FROM ledger_transactions WHERE import_id = ?", (import_id,)
                 )
                 self._conn.execute("DELETE FROM ledger_imports WHERE id = ?", (import_id,))
+                self._drop_edits()
         return True
 
     # Column mappings

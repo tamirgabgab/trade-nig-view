@@ -102,6 +102,8 @@ class Txn:
     value_date: date | None = None
     note: str = ""
     import_id: int | None = None
+    #: A row of an import that is no longer as its file gave it (UI2).
+    edited: bool = False
 
     @property
     def price(self) -> float | None:
@@ -241,6 +243,17 @@ class Book:
     balances: dict[int, Balance] = field(default_factory=dict[int, Balance])
     #: Every lot's piece each sell took, in the order played (XY15's tax by year).
     sold: list[Piece] = field(default_factory=list[Piece])
+
+
+def same(t: Txn) -> tuple[object, ...]:
+    """What two transactions that are one have in common (UI2): all the book computes with, its
+    numbers to ten significant digits. Not the note nor the value date: a row typed by hand and
+    the same one in a broker's file differ there."""
+    numbers = (t.units, t.amount, t.fee, t.tax, t.ratio, t.to_amount)
+    return (
+        *(t.account_id, t.day, t.kind, t.currency, t.symbol, t.to_currency),
+        *(None if n is None else f"{n:.10g}" for n in numbers),
+    )
 
 
 def ordered(txns: Iterable[Txn]) -> list[Txn]:

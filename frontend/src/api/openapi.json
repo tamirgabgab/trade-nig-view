@@ -12823,6 +12823,57 @@
       }
     },
     "/api/ledger/transactions/{txn_id}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Change Transaction",
+        "description": "Change a transaction in its place (UI2): it stays in its import, and what was said of its\ntrade goes with it. A 422 names what the ledger cannot hold of it, a 409 the later one that\nwould be left impossible.",
+        "operationId": "change_transaction_api_ledger_transactions__txn_id__put",
+        "parameters": [
+          {
+            "name": "txn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Txn Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerChangeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerTransaction"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "ledger"
@@ -15112,6 +15163,30 @@
       }
     },
     "/api/ledger/answers": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "List Answers",
+        "description": "What was said of each trade: the form that changes one starts from it (UI2).",
+        "operationId": "list_answers_api_ledger_answers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerSaid"
+                  },
+                  "type": "array",
+                  "title": "Response List Answers Api Ledger Answers Get"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "ledger"
@@ -39718,6 +39793,44 @@
         ],
         "title": "IdeasResponse"
       },
+      "ImportedRows": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/AddedTransaction"
+            },
+            "type": "array",
+            "title": "Transactions",
+            "description": "The newest 100 of them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "file_name",
+          "account",
+          "rows",
+          "transactions"
+        ],
+        "title": "ImportedRows",
+        "description": "What one file added (UI2)."
+      },
       "InboxList": {
         "properties": {
           "messages": {
@@ -44349,6 +44462,39 @@
         ],
         "title": "LedgerCash"
       },
+      "LedgerChangeIn": {
+        "properties": {
+          "transaction": {
+            "$ref": "#/components/schemas/LedgerTransactionIn"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "description": "Why it broke a rule (RM9)",
+            "default": ""
+          },
+          "as_written": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Written",
+            "description": "A sale's: for the thesis's reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction"
+        ],
+        "title": "LedgerChangeIn",
+        "description": "A transaction as it should be, and what the user says of its trade now: what is left out\nstays as it was said."
+      },
       "LedgerChart": {
         "properties": {
           "symbol": {
@@ -44520,6 +44666,12 @@
             "title": "Thesis",
             "description": "One is written with it, today",
             "default": false
+          },
+          "instead": {
+            "type": "integer",
+            "title": "Instead",
+            "description": "The saved transaction it changes; 0: a new one",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -46828,6 +46980,15 @@
           },
           "mapping": {
             "$ref": "#/components/schemas/ColumnMapping"
+          },
+          "keep": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Keep",
+            "description": "Lines the ledger has already, to save once more (UI2)",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -48229,6 +48390,11 @@
             ],
             "title": "Error",
             "description": "Why the row is skipped"
+          },
+          "known": {
+            "type": "boolean",
+            "title": "Known",
+            "description": "The ledger has this transaction already: saved only with its line in `keep`"
           }
         },
         "type": "object",
@@ -48236,7 +48402,8 @@
           "line",
           "cells",
           "transaction",
-          "error"
+          "error",
+          "known"
         ],
         "title": "LedgerPreviewRow"
       },
@@ -48886,6 +49053,56 @@
           "rules"
         ],
         "title": "LedgerRules"
+      },
+      "LedgerSaid": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "as_written": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Written"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "symbol",
+          "side",
+          "reason",
+          "as_written"
+        ],
+        "title": "LedgerSaid"
       },
       "LedgerSale": {
         "properties": {
@@ -50694,6 +50911,11 @@
             ],
             "title": "Import Id"
           },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "description": "A row of an import, changed since (UI2)"
+          },
           "warning": {
             "anyOf": [
               {
@@ -50726,6 +50948,7 @@
           "value_date",
           "note",
           "import_id",
+          "edited",
           "warning"
         ],
         "title": "LedgerTransaction"
@@ -61390,7 +61613,15 @@
               "$ref": "#/components/schemas/AddedTransaction"
             },
             "type": "array",
-            "title": "Added"
+            "title": "Added",
+            "description": "Typed one by one"
+          },
+          "imported": {
+            "items": {
+              "$ref": "#/components/schemas/ImportedRows"
+            },
+            "type": "array",
+            "title": "Imported"
           },
           "holdings": {
             "items": {
@@ -61404,6 +61635,7 @@
         "type": "object",
         "required": [
           "added",
+          "imported",
           "holdings"
         ],
         "title": "PortfolioDay"

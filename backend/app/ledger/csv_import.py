@@ -35,13 +35,15 @@ import csv
 import io
 import math
 import re
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
 
-from app.ledger.book import CURRENCIES, KINDS, Currency, Kind, LedgerError, Txn, normalize
+from app.ledger.book import CURRENCIES, KINDS, Currency, Kind, LedgerError, Txn, normalize, same
 
 Field_ = Literal[
     "day",
@@ -116,6 +118,23 @@ class ParsedRow:
     cells: list[str]
     txn: Txn | None
     error: str | None
+
+
+def known(rows: Iterable[ParsedRow], saved: Iterable[Txn]) -> set[int]:
+    """The lines whose transaction the ledger has already (UI2): each saved one stands for one row
+    of the file, so a second equal trade of a day is still new. ``saved`` holds an edited row twice
+    under its id: as it is, and as its own file gave it."""
+    ids: defaultdict[tuple[object, ...], list[int]] = defaultdict(list)
+    for t in saved:
+        ids[same(t)].append(t.id)
+    taken: set[int] = set()
+    lines: set[int] = set()
+    for r in rows:
+        free = [] if r.txn is None else [i for i in ids.get(same(r.txn), []) if i not in taken]
+        if free:
+            taken.add(free[0])
+            lines.add(r.line)
+    return lines
 
 
 @dataclass(frozen=True, slots=True)
