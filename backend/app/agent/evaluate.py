@@ -241,12 +241,12 @@ def rolling(r: FloatArray, window: int = ROLLING) -> FloatArray:
     return rolling_sharpe(r, window)
 
 
-def interest_of(ran: AgentRun, upto: int) -> FloatArray | None:
-    """What the account's idle cash earned each of ``record``'s sessions (BT1); None: nothing."""
+def excess_of(ran: AgentRun, r: FloatArray, upto: int) -> FloatArray:
+    """``record``'s returns ``r`` above what the account's idle cash earned (BT1): the Sharpes'."""
     if ran.account.idle is None:
-        return None
+        return r
     _, grown, base = record(ran, ran.account.idle * ran.capital, upto)
-    return returns_of(grown, base)
+    return above(r, returns_of(grown, base))
 
 
 def combined_days(
@@ -447,8 +447,7 @@ def evaluate(
     _, held, held_base = record(ran, ran.held, upto)
     r = returns_of(equity, base)
     r_bh = returns_of(held, held_base)
-    interest = interest_of(ran, upto)
-    x = r if interest is None else above(r, interest)  # the Sharpes read these
+    x = excess_of(ran, r, upto)
     t = len(r)
 
     band, source = band_of(definition, ran, now, records, rates)
@@ -570,8 +569,7 @@ def compare_out(
         )
     their_closes, their_equity, base = record(ran, ran.account.equity, upto)
     theirs = returns_of(their_equity, base)
-    their_interest = interest_of(ran, upto)
-    their_x = theirs if their_interest is None else above(theirs, their_interest)
+    their_x = excess_of(ran, theirs, upto)
     common, mine_at, their_at = np.intersect1d(closes, their_closes, return_indices=True)
     a, b = r[mine_at], theirs[their_at]
     e = enough(len(common), MIN_RETURNS)

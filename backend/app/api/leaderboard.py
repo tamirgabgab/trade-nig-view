@@ -10,8 +10,7 @@ holding them all, judged by the run's declared role (BT1, ``app.backtest.account
 index, or it cuts risk), and on how many symbols it beat buy-and-hold after costs. A family needs
 ``min_trades`` (30 by default) out of sample over all the symbols to be ranked. The top row, and any
 row saved, is then run once on the holdout no choice has seen; Save stores it as the strategy
-"<Profile> — vN · <side>", marked with what it does: it cuts risk, or it
-does not do what its role asks.
+"<Profile> — vN · <side>", marked when it cuts risk, or does not do what its role asks.
 """
 
 from __future__ import annotations

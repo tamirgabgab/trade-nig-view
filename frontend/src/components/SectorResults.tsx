@@ -14,8 +14,9 @@ const ratio = (v: number | null | undefined) => format(v, 'ratio');
 /**
  * A watchlist run by sector (E4, ADR 0069), from the same runs as the Symbols tab (nothing ran
  * twice). Each row: what the sector's allocations added to the watchlist's one portfolio, over the
- * capital (the shares and the idle cash's interest, BT1, add up to its total return), then the sector's stocks alone on
- * the full capital against buy-and-hold of its ETF. A click on a sector shows its own portfolio.
+ * capital (the shares and the idle cash's interest, BT1, add up to its total return), then the
+ * sector's stocks alone on the full capital against buy-and-hold of its ETF. A click on a sector
+ * shows its own portfolio.
  */
 export function SectorResults({
   run,
