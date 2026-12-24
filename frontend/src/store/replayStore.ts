@@ -31,6 +31,8 @@ export interface ReplayState {
   start: (symbol: string, day?: string) => void;
   /** Show the bars up to and including this one; `jump`: a new start, bring it into view. */
   setCursor: (time: Bar['time'], jump?: boolean) => void;
+  /** Straight to a later bar and pause there (WV1): not a new start, but it comes into view. */
+  runTo: (time: Bar['time']) => void;
   setPlaying: (playing: boolean) => void;
   setSpeed: (speed: ReplaySpeed) => void;
   exit: () => void;
@@ -73,6 +75,9 @@ export const useReplayStore = create<ReplayState>()((set) => ({
       // A new start (a jump) is a new forecast origin; a step forward keeps the frozen one.
       forecastFrom: jump || s.forecastFrom === null ? cursor : s.forecastFrom,
     }));
+  },
+  runTo: (cursor) => {
+    set((s) => ({ cursor, playing: false, jumps: s.jumps + 1 }));
   },
   setPlaying: (playing) => {
     set({ playing });

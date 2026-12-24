@@ -1,7 +1,8 @@
 /**
  * Background tints (a `background` indicator output, e.g. the market regime) as one series
  * primitive behind the bars: each run of bars with the same non-zero value is a full-height band
- * in that value's colour, from half a bar before its first bar to half a bar after its last.
+ * in that value's colour, from half a bar before its first bar to half a bar after its last. Find's
+ * bars (WV1) are a layer of their own.
  */
 import type {
   IPrimitivePaneRenderer,
@@ -17,6 +18,8 @@ export interface BackgroundRun {
   start: number;
   end: number;
   color: string;
+  /** How strong, when not a background's faint tint. */
+  alpha?: number;
 }
 
 const ALPHA = 0.1;
@@ -72,7 +75,7 @@ export class BackgroundLayer implements ISeriesPrimitive {
           const x1 = this.indexToX(run.start - 0.5);
           const x2 = this.indexToX(run.end + 0.5);
           if (x1 === null || x2 === null) continue;
-          context.fillStyle = withAlpha(run.color, ALPHA);
+          context.fillStyle = withAlpha(run.color, run.alpha ?? ALPHA);
           context.fillRect(x1, 0, x2 - x1, mediaSize.height);
         }
       });

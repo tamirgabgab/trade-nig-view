@@ -1,7 +1,8 @@
-import { ChevronLast, Pause, Play, Shuffle, StepForward, X } from 'lucide-react';
+import { ChevronLast, Flag, Pause, Play, Shuffle, StepForward, X } from 'lucide-react';
 import { useMemo } from 'react';
 
 import type { Bar } from '../api/bars.ts';
+import { useFindStore } from '../store/findStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
 import { REPLAY_SPEEDS, useReplayStore, type ReplaySpeed } from '../store/replayStore.ts';
 import { dayEnds } from './calendar.ts';
@@ -33,6 +34,7 @@ export function ReplayBar({
 }) {
   const replay = useReplayStore();
   // A practice only moves forward: no jump to another bar while it runs (B6).
+  const finding = useFindStore((s) => s.open);
   const practising = usePracticeStore((s) => s.session !== null);
   const zone = useDisplayTimeZone();
   // Each day with bars, as the chart shows it, and the index of its last bar (in date order).
@@ -83,6 +85,18 @@ export function ReplayBar({
           <span className={styles.cursor} aria-live="off">
             {cursor === undefined ? '—' : formatBarTime(cursor.time, zone)}
           </span>
+          <IconButton
+            label="Run until a condition"
+            tooltip="Run until a condition becomes true"
+            icon={<Flag size={ICON} />}
+            pressed={finding}
+            tooltipSide="top"
+            onClick={() => {
+              const { close, show } = useFindStore.getState();
+              if (finding) close();
+              else show();
+            }}
+          />
           <span className={styles.separator} aria-hidden="true" />
           <PracticeControls />
           <span className={styles.separator} aria-hidden="true" />

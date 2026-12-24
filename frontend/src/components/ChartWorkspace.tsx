@@ -2,10 +2,12 @@ import { lazy, Suspense, type CSSProperties } from 'react';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useFindStore } from '../store/findStore.ts';
 import { useGridSplit } from '../store/panelWidthStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { activateChart, GRID_CHARTS, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { ChartArea } from './ChartArea.tsx';
+import { FindBar } from './FindBar.tsx';
 import { GridSplitter } from './GridSplitter.tsx';
 import styles from './ChartWorkspace.module.css';
 import { altKey } from './keyTarget.ts';
@@ -39,6 +41,7 @@ export function ChartWorkspace({ className }: ChartWorkspaceProps) {
   const views = useChartDataStore((s) => s.data?.views ?? NO_VIEWS);
   const learn = usePresence(useUiStore((s) => s.learnFor));
   const covered = useUiStore((s) => s.view !== 'chart');
+  const finding = useFindStore((s) => s.open);
   useDrawingsSync(symbol);
   useGlobalHotkey(
     (event) => chartKey(event) >= 0,
@@ -49,6 +52,7 @@ export function ChartWorkspace({ className }: ChartWorkspaceProps) {
 
   return (
     <main id="chart-main" className={[styles.workspace, className].join(' ')} aria-label="Chart">
+      {finding && !covered && <FindBar />}
       {/* Under the planner: out of the Tab order (the learn drawer opens over the planner). */}
       <div
         className={styles.grid}

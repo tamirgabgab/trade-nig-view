@@ -210,6 +210,11 @@ export class FakeChartEngine {
     this.replayPick = index;
   }
 
+  found: { bars: readonly number[]; at: number | undefined } = { bars: [], at: undefined };
+  setFound(bars: readonly number[], at: number | undefined): void {
+    this.found = { bars, at };
+  }
+
   setGaps(zones: readonly GapZone[]): void {
     this.gapZones = zones;
   }

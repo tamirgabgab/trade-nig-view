@@ -52,6 +52,7 @@ import { DEFAULT_SYMBOL, useChartStore, type ChartSettings } from '../store/char
 import { useIndicatorStore, type IndicatorInstance } from '../store/indicatorStore.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
+import { useFindStore } from '../store/findStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
 import { clearPending, useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
@@ -106,6 +107,7 @@ import { SpreadLegend } from './SpreadLegend.tsx';
 import { EquityLegend } from './EquityLegend.tsx';
 import { useAnchorPick } from './useAnchorPick.ts';
 import { useEquityCompareChart } from './useEquityCompareChart.ts';
+import { useFind } from './useFind.ts';
 import { SymbolNoteLine } from './SymbolNoteLine.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
@@ -1144,6 +1146,15 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     history.isLoadingOlder,
     active,
   ]);
+  // Find (WV1): the bars its condition became true on, up to the replay's.
+  const find = useFind(active);
+  useEffect(() => {
+    engine?.setFound(
+      find.times.flatMap((t) => barIndex.get(t) ?? []),
+      barIndex.get(find.times[find.at] ?? -1),
+    );
+    // The colours are the theme's when they are set.
+  }, [engine, find.times, find.at, barIndex, theme]);
   const shownLines = useMemo(
     () => [
       ...presentLines(indicators.lines, active ? legendFocus : null, active ? emphasis : null),
@@ -1279,13 +1290,34 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     }
     useReplayStore.getState().setCursor(next.time);
   }, [allBars, cursorIndex]);
+  // Play stops on the bar Find's condition becomes true on (WV1): the bar stepped to, not the one
+  // it stands on, or it would never leave it. While the answer is on its way Play waits.
+  const pausing = useFindStore((s) => s.open && s.pauses);
+  const waits = pausing && find.waiting;
+  const problem = pausing ? find.problem : null;
+  const stopAt = pausing ? find.next : undefined;
+  const { key: findKey } = find;
+  const play = useCallback(() => {
+    step();
+    const bar = allBars[cursorIndex + 1];
+    if (stopAt === undefined || bar === undefined || barSeconds(bar.time) < barSeconds(stopAt))
+      return;
+    useReplayStore.getState().setPlaying(false);
+    useFindStore.getState().setFound(findKey, stopAt);
+    useUiStore.getState().showToast('Paused: the condition became true');
+  }, [step, allBars, cursorIndex, stopAt, findKey]);
   useEffect(() => {
-    if (!replayOn || !replay.playing) return;
-    const timer = window.setTimeout(step, 1000 / replay.speed);
+    if (!replayOn || !replay.playing || waits) return;
+    if (problem !== null) {
+      useReplayStore.getState().setPlaying(false);
+      useUiStore.getState().showToast(`Paused, nothing to stop at: ${problem}`);
+      return;
+    }
+    const timer = window.setTimeout(play, 1000 / replay.speed);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [replayOn, replay.playing, replay.speed, step]);
+  }, [replayOn, replay.playing, replay.speed, play, waits, problem]);
   useGlobalHotkey((event) => replayOn && stepsReplay(event), step);
 
   const showProgress = useDelayedFlag(

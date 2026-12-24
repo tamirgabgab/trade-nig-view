@@ -28,6 +28,13 @@ export function togglesChat(event: KeyboardEvent): boolean {
   );
 }
 
+/** Ctrl+F (Cmd+F), also inside text fields: find a condition on the chart (WV1). */
+export function opensFind(event: KeyboardEvent): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyF'
+  );
+}
+
 /** Alt+<letter> (no other modifier), by physical key: `code` is `KeyT` for Alt+T on any layout. */
 export function altKey(code: string, shift = false): (event: KeyboardEvent) => boolean {
   return (event) =>

@@ -6,11 +6,13 @@ import { opensIndicators } from './indicatorSearch.ts';
 import { opensInterval } from './intervalEntry.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { TOOL_SHORTCUTS } from './drawingTools.ts';
+import { useFindStore } from '../store/findStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import {
   altKey,
   copiesSnapshot,
   hidesAmounts,
+  opensFind,
   opensPalette,
   opensShortcuts,
   redoesChart,
@@ -57,6 +59,13 @@ export function useAppHotkeys(): void {
   useGlobalHotkey(opensIndicators, () => {
     ui().openModal('indicators');
   });
+  // The browser's own beside an open page of the guide: that is what is read then.
+  useGlobalHotkey(
+    (event) => opensFind(event) && ui().learnFor === null,
+    () => {
+      useFindStore.getState().show(false);
+    },
+  );
   // On every view (UX5): `?`, the palette and Alt+Shift+1–9 to a view (6, 7, 8, 9: LP1, LP9, NT6, XY12).
   useGlobalHotkey(
     opensShortcuts,
