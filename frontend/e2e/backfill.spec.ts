@@ -8,6 +8,8 @@ test('the Data quality tab lists every symbol in the Backfill and corporate-acti
   page,
 }) => {
   await freshStart(page);
+  // The table is read as it opens: first the chart's bars are in (the navigator comes with them).
+  await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
   await openTab(page, 'Data quality');
 
   const backfill = page.getByRole('region', { name: 'Backfill', exact: true });
