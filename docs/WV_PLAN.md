@@ -51,7 +51,7 @@ mistake is costly, **Sonnet** where the parts exist and the round puts them toge
 
 **Order:** the chart first (WV1, WV2), then the ways to get around (WV3, WV4), the portfolio (WV5), and the pages that gather
 (WV6, WV7), each opened from what came before: a day of WV5's calendar opens WV6's page. WV8 is last because it touches the numbers of
-all of them. WV1, WV3 and WV5 do not touch the same files and can run in parallel sessions.
+all of them. Once the faults of WV1 are in (F2 and F3 are in `frontend/src/portfolio`), WV2, WV3 and WV5 can run in parallel sessions.
 
 Each round takes its ADR and demo step numbers when it starts, from `HANDOFF.md`: Phase QW's close and the bots' phase (BT) run beside this one.
 
