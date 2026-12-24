@@ -140,16 +140,16 @@ export function tapeFrame(chart: Locator): Promise<string | null> {
     );
 }
 
+/** Asked until the chart has settled: its grid may have just changed. */
 export async function expectTapeInBand(chart: Locator): Promise<void> {
-  await expect
-    .poll(async () => (await geometry(chart, BAND)).tape !== null, { timeout: 10_000 })
-    .toBe(true);
-  const { plot, tape, bandInk } = await geometry(chart, BAND);
-  if (tape === null) throw new Error('no tape');
-  expect(tape.right).toBeLessThanOrEqual(plot.right + 1); // never under the price scale
-  expect(tape.top).toBeGreaterThanOrEqual(plot.height - BAND - 1); // under the volume
-  expect(tape.bottom).toBeLessThanOrEqual(plot.height + 1); // above the time scale
-  expect(bandInk).toBeLessThan(0.1); // no volume bars in the band
+  await expect(async () => {
+    const { plot, tape, bandInk } = await geometry(chart, BAND);
+    if (tape === null) throw new Error('no tape');
+    expect(tape.right).toBeLessThanOrEqual(plot.right + 1); // never under the price scale
+    expect(tape.top).toBeGreaterThanOrEqual(plot.height - BAND - 1); // under the volume
+    expect(tape.bottom).toBeLessThanOrEqual(plot.height + 1); // above the time scale
+    expect(bandInk).toBeLessThan(0.1); // no volume bars in the band
+  }).toPass({ timeout: 10_000 });
 }
 
 /** The E2E bars of AAPL trend from June to August 2023 (the Regime indicator's +1 there). */

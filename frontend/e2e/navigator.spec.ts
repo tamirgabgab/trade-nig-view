@@ -60,8 +60,12 @@ test('a click beside the box jumps there, and an edge drag zooms', async ({ page
   const s = await strip(page).boundingBox();
   if (s === null) throw new Error('no strip');
   await page.mouse.click(s.x + s.width * 0.2, s.y + s.height / 2);
-  const jumped = await place(page);
-  expect(jumped.left + jumped.width / 2).toBeCloseTo(0.2, 1);
+  // The box follows the chart's next frame, not the click.
+  const middle = async () => {
+    const { left, width } = await place(page);
+    return left + width / 2;
+  };
+  await expect.poll(middle).toBeCloseTo(0.2, 1);
 
   // Drag the box's left edge further left: a wider window.
   const b = await box(page).boundingBox();
@@ -70,7 +74,7 @@ test('a click beside the box jumps there, and an edge drag zooms', async ({ page
   await page.mouse.down();
   await page.mouse.move(b.x - 60, b.y + b.height / 2, { steps: 4 });
   await page.mouse.up();
-  expect((await place(page)).width).toBeGreaterThan(start.width);
+  await expect.poll(async () => (await place(page)).width).toBeGreaterThan(start.width);
 });
 
 test("a replay's strip ends at its cursor: no bar after it", async ({ page }) => {
