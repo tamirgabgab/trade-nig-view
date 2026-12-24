@@ -20739,10 +20739,35 @@
             "enum": [
               "green_red",
               "reverse",
-              "blue_orange"
+              "blue_orange",
+              "my_colors"
             ],
             "title": "Pnl",
             "default": "green_red"
+          },
+          "gain_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Color"
+          },
+          "loss_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Color"
           },
           "focus": {
             "type": "string",

@@ -1,3 +1,4 @@
+import { shades } from '../components/gainColors.ts';
 import css from './tokens.css?raw';
 
 // V6-1..V6-4: WCAG AA contrast of the text tokens in every theme × accent the app offers.
@@ -294,3 +295,47 @@ it('each arm of the breakeven map steps away from the grey in lightness, and the
 function c0(name: string, vars: Map<string, string>): Rgba {
   return color(`var(${name})`, vars);
 }
+
+// QW1 (ADR 0248): any colour picked in My colors is readable on every theme, measured with this
+// file's own contrast and not the module's.
+const PICKS = ['#000000', '#ffffff', '#ffff00', '#000080', '#ff00ff', '#7f7f7f', '#089981'];
+describe.each(THEMES.flatMap((t) => PICKS.map((p) => [t, p])))(
+  '%s theme, %s picked',
+  (t, picked) => {
+    const vars = tokens(t, 'theme');
+    const raw = (name: string): string => {
+      const v = (vars.get(name) ?? '').trim();
+      const ref = /^var\((--[\w-]+)\)$/.exec(v)?.[1];
+      return ref === undefined ? v : raw(ref);
+    };
+    const min = t === 'contrast' ? 7 : 4.5;
+    const { text, fill } = shades(picked, raw, min);
+    const c = (name: string) => c0(name, vars);
+
+    it('as text it passes on every surface and on a selected row', () => {
+      const grounds = [
+        ...SURFACES.map(c),
+        ...PANELS.map((s) => over(c('--color-accent-soft'), c(s))),
+      ];
+      for (const g of grounds) expect(contrast(color(text, vars), g)).toBeGreaterThanOrEqual(min);
+    });
+
+    it('behind a number it leaves the number readable', () => {
+      for (const [share, on, words] of [
+        [45, '--color-bg', '--color-text'],
+        [55, '--color-surface', '--color-text'],
+        [60, '--color-surface', '--color-text-strong'],
+      ] as const) {
+        const cell = color(`color-mix(in srgb, ${fill} ${String(share)}%, var(${on}))`, vars);
+        expect(contrast(c(words), cell), `${words} on ${String(share)}%`).toBeGreaterThanOrEqual(
+          4.45,
+        );
+      }
+    });
+  },
+);
+
+it('a picked colour that already reads well is left as it is', () => {
+  const vars = tokens('dark', 'theme');
+  expect(shades('#61beae', (n) => vars.get(n) ?? '').text).toBe('#61beae');
+});

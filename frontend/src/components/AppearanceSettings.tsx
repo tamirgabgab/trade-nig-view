@@ -33,6 +33,7 @@ import { Button } from './Button.tsx';
 import { PAGE_BACKDROPS } from './backdrop.ts';
 import { BackdropGallery } from './BackdropGallery.tsx';
 import { format } from './formatNumber.ts';
+import { GainColorFields } from './GainColorFields.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import { useShownTheme } from './useShownTheme.ts';
 
@@ -47,6 +48,7 @@ const PNL_NAMES: Names<'pnl'> = {
   green_red: 'Green up, red down',
   reverse: 'Red up, green down',
   blue_orange: 'Blue up, orange down',
+  my_colors: 'My colors',
 };
 const TONE_NAMES: Names<'tone'> = { normal: 'Normal', bold: 'Bold' };
 const CORRELATION_NAMES: Names<'correlation'> = {
@@ -294,6 +296,7 @@ export function AppearanceSettings() {
           settings.set({ pnl });
         }}
       />
+      {settings.pnl === 'my_colors' && <GainColorFields />}
       <SettingChoice
         id="settings-tone"
         label="Gain and loss text"

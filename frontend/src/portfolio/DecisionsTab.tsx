@@ -11,6 +11,7 @@ import { formatDay } from '../components/calendar.ts';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { format, formatFraction } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import shell from '../components/ModalShell.module.css';
 import { RollingChart, type RollingLine } from '../components/RollingChart.tsx';
@@ -104,9 +105,13 @@ function SameMoney({
                 <>
                   <td className={styles.num}>{money(same.mine, currency)}</td>
                   <td className={styles.num}>{money(same.theirs, currency)}</td>
-                  <td className={styles.num}>{money(same.ahead, currency)}</td>
+                  <td className={styles.num}>
+                    <Gain value={same.ahead} text={money(same.ahead, currency)} />
+                  </td>
                   <td className={styles.num}>{money(same.per_one, currency)}</td>
-                  <td className={styles.num}>{formatFraction(same.yearly)}</td>
+                  <td className={styles.num}>
+                    <Gain value={same.yearly} text={formatFraction(same.yearly)} />
+                  </td>
                 </>
               )}
             </tr>
@@ -225,13 +230,19 @@ function Contributions({
               <td className={styles.num}>{money(c.value, currency)}</td>
               {shekels && (
                 <>
-                  <td className={styles.num}>{money(c.price, currency)}</td>
-                  <td className={styles.num}>{money(c.dollar, currency)}</td>
+                  <td className={styles.num}>
+                    <Gain value={c.price} text={money(c.price, currency)} />
+                  </td>
+                  <td className={styles.num}>
+                    <Gain value={c.dollar} text={money(c.dollar, currency)} />
+                  </td>
                 </>
               )}
               <td className={styles.num}>{money(c.dividends, currency)}</td>
               <td className={styles.num}>{money(c.fees, currency)}</td>
-              <td className={styles.num}>{money(c.total, currency)}</td>
+              <td className={styles.num}>
+                <Gain value={c.total} text={money(c.total, currency)} />
+              </td>
             </tr>
           ))}
           <tr>
@@ -245,16 +256,22 @@ function Contributions({
             {shekels && (
               <>
                 <td className={styles.num}>
-                  {money(
-                    sum((c) => c.price),
-                    currency,
-                  )}
+                  <Gain
+                    value={sum((c) => c.price)}
+                    text={money(
+                      sum((c) => c.price),
+                      currency,
+                    )}
+                  />
                 </td>
                 <td className={styles.num}>
-                  {money(
-                    sum((c) => c.dollar),
-                    currency,
-                  )}
+                  <Gain
+                    value={sum((c) => c.dollar)}
+                    text={money(
+                      sum((c) => c.dollar),
+                      currency,
+                    )}
+                  />
                 </td>
               </>
             )}
@@ -270,7 +287,9 @@ function Contributions({
                 currency,
               )}
             </td>
-            <td className={styles.num}>{money(data.profit, currency)}</td>
+            <td className={styles.num}>
+              <Gain value={data.profit} text={money(data.profit, currency)} />
+            </td>
           </tr>
         </tbody>
       </table>
@@ -309,10 +328,18 @@ function Years({ data, currency }: { data: LedgerDecisions; currency: LedgerCurr
           {data.years.map((y) => (
             <tr key={y.year}>
               <th scope="row">{y.year}</th>
-              <td className={styles.num}>{formatFraction(y.mine)}</td>
-              <td className={styles.num}>{formatFraction(y.index)}</td>
-              <td className={styles.num}>{money(y.ahead_index, currency)}</td>
-              <td className={styles.num}>{money(y.ahead_untouched, currency)}</td>
+              <td className={styles.num}>
+                <Gain value={y.mine} text={formatFraction(y.mine)} />
+              </td>
+              <td className={styles.num}>
+                <Gain value={y.index} text={formatFraction(y.index)} />
+              </td>
+              <td className={styles.num}>
+                <Gain value={y.ahead_index} text={money(y.ahead_index, currency)} />
+              </td>
+              <td className={styles.num}>
+                <Gain value={y.ahead_untouched} text={money(y.ahead_untouched, currency)} />
+              </td>
             </tr>
           ))}
         </tbody>

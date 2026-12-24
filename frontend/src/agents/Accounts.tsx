@@ -1,3 +1,4 @@
+import { Gain } from '../components/Gain.tsx';
 import { Briefcase, Wallet } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -299,9 +300,14 @@ function Card({ account }: { account: Account }) {
       <span className={styles.muted}>
         {account.status === 'paused' ? 'Paused · ' : ''}
         {account.status === 'stopped' ? 'Stopped · ' : ''}
-        {account.profit != null
-          ? `${shekels(account.profit, true)} (${signedPercent(pct)})`
-          : 'Flat until its first session'}
+        {account.profit != null ? (
+          <Gain
+            value={account.profit}
+            text={`${shekels(account.profit, true)} (${signedPercent(pct)})`}
+          />
+        ) : (
+          'Flat until its first session'
+        )}
       </span>
     </>
   );

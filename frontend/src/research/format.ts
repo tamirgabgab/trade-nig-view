@@ -36,7 +36,7 @@ export function diverging(
   value: number | null,
   full: number,
   floor = 8,
-  [pos, neg] = ['var(--color-up)', 'var(--color-down)'],
+  [pos, neg] = ['var(--color-gain-fill)', 'var(--color-loss-fill)'],
 ): string | undefined {
   if (value === null || value === 0) return undefined;
   const share = Math.round(floor + (45 - floor) * Math.min(Math.abs(value) / full, 1));

@@ -118,6 +118,24 @@ describe('settings sync (DEF0)', () => {
     ]);
   });
 
+  it('My colors go to the server and come back (QW1)', async () => {
+    const before = appDefaults();
+    useSettingsStore.setState({ pnl: 'my_colors', gainColor: '#3366ff' });
+    const mine = currentDocument();
+    expect(changedPaths(before, mine)).toEqual(['appearance.pnl', 'appearance.gain_color']);
+    useSettingsStore.setState({ pnl: 'green_red', gainColor: null });
+    backend(4, mine);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useSettingsStore.getState()).toMatchObject({
+        pnl: 'my_colors',
+        gainColor: '#3366ff',
+        lossColor: null,
+      });
+    });
+    useSettingsStore.setState({ pnl: 'green_red', gainColor: null });
+  });
+
   it('keeps a field the server has and this frontend does not hold yet', () => {
     const server = appDefaults() as AppSettings & { future?: { knob: number } };
     server.future = { knob: 3 };

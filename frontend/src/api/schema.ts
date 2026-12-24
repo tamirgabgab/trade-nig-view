@@ -7862,7 +7862,11 @@ export interface components {
              * @default green_red
              * @enum {string}
              */
-            pnl: "green_red" | "reverse" | "blue_orange";
+            pnl: "green_red" | "reverse" | "blue_orange" | "my_colors";
+            /** Gain Color */
+            gain_color?: string | null;
+            /** Loss Color */
+            loss_color?: string | null;
             /**
              * Focus
              * @default thin

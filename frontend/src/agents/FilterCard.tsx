@@ -8,6 +8,7 @@ import type { ProfileId } from '../api/strategies.ts';
 import { formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { format } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { Term } from '../components/Term.tsx';
 import research from '../research/Research.module.css';
@@ -225,7 +226,9 @@ export function FilterCard({
                   <th scope="row">{formatDay(t.day)}</th>
                   <td>{symbolName(t.symbol)}</td>
                   <td>{t.side === 1 ? 'Long' : 'Short'}</td>
-                  <td>{signedPercent(100 * t.ret)}</td>
+                  <td>
+                    <Gain value={t.ret} text={signedPercent(100 * t.ret)} />
+                  </td>
                   <td>{format(t.p, 'fraction')}</td>
                   <td>{t.p === null ? 'No filter' : t.taken ? 'Taken' : 'Passed on'}</td>
                 </tr>

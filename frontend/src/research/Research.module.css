@@ -505,9 +505,9 @@
   border-radius: var(--radius-sm);
   background: linear-gradient(
     to right,
-    color-mix(in srgb, var(--color-down) 45%, var(--color-bg)),
+    color-mix(in srgb, var(--color-loss-fill) 45%, var(--color-bg)),
     var(--color-bg),
-    color-mix(in srgb, var(--color-up) 45%, var(--color-bg))
+    color-mix(in srgb, var(--color-gain-fill) 45%, var(--color-bg))
   );
 }
 
