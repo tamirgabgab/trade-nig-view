@@ -47248,7 +47248,8 @@
               "$ref": "#/components/schemas/LedgerHeadline"
             },
             "type": "object",
-            "title": "Accounts"
+            "title": "Accounts",
+            "description": "But a Model portfolio's in dollars while no dollar rate is known"
           },
           "holdings": {
             "items": {

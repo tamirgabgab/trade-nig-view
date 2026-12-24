@@ -13,9 +13,9 @@ the prices made and what the dollar's move made. A holding whose price was typed
 close is older than the portfolio's newest by more than ``STALE_DAYS``, had no session: it changes
 nothing.
 
-**The rest of an account** is its cash, or a fund's whole value, over the last session of what moves
-it: the dollar's rate, or the fund's basket. A balance typed in it corrects the value and is not the
-day's doing, so its gap from the estimate is left out.
+**The rest of an account** is its cash, over the last session of the dollar's rate, or a fund's
+whole value, on the day of its basket's newest close. A balance typed in it corrects the value and
+is not the day's doing, so its gap from the estimate is left out.
 
 **The percent** is of what was there before with the money that came in,
 :math:`V_{t_0} + \\max(F, 0)`, as a day of the time-weighted return: a holding's of its own, an
@@ -112,13 +112,14 @@ def moves(
             out.append(Move(account.id, symbol, value(h, end), *made, before, put_in, on))
     fund = None if v.holdings else account.basket
     members = () if fund is None else (session(price_of(s), by) for s, _ in fund.members)
-    had = max((m for m in members if m is not None), default=session(dollar, days[-1]))
+    # The day of the basket's newest close alone: its markets need not have traded the day before.
+    on = max((m[1] for m in members if m is not None), default=None)
+    had = session(dollar, days[-1]) if on is None else (on - timedelta(days=1), on)
     a, b = map(index, had or (days[-1] - timedelta(days=1), days[-1]))
     prices, usd = perf.split(rest, x, a + 1, b)
     for g in v.anchors:
         if g.anchored and a < (i := index(g.day)) <= b:
             prices -= (g.balance - g.estimate) * (float(x[i]) if g.currency == "USD" else 1.0)
-    on = None if fund is None or had is None else had[1]
     now = value(rest, end)
     return [*out, Move(account.id, None, now, prices, usd, value(v, a), flow(v, a, b), on)]
 

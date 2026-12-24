@@ -607,4 +607,58 @@ describe('The portfolio’s face (QW4)', () => {
     await screen.findByRole('table', { name: 'Transactions' });
     expect(sent.filter((s) => s.path.endsWith('/overview')).length).toBeLessThan(5);
   });
+
+  it('a cost not known in shekels leaves no partial total (QW4)', async () => {
+    const [known] = HOLDINGS.holdings;
+    held = {
+      ...HOLDINGS,
+      holdings: [known, { ...known, symbol: 'OLD', cost_ils: null }],
+    } as unknown as typeof HOLDINGS;
+    useSettingsStore.setState({
+      portfolio: { ...PORTFOLIO_DEFAULTS, holdings: { columns: ['cost_ils'], sort: null } },
+    });
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    const table = await screen.findByRole('table', { name: 'Holdings' });
+    expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent(/^Total—$/);
+  });
+
+  it('why the tax failed is said only beside its column', async () => {
+    const answered = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/ledger/if-sold')
+        ? Promise.resolve(jsonResponse({ detail: 'No CPI' }, 422))
+        : answered(input, init),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await user.click(await screen.findByRole('button', { name: 'Holdings columns' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Tax if sold (₪)' }));
+    expect(await screen.findByText('Tax if sold: No CPI')).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Tax if sold (₪)' }));
+    expect(screen.queryByText('Tax if sold: No CPI')).toBeNull();
+  });
+
+  it('the transactions wait for no thesis and no employer', async () => {
+    const answered = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      /ledger\/(theses|employer)/.test(String(input))
+        ? new Promise(() => undefined)
+        : answered(input, init),
+    );
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    expect(await screen.findByRole('table', { name: 'Transactions' })).toHaveTextContent('AAPL');
+    expect(screen.getByRole('table', { name: 'Cash and balances' })).toBeInTheDocument();
+  });
+
+  it('a Model’s dollars with no rate are said for it alone', async () => {
+    accounts = [ACCOUNT, { id: 3, name: 'Idea', currency: 'USD', kind: 'model' }];
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await screen.findByText(/^Prices of /);
+    expect(kpi('Value')).toHaveTextContent('₪10,000.00Every real account');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Account' }), '3');
+    expect(
+      screen.getByText('No Bank of Israel dollar rate: the value of Idea in shekels needs it.'),
+    ).toBeInTheDocument();
+  });
 });

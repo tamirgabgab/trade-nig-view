@@ -19990,7 +19990,10 @@ export interface components {
         LedgerOverview: {
             /** @description Every real account (a Model is never in it) */
             total: components["schemas"]["LedgerHeadline"];
-            /** Accounts */
+            /**
+             * Accounts
+             * @description But a Model portfolio's in dollars while no dollar rate is known
+             */
             accounts: {
                 [key: string]: components["schemas"]["LedgerHeadline"];
             };

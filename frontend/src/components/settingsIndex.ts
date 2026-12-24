@@ -653,6 +653,7 @@ export const NOT_SETTINGS: readonly string[] = [
   'general.planner_seen',
   'dates.ics_months', // the calendar export's own choice
   'day_trading.scan.side', // the side the Scan tab opens on
+  'portfolio.holdings', // Holdings' own columns and sort
   'tools.favourites',
   'tools.recent',
   'tools.recent_symbols',

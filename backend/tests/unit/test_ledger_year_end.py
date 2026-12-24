@@ -361,13 +361,14 @@ def test_the_days_left() -> None:
     assert [days_left(d) for d in days] == [31, 30, 0, 364]
 
 
+@pytest.mark.parametrize("n", [100, 1e11])  # a coin's unit can be worth a billionth of a shekel
 @pytest.mark.parametrize("first", [0, 1])
-def test_the_order_two_sales_of_a_day_were_typed_in_changes_nothing(first: int) -> None:
+def test_the_order_two_sales_of_a_day_were_typed_in_changes_nothing(first: int, n: float) -> None:
     """RM11's review: 100 bought again beside two losses of the day, 8,000 and 100, were matched
     with the one typed first. The larger loss a unit is the one at risk."""
-    big = _on(-300, "buy", 100, 9000, account=1), _on(0, "sell", 100, 1000, account=1)
-    small = _on(-300, "buy", 100, 1100, account=2), _on(0, "sell", 100, 1000, account=2)
+    big = _on(-300, "buy", n, 9000, account=1), _on(0, "sell", n, 1000, account=1)
+    small = _on(-300, "buy", n, 1100, account=2), _on(0, "sell", n, 1000, account=2)
     typed = [*big, *small] if first == 0 else [*small, *big]
-    txns = [*typed, _on(-3, "buy", 100, 1000, account=3)]
+    txns = [*typed, _on(-3, "buy", n, 1000, account=3)]
     sold = [(r.piece.account_id, s) for r, s in zip(_rows(txns), _shares(txns), strict=True)]
     assert sorted(sold) == [(1, 1), (2, 0)]

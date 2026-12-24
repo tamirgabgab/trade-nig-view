@@ -5,15 +5,15 @@ import styles from './SortHead.module.css';
 export function SortHead<C extends string>({
   column,
   label,
-  name,
+  name = label,
   sort,
   onSort,
   className,
 }: {
   column: C;
   label: string;
-  /** The column's name in the tooltip. */
-  name: string;
+  /** The column's name in the tooltip, when the header is short for it. */
+  name?: string;
   sort: Sort<C> | null;
   onSort: (sort: Sort<C> | null) => void;
   className?: string | undefined;

@@ -59,7 +59,10 @@ function total(all: readonly Row[]): Partial<Record<HoldingColumn, ReactNode>> {
     weight: real.length > 0 && format(sum(rows.map((r) => r.weight)), 'percent'),
     gain: <Gain value={gain} text={money(gain, 'ILS')} />,
     gain_pct: percentCell(cost > 0 ? (100 * gain) / cost : null),
-    cost_ils: money(sum(rows.map((r) => r.cost_ils)), 'ILS'),
+    cost_ils: money(
+      rows.some((r) => r.cost_ils === null) ? null : sum(rows.map((r) => r.cost_ils)),
+      'ILS',
+    ),
   };
 }
 
@@ -152,7 +155,6 @@ export function HoldingsTable({
       key={column}
       column={column}
       label={label}
-      name={label}
       className={className}
       sort={view.sort}
       onSort={(sort) => {
@@ -188,7 +190,8 @@ export function HoldingsTable({
           0: would save); Net worth has it for all of them together.
         </p>
       )}
-      <Failed error={sold.error} />
+      {/* Net worth reads it too, so its error can be there with the column hidden. */}
+      <Failed error={taxed ? sold.error : null} what="Tax if sold" />
       <Warnings of={taxed ? [...warnings, ...(sold.data?.warnings ?? [])] : warnings} />
       {holdings.length === 0 ? (
         <p className={styles.note}>Nothing is held here: add a transaction or import a CSV.</p>

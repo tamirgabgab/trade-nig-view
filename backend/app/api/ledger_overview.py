@@ -72,7 +72,9 @@ class LedgerHoldingNow(BaseModel):
 
 class LedgerOverview(BaseModel):
     total: LedgerHeadline = Field(description="Every real account (a Model is never in it)")
-    accounts: dict[int, LedgerHeadline]
+    accounts: dict[int, LedgerHeadline] = Field(
+        description="But a Model portfolio's in dollars while no dollar rate is known"
+    )
     holdings: list[LedgerHoldingNow]
 
 
@@ -104,11 +106,17 @@ def overview(
     x = m.x
     values = {a.id: perf.values(a, txns, days, m.price_of, x) for a in accounts.values()}
     held = book.run(txns, m.rate).holdings
-    abroad = any(v.usd.any() or v.flow_usd.any() for v in values.values()) or any(
-        (p := m.price_of(h.symbol)) is not None and p.currency != h.currency for h in held.values()
-    )
-    if abroad and not m.known:  # a dollar at one shekel would be nonsense
-        raise LedgerRefusedError("No Bank of Israel dollar rate: the value in shekels needs it")
+    if not m.known:  # a dollar at one shekel would be nonsense
+        abroad = {a for a, v in values.items() if v.usd.any() or v.flow_usd.any()} | {
+            a
+            for (a, s), h in held.items()
+            if (p := m.price_of(s)) is not None and p.currency != h.currency
+        }
+        if any(not accounts[a].model for a in abroad):
+            raise LedgerRefusedError("No Bank of Israel dollar rate: the value in shekels needs it")
+        # A Model's dollars are in no total: it alone is left out.
+        accounts = {k: a for k, a in accounts.items() if k not in abroad}
+        held = {k: h for k, h in held.items() if k[0] in accounts}
     dollar = m.dollar()
     traded = {s for _, s in held} | {
         s for a in accounts.values() if a.basket is not None for s, _ in a.basket.members

@@ -127,7 +127,11 @@ def test_dollars_with_no_rate_are_refused_and_shekels_are_not(
     monkeypatch.setattr(ledger_performance, "official_usd_ils", none)
     a = _account(client)
     _add(client, a, kind="deposit", currency="ILS", amount=100, day="2026-03-01")
-    assert _overview(client)["total"]["value"] == 100
+    # A Model's dollars are in no total, so they hide nothing but itself.
+    model = _account(client, "model", name="M")
+    _add(client, model, kind="deposit", currency="USD", amount=100, day="2026-03-01")
+    got = _overview(client)
+    assert (got["total"]["value"], list(got["accounts"])) == (100, [str(a)])
     _add(client, a, kind="deposit", currency="USD", amount=100, day="2026-03-01")
     refused = client.get("/api/ledger/overview")
     assert refused.status_code == 422

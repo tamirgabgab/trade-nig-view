@@ -173,6 +173,21 @@ def test_a_fund_moves_by_its_basket_and_not_by_a_balance_typed() -> None:
     assert (bare.value, _change(bare), bare.day) == (10_500, 0, None)
 
 
+def test_a_fund_of_two_markets_moves_on_the_day_of_its_newest_close() -> None:
+    """Tel Aviv, shut on Tuesday and Wednesday, makes 10% on Thursday; New York 1% on Tuesday and
+    on Wednesday. The basket is kept at half each, so Thursday's change is 5% of the 10,000 x
+    1.005 x 1.005 that were there: New York's days are not in it again."""
+    half = perf.Basket((("A", 0.5), ("B", 0.5)))
+    prices = {
+        "A": _prices({0: 100, 1: 101, 2: 102.01}),
+        "B": _prices({0: 100, 3: 110}, "ILS"),
+    }
+    txns = [_t(0, "balance", "ILS", amount=10_000)]
+    fund = perf.Account(1, "study_fund", "ILS", half)
+    got = _moves(txns, prices, 3, {0: 3.0}, account=fund)[None]
+    assert (_change(got), got.day) == (pytest.approx(505.0125), _day(3))
+
+
 def test_the_first_day_of_a_ledger() -> None:
     txns = [_t(0, "deposit", amount=1000), _t(0, "buy", symbol="A", units=9, amount=900, fee=1)]
     got = _moves(txns, {"A": _prices({-1: 80, 0: 102})}, 0)

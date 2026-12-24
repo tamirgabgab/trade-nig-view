@@ -75,10 +75,10 @@ const BY_ACCOUNT: readonly PageTab<'portfolio'>[] = ['holdings', 'performance', 
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
- *  only with XY16's switch on. Above the tabs, its value and what it made (QW4). The Holdings tab: the ledger's health (RM4), units and cost, the
- *  employer's shares (RM10) and why each holding was bought (RM9); the Performance tab: values and
- *  returns (XY13); the Decisions tab: the same money elsewhere (RM7); the Goals tab: the odds of an
- *  amount by a day (RM10). */
+ *  only with XY16's switch on. Above the tabs, its value and what it made (QW4). The Holdings tab:
+ *  the ledger's health (RM4), each holding today, the employer's shares (RM10) and why each was
+ *  bought (RM9); the Performance tab: values and returns (XY13); the Decisions tab: the same money
+ *  elsewhere (RM7); the Goals tab: the odds of an amount by a day (RM10). */
 export function PortfolioPage({ className }: { className: string | undefined }) {
   const accounts = useLedgerAccounts();
   const holdings = useLedgerHoldings();
@@ -105,9 +105,10 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const shown = <T extends { account_id: number }>(rows: readonly T[]) =>
     filter === null ? rows : rows.filter((r) => r.account_id === filter);
   const first = filter ?? list[0]?.id;
-  // Holdings opens by `isFetched`, true after an error too: `isPending` would close it again when
-  // a part of it reads the failed query once more, and so on without an end.
   const byAccount = BY_ACCOUNT.includes(tab);
+  // By `isFetched`, true after an error too: `isPending` would close Holdings again when a part of
+  // it reads the failed query once more, and so on without an end.
+  const read = holdings.isFetched && transactions.isFetched && overview.isFetched;
   const chosen = byAccount && filter !== null ? named.get(filter) : undefined;
 
   const removeTxn = (t: LedgerTransaction) => {
@@ -295,7 +296,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 <NetWorthTab />
               ) : tab === 'goals' ? (
                 <GoalsTab />
-              ) : !(holdings.isFetched && transactions.isFetched && overview.isFetched) ? (
+              ) : !read ? (
                 <Skeleton label="Reading your holdings…" />
               ) : (
                 <>
@@ -365,155 +366,155 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                     />
                   )}
 
-                  {!(employer.isFetched && theses.isFetched && imports.isFetched) ? (
-                    <Skeleton label="Reading the rest…" />
-                  ) : (
+                  {employer.isFetched && theses.isFetched ? (
                     <>
                       <EmployerShares />
 
                       <Theses />
-
-                      {holdings.data !== undefined && (
-                        <section className={styles.section} aria-label="Cash and balances">
-                          <h2 className={styles.heading}>Cash and balances</h2>
-                          <table className={planner.table} aria-label="Cash and balances">
-                            <thead>
-                              <tr>
-                                <th scope="col">Account</th>
-                                <th scope="col">What</th>
-                                <th scope="col" className={styles.num}>
-                                  Amount
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {shown(holdings.data.cash).map((c) => (
-                                <tr key={`${String(c.account_id)}-${c.currency}`}>
-                                  <td>{named.get(c.account_id)?.name}</td>
-                                  <td>Cash in {c.currency}</td>
-                                  <td className={styles.num}>{money(c.amount, c.currency)}</td>
-                                </tr>
-                              ))}
-                              {shown(holdings.data.balances).map((b) => (
-                                <tr key={`b-${String(b.account_id)}`}>
-                                  <td>{named.get(b.account_id)?.name}</td>
-                                  <td>Balance on {formatDay(b.day)}</td>
-                                  <td className={styles.num}>{money(b.amount, b.currency)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </section>
-                      )}
-
-                      {transactions.data !== undefined && (
-                        <section className={styles.section} aria-label="Transactions">
-                          <h2 className={styles.heading}>Transactions</h2>
-                          <table className={planner.table} aria-label="Transactions">
-                            <thead>
-                              <tr>
-                                <th scope="col">Date</th>
-                                <th scope="col">Account</th>
-                                <th scope="col">Kind</th>
-                                <th scope="col">Symbol</th>
-                                <th scope="col" className={styles.num}>
-                                  Units
-                                </th>
-                                <th scope="col" className={styles.num}>
-                                  Price
-                                </th>
-                                <th scope="col" className={styles.num}>
-                                  Amount
-                                </th>
-                                <th scope="col" className={styles.num}>
-                                  Commission
-                                </th>
-                                <th scope="col" className={styles.num}>
-                                  Tax
-                                </th>
-                                <th scope="col">Note</th>
-                                <th scope="col">
-                                  <span className="visually-hidden">Delete</span>
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {shown(transactions.data).map((t) => (
-                                <tr key={t.id}>
-                                  <td>
-                                    {formatDay(t.day)}{' '}
-                                    {t.warning !== null && (
-                                      <Badge tone="warning" title={datesIn(t.warning)}>
-                                        Closed
-                                      </Badge>
-                                    )}
-                                  </td>
-                                  <td>{named.get(t.account_id)?.name}</td>
-                                  <td>{KIND_LABELS[t.kind]}</td>
-                                  <td>{t.symbol ?? ''}</td>
-                                  <td className={styles.num}>
-                                    {t.kind === 'split'
-                                      ? `×${format(t.ratio, 'ratio')}`
-                                      : t.units === null
-                                        ? ''
-                                        : format(t.units, 'quantity')}
-                                  </td>
-                                  <td className={styles.num}>
-                                    {t.price === null ? '' : money(t.price, t.currency)}
-                                  </td>
-                                  <td className={styles.num}>
-                                    {money(t.amount, t.currency)}
-                                    {t.kind === 'fx' &&
-                                      t.to_currency !== null &&
-                                      ` → ${money(t.to_amount, t.to_currency)}`}
-                                  </td>
-                                  <td className={styles.num}>
-                                    {t.fee === 0 ? '' : money(t.fee, t.currency)}
-                                  </td>
-                                  <td className={styles.num}>
-                                    {t.tax === 0 ? '' : money(t.tax, t.currency)}
-                                  </td>
-                                  <td dir="auto">{t.note}</td>
-                                  <td>
-                                    <IconButton
-                                      label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${formatDay(t.day)}`}
-                                      icon={<Trash2 size={14} />}
-                                      onClick={() => {
-                                        removeTxn(t);
-                                      }}
-                                    />
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </section>
-                      )}
-
-                      {shown(imports.data ?? []).length > 0 && (
-                        <section className={styles.section} aria-label="Imports">
-                          <h2 className={styles.heading}>Imports</h2>
-                          {shown(imports.data ?? []).map((i) => (
-                            <p key={i.id} className={styles.note}>
-                              {i.file_name}: {format(i.rows, 'count')} rows into{' '}
-                              {named.get(i.account_id)?.name}{' '}
-                              <Button
-                                size="sm"
-                                onClick={() => {
-                                  undoImport.mutate(i.id, {
-                                    onError: (e) => {
-                                      showToast(errorText(e));
-                                    },
-                                  });
-                                }}
-                              >
-                                Undo import
-                              </Button>
-                            </p>
-                          ))}
-                        </section>
-                      )}
                     </>
+                  ) : (
+                    <Skeleton label="Reading the employer’s shares and the theses…" />
+                  )}
+
+                  {holdings.data !== undefined && (
+                    <section className={styles.section} aria-label="Cash and balances">
+                      <h2 className={styles.heading}>Cash and balances</h2>
+                      <table className={planner.table} aria-label="Cash and balances">
+                        <thead>
+                          <tr>
+                            <th scope="col">Account</th>
+                            <th scope="col">What</th>
+                            <th scope="col" className={styles.num}>
+                              Amount
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shown(holdings.data.cash).map((c) => (
+                            <tr key={`${String(c.account_id)}-${c.currency}`}>
+                              <td>{named.get(c.account_id)?.name}</td>
+                              <td>Cash in {c.currency}</td>
+                              <td className={styles.num}>{money(c.amount, c.currency)}</td>
+                            </tr>
+                          ))}
+                          {shown(holdings.data.balances).map((b) => (
+                            <tr key={`b-${String(b.account_id)}`}>
+                              <td>{named.get(b.account_id)?.name}</td>
+                              <td>Balance on {formatDay(b.day)}</td>
+                              <td className={styles.num}>{money(b.amount, b.currency)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </section>
+                  )}
+
+                  {transactions.data !== undefined && (
+                    <section className={styles.section} aria-label="Transactions">
+                      <h2 className={styles.heading}>Transactions</h2>
+                      <table className={planner.table} aria-label="Transactions">
+                        <thead>
+                          <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Account</th>
+                            <th scope="col">Kind</th>
+                            <th scope="col">Symbol</th>
+                            <th scope="col" className={styles.num}>
+                              Units
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Price
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Amount
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Commission
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Tax
+                            </th>
+                            <th scope="col">Note</th>
+                            <th scope="col">
+                              <span className="visually-hidden">Delete</span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shown(transactions.data).map((t) => (
+                            <tr key={t.id}>
+                              <td>
+                                {formatDay(t.day)}{' '}
+                                {t.warning !== null && (
+                                  <Badge tone="warning" title={datesIn(t.warning)}>
+                                    Closed
+                                  </Badge>
+                                )}
+                              </td>
+                              <td>{named.get(t.account_id)?.name}</td>
+                              <td>{KIND_LABELS[t.kind]}</td>
+                              <td>{t.symbol ?? ''}</td>
+                              <td className={styles.num}>
+                                {t.kind === 'split'
+                                  ? `×${format(t.ratio, 'ratio')}`
+                                  : t.units === null
+                                    ? ''
+                                    : format(t.units, 'quantity')}
+                              </td>
+                              <td className={styles.num}>
+                                {t.price === null ? '' : money(t.price, t.currency)}
+                              </td>
+                              <td className={styles.num}>
+                                {money(t.amount, t.currency)}
+                                {t.kind === 'fx' &&
+                                  t.to_currency !== null &&
+                                  ` → ${money(t.to_amount, t.to_currency)}`}
+                              </td>
+                              <td className={styles.num}>
+                                {t.fee === 0 ? '' : money(t.fee, t.currency)}
+                              </td>
+                              <td className={styles.num}>
+                                {t.tax === 0 ? '' : money(t.tax, t.currency)}
+                              </td>
+                              <td dir="auto">{t.note}</td>
+                              <td>
+                                <IconButton
+                                  label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${formatDay(t.day)}`}
+                                  icon={<Trash2 size={14} />}
+                                  onClick={() => {
+                                    removeTxn(t);
+                                  }}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </section>
+                  )}
+
+                  {shown(imports.data ?? []).length > 0 && (
+                    <section className={styles.section} aria-label="Imports">
+                      <h2 className={styles.heading}>Imports</h2>
+                      {shown(imports.data ?? []).map((i) => (
+                        <p key={i.id} className={styles.note}>
+                          {i.file_name}: {format(i.rows, 'count')} rows into{' '}
+                          {named.get(i.account_id)?.name}{' '}
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              undoImport.mutate(i.id, {
+                                onError: (e) => {
+                                  showToast(errorText(e));
+                                },
+                              });
+                            }}
+                          >
+                            Undo import
+                          </Button>
+                        </p>
+                      ))}
+                    </section>
                   )}
                 </>
               )}

@@ -111,9 +111,10 @@ class BuyBacks:
             for i in same_day:
                 p = rows[i].piece
                 spent[p.symbol, p.buy_day, p.account_id] += p.units
-            # Losses the same to a millionth keep the sales' order: their last bits say nothing.
+            # Losses the same to nine digits keep the sales' order: their last bits say nothing.
             for i in sorted(
-                same_day, key=lambda i: round((rows[i].taxable or 0.0) / rows[i].piece.units, 6)
+                same_day,
+                key=lambda i: float(f"{(rows[i].taxable or 0.0) / rows[i].piece.units:.9g}"),
             ):
                 if rows[i].exempt or (rows[i].taxable or 0.0) > -AGORA:
                     continue

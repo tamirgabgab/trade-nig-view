@@ -25,7 +25,7 @@ const lines = (...of: (string | false)[]) => of.filter((l) => l !== false).join(
  * of the account chosen (`account`) or of every real one together (null).
  */
 export function PortfolioHeadline({ account, name }: { account: number | null; name: string }) {
-  const { data, error } = useLedgerOverview();
+  const { data, error, isFetching } = useLedgerOverview();
   const of = account === null ? data?.total : data?.accounts[String(account)];
   return (
     <section className={styles.headline} aria-label="Portfolio value" aria-busy={of === undefined}>
@@ -92,7 +92,9 @@ export function PortfolioHeadline({ account, name }: { account: number | null; n
       ) : (
         error === null && (
           <p className={styles.note} role="status">
-            Reading the portfolio’s value…
+            {data === undefined || isFetching // an account just added is not in it yet
+              ? 'Reading the portfolio’s value…'
+              : `No Bank of Israel dollar rate: the value of ${name} in shekels needs it.`}
           </p>
         )
       )}

@@ -2,7 +2,15 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
-import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
+import {
+  apiDelete,
+  apiGet,
+  apiPost,
+  apiPut,
+  checked,
+  ServerDownError,
+  type Schemas,
+} from './client.ts';
 import type { EquityPlanRequest } from './planner.ts';
 import { settled } from './settled.ts';
 
@@ -78,6 +86,8 @@ export const useLedgerOverview = () =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'overview'],
     queryFn: get('/overview', (b) => checked(b, 'holdings', 'overview') as LedgerOverview),
+    // Its refusal (dollars and no rate) is the answer, and Holdings waits for it.
+    retry: (_, e) => e instanceof ServerDownError,
   });
 
 export const useLedgerImports = () =>
@@ -102,6 +112,7 @@ export const useLedgerSplits = (enabled: boolean) =>
 
 /** The reads that price and tax every holding, or walk years of days. */
 const HEAVY = [
+  'overview',
   'if-sold',
   'employer',
   'goals',
