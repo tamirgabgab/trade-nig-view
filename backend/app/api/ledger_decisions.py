@@ -9,7 +9,7 @@ a trade (CLAUDE.md §10).
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from typing import Annotated, Literal
 
@@ -24,6 +24,7 @@ from app.api.ledger_allocation import (
     Settings,
     Symbols,
     account_terms,
+    israel_today,
     not_modelled,
 )
 from app.api.ledger_performance import Market, days_of, engine_accounts, from_bars, market
@@ -44,8 +45,8 @@ PERIODS = {"all": "Since start", "ytd": "Year to date", "year": "1 year"}
 
 class LedgerContribution(BaseModel):
     kind: Literal["holding", "fund", "cash", "costs"] = Field(
-        description="cash: the dollar's move on it and what conversions cost; costs: the accounts' "
-        "fees and taxes"
+        description="cash: the dollar's move on it, what conversions cost and interest; costs: "
+        "the accounts' fees and taxes"
     )
     name: str = Field(description="A holding's symbol")
     account_id: int | None = Field(description="A fund's account")
@@ -287,12 +288,14 @@ def decisions(
     """The period's profit by what made it, and the same money elsewhere: in the index (the taxed
     accounts' with its dividends taxed), and in the portfolio as it was the day before the period;
     then every calendar year."""
-    items = engine_accounts(store)
+    rows = store.accounts()  # once: an account deleted meanwhile is in all of it, or in none
+    items = engine_accounts(store, rows)
     if account_id is not None and account_id not in items:
         raise LedgerNotFoundError(f"No account {account_id}")
     chosen = perf.accounts_of(items, account_id)
     ids = {a.id for a in chosen}
-    txns = [t for t in store.transactions() if t.account_id in ids]
+    # A row typed ahead has not been decided yet.
+    txns = [t for t in store.transactions() if t.account_id in ids and t.day <= israel_today()]
     balances = frozenset(
         a.id for a in chosen if perf.by_balances(a, [t for t in txns if t.account_id == a.id])
     )
@@ -304,7 +307,7 @@ def decisions(
         return out
     m = market(store, universe, service, macro, days_of(txns))
     rate = settings.planner.dividend_tax_pct / 100
-    terms = account_terms(store)
+    terms = account_terms(store, rows)
     info = symbol_info(universe, index.strip().upper())
     prices = None if info is None else from_bars(service, info)
     c = _Compared(
@@ -353,7 +356,8 @@ def decisions(
     mine = dec.invested_returns(whole.value, whole.flow)[a:]
     out.evidence_index = _evidence(dec.evidence(dec.monthly(days, a, mine, i.returns)))
     if account_id is None and a == first:
-        desk = Desk(store, universe, service, macro, settings)
+        # As the rest of the page: with no row typed ahead.
+        desk = Desk(store, universe, service, macro, settings, israel_today())
         issuer = issuer_of(c.index.info, universe.resolve)
         out.after_tax, notes = _after_tax(desk, c, c.index, issuer)
         out.warnings += notes
@@ -380,8 +384,14 @@ def _after_tax(
             partly.add(key[1])
         # An exempt account's pay nothing, but they are sold too: they replace no loss.
         pieces += [desk.ground.row(p, v, exempt=seller.terms.exempt) for p, v in cut]
-    my_tax = dec.owed(base, day, desk.ground.counted(pieces).sold)
-    # A fund's is not in ``my_tax``: its balances are after it.
+    # What an account valued by its balances received is not in ``my_tax``, as the tax rows it has
+    # are not in ``paid``: its balances are after them.
+    mine_only = replace(
+        base,
+        dividends=[d for d in base.dividends if c.taxes[d.account_id] is not None],
+        interest=[i for i in base.interest if c.taxes[i.account_id] is not None],
+    )
+    my_tax = dec.owed(mine_only, day, desk.ground.counted(pieces).sold)
     paid = sum(
         (t.amount or 0.0) * (1.0 if t.currency == "ILS" else ix.rate(t.day) or 0.0)
         for t in c.txns

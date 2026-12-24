@@ -41,8 +41,9 @@ def report(data: Path) -> list[str]:
     if cached is None:
         return ["No CPI on this computer yet: open Portfolio > Income & tax once, then run again."]
     store = LedgerStore(data / "app.db")
-    terms = account_terms(store)
-    taxed = {a.id for a in engine_accounts(store).values() if not (a.model or terms[a.id].exempt)}
+    rows = store.accounts()
+    terms, accounts = account_terms(store, rows), engine_accounts(store, rows).values()
+    taxed = {a.id for a in accounts if not (a.model or terms[a.id].exempt)}
     mine = [t for t in store.transactions() if t.account_id in taxed]
     path, ix = historical_cpi(cached[0]), tax.Indexes(lambda _: None, cached[0])
     before: dict[int, float] = defaultdict(float)

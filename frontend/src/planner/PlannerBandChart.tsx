@@ -17,6 +17,8 @@ export interface BandPoint {
   value: number;
   /** Ranges around the value, the widest first. */
   bands: readonly (readonly [number, number])[];
+  /** What it is read as in place of its year. */
+  when?: string;
 }
 
 interface PlannerBandChartProps {
@@ -82,7 +84,7 @@ export function PlannerBandChart({
   const depth = points[0]?.bands.length ?? 0;
   /** A point in words: its year, its value and each band. */
   const said = (p: BandPoint) =>
-    `Year ${yearsNumber(p.year)}: ${format(p.value)}` +
+    `${p.when ?? `Year ${yearsNumber(p.year)}`}: ${format(p.value)}` +
     p.bands.map(([low, high]) => `; ${format(low)} to ${format(high)}`).join('');
   const hover = closest(
     points.map((p) => p.year),

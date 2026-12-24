@@ -62,7 +62,7 @@ def _walk(rng: np.random.Generator, n: int, start: float, vol: float = 0.02) -> 
 def _random_ledger(rng: np.random.Generator, n: int) -> list[Txn]:
     """Two accounts of securities (one's symbol trades in dollars and is held in shekels) and a
     fund: buys (some with no deposit), sells down to nothing, a split, dividends, conversions,
-    fees and taxes, a late deposit, an unpriced holding, an opening lot."""
+    fees, interest and taxes, a late deposit, an unpriced holding, an opening lot."""
     txns = [
         _t(0, "deposit", amount=float(rng.uniform(1000, 9000))),
         _t(1, "opening_lot", symbol="OLD", units=7, amount=350, fee=3),
@@ -72,6 +72,7 @@ def _random_ledger(rng: np.random.Generator, n: int) -> list[Txn]:
         _t(5, "deposit", "ILS", 3, amount=700),
         _t(int(rng.integers(6, n)), "balance", "ILS", 3, amount=900),
         _t(int(rng.integers(6, n)), "fee", "ILS", 2, amount=12),
+        _t(int(rng.integers(6, n)), "interest", amount=float(rng.uniform(1, 20)), tax=0.5),
         _t(int(rng.integers(6, n)), "tax", amount=float(rng.uniform(-20, 20))),
         _t(int(rng.integers(6, n)), "deposit", amount=400),
         _t(
@@ -224,7 +225,8 @@ def test_the_same_money_matches_a_scalar_model_of_units() -> None:
 
 
 def test_a_portfolio_that_is_the_index_is_level_with_it() -> None:
-    """Every deposit bought the index at its close, dividends back in after the same tax."""
+    """Every deposit bought the index at its close and every withdrawal sold it, dividends back in
+    after the same tax."""
     rng = np.random.default_rng(72)
     n = 400
     closes = _walk(rng, n, 100)
@@ -250,6 +252,12 @@ def test_a_portfolio_that_is_the_index_is_level_with_it() -> None:
             txns.append(_t(k, "deposit", amount=1000))
             txns.append(_t(k, "buy", symbol="IDX", units=1000 / closes[k], amount=1000))
             units += 1000 / closes[k]
+        if k % 60 == 45:
+            txns.append(
+                _t(k, "sell", symbol="IDX", units=0.9 * units, amount=0.9 * units * closes[k])
+            )
+            txns.append(_t(k, "withdrawal", amount=0.9 * units * closes[k]))
+            units *= 0.1
     days, x = _days(n), _walk(rng, n, 3.6, 0.005)
     v = perf.values(BROKER, txns, days, {"IDX": p}.get, x)
     for view in ("ILS", "USD"):
@@ -261,9 +269,21 @@ def test_a_portfolio_that_is_the_index_is_level_with_it() -> None:
         assert got.per_one == pytest.approx(1.0)
         assert got.yearly == pytest.approx(0.0, abs=1e-9)
         assert got.ran_out is None
+        assert got.returns == pytest.approx(perf.daily_returns(value, flow), abs=1e-9)
         months = dec.monthly(days, 0, dec.invested_returns(value, flow), got.returns)
         assert len(months) >= 12
         assert all(m == pytest.approx(t, abs=1e-12) for m, t in months)
+
+
+def test_the_day_all_is_taken_out_has_its_return() -> None:
+    """The review of RM11: money out counted at the day's start left the day no return."""
+    flow, growth = np.array([100.0, 0.0, -121.0, 0.0]), np.array([1.0, 1.1, 1.21, 1.3])
+    value = np.array([100.0, 110.0, 0.0, 0.0])
+    got = dec.same_money(_days(4), 0.0, [dec.Pool(0.0, flow, growth)], 0, 3)
+    assert got is not None
+    want = [0.0, 0.1, 0.1, math.nan]
+    assert got.returns == pytest.approx(want, nan_ok=True)
+    assert dec.invested_returns(value, flow) == pytest.approx(want, nan_ok=True)
 
 
 def test_withdrawals_can_take_more_than_the_index_had() -> None:
@@ -375,6 +395,7 @@ def test_doing_nothing_leaves_no_gap() -> None:
             _t(50, "dividend", symbol="AAA", amount=30, tax=7.5),
             _t(55, "dividend", "ILS", 2, symbol="TLV", amount=5, tax=1),
             _t(60, "fee", "ILS", 2, amount=11),
+            _t(65, "interest", amount=7, tax=1),
         ]
         got, _ = _untouched(txns, prices, 20, n, x, (BROKER, SECOND))
         assert got.ahead == pytest.approx(0.0, abs=1e-7)
@@ -720,6 +741,9 @@ def test_a_carried_loss_is_the_indexs_too() -> None:
     plain = dec.index_sold(rows, 200.0, ABROAD, _base(), ix, day)[1]
     carried = replace(_base(), carried=(400.0, D0.year))
     assert plain == pytest.approx(250)
+    # The ledger's interest on cash is not the index's.
+    cash = _base(interest=[tax.Interest(D0, 1000, 0, 0.25)])
+    assert dec.index_sold(rows, 200.0, ABROAD, cash, ix, day)[1] == plain
     assert dec.index_sold(rows, 200.0, ABROAD, carried, ix, day)[1] == pytest.approx(150)
 
 

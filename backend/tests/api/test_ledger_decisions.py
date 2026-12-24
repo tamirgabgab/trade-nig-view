@@ -3,11 +3,13 @@ since 2021 and the dollar's rate since 2015."""
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.ledger_allocation import israel_today
 from app.errors import DataUnavailableError
 from app.macro.service import CachedSeries, MacroService
 
@@ -200,3 +202,27 @@ def test_an_index_with_no_price_says_so(e2e_client: TestClient) -> None:
     assert "No bars of the index NOSUCH" in none["warnings"]
     late = e2e_client.get("/api/ledger/decisions?start=2190-01-01")
     assert late.status_code == 422
+
+
+def test_after_tax_leaves_a_funds_interest_and_dividends_alone(e2e_client: TestClient) -> None:
+    """RM11's review: its balances are after them, and their tax was taken off once more."""
+    held(e2e_client)
+    savings = account(e2e_client, "Savings", "brokerage", "USD")
+    add(e2e_client, savings, "balance", "2024-03-01", amount=50_000)
+    before = read(e2e_client)["after_tax"]
+    add(e2e_client, savings, "interest", "2025-06-01", amount=5000)
+    add(e2e_client, savings, "dividend", "2025-06-01", symbol="AAPL", amount=1000)
+    add(e2e_client, savings, "balance", "2025-06-02", amount=50_000)
+    after = read(e2e_client)["after_tax"]
+    assert (after["mine"], after["my_tax"]) == pytest.approx((before["mine"], before["my_tax"]))
+
+
+def test_a_row_typed_ahead_is_no_decision_yet(e2e_client: TestClient) -> None:
+    """RM11's review: one sent the days, and every number, on to its own."""
+    usd, _, _ = held(e2e_client)
+    as_is = read(e2e_client)
+    ahead = (israel_today() + timedelta(days=40)).isoformat()
+    add(e2e_client, usd, "sell", ahead, symbol="AAPL", units=100, price=1)
+    add(e2e_client, usd, "interest", ahead, amount=9000)
+    add(e2e_client, usd, "opening_lot", ahead, symbol="AAPL", units=100, amount=1)
+    assert read(e2e_client) == as_is

@@ -153,7 +153,7 @@ def test_the_returns_match_a_scalar_model_of_units_and_cash(
     ]
     world = _world(prices, x, view)
     [sale] = aft.sales(txns, world)
-    for got in aft.after(sale, world, "I", []):
+    for got in aft.after(sale, world, "I"):
         end = (add_months(DAYS[sold], got.months) - D0).days
         cash, units_b, units_c = money, 0.0, 0.0
         for day in range(sold, end + 1):
@@ -198,8 +198,8 @@ def test_nothing_bought_is_cash_and_moves_with_its_currency() -> None:
     ]
     flat = {"A": _bars(np.full(N, 100.0))}
     [sale] = aft.sales(txns, _world(flat, x))
-    assert [a.into for a in aft.after(sale, _world(flat, x), None, [])] == [0.0] * 4
-    year = aft.after(sale, _world(flat, x, "ILS"), None, [])[-1]
+    assert [a.into for a in aft.after(sale, _world(flat, x), None)] == [0.0] * 4
+    year = aft.after(sale, _world(flat, x, "ILS"), None)[-1]
     end = (add_months(DAYS[10], 12) - D0).days
     assert year.into == pytest.approx(x[end] / x[10] - 1.0)
     assert year.index is None
@@ -215,24 +215,27 @@ def test_too_early_and_no_price() -> None:
     prices = {"A": _bars(np.full(60, 10.0)), "B": _bars(np.full(N, 10.0))}
     world = _world(prices, days=DAYS[:120])
     [sale] = aft.sales(txns, world)
-    month, quarter, half, _ = aft.after(sale, world, None, [])
+    month, quarter, half, _ = aft.after(sale, world, None)
     assert (month.sold, month.into) == (0.0, 0.0)
     assert (quarter.sold, quarter.into) == (None, 0.0)
     assert (half.sold, half.into) == (None, None)
     assert world.missing == {"A"}
 
 
-def test_a_split_after_the_sale_moves_only_prices_that_were_typed() -> None:
+def test_a_typed_price_of_before_a_split_is_a_unit_of_before_it() -> None:
+    """100 typed until a 2:1 split and 50 after it: nothing was made; bars of the same closes are
+    in the split's terms already, and halved."""
+    split = _t(20, "split", symbol="A", ratio=2.0)
     txns = [
         _t(0, "opening_lot", symbol="A", units=1, amount=1.0),
         _t(10, "sell", symbol="A", units=0.5, amount=100.0),
-        _t(20, "split", symbol="A", ratio=2.0),
+        split,
     ]
     closes = np.where(np.arange(N) < 20, 100.0, 50.0)
-    typed = perf.Prices(_bars(closes).days, closes, closes, "USD", split_adjusted=False)
+    typed = perf.typed_prices(list(zip(DAYS, closes.tolist(), strict=True)), [split], "USD")
     [sale] = aft.sales(txns, _world({"A": typed}))
-    assert aft.after(sale, _world({"A": typed}), None, txns)[0].sold == pytest.approx(0.0)
-    assert aft.after(sale, _world({"A": _bars(closes)}), None, txns)[0].sold == pytest.approx(-0.5)
+    assert aft.after(sale, _world({"A": typed}), None)[0].sold == pytest.approx(0.0)
+    assert aft.after(sale, _world({"A": _bars(closes)}), None)[0].sold == pytest.approx(-0.5)
 
 
 # The mean

@@ -8,11 +8,11 @@ import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import planner from '../planner/Planner.module.css';
-import { useUiStore } from '../store/uiStore.ts';
 import { AwardDialog } from './AwardDialog.tsx';
 import { FillAwardsDialog } from './FillAwardsDialog.tsx';
 import { SHARES_ID, awardIn, awardName, money, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { removeWithUndo } from './removeWithUndo.ts';
 import { useEmployer } from './useEmployer.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
@@ -29,20 +29,12 @@ export function EmployerShares() {
   const close = () => {
     setOpen(null);
   };
-  const failed = {
-    onError: (e: Error) => {
-      useUiStore.getState().showError(errorText(e));
-    },
-  };
   const removeAward = (a: LedgerAward) => {
-    remove.mutate(a.id, {
-      ...failed,
-      onSuccess: () => {
-        useUiStore.getState().showToast(`Deleted ${awardName(a)}`, () => {
-          add.mutate([awardIn(a)], failed);
-        });
-      },
-    });
+    removeWithUndo(
+      `Deleted ${awardName(a)}`,
+      () => remove.mutateAsync(a.id),
+      () => add.mutateAsync([awardIn(a)]),
+    );
   };
   return (
     <section id={SHARES_ID} className={styles.section} aria-label="Employer’s shares">

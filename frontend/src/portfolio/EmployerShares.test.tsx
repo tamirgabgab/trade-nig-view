@@ -121,12 +121,15 @@ test('a purchase is added, and a refusal keeps the form (RM10)', async () => {
   await user.click(screen.getByRole('button', { name: 'Add a grant or a purchase' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Add employer’s shares' }));
   expect(dialog.getByRole('spinbutton', { name: 'Vests over (years)' })).toHaveValue(4);
+  await user.clear(dialog.getByRole('spinbutton', { name: 'Vests over (years)' }));
   await user.click(dialog.getByRole('radio', { name: 'ESPP purchase' }));
   expect(dialog.queryByRole('spinbutton', { name: 'Vests over (years)' })).toBeNull();
   await user.type(dialog.getByRole('textbox', { name: 'Symbol' }), 'acme');
   await user.type(dialog.getByRole('textbox', { name: 'Bought on' }), '29/05/2026{Tab}');
   await user.type(dialog.getByRole('spinbutton', { name: 'Units' }), '20');
-  await user.clear(dialog.getByRole('spinbutton', { name: 'Price paid for a unit' }));
+  // No price typed is no price: at 0 the whole value would be a gain (RM11's review).
+  expect(dialog.getByRole('spinbutton', { name: 'Price paid for a unit' })).toHaveValue(null);
+  expect(dialog.getByRole('button', { name: 'Save shares' })).toBeDisabled();
   await user.type(dialog.getByRole('spinbutton', { name: 'Price paid for a unit' }), '50.5');
   await user.click(dialog.getByRole('button', { name: 'Save shares' }));
   expect(await dialog.findByRole('alert')).toHaveTextContent('Only 140 have vested');
@@ -233,6 +236,10 @@ test('the exposure with and without the shares; nothing with none (RM10)', async
   );
   unmount();
   stub(NONE);
-  renderWithQuery(<ExposureTable />);
+  const none = renderWithQuery(<ExposureTable />);
   expect(screen.queryByRole('table')).toBeNull();
+  none.unmount();
+  stubApi({ '/api/ledger/employer': { body: { title: 'x', detail: 'No rate' }, status: 422 } });
+  renderWithQuery(<ExposureTable />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Exposure to your employer: No rate');
 });

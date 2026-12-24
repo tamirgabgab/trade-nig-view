@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date, timedelta
 
 import numpy as np
@@ -256,6 +257,69 @@ def test_the_tax_paid_rows_are_summed_by_year() -> None:
     assert got[0].tax_paid == 30
 
 
+def test_israels_part_is_owed_where_no_israeli_tax_was_withheld() -> None:
+    """RM11: 1,000 from abroad with 15% withheld there owe 10% here, and a loss of 400 takes it off
+    400 of them: 60 to pay and nothing back. Interest of 200 with 10% withheld owes 15% more."""
+    day = date(2025, 4, 1)
+    d = replace(_paid(day, "USD", 1_000, 150, US), owed=True)
+    cash = tax.Interest(day, 200, 20, 0.15)
+    sold = [(day, -400.0, True)]
+    (y,) = tax.years(sold, [d], [], None, 0.25, 0.25, 2025, interest=[cash])
+    assert (y.against_dividends, y.spared, y.refund) == (400, (400,), 0)
+    assert (y.interest, y.owed) == (200, pytest.approx(60 + 30))
+    assert y.due == pytest.approx(90)
+    assert y.capital == 600 + 200
+    # An account that withholds paid it there: the same loss brings its 40 back.
+    held = replace(d, owed=False)
+    (y,) = tax.years(sold, [held], [], None, 0.25, 0.25, 2025)
+    assert (y.refund, y.owed, y.due) == (pytest.approx(40), 0, pytest.approx(-40))
+    # A rule that sets no loss against dividends leaves all of it to pay.
+    (y,) = tax.years(sold, [d], [], None, 0.25, 0.25, 2025, LossRules(dividends=False))
+    assert (y.refund, y.owed, y.spared) == (0, pytest.approx(100), (0,))
+    (y,) = tax.years(sold, [d], [], None, 0.25, 0.25, 2025, LossRules(set_off=False))
+    assert (y.owed, y.spared) == (pytest.approx(100), (0,))
+
+
+@given(
+    pieces=st.lists(st.tuples(st.floats(-5_000, 5_000), st.booleans()), max_size=5),
+    paid=st.lists(
+        st.tuples(st.floats(1, 3_000), st.floats(0, 0.25), st.booleans(), st.booleans()),
+        max_size=5,
+    ),
+    interest=st.lists(st.tuples(st.floats(1, 3_000), st.floats(0, 0.25)), max_size=3),
+    rules=st.sampled_from([LAW, LossRules(dividends=False), LossRules(foreign_first=False)]),
+)
+def test_a_tax_not_withheld_is_the_only_difference(
+    pieces: list[tuple[float, bool]],
+    paid: list[tuple[float, float, bool, bool]],
+    interest: list[tuple[float, float]],
+    rules: LossRules,
+) -> None:
+    """Whoever collects it, a year costs the same: what an account did not withhold is added to
+    what is due, dividend by dividend, and the losses take the same off both."""
+    day = date(2025, 4, 1)
+    sold = [(day, v, abroad) for v, abroad in pieces]
+    dividends = [
+        tax.Dividend(day, gross, 0.0, rate, US if abroad else IL, owed=owed)
+        for gross, rate, abroad, owed in paid
+    ]
+    cash = [tax.Interest(day, gross, 0.0, rate) for gross, rate in interest]
+
+    def due(rows: list[tax.Dividend], of: list[tax.Interest]) -> float:
+        got = tax.years(
+            [*sold, (day, 0.0, False)], rows, [], None, 0.25, 0.25, 2025, rules, interest=of
+        )
+        assert got[0].refund >= 0
+        assert got[0].owed >= -1e-9
+        assert sum(got[0].spared) <= -sum(min(v, 0.0) for v, _ in pieces) + 1e-6
+        return got[0].due
+
+    collected = [replace(d, owed=False) for d in dividends]
+    left = sum(d.gross * d.israeli_rate for d in dividends if d.owed)
+    left += sum(i.gross * i.israeli_rate for i in cash)
+    assert due(dividends, cash) == pytest.approx(due(collected, []) + left, abs=1e-6)
+
+
 def _plan_rules(ix: tax.Indexes, today: date, rules: LossRules = LAW) -> alloc.Rules:
     """A plan's rules at 25%, in a year with nothing else."""
     year = tax.Taxed([], [], [], None, 0.25, 0.25, rules)
@@ -327,13 +391,17 @@ def test_dividends_received_are_summed_by_month_in_shekels() -> None:
         _t(date(2025, 3, 3), "dividend", symbol="A", amount=100, tax=25),
         _t(date(2025, 3, 20), "dividend", "USD", symbol="US", amount=10, tax=2.5),
         _t(date(2025, 4, 1), "dividend", symbol="A", amount=50),
+        _t(date(2025, 4, 30), "interest", "USD", amount=10, tax=1),
+        _t(date(2025, 5, 30), "interest", amount=30),
     ]
     months, missing = income.received(txns, lambda _: 4.0)
     assert missing == 0
-    assert [(m.month, m.gross, m.withheld, m.net) for m in months] == [
-        ("2025-03", 140, 35, 105),
-        ("2025-04", 50, 0, 50),
+    assert [(m.month, m.gross, m.withheld, m.net, m.interest) for m in months] == [
+        ("2025-03", 140, 35, 105, 0),
+        ("2025-04", 50, 0, 50, 36),
+        ("2025-05", 0, 0, 0, 30),
     ]
+    assert income.received(txns, lambda _: None)[1] == 2
 
 
 def test_an_expected_dividend_is_its_amount_a_share_times_the_units_held() -> None:

@@ -113,8 +113,13 @@ def _golden(txns: list[Txn], days: int) -> list[int]:
             u.sold = t.day
         days_sold = sorted({u.bought for u in taken})
         pieces += [(t.day, price, [u for u in taken if u.bought == d]) for d in days_sold]
-    out: list[int] = []
-    for day, price, part in pieces:
+    out = [0] * len(pieces)
+    # A day's largest loss a unit takes first, whatever the order the sales were typed in.
+    order = sorted(
+        range(len(pieces)), key=lambda i: (pieces[i][0], pieces[i][1] - _cost(pieces[i]))
+    )
+    for i in order:
+        day, price, part = pieces[i]
         matched = 0
         for _ in part if price < part[0].cost else []:
             free = [
@@ -129,8 +134,12 @@ def _golden(txns: list[Txn], days: int) -> list[int]:
                 first = min((u.bought, u.account) for u in free)
                 [u for u in free if (u.bought, u.account) == first][-1].used = True
                 matched += 1
-        out.append(matched)
+        out[i] = matched
     return out
+
+
+def _cost(piece: tuple[date, float, list[Unit]]) -> float:
+    return sum(u.cost for u in piece[2]) / len(piece[2])
 
 
 def _trades(events: list[tuple[int, bool, int, int, int]]) -> list[Txn]:
@@ -338,3 +347,15 @@ def test_the_last_day_that_settles_inside_the_year(year: int, month: int, day: i
 def test_the_days_left() -> None:
     days = [date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 31), date(2027, 1, 1)]
     assert [days_left(d) for d in days] == [31, 30, 0, 364]
+
+
+@pytest.mark.parametrize("first", [0, 1])
+def test_the_order_two_sales_of_a_day_were_typed_in_changes_nothing(first: int) -> None:
+    """RM11's review: 100 bought again beside two losses of the day, 8,000 and 100, were matched
+    with the one typed first. The larger loss a unit is the one at risk."""
+    big = _on(-300, "buy", 100, 9000, account=1), _on(0, "sell", 100, 1000, account=1)
+    small = _on(-300, "buy", 100, 1100, account=2), _on(0, "sell", 100, 1000, account=2)
+    typed = [*big, *small] if first == 0 else [*small, *big]
+    txns = [*typed, _on(-3, "buy", 100, 1000, account=3)]
+    sold = [(r.piece.account_id, s) for r, s in zip(_rows(txns), _shares(txns), strict=True)]
+    assert sorted(sold) == [(1, 1), (2, 0)]

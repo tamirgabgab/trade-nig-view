@@ -23,7 +23,6 @@ from app.api.ledger_allocation import (
     Settings,
     Symbols,
     Today,
-    account_terms,
     indexes,
     not_modelled,
     risk_note,
@@ -164,19 +163,25 @@ class LedgerIfSold(BaseModel):
 
 
 class Desk:
-    """The portfolio today with what a sale of any of its holdings needs."""
+    """The portfolio today with what a sale of any of its holdings needs (``day``: ``Today``'s)."""
 
     def __init__(
-        self, store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
+        self,
+        store: Store,
+        universe: Symbols,
+        service: Bars,
+        macro: Macro,
+        settings: Settings,
+        day: date | None = None,
     ) -> None:
-        self.today = Today(store, universe, service, macro)
+        self.today = Today(store, universe, service, macro, day)
         ix, self.no_index = indexes(macro, self.today.market, settings.portfolio.tax_base)
         self.indexes = ix
         self.ground = taxed(self.today, store, settings, ix)
         self.base = self.ground.base
         self.day = self.today.day
         lots = book.run(self.today.txns, self.today.market.rate).holdings
-        self.terms = account_terms(store)
+        self.terms = self.today.terms
         #: The holdings of the accounts that trade, in the ledger's order.
         self.lines: dict[tuple[int, str], alloc.Position] = {}
         self.sellers: dict[tuple[int, str], Seller] = {}

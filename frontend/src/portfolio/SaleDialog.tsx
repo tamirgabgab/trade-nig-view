@@ -96,6 +96,7 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
               onChange={(e) => {
                 setPicked(e.target.value);
                 setUnits(null);
+                setPrice(''); // it may be in the other currency
               }}
             >
               {rows.map((h) => (

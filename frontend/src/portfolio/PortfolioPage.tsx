@@ -47,6 +47,7 @@ import { NetWorthTab } from './NetWorthTab.tsx';
 import { ACCOUNT_KINDS, BASKET_KINDS, holdingId, KIND_LABELS, money } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
+import { removeWithUndo } from './removeWithUndo.ts';
 import { PricesDialog } from './PricesDialog.tsx';
 import { RiskTab } from './RiskTab.tsx';
 import { StressTab } from './StressTab.tsx';
@@ -113,16 +114,11 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const failed = [accounts, holdings, transactions].find((q) => q.error !== null)?.error;
 
   const removeTxn = (t: LedgerTransaction) => {
-    deleteTxn.mutate(t.id, {
-      onSuccess: () => {
-        showToast(`Deleted the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`, () => {
-          addTxn.mutate(transactionIn(t));
-        });
-      },
-      onError: (e) => {
-        showToast(errorText(e));
-      },
-    });
+    removeWithUndo(
+      `Deleted the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`,
+      () => deleteTxn.mutateAsync(t.id),
+      () => addTxn.mutateAsync(transactionIn(t)),
+    );
   };
   const imported = (done: LedgerImported) => {
     showToast(
@@ -356,10 +352,10 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   <section className={styles.section} aria-label="Holdings">
                     <h2 className={styles.heading}>Holdings</h2>
                     <p className={styles.note}>
-                      Cost is first in, first out, with the buy commissions; in shekels at each
-                      lot’s buy day’s Bank of Israel rate. Tax if sold is what selling that holding
-                      alone today would add to this year’s tax (below 0: what its loss would save):
-                      the rows do not add up to selling everything, which Net worth has.
+                      Cost is first in, first out, with the buy commissions, in shekels at the rate
+                      of each lot’s day. Tax if sold is what selling that holding alone today would
+                      add to this year’s tax (below 0: would save); Net worth has it for all of them
+                      together.
                     </p>
                     {ifSold.error !== null && (
                       <p className={styles.warning}>

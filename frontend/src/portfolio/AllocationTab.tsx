@@ -18,10 +18,10 @@ import { formatFraction } from '../components/formatNumber.ts';
 import shell from '../components/ModalShell.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
-import { useUiStore } from '../store/uiStore.ts';
 import { ExposureTable } from './ExposureTable.tsx';
 import { money, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { removeWithUndo } from './removeWithUndo.ts';
 import { TargetsDialog } from './TargetsDialog.tsx';
 
 const DIMENSIONS: readonly (readonly [LedgerDimension, string])[] = [
@@ -48,7 +48,6 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
   const saved = data?.targets[dimension];
   const remove = useDeleteTargets();
   const restore = useSaveTargets();
-  const showToast = useUiStore((s) => s.showToast);
   const named = new Map(accounts.map((a) => [a.id, a.name]));
 
   return (
@@ -71,13 +70,12 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
         {saved !== undefined && (
           <Button
             onClick={() => {
-              remove.mutate(dimension, {
-                onSuccess: () => {
-                  showToast(`Deleted the targets by ${label.toLowerCase()}`, () => {
-                    restore.mutate({ dimension, weights: saved });
-                  });
-                },
-              });
+              const active = data?.active === dimension;
+              removeWithUndo(
+                `Deleted the targets by ${label.toLowerCase()}`,
+                () => remove.mutateAsync(dimension),
+                () => restore.mutateAsync({ dimension, weights: saved, active }),
+              );
             }}
           >
             Delete targets

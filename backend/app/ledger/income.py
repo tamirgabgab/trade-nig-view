@@ -1,7 +1,9 @@
-"""The real portfolio's dividends (XY15, ADR 0194): received by month, and expected.
+"""The real portfolio's dividends (XY15, ADR 0194) and interest (RM11): received by month, and the
+dividends expected.
 
 **Received**: every dividend of the real accounts (a Model portfolio is out), gross, the tax
-withheld and the net, in shekels at the day's Bank of Israel rate, summed by month.
+withheld and the net, in shekels at the day's Bank of Israel rate, summed by month, and beside them
+the interest received, after its own tax.
 
 **Expected** (the user's answer 16): only what the calendar knows, each announced dividend from
 today on (its ex date and amount per share, ``app.data.calendar_events``) times the units held
@@ -25,24 +27,30 @@ class Month:
     gross: float
     withheld: float
     net: float
+    #: After the tax withheld from it.
+    interest: float = 0.0
 
 
 def received(txns: Iterable[Txn], rate: Rate) -> tuple[list[Month], int]:
-    """The dividends of ``txns`` by month in shekels, oldest first, and how many in dollars had
-    no rate (left out)."""
-    sums: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
+    """The dividends and the interest of ``txns`` by month in shekels, oldest first, and how many
+    in dollars had no rate (left out)."""
+    sums: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])
     missing = 0
     for t in txns:
-        if t.kind != "dividend":
+        if t.kind not in ("dividend", "interest"):
             continue
         x = 1.0 if t.currency == "ILS" else rate(t.day)
         if x is None:
             missing += 1
             continue
         row = sums[t.day.strftime("%Y-%m")]
-        row[0] += (t.amount or 0.0) * x
-        row[1] += t.tax * x
-    months = [Month(m, g, w, g - w) for m, (g, w) in sorted(sums.items())]
+        gross, tax = (t.amount or 0.0) * x, t.tax * x
+        if t.kind == "interest":
+            row[2] += gross - tax
+        else:
+            row[0] += gross
+            row[1] += tax
+    months = [Month(m, g, w, g - w, i) for m, (g, w, i) in sorted(sums.items())]
     return months, missing
 
 

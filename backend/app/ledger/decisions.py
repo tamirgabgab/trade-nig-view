@@ -29,10 +29,10 @@ alpha: ``xirr`` of the same carried flows. Withdrawals can take more than the in
 cash, the ledger's later splits, the ledger's dividends in proportion to the units kept of the ones
 that earned them (held at the close before the ex day), and the bars' dividends after tax only
 while the ledger no longer held the security. Its growth is the index of the formula above: money
-put in later buys the same mix. The account fees, and a dividend earned before the period, are the
-same shekels on both sides: they are in cash, beside the growth (:attr:`Pool.cash`), and money put
-in for a fee the cash did not cover pays it there too, and buys nothing (:func:`_paid`). A ``tax``
-row is left out, as the tax of a sale it never made.
+put in later buys the same mix. The account fees, the interest on cash and a dividend earned before
+the period are the same shekels on both sides: they are in cash, beside the growth
+(:attr:`Pool.cash`), and money put in for a fee the cash did not cover pays it there too, and buys
+nothing (:func:`_paid`). A ``tax`` row is left out, as the tax of a sale it never made.
 
 **Evidence** (:func:`evidence`), on the differences :math:`d_m` of :math:`n` full calendar months'
 time-weighted returns:
@@ -230,7 +230,7 @@ class Same:
     ran_out: date | None
     #: Its value each day from the period's first to the last.
     path: FloatArray
-    #: Its daily time-weighted returns on the same days, a flow at the day's start as the
+    #: Its daily time-weighted returns on the same days, a day's flow as the
     #: portfolio's (NaN: nothing in it, or less than nothing after it): the same money in the
     #: same thing has no gap.
     returns: FloatArray
@@ -277,10 +277,12 @@ def same_money(
     if span > DAYS_PER_YEAR:
         when = [days[max(a - 1, 0)].toordinal(), *(d.toordinal() for d in days[a : end + 1])]
         yearly = xirr([*when, when[-1]], [-start, *(-carried), mine - kept_cash])
-    held = np.concatenate([[sum(p.before for p in pools)], path[:-1]]) + flows
+    # As ``perf.daily_returns``: a day's money in at its start, its money out at its end.
+    held = np.concatenate([[sum(p.before for p in pools)], path[:-1]]) + np.maximum(flows, 0.0)
+    made = path - np.minimum(flows, 0.0)
     returns = np.full(n, np.nan)
-    live = (held > EMPTY) & (path >= 0)
-    returns[live] = path[live] / held[live] - 1.0
+    live = (held > EMPTY) & (made >= 0)
+    returns[live] = made[live] / held[live] - 1.0
     below = np.flatnonzero(path < -CENT)
     return Same(
         mine=mine,
@@ -338,7 +340,7 @@ def _missed_dividends(
         i = int(p.days[k]) - days[0].toordinal()
         if not a <= i <= end or real[i - 1] > 0:
             continue
-        # The closes are in the terms of every split; the units, of the ones up to the day before.
+        # The closes count splits after the day; the units, the ones up to the day before.
         gross = yields[k] * p.close[k - 1] * kept[i - 1] * factor(days[i - 1])
         out.append(
             Txn(0, 0, days[i], "dividend", p.currency, symbol, amount=gross, tax=gross * tax)
@@ -378,7 +380,7 @@ def untouched_ledger(
     held = {s for _, s in then.holdings}
     splits = [t for t in later if t.kind == "split" and t.symbol in held]
     rows += splits
-    alike = [t for t in later if t.kind == "fee"]
+    alike = [t for t in later if t.kind in ("fee", "interest")]
     kept: dict[str, FloatArray] = {}
     for (_, s), h in then.holdings.items():
         kept[s] = np.full(len(days), h.units)
@@ -400,8 +402,8 @@ def untouched_ledger(
         if p is None:
             continue
 
-        def factor(d: date, own: str = s) -> float:
-            return math.prod(t.ratio or 1.0 for t in splits if t.symbol == own and t.day > d)
+        def factor(d: date, own: str = s, prices: Prices = p) -> float:
+            return perf.split_factor([t for t in splits if t.symbol == own], prices, d)
 
         missed = _missed_dividends(s, p, real[s], units, factor, days, (a, end), tax)
         rows += [replace(t, account_id=account.id) for t in missed]
@@ -504,7 +506,7 @@ def t_quantile(p: float, df: int) -> float:
 
 def invested_returns(value: FloatArray, flow: FloatArray) -> FloatArray:
     """Each day's time-weighted return, NaN when nothing was invested."""
-    before = np.concatenate([[0.0], value[:-1]]) + flow
+    before = np.concatenate([[0.0], value[:-1]]) + np.maximum(flow, 0.0)
     return np.where(before > EMPTY, perf.daily_returns(value, flow), np.nan)
 
 
@@ -613,6 +615,10 @@ def index_sold(
         kept = tax.israeli_rate(t.currency, paid, t.tax, base.dividend_rate, issuer)
         dividends.append(tax.Dividend(t.day, paid * rate, t.tax * rate, kept, issuer))
     taxed = replace(
-        base, pieces=[(p.day, v, issuer.abroad) for p, v in pieces], dividends=dividends, paid=()
+        base,
+        pieces=[(p.day, v, issuer.abroad) for p, v in pieces],
+        dividends=dividends,
+        interest=(),
+        paid=(),
     )
     return gross * x, owed(taxed, day, ())

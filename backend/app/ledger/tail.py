@@ -20,9 +20,11 @@ is at that period's end. The day's walk is on the days every holding traded, as 
 (a Sunday joins the Monday after it). Its weights are today's shekels at every close, or the
 shekels held at each (:func:`held`: the portfolio as it was, a fund by today's basket). A holding
 with too short a past is left out until it has one, and the weights are the shares of what is
-measured, the shekel cash with them; a close with less than half measured is not tested.
+measured, the shekel cash with them; a close with less than half of all the shekels measured (what
+no price moves counts too) is not tested.
 ``real``: only outcomes of each holding's own prices; a day's window has nothing else in it either,
-so the last forecast is the number of the Risk tab.
+so the last forecast is the number of the Risk tab (which has a day of its own for a Sunday in Tel
+Aviv: there were none after 4 January 2026).
 
 **The tests** (``app.analysis.risk``): Kupiec's of how many losses passed the VaR against
 :math:`n(1 - \alpha)`; Christoffersen's of whether they come together; Acerbi and Szekely's
@@ -92,12 +94,15 @@ class Paths:
     #: The weekday each path starts from, and each one's own prices (``len(grid)``: it has none).
     start: IntArray
     own: IntArray
+    #: The columns whose own prices the user typed: days apart, so in no day's number.
+    typed: NDArray[np.bool_]
 
 
 def paths(p: stress.Portfolio, price_of: PriceOf, fx: Prices | None) -> Paths:
     rows, n = len(p.grid), len(p.columns)
     level, printed = np.full((rows, n), np.nan), np.zeros((rows, n), dtype=np.bool_)
     start, own = np.zeros(n, dtype=np.int64), np.full(n, rows)
+    typed = np.zeros(n, dtype=np.bool_)
 
     def days(prices: Prices | None) -> NDArray[np.bool_]:
         if prices is None:
@@ -114,13 +119,15 @@ def paths(p: stress.Portfolio, price_of: PriceOf, fx: Prices | None) -> Paths:
             own[j], printed[:, j] = i, True
         for part in c.parts:
             on = (p.grid >= part.first.toordinal()) & (p.grid <= part.last.toordinal())
-            printed[:, j] |= on & days(price_of(part.symbol))
+            prices = price_of(part.symbol)
+            printed[:, j] |= on & days(prices)
+            typed[j] |= prices is not None and prices.typed
             if part.how is None:
                 own[j] = max(i, int(np.argmax(on)) - 1)
         if c.k > 0:
             printed[:, j] &= dollar
         printed[i, j] = True  # a path starts from a close
-    return Paths(p.grid, level, printed, start, own)
+    return Paths(p.grid, level, printed, start, own, typed)
 
 
 @dataclass(frozen=True, slots=True)
@@ -245,6 +252,8 @@ class Walk:
             (1, m.window, risk.MIN_PERIODS) if self.daily else PERIODS[ahead]
         )
         self.enters = p.own if real else p.start
+        if self.daily:
+            self.enters = np.where(p.typed, len(p.grid), self.enters)
         self.since = p.own if real and self.daily else p.start
         self._rows: dict[tuple[int, ...], IntArray] = {}
 
@@ -392,6 +401,9 @@ def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int
         live, rows, i = found
         if rows[i] != t:  # not a day they all traded
             t = int(rows[i + 1])
+            continue
+        if held.riskless[t] + held.values[t, live].sum() < stress.MIN_COVER * held.total[t]:
+            t += 1  # what no column measures counts too
             continue
         e = int(rows[i + w.h])
         got = w.forecast(live, rows, i)

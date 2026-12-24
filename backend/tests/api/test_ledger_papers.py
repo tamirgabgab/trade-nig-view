@@ -1,5 +1,5 @@
 """RM3 (ADR 0225): ``/api/ledger/tax-papers`` against the tax by year, which accounts it counts, the
-half-years marked as reported and the reminder."""
+half-years marked as reported and the reminder; RM11 (ADR 0247): the year's income from abroad."""
 
 from __future__ import annotations
 
@@ -11,7 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import ledger_papers
+from app.ledger.book import Txn
 from app.planner.data import FxSeries
+from app.storage.ledger import LedgerStore
 
 
 def _ok(response: Any) -> Any:
@@ -49,6 +51,13 @@ def _trade(
 def _settings(client: TestClient, **portfolio: object) -> None:
     doc = _ok(client.get("/api/settings"))
     doc["settings"]["portfolio"] |= portfolio
+    body = {"revision": doc["revision"], "settings": doc["settings"]}
+    _ok(client.put("/api/settings", json=body))
+
+
+def _settings_planner(client: TestClient, rule: str, *, value: bool) -> None:
+    doc = _ok(client.get("/api/settings"))
+    doc["settings"]["planner"]["losses"] |= {rule: value}
     body = {"revision": doc["revision"], "settings": doc["settings"]}
     _ok(client.put("/api/settings", json=body))
 
@@ -167,6 +176,115 @@ def test_the_issuers_country_splits_the_forms_and_an_exempt_account_has_none(
     upcoming = _ok(client.get("/api/ledger/tax-papers"))["year"]
     assert empty["years"] == sorted({2025, upcoming}, reverse=True)
     assert [h["sales"] for h in empty["halves"]] == [0, 0]
+
+
+def _cash(client: TestClient, account: int, day: str, kind: str, **more: object) -> None:
+    row = {"account_id": account, "day": day, "kind": kind, "currency": "ILS", **more}
+    _ok(client.post("/api/ledger/transactions", json=row))
+
+
+def test_the_income_from_abroad_is_the_years_in_accounts_with_no_tax_withheld(
+    client: TestClient, abroad: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dollar is 4 shekels. The broker abroad pays an American dividend of $100 with $15
+    withheld, an Israeli one, and interest; the Israeli bank has an American dividend too."""
+
+    def official(_: object) -> FxSeries:
+        days = np.array([(date(2020, 1, 1) - date(1970, 1, 1)).days])
+        return FxSeries(days, np.array([4.0]), None, (), "official")
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", official)
+    bank = next(a["account_id"] for a in _papers(client)["accounts"] if a["withholds"])
+    issuers = {
+        s: {"kind": "share", "country": c}
+        for s, c in (("G1", "US"), ("L1", "IL"), ("G2", "IL"), ("BL", "IL"))
+    }
+    _ok(client.put("/api/ledger/securities", json=issuers))
+    assert [x["kind"] for x in _papers(client)["abroad"]["lines"]] == ["sales"]
+    before = _year(client)
+    for account, symbol, amount, withheld in (
+        (abroad, "G1", 100, 15),
+        (abroad, "L1", 50, 12.5),
+        (bank, "G1", 200, 50),
+    ):
+        _cash(
+            client,
+            account,
+            "2025-04-01",
+            "dividend",
+            symbol=symbol,
+            amount=amount,
+            tax=withheld,
+            currency="USD",
+        )
+    _cash(client, abroad, "2025-05-01", "interest", amount=20, tax=2, currency="USD")
+    _cash(client, abroad, "2025-05-01", "interest", amount=300)
+    _cash(client, bank, "2025-05-01", "interest", amount=500, tax=75)
+    got = _papers(client)["abroad"]
+    keys = ("income_field", "tax_field", "country", "symbols", "gross", "income", "withheld")
+    assert [tuple(x[k] for k in keys) for x in got["lines"]] == [
+        (462, 431, "US", ["G1"], 400, 400, 60),
+        (457, 417, None, [], 80, 80, 8),
+        (460, 412, None, [], 300, 300, 0),
+        (439, 422, "US", ["G1"], 3000, 3000, None),
+    ]
+    assert (got["income"], got["withheld"]) == (780, 68)
+    # Israel's 10% of the dividend, 15% of the dollars' interest and 15% of the shekels'.
+    year = _year(client)
+    assert year["owed"] == pytest.approx(40 + 12 + 45)
+    assert year["interest"] == 880
+    assert year["left_to_pay"] == pytest.approx(before["left_to_pay"] + 97)
+    # At another rate it is on another line, and it changes what is left to pay.
+    _settings(client, interest_usd_tax_pct=47)
+    assert _papers(client)["abroad"]["lines"][1]["income_field"] == 467
+    assert _year(client)["owed"] == pytest.approx(40 + 0.37 * 80 + 45)
+
+
+def test_the_loss_on_the_form_is_the_years(client: TestClient) -> None:
+    """A loss of 1,000 takes the 900 the bank taxed 25% first, and 100 of the 300 the broker abroad
+    taxed 15%: the form's line has its own part, and an exempt account none."""
+    a, bank = _account(client, "Abroad", "USD"), _account(client, "Bank", "ILS")
+    share = {"kind": "share", "country": "US"}
+    _trade(client, a, "2024-01-20", "buy", "US", 4000)
+    _trade(client, a, "2024-02-20", "sell", "US", 3000)
+    _ok(client.put("/api/ledger/securities", json={"US": share}))
+    _cash(client, bank, "2024-06-03", "dividend", symbol="US", amount=900, tax=225)
+    _cash(client, a, "2024-06-03", "dividend", symbol="US", amount=300, tax=45)
+    papers, year = _papers(client, 2024), _year(client, 2024)
+    # The bank sold nothing, and its currency decided that it withholds: that is said too.
+    assert [(x["account_id"], x["withholds"]) for x in papers["accounts"]] == [
+        (a, False),
+        (bank, True),
+    ]
+    line = next(x for x in papers["abroad"]["lines"] if x["kind"] == "dividends")
+    assert year["against_dividends"] == 1000
+    assert 0 <= line["set_off"] <= 300
+    assert (line["set_off"], line["income"]) == (100, 200)
+    _settings_planner(client, "dividends", value=False)
+    assert _papers(client, 2024)["abroad"]["lines"][0]["set_off"] == 0
+    terms = {"fee_min": 0, "fee_pct": 0, "tax_exempt": True}
+    _ok(client.put(f"/api/ledger/accounts/{a}/terms", json=terms))
+    assert _papers(client, 2024)["abroad"] == {"lines": [], "income": 0, "withheld": 0}
+
+
+def test_an_account_deleted_while_a_request_runs_fails_nothing(
+    client: TestClient, abroad: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The accounts were read more than once: one deleted between two reads was a KeyError."""
+    read = LedgerStore.transactions
+
+    def deleted(self: LedgerStore, *args: Any, **kw: Any) -> list[Txn]:
+        rows = read(self, *args, **kw)
+        self.delete_account(abroad)
+        return rows
+
+    for path in ("tax-papers?year=2025", "income?fetch=false", "allocation", "if-sold"):
+        monkeypatch.setattr(LedgerStore, "transactions", deleted)
+        _ok(client.get(f"/api/ledger/{path}"))
+        monkeypatch.setattr(LedgerStore, "transactions", read)
+        abroad = _account(client, "Abroad", "USD")
+        _trade(client, abroad, "2025-01-20", "buy", "G1", 1000)
+        _trade(client, abroad, "2025-02-03", "sell", "G1", 3000)
 
 
 def test_a_loss_bought_back_stays_in_the_table_and_leaves_the_losses_when_not_counted(

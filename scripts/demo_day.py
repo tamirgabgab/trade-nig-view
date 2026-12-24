@@ -1246,6 +1246,55 @@ def _goals(api: Api) -> str:
     return f"{len(seen)} of {len(got['goals'])} goals computed{least}"
 
 
+def _form_1324(api: Api) -> str:
+    """The lines of Form 1324 add up: each income is its gross less the loss set against it."""
+    status, view = api.answer("GET", "/ledger/tax-papers")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The tax papers: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    lines = view["abroad"]["lines"]
+    if not lines:
+        raise Skip("no income from abroad this tax year in an account with no Israeli tax withheld")
+    for x in lines:
+        need(
+            x["set_off"] >= 0
+            and math.isclose(x["gross"] - x["set_off"], x["income"], abs_tol=AGORA),
+            f"field {x['income_field']}: the income is not the gross less the loss",
+        )
+    counted = [x for x in lines if x["kind"] != "sales"]
+    need(
+        math.isclose(sum(x["income"] for x in counted), view["abroad"]["income"], abs_tol=AGORA),
+        "the total is not the sum of the dividends and the interest",
+    )
+    blank = sum(1 for x in lines if x["country"] is None)
+    return f"{len(lines)} lines add up; {blank} with a country for you to fill"
+
+
+def _goal_way(api: Api) -> str:
+    """The way to the first goal that has odds: in order, and its last day is the odds' row."""
+    got = private(api, "/ledger/goals", "The Goals tab")
+    goal = next((g for g in got["goals"] if g["outlook"] is not None), None)
+    if goal is None:
+        raise Skip("no goal with odds yet (Portfolio > Goals)")
+    for name in ("history", "cautious"):
+        way = private(
+            api,
+            f"/ledger/goals/{goal['id']}/path?cautious={str(name == 'cautious').lower()}",
+            "The way to a goal",
+        )
+        lines = [way[k] for k in ("low", "median", "high")]
+        need(
+            all(lo <= mid <= hi for lo, mid, hi in zip(*lines, strict=True)),
+            "the range is out of order",
+        )
+        for line, k in zip(lines, ("low", "median", "high"), strict=True):
+            need(
+                math.isclose(line[-1], goal["outlook"][name][k], abs_tol=AGORA),
+                "the way does not end at the odds' row",
+            )
+    return f"{len(way['days'])} days, and the last is the odds' row"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1763,6 +1812,8 @@ CHECKS: list[Check] = [
     Check("1923 [LK15]", "the state machines over their history", _machine_history),
     Check("1933 [RM10]", "the employer's shares: units, tax and exposure", _employer),
     Check("1934 [RM10]", "the goals: the odds and the deposit they need", _goals),
+    Check("1975 [RM11]", "Form 1324: the year's income from abroad", _form_1324),
+    Check("1976 [RM11]", "the way to a goal ends at its odds", _goal_way),
 ]
 
 

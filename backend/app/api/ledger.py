@@ -389,7 +389,8 @@ def chart_trades(
         else (mine[0].currency if mine else "USD")
     )
     rate, _ = _rates(macro)
-    today = rate(date.today())
+    today = date.today()
+    now = rate(today)
     factor = _dividend_factor(service, info) if adjusted and info is not None else None
     out: list[LedgerChartAccount] = []
     for a in store.accounts():
@@ -401,7 +402,8 @@ def chart_trades(
         for t in own:
             if t.kind not in ("buy", "sell") or not t.units or t.amount is None:
                 continue
-            later = math.prod(s.ratio or 1.0 for s in splits if s.day > t.day)
+            # A split typed ahead is not in the bars yet.
+            later = math.prod(s.ratio or 1.0 for s in splits if t.day < s.day <= today)
             later /= 1.0 if factor is None else factor(t.day)
             price = _to(t.amount / t.units / later, t.currency, currency, rate(t.day))
             if price is not None:
@@ -414,7 +416,7 @@ def chart_trades(
             elif currency == "ILS" and held.cost_ils is not None:
                 average = held.cost_ils / held.units
             else:
-                average = _to(held.cost / held.units, held.currency, currency, today)
+                average = _to(held.cost / held.units, held.currency, currency, now)
         out.append(LedgerChartAccount(account_id=a.id, name=a.name, trades=trades,
                                       average_cost=average))  # fmt: skip
     return LedgerChart(symbol=name, currency=currency, accounts=out)

@@ -10,7 +10,6 @@ writes any of these, no Telegram message names one, and nothing here advises or 
 from __future__ import annotations
 
 import sys
-from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, replace
 from datetime import date
@@ -244,7 +243,7 @@ def _facts(
     store: LedgerStore, txns: Sequence[Txn], days: Sequence[date], m: Market, written: Iterable[str]
 ) -> own.Facts:
     """``written``: symbols whose thesis is typed with the trade, as of today."""
-    accounts = perf.accounts_of(engine_accounts(store), None)
+    accounts = perf.accounts_of(engine_accounts(store, store.accounts()), None)
     parts = [perf.values(a, txns, days, m.price_of, m.x) for a in accounts]
     total = perf.together(parts, len(days))
     whole = perf.in_view(total, m.x, "ILS")[0]
@@ -332,14 +331,10 @@ def portfolio_rules(
             warnings.append(f"No bars of the index {index}")
         judged = own.judge(own.numbers(txns, _facts(store, txns, days, m, ())), history)
         world = aft.World(days, m.x, m.price_of, currency)
-        splits: dict[int, list[Txn]] = defaultdict(list)
-        for t in txns:
-            if t.kind == "split":
-                splits[t.account_id].append(t)
         for t in {j.trade.key: j.trade for j in judged}.values():
             for months in aft.HORIZONS:
                 other = None if info is None else info.symbol
-                gap = own.paid(t, months, other, world, splits[t.account_id])
+                gap = own.paid(t, months, other, world)
                 if gap is not None:
                     gaps[t.key, months] = gap
         if world.missing:
@@ -416,7 +411,7 @@ def check_rules(
     history = _history(store)
     if (
         txn.kind not in ("buy", "sell")
-        or accounts[txn.account_id] == "model"
+        or accounts.get(txn.account_id) in (None, "model")  # None: deleted since
         or all(own.in_force(v, txn.day) is None for v in history.values())
     ):
         return []

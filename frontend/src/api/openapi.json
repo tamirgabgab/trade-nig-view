@@ -14663,6 +14663,61 @@
         }
       }
     },
+    "/api/ledger/goals/{goal_id}/path": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Goal Path",
+        "description": "What a goal's accounts leave after tax on the way to its day (RM11): the odds' worlds.",
+        "operationId": "goal_path_api_ledger_goals__goal_id__path_get",
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Goal Id"
+            }
+          },
+          {
+            "name": "cautious",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "With the lower mean",
+              "default": false,
+              "title": "Cautious"
+            },
+            "description": "With the lower mean"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerGoalPath"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/goals/{goal_id}": {
       "put": {
         "tags": [
@@ -25746,6 +25801,7 @@
                     "buy",
                     "sell",
                     "dividend",
+                    "interest",
                     "deposit",
                     "withdrawal",
                     "fee",
@@ -43007,6 +43063,122 @@
         ],
         "title": "LearnPage"
       },
+      "LedgerAbroad": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerAbroadLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income",
+            "description": "Without the sales, as the form's total"
+          },
+          "withheld": {
+            "type": "number",
+            "title": "Withheld"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "income",
+          "withheld"
+        ],
+        "title": "LedgerAbroad",
+        "description": "The year's income from abroad in the accounts with no Israeli tax withheld."
+      },
+      "LedgerAbroadLine": {
+        "properties": {
+          "income_field": {
+            "type": "integer",
+            "title": "Income Field",
+            "description": "The income's field in the form for 2025"
+          },
+          "tax_field": {
+            "type": "integer",
+            "title": "Tax Field",
+            "description": "The field of the tax paid abroad"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dividends",
+              "interest",
+              "sales"
+            ],
+            "title": "Kind"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "IL",
+                  "US",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "null: the ledger does not know it"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross",
+            "description": "Of sales, the total of their proceeds"
+          },
+          "set_off": {
+            "type": "number",
+            "title": "Set Off",
+            "description": "The year's loss set against it"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income",
+            "description": "`gross` less `set_off`"
+          },
+          "withheld": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withheld",
+            "description": "Tax withheld abroad; null: not in the ledger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "income_field",
+          "tax_field",
+          "kind",
+          "country",
+          "symbols",
+          "gross",
+          "set_off",
+          "income",
+          "withheld"
+        ],
+        "title": "LedgerAbroadLine",
+        "description": "A line of Form 1324 for one country, in shekels."
+      },
       "LedgerAccount": {
         "properties": {
           "name": {
@@ -44160,7 +44332,7 @@
               "costs"
             ],
             "title": "Kind",
-            "description": "cash: the dollar's move on it and what conversions cost; costs: the accounts' fees and taxes"
+            "description": "cash: the dollar's move on it, what conversions cost and interest; costs: the accounts' fees and taxes"
           },
           "name": {
             "type": "string",
@@ -44342,15 +44514,15 @@
             "title": "Share Pct",
             "description": "Of the mean daily value; not carried to a year"
           },
-          "dividend_tax": {
+          "income_tax": {
             "type": "number",
-            "title": "Dividend Tax",
-            "description": "Withheld from the dividends, no part of the total"
+            "title": "Income Tax",
+            "description": "On the dividends and the interest, no part of the total: withheld from them, and what Israel is still owed"
           },
           "sales_tax": {
             "type": "number",
             "title": "Sales Tax",
-            "description": "The year's tax as Tax by year estimates it, less the dividend tax it returns"
+            "description": "The year's tax as Tax by year estimates it, without that, less the dividend tax it returns"
           }
         },
         "type": "object",
@@ -44365,7 +44537,7 @@
           "management",
           "total",
           "share_pct",
-          "dividend_tax",
+          "income_tax",
           "sales_tax"
         ],
         "title": "LedgerCostYear",
@@ -45338,6 +45510,51 @@
           "cautious"
         ],
         "title": "LedgerGoalOutlook"
+      },
+      "LedgerGoalPath": {
+        "properties": {
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "From today to the goal's"
+          },
+          "low": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Low",
+            "description": "A tenth of the worlds are below it"
+          },
+          "median": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Median"
+          },
+          "high": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "High",
+            "description": "A tenth are above it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "low",
+          "median",
+          "high"
+        ],
+        "title": "LedgerGoalPath",
+        "description": "What is left after tax if all is sold on each day, in the amount's own shekels."
       },
       "LedgerGoals": {
         "properties": {
@@ -46530,7 +46747,8 @@
           },
           "gross": {
             "type": "number",
-            "title": "Gross"
+            "title": "Gross",
+            "description": "Dividends"
           },
           "withheld": {
             "type": "number",
@@ -46539,6 +46757,11 @@
           "net": {
             "type": "number",
             "title": "Net"
+          },
+          "interest": {
+            "type": "number",
+            "title": "Interest",
+            "description": "Interest on cash, after the tax withheld from it"
           }
         },
         "type": "object",
@@ -46546,7 +46769,8 @@
           "month",
           "gross",
           "withheld",
-          "net"
+          "net",
+          "interest"
         ],
         "title": "LedgerMonth"
       },
@@ -49364,7 +49588,7 @@
             },
             "type": "array",
             "title": "Years",
-            "description": "The years with such sales or a half-year marked, the one asked for and the one whose report is near"
+            "description": "The years with such sales or income, or a half-year marked, the one asked for and the one whose report is near"
           },
           "rate_pct": {
             "type": "number",
@@ -49398,6 +49622,9 @@
             "type": "array",
             "title": "Tables"
           },
+          "abroad": {
+            "$ref": "#/components/schemas/LedgerAbroad"
+          },
           "accounts": {
             "items": {
               "$ref": "#/components/schemas/LedgerPaperAccount"
@@ -49430,6 +49657,7 @@
           "carried_in",
           "halves",
           "tables",
+          "abroad",
           "accounts",
           "notes",
           "warnings"
@@ -49494,6 +49722,16 @@
             "type": "integer",
             "title": "Unknown"
           },
+          "interest": {
+            "type": "number",
+            "title": "Interest",
+            "description": "Interest on cash, before tax"
+          },
+          "owed": {
+            "type": "number",
+            "title": "Owed",
+            "description": "Israel's tax on dividends from abroad and on interest in the accounts with no Israeli tax withheld, after the losses set against the dividends"
+          },
           "surtax": {
             "anyOf": [
               {
@@ -49524,7 +49762,7 @@
           "left_to_pay": {
             "type": "number",
             "title": "Left To Pay",
-            "description": "The year's tax, with the surtax and less the dividend tax returned, less `tax_paid` and `advance_paid`; below 0: a refund"
+            "description": "The year's tax, with `owed` and the surtax, less the dividend tax returned, `tax_paid` and `advance_paid`; below 0: a refund"
           }
         },
         "type": "object",
@@ -49543,6 +49781,8 @@
           "carried_out",
           "tax_paid",
           "unknown",
+          "interest",
+          "owed",
           "surtax",
           "at_risk",
           "more_without",
@@ -49824,6 +50064,7 @@
               "buy",
               "sell",
               "dividend",
+              "interest",
               "deposit",
               "withdrawal",
               "fee",
@@ -50014,6 +50255,7 @@
               "buy",
               "sell",
               "dividend",
+              "interest",
               "deposit",
               "withdrawal",
               "fee",
@@ -61221,6 +61463,20 @@
             "minimum": 0.0,
             "title": "Yearly Income Ils",
             "default": 0.0
+          },
+          "interest_usd_tax_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Interest Usd Tax Pct",
+            "default": 25.0
+          },
+          "interest_ils_tax_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Interest Ils Tax Pct",
+            "default": 15.0
           },
           "bought_back": {
             "anyOf": [

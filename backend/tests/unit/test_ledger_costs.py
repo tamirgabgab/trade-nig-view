@@ -48,6 +48,20 @@ def _years(
     return costs.by_year(DAYS, rate, accounts, parts, txns, funds), parts
 
 
+def test_the_management_fee_of_a_fund_is_what_left_its_value() -> None:
+    """The review of RM11: 900,000 of 1,000,000 out of a flat fund, the fee on what stayed."""
+    out = 900_000.0
+    txns = [
+        _t(0, "balance", "ILS", account=2, amount=1_000_000.0),
+        _t(5, "withdrawal", "ILS", account=2, amount=out),
+    ]
+    years, parts = _years(txns, [FUND], {})
+    left = float(parts[2].ils[-1])
+    # The first day has the balance typed: its fee is in it, and only counted.
+    first = 1_000_000 * (0.99 ** (-1 / 365.25) - 1)
+    assert sum(y.management for y in years) == pytest.approx(1_000_000 - out - left + first)
+
+
 def test_a_years_costs_by_hand() -> None:
     txns = [
         _t(0, "deposit", amount=20_000.0),

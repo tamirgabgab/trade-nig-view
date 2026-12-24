@@ -25,6 +25,12 @@ const RATES = [
   ['dividend_tax_pct', 'Dividend tax'],
 ] as const;
 
+/** On cash, in the real portfolio only (RM11). */
+const INTEREST = [
+  ['interest_usd_tax_pct', 'Interest tax, dollars'],
+  ['interest_ils_tax_pct', 'Interest tax, shekels'],
+] as const;
+
 const RULES: readonly (readonly [keyof LossRules, string])[] = [
   ['set_off', 'Set losses against gains'],
   ['foreign_first', 'Losses from abroad go first against income from abroad'],
@@ -48,10 +54,10 @@ const HINTS: Record<LossMode, string> = {
 
 /**
  * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
- * real portfolio use, how a sale's gain is counted, the yearly income the surtax needs (RM1),
- * what a tax year does with its losses: strict, by the law or lenient, or each rule on its own, and
- * a loss bought back and the year-end list's smallest saving (RM2), and the half-year advance's
- * losses and its reminder (RM3).
+ * real portfolio use, the rates of interest on cash (RM11), how a sale's gain is counted, the
+ * yearly income the surtax needs (RM1), what a tax year does with its losses: strict, by the law or
+ * lenient, or each rule on its own, and a loss bought back and the year-end list's smallest saving
+ * (RM2), and the half-year advance's losses and its reminder (RM3).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);
@@ -82,10 +88,26 @@ export function TaxSettings() {
               }}
             />
           ))}
+          {INTEREST.map(([key, label]) => (
+            <NumberField
+              key={key}
+              label={`${label} %`}
+              text={label}
+              unit="%"
+              value={portfolio[key]}
+              min={PORTFOLIO_RANGES[key][0]}
+              max={PORTFOLIO_RANGES[key][1]}
+              step={1}
+              onCommit={(v) => {
+                set({ portfolio: { ...portfolio, [key]: v } });
+              }}
+            />
+          ))}
         </div>
         <p className={styles.hint}>
-          The real portfolio uses these, and a new Planner plan opens with them (a saved plan keeps
-          its own).
+          The real portfolio uses these. A new Planner plan opens with the first two (a saved plan
+          keeps its own). On interest from cash: 25% in dollars, which count as linked, and 15% in
+          shekels that are not.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

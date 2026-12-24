@@ -91,6 +91,11 @@ describe('The ledger view (XY12)', () => {
       tax: true,
       amount: 'Gross dividend',
     });
+    expect(kindFields('interest')).toMatchObject({
+      symbol: false,
+      tax: true,
+      amount: 'Gross interest',
+    });
     expect(kindFields('split')).toMatchObject({ symbol: true, ratio: true, amount: null });
     expect(kindFields('fx')).toMatchObject({ conversion: true, fee: true, symbol: false });
     expect(kindFields('balance')).toMatchObject({ symbol: false, amount: 'Balance' });
@@ -146,4 +151,10 @@ test('net worth adds the apartment less its mortgage from its purchase, held aft
     10, 400_020, 400_030, 412_040, 412_050,
   ]);
   expect(netWorth(days, [1, 2, 3, 4, 5], [])).toEqual([1, 2, 3, 4, 5]);
+});
+
+it('guesses no tax from a number or a trade day, and no price from a rate (RM11)', () => {
+  expect(
+    guessMapping(['מספר אסמכתא', 'תאריך פעולה', 'שער המרה', 'שער', 'מס במקור', 'ניכוי המס']),
+  ).toEqual({ day: 'תאריך פעולה', price: 'שער', tax: 'מס במקור' });
 });

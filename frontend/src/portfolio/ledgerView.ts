@@ -1,5 +1,6 @@
 import type {
   ColumnMapping,
+  LedgerAbroadLine,
   LedgerAccount,
   LedgerAward,
   LedgerAwardIn,
@@ -51,6 +52,7 @@ export const KIND_LABELS: Record<LedgerKind, string> = {
   buy: 'Buy',
   sell: 'Sell',
   dividend: 'Dividend',
+  interest: 'Interest',
   deposit: 'Deposit',
   withdrawal: 'Withdrawal',
   fee: 'Fee',
@@ -112,6 +114,7 @@ export function kindFields(kind: LedgerKind) {
     sell: 'Total amount (instead of the price)',
     opening_lot: 'Total cost (instead of the price)',
     dividend: 'Gross dividend',
+    interest: 'Gross interest',
     deposit: 'Amount',
     withdrawal: 'Amount',
     fee: 'Amount',
@@ -125,7 +128,7 @@ export function kindFields(kind: LedgerKind) {
     price: trade,
     amount: amounts[kind] ?? null,
     fee: trade || kind === 'fx',
-    tax: kind === 'dividend',
+    tax: kind === 'dividend' || kind === 'interest',
     ratio: kind === 'split',
     conversion: kind === 'fx',
   };
@@ -134,14 +137,14 @@ export function kindFields(kind: LedgerKind) {
 /** Headers named as Israeli banks and brokers often name them, in English or Hebrew. */
 const GUESSES: [MappedField, RegExp][] = [
   ['value_date', /value date|תאריך ערך/i],
-  ['day', /^(trade )?date$|^תאריך( ביצוע| עסקה)?$/i],
+  ['day', /^(trade )?date$|^תאריך( ביצוע| עסקה| מסחר| פעולה)?$/i],
   ['kind', /^(type|action|kind|activity)$|סוג|פעולה/i],
   ['symbol', /symbol|ticker|security|נייר|סימול/i],
   ['units', /quantity|^qty$|units|כמות/i],
-  ['price', /^price$|שער|מחיר/i],
+  ['price', /^price$|שער(?! (המרה|חליפין))|מחיר/i],
   ['amount', /amount|total|סכום|תמורה/i],
   ['fee', /commission|fee|עמלה/i],
-  ['tax', /tax|מס/i],
+  ['tax', /tax|(?<!\p{L})ה?מס(?!\p{L})/iu],
   ['currency', /currency|מטבע/i],
   ['note', /note|description|הערה|תיאור/i],
 ];
@@ -271,6 +274,40 @@ export function papersTable(data: LedgerTaxPapers, names: ReadonlyMap<number, st
     ),
   };
 }
+
+/** What a line of Form 1324 (RM11) is of. */
+export const ABROAD_KINDS: Record<LedgerAbroadLine['kind'], string> = {
+  dividends: 'Dividends',
+  interest: 'Interest',
+  sales: 'Listed securities, total of the sales',
+};
+export const COUNTRIES = { IL: 'Israel', US: 'United States', other: 'Another country' } as const;
+
+/** The lines of Form 1324, at full precision. */
+export const abroadTable = ({ abroad }: LedgerTaxPapers): CsvTable => ({
+  headers: [
+    'Income field',
+    'Tax field',
+    'Kind',
+    'Country',
+    'Symbols',
+    'Gross',
+    'Loss set against it',
+    'Income',
+    'Tax paid abroad',
+  ],
+  rows: abroad.lines.map((x) => [
+    x.income_field,
+    x.tax_field,
+    ABROAD_KINDS[x.kind],
+    x.country === null ? '' : COUNTRIES[x.country],
+    x.symbols.join(' '),
+    x.gross,
+    x.set_off,
+    x.income,
+    x.withheld,
+  ]),
+});
 
 /** An employer's award (RM10) by what tells it from the others. */
 export const awardName = ({ symbol, kind, day }: LedgerAwardIn) =>

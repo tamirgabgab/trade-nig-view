@@ -78,9 +78,6 @@ The whole suites and the browser tests then found three more, which the review h
   each drawing on the way.
 - What was typed in a parameter while the drawing of the value before it was read was put back to that value (since LK13).
 
-`guide-coverage` and RM9's walkthrough failed between 22:00 and 24:00 UTC, when the test browser's day is behind
-Israel's: they now type the day.
-
 ## What was checked and is sound
 
 - The scoreboard: 160 random watchers on four bars each agreed in every reader before the last fixes and 80 new ones

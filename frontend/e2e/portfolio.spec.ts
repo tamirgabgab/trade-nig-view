@@ -3,6 +3,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
 import { LEDGER_CSV, seedPapers, taxYear } from './ledgerSeed.ts';
 
+// The ledger's day is Israel's: the form's is too, at every hour of the run.
+test.use({ timezoneId: 'Asia/Jerusalem' });
+
 /** The real portfolio's ledger (XY12, ADR 0190): an account and its transactions typed in the
  *  form, the holdings against a hand computation, and a CSV import undone as one. */
 

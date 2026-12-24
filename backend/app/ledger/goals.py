@@ -7,9 +7,11 @@ dollar's growth, :math:`k` the share of it the holding carries, :math:`s_0` the 
 has no path (both earn nothing) and :math:`\phi = (1 - f)^{1/12}` a fund's yearly fee. The CPI's
 growth :math:`c_j` is of the same month. Whole months only, from :data:`stress.FIRST` on.
 
-**A world** strings blocks of those months together (``paths.block_index``), the same months for
-every account, the dollar and the CPI, up to the goal's day :math:`H` months from today. World
-:math:`i` is drawn from (seed, :math:`i`) alone.
+**A world** strings blocks of those months together, the same months for every account, the dollar
+and the CPI, up to the goal's day :math:`H` months from today. A block starts in any month of the
+past, and one that passes the last month goes on from the first: every month is as likely as any
+other, so the worlds grow on average as the past did. World :math:`i` is drawn from (seed,
+:math:`i`) alone.
 
 **Two means.** With :math:`M_j` the growth of everything the goal has, by its values today,
 :math:`\mu = \frac1n\sum_j \ln(M_j / c_j)` is history's, :math:`e^{12\mu} - 1` a year above prices.
@@ -31,12 +33,17 @@ in place of :math:`R`: the dollar's for the part in dollars, the CPI's for the r
 **The tax on the day**: nothing in an exempt account; else the gains rate on
 ``capital_gains.taxable`` of each account's :math:`(P, C, \hat C)`, the losses of one against the
 others by the user's rules, and the surtax with a yearly income (the employer's work part on top
-of it), in shekels of today. The employer's units pay section 102's (``employer.parts``), the work
-part at the rate it would pay today. Restoring the mix is not taxed on the way, and dividends are
+of it), in shekels of today. The employer's units pay section 102's (``employer.parts``): the work
+part at the rate it would pay today, and the capital part, less the loss the accounts leave unused,
+at that section's own 25%. Restoring the mix is not taxed on the way, and dividends are
 counted before their tax.
 
 **Reached**: what is left, in shekels of today (or as it is, for a goal in fixed shekels), is at
 least the amount.
+
+**On the way** (:func:`path`, RM11): the same worlds stopped after :math:`m` months and sold then,
+taxed by the same rules, in at most :data:`POINTS` steps from today to the goal's day. Its last
+point is what the odds are counted from.
 
 **The deposit a goal needs**: what is left only rises with :math:`d` (the tax takes less than all of
 a gain), so each world has the least deposit that reaches the goal, found by halving; the one that
@@ -57,9 +64,9 @@ from app.ledger.stress import FIRST, Portfolio
 from app.models.bars import FloatArray, IntArray
 from app.planner.capital_gains import taxable
 from app.planner.deposits import add_months
+from app.planner.equity_rules import CAPITAL_RATE
 from app.planner.income_tax import tax_year
 from app.planner.inflation import CpiPath
-from app.planner.paths import block_index
 
 #: The fewest whole months a goal's worlds are drawn from.
 MIN_MONTHS = 60
@@ -68,6 +75,10 @@ MIN_MONTHS = 60
 WORLDS, SEED, BLOCK = 2000, 1, 12
 #: The deposit a goal needs is found to this many shekels, then rounded up to a whole one.
 CLOSE = 0.01
+#: What the odds and the way tell of the worlds: the lowest tenth's end, the middle, the highest's.
+RANGE = (0.1, 0.5, 0.9)
+#: The steps of a goal's way.
+POINTS = 24
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,8 +136,8 @@ class Stock:
     #: The 102 reference value; infinite when it is unknown: all of the gain is work income. Under
     #: section 3(i) ``paid`` is it too, the discount having been taxed as salary at the purchase.
     reference: FloatArray
-    #: The 24 months end by the goal's day.
-    after: NDArray[np.bool_]
+    #: The day (its ordinal) from which the gain above the reference is capital: the 24 months' end.
+    capital_from: IntArray
     price: float
     rate: float
     growth: FloatArray
@@ -232,9 +243,11 @@ def whole(first: int, end: date, series: Sequence[FloatArray]) -> slice:
 
 def drawn(n: int, block: int, months: int, worlds: int, seed: int) -> IntArray:
     """The past's month each world takes in each of its ``months``: (worlds, months)."""
-    return np.array(
-        [block_index(np.random.default_rng((seed, i)), n, block)[:months] for i in range(worlds)]
-    ).reshape(worlds, months)
+    blocks = -(-months // block)
+    starts = np.array(
+        [np.random.default_rng((seed, i)).integers(0, n, blocks) for i in range(worlds)]
+    ).reshape(worlds, blocks, 1)
+    return ((starts + np.arange(block)) % n).reshape(worlds, -1)[:, :months]
 
 
 def _carried(steps: FloatArray) -> tuple[FloatArray, FloatArray]:
@@ -265,13 +278,15 @@ class Ends:
         """What each world has on the day after tax, with ``d`` a month."""
         p, c, i = (a + d * b for a, b in (self.value, self.cost, self.indexed))
         result = np.where(self.exempt[:, None], 0.0, taxable(p, c, i))
-        gains = np.maximum(result, 0.0).sum(axis=0) + np.maximum(self.capital, 0.0)
+        gains = np.maximum(result, 0.0).sum(axis=0)
         losses = np.minimum(result, 0.0).sum(axis=0) if taxes.set_off else 0.0
         pool = np.maximum(gains + losses, 0.0)
-        owed = taxes.gains_rate * pool + self.work_tax
+        unused = np.minimum(gains + losses, 0.0)
+        shares = np.maximum(np.maximum(self.capital, 0.0) + unused, 0.0)
+        owed = taxes.gains_rate * pool + CAPITAL_RATE * shares + self.work_tax
         if taxes.income is not None:
             income = taxes.income + self.work / self.level
-            owed = owed + surtax(pool / self.level, income, taxes.year) * self.level
+            owed = owed + surtax((pool + shares) / self.level, income, taxes.year) * self.level
         net = p.sum(axis=0) + self.stock - owed
         return net / self.level if linked else net
 
@@ -291,11 +306,13 @@ def ends(
     past: Months,
     index: IntArray,
     shift: float,
+    day: date,
     *,
     linked: bool,
     indexed: bool,
 ) -> Ends:
-    """The worlds' ends, each month of ``index`` with ``shift`` added to every log growth."""
+    """The worlds' ends on ``day``, each month of ``index`` with ``shift`` added to every log
+    growth."""
     lift = math.exp(shift)
     dollar, cpi = past.dollar[index], past.cpi[index]
     level = np.prod(cpi, axis=1)
@@ -320,7 +337,8 @@ def ends(
         price = stock.price * np.prod(stock.growth[index] * lift, axis=1)[:, None]
         x = stock.rate * (np.prod(dollar, axis=1) if stock.dollar else 1.0)
         gain = price - stock.paid
-        cap = np.where(stock.after, np.maximum(stock.reference - stock.paid, 0.0), np.inf)
+        after = stock.capital_from <= day.toordinal()
+        cap = np.where(after, np.maximum(stock.reference - stock.paid, 0.0), np.inf)
         w = np.clip(gain, 0.0, cap)
         held += price[:, 0] * stock.units.sum() * x
         earned = (w @ stock.units) * x
@@ -359,7 +377,36 @@ def needed(e: Ends, amount: float, taxes: Taxes, wanted: float, *, linked: bool)
     return float(math.ceil(float(least[at])))
 
 
-def outlook(
+@dataclass(frozen=True, slots=True)
+class Drawn:
+    """A goal's worlds: the months each takes, and what every month of them grows by."""
+
+    goal: Goal
+    today: date
+    pots: Sequence[Pot]
+    stocks: Sequence[Stock]
+    past: Months
+    taxes: Taxes
+    index: IntArray
+    #: History's mean log growth above prices, a month, and what the cautious one adds to it.
+    mean: float
+    shift: float
+
+    def ends(self, by: float, day: date, months: int | None = None) -> Ends:
+        """The worlds' ends on ``day``, stopped after their first ``months`` (None: all)."""
+        return ends(
+            self.pots,
+            self.stocks,
+            self.past,
+            self.index[:, :months],
+            by,
+            day,
+            linked=self.goal.linked,
+            indexed=self.taxes.indexed,
+        )
+
+
+def draw(
     goal: Goal,
     today: date,
     pots: Sequence[Pot],
@@ -369,14 +416,12 @@ def outlook(
     taxes: Taxes,
     *,
     cautious: float,
-    wanted: float,
     worlds: int = WORLDS,
-) -> Outlook | str:
-    """The goal's odds by history and with the lower mean ``cautious`` (a yearly growth above
-    prices), or why there are none. ``index_growth``: the index's shekel growth in the past's
-    months, for the employer's share."""
+) -> Drawn | str:
+    """The goal's worlds, or why there are none. ``cautious``: a yearly growth above prices;
+    ``index_growth``: the index's shekel growth in the past's months, for the employer's share."""
     if goal.day <= today:
-        return "Its day has passed"
+        return "Its day has come: move it ahead to see its odds"
     n = len(past)
     if n < MIN_MONTHS:
         return (
@@ -400,30 +445,66 @@ def outlook(
         return "No account serves it"
     mix = sum((v * g for v, g in parts), np.zeros(n)) / total
     mean = float(np.log(mix / past.cpi).mean())
+    index = drawn(n, BLOCK, months_until(today, goal.day), worlds, SEED)
     shift = min(0.0, math.log1p(cautious) / 12 - mean)
-    months = months_until(today, goal.day)
-    index = drawn(n, BLOCK, months, worlds, SEED)
+    return Drawn(goal, today, pots, moved, past, taxes, index, mean, shift)
+
+
+def outlook(w: Drawn, wanted: float) -> Outlook:
+    """The goal's odds by history and with the lower mean; ``wanted``: the share of the worlds its
+    deposit is enough in."""
+    goal, months, n = w.goal, w.index.shape[1], len(w.past)
 
     def odds(by: float) -> Odds:
-        e = ends(pots, moved, past, index, by, linked=goal.linked, indexed=taxes.indexed)
-        got = e.left(goal.deposit, taxes, linked=goal.linked)
-        low, median, high = np.quantile(got, (0.1, 0.5, 0.9)).tolist()
+        e = w.ends(by, goal.day)
+        got = e.left(goal.deposit, w.taxes, linked=goal.linked)
+        low, median, high = np.quantile(got, RANGE).tolist()
         return Odds(
             float((got >= goal.amount).mean()),
             low,
             median,
             high,
-            needed(e, goal.amount, taxes, wanted, linked=goal.linked)
-            if months > 0 and pots
+            needed(e, goal.amount, w.taxes, wanted, linked=goal.linked)
+            if months > 0 and w.pots
             else None,
         )
 
     return Outlook(
         months,
-        date(past.first // 12, past.first % 12 + 1, 1),
+        date(w.past.first // 12, w.past.first % 12 + 1, 1),
         n,
-        math.expm1(12 * mean),
-        math.expm1(12 * (mean + shift)),
+        math.expm1(12 * w.mean),
+        math.expm1(12 * (w.mean + w.shift)),
         odds(0.0),
-        odds(shift),
+        odds(w.shift),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class Path:
+    """What is left after tax if all is sold on each of ``days``, from today to the goal's: a tenth
+    of the worlds is below ``low`` and a tenth above ``high``, in the amount's own shekels."""
+
+    days: list[date]
+    low: list[float]
+    median: list[float]
+    high: list[float]
+
+
+def path(w: Drawn, *, cautious: bool) -> Path:
+    """The way to the goal by history, or with the lower mean."""
+    goal, last = w.goal, w.index.shape[1]
+    n = max(min(last, POINTS), 1)
+    steps = [round(last * i / n) for i in range(n)]
+    ways = [*((m, add_months(w.today, m)) for m in steps), (last, goal.day)]
+    rows = [
+        np.quantile(
+            w.ends(w.shift if cautious else 0.0, day, m).left(
+                goal.deposit, w.taxes, linked=goal.linked
+            ),
+            RANGE,
+        ).tolist()
+        for m, day in ways
+    ]
+    low, median, high = (list(q) for q in zip(*rows, strict=True))
+    return Path([day for _, day in ways], low, median, high)

@@ -182,7 +182,12 @@ LP_SECTIONS = (
 #: indicator's page included (extended to the whole language).
 NT_PAGES: set[str] = {"watchers", "follow-up", "event-study", "research-agent", "expression"}
 #: Phase XY's pages (XY1, the user's answer 7 before XY1): LP's template.
-XY_PAGES: set[str] = {"drawdowns-rolling", "portfolio-returns", "portfolio-risk-tax"}
+XY_PAGES: set[str] = {
+    "drawdowns-rolling",
+    "portfolio-returns",
+    "portfolio-risk-tax",
+    "portfolio-goals",
+}
 #: XY5's and XY6's indicator pages (the user's request before XY5): LP's template too.
 XY_INDICATOR_PAGES: set[str] = {
     "ichimoku",

@@ -2,8 +2,8 @@ r"""What a crisis would do to today's real portfolio, in shekels (RM5, ADR 0232)
 
 **One path a holding.** Every weekday has a growth factor :math:`g_t = P_t / P_{t-1}` of the
 holding's dividend-adjusted close in its own currency, the last close carried over a holiday.
-Before the holding's first bar (or its last hole of more than :data:`MAX_GAP` days) the factor is
-its **stand-in's**: the user's, else the first of ``suggestions`` with prices then,
+Before the holding's first bar (or its last hole of more than ``performance.MAX_GAP`` days) the
+factor is its **stand-in's**: the user's, else the first of ``suggestions`` with prices then,
 
 * ``asis``: the stand-in's own factor, in the holding's currency (times the dollar's for a shekel
   fund of an index in dollars);
@@ -55,7 +55,7 @@ import numpy as np
 from app.indicators.residual_mr import MARKET, benchmark_of
 from app.ledger.allocation import Position
 from app.ledger.book import Currency
-from app.ledger.performance import EMPTY, FloatArray, PriceOf, Prices
+from app.ledger.performance import EMPTY, MAX_GAP, FloatArray, PriceOf, Prices
 from app.ledger.risk import USD_CASH
 from app.models.symbols import SymbolInfo
 from app.planner.crises import CRISES
@@ -67,9 +67,6 @@ MONTH, YEAR = 21, 261
 YEARS = 20
 #: The fewest overlapping months a relation is read from: two years.
 MIN_ROWS = 2 * YEAR
-#: A hole of more days than this in a history: what is before it is not used. Tel Aviv's autumn
-#: holidays take 8.
-MAX_GAP = 14
 MIN_COVER = 0.5
 FIRST = date(2000, 1, 1)
 WORST = 0.2

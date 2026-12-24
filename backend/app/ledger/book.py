@@ -21,9 +21,10 @@ its buy day (the last published on or before it: ``app.planner.data.FxSeries.on`
 share as the lot shrinks; a shekel lot's is its cost. Unknown when that day has no rate.
 
 **Cash** per account and currency: a deposit and a sell's net proceeds :math:`A - f` add, a
-withdrawal, a fee, a tax and a buy's :math:`A + f` take away; a dividend adds its gross less the tax
-withheld; a conversion (``fx``) takes its amount and commission in one currency and adds
-``to_amount`` in the other. A balance (a fund's value on a day) is not a cash flow.
+withdrawal, a fee, a tax and a buy's :math:`A + f` take away; a dividend and an interest received
+(RM11) add their gross less the tax withheld; a conversion (``fx``) takes its amount and commission
+in one currency and adds ``to_amount`` in the other. A balance (a fund's value on a day) is not a
+cash flow.
 """
 
 from __future__ import annotations
@@ -44,6 +45,7 @@ Kind = Literal[
     "buy",
     "sell",
     "dividend",
+    "interest",
     "deposit",
     "withdrawal",
     "fee",
@@ -57,6 +59,8 @@ KINDS: tuple[Kind, ...] = get_args(Kind)
 CURRENCIES: tuple[Currency, ...] = get_args(Currency)
 TRADES = frozenset({"opening_lot", "buy", "sell"})
 WITH_SYMBOL = TRADES | {"dividend", "split"}
+#: No row is older: a year typed as 0202 would make every day since then one of the ledger's.
+FIRST_YEAR = 1900
 _RANK = {"opening_lot": 0, "split": 1, "deposit": 2, "fx": 2, "buy": 3, "sell": 4}
 #: A sell this much above the units held (relative) is rounding, not an oversell.
 UNITS_RTOL = 1e-9
@@ -119,11 +123,13 @@ def _not_negative(value: float, name: str) -> float:
     return value
 
 
-def normalize(t: Txn, price: float | None = None) -> Txn:  # noqa: PLR0911 - one kind a branch
+def normalize(t: Txn, price: float | None = None) -> Txn:  # noqa: PLR0911, PLR0912 - one kind a branch
     """``t`` checked and completed: a trade's gross from ``price`` when its amount is missing (the
     row's total wins when both are given), the symbol upper-cased, the fields a kind does not use
     cleared. Raises LedgerError naming the field."""
     symbol = (t.symbol or "").strip().upper() or None
+    if t.day.year < FIRST_YEAR:
+        raise LedgerError(f"The day {t.day.isoformat()} is before {FIRST_YEAR}: check its year")
     if t.kind in WITH_SYMBOL and symbol is None:
         raise LedgerError(f"A {t.kind.replace('_', ' ')} needs a symbol")
     fee = _not_negative(t.fee, "The fee")
@@ -149,12 +155,12 @@ def normalize(t: Txn, price: float | None = None) -> Txn:  # noqa: PLR0911 - one
         )
     if t.kind == "split":
         return replace(base, symbol=symbol, ratio=_positive(t.ratio, "The split ratio"))
-    if t.kind == "dividend":
-        gross = _positive(t.amount, "The gross dividend")
+    if t.kind in ("dividend", "interest"):
+        gross = _positive(t.amount, f"The gross {t.kind}")
         tax = _not_negative(t.tax, "The tax withheld")
         if tax > gross:
-            raise LedgerError("The tax withheld is more than the gross dividend")
-        return replace(base, symbol=symbol, amount=gross, tax=tax)
+            raise LedgerError(f"The tax withheld is more than the gross {t.kind}")
+        return replace(base, symbol=symbol if t.kind == "dividend" else None, amount=gross, tax=tax)
     if t.kind == "fx":
         if t.to_currency is None or t.to_currency == t.currency:
             raise LedgerError("A conversion needs the other currency")
@@ -291,7 +297,7 @@ def cash_moves(t: Txn) -> list[tuple[Currency, float]]:  # noqa: PLR0911 - one k
             return [(t.currency, -(amount + t.fee))]
         case "sell":
             return [(t.currency, amount - t.fee)]
-        case "dividend":
+        case "dividend" | "interest":
             return [(t.currency, amount - t.tax)]
         case "fx":
             return [

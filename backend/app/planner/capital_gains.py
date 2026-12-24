@@ -92,6 +92,10 @@ _F1325 = (
     "https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-"
     "individuals/he/Service_Pages_Income_tax_annual-report-2026_1325-2025-ACC.pdf"
 )
+_F1324 = (
+    "https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-"
+    "individuals/he/Service_Pages_Income_tax_annual-report-2026_1324-2025.pdf"
+)
 _CAPITAX = "https://www.capitax.co.il/content/1/print/2497"
 _B26 = (
     "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/"
@@ -235,6 +239,24 @@ RULES: tuple[Rule, ...] = (
         "2026-12-22",
         verified=False,
     ),
+    Rule(
+        "interest",
+        "Interest on a deposit is taxed at 15% when it is not linked and at 25% when it is; a "
+        "deposit in a foreign currency is measured by its exchange rate. A loss on securities is "
+        "set against the interest of securities taxed at up to 25%, not against a deposit's",
+        "Israel Tax Authority, the 2025 annual-return guide, fields 15 and 21 to 23",
+        _G25,
+        "2026-12-23",
+    ),
+    Rule(
+        "income_abroad",
+        "Income from abroad and the tax paid on it there are reported by kind, rate and country, "
+        "after what was set against it; listed securities by the total of their sales. A tax paid "
+        "abroad needs a certificate",
+        "Form 1324, 2025, and its notes 2 to 4",
+        _F1324,
+        "2026-12-23",
+    ),
 )
 
 
@@ -334,6 +356,8 @@ class Settled:
     #: The year's loss that nothing used, carried on or not: a year closed before its end (a plan
     #: handed to Withdraw) still sets it against the rest of its gains.
     left: float = 0.0
+    #: The loss set against each of ``settle``'s dividends, in their order (none: ``()``).
+    spared: tuple[float, ...] = ()
 
 
 def settle(
@@ -347,22 +371,22 @@ def settle(
     if not rules.set_off:
         return Settled(year.gains + year.gains_abroad, 0.0, 0.0, 0.0, 0.0)
     usable = [
-        d
-        for d in sorted(dividends, key=lambda d: -d.rate)
+        (i, d)
+        for i, d in sorted(enumerate(dividends), key=lambda at: -at[1].rate)
         if dividend_rate <= DIVIDEND_OFFSET_MAX_RATE
         and (rules.funds or not d.fund)
         and (d.rate > 0.0 or (d.abroad and rules.foreign_first))
     ]
-    left = [d.amount for d in usable]
+    spared = [0.0] * len(dividends)
     offset = refund = 0.0
 
     def after(loss: float, *, abroad_only: bool) -> float:
         """What stays of ``loss`` once the year's dividends took theirs."""
         nonlocal offset, refund
-        for i, d in enumerate(usable):
+        for i, d in usable:
             if d.abroad or not abroad_only:
-                take = min(left[i], loss)
-                left[i] -= take
+                take = min(d.amount - spared[i], loss)
+                spared[i] += take
                 loss -= take
                 offset += take
                 refund += take * d.rate if rules.dividends else 0.0
@@ -375,7 +399,9 @@ def settle(
     carried = carried if rules.carry else 0.0
     if net >= 0.0:
         used = min(carried, net)
-        return Settled(net - used, offset, refund, carried - used, used, carried - used)
+        return Settled(
+            net - used, offset, refund, carried - used, used, carried - used, tuple(spared)
+        )
     rest = after(-net, abroad_only=False) if rules.dividends else -net
     unused = carried + rest
-    return Settled(0.0, offset, refund, unused if rules.carry else 0.0, 0.0, unused)
+    return Settled(0.0, offset, refund, unused if rules.carry else 0.0, 0.0, unused, tuple(spared))

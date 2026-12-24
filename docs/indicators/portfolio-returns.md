@@ -19,7 +19,7 @@ close, plus its cash per currency. A fund (an account of balances) takes each ba
 balances its basket moves it:
 
 $$
-V_t = V_{t-1}\,\Big(1 + \sum_i w_i\, r_{i,t}\Big)\,(1 - \mu)^{1/365.25} + D_t\,(1 - \phi) - W_t
+V_t = \big(V_{t-1} + D_t\,(1 - \phi) - W_t\big)\,\Big(1 + \sum_i w_i\, r_{i,t}\Big)\,(1 - \mu)^{1/365.25}
 $$
 
 | Symbol | Meaning | Units / typical range |
@@ -31,10 +31,10 @@ $$
 | $D_t$, $W_t$ | the day's deposits and withdrawals | ₪ |
 | $\phi$ | the fee taken off each deposit | fraction |
 
-**The time-weighted return** (TWR) puts each day's flows at the start of the day and chains the days:
+**The time-weighted return** (TWR) puts a day's money in at its start and its money out at its end, and chains the days:
 
 $$
-r_t = \frac{V_t}{V_{t-1} + F_t} - 1, \qquad 1 + R_{\text{TWR}} = \prod_t (1 + r_t)
+r_t = \frac{V_t - \min(F_t, 0)}{V_{t-1} + \max(F_t, 0)} - 1, \qquad 1 + R_{\text{TWR}} = \prod_t (1 + r_t)
 $$
 
 | Symbol | Meaning | Units / typical range |
@@ -42,6 +42,10 @@ $$
 | $F_t$ | the day's external flows: deposits in, withdrawals out, an opening lot at its cost, a fund's first balance | ₪ |
 | $r_t$ | the day's return (0 on a day nothing was invested) | fraction |
 | $R_{\text{TWR}}$ | the period's time-weighted return | fraction |
+
+A withdrawal from a fund that follows a basket leaves before the basket moves (the formula of the value above), so money
+moved between two funds earns its day once. That day's return is then $r\,(1 - W_t/V_{t-1})$ and not the basket's $r$: a
+tenth taken out on a day of 1% reads 0.9%.
 
 **The money-weighted return** (MWR) is the [XIRR](learn:xirr) of the value before the period (put in), the flows and
 the value at its end (taken out):
@@ -291,4 +295,5 @@ that counting both ways. With 6 gains and 2 losses sold the chance is 9.96 %: no
 - Kaplan and Schoar, "Private Equity Performance: Returns, Persistence, and Capital Flows" (2005), the public-market
   equivalent; Gredil, Griffiths and Stucke, "Benchmarking Private Equity: The Direct Alpha Method" (2014).
 - The time-weighted return as the CFA Institute's GIPS standards define it (each sub-period between flows chained),
-  the flows at the start of the day.
+  money in at the start of the day and money out at its end (ADR 0247, RM11; both were at the start before, and a day that
+  took nearly everything out read as a loss of nearly all).

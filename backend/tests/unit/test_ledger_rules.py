@@ -261,15 +261,15 @@ def test_a_trade_against_the_index_and_its_sign() -> None:
     buy = own.Trade(1, DAYS[100], "A", "buy", "USD", amount=1.0, units=1.0)
     end = (add_months(DAYS[100], 6) - D0).days
     ahead = a[end] / a[100] - spy[end] / spy[100]
-    assert own.paid(buy, 6, "SPY", world, []) == pytest.approx(ahead)
+    assert own.paid(buy, 6, "SPY", world) == pytest.approx(ahead)
     buy.side = "sell"
-    assert own.paid(buy, 6, "SPY", world, []) == pytest.approx(-ahead)
-    assert own.paid(buy, 6, "A", world, []) is None  # the index itself
-    assert own.paid(buy, 6, None, world, []) is None
-    assert own.paid(buy, 60, "SPY", world, []) is None  # too early
-    assert own.paid(buy, 6, "SPY", _world({"A": _bars(a)}), []) is None
+    assert own.paid(buy, 6, "SPY", world) == pytest.approx(-ahead)
+    assert own.paid(buy, 6, "A", world) is None  # the index itself
+    assert own.paid(buy, 6, None, world) is None
+    assert own.paid(buy, 60, "SPY", world) is None  # too early
+    assert own.paid(buy, 6, "SPY", _world({"A": _bars(a)})) is None
     buy.gone = True
-    assert own.paid(buy, 6, "SPY", world, []) is None
+    assert own.paid(buy, 6, "SPY", world) is None
 
 
 def _far(gaps: np.ndarray, first: int = 0) -> list[tuple[date, float]]:

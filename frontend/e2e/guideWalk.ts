@@ -752,8 +752,6 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.keyboard.press('Escape');
     await region.getByRole('button', { name: 'Add transaction' }).click();
     await form.getByRole('combobox', { name: 'Account' }).selectOption({ label: 'Brokerage' });
-    // The browser's day is behind Israel's, whose the rules are on from, for its last two hours of UTC.
-    await form.getByLabel('Trade date').fill(israelToday());
     await form.getByRole('textbox', { name: 'Symbol' }).fill('JPM');
     await form.getByRole('spinbutton', { name: 'Units' }).fill('1');
     await form.getByRole('spinbutton', { name: 'Price per unit' }).fill('100');
@@ -799,6 +797,9 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.getByRole('dialog', { name: 'Edit Home' }).waitFor();
     await collect('Portfolio: a goal');
     await page.keyboard.press('Escape');
+    // RM11: the way to it, in the worlds its odds are counted from.
+    await region.getByRole('button', { name: 'Show the way to Home' }).click();
+    await region.getByRole('img', { name: /^The way to Home/ }).waitFor();
     await collect('Portfolio: goals');
     await region.getByRole('tab', { name: 'Holdings' }).click();
   } finally {

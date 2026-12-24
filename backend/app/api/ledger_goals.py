@@ -1,5 +1,6 @@
 """``/api/ledger/goals`` (RM10, ADR 0244): an amount by a day, the accounts that serve it, its odds
-from the past of what they hold today, and the monthly deposit it needs (``app.ledger.goals``).
+from the past of what they hold today, the monthly deposit it needs, and what is left on the way
+(``app.ledger.goals``).
 
 Typed by the user. Personal: no Claude tool reads any of it, XY16's switch on or off, and nothing
 here trades or advises (CLAUDE.md §10).
@@ -12,18 +13,20 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from http import HTTPStatus
+from typing import Annotated
 
 import numpy as np
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store
-from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, israel_today
+from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, Today, israel_today
 from app.api.ledger_employer import Shares, shares, sold_today, terms_of, unknown_references
 from app.api.ledger_sale import Desk, no_cost
 from app.api.ledger_stress import portfolio_of, saved_stand_ins
 from app.ledger import employer as emp
 from app.ledger import goals as engine
+from app.ledger import performance as perf
 from app.ledger import stress, tax
 from app.ledger.allocation import Position
 from app.models.settings import Equity
@@ -81,6 +84,15 @@ class LedgerGoal(LedgerGoalIn):
     outlook: LedgerGoalOutlook | None
     reason: str | None = Field(description="Why there is no outlook")
     warnings: list[str]
+
+
+class LedgerGoalPath(BaseModel):
+    """What is left after tax if all is sold on each day, in the amount's own shekels."""
+
+    days: list[date] = Field(description="From today to the goal's")
+    low: list[float] = Field(description="A tenth of the worlds are below it")
+    median: list[float]
+    high: list[float] = Field(description="A tenth are above it")
 
 
 class LedgerGoalAccount(BaseModel):
@@ -142,16 +154,21 @@ class _Past:
     def _account(self, account_id: int) -> _Account:
         lines = [p for p in self.today.lines if p.account_id == account_id]
         name = self.today.names[account_id]
-        basket = self.today.accounts[account_id].basket
+        account = self.today.accounts[account_id]
+        # An account with a trade is its holdings: nothing takes its basket's fees from them.
+        own = [t for t in self.today.txns if t.account_id == account_id]
+        basket = account.basket if perf.by_balances(account, own) else None
         p = self.portfolio(lines)
         growth = engine.mix_growth(p, 0.0 if basket is None else basket.fee_balance)[1]
         value = sum(x.value for x in lines)
         cost = indexed = dollars = 0.0
         unknown: set[str] = set()
+        by_balances = False
         for x in lines:
             key = (account_id, x.symbol or "")
             seller = self.desk.sellers.get(key)
             if seller is None or x.price is None:  # cash, a fund, no price: no gain yet
+                by_balances |= seller is None and not x.cash
                 cost, indexed = cost + x.value, indexed + x.value
                 dollars += x.value * (x.currency == "USD")
                 continue
@@ -166,6 +183,11 @@ class _Past:
         if value <= 0:
             warnings.append(f"{name} holds nothing: what is added to it earns nothing")
         exempt = self.desk.terms[account_id].exempt
+        if by_balances and not exempt:
+            warnings.append(
+                f"{name} is kept by its balances: the gain in it so far is not known, and no tax "
+                "is counted on it"
+            )
         return _Account(
             engine.Pot(
                 max(value, 0.0),
@@ -179,8 +201,8 @@ class _Past:
             warnings if exempt else [*warnings, *no_cost(unknown)],
         )
 
-    def stocks(self, got: Shares, day: date, equity: Equity) -> list[engine.Stock] | str:
-        """The employer's shares held today, sold on ``day``, or why one cannot be followed."""
+    def stocks(self, got: Shares, equity: Equity) -> list[engine.Stock] | str:
+        """The employer's shares held today, or why one cannot be followed."""
         terms = terms_of(equity)
         rate = self.work_rate(sold_today(self.today, got, equity)[0], equity)
         out: list[engine.Stock] = []
@@ -191,14 +213,14 @@ class _Past:
         for c in p.columns:
             prices = self.today.market.price_of(c.name)
             assert prices is not None  # noqa: S101 - it was valued
-            lots: list[tuple[float, float, float, bool]] = []
+            lots: list[tuple[float, float, float, int]] = []
             for a in got.awards:
                 if a.symbol != c.name:
                     continue
                 known = emp.reference(a, prices)
                 in_3i = a.kind == "espp" and terms.track == "3i"
                 paid = a.price if known is None or not in_3i else known
-                after = emp.capital_from(a, terms) <= day
+                after = emp.capital_from(a, terms).toordinal()
                 lots += [
                     (n, paid, np.inf if known is None else known, after)
                     for _, n in emp.held(a, self.today.day)
@@ -228,9 +250,16 @@ class _Past:
         amount = None if income is None else income.amount
         return emp.tax(work, 0.0, amount, year, points=points, insurance=insurance) / work
 
-    def outlook(
-        self, goal: engine.Goal, stocks: list[engine.Stock], settings: Settings
-    ) -> engine.Outlook | str:
+    def draw(self, goal: engine.Goal, got: Shares | str, settings: Settings) -> engine.Drawn | str:
+        """The goal's worlds, or why it has none (``got``: the employer's shares, or why they
+        cannot be valued)."""
+        if goal.employer and isinstance(got, str):
+            return got
+        stocks = (
+            [] if isinstance(got, str) or not goal.employer else self.stocks(got, settings.equity)
+        )
+        if isinstance(stocks, str):
+            return stocks
         if self.cpi is None:
             return "No CPI, and a goal is measured against prices"
         known = [self.account(a).pot for a in goal.accounts]
@@ -242,7 +271,7 @@ class _Past:
         rows = engine.whole(self.first, self.end, series)
         rules = settings.portfolio
         income = self.desk.base.income
-        return engine.outlook(
+        return engine.draw(
             goal,
             self.today.day,
             [replace(p, growth=p.growth[rows]) for p in pots],
@@ -257,8 +286,15 @@ class _Past:
                 rules.tax_base == "law",
             ),
             cautious=rules.goal_real_pct / 100,
-            wanted=rules.goal_odds_pct / 100,
         )
+
+
+def _shares(store: LedgerStore, today: Today) -> Shares | str:
+    """The employer's shares, or why they cannot be valued: a goal without them is still shown."""
+    try:
+        return shares(store, today)
+    except LedgerRefusedError as refused:
+        return str(refused)
 
 
 def _monthly(desk: Desk) -> dict[int, float]:
@@ -272,6 +308,14 @@ def _monthly(desk: Desk) -> dict[int, float]:
     return {a: max(v, 0.0) for a, v in out.items()}
 
 
+def _saved(store: LedgerStore, today: Today) -> list[engine.Goal]:
+    """The goals, on the accounts ``today`` has: one may be added or deleted between the reads."""
+    return [
+        replace(g, accounts=tuple(a for a in g.accounts if a in today.accounts))
+        for g in store.goals()
+    ]
+
+
 @router.get("/goals", response_model=LedgerGoals)
 def goals(
     store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
@@ -280,17 +324,18 @@ def goals(
     desk = Desk(store, universe, service, macro, settings)
     desk.need_dollars()
     today = desk.today
-    got = shares(store, today)
+    got = _shares(store, today)
     past = _Past(desk, store)
-    saved = store.goals()
-    employer = sum(p.value for p in got.vested_lines)
+    saved = _saved(store, today)
+    employer = 0.0 if isinstance(got, str) else sum(p.value for p in got.vested_lines)
     values = dict.fromkeys(today.accounts, 0.0)
     for p in today.lines:
         values[p.account_id] += p.value
     out: list[LedgerGoal] = []
     for g in saved:
-        stocks = past.stocks(got, g.day, settings.equity) if g.employer else []
-        found = stocks if isinstance(stocks, str) else past.outlook(g, stocks, settings)
+        worlds = past.draw(g, got, settings)
+        wanted = settings.portfolio.goal_odds_pct / 100
+        found = worlds if isinstance(worlds, str) else engine.outlook(worlds, wanted)
         out.append(
             LedgerGoal(
                 **asdict(g),
@@ -305,6 +350,7 @@ def goals(
     if sum(g.employer for g in saved) > 1:
         shared.append("The employer's shares")
     counted = any(g.employer for g in saved)
+    said = [] if isinstance(got, str) else [*got.warnings, *unknown_references(today, got)]
     monthly = _monthly(desk)
     return LedgerGoals(
         goals=out,
@@ -319,13 +365,35 @@ def goals(
             *(f"{name}: in more than one goal, and counted whole in each" for name in shared),
             *dict.fromkeys(
                 [
-                    *([*got.warnings, *unknown_references(today, got)] if counted else []),
+                    *(said if counted else []),
                     *today.warnings,
                 ]
             ),
             *desk.no_index,
         ],
     )
+
+
+@router.get("/goals/{goal_id}/path", response_model=LedgerGoalPath)
+def goal_path(
+    goal_id: int,
+    store: Store,
+    universe: Symbols,
+    service: Bars,
+    macro: Macro,
+    settings: Settings,
+    cautious: Annotated[bool, Query(description="With the lower mean")] = False,
+) -> LedgerGoalPath:
+    """What a goal's accounts leave after tax on the way to its day (RM11): the odds' worlds."""
+    desk = Desk(store, universe, service, macro, settings)
+    desk.need_dollars()
+    goal = next((g for g in _saved(store, desk.today) if g.id == goal_id), None)
+    if goal is None:
+        raise LedgerNotFoundError(f"No goal {goal_id}")
+    worlds = _Past(desk, store).draw(goal, _shares(store, desk.today), settings)
+    if isinstance(worlds, str):
+        raise LedgerRefusedError(worlds)
+    return LedgerGoalPath(**asdict(engine.path(worlds, cautious=cautious)))
 
 
 def _goal(body: LedgerGoalIn, store: LedgerStore, goal_id: int = 0) -> engine.Goal:

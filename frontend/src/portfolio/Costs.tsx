@@ -87,11 +87,15 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
   const [edits, setEdits] = useState<Record<string, number | null>>({});
   const send = (fees: Record<string, number | null>) => {
     setEdits((now) => ({ ...now, ...fees }));
-    save.mutate(fees, {
-      onSettled: () => {
-        setEdits({});
+    // By the promise: a mutation's own callback is dropped when the next save begins.
+    save.mutateAsync(fees).then(
+      () => {
+        setEdits((now) =>
+          Object.fromEntries(Object.entries(now).filter(([s, fee]) => fees[s] !== fee)),
+        );
       },
-    });
+      () => undefined, // what was typed stays, beside the error
+    );
   };
   const rows = funds.map((f): LedgerFund => {
     const typed = edits[f.symbol];
@@ -150,6 +154,8 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
               <td>
                 {f.fee_pct === null ? (
                   <Badge tone="warning">Not known</Badge>
+                ) : !save.isPending && edits[f.symbol] !== undefined ? (
+                  <Badge tone="warning">Not saved</Badge>
                 ) : f.checked ? (
                   'Checked'
                 ) : (
@@ -234,7 +240,7 @@ export function Costs({ said }: { said: string[] }) {
               {row('Of what you held', (y) =>
                 y.share_pct === null ? '—' : formatPercent(y.share_pct),
               )}
-              {row('Apart: tax on dividends', (y) => ils(y.dividend_tax))}
+              {row('Apart: tax on dividends and interest', (y) => ils(y.income_tax))}
               {row('Apart: tax on sales, estimated', (y) => ils(y.sales_tax))}
             </tbody>
           </table>
@@ -251,11 +257,10 @@ export function Costs({ said }: { said: string[] }) {
           </p>
         )}
         <p className={styles.note}>
-          Every real account. Conversions: their commissions, and what they lost against the Bank of
-          Israel&apos;s rate of the day (a minus: better than it). Fees inside the funds and
-          Management fees are computed from each day&apos;s value and today&apos;s fee, and are in
-          your returns already. Of what you held: the total of the average day&apos;s value, not
-          carried to a whole year. The tax is no part of the total: it comes with a profit.
+          Every real account. Conversions: the commissions, and what was lost against the Bank of
+          Israel&apos;s rate of the day (a minus: better than it). The funds&apos; two fees are
+          computed at today&apos;s fee and are in your returns already. The tax is no part of the
+          total.
         </p>
       </section>
       {data.funds.length > 0 && <Funds funds={data.funds} />}

@@ -42,7 +42,7 @@ from app.models.planner import IssuerIn, LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
 from app.settings_live import LiveSettings
-from app.storage.ledger import LedgerStore, TermsRow
+from app.storage.ledger import AccountRow, LedgerStore, TermsRow
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -177,9 +177,10 @@ class LedgerPlan(BaseModel):
 
 class LedgerMonth(BaseModel):
     month: str
-    gross: float
+    gross: float = Field(description="Dividends")
     withheld: float
     net: float
+    interest: float = Field(description="Interest on cash, after the tax withheld from it")
 
 
 class LedgerExpected(BaseModel):
@@ -208,6 +209,11 @@ class LedgerTaxYear(BaseModel):
     carried_out: float
     tax_paid: float
     unknown: int
+    interest: float = Field(description="Interest on cash, before tax")
+    owed: float = Field(
+        description="Israel's tax on dividends from abroad and on interest in the accounts with no "
+        "Israeli tax withheld, after the losses set against the dividends"
+    )
     surtax: float | None = Field(
         description="What the portfolio adds to it; null: not counted for the year"
     )
@@ -222,7 +228,7 @@ class LedgerTaxYear(BaseModel):
         description="What the user marked as paid with the year's half-year reports (RM3)"
     )
     left_to_pay: float = Field(
-        description="The year's tax, with the surtax and less the dividend tax returned, less "
+        description="The year's tax, with `owed` and the surtax, less the dividend tax returned, "
         "`tax_paid` and `advance_paid`; below 0: a refund"
     )
 
@@ -299,12 +305,12 @@ def israel_today() -> date:
 
 
 def _before(later: Sequence[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf:
-    """``price_of`` in the units an account held before its ``later`` splits: the bars are adjusted
-    for the ones up to the day they were read."""
+    """``price_of`` in the units an account held before its ``later`` splits: the prices are
+    adjusted for the ones up to the day they were read."""
 
     def scaled(symbol: str) -> perf.Prices | None:
         prices = price_of(symbol)
-        if prices is None or not prices.split_adjusted:
+        if prices is None or prices.typed:  # typed ones are a unit's of any day by themselves
             return prices
         read = prices.read or date.max
         factor = math.prod(t.ratio or 1.0 for t in later if t.symbol == symbol and t.day <= read)
@@ -325,8 +331,12 @@ class Today:
         macro: MacroService,
         day: date | None = None,
     ) -> None:
-        self.accounts = engine_accounts(store)
-        self.names = {a.id: a.name for a in store.accounts()}
+        # Read once: an account deleted while a request runs is in all of these, or in none.
+        rows = store.accounts()
+        self.accounts = engine_accounts(store, rows)
+        self.names = {a.id: a.name for a in rows}
+        self.terms = account_terms(store, rows)
+        self.withholds = withholding(store, rows)
         real = {a.id for a in self.accounts.values() if not a.model}
         self.txns = [t for t in store.transactions() if t.account_id in real]
         self.universe = universe
@@ -374,22 +384,22 @@ def _group(g: alloc.Group) -> LedgerGroup:
     return LedgerGroup(**asdict(g))
 
 
-def account_terms(store: LedgerStore) -> dict[int, alloc.Terms]:
-    saved = store.terms()
+def account_terms(store: LedgerStore, rows: Sequence[AccountRow]) -> dict[int, alloc.Terms]:
+    saved, withholds = store.terms(), withholding(store, rows)
     out: dict[int, alloc.Terms] = {}
-    for a in store.accounts():
+    for a in rows:
         t = saved.get(a.id, TermsRow())
         exempt = a.kind in EXEMPT_KINDS if t.tax_exempt is None else t.tax_exempt
-        out[a.id] = alloc.Terms(a.currency, t.fee_min, t.fee_pct / 100, exempt)
+        out[a.id] = alloc.Terms(a.currency, t.fee_min, t.fee_pct / 100, exempt, withholds[a.id])
     return out
 
 
-def withholding(store: LedgerStore) -> dict[int, bool]:
+def withholding(store: LedgerStore, rows: Sequence[AccountRow]) -> dict[int, bool]:
     """Whether Israel's tax is withheld at a sale in each account: as the user set it, or a shekel
     account's (an Israeli bank or broker) and not a dollar one's."""
     saved = store.terms()
     out: dict[int, bool] = {}
-    for a in store.accounts():
+    for a in rows:
         flag = saved.get(a.id, TermsRow()).tax_withheld
         out[a.id] = a.currency == "ILS" if flag is None else flag
     return out
@@ -447,29 +457,43 @@ class Ground:
 def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Indexes) -> Ground:
     """The ground of ``today``. The yearly income typed in Settings > Tax is this year's: no
     earlier year has it."""
-    terms, s = account_terms(store), settings.planner
+    terms, s, own = today.terms, settings.planner, settings.portfolio
     known = secs.securities(today.txns, store.issuers(), today.universe.resolve)
     mine = [t for t in today.txns if not terms[t.account_id].exempt]
     dividend_rate = s.dividend_tax_pct / 100
+    asked = {"USD": own.interest_usd_tax_pct / 100, "ILS": own.interest_ils_tax_pct / 100}
     dividends: list[tax.Dividend] = []
+    interest: list[tax.Interest] = []
     paid: list[tuple[date, float]] = []
     for t in mine:
         x = 1.0 if t.currency == "ILS" else today.market.rate(t.day)
         if x is None:
             continue
+        gross, withheld_here = t.amount or 0.0, today.withholds[t.account_id]
         if t.kind == "dividend":
-            gross = t.amount or 0.0
-            issuer = known[t.symbol or ""].issuer  # a dividend always has its symbol
-            rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate, issuer)
-            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer, t.account_id))
+            symbol = t.symbol or ""  # a dividend always has its symbol
+            issuer = known[symbol].issuer
+            # From abroad with nothing withheld here, in shekels too: what was withheld is the
+            # other country's. Else in shekels, or of an Israeli company, it is Israel's.
+            owed = issuer.abroad and not withheld_here
+            held = "USD" if owed else t.currency
+            rate = tax.israeli_rate(held, gross, t.tax, dividend_rate, issuer)
+            dividends.append(
+                tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer, t.account_id, symbol, owed)
+            )
+        elif t.kind == "interest":
+            rate = 0.0 if withheld_here else max(0.0, asked[t.currency] - t.tax / gross)
+            interest.append(
+                tax.Interest(t.day, gross * x, t.tax * x, rate, t.account_id, t.currency)
+            )
         elif t.kind == "tax":
-            paid.append((t.day, (t.amount or 0.0) * x))
-    income = settings.portfolio.yearly_income_ils
+            paid.append((t.day, gross * x))
+    income = own.yearly_income_ils
     rows = [
         bb.Row(p, tax.taxable_ils(p, ix), known[p.symbol].issuer.abroad, terms[p.account_id].exempt)
         for p in book.run(today.txns, today.market.rate).sold
     ]
-    backs = bb.BuyBacks(today.txns, bought_back(settings), settings.portfolio.bought_back_days)
+    backs = bb.BuyBacks(today.txns, bought_back(settings), own.bought_back_days)
     recorded = backs.counted(rows)
     return Ground(
         tax.Taxed(
@@ -481,6 +505,7 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
             dividend_rate=dividend_rate,
             rules=s.losses.rules(),
             income=tax.Income(income, today.day.year) if income > 0 else None,
+            interest=interest,
         ),
         known,
         rows,
@@ -495,10 +520,11 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
 @router.get("/terms", response_model=dict[int, LedgerTerms])
 def list_terms(store: Store) -> dict[int, LedgerTerms]:
     """Each account's fee, tax exemption (the kind's when the flag is null) and withholding."""
-    saved, withheld = store.terms(), withholding(store)
+    saved, rows = store.terms(), store.accounts()
+    withheld = withholding(store, rows)
     return {
         a: LedgerTerms(**asdict(saved.get(a, TermsRow())), exempt=t.exempt, withholds=withheld[a])
-        for a, t in account_terms(store).items()
+        for a, t in account_terms(store, rows).items()
     }
 
 
@@ -600,7 +626,7 @@ def rebalancing_plan(
         body.mode,
         body.new_money,
         body.account_id,
-        account_terms(store),
+        today.terms,
         lots,
         rules,
         today.rate,
@@ -657,7 +683,7 @@ def portfolio_income(
     ix, warnings = indexes(macro, today.market, settings.portfolio.tax_base)
     months, missing = income.received(today.txns, today.market.rate)
     if missing:
-        warnings.append(f"{missing} dollar dividends with no rate are left out")
+        warnings.append(f"{missing} dollar dividends or interest with no rate are left out")
     ground = taxed(today, store, settings, ix)
     base = ground.base
     years = base.years(today.days[-1].year)
@@ -719,7 +745,7 @@ def _expected(
     covered = sorted(s for s, i in infos.items() if serves(i))
     if refresher is not None:
         refresher.ask([infos[s] for s in covered])
-    start = today.days[-1]
+    start = today.day
     found = calendar.events(start, start + timedelta(days=EXPECTED_DAYS), covered, ["dividend"])
     announced = [
         income.Announced(e.symbol, e.day, e.pay_date, e.amount)

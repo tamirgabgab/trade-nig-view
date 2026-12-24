@@ -36,7 +36,7 @@ def test_the_years_the_funds_and_the_tax_beside_them(e2e_client: TestClient) -> 
     for y in years.values():
         parts = ("commissions", "conversions", "account_fees", "fund_fees", "management")
         assert y["total"] == pytest.approx(sum(y[p] for p in parts))
-    assert 75 < years[2025]["dividend_tax"] < 100
+    assert 75 < years[2025]["income_tax"] < 100
     income = e2e_client.get("/api/ledger/income", params={"fetch": False}).json()
     for y in income["years"]:
         assert years[y["year"]]["sales_tax"] == pytest.approx(
@@ -145,3 +145,24 @@ def test_without_the_dollars_rate_no_conversion_is_judged(
     got = read(e2e_client)
     assert {y["conversions"] for y in got["years"]} == {None}
     assert "Conversions are left out: there is no rate to set them against" in got["warnings"]
+
+
+def test_the_tax_of_interest_is_no_tax_on_sales(e2e_client: TestClient) -> None:
+    """RM11's review: with no sale at all, the tax Israel is owed on interest and on a dividend
+    was in the row of the sales."""
+    usd = account(e2e_client, "Abroad")
+    add(e2e_client, usd, "deposit", "2025-01-02", amount=10_000)
+    add(e2e_client, usd, "buy", "2025-01-02", symbol="AAPL", units=10, price=100)
+    add(e2e_client, usd, "interest", "2025-05-15", amount=1000, tax=50)
+    add(e2e_client, usd, "dividend", "2025-05-15", symbol="AAPL", amount=100, tax=15)
+    [year] = [y for y in read(e2e_client)["years"] if y["year"] == 2025]
+    [taxed] = [
+        y
+        for y in e2e_client.get("/api/ledger/income", params={"fetch": False}).json()["years"]
+        if y["year"] == 2025
+    ]
+    assert year["sales_tax"] == 0
+    # 25% of each, some of it withheld and the rest owed.
+    rate = taxed["interest"] / 1000
+    assert taxed["owed"] == pytest.approx((200 + 10) * rate)
+    assert year["income_tax"] == pytest.approx((250 + 25) * rate)

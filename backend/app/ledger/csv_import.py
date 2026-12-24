@@ -18,7 +18,7 @@ lenient where those files are known to differ:
   ``12.5-`` as negatives,
   the minus sign U+2212, a currency sign or code beside the number (₪, $, ש"ח, NIS, USD).
   Amounts and units are read as their size: a buy shown negative is a buy, and a tax refund is a
-  kind value the mapping names ``tax_refund``.
+  kind value the mapping names ``tax_refund``. Interest shown negative is interest paid: a fee.
 * **Dates**: day first (``dd/mm/yyyy``, ``dd.mm.yy``, ``dd-mm-yyyy``) unless the mapping says
   month first; a four-digit first part is year first; a time after the date is ignored.
 * **Kinds**: a split (proposed from the corporate actions) and a conversion (two currencies) are
@@ -323,6 +323,8 @@ def _row(
         price /= 100
     units = amount("units")
     total = amount("amount")
+    if kind == "interest" and (number(cell("amount"), decimal_comma=decimal_comma) or 0.0) < 0:
+        kind = "fee"  # paid on borrowed cash, not received
     txn = Txn(
         id=txn_id,
         account_id=account_id,

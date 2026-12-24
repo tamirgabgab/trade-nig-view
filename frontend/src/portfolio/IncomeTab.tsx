@@ -18,7 +18,7 @@ import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
-import { money, nearSale } from './ledgerView.ts';
+import { COUNTRIES, money, nearSale, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { TaxPapers } from './TaxPapers.tsx';
 import { useTaxKey } from './useTaxKey.ts';
@@ -26,19 +26,61 @@ import { YearEndList } from './YearEndList.tsx';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
 
+type Sums = Omit<LedgerIncome['months'][number], 'month'>;
+
 /** The months summed by year, newest first. */
 function byYear(months: LedgerIncome['months']) {
-  const years = new Map<string, { gross: number; withheld: number; net: number }>();
+  const years = new Map<string, Sums>();
   for (const m of months) {
     const y = m.month.slice(0, 4);
-    const row = years.get(y) ?? { gross: 0, withheld: 0, net: 0 };
+    const row = years.get(y) ?? { gross: 0, withheld: 0, net: 0, interest: 0 };
     years.set(y, {
       gross: row.gross + m.gross,
       withheld: row.withheld + m.withheld,
       net: row.net + m.net,
+      interest: row.interest + m.interest,
     });
   }
   return [...years.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+}
+
+/** What was received in each year or month, with the interest on cash when there is any (RM11). */
+function Received({
+  label,
+  of,
+  rows,
+}: {
+  label: string;
+  of: string;
+  rows: readonly (readonly [string, Sums])[];
+}) {
+  const interest = rows.some(([, r]) => r.interest !== 0);
+  const columns = ['Gross', 'Tax withheld', 'Net', ...(interest ? ['Interest, net'] : [])];
+  return (
+    <table className={planner.table} aria-label={label}>
+      <thead>
+        <tr>
+          <th scope="col">{of}</th>
+          {columns.map((c) => (
+            <th key={c} scope="col" className={styles.num}>
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([when, r]) => (
+          <tr key={when}>
+            <th scope="row">{when}</th>
+            <td className={styles.num}>{ils(r.gross)}</td>
+            <td className={styles.num}>{ils(r.withheld)}</td>
+            <td className={styles.num}>{ils(r.net)}</td>
+            {interest && <td className={styles.num}>{ils(r.interest)}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 /**
@@ -71,60 +113,14 @@ export function IncomeTab() {
               <p className={styles.note}>No dividend in the ledger yet.</p>
             ) : (
               <>
-                <table className={planner.table} aria-label="Dividends by year">
-                  <thead>
-                    <tr>
-                      <th scope="col">Year</th>
-                      <th scope="col" className={styles.num}>
-                        Gross
-                      </th>
-                      <th scope="col" className={styles.num}>
-                        Tax withheld
-                      </th>
-                      <th scope="col" className={styles.num}>
-                        Net
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {byYear(data.months).map(([year, r]) => (
-                      <tr key={year}>
-                        <th scope="row">{year}</th>
-                        <td className={styles.num}>{ils(r.gross)}</td>
-                        <td className={styles.num}>{ils(r.withheld)}</td>
-                        <td className={styles.num}>{ils(r.net)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <Received label="Dividends by year" of="Year" rows={byYear(data.months)} />
                 <details>
                   <summary className={styles.note}>By month</summary>
-                  <table className={planner.table} aria-label="Dividends by month">
-                    <thead>
-                      <tr>
-                        <th scope="col">Month</th>
-                        <th scope="col" className={styles.num}>
-                          Gross
-                        </th>
-                        <th scope="col" className={styles.num}>
-                          Tax withheld
-                        </th>
-                        <th scope="col" className={styles.num}>
-                          Net
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[...data.months].reverse().map((m) => (
-                        <tr key={m.month}>
-                          <th scope="row">{m.month}</th>
-                          <td className={styles.num}>{ils(m.gross)}</td>
-                          <td className={styles.num}>{ils(m.withheld)}</td>
-                          <td className={styles.num}>{ils(m.net)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <Received
+                    label="Dividends by month"
+                    of="Month"
+                    rows={data.months.map((m) => [m.month, m] as const).reverse()}
+                  />
                 </details>
               </>
             )}
@@ -161,7 +157,7 @@ export function IncomeTab() {
                       <td>{e.pay_date ?? '—'}</td>
                       <th scope="row">{e.symbol}</th>
                       <td className={styles.num}>{money(e.per_share, e.currency)}</td>
-                      <td className={styles.num}>{format(e.units, 'count')}</td>
+                      <td className={styles.num}>{unitsText(e.units)}</td>
                       <td className={styles.num}>{money(e.amount, e.currency)}</td>
                       <td className={styles.num}>{ils(e.amount_ils)}</td>
                     </tr>
@@ -192,6 +188,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
   const surtax = data.years.some((y) => typeof y.surtax === 'number');
   const risk = data.years.some((y) => y.at_risk > 0 || y.more_without > 0);
   const advances = data.years.some((y) => y.advance_paid > 0);
+  const owed = data.years.some((y) => y.owed > 0);
   const counted = data.bought_back !== 'exclude';
   return (
     <section className={styles.section} aria-label="Tax by year">
@@ -239,6 +236,11 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                   Surtax
                 </th>
               )}
+              {owed && (
+                <th scope="col" className={styles.num}>
+                  Still owed on dividends and interest
+                </th>
+              )}
               <th scope="col" className={styles.num}>
                 Loss carried on
               </th>
@@ -246,14 +248,14 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                 Tax rows in the ledger
               </th>
               {advances && (
-                <>
-                  <th scope="col" className={styles.num}>
-                    Advances paid
-                  </th>
-                  <th scope="col" className={styles.num}>
-                    Left to pay
-                  </th>
-                </>
+                <th scope="col" className={styles.num}>
+                  Advances paid
+                </th>
+              )}
+              {(advances || owed) && (
+                <th scope="col" className={styles.num}>
+                  Left to pay
+                </th>
               )}
             </tr>
           </thead>
@@ -284,14 +286,11 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                 <td className={styles.num}>{ils(y.taxable)}</td>
                 <td className={styles.num}>{ils(y.tax)}</td>
                 {surtax && <td className={styles.num}>{ils(y.surtax)}</td>}
+                {owed && <td className={styles.num}>{ils(y.owed)}</td>}
                 <td className={styles.num}>{ils(y.carried_out)}</td>
                 <td className={styles.num}>{ils(y.tax_paid)}</td>
-                {advances && (
-                  <>
-                    <td className={styles.num}>{ils(y.advance_paid)}</td>
-                    <td className={styles.num}>{ils(y.left_to_pay)}</td>
-                  </>
-                )}
+                {advances && <td className={styles.num}>{ils(y.advance_paid)}</td>}
+                {(advances || owed) && <td className={styles.num}>{ils(y.left_to_pay)}</td>}
               </tr>
             ))}
           </tbody>
@@ -306,8 +305,10 @@ function TaxYears({ data }: { data: LedgerIncome }) {
           'The surtax is what the portfolio adds to this year’s, on top of the income in Settings › Tax; it is not in the estimated tax. '}
         {risk &&
           `${counted ? 'At risk' : 'Not counted'}: the part of the losses whose units were bought again ${nearSale(data.bought_back_days)}${counted ? ', which the assessing officer may refuse' : ' (Settings › Tax)'}. `}
-        {advances &&
-          'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here. '}
+        {owed &&
+          'Still owed: Israel’s part of dividends from abroad and of interest, in accounts with no Israeli tax withheld. '}
+        {(advances || owed) &&
+          'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here, and a payment goes in one of the two, not in both. A tax row counts in the year of its day, also when it paid for an earlier one. '}
         Exempt accounts are out. A summary to read, not a report to the Tax Authority.
       </p>
       <p className={styles.note}>
@@ -332,7 +333,6 @@ function TaxYears({ data }: { data: LedgerIncome }) {
 }
 
 const KINDS = { share: 'Share', fund: 'Fund or ETF' } as const;
-const COUNTRIES = { IL: 'Israel', US: 'United States', other: 'Another country' } as const;
 
 /** What each security ever traded is to the tax (RM0): the app's suggestion until it is
  *  confirmed or changed here. */
@@ -356,9 +356,9 @@ function Securities({ saved }: { saved: LedgerSecurity[] }) {
     <section className={styles.section} aria-label="Securities and their issuers">
       <h2 className={styles.heading}>Securities and their issuers</h2>
       <p className={styles.note}>
-        The issuer&apos;s country decides whether a gain, a loss or a dividend is from abroad, not
-        the exchange or the currency: an Israeli company that trades in New York is Israeli. A row{' '}
-        <strong>Not checked</strong> is the app&apos;s suggestion, and counts until you change it.
+        The issuer&apos;s country decides what is from abroad, not the exchange or the currency. A
+        row <strong>Not checked</strong> is the app&apos;s suggestion, and counts until you change
+        it.
       </p>
       <table className={planner.table} aria-label="Securities">
         <thead>

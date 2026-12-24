@@ -81,10 +81,9 @@ export function VarOnPast({
     <section className={styles.section} aria-label="The VaR on the past">
       <h2 className={styles.heading}>Does the VaR hold?</h2>
       <p className={styles.note}>
-        Each past day, week and month forecast as above from what was known then, against what came
-        next. Broken: the loss passed the VaR. A p below 0.05 fails: how many breaks, whether they
-        come together, and how deep they went against the ES. A right VaR fails one test in twenty
-        by luck.
+        Each past day, week and month forecast from what was known then, against what came next.
+        Broken: the loss passed the VaR. A p below 0.05 fails: in how many breaks, how close
+        together or how deep. A right VaR fails one test in twenty by luck.
       </p>
       <div className={styles.bar}>
         <h3 className={styles.heading}>Today&apos;s holdings on the past</h3>

@@ -3,6 +3,7 @@ model of the time-weighted return, ``xirr`` and the split into the prices and th
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 import numpy as np
@@ -14,6 +15,8 @@ from app.ledger.book import Currency, Kind, Txn, normalize
 from app.planner.xirr import xirr
 
 D0 = date(2026, 1, 1)
+#: A dollar at one shekel on two days.
+ONE = np.ones(2)
 
 
 def _days(n: int) -> list[date]:
@@ -36,12 +39,13 @@ def _t(day: int, kind: Kind, currency: Currency = "USD", account: int = 1, **kw:
 
 
 def _scalar_twr(value: list[float], flow: list[float]) -> list[float]:
-    """The golden model: one day at a time, the flow at the day's start."""
+    """The golden model: one day at a time, money in at the day's start and out at its end."""
     out: list[float] = []
     prev = 0.0
     for v, f in zip(value, flow, strict=True):
-        base = prev + f
-        out.append(v / base - 1.0 if base > perf.EMPTY else 0.0)
+        invested = prev + f if f > 0 else prev
+        made = v - f if f < 0 else v
+        out.append(made / invested - 1.0 if invested > perf.EMPTY else 0.0)
         prev = v
     return out
 
@@ -254,6 +258,18 @@ def test_a_basket_moves_a_fund_between_balances_with_its_fees_and_the_dollar() -
     assert anchor.estimate == pytest.approx(want[3] * (1 + 0.6 * local) * fee, rel=1e-12)
 
 
+def test_interest_is_a_return_and_not_money_put_in() -> None:
+    """RM11: 1,000 in cash that earned 30 less 4 of tax is 1,026, in an account and in a fund."""
+    interest = _t(2, "interest", "ILS", amount=30, tax=4)
+    broker = perf.Account(1, "brokerage", "ILS")
+    deposit, balance = (_t(0, k, "ILS", amount=1_000) for k in ("deposit", "balance"))
+    for account, start in ((broker, deposit), (_fund(perf.Basket((), cash=1)), balance)):
+        v, x, _ = _run([start, interest], {}, 4, account=account)
+        value, flow = perf.in_view(v, x, "ILS")
+        np.testing.assert_allclose(value, [1_000, 1_000, 1_026, 1_026])
+        np.testing.assert_allclose(flow, [1_000, 0, 0, 0])
+
+
 def test_a_basket_member_with_no_bar_yet_adds_nothing_and_is_flagged() -> None:
     days = np.array([(D0 + timedelta(days=k)).toordinal() for k in (2, 3)])
     late = perf.Prices(days, np.array([10.0, 11.0]), np.array([10.0, 11.0]), "ILS")
@@ -334,6 +350,36 @@ def test_a_deposit_day_in_a_fund_returns_the_baskets_return() -> None:
     assert perf.daily_returns(value, flow)[1] == pytest.approx(0.10, rel=1e-12)
 
 
+@pytest.mark.parametrize("to", [1, 2])
+def test_money_moved_between_funds_earns_its_day_once(to: int) -> None:
+    """The review of RM11: 1,000 moved on a day of +10% to a fund of the same basket, or out and
+    back into the same one, are 1,100 and +10% (the money out at the day's end read +20%)."""
+    basket = perf.Basket((("IDX", 1.0),))
+    txns = [
+        _t(0, "balance", "ILS", amount=1_000),
+        _t(1, "withdrawal", "ILS", amount=1_000),
+        _t(1, "deposit", "ILS", account=to, amount=1_000),
+    ]
+    prices = {"IDX": _prices([10, 11], "ILS")}
+    parts = [
+        perf.values(perf.Account(i, "study_fund", "ILS", basket), txns, _days(2), prices.get, ONE)
+        for i in (1, 2)
+    ]
+    value, flow = perf.in_view(perf.together(parts, 2), ONE, "ILS")
+    assert value[1] == pytest.approx(1_100)
+    assert perf.daily_returns(value, flow)[1] == pytest.approx(0.10, rel=1e-12)
+
+
+@pytest.mark.parametrize("close", [9, 11])
+def test_a_fund_taken_out_whole_is_worth_nothing(close: float) -> None:
+    """The review of RM11: at the day's end the basket's move of the day stayed behind for good,
+    100 below 0 or above it."""
+    txns = [_t(0, "balance", "ILS", amount=1_000), _t(1, "withdrawal", "ILS", amount=1_000)]
+    basket = perf.Basket((("IDX", 1.0),))
+    v, _, _ = _run(txns, {"IDX": _prices([10, close, 12], "ILS")}, 3, account=_fund(basket))
+    assert v.ils.tolist() == [1_000, 0, 0]
+
+
 def test_a_balance_in_the_other_currency_is_anchored_in_its_own() -> None:
     txns = [_t(0, "balance", "ILS", amount=37_000), _t(1, "balance", "USD", amount=10_000)]
     v, _, _ = _run(txns, {}, 2, x=[3.7, 3.7], account=_fund(None))
@@ -356,16 +402,71 @@ def test_a_split_after_the_last_unit_was_sold_puts_right_the_days_before_it() ->
     assert v.usd.tolist() == [4000] * 5
 
 
-def test_typed_prices_are_not_scaled_by_a_later_split() -> None:
-    """100 units at a typed 50 on day 0, a 2:1 split on day 1: worth 5,000 on day 0."""
-    days = np.array([D0.toordinal()])
-    typed = perf.Prices(days, np.array([50.0]), np.array([50.0]), "ILS", split_adjusted=False)
+@pytest.mark.parametrize("again", [False, True])
+def test_a_typed_price_is_a_units_of_its_day_across_a_split(again: bool) -> None:
+    """100 units at a typed 50 on day 0, a 2:1 split on day 1 and 25 typed on day 2, or no price
+    after the split: worth 5,000 every day (RM11's review: carried over the split it was 10,000)."""
+    split = _t(1, "split", "ILS", symbol="OWN", ratio=2)
+    rows = [(D0, 50.0), (D0 + timedelta(days=2), 25.0)]
+    typed = perf.typed_prices(rows if again else rows[:1], [split], "ILS")
+    txns = [_t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=4_000), split]
+    v, _, _ = _run(txns, {"OWN": typed}, 4)
+    assert v.ils.tolist() == [5_000] * 4
+
+
+def test_a_typed_price_holds_in_an_account_that_sold_before_the_split() -> None:
+    """The review of RM11: 100 units at a typed 100, sold on day 2; the 10:1 split of day 3 is
+    typed in another account, and divided this one's past by ten."""
+    split = _t(3, "split", "ILS", account=2, symbol="OWN", ratio=10)
+    typed = perf.typed_prices([(D0, 100.0), (D0 + timedelta(days=4), 10.0)], [split], "ILS")
     txns = [
-        _t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=4_000),
-        _t(1, "split", "ILS", symbol="OWN", ratio=2),
+        _t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=10_000),
+        _t(2, "sell", "ILS", symbol="OWN", units=100, amount=10_000),
     ]
-    v, _, _ = _run(txns, {"OWN": typed}, 1)
-    assert v.ils[0] == 5_000
+    v, _, _ = _run(txns, {"OWN": typed}, 5)
+    assert v.ils.tolist() == [10_000] * 5
+
+
+def test_a_typed_price_holds_in_an_account_that_booked_the_split_on_another_day() -> None:
+    """The review of RM11: the 10:1 split of day 1 is booked here on day 3, and the days between
+    were a tenth. The 2:1 one of day 4 came after the last unit was sold."""
+    splits = [
+        _t(1, "split", "ILS", account=2, symbol="OWN", ratio=10),
+        _t(4, "split", "ILS", account=2, symbol="OWN", ratio=2),
+    ]
+    typed = perf.typed_prices([(D0, 100.0)], splits, "ILS")
+    txns = [
+        _t(0, "opening_lot", "ILS", symbol="OWN", units=10, amount=900),
+        _t(3, "split", "ILS", symbol="OWN", ratio=10),
+        _t(3, "sell", "ILS", symbol="OWN", units=100, amount=1_000),
+    ]
+    v, _, _ = _run(txns, {"OWN": typed}, 6)
+    assert v.ils.tolist() == [1_000] * 6
+
+
+def test_a_split_the_bars_do_not_count_yet_changes_no_value() -> None:
+    """Bars read on day 1 at 40, a 4:1 split typed for day 3: 10 units are 400 before it, and 40 of
+    a carried 40 / 4 after it (RM11's review: every day before it was four times its value)."""
+    bars = replace(_prices([40.0, 40.0]), read=D0 + timedelta(days=1))
+    txns = [
+        _t(0, "opening_lot", symbol="AAA", units=10, amount=400),
+        _t(3, "split", symbol="AAA", ratio=4),
+    ]
+    v, _, _ = _run(txns, {"AAA": bars}, 5)
+    assert v.usd.tolist() == [400] * 5
+
+
+def test_taking_the_money_out_is_no_loss() -> None:
+    """RM11's review: 10,000 dollars all taken out on a day the dollar fell 2% read as -100%, and
+    the growth stayed at 0 after it."""
+    txns = [_t(0, "deposit", amount=10_000), _t(1, "withdrawal", amount=10_000)]
+    v, x, _ = _run(txns, {}, 3, x=[4.0, 3.92, 3.92])
+    value, flow = perf.in_view(v, x, "ILS")
+    np.testing.assert_allclose(perf.daily_returns(value, flow), [0, -0.02, 0], atol=1e-12)
+    # Half of it out on a day of +1% is a day of +1%.
+    assert perf.daily_returns(np.array([100.0, 51.0]), np.array([0.0, -50.0]))[1] == (
+        pytest.approx(0.01)
+    )
 
 
 def test_buys_with_no_deposit_count_their_cost_as_money_put_in() -> None:

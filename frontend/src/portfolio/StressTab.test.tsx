@@ -282,6 +282,18 @@ test('the likeliest way to lose an amount, in percent or in shekels', async () =
   expect(region.queryByRole('table')).toBeNull();
 });
 
+test('a loss their own average makes needs no move (RM11)', async () => {
+  if (DATA.reverse === null) throw new Error('no reverse');
+  stub({ ...DATA, reverse: { ...DATA.reverse, spy_alone: 0, dollar_alone: 0 } });
+  renderWithQuery(<StressTab />);
+  await screen.findByRole('table', { name: 'What would lose it' });
+  for (const name of [/SPY alone/, /The dollar alone/]) {
+    expect(table('What would lose it').getByRole('row', { name })).toHaveTextContent(
+      'No move is needed: at their own past average they lose it already',
+    );
+  }
+});
+
 test('why the reverse is not computed', async () => {
   stub({ ...DATA, reverse: null, reverse_note: 'More than everything that can fall is worth' });
   renderWithQuery(<StressTab />);

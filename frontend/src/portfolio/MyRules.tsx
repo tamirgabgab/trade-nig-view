@@ -263,10 +263,9 @@ export function MyRules({
     <section className={styles.section} aria-label="My rules">
       <h2 className={styles.heading}>My rules</h2>
       <p className={styles.note}>
-        Rules you give yourself, over all your real accounts. Switch on the ones that are yours: a
-        trade that breaks one is marked and asked why, and is never stopped. A trade is judged by
-        the limit of its own day, so changing a limit does not rewrite the past; the ones from
-        before a rule are judged by today&apos;s limit and counted apart.
+        Rules you give yourself, over all your real accounts: a trade that breaks one is marked and
+        asked why, never stopped. Each is judged by the limit of its own day, and the trades from
+        before a rule by today&apos;s, counted apart.
       </p>
       {data.warnings.map((w) => (
         <p key={w} className={styles.warning}>
@@ -369,10 +368,10 @@ export function MyRules({
             </tbody>
           </table>
           <p className={styles.note}>
-            What a trade was worth {plural(Number(months), 'month')} later against {index}: for a
-            buy what it made less {index}, for a sale {index} less what it made; before tax and
-            commissions. A minus under Broken less kept: breaking the rule cost you. With several
-            rules and lengths, about one in twenty looks told from luck by luck alone
+            What a trade was worth {plural(Number(months), 'month')} later against {index}, before
+            tax and commissions: for a buy what it made less {index}, for a sale the reverse. A
+            minus under Broken less kept: breaking the rule cost you. About one in twenty looks told
+            from luck by luck alone
             {when === 'before' &&
               ', and a rule chosen after seeing these trades looks better than it is'}
             .

@@ -281,3 +281,17 @@ def test_the_dollar_alone_when_a_share_falls_as_it_rises(
     assert lost(got) == pytest.approx(loss, abs=1e-6)
     nearer = np.linspace(-abs(got) + 1e-3, abs(got) - 1e-3, 101)
     assert max(lost(float(s)) for s in nearer) < loss
+
+
+def test_no_move_is_needed_for_what_the_drift_alone_loses() -> None:
+    """RM11's review: a holding that fell for years while SPY rose loses 5% in a year of no move;
+    "SPY alone" then showed a rise as what loses it. A larger loss still needs its fall."""
+    down = {d: v * math.exp(-0.0006 * i) for i, (d, v) in enumerate(US.items())}
+    p = build([held("US", 5000)], table(SPY=prices(SPY), US=prices(down)))
+    still = stress.shock(p, 0.0, None, together=False, months=stress.YEAR / 21)
+    assert still is not None
+    assert still.change < -0.05
+    small, large = solved(p, 0.05), solved(p, 0.4)
+    assert (small.spy_alone, small.dollar_alone) == (0.0, 0.0)
+    assert large.spy_alone is not None
+    assert large.spy_alone < 0

@@ -2,8 +2,7 @@
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
   0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236), RM7 (ADR 0234), RM8
-  (ADR 0238), RM9 (ADR 0242) and RM10 (ADR 0244) are done; RM11 is asked and
-  answered, and starts after FL1.
+  (ADR 0238), RM9 (ADR 0242), RM10 (ADR 0244) and RM11 (ADR 0247) are done; the demo is pending.
   Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
@@ -394,7 +393,16 @@ Asked in Hebrew, eight questions in two rounds. The round now holds three additi
    question said one was, before the schema was read).
 7. **A finding that moves a number already seen** (a tax, a goal's odds, a VaR): fixed without stopping, and told in the round's summary
    with the number before and after.
-8. **One round, after FL1** is on `main` with a green CI: one push to `main`, one CI run.
+8. **One round, after FL1** is on `main` with a green CI: one push to `main`, one CI run. On 2026-12-23, with FL1's code on
+   `main` and its CI red on one test of the chart's tape, the user asked to start at once.
+9. **Interest's rates** are two fields in Settings › Tax: 25% in dollars and 15% in shekels at first.
+10. **No securities loss is set against interest on cash.**
+11. **The country of the interest** is filled in by hand on the form: no new column in `app.db`.
+12. **The fan opens with a button** in each goal, by history or cautious, and is computed only then.
+
+The form's lines are the module `app/ledger/form1324.py`. Building it found that **a dividend from abroad in an account with no Israeli
+tax withheld was never charged Israel's part**, and that a loss set against it brought back a tax that was never paid. Both
+are corrected (answer 7): the year's tax now has that part as `owed`.
 
 Read on 2026-12-23, before any code, in Form 1324 for 2025 and the 2025 annual-return guide (both in the sources):
 - **The lines the ledger can fill**, each with the country, the income in shekels and the tax paid abroad (the income's field, then the

@@ -71,6 +71,13 @@ def _goal_odds(reached: float, deposit: float) -> dict[str, Any]:
     return {"reached": reached, "deposit": deposit} | ends
 
 
+def _goal_way(reached: float) -> dict[str, Any]:
+    """The way to a goal of today and its day, which ends at ``_goal_odds``."""
+    ends = _goal_odds(reached, 0.0)
+    ways = {k: [SECRET_AMOUNT, ends[k]] for k in ("low", "median", "high")}
+    return {"days": ["2026-12-18", "2036-12-18"]} | ways
+
+
 def _moved(change: float) -> dict[str, Any]:
     """The Stress tab's answer of one holding that moved by ``change``, all of it measured."""
     line = {"name": SECRET_SYMBOL, "value": SECRET_AMOUNT, "change": change}
@@ -863,6 +870,7 @@ def _good() -> dict[str, Any]:
             {
                 "goals": [
                     {
+                        "id": 7,
                         "name": SECRET_NAME,
                         "deposit": 2000.0,
                         "outlook": {
@@ -876,6 +884,10 @@ def _good() -> dict[str, Any]:
                 ]
             },
         ),
+        **{
+            f"{GOALS}/7/path?cautious={flag}": (200, _goal_way(reached))
+            for flag, reached in (("false", 0.86), ("true", 0.7))
+        },
         COSTS: (
             200,
             {
@@ -901,6 +913,25 @@ def _good() -> dict[str, Any]:
             200,
             {
                 "rate_pct": 25.0,
+                "abroad": {
+                    "lines": [
+                        {
+                            "kind": kind,
+                            "income_field": field,
+                            "country": country,
+                            "symbols": [SECRET_SYMBOL],
+                            "gross": SECRET_AMOUNT,
+                            "set_off": 0.0,
+                            "income": SECRET_AMOUNT,
+                        }
+                        for kind, field, country in (
+                            ("dividends", 462, "US"),
+                            ("interest", 457, None),
+                            ("sales", 439, "US"),
+                        )
+                    ],
+                    "income": 2 * SECRET_AMOUNT,
+                },
                 "accounts": [{"account_id": 1, "withholds": False, "assumed": True}],
                 "tables": [
                     {
@@ -1020,6 +1051,8 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1923 [LK15]", "2 state machines over 800 bars: 18 entries, each left once; 2 states n"),
         ("1933 [RM10]", "1 awards, 1 still vesting; taxed with a yearly income"),
         ("1934 [RM10]", "1 of 2 goals computed; the fewest separate spans of the past 2.6"),
+        ("1975 [RM11]", "3 lines add up; 1 with a country for you to fill"),
+        ("1976 [RM11]", "2 days, and the last is the odds' row"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
@@ -1519,6 +1552,23 @@ CASES: list[tuple[str, Change, str, str]] = [
         "out of order",
     ),
     ("1934 [RM10]", _set(GOALS, "goals", 0, "outlook", to=None), "PASS", "0 of 2 goals"),
+    ("1976 [RM11]", _set(GOALS, "goals", 0, "outlook", to=None), "SKIP", "no goal with odds"),
+    ("1976 [RM11]", _set(f"{GOALS}/7/path?cautious=true", "low", 1, to=0.0), "FAIL", "not end at"),
+    (
+        "1976 [RM11]",
+        _set(f"{GOALS}/7/path?cautious=false", "low", 0, to=1e9),
+        "FAIL",
+        "out of order",
+    ),
+    ("1975 [RM11]", _set("/ledger/tax-papers", "abroad", "lines", to=[]), "SKIP", "from abroad"),
+    ("1975 [RM11]", _set("/ledger/tax-papers", to=(422, {})), "SKIP", "dollar rate"),
+    (
+        "1975 [RM11]",
+        _set("/ledger/tax-papers", "abroad", "lines", 0, "set_off", to=5.0),
+        "FAIL",
+        "field 462",
+    ),
+    ("1975 [RM11]", _set("/ledger/tax-papers", "abroad", "income", to=1.0), "FAIL", "the total"),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

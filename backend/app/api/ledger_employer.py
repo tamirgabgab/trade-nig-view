@@ -321,6 +321,8 @@ def _award(body: LedgerAwardIn, universe: Universe, award_id: int = 0) -> emp.Aw
     if body.day > today:
         raise LedgerRefusedError(f"{body.day.isoformat()} has not come yet")
     price = 0.0 if body.kind == "rsu" else body.price
+    if body.kind == "espp" and price <= 0:
+        raise LedgerRefusedError("Type what a unit was bought for: at 0 all of it is a gain")
     award = emp.Award(
         id=award_id,
         **body.model_dump(exclude={"symbol", "price", "saved"}),

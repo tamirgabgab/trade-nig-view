@@ -38,6 +38,9 @@ export interface TransactionSeed {
   currency?: LedgerCurrency;
 }
 
+/** The ledger holds no earlier day; a year half typed (0202) is not sent. */
+const FIRST_DAY = '1900-01-01';
+
 /** Add a transaction by hand; the server refuses what the ledger cannot hold (an oversell). A buy
  *  or a sale is saved with what the user says of it, if anything (RM9). */
 export function TransactionDialog({
@@ -71,6 +74,7 @@ export function TransactionDialog({
     reason: '',
     as_written: null,
   });
+  const [stopped, setStopped] = useState(false);
   const plain = useAddTransaction();
   const withWords = useAddTrade();
   const add = withWords.isIdle ? plain : withWords;
@@ -87,6 +91,8 @@ export function TransactionDialog({
   const then = kind === 'sell' ? versions.find((v) => v.written <= day) : undefined;
   const sellWhen = then?.sell_when || undefined;
   const why = offered === undefined ? '' : words.thesis.why.trim();
+  // A thesis has a why: what would make them sell is not dropped with no word.
+  const half = offered !== undefined && why === '' && words.thesis.sell_when.trim() !== '';
   const complete =
     trade && day !== '' && (body.units ?? 0) > 0 && (body.price ?? body.amount ?? 0) > 0;
   const broken = useRuleCheck(
@@ -94,6 +100,10 @@ export function TransactionDialog({
     why !== '',
   );
   const save = () => {
+    if (half) {
+      setStopped(true);
+      return;
+    }
     const said = {
       thesis: why === '' ? null : words.thesis,
       reason: broken.length > 0 ? words.reason.trim() : '',
@@ -144,7 +154,10 @@ export function TransactionDialog({
             className={shell.input}
             value={account}
             onChange={(e) => {
-              setAccount(Number(e.target.value));
+              const id = Number(e.target.value);
+              setAccount(id);
+              const of = accounts.find((a) => a.id === id);
+              if (of !== undefined) setCurrency(of.currency);
             }}
           >
             {accounts.map((a) => (
@@ -177,6 +190,7 @@ export function TransactionDialog({
             className={shell.input}
             type="date"
             value={day}
+            min={FIRST_DAY}
             required
             onChange={(e) => {
               setDay(e.target.value);
@@ -226,6 +240,11 @@ export function TransactionDialog({
           words={words}
           onChange={setWords}
         />
+        {stopped && half && (
+          <p className={`${styles.error} ${styles.wide}`} role="alert">
+            Type why you buy it too, or clear what would make you sell.
+          </p>
+        )}
         {add.error !== null && (
           <p className={`${styles.error} ${styles.wide}`} role="alert">
             {add.error.message}

@@ -51,7 +51,14 @@ import numpy as np
 from app.ledger import book
 from app.ledger.book import Currency, Txn
 from app.ledger.decisions import t_quantile
-from app.ledger.performance import EMPTY, STALE_DAYS, FloatArray, PriceOf, View
+from app.ledger.performance import (
+    EMPTY,
+    STALE_DAYS,
+    FloatArray,
+    PriceOf,
+    View,
+    split_factor,
+)
 from app.planner.deposits import add_months
 from app.planner.xirr import DAYS_PER_YEAR
 
@@ -118,12 +125,9 @@ class World:
         x = float(self.x[(day - self.first).days])
         return x if currency == "USD" else 1.0 / x
 
-    def growth(
-        self, symbol: str, start: date, end: date, splits: Iterable[Txn] = ()
-    ) -> float | None:
+    def growth(self, symbol: str, start: date, end: date) -> float | None:
         """What one put in ``symbol`` at ``start``'s close is at ``end``'s, dividends in; None (and
-        ``missing``) without a close near each. ``splits`` are the ledger's, for prices that are
-        as they were typed."""
+        ``missing``) without a close near each."""
         prices = self.price_of(symbol)
         worth: list[float] = []
         for d in (start, end):
@@ -132,9 +136,6 @@ class World:
                 self.missing.add(symbol)
                 return None
             worth.append(float(prices.adj[at]) * self.cash(prices.currency, d))
-            if not prices.split_adjusted:
-                mine = (t for t in splits if t.symbol == symbol and start < t.day <= d)
-                worth[-1] *= math.prod(t.ratio or 1.0 for t in mine)
         return worth[1] / worth[0]
 
 
@@ -184,8 +185,8 @@ def sales(txns: Sequence[Txn], world: World) -> list[Sale]:
     return list(out.values())
 
 
-def after(sale: Sale, world: World, index: str | None, splits: Sequence[Txn]) -> list[After]:
-    """The returns of each of :data:`HORIZONS` after ``sale``; ``splits`` its account's."""
+def after(sale: Sale, world: World, index: str | None) -> list[After]:
+    """The returns of each of :data:`HORIZONS` after ``sale``."""
     out: list[After] = []
     then = world.cash(sale.currency, sale.day)
     for months in HORIZONS:
@@ -194,11 +195,11 @@ def after(sale: Sale, world: World, index: str | None, splits: Sequence[Txn]) ->
             out.append(After(months))
             continue
         parts = [i for i in sale.into if i.day <= end]
-        grown = [world.growth(i.symbol, i.day, end, splits) for i in parts]
+        grown = [world.growth(i.symbol, i.day, end) for i in parts]
         into = max(1.0 - sum(i.share for i in parts), 0.0) * world.cash(sale.currency, end) / then
         for part, by in zip(parts, grown, strict=True):
             into += part.share * world.cash(sale.currency, part.day) / then * (by or 0.0)
-        sold = world.growth(sale.symbol, sale.day, end, splits)
+        sold = world.growth(sale.symbol, sale.day, end)
         held = None if index is None else world.growth(index, sale.day, end)
         out.append(
             After(
@@ -321,9 +322,7 @@ def _gain(
     at = -1 if p is None else p.at(day.toordinal())
     if p is None or at < 0 or day.toordinal() - int(p.days[at]) > STALE_DAYS:
         return None
-    close = float(p.close[at])
-    if p.split_adjusted:
-        close *= math.prod(t.ratio or 1.0 for t in splits if t.day > day)
+    close = float(p.close[at]) * split_factor(splits, p, day)
     if p.currency != h.currency:
         close *= world.cash(p.currency, day) / world.cash(h.currency, day)
     return close - h.cost / units

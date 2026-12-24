@@ -185,7 +185,6 @@ def past_sales(
         return out
     out.warnings += m.warnings
     by_account = {s.account_id: [t for t in txns if t.account_id == s.account_id] for s in sales}
-    splits = {a: [t for t in mine if t.kind == "split"] for a, mine in by_account.items()}
 
     ix, _ = indexes(macro, m, settings.portfolio.tax_base)
     added = {} if model else _taxes(taxed(today, store, settings, ix))
@@ -194,7 +193,7 @@ def past_sales(
     for s in reversed(sales):
         # Of the index itself, holding the index is no other choice.
         other = None if info is None or info.symbol == s.symbol else info.symbol
-        then = aft.after(s, world, other, splits[s.account_id])
+        then = aft.after(s, world, other)
         one = world.cash(s.currency, s.day)
         tax = added.get((s.account_id, s.day, s.symbol))
         ils = 1.0 if currency == "ILS" else world.cash("ILS", s.day)
