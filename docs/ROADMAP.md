@@ -1036,7 +1036,7 @@ angle. No number moves and no screen changes: how the app starts, how CI runs an
   on the E2E data recorded by `scripts/demo-videos` (TY and UT first), the demo day on real data
   (`scripts/demo-day`), and one demo at each phase's end (ADR 0210)
 
-### Phase LK — Looking differently: new indicators, gates and the conditions seen (planned 2026-12-21)
+### Phase LK — Looking differently: new indicators, gates and the conditions seen (planned 2026-12-21; done 2026-12-23, approved 2026-12-24)
 Asked for by the user on 2026-12-21 ([LK_PLAN.md](LK_PLAN.md)): 13 of 19 proposals. New indicators to look at a
 stock another way, logic gates and mathematics over indicators in the expression language and the watchers, and the
 conditions seen as lanes, a phase plane and a gate editor. Every existing number stays as it is.

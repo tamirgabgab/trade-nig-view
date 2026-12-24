@@ -1,6 +1,6 @@
 # Phase LK — Looking differently: new indicators, gates and the conditions seen (plan)
 
-- Status: **done** (2026-12-23): LK1 to LK16 (`docs/ROADMAP.md`); the review is `docs/LK_REVIEW.md`. The demo waits for the user.
+- Status: **done** (2026-12-23): LK1 to LK16 (`docs/ROADMAP.md`); the review is `docs/LK_REVIEW.md`. Approved by the user on 2026-12-24: the phase is closed.
 - Asked for by the user on 2026-12-21: more indicators that look at a stock another way and can be followed, and
   better alerts on several indicators at once (logic gates and mathematics over indicators, numbers and a visual
   that shows when the conditions cross). Of 19 proposals the user picked 13: 1, 2, 3, 4, 6, 8 (indicators), 9, 10,
