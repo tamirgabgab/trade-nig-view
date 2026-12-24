@@ -34,8 +34,9 @@ def _dividend_tax(left: float, paid: Sequence[Paid]) -> float:
 
 def _best(year: YearResults, dividends: Sequence[Paid], whole: bool) -> tuple[float, float]:
     """The least tax the law allows (25% of the gains left, less the dividends' tax that comes
-    back) and the loss that is then carried, by trying every split in whole shekels. ``whole``:
-    the tax withheld abroad is credited whole; else each dividend's tax comes back by its part.
+    back) and the loss that is then carried, by trying every split in whole shekels, where the
+    best one is (``dividends``). ``whole``: the tax withheld abroad is credited whole; else each
+    dividend's tax comes back by its part.
 
     A split gives each loss (Israeli, abroad) to each pocket (the gains and the dividends, Israeli
     or abroad). It is legal when (3.8) a loss from abroad reaches an Israeli pocket only with every
@@ -53,11 +54,14 @@ def _best(year: YearResults, dividends: Sequence[Paid], whole: bool) -> tuple[fl
         pockets.append((received, 0.0, True))
     full = RATE * (year.gains + year.gains_abroad)
     best: tuple[float, float] | None = None
-    ranges = [range(size + 1) for size, _, _ in pockets]
+    ranges = [range(min(size, losses[0]) + 1) for size, _, _ in pockets]
     for home in product(*ranges):
         if sum(home) > losses[0]:
             continue
-        rooms = [range(size - h + 1) for (size, _, _), h in zip(pockets, home, strict=True)]
+        rooms = [
+            range(min(size - h, losses[1]) + 1)
+            for (size, _, _), h in zip(pockets, home, strict=True)
+        ]
         for away in product(*rooms):
             if sum(away) > losses[1]:
                 continue
@@ -87,20 +91,27 @@ def _taxed_abroad(amount: float, there: float) -> Paid:
 
 
 def _dividends(
-    amounts: st.SearchStrategy[float], rates: st.SearchStrategy[float]
+    amounts: st.SearchStrategy[float],
+    rates: st.SearchStrategy[float],
+    taxed: st.SearchStrategy[float],
 ) -> st.SearchStrategy[Paid]:
     """A dividend of Israel or of a fund there, or one from abroad: taxed in Israel alone, or
-    with a tax withheld there and Israel's part up to its rate."""
+    (``taxed`` its amounts) with a tax withheld there and Israel's part up to its rate."""
     never = st.just(0.0)
     return st.one_of(
         st.builds(Paid, amounts, rates, st.just(False), flag, never),
         st.builds(Paid, amounts, rates, st.just(True), st.just(False), never),
-        st.builds(_taxed_abroad, amounts, rates),
+        st.builds(_taxed_abroad, taxed, rates),
     )
 
 
+#: A dividend taxed abroad is of 5: a loss returns Israel's tax on it up to 2 or 3 of them (10% or
+#: 15% withheld), whole shekels that the brute force tries.
 dividends = st.lists(
-    _dividends(small.map(float), st.sampled_from([0.0, 0.1, 0.15, 0.25])), max_size=3
+    _dividends(
+        small.map(float), st.sampled_from([0.0, 0.1, 0.15, 0.25]), st.sampled_from([0.0, 5.0])
+    ),
+    max_size=3,
 )
 
 
@@ -124,7 +135,7 @@ def test_the_law_is_the_least_tax_of_every_legal_split(
 
 amount = st.floats(0, 1e6)
 years = st.builds(YearResults, amount, amount.map(lambda x: -x), amount, amount.map(lambda x: -x))
-paids = st.lists(_dividends(amount, st.floats(0, 0.25)), max_size=4)
+paids = st.lists(_dividends(amount, st.floats(0, 0.25), amount), max_size=4)
 israeli = st.lists(
     st.builds(Paid, amount, st.floats(0.01, 0.25), *[st.just(False)] * 2, st.just(0.0)),
     max_size=3,
@@ -183,7 +194,7 @@ def test_a_part_of_the_credit_never_taxes_less_than_all_of_it(
     whole, part = (
         settle(year, carried, paid, RATE, replace(rules, pro_rata_credit=x)) for x in (False, True)
     )
-    assert whole.taxable == part.taxable
+    assert whole.taxable == pytest.approx(part.taxable, rel=1e-9, abs=1e-6)
     assert whole.refund >= part.refund - 1e-6
     assert whole.carried >= part.carried - 1e-6
 

@@ -397,12 +397,13 @@ def test_the_chance_is_every_picks(days: list[aft.Choice]) -> None:
     if got.chance < aft.TOLD:
         assert got.verdict == ("gains" if picked > got.expected else "losses")
     else:
-        told = any(
+        rarest = min(
             2 * min(sum(p for j, p in odds.items() if (j - k) * side >= 0) for side in (1, -1))
-            < aft.TOLD
             for k in odds
         )
-        assert got.verdict == ("luck" if told else "few")
+        # On the line itself (two days of 1 in 4 and one of 2 in 5) the sum's last bit decides.
+        if rarest != pytest.approx(aft.TOLD, abs=1e-12):
+            assert got.verdict == ("luck" if rarest < aft.TOLD else "few")
 
 
 def test_a_seller_of_gains_is_told_from_luck() -> None:

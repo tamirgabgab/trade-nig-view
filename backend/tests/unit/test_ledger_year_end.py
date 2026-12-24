@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from app.data.issuers import Issuer
@@ -170,14 +170,23 @@ def _trades(events: list[tuple[int, bool, int, int, int]]) -> list[Txn]:
     ),
     st.integers(0, 4),
 )
+# Two sales of a day with the same loss a unit, one of a lot sold in thirds (nightly, 2026-12-24).
+@example(
+    [
+        (0, False, 1, 5, 1),
+        (0, True, 1, 10, 2),
+        (0, True, 3, 10, 1),
+        (2, True, 1, 5, 1),
+        (3, False, 1, 5, 2),
+        (3, False, 1, 5, 1),
+    ],
+    1,
+)
 def test_the_shares_are_the_unit_by_unit_model(
     events: list[tuple[int, bool, int, int, int]], days: int
 ) -> None:
     txns = _trades(events)
-    rows = _rows(txns)
-    pairs = zip(_shares(txns, days), rows, strict=True)
-    # The book's division can leave a piece of 1e-16 units, which the model does not have.
-    got = [s * r.piece.units for s, r in pairs if r.piece.units > 1e-9]
+    got = [s * r.piece.units for s, r in zip(_shares(txns, days), _rows(txns), strict=True)]
     assert got == pytest.approx(_golden(txns, days), abs=1e-9)
 
 

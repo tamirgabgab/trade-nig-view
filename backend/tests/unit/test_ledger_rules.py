@@ -14,6 +14,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from app.ledger import after_sale as aft
+from app.ledger import book
 from app.ledger import performance as perf
 from app.ledger import rules as own
 from app.ledger.book import Currency, Kind, Txn, normalize
@@ -149,6 +150,25 @@ def _by_hand(txns: list[Txn], prices: dict[str, np.ndarray]) -> dict[own.Key, di
             got |= {"held": (day - _newest(txns, key)).days, "fall": -month("SPY", day)}
         out[key] = got
     return out
+
+
+def test_a_sale_after_a_part_of_a_lot_takes_nothing_of_the_next_one() -> None:
+    """1 and 5 units, then 1 more the day after: 5 sold and then 1 are the first day's six. The
+    lot of 5 kept 0.9999999999999998 of a unit, and the last sale took 1e-16 of the next day's."""
+    txns = [
+        _t(5, "opening_lot", symbol="A", units=1, amount=100.0),
+        _t(5, "buy", symbol="A", units=5, amount=500.0),
+        _t(6, "buy", symbol="A", units=1, amount=100.0),
+        _t(6, "sell", symbol="A", units=5, amount=500.0),
+        _t(6, "sell", symbol="A", units=1, amount=100.0),
+    ]
+    played = book.run(txns, lambda _: None)
+    assert [(p.buy_day, p.units) for p in played.sold] == [
+        (DAYS[5], 1.0),
+        (DAYS[5], 4.0),
+        (DAYS[5], 1.0),
+    ]
+    assert played.holdings[1, "A"].units == 1.0
 
 
 @given(_ledger(), st.integers(0, 1000))

@@ -22,6 +22,7 @@ from app.ledger.advance import (
     report_year,
 )
 from app.ledger.book import Piece
+from app.ledger.bought_back import AGORA
 from app.planner.capital_gains import LAW, STRICT, LossRules
 
 BUY, SALE = date(2025, 2, 3), date(2026, 5, 4)
@@ -156,7 +157,8 @@ def test_the_forms_columns_agree_with_each_other_and_with_the_tax(
     a, c, d = got.cost or 0.0, got.adjusted or 0.0, got.proceeds or 0.0
     assert got.gain == pytest.approx(max(d - c, 0.0), abs=1e-6)
     assert got.loss <= max(a - d, 0.0) + 1e-6
-    assert got.fell or got.loss == pytest.approx(max(a - d, 0.0), abs=1e-6)
+    # A fall that takes off less than an agora is not marked.
+    assert got.fell or got.loss == pytest.approx(max(a - d, 0.0), abs=AGORA)
 
 
 # The advance

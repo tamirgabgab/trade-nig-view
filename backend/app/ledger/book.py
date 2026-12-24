@@ -261,7 +261,10 @@ def sell(holding: Holding, units: float, t: Txn) -> list[Piece]:
     net = (t.amount or 0.0) - t.fee
     kept: list[Lot] = []
     pieces: list[Piece] = []
-    for lot, take in zip(holding.lots, taken.tolist(), strict=True):
+    for lot, took in zip(holding.lots, taken.tolist(), strict=True):
+        # The last bit an earlier sale's fractions left over is not a unit of this lot.
+        dust = took <= min(lot.units, units) * UNITS_RTOL
+        take = 0.0 if dust else took
         part = take / lot.units
         if take > 0.0:
             pieces.append(
@@ -280,7 +283,7 @@ def sell(holding: Holding, units: float, t: Txn) -> list[Piece]:
         left = 1.0 - part
         if left > UNITS_RTOL:
             cost_ils = None if lot.cost_ils is None else lot.cost_ils * left
-            kept.append(Lot(lot.day, lot.units * left, lot.cost * left, cost_ils))
+            kept.append(Lot(lot.day, lot.units - take, lot.cost * left, cost_ils))
     holding.lots = kept
     return pieces
 
