@@ -1,6 +1,6 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
-- Status: **planned** (2026-12-24). No round has started.
+- Status: **in progress** (2026-12-24): QW1 and QW2 together, in one session (the user's request).
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
   one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
   any two colours.
@@ -68,8 +68,7 @@ behind the number; the changes in Today, the Screener and Portfolio are plain te
 
 - **A fourth choice, My colors:** two colour fields, **Gains** and **Losses**, with **Reset colors**. They start at
   green and red. The default stays Green up, red down, so nothing changes for whoever does not touch it.
-- **Always readable:** the picked colour fills candles and bars as it is. As text it is lightened or darkened, at the
-  same hue, until it passes 4.5:1 on every surface of the theme on screen (7:1 on High contrast). Behind a number (the
+- **Always readable:** as text, the picked colour is lightened or darkened, at the same hue, until it passes 4.5:1 on every surface of the theme on screen (7:1 on High contrast). Behind a number (the
   heatmap's tiles, Sectors' cells) the tint is weakened until the number on it passes 4.5:1. All of it is computed when
   the colour or the theme changes.
 - **A preview** beside the fields: +1.23% and −1.23% as they will look. When the two colours are hard to tell apart, a
@@ -86,12 +85,13 @@ behind the number; the changes in Today, the Screener and Portfolio are plain te
   every element that takes the gain and loss tokens shows the picked pair; `digits.spec.ts` as today.
 - `.ux-profile.md` gains the choice.
 
-**To ask before QW1:**
-1. Percents alone, or amounts in money too? (Recommended: both; the watchlist and the cards do so today.)
-2. Do the candles take My colors? (Recommended: yes, as with the three pairs; candle colours set under Chart still win.)
-3. A zero change: the text colour? (Recommended: yes.)
-4. Correlation has a pair of its own, which moves by itself only under Blue up, orange down. With My colors: leave it as
-   chosen, with a line when it is close to yours? (Recommended.)
+**Answers (2026-12-24, before QW1):**
+1. Percents and amounts in money both take the colours.
+2. **The candles and the volume do not take My colors:** they stay green and red (or the candle colours set under
+   Settings › Chart). My colors is for numbers, tables, cards and tinted cells; what a chart draws keeps its colours. The
+   three pairs move everything together, as before.
+3. A zero change stays in the text colour, and Correlation stays as chosen, with a line when it is close to My colors.
+4. RM11 is closed, so Portfolio's gains and losses are coloured in this round and not in QW4.
 
 ## QW2 — fixes across the app
 - **1, the top bar:** at every width from 1280 to 1920 no button passes the window's edge, with a long layout name too.
@@ -106,9 +106,11 @@ behind the number; the changes in Today, the Screener and Portfolio are plain te
 - **9, the Desk:** a step that waits for the plan says "Waits for the plan" in the muted colour; orange stays for a step
   that needs an action now.
 
-**To ask before QW2:** the review also saw four small things that were not in the table: the error of Create alert far
-from its field, two identical Create alert buttons in the empty Alerts panel, a tooltip that stays over the panel its
-button just opened, and Portfolio's first row touching the tabs' line (that one in QW4). Fix them too? (Recommended.)
+**Answers (2026-12-24, before QW2):**
+1. Portfolio's answer to a silent server moves here from QW4.
+2. The four small findings outside the table are fixed too: Create alert's error far from its field, two identical
+   Create alert buttons in the empty Alerts panel, a tooltip that stays over the panel its button just opened, and
+   Portfolio's first row touching the tabs' line.
 
 ## QW3 — alerts on the chart
 - **A line for each active price alert** of the charted symbol: thin and dashed, a bell and the level on the price axis.
@@ -117,7 +119,8 @@ button just opened, and Portfolio's first row touching the tabs' line (that one 
   the alert is saved, and a toast with **Undo** puts it back. A locked chart does not drag.
 - **A right-click on the chart:** **Create alert at 22.25** opens the form with the level filled. A right-click on the
   line: **Edit**, **Pause**, **Delete**.
-- **The form's Level** starts at the last price instead of empty.
+- **The form's Level** starts at the last price; it opened empty in the review only because the prices had not loaded.
+  It fills once they do, unless something was typed.
 - **A switch** beside the chart's other marks (Settings › Chart): **Alert lines**, on.
 - **In Bar Replay** the lines are hidden: an alert is about the live price.
 - The line is a primitive in `frontend/src/chart/` through `ChartEngine`; the alerts' engine does not change.
