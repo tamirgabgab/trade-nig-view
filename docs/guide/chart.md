@@ -660,6 +660,8 @@ nothing in the rule, its log or its messages changes.
 - **What a layout holds:** the grid, the active chart and the sync options; for each chart its symbol, interval,
   type, scales (%, log, auto, ADJ), compared symbols, indicators with their settings, pane heights and visible
   range. Not the drawings (kept per symbol), ETH and SPR, Gaps and Forecast, the theme or the settings.
+  A chart left on its newest bar opens on its newest bar again, with the same zoom and the same room after it; one
+  scrolled back opens on the bars it showed. With **Sync time range** the other charts follow the active one.
 - When two windows edit one layout, the last to save wins.
 
 ### The right end of the toolbar
