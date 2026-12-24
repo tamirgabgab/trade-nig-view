@@ -66,11 +66,20 @@
 test: a value given in the drawing right after another one could go to another block when the first made two blocks equal
 (LK-6); after such a value, another text showed the fields of an old block for a moment (LK-6); the price against a weekly
 average lost its σ and its ATR with the weekly RSI's (LK-4); a machine's row was read again on every turn until its next
-bar (LK-4); and a copy for other symbols kept the pauses of the original's (LK-16). The frontend's
-whole suite then found a sixth, which the review had not: LK-1's fix took the replay's bar out of what the Schematic tab asks
-with, and a state machine's counts and **Measure what followed** in a bar replay read bars after it. It is back for the
-machine, whose own test (LK15) caught it. `ponytail` before it changed two
+bar (LK-4); and a copy for other symbols kept the pauses of the original's (LK-16). `ponytail` before it changed two
 comments, and `simplify` did not run: there was no duplication to remove.
+
+The whole suites and the browser tests then found three more, which the review had not:
+
+- LK-1's fix took the replay's bar out of what the Schematic tab asks with, and a state machine's counts and **Measure
+  what followed** in a bar replay read bars after it. It is back for the machine (a test of LK15 caught it).
+- The fix of LK-6's second finding lost a block's fields when the drawing of one value came while the next value was on
+  its way: the buttons moved, and a click on **Use expression** fell beside it. A block's place is now remembered in
+  each drawing on the way.
+- What was typed in a parameter while the drawing of the value before it was read was put back to that value (since LK13).
+
+`guide-coverage` and RM9's walkthrough failed between 22:00 and 24:00 UTC, when the test browser's day is behind
+Israel's: they now type the day.
 
 ## What was checked and is sound
 

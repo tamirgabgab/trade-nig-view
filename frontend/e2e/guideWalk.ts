@@ -752,6 +752,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.keyboard.press('Escape');
     await region.getByRole('button', { name: 'Add transaction' }).click();
     await form.getByRole('combobox', { name: 'Account' }).selectOption({ label: 'Brokerage' });
+    // The browser's day is behind Israel's, whose the rules are on from, for its last two hours of UTC.
+    await form.getByLabel('Trade date').fill(israelToday());
     await form.getByRole('textbox', { name: 'Symbol' }).fill('JPM');
     await form.getByRole('spinbutton', { name: 'Units' }).fill('1');
     await form.getByRole('spinbutton', { name: 'Price per unit' }).fill('100');

@@ -1059,6 +1059,7 @@ test('your theses and your own rules (RM9)', async ({ page }) => {
     const trade = async (kind: 'buy' | 'sell', symbol: string, units: number, fee: number) => {
       await region.getByRole('button', { name: 'Add transaction' }).click();
       await add.getByRole('combobox', { name: 'Kind' }).selectOption(kind);
+      await add.getByLabel('Trade date').fill(israelToday()); // the rules' day, not the browser's
       await add.getByRole('textbox', { name: 'Symbol' }).fill(symbol);
       await add.getByRole('spinbutton', { name: 'Units' }).fill(String(units));
       await add.getByRole('spinbutton', { name: 'Price per unit' }).fill('100');
