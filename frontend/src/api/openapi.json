@@ -37267,6 +37267,18 @@
             "minimum": 0.0,
             "title": "Pin"
           },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "Its name: it is found by it where a change before moved it"
+          },
           "text": {
             "type": "string",
             "maxLength": 64,

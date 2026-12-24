@@ -4,42 +4,52 @@ import type { Block } from '../api/schematic.ts';
 import styles from './BlockEditor.module.css';
 
 /** A parameter of a block (LK13): a list where its values are known, else a field that is set on
- *  leaving it or with Enter. One left out shows its default. What is typed while the drawing of the
- *  value before it is read stays. */
+ *  leaving it or with Enter. One left out shows its default. What is typed while an earlier value
+ *  is on its way or drawn stays, and so does a refused one, until the block has another value. */
 export function BlockParam({
   pin,
   label,
+  settled,
   onSet,
 }: {
   pin: Block['pins'][number];
   label: string;
-  onSet: (text: string) => void;
+  /** The drawing is of the last change: none is on its way. */
+  settled: boolean;
+  /** Whether the value was taken. */
+  onSet: (text: string) => Promise<boolean>;
 }) {
   const value = pin.text ?? '';
-  const [typed, setTyped] = useState(value);
   const [shown, setShown] = useState(value);
-  /** The value that was set, until the drawing has another (null: none is on its way). */
+  /** What the field has in place of the drawing's value. */
+  const [typed, setTyped] = useState<string | null>(null);
+  /** The value that was set last, until it is drawn or refused. */
   const [sent, setSent] = useState<string | null>(null);
   if (value !== shown) {
     setShown(value);
+    if (sent === null) setTyped(null);
+  }
+  if (settled && sent !== null) {
     setSent(null);
-    if (typed === (sent ?? shown)) setTyped(value);
+    if (typed === sent) setTyped(null);
   }
   const set = (text: string) => {
     const next = text.trim();
-    if (next === '' || (next === value && sent === null)) {
-      setTyped(sent ?? value);
+    if (next === '' || next === (sent ?? value)) {
+      setTyped(sent);
       return;
     }
     setTyped(next);
     setSent(next);
-    onSet(next);
+    void onSet(next).then((made) => {
+      if (!made) setSent((last) => (last === next ? null : last));
+    });
   };
   if (pin.options.length > 0)
     return (
       <select
         aria-label={label}
-        value={value}
+        value={sent ?? value}
         onChange={(e) => {
           set(e.target.value);
         }}
@@ -56,7 +66,7 @@ export function BlockParam({
     <input
       className={styles.param}
       aria-label={label}
-      value={typed}
+      value={typed ?? value}
       maxLength={64}
       spellCheck={false}
       autoComplete="off"
@@ -64,12 +74,12 @@ export function BlockParam({
         setTyped(e.target.value);
       }}
       onBlur={() => {
-        set(typed);
+        set(typed ?? value);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault(); // not the dialog underneath's submit
-          set(typed);
+          set(typed ?? value);
         }
       }}
     />

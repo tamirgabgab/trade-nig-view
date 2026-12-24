@@ -146,10 +146,17 @@ it('keeps the fields where the drawing of one value comes while the next is on i
   await waitFor(() => {
     expect(fields('sma(10)')).toBeInTheDocument();
   });
+  expect(value).toHaveValue('8');
   go();
   await waitFor(() => {
     expect(draft.text).toBe('sma(8)');
   });
   expect(fields('sma(10)')).toBeInTheDocument(); // the drawing of 8 is not in yet
   expect(value).toBeInTheDocument(); // the same field: what is under the pointer did not move
+  // The first of the two again, while the second is not drawn.
+  await user.clear(value);
+  await user.type(value, '10{Enter}');
+  await waitFor(() => {
+    expect(draft.text).toBe('sma(10)');
+  });
 });

@@ -12,14 +12,18 @@ import { isEmpty } from './schematicLayout.ts';
 export function BlockEditor({
   id,
   blocks,
+  settled,
   onPin,
   onEdit,
 }: {
   id: number;
   blocks: readonly Block[];
+  /** The drawing is of the last change: none is on its way. */
+  settled: boolean;
   /** Open an input's list. */
   onPin: (pin: number) => void;
-  onEdit: (edit: SchematicEdit) => void;
+  /** Whether it was made. */
+  onEdit: (edit: SchematicEdit) => Promise<boolean>;
 }) {
   const block = blocks[id];
   if (block === undefined) return null;
@@ -34,6 +38,12 @@ export function BlockEditor({
   const result = op === 'result';
   const more = edit.more.map((pin, i) => ({ pin, at: pins.length + i }));
   const inputs = pins.filter((p) => p.read);
+  const all = [...pins.map((pin, at) => ({ pin, at })), ...more];
+  /** A parameter's field goes with its name: a value given to one that was left out moves it. */
+  const keyOf = ({ role, read }: Block['pins'][number], at: number) =>
+    read || role == null
+      ? at
+      : `${role} ${String(all.slice(0, at).filter((x) => x.pin.role === role).length)}`;
   const name = (p: Block['pins'][number]) =>
     p.role ??
     (p.read ? (result ? 'Expression' : `Input ${String(inputs.indexOf(p) + 1)}`) : 'Value');
@@ -47,7 +57,7 @@ export function BlockEditor({
             <select
               value={op}
               onChange={(e) => {
-                onEdit({ do: 'change', block: id, op: e.target.value });
+                void onEdit({ do: 'change', block: id, op: e.target.value });
               }}
             >
               {edit.ops.map((o) => (
@@ -62,7 +72,7 @@ export function BlockEditor({
           <Button
             size="sm"
             onClick={() => {
-              onEdit({ do: 'write_out', block: id });
+              void onEdit({ do: 'write_out', block: id });
             }}
           >
             Write it out
@@ -73,7 +83,7 @@ export function BlockEditor({
             size="sm"
             variant="danger"
             onClick={() => {
-              onEdit({ do: 'remove', block: id });
+              void onEdit({ do: 'remove', block: id });
             }}
           >
             Remove block
@@ -82,22 +92,23 @@ export function BlockEditor({
       </div>
       {!saved && (
         <div className={styles.pins}>
-          {[...pins.map((pin, at) => ({ pin, at })), ...more].map(({ pin, at }) => (
-            <div key={at} className={styles.pin}>
+          {all.map(({ pin, at }) => (
+            <div key={keyOf(pin, at)} className={styles.pin}>
               <span aria-hidden="true">{name(pin)}</span>
               {!pin.read ? (
                 <BlockParam
                   pin={pin}
                   label={name(pin)}
-                  onSet={(value) => {
-                    onEdit({ do: 'give', block: id, pin: at, text: value });
-                  }}
+                  settled={settled}
+                  onSet={(value) =>
+                    onEdit({ do: 'give', block: id, pin: at, role: pin.role ?? null, text: value })
+                  }
                 />
               ) : at >= pins.length ? (
                 <Button
                   size="sm"
                   onClick={() => {
-                    onEdit({ do: 'give', block: id, pin: at, text: '' });
+                    void onEdit({ do: 'give', block: id, pin: at, text: '' });
                   }}
                 >
                   Add {name(pin)}
@@ -120,7 +131,7 @@ export function BlockEditor({
                       variant="ghost"
                       aria-label={`Remove ${name(pin)}`}
                       onClick={() => {
-                        onEdit({ do: 'spare', block: id, pin: at });
+                        void onEdit({ do: 'spare', block: id, pin: at });
                       }}
                     >
                       Remove
@@ -134,7 +145,7 @@ export function BlockEditor({
             <Button
               size="sm"
               onClick={() => {
-                onEdit({ do: 'grow', block: id });
+                void onEdit({ do: 'grow', block: id });
               }}
             >
               Add input
