@@ -322,7 +322,7 @@ def _symbols_once(symbols: list[str]) -> list[str]:
 
 
 class MarketStrip(BaseModel):
-    """The market strip in the pages' top bar (QW6, ADR 0256): its symbols, in their order."""
+    """The market strip in the pages' top bar (QW6, ADR 0257): its symbols, in their order."""
 
     model_config = ConfigDict(extra="forbid")
 

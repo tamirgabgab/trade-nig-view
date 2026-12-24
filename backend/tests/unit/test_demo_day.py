@@ -58,6 +58,7 @@ COSTS = "/ledger/costs"
 RULES = "/ledger/rules"
 EMPLOYER, GOALS = "/ledger/employer", "/ledger/goals"
 OVERVIEW = "/ledger/overview"
+STRIP = "/quotes?symbols=AAPL%2CSPY"
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
@@ -517,6 +518,7 @@ def _good() -> dict[str, Any]:
                 "settings": {
                     "quant": quant,
                     "portfolio": {"goal_odds_pct": 80.0},
+                    "general": {"strip": {"show": True, "symbols": ["AAPL", "SPY", "GONE"]}},
                     "planner": {"gains_tax_pct": 25.0, "dividend_tax_pct": 25.0},
                 },
             },
@@ -998,6 +1000,7 @@ def _good() -> dict[str, Any]:
                 "value": [SECRET_AMOUNT],
             },
         ),
+        STRIP: (200, [{"symbol": s, "last": 5.0, "change_pct": 1.0} for s in ("AAPL", "SPY")]),
         OVERVIEW: (
             200,
             {
@@ -1639,6 +1642,13 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2037 [QW5]", _set("/ledger/accounts", to=(200, [])), "SKIP", "no real account"),
     ("2037 [QW5]", _set(OVERVIEW, "accounts", "2", "value", to=1.0), "FAIL", "do not add up"),
     ("2037 [QW5]", _set(OVERVIEW, "holdings", 0, "value", to=1.0), "FAIL", "not its weight"),
+    ("2069 [QW6]", _set(STRIP, 0, "change_pct", to=None), "FAIL", "1 of 2 have a price"),
+    (
+        "2069 [QW6]",
+        _set("/settings", "settings", "general", "strip", "show", to=False),
+        "SKIP",
+        "the strip is off",
+    ),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

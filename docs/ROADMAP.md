@@ -1149,7 +1149,8 @@ gain and loss colours of their own. No calculated number moves. The models and t
   (2026-12-24, ADR 0253)
 - [x] QW5 — The portfolio seen, and private: Hide amounts, a map, Allocation as bars, the day's total in Today
   (2026-12-24, ADR 0254)
-- [ ] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys
+- [x] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys
+  (2026-12-24, ADR 0257)
 - [ ] QW7 — The close: the guide, the look matrix before and after, a review of the phase, one combined demo
 
 ### Phase UI — Results you can trust at a glance, and the ledger easier to work with (planned 2026-12-24)

@@ -1351,6 +1351,20 @@ def _squares(api: Api) -> str:
     return f"{len(held)} holdings and the rest of {len(real)} accounts make the whole"
 
 
+def _strip(api: Api) -> str:
+    """The market strip: a price and a day's change for each of its symbols."""
+    strip = api.get("/settings")["settings"]["general"]["strip"]
+    known = {s["symbol"] for s in api.get("/symbols")}
+    shown = [s for s in strip["symbols"] if s in known]
+    if not strip["show"] or not shown:
+        raise Skip("the strip is off or empty (Settings > General > Market strip)")
+    quotes = private(api, f"/quotes?symbols={q(','.join(shown))}", "the strip's quotes")
+    # A symbol of yours: a count only.
+    whole = sum(x["last"] is not None and x["change_pct"] is not None for x in quotes)
+    need(whole == len(shown), f"{whole} of {len(shown)} have a price and a change: again later")
+    return f"{whole} symbols with a price and a day's change"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1872,6 +1886,7 @@ CHECKS: list[Check] = [
     Check("1976 [RM11]", "the way to a goal ends at its odds", _goal_way),
     Check("2028 [QW4]", "the Portfolio's headline against its tabs", _headline),
     Check("2037 [QW5]", "the Holdings map: its squares make the whole", _squares),
+    Check("2069 [QW6]", "the market strip: a price and a change for each symbol", _strip),
 ]
 
 

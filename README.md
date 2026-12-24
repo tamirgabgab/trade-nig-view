@@ -354,6 +354,11 @@ user's machine.
   an exported file keeps the full numbers. Holdings has a **Map** beside its table (a square a holding, by value, coloured
   by the day or the gain, the cash and the funds in it), Allocation draws each weight as a bar with its target, and Today
   opens with the last session's change and what moved it most.
+- **A symbol at a glance** (QW6, ADR 0257): rest the mouse on a symbol's row in any list, or press `Alt+Q` on the focused
+  one, for a card with its price, its last three months, its next event and your note. The pages' top bar has up to four
+  symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
+  opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
+  off in Settings › General.
 - **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the
   value each day of an account or of every real one, in shekels or dollars, against the money put in or as growth
   against a benchmark (S&P 500 Total Return by default); the time-weighted and money-weighted returns since the

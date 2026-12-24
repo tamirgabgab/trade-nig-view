@@ -8,7 +8,7 @@ import { seedLedger } from './ledgerSeed.ts';
  * Phase QW's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos QW` records it. QW1 (ADR 0248) and QW2 (ADR 0249): 1991 to 2001;
  * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0253): 2023 to 2027; QW5 (ADR 0254): 2032 to 2036;
- * QW6 (ADR 0256): 2052 to 2056.
+ * QW6 (ADR 0257): 2064 to 2068.
  */
 
 test.afterEach(saveDemo);
@@ -480,7 +480,7 @@ test('a symbol at a glance, the market on every page, and the interval typed', a
 
   await demoStep(
     page,
-    '2052',
+    '2064',
     'Rest the mouse on a row: its price, three months, the next event and your note',
     async () => {
       await row.hover();
@@ -490,7 +490,7 @@ test('a symbol at a glance, the market on every page, and the interval typed', a
     },
   );
 
-  await demoStep(page, '2053', 'Alt+Q opens it on the focused row, and Esc closes it', async () => {
+  await demoStep(page, '2065', 'Alt+Q opens it on the focused row, and Esc closes it', async () => {
     await page.mouse.move(400, 400);
     await expect(card).toHaveCount(0);
     await row.focus();
@@ -502,7 +502,7 @@ test('a symbol at a glance, the market on every page, and the interval typed', a
 
   await demoStep(
     page,
-    '2054',
+    '2066',
     'A comma, 60 and Enter: the chart is on 1h; 7 is said not to exist',
     async () => {
       await page.keyboard.press(',');
@@ -519,7 +519,7 @@ test('a symbol at a glance, the market on every page, and the interval typed', a
   const strip = page.getByRole('list', { name: 'Market strip' }).getByRole('button');
   await demoStep(
     page,
-    '2055',
+    '2067',
     'The pages’ top bar has the market strip: SPX and BTC, with the day’s change',
     async () => {
       await page.getByRole('button', { name: 'Markets', exact: true }).click();
@@ -529,7 +529,7 @@ test('a symbol at a glance, the market on every page, and the interval typed', a
 
   await demoStep(
     page,
-    '2056',
+    '2068',
     'Settings › General: a symbol of your own on the strip; a click charts it',
     async () => {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();

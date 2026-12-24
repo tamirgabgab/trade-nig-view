@@ -5,7 +5,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 import { SymbolField } from './SymbolField.tsx';
 
-/** Settings › General › Market strip (QW6, ADR 0256): whether the pages' top bar shows it, and its
+/** Settings › General › Market strip (QW6, ADR 0257): whether the pages' top bar shows it, and its
  *  symbols in their order. */
 export function StripSettings() {
   const general = useSettingsStore((s) => s.general);

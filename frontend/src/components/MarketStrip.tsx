@@ -6,7 +6,7 @@ import { direction, format, formatPrice, inColor } from './formatNumber.ts';
 import styles from './MarketStrip.module.css';
 
 /**
- * The market strip (QW6, ADR 0256): up to four symbols of the user's choice with their last price
+ * The market strip (QW6, ADR 0257): up to four symbols of the user's choice with their last price
  * and day's change, in the pages' top bar, where the chart's tools are not. It takes the bar's free
  * room, and what does not fit is not shown. A click charts the symbol.
  */

@@ -23397,7 +23397,7 @@ export interface components {
         };
         /**
          * MarketStrip
-         * @description The market strip in the pages' top bar (QW6, ADR 0256): its symbols, in their order.
+         * @description The market strip in the pages' top bar (QW6, ADR 0257): its symbols, in their order.
          */
         MarketStrip: {
             /**

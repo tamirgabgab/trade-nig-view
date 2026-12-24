@@ -13,7 +13,7 @@ const toggles = altKey('KeyQ');
 const MODIFIERS = ['Alt', 'Control', 'Shift', 'Meta'];
 
 /**
- * The quick look (QW6, ADR 0256): a card about the symbol of a list's row, after the mouse rests on
+ * The quick look (QW6, ADR 0257): a card about the symbol of a list's row, after the mouse rests on
  * the row or by Alt+Q on the focused one, in every list that marks its symbols (as the symbol menu,
  * FL1). Mounted once. The card is read, never clicked: the pointer passes through it, and nothing is
  * asked of the server before it opens.
