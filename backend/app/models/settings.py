@@ -405,6 +405,8 @@ class ChartMarks(BaseModel):
     ledger: bool = True
     #: The real accounts whose trades and cost line are hidden (a new account shows).
     ledger_off: list[int] = Field(default_factory=list[int], max_length=500)
+    #: A line at the level of each active price alert (QW3, ADR 0251).
+    alerts: bool = True
 
 
 class ProfileDefaults(BaseModel):

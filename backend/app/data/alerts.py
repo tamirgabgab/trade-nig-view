@@ -1087,6 +1087,30 @@ class AlertService:
         # an undone delete of a paused alert stays as it was
         return [self._arm(a) if a.active else a for a in alerts]
 
+    def update(self, alert_id: str, body: AlertIn) -> Alert:
+        """Change a price alert in place (QW3: its line dragged on the chart, or its form): its id,
+        its firings and their follow-ups stay, and it takes its state afresh, so the change itself
+        never fires."""
+        new = self._new(body)
+        with self._lock:
+            old = self._get(alert_id)
+            if (
+                not isinstance(old.rule, PriceRule)
+                or not isinstance(new.rule, PriceRule)
+                or new.symbol != old.symbol
+            ):
+                raise AlertRuleError("Only a price alert is changed, on its own symbol")
+            if old.plan:
+                raise AlertRuleError("A trade plan's alert keeps the plan's level")
+            kept = {k: getattr(old, k) for k in ("id", "created_at", "fired", "fired_at", "plan")}
+            new = new.model_copy(update=kept)
+            self._alerts[alert_id] = new
+            self._expire(self._clock(), self._knobs().expired_days)  # a date already past
+            self._save()
+            if new.active:
+                self._start()
+        return self._arm(new) if new.active else new
+
     def set_active(self, alert_id: str, active: bool) -> Alert:
         """Pause or resume an alert; resumed, it takes its state afresh (nothing from the pause
         fires)."""

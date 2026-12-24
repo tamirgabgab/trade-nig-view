@@ -18,6 +18,7 @@ from app.data.alerts import (
     Alert,
     AlertIn,
     AlertNotFoundError,
+    AlertRuleError,
     AlertService,
     Fired,
     IndicatorRule,
@@ -311,6 +312,70 @@ def test_resumed_it_arms_afresh(store: DocumentStore) -> None:
     assert resumed.side == "above"
     check(alerts)
     assert alerts.snapshot().log == []
+
+
+def test_a_moved_alert_keeps_its_id_and_firings_and_never_fires_by_the_move(
+    store: DocumentStore,
+) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alert = alerts.create(price_alert(105.0, trigger="every"))
+    data.price = 106.0
+    check(alerts)  # it fired once
+    clock.now += COOLDOWN_S
+    moved = alerts.update(alert.id, price_alert(110.0, trigger="every"))  # over the price now
+    assert (moved.id, moved.created_at, moved.fired, moved.active) == (
+        alert.id,
+        alert.created_at,
+        1,
+        True,
+    )
+    assert (moved.title, moved.side) == ("AAA crossing 110.0", "below")
+    clock.now += POLL_S
+    check(alerts)
+    assert len(alerts.snapshot().log) == 1  # the level crossed the price, not the price the level
+    data.price = 111.0
+    clock.now += POLL_S
+    check(alerts)
+    assert [(f.alert_id, f.price) for f in alerts.snapshot().log] == [
+        (alert.id, 111.0),
+        (alert.id, 106.0),
+    ]
+
+
+def test_a_rearming_alert_moved_while_it_waits_is_armed_at_its_new_level(
+    store: DocumentStore,
+) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alert = alerts.create(price_alert(105.0, trigger="rearm"))
+    data.price = 106.0
+    check(alerts)
+    assert alerts.snapshot().alerts[0].disarmed
+    assert not alerts.update(alert.id, price_alert(120.0, trigger="rearm")).disarmed
+
+
+def test_only_a_price_alert_that_no_plan_made_is_changed(
+    store: DocumentStore,
+) -> None:
+    alerts = service(store, Bars(price=100.0), Clock(ny(18, 10)))
+    price = alerts.create(price_alert(105.0))
+    rule = alerts.create(
+        rule_alert({"left": {"price": "close"}, "op": "gt", "right": {"value": 1}})
+    )
+    plan = alerts.create(price_alert(90.0).model_copy(update={"plan": True}))
+    for id_, body in (
+        (rule.id, price_alert(1.0)),
+        (price.id, AlertIn.model_validate(rule.model_dump(include=set(AlertIn.model_fields)))),
+        (plan.id, price_alert(95.0)),
+    ):
+        with pytest.raises(AlertRuleError):
+            alerts.update(id_, body)
+    with pytest.raises(AlertNotFoundError):
+        alerts.update("gone", price_alert(1.0))
+    assert {a.id: a.title for a in alerts.snapshot().alerts} == {
+        a.id: a.title for a in (price, rule, plan)
+    }
 
 
 def test_the_state_survives_a_restart_and_a_crossing_meanwhile_fires_once(

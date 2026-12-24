@@ -34,6 +34,11 @@ def test_an_alert_is_created_armed_listed_paused_and_deleted(client: TestClient)
     assert paused["side"] is None
     assert client.put(f"/api/alerts/{alert['id']}", json={"active": True}).json()["side"] == "below"
 
+    level = {**PRICE, "title": "AAA crossing 900", "rule": {"kind": "price", "level": 900}}
+    moved = client.patch(f"/api/alerts/{alert['id']}", json=level).json()
+    assert (moved["id"], moved["rule"]["level"], moved["side"]) == (alert["id"], 900, "below")
+    assert client.patch("/api/alerts/gone", json=level).status_code == 404
+
     assert client.delete("/api/alerts/log").status_code == 204
     assert client.delete(f"/api/alerts/{alert['id']}").status_code == 204
     assert client.get("/api/alerts").json()["alerts"] == []
@@ -104,6 +109,13 @@ def test_alert_my_plan_and_delete_expired(e2e_client: TestClient) -> None:
     body = made.json()
     assert len(body["alerts"]) == 3
     assert {a["date"] for a in body["alerts"]} == {body["day"]}  # today's or the next session
+    stop = next(a for a in body["alerts"] if a["title"].startswith("AAPL stop"))
+    level = {**PRICE, "symbol": "AAPL"}
+    assert e2e_client.patch(f"/api/alerts/{stop['id']}", json=level).status_code == 422
+    mine = e2e_client.post("/api/alerts", json=level).json()
+    other = {**PRICE, "symbol": "SPY"}
+    assert e2e_client.patch(f"/api/alerts/{mine['id']}", json=other).status_code == 422
+    assert e2e_client.delete(f"/api/alerts/{mine['id']}").status_code == 204
     yesterday = datetime.now(ZoneInfo("America/New_York")).date() - timedelta(days=1)
     dated = {**PRICE, "symbol": "AAPL", "date": yesterday.isoformat()}
     gone = e2e_client.post("/api/alerts", json=dated).json()

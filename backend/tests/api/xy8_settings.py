@@ -61,9 +61,10 @@ def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
         if section in settings:
             for name in names:
                 assert settings[section].pop(name) == default[section][name], (section, name)
-    if "chart" in settings:  # XY16's real trades on the chart, which the chart snapshots hold
+    if "chart" in settings:  # XY16's real trades on the chart and QW3's alert lines
         marks = settings["chart"]["marks"]
         assert (marks.pop("ledger"), marks.pop("ledger_off")) == (True, [])
+        assert marks.pop("alerts") is True
     if "appearance" in settings:  # ER3: Follow Windows, and the default accent (blue before it)
         look = settings["appearance"]
         follow = (look.pop("follow_system"), look.pop("day_theme"), look.pop("night_theme"))

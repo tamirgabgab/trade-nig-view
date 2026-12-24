@@ -5714,7 +5714,11 @@ export interface paths {
         delete: operations["delete_alert_api_alerts__alert_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Alert
+         * @description Change a price alert in place: its firings and follow-ups stay, and it is armed afresh.
+         */
+        patch: operations["update_alert_api_alerts__alert_id__patch"];
         trace?: never;
     };
     "/api/board": {
@@ -9627,6 +9631,11 @@ export interface components {
             ledger: boolean;
             /** Ledger Off */
             ledger_off?: number[];
+            /**
+             * Alerts
+             * @default true
+             */
+            alerts: boolean;
         };
         /**
          * ChartPrefs
@@ -48885,6 +48894,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    update_alert_api_alerts__alert_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
+            };
+            /** @description No alert with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a price alert, or a trade plan's */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -15783,6 +15783,55 @@
           }
         }
       },
+      "patch": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Update Alert",
+        "description": "Change a price alert in place: its firings and follow-ups stay, and it is armed afresh.",
+        "operationId": "update_alert_api_alerts__alert_id__patch",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No alert with this id (problem+json)"
+          },
+          "422": {
+            "description": "Not a price alert, or a trade plan's"
+          }
+        }
+      },
       "delete": {
         "tags": [
           "alerts"
@@ -24765,6 +24814,11 @@
             "type": "array",
             "maxItems": 500,
             "title": "Ledger Off"
+          },
+          "alerts": {
+            "type": "boolean",
+            "title": "Alerts",
+            "default": true
           }
         },
         "additionalProperties": false,

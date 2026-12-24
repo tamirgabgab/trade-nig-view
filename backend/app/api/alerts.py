@@ -1,7 +1,8 @@
 """``/api/alerts`` - price and indicator alerts (G8, ADR 0082), checked on the server while the app
-runs (``app.data.alerts``): list them with the log of their firings, create one, pause or resume
-it, delete it, clear the log. The page polls the list and shows each new firing (``seq``). DT7
-(ADR 0127): a plan's three alerts in one call, and deleting the expired dated alerts.
+runs (``app.data.alerts``): list them with the log of their firings, create one, change a price
+alert in place (QW3), pause or resume it, delete it, clear the log. The page polls the list and
+shows each new firing (``seq``). DT7 (ADR 0127): a plan's three alerts in one call, and deleting
+the expired dated alerts.
 """
 
 from __future__ import annotations
@@ -81,6 +82,18 @@ def set_alert_active(
 ) -> Alert:
     """Pause or resume an alert; resumed, it is armed afresh."""
     return service.set_active(alert_id, body.active)
+
+
+@router.patch(
+    "/alerts/{alert_id}",
+    response_model=Alert,
+    responses=_NOT_FOUND | {422: {"description": "Not a price alert, or a trade plan's"}},
+)
+def update_alert(
+    alert_id: AlertId, body: AlertIn, service: Annotated[AlertService, Depends(get_alerts)]
+) -> Alert:
+    """Change a price alert in place: its firings and follow-ups stay, and it is armed afresh."""
+    return service.update(alert_id, body)
 
 
 @router.delete(
