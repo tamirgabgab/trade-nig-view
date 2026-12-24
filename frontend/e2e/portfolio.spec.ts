@@ -311,6 +311,36 @@ test('a tab’s row of sections is not moved aside by a tooltip at the page’s 
   expect(aside).toBe(0);
 });
 
+test('a table wider than the page scrolls in its own frame, not the page with its tabs (QW7)', async ({
+  page,
+}) => {
+  await seedYearEnd(page, await seedLedger(page));
+  await seedPapers(page);
+  await page.setViewportSize({ width: 960, height: 900 });
+  const region = await openPortfolio(page);
+  // How far the nearest box that scrolls lets an element be moved aside: the page for the tabs.
+  const aside = (inner: Locator) =>
+    inner.evaluate((el) => {
+      let box = el.parentElement ?? el;
+      while (!/auto|scroll/.test(getComputedStyle(box).overflowY)) {
+        box = box.parentElement ?? document.documentElement;
+        if (box === document.documentElement) break;
+      }
+      return box.scrollWidth - box.clientWidth;
+    });
+  for (const [tab, name] of [
+    ['Decisions', 'Gains and losses sold'],
+    ['Stress', 'Past episodes'],
+    ['Income & tax', 'Tax years'],
+  ] as const) {
+    await region.getByRole('tab', { name: tab, exact: true }).click();
+    const table = region.getByRole('table', { name, exact: true });
+    await table.waitFor();
+    expect(await aside(table), name).toBeGreaterThan(0);
+    expect(await aside(region.getByRole('tablist').first()), tab).toBe(0);
+  }
+});
+
 test('a list of sales longer than the screen is whole on paper (RM3)', async ({ page }) => {
   const year = String(taxYear() - 1);
   const { abroad } = await seedPapers(page);

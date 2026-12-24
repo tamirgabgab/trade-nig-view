@@ -125,78 +125,80 @@ function Episodes({
           Your period ends before it starts: choose a later end.
         </p>
       )}
-      <table className={planner.table} aria-label="Past episodes">
-        <thead>
-          <tr>
-            <th scope="col">Episode</th>
-            <th scope="col">Dates</th>
-            <th scope="col" className={styles.num}>
-              At its end
-            </th>
-            <th scope="col" className={styles.num}>
-              At its end (₪)
-            </th>
-            <th scope="col" className={styles.num}>
-              Deepest fall
-            </th>
-            <th scope="col">On</th>
-            <th scope="col" className={styles.num}>
-              Measured
-            </th>
-            <th scope="col" className={styles.num}>
-              On stand-ins
-            </th>
-            <th scope="col" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((e) => (
-            <tr key={e.id}>
-              <th scope="row">{e.name}</th>
-              <td>
-                {formatDay(e.start)}–{formatDay(e.end)}
-              </td>
-              {e.played === null ? (
-                <td colSpan={7}>
-                  Not computed: less than half of your securities has prices from its start
-                </td>
-              ) : (
-                <>
-                  <td className={styles.num}>
-                    <Gain value={e.played.change} text={formatFraction(e.played.change)} />
-                  </td>
-                  <td className={styles.num}>
-                    <Gain
-                      value={e.played.change * e.played.covered}
-                      text={ils(e.played.change * e.played.covered)}
-                    />
-                  </td>
-                  <td className={styles.num}>
-                    <Gain value={e.played.low} text={formatFraction(e.played.low)} />
-                  </td>
-                  <td>{formatDay(e.played.low_day)}</td>
-                  <td className={styles.num}>{formatFraction(e.played.covered / data.total)}</td>
-                  <td className={styles.num}>
-                    {formatFraction(e.played.stood_in / e.played.covered)}
-                  </td>
-                  <td>
-                    <Button
-                      size="sm"
-                      aria-label={`Each holding in ${e.name}`}
-                      aria-expanded={shown === e.id}
-                      onClick={() => {
-                        setShown(shown === e.id ? null : e.id);
-                      }}
-                    >
-                      Each holding
-                    </Button>
-                  </td>
-                </>
-              )}
+      <div className={styles.preview}>
+        <table className={planner.table} aria-label="Past episodes">
+          <thead>
+            <tr>
+              <th scope="col">Episode</th>
+              <th scope="col">Dates</th>
+              <th scope="col" className={styles.num}>
+                At its end
+              </th>
+              <th scope="col" className={styles.num}>
+                At its end (₪)
+              </th>
+              <th scope="col" className={styles.num}>
+                Deepest fall
+              </th>
+              <th scope="col">On</th>
+              <th scope="col" className={styles.num}>
+                Measured
+              </th>
+              <th scope="col" className={styles.num}>
+                On stand-ins
+              </th>
+              <th scope="col" />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((e) => (
+              <tr key={e.id}>
+                <th scope="row">{e.name}</th>
+                <td>
+                  {formatDay(e.start)}–{formatDay(e.end)}
+                </td>
+                {e.played === null ? (
+                  <td colSpan={7}>
+                    Not computed: less than half of your securities has prices from its start
+                  </td>
+                ) : (
+                  <>
+                    <td className={styles.num}>
+                      <Gain value={e.played.change} text={formatFraction(e.played.change)} />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain
+                        value={e.played.change * e.played.covered}
+                        text={ils(e.played.change * e.played.covered)}
+                      />
+                    </td>
+                    <td className={styles.num}>
+                      <Gain value={e.played.low} text={formatFraction(e.played.low)} />
+                    </td>
+                    <td>{formatDay(e.played.low_day)}</td>
+                    <td className={styles.num}>{formatFraction(e.played.covered / data.total)}</td>
+                    <td className={styles.num}>
+                      {formatFraction(e.played.stood_in / e.played.covered)}
+                    </td>
+                    <td>
+                      <Button
+                        size="sm"
+                        aria-label={`Each holding in ${e.name}`}
+                        aria-expanded={shown === e.id}
+                        onClick={() => {
+                          setShown(shown === e.id ? null : e.id);
+                        }}
+                      >
+                        Each holding
+                      </Button>
+                    </td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className={styles.note}>
         {data.starts !== null && `Your securities can be measured from ${formatDay(data.starts)}. `}
         The deepest fall is from the highest value before it. Measured: the share of the portfolio
