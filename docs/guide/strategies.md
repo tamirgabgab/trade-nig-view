@@ -207,7 +207,11 @@ decision interval of the profile (otherwise the profile's first one). The indica
 - **From** and **To** (DD/MM/YYYY, both included; **Choose From / To on a calendar**): empty means the first and
   the last bar. At least two bars must follow **From**.
 - **More costs:** see [Costs](#costs).
-- **Run backtest:** runs it and opens the results panel. The same query is not run twice in a session.
+- **Run backtest:** runs it and opens the results panel. The same query is not run twice in a session. **Ctrl+Enter**
+  (⌘+Enter on a Mac) in any field of Build and Backtest does the same.
+- Once the strategy, a cost, the capital or a date differs from what the results ran with, a line over them says "The
+  strategy, its costs or its dates changed since this run." and they are dimmed until **Run again** or until the value
+  is put back. Another symbol on the chart does not mark them (they name their own), and a saved run is never marked.
 - After a run: a line saying it is done (its numbers are in the results panel, not repeated here), **Open the
   results** (while the panel is closed), **Show trades on the chart** / **Hide trades on the chart** (boxes from
   entry to exit, green for a gain and red for a loss, labelled with the return) and **Research** (see

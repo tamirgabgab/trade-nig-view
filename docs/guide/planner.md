@@ -23,6 +23,19 @@ advice.
   Compare's are **Compare** (**Compare these options** before its first run), **Run history** and **Simulate**.
   **Reset inputs** (Market and Apartment) restores the tab's defaults for the option on screen, with a toast ("Inputs
   reset") whose **Undo** puts them back.
+- **Ctrl+Enter** (⌘+Enter on a Mac) in any field of a form runs it, as the form's blue button does.
+- **Results of other inputs:** once an input differs from what the results ran with (a field, or a setting the plan
+  reads, such as [Settings › Tax](learn:guide-settings#tax)), a line over them says "The inputs changed since this run."
+  and the numbers are dimmed, still readable. **Run again** runs the same button again; putting the value back
+  removes the mark. On Withdraw, after a switch to the other option, the line says whose results these are ("These
+  are option A’s results.") and its button is **Run option B**.
+- **Differences between runs** (Market and Apartment): under each headline number, its difference from the run before
+  this one, a yearly return's in points; the same inputs run twice do not count. **Keep as baseline** keeps the run on
+  screen, and from then on the differences are from it, with the day it was kept; **Clear baseline** goes back to the
+  previous run. One baseline a tab and an option, kept in this browser (its headline numbers, its dollar rate and the day). The
+  previous run is forgotten when the option is switched or the page is loaded again.
+- **A row a year:** a table of more than twelve months (Market's deposits, Apartment's path and mortgage schedule)
+  shows a row for each calendar year, which opens to its months. Its CSV holds every month.
 - Each tab's sections are cards; the short notes on them link here and to the learn pages for the rest.
 - A number field holds its unit inside it (₪, %, $), so the label on screen leaves it out: **Price ₪** below reads
   "Price" with ₪ in the field. A value the field refuses says why under it.
@@ -36,7 +49,8 @@ advice.
   - **Draw a path:** draws one path (seed 1); without it the path is the mean.
   - **Use a rate path:** replaces all of the above and every Bank of Israel rate, see [A rate path](#a-rate-path).
 - After a run, the results open with one sentence that answers the tab's question (the end value in real shekels,
-  today's money, with the nominal value in brackets), then the tab's main chart, then the cards and tables. The
+  with the nominal value in brackets), then the tab's main chart, then the cards and tables (on Market and Apartment
+  the headline numbers come first, then the chart). The
   notes about this run (data, rates, values held flat, inputs that had no effect) stand under the sentence. The
   model's fixed simplifications (taxed every year, no dividend tax, one path, …) are folded under **Assumptions
   (N)**: open the first time a tab shows them, folded from then on (remembered in Settings).
@@ -175,6 +189,10 @@ every year.
 - **Check data history:** how far back each ticker's data goes.
 - The results: the end value, nominal and real (in shekels of the first deposit's day), the yearly return (XIRR,
   365.25-day years), the fees and taxes paid, and the deposits table. Data more than 7 days stale is refused.
+- **The account along the plan:** the account's value at each month's end, what was deposited until then, and the value
+  in shekels of the first deposit's day. The lines are before the costs and the tax of the sale, so they end above the
+  net values over them. Under **Buy the dip** the money still waiting in cash is not drawn: the lines are of what was
+  bought. The pointer reads the values of a day, a sideways drag zooms, and **Download PNG** saves the chart.
 - More in [XIRR](learn:xirr) and [Cost basis](learn:cost-basis).
 
 ## Apartment
@@ -225,6 +243,9 @@ An apartment bought with equity and a mortgage, held and sold.
 - The results: the net worth at the sale, the yearly return, the mortgage tracks and schedule, the rate stress (the
   highest payment with the Bank of Israel rate 1, 2 or 3 points higher from the second month on), and the path
   until the sale.
+- **The apartment along the plan:** its value, the mortgage's balance and the net worth if it were sold on that day (the
+  value less the selling costs, the balance and the tax), from the purchase to the sale; read, zoomed and saved as
+  Market's chart.
 - More in [Rent or buy](learn:rent-or-buy) and [Mortgage tracks](learn:mortgage-tracks).
 
 ### Where the tax numbers come from
