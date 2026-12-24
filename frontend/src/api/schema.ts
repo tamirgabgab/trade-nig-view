@@ -48928,7 +48928,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not a price alert, or a trade plan's */
+            /** @description Not an active price alert, or a trade plan's */
             422: {
                 headers: {
                     [name: string]: unknown;

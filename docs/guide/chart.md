@@ -237,7 +237,8 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
   - **Create alert at** a price: the first line of a right-click on the chart opens the form with that level.
   - **Drag the line** on the active chart to move the level, by the symbol's tick. It is saved when you let go, with
     **Undo** in the message; **Esc** before that puts it back, and a slip of a few pixels moves nothing. The alert keeps
-    its history, and is armed afresh: the move itself is not a crossing. A drawing under the pointer is taken first,
+    its history, and is armed afresh: the move itself is not a crossing. One that fired while you held it is not
+    armed again: resume it in the Alerts tab. A drawing under the pointer is taken first,
     and **Lock all drawings** locks the lines too.
   - **Right-click the line:** **Edit alert at** (the form with the alert's own values, saved by **Save alert**),
     **Pause alert at** and **Delete alert at**, each with **Undo**.

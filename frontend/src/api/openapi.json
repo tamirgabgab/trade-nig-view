@@ -15828,7 +15828,7 @@
             "description": "No alert with this id (problem+json)"
           },
           "422": {
-            "description": "Not a price alert, or a trade plan's"
+            "description": "Not an active price alert, or a trade plan's"
           }
         }
       },

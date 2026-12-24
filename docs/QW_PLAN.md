@@ -1,7 +1,7 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
 - Status: **in progress**: QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
-  request). Next: QW3.
+  request), QW3 (ADR 0251, 2026-12-24). Next: QW4.
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
   one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
   any two colours.
@@ -132,6 +132,13 @@ behind the number; the changes in Today, the Screener and Portfolio are plain te
 2. Alerts that already fired or are paused: hidden, or a faint line? (Recommended: a paused one faint, a fired one
    hidden.)
 3. Does the snapshot picture hold the lines? (Recommended: no.)
+
+**Answers (2026-12-24):** 1, the form. 2, only active alerts have a line: a paused one has none. 3, no. Also: the app had
+no way to edit an alert, so **Edit** is the form, opened from the line only (the Alerts tab stays as it is); the stop and
+target of **Alert my plan** have a line that can be paused or deleted, not dragged or edited; with one symbol on several
+charts the line shows on each, and is dragged on the active one. The plan's "the alerts' engine does not change" did not
+hold: changing an alert in place needed a route, and the review found that a moved alert had to forget the cooldown of an
+earlier firing (ADR 0251).
 
 ## QW4 — the portfolio's face
 - **3, the headline** on top of every tab: value, day's change, total gain, each in ₪ and in percent, through the

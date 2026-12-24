@@ -611,7 +611,9 @@ user's machine.
   chart's interval; only once or every time. Checked by the backend while ChartLab runs (a US stock's live trades,
   else its newest minute bar), history never fires, and bars that closed while the app was closed are checked at
   the start. Each firing shows a toast, and a browser notification while the page is hidden; the Alerts tab lists
-  the alerts (pause, resume, delete with undo) and the log of firings.
+  the alerts (pause, resume, delete with undo) and the log of firings. Each active price alert is a dashed line on its
+  symbol's chart (QW3, ADR 0251): drag it to move the level, right-click it to edit, pause or delete, and right-click
+  the chart to create one at that price.
 - Telegram (NT1, ADR 0162): alerts to your phone, also while ChartLab is closed (the background task runs from the
   Windows sign-in, around the clock): one plain-text message per check, an outbox in `app.db` (in order, retried
   until stale, never twice after a restart), quiet hours with a summary at their end, a daily cap, "back up after

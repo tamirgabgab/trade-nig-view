@@ -1141,7 +1141,8 @@ gain and loss colours of their own. No calculated number moves. The models and t
 - [x] QW2 — Fixes across the app: the top bar at every width, one note while the server does not answer (the Portfolio
   too), the Screener's numbers, the alert's date and errors, pages that jump while loading, the Desk's badges, and four
   small ones (2026-12-24, ADR 0249)
-- [ ] QW3 — Alerts on the chart: a line for each price alert, dragged to change it; Create alert at a price on a right-click
+- [x] QW3 — Alerts on the chart: a line for each active price alert, dragged to change it in place with Undo; Create alert
+  at a price on a right-click, and Edit, Pause and Delete on the line (2026-12-24, ADR 0251)
 - [ ] QW4 — The portfolio's face (after RM11): a headline, a total row, sorting and columns, dates, selects, a tab's address
 - [ ] QW5 — The portfolio seen, and private: Hide amounts, a map, Allocation as bars, the day's total in Today
 - [ ] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys

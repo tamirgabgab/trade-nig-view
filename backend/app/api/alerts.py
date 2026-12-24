@@ -87,7 +87,7 @@ def set_alert_active(
 @router.patch(
     "/alerts/{alert_id}",
     response_model=Alert,
-    responses=_NOT_FOUND | {422: {"description": "Not a price alert, or a trade plan's"}},
+    responses=_NOT_FOUND | {422: {"description": "Not an active price alert, or a trade plan's"}},
 )
 def update_alert(
     alert_id: AlertId, body: AlertIn, service: Annotated[AlertService, Depends(get_alerts)]
