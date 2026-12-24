@@ -15455,6 +15455,12 @@ export interface components {
             sounds?: components["schemas"]["Sounds"];
             notify?: components["schemas"]["Notify"];
             rail?: components["schemas"]["Rail"];
+            /**
+             * Quick Look
+             * @default true
+             */
+            quick_look: boolean;
+            strip?: components["schemas"]["MarketStrip"];
         };
         /**
          * Give
@@ -23200,6 +23206,19 @@ export interface components {
             deposit_rule?: components["schemas"]["DepositRuleOut"] | null;
             /** @description The worlds, seed, block and inflation it ran with (DEF8) */
             used?: components["schemas"]["Used"] | null;
+        };
+        /**
+         * MarketStrip
+         * @description The market strip in the pages' top bar (QW6, ADR 0256): its symbols, in their order.
+         */
+        MarketStrip: {
+            /**
+             * Show
+             * @default true
+             */
+            show: boolean;
+            /** Symbols */
+            symbols?: string[];
         };
         /** MarketsOverview */
         MarketsOverview: {

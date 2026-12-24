@@ -73,6 +73,9 @@ export const INDEX: readonly Entry[] = [
   ['Paper accounts (Browser notifications)', 'general', 'general.notify.accounts'],
   ['New recommendations (Browser notifications)', 'general', 'general.notify.board'],
   ['Long runs finished (Browser notifications)', 'general', 'general.notify.runs'],
+  ['Quick look after a rest on a symbol’s row', 'general', 'general.quick_look'],
+  ['Show it in the pages’ top bar (Market strip)', 'general', 'general.strip.show'],
+  ['Symbols (Market strip)', 'general', 'general.strip.symbols'],
   ['Side panel tabs', 'general', 'general.rail.pinned'],
   ['Names beside the rail’s icons', 'general', 'general.rail.names'],
 

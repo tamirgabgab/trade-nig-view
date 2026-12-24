@@ -15,6 +15,8 @@ describe('Settings › General (DEF3)', () => {
       sounds: { alert: true, run: false, board: true, volume: 35 },
       notify: { alerts: false, accounts: true, board: false, runs: true },
       rail: { names: true, pinned: ['board', 'risk', 'watchlist'] },
+      quickLook: false,
+      strip: { show: false, symbols: [] },
       todaySeen: 1_797_000_000,
       plannerSeen: ['market', 'withdraw'],
     };
@@ -30,6 +32,8 @@ describe('Settings › General (DEF3)', () => {
         sounds: { alert: 'yes', volume: 101 },
         notify: { runs: 1 },
         rail: { names: 'yes', pinned: 'risk' },
+        quickLook: 'no',
+        strip: { show: 1, symbols: 'SPY' },
         todaySeen: -1,
         plannerSeen: ['nope', 3],
       }),
@@ -38,6 +42,10 @@ describe('Settings › General (DEF3)', () => {
     expect(
       sanitizeGeneral({ rail: { pinned: ['risk', 'indicators', 'news', 'risk'] } }).rail,
     ).toEqual({ names: false, pinned: ['risk', 'news'] });
+    // The strip (QW6): each symbol once, four at most.
+    expect(
+      sanitizeGeneral({ strip: { symbols: ['A', 'A', 7, '', 'B', 'C', 'D', 'E'] } }).strip,
+    ).toEqual({ show: true, symbols: ['A', 'B', 'C', 'D'] });
   });
 
   it('opens on the start view and tabs, or the last visit’s', () => {

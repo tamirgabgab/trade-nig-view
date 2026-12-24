@@ -414,3 +414,26 @@ def test_the_rail_defaults_round_trips_and_is_checked(client: TestClient) -> Non
     del old["general"]["rail"]
     assert put(client, saved.json()["revision"], old).status_code == 200
     assert client.get("/api/settings").json()["settings"]["general"]["rail"]["names"] is False
+
+
+def test_the_market_strip_round_trips_and_is_checked(client: TestClient) -> None:
+    """QW6: SPX, BTC and USDILS at first; four symbols at most, each once; a document saved before
+    QW6 reads the defaults."""
+    got = client.get("/api/settings").json()
+    general = got["settings"]["general"]
+    assert general["quick_look"] is True
+    assert general["strip"] == {"show": True, "symbols": ["^GSPC", "BTC-USD", "ILS=X"]}
+    for bad in (["A", "B", "C", "D", "E"], [""]):
+        settings = AppSettings().model_dump(mode="json")
+        settings["general"]["strip"]["symbols"] = bad
+        assert put(client, got["revision"], settings).status_code == 422, bad
+    settings = AppSettings().model_dump(mode="json")
+    settings["general"]["strip"] = {"show": False, "symbols": ["MSFT", "SPY", "MSFT"]}
+    saved = put(client, got["revision"], settings)
+    assert saved.status_code == 200
+    strip = client.get("/api/settings").json()["settings"]["general"]["strip"]
+    assert strip == {"show": False, "symbols": ["MSFT", "SPY"]}
+    old = AppSettings().model_dump(mode="json")
+    del old["general"]["strip"], old["general"]["quick_look"]
+    assert put(client, saved.json()["revision"], old).status_code == 200
+    assert client.get("/api/settings").json()["settings"]["general"] == general

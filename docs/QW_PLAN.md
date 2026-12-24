@@ -214,6 +214,12 @@ Done as asked. `docs/adr/0253` has what the day's change is, and what it leaves 
 **To ask before QW6:** which symbols the strip holds: these three, or your choice? (Recommended: your choice of up to
 four, these three at first.)
 
+**Answers (2026-12-24, before QW6):**
+1. The strip holds up to four symbols of your choice, SPX, BTC and USDILS at first, and can be turned off.
+2. The card works in every list of symbols: the plan's five, and Sectors, the Watch board and Agents too.
+3. It opens after a rest of 400 ms anywhere on the row, or by the key; a switch turns the opening by the mouse off.
+4. The key is `Alt+Q`, which also closes it.
+
 ## QW7 — the close
 The guide's chapters against the screens and their pictures; the look matrix before QW1 and after QW6, with My colors
 added to it; the walkthrough `frontend/e2e/demo-qw.spec.ts` whole; a `code-review` of the phase; one combined demo.

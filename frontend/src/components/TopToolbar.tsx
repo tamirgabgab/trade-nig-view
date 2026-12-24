@@ -31,6 +31,7 @@ import { IconButton } from './IconButton.tsx';
 import { InboxButton } from './InboxButton.tsx';
 import { NARROW_QUERY } from './useMediaQuery.ts';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
+import { MarketStrip } from './MarketStrip.tsx';
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
 import { PageChip } from './PageChip.tsx';
@@ -64,6 +65,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const replaying = useReplayStore((s) => s.mode !== 'off');
   const chart = useUiStore((s) => s.view === 'chart');
+  const strip = useSettingsStore((s) => s.general.strip.show);
   const toggleChat = useUiStore((s) => s.toggleChat);
   const canUndo = useHistoryStore((s) => s.past.length > 0);
   const canRedo = useHistoryStore((s) => s.future.length > 0);
@@ -162,7 +164,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           />
         </>
       )}
-      <span className={styles.spacer} />
+      {strip && !chart ? <MarketStrip /> : <span className={styles.spacer} />}
       {/* On every view (UX5): the backend's state is not the chart's. */}
       <RunStatus />
       <HealthBadge />

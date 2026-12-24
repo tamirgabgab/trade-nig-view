@@ -22,6 +22,7 @@ import { CommandPalette } from './components/CommandPalette.tsx';
 import { DrawingToolbar } from './components/DrawingToolbar.tsx';
 import { EquitySweepPanel } from './components/EquitySweepPanel.tsx';
 import { IndicatorsDialog } from './components/IndicatorsDialog.tsx';
+import { IntervalDialog } from './components/IntervalDialog.tsx';
 import { LayoutDialogs } from './components/LayoutDialogs.tsx';
 import { TemplateDialogs } from './components/TemplateDialogs.tsx';
 import { applyGainColors } from './components/gainColors.ts';
@@ -32,6 +33,7 @@ import { RightSidebar } from './components/RightSidebar.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
 import { SkipLinks } from './components/SkipLinks.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
+import { QuickLook } from './components/QuickLook.tsx';
 import { SymbolMenu } from './components/SymbolMenu.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
 import { ChartBackdropDialog } from './components/ChartBackdropDialog.tsx';
@@ -326,9 +328,11 @@ export function App() {
       </OnceOpened>
       <SymbolNoteDialog />
       <SymbolMenu />
+      <QuickLook />
       <ChartBackdropDialog />
       <TaseSearchDialog />
       <IndicatorsDialog />
+      <IntervalDialog />
       <ShortcutsDialog />
       <CommandPalette />
       <OnceOpened modals={['settings']}>

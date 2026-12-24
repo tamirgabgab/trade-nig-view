@@ -7,7 +7,8 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase QW's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos QW` records it. QW1 (ADR 0248) and QW2 (ADR 0249): 1991 to 2001;
- * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0253): 2023 to 2027; QW5 (ADR 0254): 2032 to 2036.
+ * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0253): 2023 to 2027; QW5 (ADR 0254): 2032 to 2036;
+ * QW6 (ADR 0256): 2052 to 2056.
  */
 
 test.afterEach(saveDemo);
@@ -466,4 +467,79 @@ test('the portfolio seen, and private', async ({ page }) => {
   } finally {
     await clearLedger(page);
   }
+});
+
+test('a symbol at a glance, the market on every page, and the interval typed', async ({ page }) => {
+  await freshStart(page);
+  await page.request.put('/api/symbol-notes/NVDA', { data: { note: 'Trim above $900' } });
+  await page.goto('/');
+  const row = page.locator('tr[data-symbol="NVDA"]');
+  const card = page.getByRole('region', { name: 'Quick look: NVDA' });
+  await expect(row).toContainText('%');
+  await page.waitForLoadState('networkidle');
+
+  await demoStep(
+    page,
+    '2052',
+    'Rest the mouse on a row: its price, three months, the next event and your note',
+    async () => {
+      await row.hover();
+      await expect(card).toContainText('NVIDIA Corporation');
+      await expect(card.locator('polyline')).toBeVisible();
+      await expect(card).toContainText('Trim above $900');
+    },
+  );
+
+  await demoStep(page, '2053', 'Alt+Q opens it on the focused row, and Esc closes it', async () => {
+    await page.mouse.move(400, 400);
+    await expect(card).toHaveCount(0);
+    await row.focus();
+    await page.keyboard.press('Alt+q');
+    await expect(card).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+  });
+
+  await demoStep(
+    page,
+    '2054',
+    'A comma, 60 and Enter: the chart is on 1h; 7 is said not to exist',
+    async () => {
+      await page.keyboard.press(',');
+      const field = page.getByRole('textbox', { name: 'Interval of the chart' });
+      await field.fill('7');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('alert')).toHaveText('There is no “7” interval.');
+      await field.fill('60');
+      await page.keyboard.press('Enter');
+      await expect(page.getByLabel('Price legend')).toContainText('1h');
+    },
+  );
+
+  const strip = page.getByRole('list', { name: 'Market strip' }).getByRole('button');
+  await demoStep(
+    page,
+    '2055',
+    'The pages’ top bar has the market strip: SPX and BTC, with the day’s change',
+    async () => {
+      await page.getByRole('button', { name: 'Markets', exact: true }).click();
+      await expect(strip).toHaveText([/^SPX .*%$/, /^BTC .*%$/]);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2056',
+    'Settings › General: a symbol of your own on the strip; a click charts it',
+    async () => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      const settings = page.getByRole('dialog', { name: 'Settings' });
+      await settings.getByRole('tab', { name: 'General' }).click();
+      await settings.getByLabel('Symbol 3').fill('MSFT');
+      await page.keyboard.press('Escape');
+      await strip.filter({ hasText: 'MSFT' }).click();
+      await expect(page.getByLabel('Price legend')).toContainText('Microsoft');
+    },
+  );
+  await page.request.delete('/api/symbol-notes/NVDA');
 });

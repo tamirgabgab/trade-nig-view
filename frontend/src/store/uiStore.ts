@@ -108,6 +108,7 @@ export type Modal =
   | 'symbols'
   | 'compare'
   | 'indicators'
+  | 'interval'
   | 'shortcuts'
   | 'palette'
   | 'settings'

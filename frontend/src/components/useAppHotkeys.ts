@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { toggleAmounts } from '../store/settingsStore.ts';
 import { useUiStore, VIEW_ORDER } from '../store/uiStore.ts';
 import { opensIndicators } from './indicatorSearch.ts';
+import { opensInterval } from './intervalEntry.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { TOOL_SHORTCUTS } from './drawingTools.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
@@ -28,6 +29,9 @@ export function useAppHotkeys(): void {
   // A typed letter or digit opens symbol search with that key as the query, as on TradingView.
   useGlobalHotkey(opensSymbolSearch, (event) => {
     ui().openModal('symbols', event.key.toUpperCase());
+  });
+  useGlobalHotkey(opensInterval, () => {
+    ui().openModal('interval');
   });
   // Ctrl+S also while a dialog is open (the global hotkeys pause then): never the browser's save.
   // Hide amounts too (QW5): a dialog shows them as a page does. Heard before the widgets, which keep

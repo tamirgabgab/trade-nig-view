@@ -217,6 +217,11 @@ export function useShownQuotes() {
     const listed = activeWatchlist(lists, activeName)?.sections.flatMap((s) => s.symbols);
     return [...new Set([chartSymbol, ...(listed ?? [])])];
   }, [chartSymbol, lists, activeName]);
+  return useLiveQuotes(symbols);
+}
+
+/** Quotes of `symbols`, each with its live price where one is streaming. */
+export function useLiveQuotes(symbols: readonly string[]) {
   const query = useQuotes(symbols);
   const prices = useLiveStore((s) => s.prices);
   // A live price holds against the poll it is compared with: by the poll's own time.

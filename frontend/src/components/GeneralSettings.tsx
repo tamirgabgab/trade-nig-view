@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { INTERVALS } from '../api/bars.ts';
-import { useSymbols } from '../api/market.ts';
 import { PAGE_TABS, VIEW_NAME } from '../routes.ts';
 import {
   CONFIRMS,
@@ -20,8 +19,8 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { RailSettings } from './RailSettings.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
-import { symbolName } from './symbolName.ts';
-import { searchSymbols } from './symbolSearch.ts';
+import { StripSettings } from './StripSettings.tsx';
+import { SymbolField } from './SymbolField.tsx';
 
 const VIEW_NAMES: Record<StartView, string> = { ...VIEW_NAME, last: 'Last view' };
 const TAB_PAGES = [
@@ -64,16 +63,6 @@ export function GeneralSettings() {
   const set = (patch: Partial<General>) => {
     setAll({ general: { ...general, ...patch } });
   };
-  const symbols = useSymbols().data ?? [];
-  const shown = () => symbolName(general.startSymbol);
-  const [typed, setTyped] = useState(shown);
-  const known = (text: string) => {
-    const t = text.trim().toUpperCase();
-    return symbols.find((s) => s.symbol === t || s.display.toUpperCase() === t);
-  };
-  const matches = searchSymbols(symbols, typed)
-    .flatMap((g) => g.symbols)
-    .slice(0, 20);
   const [permission, setPermission] = useState(permissionNow);
   const sound = (patch: Partial<Sounds>) => {
     set({ sounds: { ...general.sounds, ...patch } });
@@ -125,35 +114,15 @@ export function GeneralSettings() {
         />
         Restore the last session (symbols, intervals, grid)
       </label>
-      <div className={`${panel.field} ${styles.wide}`}>
-        <label htmlFor="general-symbol" className={panel.label}>
-          Start-up symbol
-        </label>
-        <input
-          id="general-symbol"
-          className={panel.control}
-          list="general-symbols"
-          autoComplete="off"
-          value={typed}
-          aria-invalid={symbols.length > 0 && known(typed) === undefined}
-          aria-describedby="general-symbol-hint"
-          onChange={(event) => {
-            setTyped(event.target.value);
-            const info = known(event.target.value);
-            if (info !== undefined) set({ startSymbol: info.symbol });
-          }}
-          onBlur={() => {
-            setTyped(shown());
-          }}
-        />
-        <datalist id="general-symbols">
-          {matches.map((s) => (
-            <option key={s.symbol} value={s.display}>
-              {s.name}
-            </option>
-          ))}
-        </datalist>
-      </div>
+      <SymbolField
+        id="general-symbol"
+        label="Start-up symbol"
+        symbol={general.startSymbol}
+        describedBy="general-symbol-hint"
+        onPick={(startSymbol) => {
+          set({ startSymbol });
+        }}
+      />
       <p id="general-symbol-hint" className={styles.hint}>
         {general.restoreSession
           ? 'Shown when the last session’s symbol no longer exists.'
@@ -262,6 +231,18 @@ export function GeneralSettings() {
           <p className={styles.hint}>This browser has no notifications.</p>
         )}
       </fieldset>
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={general.quickLook}
+          onChange={(event) => {
+            set({ quickLook: event.target.checked });
+          }}
+        />
+        Quick look after a rest on a symbol’s row
+      </label>
+      <p className={styles.hint}>Alt+Q opens it on the focused row either way.</p>
+      <StripSettings />
       <RailSettings />
     </>
   );

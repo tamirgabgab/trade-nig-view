@@ -312,6 +312,28 @@ class Rail(BaseModel):
     )
 
 
+#: The most symbols the pages' market strip holds (QW6).
+STRIP_MAX = 4
+
+
+def _symbols_once(symbols: list[str]) -> list[str]:
+    """Each symbol once, in order: a duplicate from a client never refuses the whole document."""
+    return list(dict.fromkeys(symbols))
+
+
+class MarketStrip(BaseModel):
+    """The market strip in the pages' top bar (QW6, ADR 0256): its symbols, in their order."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    show: bool = True
+    symbols: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=120)]],
+        Field(max_length=STRIP_MAX),
+        AfterValidator(_symbols_once),
+    ] = Field(default_factory=lambda: ["^GSPC", "BTC-USD", "ILS=X"])
+
+
 PlannerTab = Literal["market", "home", "compare", "withdraw", "equity", "track"]
 
 
@@ -344,6 +366,9 @@ class General(BaseModel):
     sounds: Sounds = Field(default_factory=Sounds)
     notify: Notify = Field(default_factory=Notify)
     rail: Rail = Field(default_factory=Rail)
+    #: A symbol's quick look opens after a rest on its row (QW6); off: by its key alone.
+    quick_look: bool = True
+    strip: MarketStrip = Field(default_factory=MarketStrip)
 
 
 class DefaultChart(BaseModel):

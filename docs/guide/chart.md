@@ -23,7 +23,7 @@ What is saved where, in short:
 
 From left to right: ChartLab's name and the views; on the chart only, the symbol and **Compare with another
 symbol**, the minute menu and the intervals, the chart type, **Indicators** and **Structure**, **Alert**,
-**Replay**, **Undo** and **Redo**. At the right end: a long run's chip and the API dot (every view); the chart grid
+**Replay**, **Undo** and **Redo**; on the other views, [the market strip](#the-market-strip). At the right end: a long run's chip and the API dot (every view); the chart grid
 and the layout (the chart only); then **Hide amounts**, the theme, the keyboard shortcuts, **Notifications**, **Settings**, fullscreen, the snapshot
 (the chart only) and **More** (the chart, on a narrow window). Each group has its section below.
 
@@ -58,6 +58,13 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   put their number in front (`(3) …`), as on the bell. It never holds an amount or a holding of yours.
 - **A page on a second screen:** `Ctrl+K`, type **new window** and pick a page (**Open portfolio in a new window**):
   it opens in a window of its own, to be put on another screen, and the chart stays where it was.
+
+### The market strip
+
+On every view but the chart, the bar's free room shows up to four symbols with their last price and the day's change:
+**SPX**, **BTC** and **USDILS** (the market's dollar rate, not the Bank of Israel's) at first. A click charts one, and
+[the quick look](#the-quick-look) and [the symbol's menu](#the-symbol-menu) work on it. A narrow window shows the first
+ones only. **Settings › General › Market strip** picks the symbols, or turns the strip off.
 
 ### Symbol and compare
 
@@ -134,6 +141,10 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
     a synthetic symbol, whose finest bars are 1h (but a pair, which has its legs' minute bars).
 - **1 hour, 4 hours, 1 day, 1 week, 1 month** (`1h 4h D W M`): the one in use is pressed (on a minute or second
   interval, the minute menu is). They are locked during a bar replay. Picking one clears the bottom bar's range button.
+- **From the keyboard:** a comma (`,`) on the chart opens a small field, **Interval of the chart**: type `15`, `4h`, `D`, `W`
+  or `M`, then `Enter`. A number alone is minutes (`60` is 1h, `240` is 4h) and `30s` is seconds; after a number the case
+  of an m counts: `1m` is a minute, `1M` a month. An interval that does not exist, or that the symbol has no bars of, is
+  said under the field. Digits typed on the chart still open the symbol search.
 - A symbol that has no bars at the chosen interval falls back: a synthetic symbol on minutes to 1h, a symbol
   without seconds to 1m.
 
@@ -958,6 +969,19 @@ Watch board, Scan, the agents' recommendations, positions and trades, and the Po
 - **Copy SPX** copies the name as it is shown.
 
 Elsewhere, and on a symbol the chart cannot open, the browser's own menu opens.
+
+### The quick look
+
+Rest the mouse on a symbol's row for a moment, anywhere on the row, and a small card opens beside it: the symbol's name
+and what it is, its last price and the day's change, its closes of the last three months, its next earnings, dividend
+or split in the coming three months, and [your note](#the-chart-area) on it. It works in every list the symbol menu
+does, on the maps' tiles and on the market strip.
+
+- `Alt+Q` opens it on the focused row, and closes it. `Esc` closes it too, and so do leaving the row, a click and a
+  scroll. A card you closed does not open again before the mouse leaves the row.
+- It never covers its own row, and a click goes through it to what is under it.
+- Nothing is asked of the server for a row the mouse only passes over.
+- **Settings › General › Quick look after a rest on a symbol’s row** turns the mouse's opening off; `Alt+Q` stays.
 
 ### Data window
 

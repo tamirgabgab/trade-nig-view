@@ -283,6 +283,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     });
   }
   await visit('command palette', () => page.keyboard.press('Control+k'));
+  await visit('interval', () => page.keyboard.press(','));
   await visit('replay', click('Replay'), click('Exit replay'));
   // An indicator's legend row and its settings.
   for (const query of ['sma', 'rsi']) {

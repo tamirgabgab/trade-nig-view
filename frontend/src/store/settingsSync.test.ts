@@ -377,6 +377,8 @@ describe('settings sync (DEF0)', () => {
         start_tabs: { research: 'returns', planner: 'last', agents: 'recommendations' },
         toast_seconds: null,
         notify: { alerts: true, accounts: true, board: true, runs: true },
+        quick_look: false,
+        strip: { show: false, symbols: ['MSFT'] },
       },
       appearance: { ...doc.appearance, pnl: 'reverse', number_font: 'mono', chart_text: 14 },
     };

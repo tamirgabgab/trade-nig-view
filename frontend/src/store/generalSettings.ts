@@ -66,6 +66,15 @@ export interface Rail {
   pinned: RailItem[];
 }
 
+/** The most symbols the market strip holds (QW6), as the backend's `STRIP_MAX`. */
+export const STRIP_MAX = 4;
+
+/** The market strip in the pages' top bar (QW6): its symbols, in their order. */
+interface MarketStrip {
+  show: boolean;
+  symbols: string[];
+}
+
 export interface GeneralSettings {
   startView: StartView;
   startTabs: {
@@ -82,6 +91,9 @@ export interface GeneralSettings {
   sounds: Sounds;
   notify: Notify;
   rail: Rail;
+  /** A symbol's quick look opens after a rest on its row (QW6); off: by its key alone. */
+  quickLook: boolean;
+  strip: MarketStrip;
   /** The last "Mark all as seen" on Today (UT5, UTC s); null: never (Today looks a day back). */
   todaySeen: number | null;
   /** The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them. */
@@ -114,6 +126,8 @@ export const GENERAL_DEFAULTS: GeneralSettings = {
       'calendar',
     ],
   },
+  quickLook: true,
+  strip: { show: true, symbols: ['^GSPC', 'BTC-USD', 'ILS=X'] },
   todaySeen: null,
   plannerSeen: [],
 };
@@ -180,12 +194,30 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
     },
     notify: flags(r['notify'], D.notify),
     rail: sanitizeRail(r['rail']),
+    quickLook: flag(r['quickLook'], D.quickLook),
+    strip: sanitizeStrip(r['strip']),
     todaySeen: typeof seen === 'number' && seen >= 0 ? seen : null,
     plannerSeen: Array.isArray(r['plannerSeen'])
       ? PAGE_TABS.planner
           .map(([tab]) => tab)
           .filter((tab) => (r['plannerSeen'] as unknown[]).includes(tab))
       : [],
+  };
+}
+
+function sanitizeStrip(raw: unknown): MarketStrip {
+  const r = isRecord(raw) ? raw : {};
+  const D = GENERAL_DEFAULTS.strip;
+  const symbols = r['symbols'];
+  return {
+    show: flag(r['show'], D.show),
+    symbols: Array.isArray(symbols)
+      ? [
+          ...new Set(
+            (symbols as unknown[]).filter((s): s is string => typeof s === 'string' && s !== ''),
+          ),
+        ].slice(0, STRIP_MAX)
+      : D.symbols,
   };
 }
 

@@ -67,6 +67,11 @@ The background picture of **My image** stays in this browser only (it is large).
   its tab is not the open one, and no other ChartLab window is on screen. **Allow notifications** asks the browser once;
   if it was refused, allow them in the site's settings (the icon left of the address; a window of its own has them in
   its `⋯` menu); the switches keep their state meanwhile. With several windows open, one of them rings.
+- **Quick look after a rest on a symbol’s row:** on (the default), resting the mouse on a symbol's row in any list opens
+  [its card](learn:guide-chart#the-quick-look). Off, only `Alt+Q` on the focused row opens it.
+- **Market strip:** **Show it in the pages’ top bar** (on by default), and its symbols, **Symbol 1** to **Symbol 4**
+  (SPX, BTC and USDILS at first): type a known symbol to replace one or add a fourth, or empty a field to take it off.
+  See [the market strip](learn:guide-chart#the-market-strip).
 - **Side panel tabs** (UT2): **Names beside the rail’s icons** (as the rail's **Show names**), then each group of
   the rail with a tick per button: the ticked ones are on the rail, the others under its **More tabs**. **Move … up**
   and **Move … down** order the pinned buttons inside their group. A right-click on the rail pins and unpins too.

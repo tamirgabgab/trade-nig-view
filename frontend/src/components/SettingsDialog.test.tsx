@@ -380,9 +380,7 @@ describe('SettingsDialog (DEF0)', () => {
     stubApi({ '/api/symbols': { body: SYMBOLS } });
     renderWithQuery(<SettingsDialog />);
     const field = screen.getByLabelText('Start-up symbol');
-    await waitFor(() => {
-      expect(screen.getByRole('option', { name: /Apple/, hidden: true })).toBeInTheDocument();
-    });
+    await screen.findAllByRole('option', { name: /Apple/, hidden: true }); // the symbols are in
     fireEvent.change(field, { target: { value: 'spx' } });
     expect(useSettingsStore.getState().general.startSymbol).toBe('^GSPC');
     fireEvent.blur(field);

@@ -37343,6 +37343,14 @@
           },
           "rail": {
             "$ref": "#/components/schemas/Rail"
+          },
+          "quick_look": {
+            "type": "boolean",
+            "title": "Quick Look",
+            "default": true
+          },
+          "strip": {
+            "$ref": "#/components/schemas/MarketStrip"
           }
         },
         "additionalProperties": false,
@@ -54427,6 +54435,29 @@
           "assumptions"
         ],
         "title": "MarketResponse"
+      },
+      "MarketStrip": {
+        "properties": {
+          "show": {
+            "type": "boolean",
+            "title": "Show",
+            "default": true
+          },
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Symbols"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MarketStrip",
+        "description": "The market strip in the pages' top bar (QW6, ADR 0256): its symbols, in their order."
       },
       "MarketsOverview": {
         "properties": {

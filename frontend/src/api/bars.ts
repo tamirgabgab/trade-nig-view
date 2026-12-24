@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { BarTransform } from '../chart/chartTypes.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
+import { addDays } from '../components/calendar.ts';
 
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 
@@ -355,6 +356,21 @@ export function useWeeklyHistory(symbol: string, adjusted: boolean, enabled: boo
       apiGet(barsPath(query, { limit: OLDER_PAGE_LIMIT }), parseBars, { signal }),
     enabled,
     staleTime: 3_600_000,
+  });
+}
+
+/** A symbol's daily closes of its last `days` calendar days, oldest first (the quick look, QW6). */
+export function useDailyCloses(symbol: string, days: number) {
+  const query: BarsQuery = { symbol, interval: '1D', adjusted: true, transform: 'none' };
+  return useQuery({
+    queryKey: ['bars-closes', symbol, days],
+    // A bar a day at most (crypto trades on all of them): no more bars than days are needed.
+    queryFn: ({ signal }) => apiGet(barsPath(query, { limit: days }), parseBars, { signal }),
+    select: ({ bars }) => {
+      const from = addDays(String(bars.at(-1)?.time ?? '1970-01-01'), -days);
+      return bars.filter((b) => String(b.time) >= from).map((b) => b.close);
+    },
+    staleTime: 5 * 60_000,
   });
 }
 
