@@ -64,6 +64,8 @@ Form 1324's papers compute no credit, as before.
 - Less tax than before in a year with a loss against dividends that had between 0 and 25% withheld abroad. Of ₪10,000 with ₪1,500
   withheld: ₪800 → ₪500 at a loss of ₪2,000, and ₪600 → ₪0 at ₪4,000. With 25% withheld (the usual American dividend of someone living
   in Israel) the tax does not move, and only the column is new.
+- The sale simulator, the year-end list's savings, the tax in Costs, the after-tax line in Decisions and the employer's shares read the
+  same years, so they move in those years too: a loss sold there gives back 25% of the dividend until nothing is owed, and then nothing.
 - The Lenient mode spends no loss on a pocket that gives nothing back, so it can carry more of it to later years.
 - If the tax assessor reads the law the other way, the year shows less than is owed. The guide and Settings › Tax say what each
   choice does.
