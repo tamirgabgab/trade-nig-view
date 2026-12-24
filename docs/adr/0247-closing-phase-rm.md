@@ -77,8 +77,8 @@ of them in a rule it then put back (below); all are fixed. What moved a number, 
   the same way (100 in the index, 50 out on a day of +2%, was a gap of −1.92% against the index itself).
 - **A fund that follows a basket keeps ADR 0191's order**, both flows at the day's start. With the withdrawal at its end, money moved
   from one fund to another earned the day twice, and a fund taken out whole kept the day's move for good, below 0 on a day of a fall.
-  The price is the fund's return on a day of a withdrawal: only what stayed moved, and it is divided by all there was. The next balance
-  typed puts it right.
+  The price is the fund's return on a day of a withdrawal W: $r\,(1 - W/V_{t-1})$ and not the basket's r. The next balance typed puts
+  the value right, but that day stays in the chained return: a tenth of the portfolio taken out on a day of 1% is 0.1 of a point.
 - **A split and a price are in the same terms.** A typed price counts the splits up to its own day, a bar those up to the day it was
   read, and a split typed ahead waits for its day. A typed price keeps the splits it was put in the terms of, each on the day the
   account itself booked it (a row of the same ratio within a week), so one that sold before the split keeps its past too.

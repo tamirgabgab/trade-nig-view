@@ -43,6 +43,10 @@ $$
 | $r_t$ | the day's return (0 on a day nothing was invested) | fraction |
 | $R_{\text{TWR}}$ | the period's time-weighted return | fraction |
 
+A withdrawal from a fund that follows a basket leaves before the basket moves (the formula of the value above), so money
+moved between two funds earns its day once. That day's return is then $r\,(1 - W_t/V_{t-1})$ and not the basket's $r$: a
+tenth taken out on a day of 1% reads 0.9%.
+
 **The money-weighted return** (MWR) is the [XIRR](learn:xirr) of the value before the period (put in), the flows and
 the value at its end (taken out):
 
