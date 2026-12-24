@@ -1,0 +1,129 @@
+"""The day's change of the real portfolio (QW4, ADR 0252): what the last session made.
+
+**A holding** is measured over its own last session, as the watchlist: from the close before its
+last one, on day :math:`t_0`, to its last one, on :math:`t_1`. With ``performance``'s daily value
+:math:`V` and :math:`F` the money put into the holding (a buy with its commission; less a sale's net
+and a dividend's), in shekels at each day's rate,
+
+.. math::
+    \\Delta = V_{t_1} - V_{t_0} - \\sum_{t_0 < t \\le t_1} F_t
+
+so units traded in the session count from their own price. ``performance.split`` parts it into what
+the prices made and what the dollar's move made. A holding whose price was typed, or whose last
+close is older than the portfolio's newest by more than ``STALE_DAYS``, had no session: it changes
+nothing.
+
+**The rest of an account** is its cash, or a fund's whole value, over the last session of what moves
+it: the dollar's rate, or the fund's basket. A balance typed in it corrects the value and is not the
+day's doing, so its gap from the estimate is left out.
+
+**The percent** is of what was there before with the money that came in,
+:math:`V_{t_0} + \\max(F, 0)`, as a day of the time-weighted return: a holding's of its own, an
+account's of its whole value and the money from outside.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+import numpy as np
+
+from app.ledger import performance as perf
+from app.ledger.performance import EMPTY, Account, FloatArray, PriceOf, Prices, Values
+
+
+@dataclass(frozen=True, slots=True)
+class Move:
+    """What the last session made of a holding, or of the rest of its account (``symbol`` None),
+    in shekels."""
+
+    account_id: int
+    symbol: str | None
+    #: Today.
+    value: float
+    #: The change's two parts.
+    prices: float
+    dollar: float
+    #: What was there before the session and the money that came in during it (below 0: went out):
+    #: the holding's own; of the rest, the whole account's and from outside.
+    before: float
+    flow: float
+    #: The last close's day; None: it had no session.
+    day: date | None
+
+
+def newest(prices: Iterable[Prices | None], today: date) -> date:
+    """The newest close of ``prices`` by ``today``, typed ones aside (``today`` itself: none)."""
+    n = today.toordinal()
+    found = [p for p in prices if p is not None and not p.typed and p.at(n) >= 0]
+    return date.fromordinal(max((int(p.days[p.at(n)]) for p in found), default=n))
+
+
+def session(prices: Prices | None, by: date) -> tuple[date, date] | None:
+    """The day of the close before the last one, and of the last one by ``by``; None: typed
+    prices, a last close long before ``by``, or no two closes."""
+    if prices is None or prices.typed:
+        return None
+    at = prices.at(by.toordinal())
+    if at < 1 or by.toordinal() - int(prices.days[at]) > perf.STALE_DAYS:
+        return None
+    before, last = (date.fromordinal(int(prices.days[k])) for k in (at - 1, at))
+    return before, last
+
+
+def moves(
+    account: Account,
+    v: Values,
+    days: Sequence[date],
+    price_of: PriceOf,
+    x: FloatArray,
+    dollar: Prices | None,
+    by: date,
+) -> list[Move]:
+    """``account``'s holdings and, last, its rest (module docstring): ``v`` is its value by day,
+    ``dollar`` the dollar's rate as prices and ``by`` the portfolio's newest close."""
+
+    def index(day: date) -> int:
+        """Of ``day`` in ``days``; -1: before them, when nothing was held."""
+        return max((day - days[0]).days, -1)
+
+    def value(part: Values, i: int) -> float:
+        return float(part.ils[i] + part.usd[i] * x[i]) if i >= 0 else 0.0
+
+    def flow(part: Values, a: int, b: int) -> float:
+        return float(np.sum(perf.in_view(part, x, "ILS")[1][a + 1 : b + 1]))
+
+    end = len(days) - 1
+    out: list[Move] = []
+    rest = Values(v.ils.copy(), v.usd.copy(), v.flow_ils.copy(), v.flow_usd.copy())
+    for symbol, h in v.holdings.items():
+        rest.ils -= h.ils
+        rest.usd -= h.usd
+        rest.flow_ils -= h.flow_ils
+        rest.flow_usd -= h.flow_usd
+        had = session(price_of(symbol), by)
+        a, b = (end, end) if had is None else map(index, had)
+        before, put_in = value(h, a), flow(h, a, b)
+        if max(abs(value(h, end)), abs(before), abs(put_in)) > EMPTY:  # not one sold long ago
+            made = perf.split(h, x, a + 1, b)
+            on = None if had is None else had[1]
+            out.append(Move(account.id, symbol, value(h, end), *made, before, put_in, on))
+    fund = None if v.holdings else account.basket
+    members = () if fund is None else (session(price_of(s), by) for s, _ in fund.members)
+    had = max((m for m in members if m is not None), default=session(dollar, days[-1]))
+    a, b = map(index, had or (days[-1] - timedelta(days=1), days[-1]))
+    prices, usd = perf.split(rest, x, a + 1, b)
+    for g in v.anchors:
+        if g.anchored and a < (i := index(g.day)) <= b:
+            prices -= (g.balance - g.estimate) * (float(x[i]) if g.currency == "USD" else 1.0)
+    on = None if fund is None or had is None else had[1]
+    now = value(rest, end)
+    return [*out, Move(account.id, None, now, prices, usd, value(v, a), flow(v, a, b), on)]
+
+
+def percent(change: float, before: float, flow: float) -> float | None:
+    """``change`` as a fraction of what was there (module docstring); None: nothing was."""
+    base = before + max(flow, 0.0)
+    return change / base if base > EMPTY else None

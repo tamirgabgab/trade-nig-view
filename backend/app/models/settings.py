@@ -1685,6 +1685,47 @@ GuardRule = Literal[
 GUARD_RULES: tuple[GuardRule, ...] = get_args(GuardRule)
 
 
+#: Holdings' columns (QW4, ADR 0252); the symbol always shows, and the account beside it when there
+#: is more than one.
+HoldingColumn = Literal[
+    "units",
+    "price",
+    "day",
+    "value",
+    "weight",
+    "gain",
+    "gain_pct",
+    "average_cost",
+    "cost",
+    "average_cost_ils",
+    "cost_ils",
+    "lots",
+    "tax",
+]
+
+
+class HoldingSort(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    column: HoldingColumn | Literal["symbol", "account"]
+    descending: bool
+
+
+class HoldingsView(BaseModel):
+    """How the portfolio's Holdings show, as a watchlist's view: the columns that show and the sort
+    (None: by account and symbol)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    columns: list[HoldingColumn] = Field(
+        default_factory=lambda: list[HoldingColumn](
+            ["units", "price", "day", "value", "weight", "gain", "gain_pct"]
+        ),
+        max_length=len(get_args(HoldingColumn)),
+    )
+    sort: HoldingSort | None = None
+
+
 class PortfolioSettings(BaseModel):
     """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
     its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0216) with
@@ -1743,6 +1784,8 @@ class PortfolioSettings(BaseModel):
     #: its cautious odds take this yearly growth above prices when the past's was higher.
     goal_odds_pct: float = Field(default=80.0, ge=50, le=99)
     goal_real_pct: float = Field(default=3.0, ge=0, le=20)
+    #: Holdings' columns and sort, chosen on the page itself.
+    holdings: HoldingsView = Field(default_factory=HoldingsView)
 
 
 class AppSettings(BaseModel):

@@ -14173,6 +14173,28 @@
         }
       }
     },
+    "/api/ledger/overview": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Overview",
+        "description": "The page's headline and Holdings' numbers of today, at the last closes.",
+        "operationId": "overview_api_ledger_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/tax-papers": {
       "get": {
         "tags": [
@@ -38060,6 +38082,92 @@
         ],
         "title": "HoldingMove"
       },
+      "HoldingSort": {
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "units",
+                  "price",
+                  "day",
+                  "value",
+                  "weight",
+                  "gain",
+                  "gain_pct",
+                  "average_cost",
+                  "cost",
+                  "average_cost_ils",
+                  "cost_ils",
+                  "lots",
+                  "tax"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "symbol",
+                  "account"
+                ]
+              }
+            ],
+            "title": "Column"
+          },
+          "descending": {
+            "type": "boolean",
+            "title": "Descending"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "column",
+          "descending"
+        ],
+        "title": "HoldingSort"
+      },
+      "HoldingsView": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "units",
+                "price",
+                "day",
+                "value",
+                "weight",
+                "gain",
+                "gain_pct",
+                "average_cost",
+                "cost",
+                "average_cost_ils",
+                "cost_ils",
+                "lots",
+                "tax"
+              ]
+            },
+            "type": "array",
+            "maxItems": 13,
+            "title": "Columns"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldingSort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "HoldingsView",
+        "description": "How the portfolio's Holdings show, as a watchlist's view: the columns that show and the sort\n(None: by account and symbol)."
+      },
       "HoldoutOut": {
         "properties": {
           "first": {
@@ -44675,6 +44783,45 @@
         "type": "object",
         "title": "LedgerCosts"
       },
+      "LedgerDayChange": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct",
+            "description": "Percent of what was there before; null: nothing was"
+          },
+          "prices": {
+            "type": "number",
+            "title": "Prices",
+            "description": "What the prices made"
+          },
+          "dollar": {
+            "type": "number",
+            "title": "Dollar",
+            "description": "What the dollar's move made"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "pct",
+          "prices",
+          "dollar"
+        ],
+        "title": "LedgerDayChange",
+        "description": "The last session's change, in shekels."
+      },
       "LedgerDecisionYear": {
         "properties": {
           "year": {
@@ -45989,6 +46136,122 @@
         "title": "LedgerHappened",
         "description": "Today's holdings through every period of the length since a day."
       },
+      "LedgerHeadline": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "day": {
+            "$ref": "#/components/schemas/LedgerDayChange"
+          },
+          "closes_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes From",
+            "description": "The oldest last close counted; null: none"
+          },
+          "closes_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes To",
+            "description": "And the newest"
+          },
+          "still": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Still",
+            "description": "Held with no session to count, or a fund with no basket: not in `day`"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first day with money in; null: none yet"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit",
+            "description": "Since the start, as Performance has it"
+          },
+          "twr_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Twr Pct",
+            "description": "Its time-weighted return"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain",
+            "description": "On what is held: the value less the cost"
+          },
+          "gain_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Pct",
+            "description": "Percent of the cost"
+          },
+          "no_gain": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Gain",
+            "description": "Held with no price or no shekel cost: not in `gain`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "day",
+          "closes_from",
+          "closes_to",
+          "still",
+          "start",
+          "profit",
+          "twr_pct",
+          "gain",
+          "gain_pct",
+          "no_gain"
+        ],
+        "title": "LedgerHeadline",
+        "description": "In shekels; the percents are percent."
+      },
       "LedgerHealth": {
         "properties": {
           "issues": {
@@ -46200,6 +46463,102 @@
           "symbol"
         ],
         "title": "LedgerHoldingKey"
+      },
+      "LedgerHoldingNow": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "The last close, in its currency; null: at its cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "In shekels"
+          },
+          "weight_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Pct",
+            "description": "Of every real account together, cash and funds included; null: a Model's"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerDayChange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no session to count"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain",
+            "description": "In shekels; null: no price, or no shekel cost"
+          },
+          "gain_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "price",
+          "currency",
+          "value",
+          "weight_pct",
+          "day",
+          "gain",
+          "gain_pct"
+        ],
+        "title": "LedgerHoldingNow"
       },
       "LedgerHoldings": {
         "properties": {
@@ -46884,6 +47243,35 @@
           "dollar"
         ],
         "title": "LedgerMove"
+      },
+      "LedgerOverview": {
+        "properties": {
+          "total": {
+            "$ref": "#/components/schemas/LedgerHeadline",
+            "description": "Every real account (a Model is never in it)"
+          },
+          "accounts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LedgerHeadline"
+            },
+            "type": "object",
+            "title": "Accounts"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerHoldingNow"
+            },
+            "type": "array",
+            "title": "Holdings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "accounts",
+          "holdings"
+        ],
+        "title": "LedgerOverview"
       },
       "LedgerPaperAccount": {
         "properties": {
@@ -61740,6 +62128,9 @@
             "minimum": 0.0,
             "title": "Goal Real Pct",
             "default": 3.0
+          },
+          "holdings": {
+            "$ref": "#/components/schemas/HoldingsView"
           }
         },
         "additionalProperties": false,

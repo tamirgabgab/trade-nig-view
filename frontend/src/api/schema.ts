@@ -5103,6 +5103,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description The page's headline and Holdings' numbers of today, at the last closes.
+         */
+        get: operations["overview_api_ledger_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/tax-papers": {
         parameters: {
             query?: never;
@@ -15787,6 +15807,23 @@ export interface components {
              */
             value_change: number | null;
         };
+        /** HoldingSort */
+        HoldingSort: {
+            /** Column */
+            column: ("units" | "price" | "day" | "value" | "weight" | "gain" | "gain_pct" | "average_cost" | "cost" | "average_cost_ils" | "cost_ils" | "lots" | "tax") | ("symbol" | "account");
+            /** Descending */
+            descending: boolean;
+        };
+        /**
+         * HoldingsView
+         * @description How the portfolio's Holdings show, as a watchlist's view: the columns that show and the sort
+         *     (None: by account and symbol).
+         */
+        HoldingsView: {
+            /** Columns */
+            columns?: ("units" | "price" | "day" | "value" | "weight" | "gain" | "gain_pct" | "average_cost" | "cost" | "average_cost_ils" | "cost_ils" | "lots" | "tax")[];
+            sort?: components["schemas"]["HoldingSort"] | null;
+        };
         /** HoldoutOut */
         HoldoutOut: {
             /**
@@ -18781,6 +18818,29 @@ export interface components {
              */
             warnings: string[];
         };
+        /**
+         * LedgerDayChange
+         * @description The last session's change, in shekels.
+         */
+        LedgerDayChange: {
+            /** Amount */
+            amount: number;
+            /**
+             * Pct
+             * @description Percent of what was there before; null: nothing was
+             */
+            pct: number | null;
+            /**
+             * Prices
+             * @description What the prices made
+             */
+            prices: number;
+            /**
+             * Dollar
+             * @description What the dollar's move made
+             */
+            dollar: number;
+        };
         /** LedgerDecisionYear */
         LedgerDecisionYear: {
             /** Year */
@@ -19431,6 +19491,60 @@ export interface components {
              */
             worst_end: string;
         };
+        /**
+         * LedgerHeadline
+         * @description In shekels; the percents are percent.
+         */
+        LedgerHeadline: {
+            /** Value */
+            value: number;
+            day: components["schemas"]["LedgerDayChange"];
+            /**
+             * Closes From
+             * @description The oldest last close counted; null: none
+             */
+            closes_from: string | null;
+            /**
+             * Closes To
+             * @description And the newest
+             */
+            closes_to: string | null;
+            /**
+             * Still
+             * @description Held with no session to count, or a fund with no basket: not in `day`
+             */
+            still: string[];
+            /**
+             * Start
+             * @description The first day with money in; null: none yet
+             */
+            start: string | null;
+            /**
+             * Profit
+             * @description Since the start, as Performance has it
+             */
+            profit: number;
+            /**
+             * Twr Pct
+             * @description Its time-weighted return
+             */
+            twr_pct: number | null;
+            /**
+             * Gain
+             * @description On what is held: the value less the cost
+             */
+            gain: number;
+            /**
+             * Gain Pct
+             * @description Percent of the cost
+             */
+            gain_pct: number | null;
+            /**
+             * No Gain
+             * @description Held with no price or no shekel cost: not in `gain`
+             */
+            no_gain: string[];
+        };
         /** LedgerHealth */
         LedgerHealth: {
             /** Issues */
@@ -19531,6 +19645,42 @@ export interface components {
             account_id: number;
             /** Symbol */
             symbol: string;
+        };
+        /** LedgerHoldingNow */
+        LedgerHoldingNow: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Price
+             * @description The last close, in its currency; null: at its cost
+             */
+            price: number | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Value
+             * @description In shekels
+             */
+            value: number;
+            /**
+             * Weight Pct
+             * @description Of every real account together, cash and funds included; null: a Model's
+             */
+            weight_pct: number | null;
+            /** @description Null: no session to count */
+            day: components["schemas"]["LedgerDayChange"] | null;
+            /**
+             * Gain
+             * @description In shekels; null: no price, or no shekel cost
+             */
+            gain: number | null;
+            /** Gain Pct */
+            gain_pct: number | null;
         };
         /** LedgerHoldings */
         LedgerHoldings: {
@@ -19835,6 +19985,17 @@ export interface components {
              * @description In shekels
              */
             dollar: number;
+        };
+        /** LedgerOverview */
+        LedgerOverview: {
+            /** @description Every real account (a Model is never in it) */
+            total: components["schemas"]["LedgerHeadline"];
+            /** Accounts */
+            accounts: {
+                [key: string]: components["schemas"]["LedgerHeadline"];
+            };
+            /** Holdings */
+            holdings: components["schemas"]["LedgerHoldingNow"][];
         };
         /**
          * LedgerPaperAccount
@@ -26514,6 +26675,7 @@ export interface components {
              * @default 3
              */
             goal_real_pct: number;
+            holdings?: components["schemas"]["HoldingsView"];
         };
         /** PortfolioTail */
         PortfolioTail: {
@@ -47757,6 +47919,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerGuardChecked"];
+                };
+            };
+        };
+    };
+    overview_api_ledger_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerOverview"];
                 };
             };
         };
