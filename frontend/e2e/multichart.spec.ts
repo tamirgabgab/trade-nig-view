@@ -237,6 +237,56 @@ test('the time span syncs: chart 2 follows chart 1 back in time', async ({ page 
   await expect(latest(1)).toBeHidden();
 });
 
+test('opened again, the charts share one span whatever came since on each (QW7-9)', async ({
+  page,
+}) => {
+  await pickGrid(page, 'Two charts stacked');
+  await chart(page, 2)
+    .getByTestId('chart-canvas')
+    .click({ position: { x: 200, y: 100 } });
+  await page.keyboard.type('MSFT');
+  await page.keyboard.press('Enter');
+  await expect(legend(page, 2)).toContainText('MSFT · 1D');
+  await page.keyboard.press('Alt+1');
+  await expect(chart(page, 1)).toHaveAccessibleName(/\(active\)$/);
+  const latest = (n: number) =>
+    chart(page, n).getByRole('button', { name: 'Scroll to the latest bar' });
+  await expect(close(page, 1)).not.toBeEmpty();
+  await expect(close(page, 2)).not.toBeEmpty();
+  const box = await chart(page, 1).getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('chart 1 has no box');
+  await page.mouse.move(box.x + 200, box.y + box.height / 2);
+  await page.mouse.down();
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().includes('/api/layouts/'),
+  );
+  await page.mouse.move(box.x + 900, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(latest(2)).toBeVisible();
+  await saved;
+
+  // As if chart 2's market had traded since and chart 1's had not: its last bar seen was its
+  // newest. Its bars arrive after chart 1's, so nothing of chart 1's moves it afterwards.
+  await page.route('**/api/layouts/Unnamed', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const doc = (await response.json()) as { charts: { visible_range: { ahead?: number } }[] };
+    const second = doc.charts[1];
+    if (second === undefined) throw new Error('no chart 2 in the layout');
+    second.visible_range.ahead = 5;
+    return route.fulfill({ response, json: doc });
+  });
+  await page.route(/\/api\/bars\?.*symbol=MSFT/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return route.fallback();
+  });
+  await reload(page);
+  await expect(charts(page)).toHaveCount(2);
+  await expect(latest(1)).toBeVisible();
+  await expect(close(page, 2)).not.toBeEmpty();
+  await expect(latest(2)).toBeVisible();
+});
+
 test('a layout keeps the grid, every chart and the active one across a reload', async ({
   page,
 }) => {

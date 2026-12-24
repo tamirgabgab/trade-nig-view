@@ -482,6 +482,30 @@ describe('ChartEngine', () => {
     expect(lwc.state.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 150, to: 211 });
   });
 
+  it('makes room for a forecast, and keeps a wider one the user left (QW7-9)', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    lwc.state.setVisibleLogicalRange.mockClear();
+    const last = BARS.length - 1;
+    const wide = { from: 0, to: last + 60 };
+    lwc.state.visible = wide;
+    chart.setForecast({
+      origin: last,
+      close: 1,
+      bars: [{ index: last + 20 }],
+      outcomes: [],
+    } as never);
+    expect(lwc.state.rightOffset).toBe(23);
+    expect(lwc.state.setVisibleLogicalRange).toHaveBeenLastCalledWith(wide);
+
+    // The room it made itself goes with it.
+    lwc.state.setVisibleLogicalRange.mockClear();
+    lwc.state.visible = { from: 0, to: last + 23 };
+    chart.setForecast(null);
+    expect(lwc.state.rightOffset).toBe(5);
+    expect(lwc.state.setVisibleLogicalRange).not.toHaveBeenCalled();
+  });
+
   it('hides volume for symbols without it', () => {
     const { engine: chart, volume } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: false, resetView: true });

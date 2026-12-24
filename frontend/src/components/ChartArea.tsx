@@ -754,10 +754,13 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     engine.setPaneStretches(pendingView.stretches);
     const range = pendingView.visibleRange;
     if (range !== null && times.length > 0) {
-      engine.setVisibleRange(restoreRange(times, range, look));
+      // With Time sync the active chart leads: bars that came since move each market's by its own.
+      const shown = (active ? null : sharedRange(slot)) ?? restoreRange(times, range, look);
+      engine.setVisibleRange(shown);
+      shareRange(slot, shown);
     }
     clearPending(slot);
-  }, [pendingView, data, history.isLoading, times, slot, look]);
+  }, [pendingView, data, history.isLoading, times, slot, look, active]);
 
   // Gap zones of the loaded bars (Structure menu), shared with the Gaps panel.
   const structure = useStructureStore();
