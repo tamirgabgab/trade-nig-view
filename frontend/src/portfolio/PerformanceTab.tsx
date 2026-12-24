@@ -9,7 +9,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
-import { CURRENCIES, money } from './ledgerView.ts';
+import { CURRENCIES, gainMoney, money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
@@ -192,15 +192,15 @@ export function PerformanceTab({
                         ` (${formatFraction(p.benchmark_yearly)} a year)`}
                     </td>
                     <td className={styles.num}>
-                      <Gain value={p.profit} text={money(p.profit, currency)} />
+                      <Gain value={p.profit} text={gainMoney(p.profit, currency)} />
                     </td>
                     {currency === 'ILS' && (
                       <>
                         <td className={styles.num}>
-                          <Gain value={p.prices} text={money(p.prices, 'ILS')} />
+                          <Gain value={p.prices} text={gainMoney(p.prices, 'ILS')} />
                         </td>
                         <td className={styles.num}>
-                          <Gain value={p.dollar} text={money(p.dollar, 'ILS')} />
+                          <Gain value={p.dollar} text={gainMoney(p.dollar, 'ILS')} />
                         </td>
                       </>
                     )}

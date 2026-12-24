@@ -133,10 +133,10 @@ test('the contributions name the fund and add up to the profit', async () => {
   stub();
   renderWithQuery(<DecisionsTab account={null} accounts={ACCOUNTS} />);
   await screen.findByRole('table', { name: 'What made the profit' });
-  expect(row('What made the profit', /^Pension/)).toHaveTextContent('₪50.00');
+  expect(row('What made the profit', /^Pension/)).toHaveTextContent('+₪50.00');
   expect(row('What made the profit', /^Account fees and taxes/)).toHaveTextContent('−₪12.00');
   expect(row('What made the profit', /^The period's profit/)).toHaveTextContent(
-    "The period's profit₪1,410.00₪111.00₪31.00₪0.00−₪12.00₪130.00",
+    "The period's profit₪1,410.00+₪111.00+₪31.00₪0.00−₪12.00+₪130.00",
   );
 });
 

@@ -151,11 +151,13 @@ export function EventResults({ result }: { result: StudyResult }) {
         </Button>
         <CsvButton
           name="event study summary"
+          named
           table={() => eventSummary(result)}
           file={() => csvFileName([result.request.title, 'summary'])}
         />
         <CsvButton
           name="event study occurrences"
+          named
           table={() => eventOccurrences(result, zoneOf)}
           file={() => csvFileName([result.request.title, 'occurrences'])}
         />

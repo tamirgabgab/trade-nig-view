@@ -29,7 +29,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Failed } from './Failed.tsx';
 import { HoldingsMap } from './HoldingsMap.tsx';
-import { dayPercent, holdingId, money, unitPrice } from './ledgerView.ts';
+import { dayPercent, holdingId, gainMoney, money, unitPrice } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 import { Warnings } from './Warnings.tsx';
@@ -68,7 +68,7 @@ function total(all: readonly Row[]): Partial<Record<HoldingColumn, ReactNode>> {
     day: dayCell(day),
     value: money(sum(rows.map((r) => r.value)), 'ILS'),
     weight: real.length > 0 && format(sum(rows.map((r) => r.weight)), 'percent'),
-    gain: <Gain value={gain} text={money(gain, 'ILS')} />,
+    gain: <Gain value={gain} text={gainMoney(gain, 'ILS')} />,
     gain_pct: percentCell(cost > 0 ? (100 * gain) / cost : null),
     cost_ils: money(
       rows.some((r) => r.cost_ils === null) ? null : sum(rows.map((r) => r.cost_ils)),
@@ -77,14 +77,16 @@ function total(all: readonly Row[]): Partial<Record<HoldingColumn, ReactNode>> {
   };
 }
 
-const percentCell = (v: number | null) => <Gain value={v} text={format(v, 'percent')} />;
+const percentCell = (v: number | null) => (
+  <Gain value={v} text={format(v, 'percent', { signed: true })} />
+);
 const dayCell = (day: Row['day']) =>
   day === null ? (
     '—'
   ) : (
     <Gain
       value={day.amount}
-      text={`${money(day.amount, 'ILS')} (${format(dayPercent(day), 'percent')})`}
+      text={`${gainMoney(day.amount, 'ILS')} (${format(dayPercent(day), 'percent', { signed: true })})`}
     />
   );
 
@@ -104,7 +106,7 @@ function cell(r: Row, column: HoldingColumn): ReactNode {
     case 'weight':
       return format(r.weight, 'percent');
     case 'gain':
-      return <Gain value={r.gain} text={money(r.gain, 'ILS')} />;
+      return <Gain value={r.gain} text={gainMoney(r.gain, 'ILS')} />;
     case 'gain_pct':
       return percentCell(r.gain_pct);
     default:

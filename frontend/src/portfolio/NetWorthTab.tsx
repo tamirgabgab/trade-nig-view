@@ -56,7 +56,7 @@ export function NetWorthTab() {
       )}
       {read && portfolio.data !== undefined && (valued || shares !== undefined) && (
         <>
-          <table className={planner.table} aria-label="Net worth today">
+          <table className={`${planner.table} ${styles.pairs}`} aria-label="Net worth today">
             <tbody>
               <tr>
                 <th scope="row">Portfolio</th>

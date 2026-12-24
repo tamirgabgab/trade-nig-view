@@ -43,40 +43,42 @@ export function LeaderboardDetail({
           {formatFraction(h.median_hold_return)}; {h.trades} trades.
         </p>
       )}
-      <table className={`${f.table} ${t.compact}`} aria-label={`Symbols of ${row.name}`}>
-        <thead>
-          <tr>
-            <th>Symbol</th>
-            <th>DSR</th>
-            <th>Return</th>
-            <th title="Buy-and-hold over the same bars">B&amp;H</th>
-            <th>Trades</th>
-            <th title="This row among the run's rows on the symbol, against buy-and-hold (QB3)">
-              Family
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {row.symbols.map((s) => (
-            <tr
-              key={s.symbol}
-              title={
-                s.note ??
-                `Out of sample ${datesIn(s.first ?? '')} to ${datesIn(s.last ?? '')}, ${String(s.trials)} trials`
-              }
-            >
-              <th scope="row">{symbolName(s.symbol)}</th>
-              <td>{ratio(s.deflated_sharpe)}</td>
-              <td>{formatFraction(s.strategy?.cagr)}</td>
-              <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
-              <td>{s.trades ?? s.strategy?.trades ?? '—'}</td>
-              <td className={t.verdict}>
-                <FamilyVerdict row={s.family} />
-              </td>
+      <div className={t.frame}>
+        <table className={`${f.table} ${t.compact}`} aria-label={`Symbols of ${row.name}`}>
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>DSR</th>
+              <th>Return</th>
+              <th title="Buy-and-hold over the same bars">B&amp;H</th>
+              <th>Trades</th>
+              <th title="This row among the run's rows on the symbol, against buy-and-hold (QB3)">
+                Family
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {row.symbols.map((s) => (
+              <tr
+                key={s.symbol}
+                title={
+                  s.note ??
+                  `Out of sample ${datesIn(s.first ?? '')} to ${datesIn(s.last ?? '')}, ${String(s.trials)} trials`
+                }
+              >
+                <th scope="row">{symbolName(s.symbol)}</th>
+                <td>{ratio(s.deflated_sharpe)}</td>
+                <td>{formatFraction(s.strategy?.cagr)}</td>
+                <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
+                <td>{s.trades ?? s.strategy?.trades ?? '—'}</td>
+                <td className={t.verdict}>
+                  <FamilyVerdict row={s.family} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <Button
         size="sm"
         disabled={disabled}

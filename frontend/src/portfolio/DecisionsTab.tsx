@@ -16,7 +16,7 @@ import { RollingChart, type RollingLine } from '../components/RollingChart.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
-import { CURRENCIES, money, sign } from './ledgerView.ts';
+import { CURRENCIES, gainMoney, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import { MyRules } from './MyRules.tsx';
 import { PastSales } from './PastSales.tsx';
@@ -107,7 +107,7 @@ function SameMoney({
                   <td className={styles.num}>{money(same.mine, currency)}</td>
                   <td className={styles.num}>{money(same.theirs, currency)}</td>
                   <td className={styles.num}>
-                    <Gain value={same.ahead} text={money(same.ahead, currency)} />
+                    <Gain value={same.ahead} text={gainMoney(same.ahead, currency)} />
                   </td>
                   <td className={styles.num}>{money(same.per_one, currency)}</td>
                   <td className={styles.num}>
@@ -232,17 +232,17 @@ function Contributions({
               {shekels && (
                 <>
                   <td className={styles.num}>
-                    <Gain value={c.price} text={money(c.price, currency)} />
+                    <Gain value={c.price} text={gainMoney(c.price, currency)} />
                   </td>
                   <td className={styles.num}>
-                    <Gain value={c.dollar} text={money(c.dollar, currency)} />
+                    <Gain value={c.dollar} text={gainMoney(c.dollar, currency)} />
                   </td>
                 </>
               )}
               <td className={styles.num}>{money(c.dividends, currency)}</td>
               <td className={styles.num}>{money(c.fees, currency)}</td>
               <td className={styles.num}>
-                <Gain value={c.total} text={money(c.total, currency)} />
+                <Gain value={c.total} text={gainMoney(c.total, currency)} />
               </td>
             </tr>
           ))}
@@ -259,7 +259,7 @@ function Contributions({
                 <td className={styles.num}>
                   <Gain
                     value={sum((c) => c.price)}
-                    text={money(
+                    text={gainMoney(
                       sum((c) => c.price),
                       currency,
                     )}
@@ -268,7 +268,7 @@ function Contributions({
                 <td className={styles.num}>
                   <Gain
                     value={sum((c) => c.dollar)}
-                    text={money(
+                    text={gainMoney(
                       sum((c) => c.dollar),
                       currency,
                     )}
@@ -289,7 +289,7 @@ function Contributions({
               )}
             </td>
             <td className={styles.num}>
-              <Gain value={data.profit} text={money(data.profit, currency)} />
+              <Gain value={data.profit} text={gainMoney(data.profit, currency)} />
             </td>
           </tr>
         </tbody>
@@ -336,10 +336,10 @@ function Years({ data, currency }: { data: LedgerDecisions; currency: LedgerCurr
                 <Gain value={y.index} text={formatFraction(y.index)} />
               </td>
               <td className={styles.num}>
-                <Gain value={y.ahead_index} text={money(y.ahead_index, currency)} />
+                <Gain value={y.ahead_index} text={gainMoney(y.ahead_index, currency)} />
               </td>
               <td className={styles.num}>
-                <Gain value={y.ahead_untouched} text={money(y.ahead_untouched, currency)} />
+                <Gain value={y.ahead_untouched} text={gainMoney(y.ahead_untouched, currency)} />
               </td>
             </tr>
           ))}

@@ -655,11 +655,11 @@ describe('The portfolio’s face (QW4)', () => {
     expect(await screen.findByText('Prices of 22/12/2026 to 23/12/2026.')).toBeInTheDocument();
     expect(kpi('Value')).toHaveTextContent('Value₪10,000.00All accounts');
     const day = kpi('Day’s change');
-    expect(day).toHaveTextContent('₪100.00+1.01% · 23/12/2026');
+    expect(day).toHaveTextContent('+₪100.00+1.01% · 23/12/2026');
     expect(day).toHaveAttribute('data-dir', 'up');
-    expect(day?.title).toContain('From the prices: ₪150.00\nFrom the dollar: −₪50.00');
+    expect(day?.title).toContain('From the prices: +₪150.00\nFrom the dollar: −₪50.00');
     expect(day?.title).toContain('ZZZ');
-    expect(kpi('Gain since the start')).toHaveTextContent('₪1,500.00+12.35% time-weighted');
+    expect(kpi('Gain since the start')).toHaveTextContent('+₪1,500.00+12.35% time-weighted');
     expect(kpi('Gain on what is held')).toHaveTextContent('−₪170.33−5.37% of its cost');
   });
 
@@ -689,7 +689,7 @@ describe('The portfolio’s face (QW4)', () => {
         .map((r) => /AAPL|MSFT|Total/.exec(r.textContent)?.[0]);
     expect(order()).toEqual([undefined, 'AAPL', 'MSFT', 'Total']);
     expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent(
-      'Total₪60.00 (1.01%)₪10,000.0090.00%₪29.67',
+      'Total+₪60.00 (+1.01%)₪10,000.0090.00%+₪29.67',
     );
     await user.click(within(table).getByRole('button', { name: 'Value (₪)' }));
     await user.click(within(table).getByRole('button', { name: /^Value/ }));
@@ -731,7 +731,7 @@ describe('The portfolio’s face (QW4)', () => {
     });
     const [msft, aapl] = within(map).getAllByRole('button').reverse();
     expect(msft).toHaveAccessibleName(
-      'MSFT +1.01%: Broker; ₪7,000.00, 50.00% of the portfolio; day’s change ₪30.00',
+      'MSFT +1.01%: Broker; ₪7,000.00, 50.00% of the portfolio; day’s change +₪30.00',
     );
     expect(aapl).toHaveAccessibleName(/^AAPL \+1\.01%: Bank; ₪3,000\.00, 21\.43%/);
     // The cash is what an account holds beside its holdings; with no price it has no colour.
