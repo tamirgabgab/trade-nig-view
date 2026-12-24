@@ -543,10 +543,11 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await dialog.getByLabel(/CSV file/).setInputFiles({
       name: 'bank.csv',
       mimeType: 'text/csv',
-      buffer: Buffer.from(LEDGER_CSV, 'utf8'),
+      // Its two buys are in the ledger already (UI2); one more is new.
+      buffer: Buffer.from(`${LEDGER_CSV}08/01/2026,קנייה,AAPL,4,500,0,$\n`, 'utf8'),
     });
     await dialog.getByRole('combobox', { name: 'Kind “קנייה”' }).selectOption('buy');
-    await dialog.getByRole('button', { name: 'Import 2 rows' }).waitFor();
+    await dialog.getByRole('button', { name: 'Import 1 rows' }).waitFor();
     await dialog.getByRole('table', { name: 'Import preview' }).scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await dialog.screenshot(shot('portfolio-import'));
