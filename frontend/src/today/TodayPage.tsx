@@ -130,7 +130,7 @@ function sessionLine({ total, holdings }: LedgerOverview): ReactNode {
         ui().openPage('portfolio', 'holdings');
       }}
     >
-      <span className={styles.main}>
+      <span className={styles.session}>
         {formatDay(total.closes_to)}: {change(total.day)}
         {most !== undefined && most[1].amount !== 0 && (
           <>

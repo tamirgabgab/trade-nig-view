@@ -134,3 +134,9 @@
   color: var(--color-accent-text);
   font-size: var(--text-caption);
 }
+
+/* The portfolio's last session (QW5): whole, on two lines in a narrow card. */
+.session {
+  flex: 1;
+  min-width: 0;
+}
