@@ -35,7 +35,7 @@ async function sharpe(page: Page): Promise<Locator> {
   return row.getByRole('cell').first();
 }
 
-const COMPUTED = /computed with a risk-free rate of 4\.00% a year/;
+const EARNS = (rate: string) => `Idle cash earns ${rate} a year`; // BT1: 2% at first
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -62,7 +62,7 @@ test('a calculation setting moves new runs only, and app.db keeps it', async ({ 
   await expect(before).not.toHaveText('', { timeout: 30_000 });
   const old = await before.textContent();
   const panel = page.getByRole('region', { name: 'Results panel' });
-  await expect(panel).not.toContainText('Settings › Calculations');
+  await expect(panel).toContainText(EARNS('2.00%'));
 
   const calc = await section(page, 'Calculations');
   const rate = calc.getByLabel('Risk-free rate, a year (%)');
@@ -73,10 +73,10 @@ test('a calculation setting moves new runs only, and app.db keeps it', async ({ 
 
   // The run on screen keeps its numbers; a new run is computed with the rate, and says so.
   await expect(await sharpe(page)).toHaveText(old ?? '');
-  await expect(panel).not.toContainText('Settings › Calculations');
+  await expect(panel).toContainText(EARNS('2.00%'));
   await tab.getByRole('button', { name: 'Run backtest' }).click();
   await panel.getByRole('tab', { name: 'Performance' }).click();
-  await expect(panel).toContainText(COMPUTED, { timeout: 30_000 });
+  await expect(panel).toContainText(EARNS('4.00%'), { timeout: 30_000 });
   await expect(await sharpe(page)).not.toHaveText(old ?? '');
 
   // A browser with nothing stored opens on the saved settings.

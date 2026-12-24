@@ -112,7 +112,7 @@ for (const width of [1280, 1440]) {
     await agents.getByRole('tab', { name: 'Accounts' }).click();
     const accounts = agents.getByRole('tabpanel', { name: 'Accounts' });
     await expect(accounts.getByRole('button', { name: 'Start an account' })).toBeDisabled();
-    await expect(accounts.getByText(/beats buy-and-hold: save one/)).toBeVisible();
+    await expect(accounts.getByText(/beats buy-and-hold or cuts risk: save one/)).toBeVisible();
     await accounts.getByRole('button', { name: /^Portfolio / }).click();
     await accounts.getByRole('button', { name: 'Start a portfolio' }).click();
     checked += await checkMoneyFields(

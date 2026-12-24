@@ -32,6 +32,11 @@
   text-align: left;
 }
 
+/* The account beside holding (BT1): every column but the names' is a number, under its heading. */
+.compact.account thead th {
+  text-align: right;
+}
+
 .why {
   display: block;
   color: var(--color-text-muted);

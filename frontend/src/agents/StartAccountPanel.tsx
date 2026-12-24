@@ -32,7 +32,8 @@ const SIDES: readonly [Side, string][] = [
 /**
  * "Start an account" (AG2): a side, a saved model of that side (its newest by default), the
  * shekels and its limits (AG4: the profile's by default); a model that does not do what its role
- * asks (BT1) cannot be chosen, and one that cuts risk says so. The account starts flat at the next session: its first entry is a new signal.
+ * asks (BT1) cannot be chosen, and one that cuts risk says so. The account starts flat at the
+ * next session: its first entry is a new signal.
  */
 export function StartAccountPanel({
   profile,

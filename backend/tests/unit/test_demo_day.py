@@ -61,6 +61,18 @@ OVERVIEW = "/ledger/overview"
 STRIP = "/quotes?symbols=AAPL%2CSPY"
 
 
+#: The leaderboard's boards and its 20 diversified ETFs (BT1).
+BOARDS = "/leaderboard"
+BOARD = f"{BOARDS}/position"
+ETFS = [f"E{k}" for k in range(20)]
+
+
+def _board(role: str | None, account: Any, *, passes: bool | None) -> dict[str, Any]:
+    """A leaderboard whose last run has one row."""
+    row = {"name": SECRET_NAME, "account": account, "passes": passes}
+    return {"diversified": list(ETFS), "run": {"config": {"role": role}, "rows": [row]}}
+
+
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
     """A walk of the Risk tab's tests, by one method."""
     tested = {"method": "normal", "periods": periods, "broken": broken, "expected": periods / 20}
@@ -520,9 +532,15 @@ def _good() -> dict[str, Any]:
                     "portfolio": {"goal_odds_pct": 80.0},
                     "general": {"strip": {"show": True, "symbols": ["AAPL", "SPY", "GONE"]}},
                     "planner": {"gains_tax_pct": 25.0, "dividend_tax_pct": 25.0},
+                    "calculations": {"risk_free_pct": 2.0, "cash_interest": True},
                 },
             },
         ),
+        BOARD: (200, _board("beat", {"strategy": {}}, passes=False)),
+        f"{BOARDS}/long_term": (200, _board(None, None, passes=None)),
+        f"{BOARDS}/swing": (200, {"run": None}),
+        f"{BOARDS}/day": (200, {"run": None}),
+        **{f"/bars?symbol={s}&interval=1D&limit=1": (200, {"bars": [{}]}) for s in ETFS},
         "/research": (
             200,
             [
@@ -1649,6 +1667,15 @@ CASES: list[tuple[str, Change, str, str]] = [
         "SKIP",
         "the strip is off",
     ),
+    ("2080 [BT1]", _set(BOARD, "diversified", to=["SPY"]), "FAIL", "1 of 20 diversified"),
+    (
+        "2080 [BT1]",
+        _set("/bars?symbol=E7&interval=1D&limit=1", "bars", to=[]),
+        "FAIL",
+        "no daily bars yet: E7",
+    ),
+    ("2080 [BT1]", _set(BOARD, "run", "rows", 0, "passes", to=None), "FAIL", "a row's judgement"),
+    ("2080 [BT1]", _set(BOARD, "run", to=None), "PASS", "last runs read: 1; idle cash earns 2%"),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

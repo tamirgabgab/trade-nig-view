@@ -54,18 +54,20 @@ export function CalculationsSettings() {
             set({ annualisation });
           }}
         />
-        <NumberField
-          label="Risk-free rate, a year (%)"
-          text="Risk-free rate, a year"
-          unit="%"
-          value={c.risk_free_pct}
-          min={CALC_RANGES.risk_free_pct[0]}
-          max={CALC_RANGES.risk_free_pct[1]}
-          step={0.25}
-          onCommit={(risk_free_pct) => {
-            set({ risk_free_pct });
-          }}
-        />
+        <div className={styles.fields}>
+          <NumberField
+            label="Risk-free rate, a year (%)"
+            text="Risk-free rate, a year"
+            unit="%"
+            value={c.risk_free_pct}
+            min={CALC_RANGES.risk_free_pct[0]}
+            max={CALC_RANGES.risk_free_pct[1]}
+            step={0.25}
+            onCommit={(risk_free_pct) => {
+              set({ risk_free_pct });
+            }}
+          />
+        </div>
         <label className={panel.check}>
           <input
             type="checkbox"
@@ -89,8 +91,8 @@ export function CalculationsSettings() {
         />
         <p className={styles.hint}>
           The volatility, the Sharpe and the Sortino of a backtest, research and the evaluations.
-          The rate and its interest also apply to a new leaderboard run and a new paper account; the
-          trades never move.
+          The rate and its interest also apply to a new leaderboard run and a new paper account; a
+          rule&apos;s entries and exits never move.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

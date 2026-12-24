@@ -36,10 +36,13 @@ function AccountTable({ row, role }: { row: LeaderboardRow; role: ModelRole }) {
   return (
     <>
       <p className={f.note}>
-        On one account, {ROLES[role].toLowerCase()}: out of sample {passText(row.passes)}, on the
-        holdout {passText(row.holdout?.passes)}.
+        {ROLES[role]}, on one account of all its symbols? Out of sample: {passText(row.passes)}. On
+        the holdout: {passText(row.holdout?.passes)}.
       </p>
-      <table className={`${f.table} ${t.compact}`} aria-label={`Account of ${row.name}`}>
+      <table
+        className={`${f.table} ${t.compact} ${t.account}`}
+        aria-label={`Account of ${row.name}`}
+      >
         <thead>
           <tr>
             <td />

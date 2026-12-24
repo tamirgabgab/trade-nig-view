@@ -234,7 +234,9 @@ describe('Leaderboard', () => {
     expect(first).toHaveTextContent('0.97Yes40');
     expect(second).toHaveTextContent('0.97No40');
     expect(
-      screen.getByText('On one account, cuts risk: out of sample Yes, on the holdout No.'),
+      screen.getByText(
+        'Cuts risk, on one account of all its symbols? Out of sample: Yes. On the holdout: No.',
+      ),
     ).toBeInTheDocument();
     const one = screen.getByRole('table', { name: 'Account of weekly_trend, long only' });
     expect(
