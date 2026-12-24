@@ -43,7 +43,12 @@ export function LeaderboardDetail({
           {formatFraction(h.median_hold_return)}; {h.trades} trades.
         </p>
       )}
-      <div className={t.frame}>
+      <div
+        className={t.frame}
+        tabIndex={0}
+        role="group"
+        aria-label={`Symbols of ${row.name}, scrolls sideways`}
+      >
         <table className={`${f.table} ${t.compact}`} aria-label={`Symbols of ${row.name}`}>
           <thead>
             <tr>
