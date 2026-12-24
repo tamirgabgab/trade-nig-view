@@ -24,6 +24,7 @@ import { PlannerSummary } from './PlannerSummary.tsx';
 import { PlannerTaxYearsTable } from './PlannerTaxYearsTable.tsx';
 import { PlannerVehicles } from './PlannerVehicles.tsx';
 import { PlannerVehiclesTable } from './PlannerVehiclesTable.tsx';
+import { useRunBefore } from './useRunBefore.ts';
 import { vehicleRows } from './vehicleRows.ts';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
@@ -68,6 +69,12 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const [ran, setRan] = useState<Ran | null>(null);
   const [depths, setDepths] = useState<AssetDepth[] | null>(null);
   const inputs = useRef<HTMLFormElement>(null);
+  const s = result?.summary;
+  const before = useRunBefore(
+    s === undefined || ran === null
+      ? null
+      : { key: ran.key, values: [s.net_value, s.net_gain, s.xirr_net, s.net_value_real] },
+  );
   // The error, with the inputs it was for: an edit, a reset or the other option clears it.
   const [failed, setFailed] = useState<{ problem: PlannerProblem; form: typeof form } | null>(null);
   const error = failed?.form === form ? failed.problem : null;
@@ -207,6 +214,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               />
               <PlannerSummary
                 summary={result.summary}
+                before={before}
                 end={result.path.at(-1)?.date}
                 rate={result.usd_ils_last}
                 fxSource={result.fx_source}

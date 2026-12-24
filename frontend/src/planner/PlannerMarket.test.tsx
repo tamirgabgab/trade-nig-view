@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
+import { usePlannerBaselineStore } from '../store/plannerBaselineStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -49,6 +50,7 @@ const problem = (detail: string, extra: object = {}) =>
   );
 
 beforeEach(() => {
+  usePlannerBaselineStore.setState({ kept: {} });
   usePlannerStore.setState({ ...sanitizePersisted(null) });
 });
 
@@ -172,6 +174,52 @@ describe('PlannerMarket', () => {
     await waitFor(() => {
       expect(amounts).toEqual([10_000, 20_000, 30_000]);
     });
+  });
+
+  it('sets the headline against the previous run, or the kept baseline (UI1)', async () => {
+    const user = userEvent.setup();
+    // 100,000 more, and one point a year more, for each 10,000 above the first deposit's.
+    stubApi({
+      '/api/planner/market': (_url, init) => {
+        const sent = JSON.parse(init?.body as string) as { deposits: { amount: number }[] };
+        const step = (sent.deposits[0]?.amount ?? 0) / 10_000 - 1;
+        return jsonResponse({
+          ...RESULT,
+          summary: {
+            ...SUMMARY,
+            net_value: SUMMARY.net_value + 100_000 * step,
+            xirr_net: SUMMARY.xirr_net + 0.01 * step,
+          },
+        });
+      },
+    });
+    renderWithQuery(<PlannerMarket hidden={false} />);
+    const amount = screen.getByLabelText('Deposit amount 1');
+    const run = async (value: string, text: string) => {
+      await user.clear(amount);
+      await user.type(amount, `${value}{Control>}{Enter}{/Control}`);
+      await screen.findByText(text);
+    };
+    const number = (label: string) => screen.getByText(label).closest('div');
+    const NET = 'Net value on 02/01/2025';
+
+    await run('10000', '₪371,628.59');
+    expect(number(NET)).toHaveTextContent(`${NET}₪371,628.59`);
+    expect(screen.queryByText(/^Under each number/)).toBeNull();
+    await run('20000', '₪471,628.59');
+    expect(number(NET)).toHaveTextContent('+₪100,000.00');
+    expect(number('Yearly return, net')).toHaveTextContent('+1.00 points');
+    expect(screen.getByText(/difference from the previous run/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Keep as baseline' }));
+    expect(screen.getByText(/^This run is the baseline, kept on /)).toBeVisible();
+    expect(number(NET)).not.toHaveTextContent('+');
+    await run('50000', '₪771,628.59');
+    await run('40000', '₪671,628.59');
+    // Two steps above the baseline, not one below the run before.
+    expect(number(NET)).toHaveTextContent('+₪200,000.00');
+    expect(screen.getByText(/difference from the baseline kept on/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear baseline' }));
+    expect(number(NET)).toHaveTextContent('−₪100,000.00');
   });
 
   it('taxes every year on request: a row a year, and the deposits without a tax of their own', async () => {

@@ -1,8 +1,11 @@
+import { CURRENCY_DEFAULTS, setCurrencySettings } from '../components/formatNumber.ts';
 import {
+  cardShekels,
   fx,
   percent,
   plainPercent,
   price,
+  ratePoints,
   shekels,
   signedShekels,
   yearsNumber,
@@ -20,6 +23,22 @@ describe('planner formats', () => {
     expect(signedShekels(-0.3)).toBe('−₪0.30');
     expect(signedShekels(0.004)).toBe('₪0.00');
     expect(signedShekels(-0.004)).toBe('₪0.00');
+  });
+
+  it('writes a card’s change in the card’s own currency, and a rate’s in points (UI1)', () => {
+    expect(signedShekels(100_000, 4)).toBe('+₪100,000.00');
+    setCurrencySettings({ ...CURRENCY_DEFAULTS, home: 'USD' });
+    expect([cardShekels(100_000, 4), signedShekels(100_000, 4), signedShekels(100_000)]).toEqual([
+      '$25,000.00',
+      '+$25,000.00',
+      '+₪100,000.00',
+    ]);
+    setCurrencySettings(CURRENCY_DEFAULTS);
+    expect([0.0132, -0.008, 0].map(ratePoints)).toEqual([
+      '+1.32 points',
+      '−0.80 points',
+      '0.00 points',
+    ]);
   });
 
   it('shows shekels with their agorot, with a real minus sign', () => {

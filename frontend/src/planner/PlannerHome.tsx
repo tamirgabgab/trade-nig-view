@@ -13,6 +13,7 @@ import { PlannerInflation } from './PlannerInflation.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { useHomeTaxes } from './useHomeTaxes.ts';
+import { useRunBefore } from './useRunBefore.ts';
 import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
 import { PlannerError } from './PlannerError.tsx';
@@ -34,6 +35,12 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
   // What gave the result: an edit after it marks it (UI1).
   const [ran, setRan] = useState<Ran | null>(null);
   const inputs = useRef<HTMLFormElement>(null);
+  const s = result?.summary;
+  const before = useRunBefore(
+    s === undefined || ran === null
+      ? null
+      : { key: ran.key, values: [s.net_worth, s.xirr, s.net_worth_real, s.xirr_real] },
+  );
   const [error, setError] = useState<PlannerProblem | null>(null);
 
   const ready = taxes !== null && home.start !== '' && home.end !== '';
@@ -121,7 +128,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
           running={running}
           onAgain={() => inputs.current?.requestSubmit()}
         >
-          {result !== null && <PlannerHomeResults result={result} />}
+          {result !== null && <PlannerHomeResults result={result} before={before} />}
         </PlannerRan>
       </div>
     </div>

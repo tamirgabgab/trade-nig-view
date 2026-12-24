@@ -1,4 +1,5 @@
 import type { HomeResult } from '../api/planner.ts';
+import type { HeadlineValues } from '../store/plannerBaselineStore.ts';
 import { PlannerStory } from './PlannerStory.tsx';
 import { homeStory } from './plannerSentence.ts';
 import { datesIn, formatDay } from '../components/calendar.ts';
@@ -7,7 +8,7 @@ import styles from './Planner.module.css';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerLinesChart } from './PlannerLinesChart.tsx';
-import { percent, shekels, signedShekels } from './plannerFormat.ts';
+import { percent, ratePoints, shekels, signedShekels } from './plannerFormat.ts';
 import { flow, level } from './plannerColumns.ts';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 
@@ -58,7 +59,14 @@ const rise = (fraction: number) => {
 };
 
 /** An apartment run: the totals, each track, and the months until the sale and of the loan. */
-export function PlannerHomeResults({ result }: { result: HomeResult }) {
+export function PlannerHomeResults({
+  result,
+  before,
+}: {
+  result: HomeResult;
+  /** The headline of the run before this one (UI1). */
+  before: HeadlineValues | null;
+}) {
   const s = result.summary;
   // The stress rows are over the loan's whole term, so they are set against its highest payment.
   const highest = Math.max(0, ...result.schedule.map((row) => row.payment));
@@ -74,22 +82,40 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
         assumptions={result.assumptions}
       />
       <PlannerHeadline
-        lead={[
-          sold === undefined
-            ? 'Net worth at the sale'
-            : `Net worth at the sale on ${formatDay(sold)}`,
-          shekels(s.net_worth),
-          'The value less the costs, the balance and the tax',
-        ]}
-        beside={[
+        tab="home"
+        numbers={[
           [
-            'Yearly return',
-            percent(s.xirr),
-            'XIRR on the cash put in: the equity, the costs and the payments, against the rent and the net worth',
+            [
+              sold === undefined
+                ? 'Net worth at the sale'
+                : `Net worth at the sale on ${formatDay(sold)}`,
+              shekels(s.net_worth),
+              'The value less the costs, the balance and the tax',
+            ],
+            s.net_worth,
+            signedShekels,
           ],
-          ['Net worth, real', shekels(s.net_worth_real), 'In shekels of the purchase day'],
-          ['Yearly return, real', percent(s.xirr_real), 'After inflation'],
+          [
+            [
+              'Yearly return',
+              percent(s.xirr),
+              'XIRR on the cash put in: the equity, the costs and the payments, against the rent and the net worth',
+            ],
+            s.xirr,
+            ratePoints,
+          ],
+          [
+            ['Net worth, real', shekels(s.net_worth_real), 'In shekels of the purchase day'],
+            s.net_worth_real,
+            signedShekels,
+          ],
+          [
+            ['Yearly return, real', percent(s.xirr_real), 'After inflation'],
+            s.xirr_real,
+            ratePoints,
+          ],
         ]}
+        before={before}
         groups={[
           [
             'Purchase',

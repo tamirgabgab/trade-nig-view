@@ -1,18 +1,29 @@
 import type { MarketSummary } from '../api/planner.ts';
 import { formatDay } from '../components/calendar.ts';
+import type { HeadlineValues } from '../store/plannerBaselineStore.ts';
 import type { PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
-import { cardShekels, fxSourceNote, percent, shekels } from './plannerFormat.ts';
+import {
+  cardShekels,
+  fxSourceNote,
+  percent,
+  ratePoints,
+  shekels,
+  signedShekels,
+} from './plannerFormat.ts';
 
 /** The totals of a run: what went in, what it is worth, and what is left after fees and tax.
  * `end` is the day it was sold (from the run, not the form). */
 export function PlannerSummary({
   summary,
+  before,
   end,
   rate,
   fxSource,
 }: {
   summary: MarketSummary;
+  /** The headline of the run before this one (UI1). */
+  before: HeadlineValues | null;
   end?: string | undefined;
   /** The run's last ₪ per $: the cards' totals in the home currency (DEF5). */
   rate?: number | null | undefined;
@@ -20,20 +31,35 @@ export function PlannerSummary({
   fxSource?: 'boi' | 'yahoo' | 'official' | null | undefined;
 }) {
   const card = (value: number) => cardShekels(value, rate);
+  /** A card's change, in the card's own currency. */
+  const cardChange = (value: number) => signedShekels(value, rate);
   const fees = summary.deposit_fees + summary.commissions + summary.account_fees;
   const label = end === undefined ? 'Net value' : `Net value on ${formatDay(end)}`;
   const note = fxSourceNote(fxSource, rate);
   const lead: PlannerCard =
     note === undefined ? [label, card(summary.net_value)] : [label, card(summary.net_value), note];
-  const beside: PlannerCard[] = [
-    ['Net gain', card(summary.net_gain)],
-    ['Yearly return, net', percent(summary.xirr_net), 'XIRR after tax'],
-    ['Net value, real', shekels(summary.net_value_real), 'In shekels of the first deposit’s day'],
-  ];
   return (
     <PlannerHeadline
-      lead={lead}
-      beside={beside}
+      tab="market"
+      numbers={[
+        [lead, summary.net_value, cardChange],
+        [['Net gain', card(summary.net_gain)], summary.net_gain, cardChange],
+        [
+          ['Yearly return, net', percent(summary.xirr_net), 'XIRR after tax'],
+          summary.xirr_net,
+          ratePoints,
+        ],
+        [
+          [
+            'Net value, real',
+            shekels(summary.net_value_real),
+            'In shekels of the first deposit’s day',
+          ],
+          summary.net_value_real,
+          signedShekels,
+        ],
+      ]}
+      before={before}
       groups={[
         [
           'Money',

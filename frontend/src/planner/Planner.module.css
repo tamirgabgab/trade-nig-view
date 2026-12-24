@@ -991,6 +991,26 @@
   font-size: var(--text-display);
 }
 
+/* The number's difference from the baseline or from the run before (UI1): no gain colour, as a
+   higher loan or tax is no gain. */
+.headline dd.change,
+.headline .lead dd.change {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+/* What the differences are from, and the baseline's buttons. */
+.against {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
 .groups {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
