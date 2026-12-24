@@ -95,15 +95,14 @@ from app.analysis.transforms import Transform
 from app.analysis.watch import (
     FALSE,
     MAX_TAIL,
-    TAIL_LENGTHS,
     TRUE,
     UNBOUNDED,
     UNDECIDED,
-    YEARLY,
     RuleInputs,
     WatchState,
     WatchTrigger,
     bars_short,
+    computed,
     describe,
     holding,
     rule_inputs,
@@ -111,6 +110,7 @@ from app.analysis.watch import (
     step,
     tail_bars,
     verdicts,
+    yearly,
 )
 from app.backtest.market import close_times, last_closed
 from app.backtest.python_loader import (
@@ -490,7 +490,7 @@ class WatcherRule(BaseModel):
         expression's look-back)."""
         if self.machine is not None:
             m = compiled(self.machine, self.interval)
-            return max(m.lookback, self._yearly(m.indicators))
+            return max(m.lookback, yearly(self.interval, m.indicators))
         agos = [0]
         longest = 0
         band = 0  # the bars a row with `until` looks back over
@@ -505,18 +505,14 @@ class WatcherRule(BaseModel):
                         longest = max(longest, FIELDS[side.field].bars)
                     if side.expr is not None:
                         longest = max(longest, exprs[side.expr].lookback - 1)
+        read = {i for x in exprs.values() for i in x.indicators}
         for ind in self.filters.indicators:
             if ind.interval is None:
                 spec = get_spec(ind.id)
-                longest = max(longest, spec.warmup(resolve_params(spec, ind.params)) + 1)
-        read = {i.id for i in self.filters.indicators if i.interval is None}
-        longest = max(longest, self._yearly(read.union(*(x.indicators for x in exprs.values()))))
-        return longest + max(agos) + band + self.hold_bars
-
-    def _yearly(self, read: Collection[str]) -> int:
-        """The look-back whose tail is the longest there is, for an indicator that measures the
-        bars a year on what is read (0: none, or a year of them is in any tail)."""
-        return MAX_TAIL // TAIL_LENGTHS if self.interval.is_intraday and YEARLY & {*read} else 0
+                params = resolve_params(spec, ind.params)
+                longest = max(longest, spec.warmup(params) + 1)
+                read.update(computed(spec.id, params))
+        return max(longest, yearly(self.interval, read)) + max(agos) + band + self.hold_bars
 
 
 @dataclass(frozen=True, slots=True)
@@ -2017,7 +2013,8 @@ class AlertService:
             logger.warning("Watcher %s: its follow-ups' exit is not read: %s", alert.id, e.detail)
             plan = found = None
             exit_exprs = {}
-        back = max([rule.lookback(), *(x.lookback for x in exit_exprs.values())])
+        reads = [max(x.lookback, yearly(rule.interval, x.indicators)) for x in exit_exprs.values()]
+        back = max([rule.lookback(), *reads])
         # a strategy's own look-back (SPEC["lookback"]), else NT2's cap
         tail = tail_bars(back) if module is None else module.lookback or MAX_TAIL
         machine = None if rule.machine is None else compiled(rule.machine, rule.interval)
@@ -2082,7 +2079,9 @@ class AlertService:
         specs, params = rule_params(rule.filters)
 
         def context(interval: Interval) -> BarFrame:  # an indicator's own, longer interval
-            n = max(tail_bars(s.warmup(p) + 1) for s, p in zip(specs, params, strict=True))
+            own = list(zip(specs, params, strict=True))
+            read = {i for s, p in own for i in computed(s.id, p)}
+            n = tail_bars(max(yearly(interval, read), *(s.warmup(p) + 1 for s, p in own)))
             frame = self._read(info.symbol, rule, interval, n).frame
             return frame.take(close_times(frame.time, interval, info) <= now)
 

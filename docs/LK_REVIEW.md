@@ -10,7 +10,7 @@
   reproduced before it was fixed, and every fix of code has a test that failed before it.
 - The user's answers before LK16 (`LK_PLAN.md`): a finding that moves a number is fixed here with an ADR; one that
   would move a golden model or a `test_*_unchanged` snapshot goes to a round of its own. **No golden model and no
-  snapshot was changed**; LK-K7 is the one finding left for such a round.
+  snapshot was changed**; LK-K7 was the one finding left for such a round (ADR 0252).
 
 ## Fixed
 
@@ -43,15 +43,16 @@
 | LK-K4 | `within`, `if`, `change` and `zscore` over an axis are held and not drawn | Their value on a bar depends on other bars, so a point of the plane has no one answer; the sentence now says so |
 | LK-K5 | The Logic analyzer's and the Phase plane's buttons stay on for an expression that is a number | The refusal says why at once, and the Schematic does draw it |
 | LK-K6 | A second value typed in the drawing while the first is refused is not sent | The refusal is on the screen, and the first value is still in the field |
-| LK-K7 | On a price that stopped moving, Stochastic RSI stretches the rounding of the RSI (about $10^{-14}$) to 0..100 instead of being empty | The golden model does the same, and the fix moves one of its bars (AAPL, lengths 5 and 3): for a round of its own. At the default lengths no bar of the 13 fixtures is affected |
+| LK-K7 | On a price that stopped moving, Stochastic RSI stretched the rounding of the RSI (about $10^{-14}$) to 0..100 instead of being empty | **Fixed after the phase (ADR 0252).** The golden model did the same, so it had a round of its own: five of its bars moved (AAPL, lengths 5 and 3; this row first said one), and none at the default lengths |
 | LK-K8 | Klinger counts a bar whose `hlc3` did not change as a fall when the three prices' sum rounds differently (16 of 195 such bars) | The golden model compares the same doubles; a tolerance moves the KVO, and TradingView's own rounding could not be checked here |
 | LK-K9 | A/D, the Chaikin Oscillator, the Force Index and Klinger read 0 on a symbol without volume, where CMF reads nothing | A sum of signed volume is 0, as OBV's is; the pages say it, the chart says why, and the registry's comment now does too |
 | LK-K10 | The Chandelier Exit's side can differ between two histories at a multiple of 10 and more | The side depends on where the history starts, as Supertrend's does; the page's Limits say it |
 
 ## Outside Phase LK (reported, not fixed here)
 
-- `hv` (the annualised historical volatility) has LK-2's limit on intraday bars. It is one word in the code; it moves
-  numbers of the Volatility tab, so it waits for the user's decision.
+- `hv` (the annualised historical volatility) had LK-2's limit in an intraday watcher. **Fixed after the phase (ADR 0252)**,
+  with three ways to a rule that LK-2 had missed. This line first said that the fix moves the Volatility tab; it does not, the
+  tab reads the whole history.
 - LP9 and XY7: a flag output of an overlay (a direction, a state) is written as a price in the screener's column
   (`backend/app/api/screens.py`) and in the tool catalogue (`backend/app/tools/catalog.py`).
 - NT3: the check of an expression in an indicator's settings (`ExpressionParam.tsx`) can answer late and put back the

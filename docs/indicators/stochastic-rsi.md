@@ -26,8 +26,9 @@ $$
 | $s_k, s_d$ | the smoothing of K and of D | bars (default 3 and 3) |
 | $K_t, D_t$ | the two lines | 0 to 100 |
 
-**A window where the RSI did not move** (a straight run keeps it at 100) has no range: it is empty, never a made-up
-number, and so are the averages over it.
+**A window where the RSI did not move** has no range: a straight run keeps it at 100, and a price that stopped (a halt,
+a thin market) keeps it where it was. It is empty, never a made-up number, and so are the averages over it. A range of
+$10^{-10}$ or less counts as none: it is the computer's rounding, and one tick moves the RSI by far more.
 
 ## Defaults
 
@@ -54,7 +55,8 @@ In its own pane: **K** (blue) and **D** (orange), with the levels 80 and 20.
 ## Limits
 - **Two layers of smoothing and a range of a range:** fast and noisy; tuning its four lengths on a backtest is
   in-sample.
-- **No range, no value:** in a straight run the line breaks.
+- **No range, no value:** in a straight run, and where the price did not change for $n$ bars, the line breaks. With a
+  Stochastic length of 2 that is every bar that closed where the one before it did.
 
 ## Where it comes from
 - T. Chande and S. Kroll, *The New Technical Trader* (1994).
