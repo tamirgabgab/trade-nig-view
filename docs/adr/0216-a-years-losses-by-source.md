@@ -1,6 +1,6 @@
 # ADR 0216 — A year's losses by where they came from, by rules the user sets
 
-- Status: Accepted (2026-12-21)
+- Status: Accepted (2026-12-21); amended by ADR 0250
 - Round: RM0, the first of Phase RM ([RM_PLAN.md](../RM_PLAN.md), "Answers (2026-12-21, before RM0)"). Extends ADR 0096
   (the Planner's tax by year) and ADR 0194 (the real portfolio's). **Numbers move by the user's decision**: the Income &
   tax tab's years, past ones too, and a Planner plan taxed every year. `app.db` goes to schema version 10.

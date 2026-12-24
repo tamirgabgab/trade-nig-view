@@ -12,13 +12,11 @@ import { isEmpty } from './schematicLayout.ts';
 export function BlockEditor({
   id,
   blocks,
-  busy,
   onPin,
   onEdit,
 }: {
   id: number;
   blocks: readonly Block[];
-  busy: boolean;
   /** Open an input's list. */
   onPin: (pin: number) => void;
   onEdit: (edit: SchematicEdit) => void;
@@ -48,7 +46,6 @@ export function BlockEditor({
             Change to
             <select
               value={op}
-              disabled={busy}
               onChange={(e) => {
                 onEdit({ do: 'change', block: id, op: e.target.value });
               }}
@@ -64,7 +61,6 @@ export function BlockEditor({
         {saved && (
           <Button
             size="sm"
-            disabled={busy}
             onClick={() => {
               onEdit({ do: 'write_out', block: id });
             }}
@@ -76,7 +72,6 @@ export function BlockEditor({
           <Button
             size="sm"
             variant="danger"
-            disabled={busy}
             onClick={() => {
               onEdit({ do: 'remove', block: id });
             }}
@@ -101,7 +96,6 @@ export function BlockEditor({
               ) : at >= pins.length ? (
                 <Button
                   size="sm"
-                  disabled={busy}
                   onClick={() => {
                     onEdit({ do: 'give', block: id, pin: at, text: '' });
                   }}
@@ -114,7 +108,6 @@ export function BlockEditor({
                     size="sm"
                     className={styles.input}
                     aria-label={`${name(pin)}: ${isEmpty(pin) ? 'empty' : textOf(pin, blocks)}`}
-                    disabled={busy}
                     onClick={() => {
                       onPin(at);
                     }}
@@ -126,7 +119,6 @@ export function BlockEditor({
                       size="sm"
                       variant="ghost"
                       aria-label={`Remove ${name(pin)}`}
-                      disabled={busy}
                       onClick={() => {
                         onEdit({ do: 'spare', block: id, pin: at });
                       }}
@@ -141,7 +133,6 @@ export function BlockEditor({
           {edit.grows && (
             <Button
               size="sm"
-              disabled={busy}
               onClick={() => {
                 onEdit({ do: 'grow', block: id });
               }}

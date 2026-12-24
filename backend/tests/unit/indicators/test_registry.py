@@ -169,6 +169,17 @@ def test_warmup_matches_the_nan_prefix(spec: IndicatorSpec, length: int) -> None
 
 
 @pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
+@pytest.mark.parametrize("bars", [0, 1])
+def test_a_young_symbol_has_no_values_not_a_failure(spec: IndicatorSpec, bars: int) -> None:
+    """A stock listed this month has no closed bar on 1M: every reader of the indicator gets
+    empty columns (LK16: Squeeze raised, and took a screener's whole run down with it)."""
+    out = spec.run(clean_frame().take(slice(0, bars)), spec.defaults())
+    assert {name: len(values) for name, values in out.items()} == dict.fromkeys(
+        (o.name for o in spec.outputs), bars
+    )
+
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
 def test_enum_option_labels_match_options(spec: IndicatorSpec) -> None:
     for p in spec.params:
         if p.option_labels:

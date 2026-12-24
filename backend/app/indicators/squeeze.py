@@ -47,7 +47,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     mid, dev = core.sma(close, b), float(params["mult"]) * core.stdev(close, b)
     if params["use_true_range"]:
         span = core.true_range(high, low, close)
-        span[0] = np.nan  # Pine's ``tr`` has no previous close on bar 0
+        span[:1] = np.nan  # Pine's ``tr`` has no previous close on bar 0
     else:
         span = high - low
     centre, width = core.sma(close, k), float(params["kc_mult"]) * core.sma(span, k)

@@ -59,7 +59,7 @@ UNKNOWN = -1
 CANCEL, LIMIT, MERGED = -1, -2, -3
 NO, YES, EITHER = 0, 1, 2
 #: The most ways :func:`settle` follows; a machine with more is not known on the bars read.
-MAX_WAYS = 1000
+MAX_WAYS = 5000
 
 #: What a way remembers, by name; None: a value from before the bars read.
 Kept = tuple[tuple[str, float | None], ...]
@@ -91,6 +91,7 @@ class Machine:
     cancel: Compiled | None
     #: The most bars a condition or a remembered value reads, its own included.
     lookback: int
+    indicators: frozenset[str]  # what they compute
 
 
 class Step(NamedTuple):
@@ -226,7 +227,8 @@ def _compiled(text: str, interval: Interval) -> Machine:
     reads = [w.when for s in states for w in s.moves]
     reads += [c for s in states for _, c in s.remember] + ([] if cancel is None else [cancel])
     found = [replace(s, holds=h) for s, h in zip(states, _held(states, cancel), strict=True)]
-    return Machine(tuple(found), cancel, max(c.lookback for c in reads))
+    used = frozenset(i for c in reads for i in c.indicators)
+    return Machine(tuple(found), cancel, max(c.lookback for c in reads), used)
 
 
 def compiled(body: StateMachine, interval: Interval) -> Machine:

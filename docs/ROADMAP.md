@@ -1067,7 +1067,9 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK15 — State machines seen and checked: the drawing with the state on a bar and how often each row moved it, a lane
   of states, what followed each state as the Event study measures it, and the machine changed in its drawing in the
   watcher's form (2026-12-23, ADR 0243)
-- [ ] LK16 — The close: learn pages, the guide, the review, one combined demo
+- [x] LK16 — The close: the review of the whole phase (`docs/LK_REVIEW.md`: 16 findings fixed, 10 kept with their reason),
+  a learn page to start from (Rules and logic) and the 23 indicators' pages in the enforced template, the guide's table of
+  what is new and where, one combined demo of 8 steps (2026-12-23, ADR 0246)
 
 ### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21; done 2026-12-23, demo pending)
 Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 12 rounds that answer "what if I sell",

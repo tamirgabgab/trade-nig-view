@@ -297,16 +297,14 @@ def read_watcher(
     alerts: AlertService,
     sector_of: Callable[[str], int],
     clock: float,
-    aged_at: Callable[[SymbolInfo], float] | None = None,
 ) -> RuleRead:
-    """A watcher's rule on ``symbol``, read on its own bars as its check reads them (``aged_at``:
-    the time a bar's age is counted to, when it is not ``clock``)."""
+    """A watcher's rule on ``symbol``, read on its own bars as its check reads them."""
     alert, rule, log = watcher_of(of, alerts)
     if rule.strategy is not None:
         raise LanesError("A Python strategy has no rows to open")
     if rule.machine is not None:
         raise LanesError("A state machine has states, not rows: its Schematic tab draws them")
-    result, inputs, _ = read_rule(rule, symbol, service, alerts, sector_of, clock, aged_at)
+    result, inputs, _ = read_rule(rule, symbol, service, alerts, sector_of, clock)
     trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
     return RuleRead(
         rule.filters, inputs, result, rule.interval,
@@ -322,7 +320,6 @@ def read_rule(
     alerts: AlertService,
     sector_of: Callable[[str], int],
     clock: float,
-    aged_at: Callable[[SymbolInfo], float] | None = None,
 ) -> tuple[BarsResult, RuleInputs, IndicatorSource]:
     """The bars a watcher's check reads ``symbol`` on, and what its rule reads on them. A state
     machine's: those that have closed, the newest ``machine_history.MAX_BARS`` of them."""
@@ -359,8 +356,7 @@ def read_rule(
         info, lambda name, interval: bars(name, interval).frame,
     )  # fmt: skip
     closes = close_times(frame.time, rule.interval, info)
-    aged = clock if aged_at is None else aged_at(info)
-    inputs = rule_inputs(rule.filters, frame, rule.interval, info, source, closes, aged, sector)
+    inputs = rule_inputs(rule.filters, frame, rule.interval, info, source, closes, clock, sector)
     return result, inputs, source
 
 

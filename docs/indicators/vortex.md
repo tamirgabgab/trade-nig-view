@@ -51,7 +51,8 @@ In its own pane: **VI+** (blue) and **VI−** (pink).
 ## Limits
 - **Crosses whipsaw** in a range, as any crossover does.
 - **The length.** 14 comes from the original article; tuning it on a backtest is in-sample.
-- **A bar's range from a gap** counts in the true range but not in the movements, so gappy symbols read lower.
+- **A gap** counts whole in the true range, and in the movements it adds to the larger one what it takes from the
+  smaller, so the two lines of a gappy symbol sum to less.
 
 ## Where it comes from
 - E. Botes and D. Siepman, "The Vortex Indicator", *Technical Analysis of Stocks & Commodities*, January 2010.

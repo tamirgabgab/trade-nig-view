@@ -5,7 +5,8 @@ One line drawn from a formula you write, such as `mean(rsi(14), 50)` or
 on the price scale, for a formula whose values are prices (`(high + low) / 2`, `highest(high, 20) * 0.98`). The same
 formulas are a [watcher](learn:watchers)'s or a screen's rows (Alerts, Screener), a follow-up's exit condition, an
 [event study](learn:event-study)'s condition and the [research agent](learn:research-agent)'s atoms (NT3, ADR 0166),
-so the line on the chart shows on every bar what a rule will read.
+so the line on the chart shows on every bar what a rule will read. The path from a formula to a rule, and the ways to
+see one: [Rules and logic](learn:rules-and-logic).
 
 ## What it answers
 

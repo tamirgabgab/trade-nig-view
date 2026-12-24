@@ -58,6 +58,8 @@ On the price: the **long stop** (green) under the bars in an up trend, the **sho
 trend, with **Buy** and **Sell** marks where it flips.
 
 - **As an exit:** a long trade stays open while the close is above the green line.
+- **In a rule** read the **direction**: it crosses above 0 on a Buy and below 0 on a Sell. The marks have a value on
+  their own bar only, and on a Sell's bar the long stop is already gone, so `close < long` misses it.
 - **The gap** between the line and the price is $m$ ATRs from the extreme: wide in a wild market, narrow in a calm
   one.
 

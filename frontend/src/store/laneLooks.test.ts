@@ -2,12 +2,16 @@ import {
   carryLook,
   colorOf,
   combined,
+  followWatcher,
   nameOf,
   NO_LOOK,
   restyled,
   useLaneLooks,
   type LaneLook,
 } from './laneLooks.ts';
+import { useLaneStore } from './laneStore.ts';
+import { usePlaneStore } from './planeStore.ts';
+import { useSchematicStore } from './schematicStore.ts';
 
 const lanesOf = (look: LaneLook) =>
   Object.entries(look.buses).map(([n, bus]) => [n, bus.lanes] as const);
@@ -66,13 +70,40 @@ describe('the looks of the Logic analyzer’s lanes (LK9b)', () => {
     expect([rules.length, rules[0], rules.at(-1)]).toEqual([100, 'watcher:1', 'watcher:100']);
   });
 
+  it('goes with a deleted watcher that is put back, and so do the panels that show it', () => {
+    const { setLook } = useLaneLooks.getState();
+    const look = { ...NO_LOOK, names: { '1': 'Dip' } };
+    setLook('watcher:w1', look);
+    useLaneStore.getState().open({ kind: 'watcher', alertId: 'w1' });
+    useSchematicStore.getState().show({ kind: 'watcher', alertId: 'w2' });
+    followWatcher('w1', 'w9');
+    expect(useLaneLooks.getState().looks).toEqual({ 'watcher:w9': look });
+    expect(useLaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w9' });
+    expect(useSchematicStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w2' });
+    expect(usePlaneStore.getState().target).toEqual({ kind: 'pair' });
+  });
+
+  it('folds stay while an expression’s numbers change, and start again on another one', () => {
+    const lanes = useLaneStore.getState();
+    lanes.open({ kind: 'expression', uid: 'e1' });
+    lanes.toggle(2);
+    carryLook('e1', 'close > 1', 'close > 2');
+    carryLook('e2', 'close > 1', 'open > 1 or close > 1'); // another indicator's
+    expect(useLaneStore.getState().toggled).toEqual([2]);
+    carryLook('e1', 'close > 2', 'open > 1 or close > 1');
+    expect(useLaneStore.getState()).toMatchObject({
+      target: { kind: 'expression', uid: 'e1' },
+      toggled: [],
+    });
+  });
+
   it('goes with an expression whose numbers change, and not with another one', () => {
     const { setLook } = useLaneLooks.getState();
     const look = { ...NO_LOOK, names: { '1': 'Dip' } };
     setLook('expression:rsi(14) < 45 and close > open', look);
-    carryLook('rsi(14) < 45 and close > open', 'close > open and rsi(14) < 45');
-    carryLook('rsi(14) < 45 and close > open', 'rsi(9) < 40.5 and close > open');
-    carryLook('close > 1', 'close > 2'); // it has none
+    carryLook('e1', 'rsi(14) < 45 and close > open', 'close > open and rsi(14) < 45');
+    carryLook('e1', 'rsi(14) < 45 and close > open', 'rsi(9) < 40.5 and close > open');
+    carryLook('e1', 'close > 1', 'close > 2'); // it has none
     expect(useLaneLooks.getState().looks).toEqual({
       'expression:rsi(14) < 45 and close > open': look,
       'expression:rsi(9) < 40.5 and close > open': look,
@@ -80,7 +111,7 @@ describe('the looks of the Logic analyzer’s lanes (LK9b)', () => {
     // one that has a look of its own keeps it
     const other = { ...NO_LOOK, names: { '1': 'Low' } };
     setLook('expression:rsi(5) < 45 and close > open', other);
-    carryLook('rsi(14) < 45 and close > open', 'rsi(5) < 45 and close > open');
+    carryLook('e1', 'rsi(14) < 45 and close > open', 'rsi(5) < 45 and close > open');
     expect(useLaneLooks.getState().looks['expression:rsi(5) < 45 and close > open']).toEqual(other);
   });
 
@@ -91,7 +122,7 @@ describe('the looks of the Logic analyzer’s lanes (LK9b)', () => {
     const looks = () => useLaneLooks.getState().looks;
     setLook('watcher:w1', named('Kept'));
     setLook(`expression:${text(50)}`, named('Above'));
-    for (let k = 51; k < 200; k++) carryLook(text(k - 1), text(k));
+    for (let k = 51; k < 200; k++) carryLook('e1', text(k - 1), text(k));
     expect(looks()).toEqual({
       'watcher:w1': named('Kept'),
       [`expression:${text(50)}`]: named('Above'),
@@ -99,17 +130,17 @@ describe('the looks of the Logic analyzer’s lanes (LK9b)', () => {
     });
     // past an expression with a look of its own: that one is left as it is
     setLook(`expression:${text(200)}`, named('Long'));
-    carryLook(text(199), text(200));
+    carryLook('e1', text(199), text(200));
     expect(looks()[`expression:${text(200)}`]).toEqual(named('Long'));
     expect(looks()[`expression:${text(199)}`]).toBeUndefined();
     // renamed on the way and back; then a name taken off is off there too
-    carryLook(text(50), text(60));
+    carryLook('e1', text(50), text(60));
     setLook(`expression:${text(60)}`, named('Low'));
-    carryLook(text(60), text(50));
+    carryLook('e1', text(60), text(50));
     expect(looks()[`expression:${text(50)}`]).toEqual(named('Low'));
-    carryLook(text(50), text(60));
+    carryLook('e1', text(50), text(60));
     setLook(`expression:${text(60)}`, NO_LOOK);
-    carryLook(text(60), text(50));
+    carryLook('e1', text(60), text(50));
     expect(Object.keys(looks())).toEqual(['watcher:w1', `expression:${text(200)}`]);
   });
 });

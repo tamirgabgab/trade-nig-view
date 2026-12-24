@@ -22,7 +22,7 @@ $$
 
 A window that moves one way with no overlap sums its true ranges to its span: CHOP is 0. A window whose $n$ bars
 each span the whole range sums to $n$ times the span: CHOP is 100. A gap from a close outside the window can push
-it a little above 100. **A window with no range** (every high equal to every low) has no CHOP: empty, never a
+it above 100: a little as a rule, to 155 after a gap of 40 % in a quiet window. **A window with no range** (every high equal to every low) has no CHOP: empty, never a
 made-up number.
 
 ## Defaults

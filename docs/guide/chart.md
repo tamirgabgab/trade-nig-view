@@ -266,7 +266,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
 - **Edit a copy:** a watcher's rule does not change once it is made, since its log and its follow-ups' results are of
   that rule. This opens the form below with its whole rule and settings, under a new name; **Create watcher** saves a new
-  one, and the check box **Pause** (on) pauses the original, so that only the copy rings.
+  one, and the check box **Pause** (on) pauses the original, so that only the copy rings. The symbols it paused or muted on
+  the [Watch board](#the-watch-board) stay so in the copy while it watches the same symbols, and the form names them.
 - **Create watcher:**
   - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars (a [state
     machine](#state-machines) has its own three):
@@ -371,9 +372,8 @@ one of those you mark.
 - **Not known yet** on the [Watch board](#the-watch-board): the machine's state depends on what came before the bars that
   were read, and ChartLab does not guess it. It follows every state the machine could be in, and from the first bar on which
   they have all come together, in Idle or in one state entered on the same bar, the state is known, and only then can it
-  fire. A machine whose start is true on every bar may never get there: write a start that happens, a crossing or a new
-  high. Nor may one that goes round its states without Idle while a condition reads a value from its start: let one of
-  them lead back to Idle.
+  fire. When the bars of a check do not tell it, a new machine is read once over the whole history (up to 20,000 bars). One whose
+  start is true on every bar may still never be known: write a start that happens, a crossing or a new high.
 - **After a split or a dividend** the remembered prices are worked out again from their bars.
 - **Once it is saved,** the [Schematic](learn:guide-indicators-and-analysis#schematic) tab shows its drawing with the state it is
   in, and the [Logic analyzer](#the-logic-analyzer) its states as a lane under the chart. The Phase plane shows two of a rule's
@@ -1114,9 +1114,11 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
 - **The distance** is how far the value still has to move, on closed bars only: `6.00 · 1.50σ · 0.70 ATR` is 6 in the
   condition's own units, 1.5 of its typical one-bar moves, and 0.7 of ATR 14 (only when both sides are prices). **σ** is
   the root mean square of the last 60 one-bar changes of the gap between the two sides, so it compares an RSI with a
-  price; it says how far, not how likely. A condition with fewer than 61 bars, a clock or a counter (`hour`, `count`,
-  `bars_since`, the Calendar indicator) has no σ. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
-  **must cross back first**; a row that holds **until** a second number is measured against that one.
+  price; it says how far, not how likely. A condition with fewer than 61 bars, a clock, a counter or a flag (`hour`,
+  `count`, `bars_since`, the Calendar indicator, the Squeeze's **on**) has no σ, and neither has an indicator on a
+  longer interval against a number, since it moves only when its own bar closes. An **=**, **is one of**, a sector and a regime have
+  no distance (—); a crossing already past says **must cross back first**; a row that holds **until** a second number is
+  measured against that one.
 - **Blocking** is found over the whole rule: the fewest conditions that still have to change, and among those choices
   the nearest; the farthest of them is the one that blocks. So **any of these (OR)** needs its nearest row, **at least so
   many** the nearest ones that are short, and **a score** the fewest that complete it. Inside a `not` (or with a negative
@@ -1135,7 +1137,7 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   `within` stay one line that tells how far along they are (**1 of 2 steps, 4 bars left**). The one marked **Blocks** is the
   row's blocking condition. A state machine's conditions are the rows out of its state, each with where it goes
   (**→ Pullback: low <= @level**), and above them how long it has been there, where its time limit leads and **what it
-  remembers**.
+  remembers**. On the bar that moved it, their values are shown and nothing is counted: they are read from the next bar on.
 - **Logic analyzer** (the lanes button) opens the row's rule under its chart, a lane per condition with every
   firing: see [the Logic analyzer](#the-logic-analyzer).
 - **Phase plane** (the scatter button) shows two of the rule's numbers against each other on that symbol, with the region

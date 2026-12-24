@@ -7,7 +7,8 @@ every closed bar of its interval, for one symbol, a watchlist, the trading unive
 universe, and it fires only when its rule *becomes* true. A strategy can be a watcher too (NT3): its entry rule,
 read the way the backtester reads it. Every watcher can open a paper [follow-up](learn:follow-up), and every
 watched symbol is a row on the [watch board](learn:guide-chart#the-watch-board). Paper only: a firing is a
-condition met, not a recommendation, and nothing is sent to any account.
+condition met, not a recommendation, and nothing is sent to any account. The other ways to see the same rule: [Rules
+and logic](learn:rules-and-logic).
 
 ## What it answers
 

@@ -15,6 +15,7 @@ import { useAlertActions, useAlerts, type Alert } from '../api/alerts.ts';
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { followWatcher } from '../store/laneLooks.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
 import { datesIn } from './calendar.ts';
@@ -325,7 +326,12 @@ export function AlertsPanel() {
                                 .remove(a.id)
                                 .then(() => {
                                   showToast(`Deleted alert: ${a.title}`, () => {
-                                    actions.create(a.body).catch(failed);
+                                    actions
+                                      .create(a.body)
+                                      .then((made) => {
+                                        followWatcher(a.id, made.id);
+                                      })
+                                      .catch(failed);
                                   });
                                 })
                                 .catch(failed);

@@ -54,6 +54,18 @@ REVERSAL: dict[str, Any] = {
          "moves": [{"when": "close > lag(highest(high, 5), 1)", "to": "Long"}]},
     ],
 }  # fmt: skip
+#: As REVERSAL, but each state reads a price from its own start: a tail does not tell it.
+STOP: dict[str, Any] = {
+    "start": [{"when": "close > lag(highest(high, 5), 1)", "to": "Long"}],
+    "states": [
+        {"name": "Long", "limit": 250, "ring": True,
+         "remember": [{"name": "stop", "expr": "close * 0.85"}],
+         "moves": [{"when": "close < @stop", "to": "Short"}]},
+        {"name": "Short", "limit": 250, "ring": True,
+         "remember": [{"name": "stop", "expr": "close * 1.15"}],
+         "moves": [{"when": "close > @stop", "to": "Long"}]},
+    ],
+}  # fmt: skip
 #: Always ready to start: which bar it began on is not known from any bars.
 ALWAYS: dict[str, Any] = {
     "start": [{"when": "true", "to": "A"}], "states": [{"name": "A", "limit": 3, "ring": True}],
@@ -178,6 +190,25 @@ def test_a_split_rescales_what_is_remembered(
     assert fired.title == f"Continuation: {told(m, halves, k, 2)}"
 
 
+def test_without_a_new_bar_a_machine_is_not_read_again(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """On the bar that moved it its rows are not counted (LK16), which is no reason to read them."""
+    result = _daily(e2e_client)
+    _, track = _whole(result)
+    n = len(result.frame)
+    clock[0] = _after_close(result, n - 200)
+    _watch(e2e_client)
+    _check(service)
+    clock[0] = _after_close(result, next(s.at for s in track.steps if s.at > n - 200 and s.state))
+    _check(service)
+    (row,) = _rows(e2e_client)
+    assert row["conditions"] != []
+    assert row["groups"] == []
+    needs = service._needs_row  # pyright: ignore[reportPrivateUsage]
+    assert not needs(service.snapshot().alerts[0].id, "AAPL")
+
+
 def test_a_gap_longer_than_the_bars_read_takes_the_state_without_firing(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:
@@ -188,6 +219,76 @@ def test_a_gap_longer_than_the_bars_read_takes_the_state_without_firing(
     _check(service)
     n = len(result.frame)
     assert n > 1500
+    clock[0] = _after_close(result, n - 1)
+    assert _check(service) == []
+    assert "missed more bars than a check reads" in (service.snapshot().alerts[0].note or "")
+    (row,) = _rows(e2e_client)
+    assert row["machine"]["state"] == m.states[track.states[-1]].name
+
+
+def test_a_new_or_resumed_symbol_takes_its_state_from_the_whole_history(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """What the check's own bars do not tell, the history does once (LK16): the machine rings as
+    its lane says it does, and a pause does not lose the state."""
+    result = _daily(e2e_client)
+    m: Any = compiled(StateMachine.model_validate(STOP), Interval.D1)
+    ctx = Context(result.frame, lambda i, p: {})
+    track, n = run(m, ctx), len(result.frame)
+    assert run(m, replace(ctx, frame=result.frame.take(slice(n - 2000, None)))).states[-1] == -1
+    clock[0] = _after_close(result, n - 200)
+    alert = _watch(e2e_client, STOP)
+    assert _check(service) == []  # its state is history's, which never fires
+    fired: list[str] = []
+    for upto in range(n - 199, n):
+        clock[0] = _after_close(result, upto)
+        fired += [f.bar for f in _check(service)]
+        (row,) = _rows(e2e_client)
+        assert row["machine"]["state"] == m.states[track.states[upto]].name
+        if upto == n - 100:
+            for paused in (True, False):
+                body = {"paused": paused}
+                changed = e2e_client.put(f"/api/board/{alert['id']}/AAPL", json=body)
+                assert changed.status_code == 200, changed.text
+            assert _check(service) == []
+    assert fired == [_day(result, track.steps[k].at) for k in rings(m, track, n - 199)]
+    assert fired
+
+
+def test_a_machine_saved_as_not_known_asks_the_history_after_a_restart(
+    e2e_client: TestClient,
+    service: AlertService,
+    clock: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A watcher of before LK16: it is known from the next bar on, and that bar may fire."""
+    result = _daily(e2e_client)
+    m: Any = compiled(StateMachine.model_validate(STOP), Interval.D1)
+    track, n = run(m, Context(result.frame, lambda i, p: {})), len(result.frame)
+    ring = next(track.steps[k].at for k in rings(m, track, n - 199))
+    asked = service._asked  # pyright: ignore[reportPrivateUsage]
+    with monkeypatch.context() as old:
+        old.setattr("app.data.alerts.HISTORY_BARS", 1000)
+        clock[0] = _after_close(result, ring - 1)
+        _watch(e2e_client, STOP)
+        assert _check(service) == []
+        assert _rows(e2e_client)[0]["machine"]["state"] is None
+    asked.clear()  # a restart
+    clock[0] = _after_close(result, ring)
+    assert [f.bar for f in _check(service)] == [_day(result, ring)]
+    assert _rows(e2e_client)[0]["machine"]["state"] == m.states[track.states[ring]].name
+    assert "missed more bars" not in (service.snapshot().alerts[0].note or "")
+
+
+def test_a_gap_is_told_and_does_not_fire_when_the_history_tells_the_state(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    m: Any = compiled(StateMachine.model_validate(STOP), Interval.D1)
+    track, n = run(m, Context(result.frame, lambda i, p: {})), len(result.frame)
+    clock[0] = _after_close(result, n - 2200)
+    _watch(e2e_client, STOP)
+    assert _check(service) == []
     clock[0] = _after_close(result, n - 1)
     assert _check(service) == []
     assert "missed more bars than a check reads" in (service.snapshot().alerts[0].note or "")

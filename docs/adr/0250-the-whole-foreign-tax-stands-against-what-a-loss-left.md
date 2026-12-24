@@ -1,8 +1,8 @@
 # ADR 0250 — The whole foreign tax stands against what a loss left of the dividends
 
 - Status: Accepted (2026-12-24)
-- Round: a change after RM11, by the user's decision; closes the question ADR 0247 left open, and changes the credit of ADR 0216
-  (the loss rules) and of the Planner's Tax by year. `app.db` stays at schema version 18. No new dependency, no Claude tool.
+- Round: a change after RM11, by the user's decision; closes the question ADR 0247 left open, and amends ADR 0216 (the loss
+  rules) in the real portfolio and in the Planner's Tax by year. `app.db` stays at schema version 18. No new dependency, no Claude tool.
 
 ## Context
 A loss is set against a year's dividends before the credit for the tax withheld abroad on them. With less than 25% withheld there and a
