@@ -1294,7 +1294,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // it stands on, or it would never leave it. While the answer is on its way Play waits.
   const pausing = useFindStore((s) => s.open && s.pauses);
   const waits = pausing && find.waiting;
-  const problem = pausing ? find.problem : null;
+  const problem = pausing ? (find.problem ?? find.mistake) : null;
   const stopAt = pausing ? find.next : undefined;
   const { key: findKey } = find;
   const play = useCallback(() => {

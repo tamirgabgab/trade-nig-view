@@ -1,6 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import type { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { useLaneStore } from '../store/laneStore.ts';
@@ -38,6 +40,7 @@ interface Asked {
   of: Record<string, unknown>;
 }
 let asked: Asked[] = [];
+let client: QueryClient;
 
 function stub(times: () => unknown = () => TIMES, alerts: unknown[] = [WATCHER]) {
   asked = [];
@@ -67,7 +70,7 @@ function stub(times: () => unknown = () => TIMES, alerts: unknown[] = [WATCHER])
 
 /** The chart with the find bar open. */
 async function find(watcher = false) {
-  renderWithQuery(<ChartWorkspace />);
+  ({ client } = renderWithQuery(<ChartWorkspace />));
   await waitFor(() => {
     expect(liveEngine().calls.at(-1)?.bars).toHaveLength(12);
   });
@@ -192,6 +195,23 @@ describe('Find on the chart (WV1)', () => {
     expect(within(bar).getByLabelText('Condition to find')).toBeInTheDocument();
   });
 
+  it('a watcher deleted meanwhile leaves the expression to look for', async () => {
+    stub();
+    useLaneStore.getState().open({ kind: 'watcher', alertId: 'w1' });
+    const user = userEvent.setup();
+    const bar = await find(true);
+    await waitFor(() => {
+      expect(status(bar)).toHaveTextContent('3 found');
+    });
+    stub(undefined, []);
+    await act(() => client.invalidateQueries({ queryKey: ['alerts'] }));
+    await user.type(await within(bar).findByLabelText('Condition to find'), 'close > 1');
+    await waitFor(() => {
+      expect(asked.at(-1)?.of).toMatchObject({ kind: 'expression', text: 'close > 1' });
+    });
+    expect(status(bar)).toHaveTextContent('3 found');
+  });
+
   it('a watcher of other bars says which it reads', async () => {
     stub(undefined, [{ ...WATCHER, rule: { ...WATCHER.rule, interval: '1h' } }]);
     useLaneStore.getState().open({ kind: 'watcher', alertId: 'w1' });
@@ -265,6 +285,47 @@ describe('a replay until a condition (WV1)', () => {
     });
     expect(cursor()).toBe('2026-11-05');
     expect(useUiStore.getState().toast?.message).toBe('Paused, nothing to stop at: No bars');
+  });
+
+  it.each([
+    ['a mistake', 'close >', 'Column 8: expected a value'],
+    ['a number', 'close', 'A number is not true or false: compare it (e.g. > 0)'],
+  ])('Play does not run past %s in the condition', async (_name, text, why) => {
+    stub();
+    useFindStore.setState({ text });
+    useReplayStore.setState({ speed: 10 });
+    const bar = await find();
+    replayFrom('2026-11-05');
+    await waitFor(() => {
+      expect(bar).toHaveTextContent(why);
+    });
+    expect(status(bar)).toHaveTextContent(''); // the field says it: once is enough
+    act(() => {
+      useReplayStore.getState().setPlaying(true);
+    });
+    await waitFor(() => {
+      expect(useReplayStore.getState().playing).toBe(false);
+    });
+    expect(cursor()).toBe('2026-11-05');
+    expect(useUiStore.getState().toast?.message).toBe(`Paused, nothing to stop at: ${why}`);
+  });
+
+  it('Play waits while the chart loads other bars', async () => {
+    stub();
+    useFindStore.setState({ text: 'close > 1' });
+    useReplayStore.setState({ speed: 10 });
+    const bar = await find();
+    replayFrom('2026-11-05');
+    await settled(bar, '1 so far');
+    act(() => {
+      useReplayStore.getState().setPlaying(true);
+      const { data, setData } = useChartDataStore.getState();
+      setData(data === null ? null : { ...data, series: null });
+    });
+    expect(status(bar)).toHaveTextContent('Looking…');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+    expect(cursor()).toBe('2026-11-05');
+    expect(useReplayStore.getState().playing).toBe(true);
   });
 
   it('runs straight to the next one, unticked it plays on, and a practice has no jump', async () => {

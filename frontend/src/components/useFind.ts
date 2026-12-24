@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 
 import { useAlerts } from '../api/alerts.ts';
 import type { Bar } from '../api/bars.ts';
-import { useExpressionCheck } from '../api/expressions.ts';
+import { checkLine, useExpressionCheck } from '../api/expressions.ts';
 import { useOccurrences, type OccurrencesBody } from '../api/occurrences.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { useLaneStore } from '../store/laneStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -30,8 +31,12 @@ export interface Find {
   waiting: boolean;
   /** Why it cannot be looked for. */
   problem: string | null;
+  /** What is wrong with the text: its field says it there. */
+  mistake: string | null;
   /** The watcher open in the Logic analyzer, whose firings can be looked for. */
   watcher: string | null;
+  /** They are what is looked for, not the text. */
+  own: boolean;
 }
 
 const NONE: readonly Time[] = [];
@@ -73,12 +78,14 @@ export function useFind(active: boolean): Find {
   const cursor = useReplayStore((s) => (s.mode === 'on' ? s.cursor : null));
   const live = useReplayStore((s) => s.mode === 'off');
 
-  const alerts = useAlerts(on && analysed !== null).data;
-  const alert = alerts?.alerts.find((a) => a.id === analysed);
-  const own = on && byWatcher && analysed !== null;
+  const alerts = useAlerts(on && analysed !== null);
+  const alert = alerts.data?.alerts.find((a) => a.id === analysed);
+  // One that was deleted leaves the text to look for.
+  const own = byWatcher && analysed !== null && (alert !== undefined || alerts.isPending);
   const reads = alert?.body.rule.kind === 'watcher' ? alert.body.rule.interval : null;
   const text = useDebounced(typed, 300);
-  const check = useExpressionCheck(on && !own ? text : '', series?.interval ?? '1D');
+  const interval = useChartStore((s) => s.interval);
+  const check = useExpressionCheck(on && !own ? text : '', interval);
   const rule = check.data?.ok === true && check.data.kind === 'bool' ? check.data : null;
 
   const body = useMemo((): OccurrencesBody | null => {
@@ -103,16 +110,15 @@ export function useFind(active: boolean): Find {
   }, [on, series, own, reads, analysed, rule, text]);
   const answer = useOccurrences(body, live);
 
+  // No series: the chart is loading another symbol, interval or kind of price.
   const asked = own
-    ? alerts === undefined
-    : on && typed.trim() !== '' && (typed !== text || check.isPending);
+    ? on && (alert === undefined || series === null)
+    : on && typed.trim() !== '' && (typed !== text || check.isPending || series === null);
   const hours = own && answer.data?.extended === true && series?.extended !== true;
   const problem = !on
     ? null
-    : own && alerts !== undefined && body === null
-      ? reads === null
-        ? 'This watcher is not in your alerts'
-        : `It reads ${reads} bars; this chart shows ${series?.interval ?? 'none'}`
+    : own && reads !== null && series !== null && body === null
+      ? `It reads ${reads} bars; this chart shows ${series.interval}`
       : hours
         ? 'It reads the extended hours too; this chart hides them'
         : answer.data === undefined
@@ -123,6 +129,7 @@ export function useFind(active: boolean): Find {
   const n = cursor === null ? all.length : countTo(all, cursor);
   const times = useMemo(() => (n === all.length ? all : all.slice(0, n)), [all, n]);
   const key = useMemo(() => JSON.stringify(body), [body]);
+  const said = checkLine(on && !own && text.trim() !== '' ? check.data : undefined, 'bool');
   const place = found !== null && found.key === key ? countTo(times, found.time) - 1 : -1;
   return {
     key,
@@ -132,6 +139,8 @@ export function useFind(active: boolean): Find {
     next: cursor === null ? undefined : all[n],
     waiting: problem === null && (asked || (body !== null && answer.isPending)),
     problem,
+    mistake: said?.wrong === true ? said.text : null,
     watcher: alert?.title ?? null,
+    own,
   };
 }

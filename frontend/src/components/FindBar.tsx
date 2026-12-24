@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -25,11 +26,11 @@ const ICON = 16;
  * button runs straight to it (not in a practice, which moves forward by itself).
  */
 export function FindBar() {
-  const { calls, text, watcher, pauses } = useFindStore();
+  const { calls, text, pauses } = useFindStore();
   const { close, setText, setWatcher, setPauses, setFound } = useFindStore.getState();
   const find = useFind(true);
   const zone = useDisplayTimeZone();
-  const interval = useChartDataStore((s) => s.data?.series?.interval ?? '1D');
+  const interval = useChartStore((s) => s.interval);
   const replaying = useReplayStore((s) => s.mode === 'on');
   const practising = usePracticeStore((s) => s.session !== null);
   const bar = useRef<HTMLDivElement>(null);
@@ -37,7 +38,6 @@ export function FindBar() {
   const pending = useRef(0);
   const back = useRef<HTMLButtonElement>(null);
   const last = find.times.length - 1;
-  const own = watcher && find.watcher !== null;
 
   const go = (by: number) => {
     const k = find.at < 0 ? last : find.at + by;
@@ -113,13 +113,13 @@ export function FindBar() {
               title: 'The watcher open in the Logic analyzer: its firings, in the log or not',
             },
           ]}
-          value={own ? 'watcher' : 'text'}
+          value={find.own ? 'watcher' : 'text'}
           onChange={(of) => {
             setWatcher(of === 'watcher');
           }}
         />
       )}
-      {!own && (
+      {!find.own && (
         <span className={styles.field}>
           <ExpressionField
             label="Condition to find"
