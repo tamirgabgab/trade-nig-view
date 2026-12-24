@@ -44,4 +44,6 @@ symbol, is said beside the field and changes nothing.
 - A new list of symbols marks them with `data-symbol-menu`, and has the menu and the card.
 - A component mounted at the app's root is an item of its grid unless it is out of the flow: an empty one adds a row and
   a 1 px gap, which moved the chart (found by the snapshot's test).
-- **Known limit:** for each symbol the card asks for its bars and its events once in five minutes, not once a session.
+- **Known limits:** for each symbol the card asks for its bars and its events once in five minutes, not once a session. A
+  symbol that was never charted downloads its bars then, and the calendar goes on reading it once a day until the
+  backend stops: a rest on many rows of a long list is a call to Yahoo or Alpaca for each.

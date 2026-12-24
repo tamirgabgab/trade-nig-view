@@ -7,7 +7,8 @@ from typing import Any, cast
 from fastapi.testclient import TestClient
 
 from app import display
-from app.config import Settings
+from app.config import REPO_ROOT, Settings
+from app.data.universe import Universe
 from app.display import fmt
 from app.main import create_app
 from app.models.settings import AppSettings, Currency
@@ -437,3 +438,10 @@ def test_the_market_strip_round_trips_and_is_checked(client: TestClient) -> None
     del old["general"]["strip"], old["general"]["quick_look"]
     assert put(client, saved.json()["revision"], old).status_code == 200
     assert client.get("/api/settings").json()["settings"]["general"] == general
+
+
+def test_the_market_strip_starts_with_symbols_the_app_has() -> None:
+    """QW6: the strip leaves out a symbol the app lacks, so a first one would go unseen."""
+    universe = Universe.load(REPO_ROOT / "backend" / "config" / "universe.toml")
+    symbols = AppSettings().general.strip.symbols
+    assert [i.symbol for s in symbols if (i := universe.resolve(s)) is not None] == symbols

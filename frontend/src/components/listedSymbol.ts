@@ -4,8 +4,8 @@ import { floatAt } from './floatAt.ts';
 
 /** The quick look's width, in px. */
 const WIDTH = 288;
-/** About its height with a long note. */
-const TALL = 320;
+/** Its height at most: a long note, in the largest text size. */
+const TALL = 380;
 const GAP = 8;
 
 /** A symbol as a list shows it: its mark (its button, or a watchlist's row) and its row. */

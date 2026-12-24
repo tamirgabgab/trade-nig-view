@@ -99,8 +99,15 @@ def test_no_rate_at_all_is_an_error() -> None:
 
 
 #: Where a dollar rate's series may be named: the one module, the macro catalogue, and the
-#: screens that show the series themselves (Markets lists macro series; Sectors' own rates).
-NAMED_IN = {"planner/data.py", "macro/series.py", "api/markets.py", "api/sectors.py"}
+#: screens that show the series themselves (Markets lists macro series; Sectors' own rates; QW6's
+#: market strip, whose first symbols are a setting's default).
+NAMED_IN = {
+    "planner/data.py",
+    "macro/series.py",
+    "api/markets.py",
+    "api/sectors.py",
+    "models/settings.py",
+}
 
 
 def test_no_copy_of_the_rates_names_is_left() -> None:
