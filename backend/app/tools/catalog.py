@@ -442,7 +442,7 @@ PORTFOLIO: dict[str, Tool] = {
             "price, amount, fee and tax (without the user's notes).",
             NoParams,
             "GET /ledger/transactions",
-            drop=("answer.*.note", "answer.*.import_id"),
+            drop=("answer.*.note", "answer.*.import_id", "answer.*.edited"),
         ),
         Tool(
             "portfolio_performance",

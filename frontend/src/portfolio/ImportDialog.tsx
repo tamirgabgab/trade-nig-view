@@ -15,10 +15,11 @@ import {
   type LedgerPreview,
   type MappedField,
 } from '../api/ledger.ts';
+import { Badge } from '../components/Badge.tsx';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
-import { format } from '../components/formatNumber.ts';
+import { format, plural } from '../components/formatNumber.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import planner from '../planner/Planner.module.css';
 import {
@@ -44,7 +45,8 @@ interface Loaded {
 }
 
 /** Import a broker's CSV: pick the file, map its columns (kept by name), read the preview, then
- *  import the valid rows as one import, undone as one. The file's text is data. */
+ *  import the valid rows as one import, undone as one. A row the ledger has already is left out
+ *  unless it is marked (UI2). The file's text is data. */
 export function ImportDialog({
   accounts,
   account: first,
@@ -57,6 +59,8 @@ export function ImportDialog({
   const [account, setAccount] = useState(first);
   const [file, setFile] = useState<Loaded | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>(EMPTY);
+  /** The lines to import though the ledger has them. */
+  const [keep, setKeep] = useState<number[]>([]);
   const [preview, setPreview] = useState<LedgerPreview | null>(null);
   /** What the preview is of: another file, mapping or account is not imported before its own. */
   const [of, setOf] = useState<readonly unknown[]>([]);
@@ -70,11 +74,12 @@ export function ImportDialog({
   useEffect(() => {
     if (file === null) return;
     let live = true;
-    previewImport({ account_id: account, file_name: file.name, content: file.content, mapping })
+    const { name, content } = file;
+    previewImport({ account_id: account, file_name: name, content, mapping, keep })
       .then((found) => {
         if (!live) return;
         setPreview(found);
-        setOf([file, mapping, account]);
+        setOf([file, mapping, account, keep]);
         setProblem(null);
         // A new file starts from the headers' guess when nothing is mapped yet.
         if (Object.keys(mapping.columns).length === 0) {
@@ -88,7 +93,7 @@ export function ImportDialog({
     return () => {
       live = false;
     };
-  }, [file, mapping, account]);
+  }, [file, mapping, account, keep]);
 
   const column = (field: MappedField, header: string) => {
     const columns = Object.entries(mapping.columns).filter(([f]) => f !== field);
@@ -102,7 +107,8 @@ export function ImportDialog({
   };
   const headers = preview?.headers ?? [];
   const valid = preview?.valid ?? 0;
-  const read = of[0] === file && of[1] === mapping && of[2] === account;
+  const known = preview?.rows.filter((r) => r.known).length ?? 0;
+  const read = [file, mapping, account, keep].every((now, i) => of[i] === now);
   const values = preview === null ? [] : kindValues(preview, mapping);
   const error = problem ?? commit.error?.message ?? save.error?.message ?? null;
 
@@ -122,7 +128,7 @@ export function ImportDialog({
           event.preventDefault();
           if (file === null) return;
           commit.mutate(
-            { account_id: account, file_name: file.name, content: file.content, mapping },
+            { account_id: account, file_name: file.name, content: file.content, mapping, keep },
             {
               onSuccess: (done) => {
                 onClose(done);
@@ -137,6 +143,7 @@ export function ImportDialog({
             value={account}
             onChange={(e) => {
               setAccount(Number(e.target.value));
+              setKeep([]);
             }}
           >
             {accounts.map((a) => (
@@ -172,6 +179,7 @@ export function ImportDialog({
               if (picked === undefined) return;
               void fileBase64(picked).then((content) => {
                 setFile({ name: picked.name, content });
+                setKeep([]);
               });
             }}
           />
@@ -280,6 +288,10 @@ export function ImportDialog({
                 <p className={styles.note}>
                   {rowsText(valid, preview.rows.length)} can be imported ({preview.encoding},{' '}
                   {preview.delimiter === '\t' ? 'tab' : `“${preview.delimiter}”`} separated)
+                  {known > 0 &&
+                    `. The ledger has ${plural(known, 'row')} already: left out unless you mark it.`}
+                  {preview.rows.length > SHOWN &&
+                    ` The first ${format(SHOWN, 'count')} rows are shown.`}
                 </p>
               )}
               <table className={planner.table} aria-label="Import preview">
@@ -302,7 +314,14 @@ export function ImportDialog({
                   {preview.rows.slice(0, SHOWN).map((r) => {
                     const t = r.transaction;
                     return (
-                      <tr key={r.line} className={t === null ? styles.skipped : undefined}>
+                      <tr
+                        key={r.line}
+                        className={
+                          t === null || (r.known && !keep.includes(r.line))
+                            ? styles.skipped
+                            : undefined
+                        }
+                      >
                         <td>{format(r.line, 'count')}</td>
                         <td>{t === null ? '' : formatDay(t.day)}</td>
                         <td>{t === null ? '' : KIND_LABELS[t.kind]}</td>
@@ -313,7 +332,27 @@ export function ImportDialog({
                         <td className={styles.num}>
                           {t === null ? '' : money(t.amount, t.currency)}
                         </td>
-                        <td dir="auto">{datesIn(r.error ?? t?.warning ?? '')}</td>
+                        <td dir="auto">
+                          {r.known && (
+                            <label>
+                              <Badge>Already in the ledger</Badge>{' '}
+                              <input
+                                type="checkbox"
+                                aria-label={`Import line ${format(r.line, 'count')} too`}
+                                checked={keep.includes(r.line)}
+                                onChange={(e) => {
+                                  setKeep(
+                                    e.target.checked
+                                      ? [...keep, r.line]
+                                      : keep.filter((line) => line !== r.line),
+                                  );
+                                }}
+                              />{' '}
+                              Import it too{' '}
+                            </label>
+                          )}
+                          {datesIn(r.error ?? t?.warning ?? '')}
+                        </td>
                       </tr>
                     );
                   })}

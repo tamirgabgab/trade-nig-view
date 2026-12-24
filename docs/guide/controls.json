@@ -115,6 +115,12 @@
     "^Import CSV › Import [\\d,]+ rows$": "guide-portfolio#importing-a-csv",
     "^Add transaction › Amount received in (?:ILS|USD)$": "guide-portfolio#transactions",
     "^Portfolio › Holdings › Transactions › Delete the (?:opening lot|buy|sell|dividend|interest|deposit|withdrawal|fee|tax paid|split|conversion|balance) of \\d{2}/\\d{2}/\\d{4}$": "guide-portfolio#transactions",
+    "^Portfolio › Holdings › Transactions › Edit the (?:opening lot|buy|sell|dividend|interest|deposit|withdrawal|fee|tax paid|split|conversion|balance) of \\d{2}/\\d{2}/\\d{4}$": "guide-portfolio#transactions",
+    "^Portfolio › Holdings › Transactions › \\d{4}$": "guide-portfolio#transactions",
+    "^Portfolio › [^›]+ › [^›]+ sections › [^›]+$": "guide-portfolio#the-headline",
+    "^Edit transaction › [^›]+$": "guide-portfolio#transactions",
+    "^Import CSV › Import preview › Import line \\d+ too$": "guide-portfolio#importing-a-csv",
+    "^Screener › Start from › [^›]+$": "guide-chart#the-screener",
     "^Portfolio › Holdings › Holdings › [\\^A-Z0-9.=-]+$": "guide-portfolio#holdings-and-cost",
     "^Portfolio › Holdings › Holdings › (?:Symbol|Account|Units|Price|Day|Value \\(₪\\)|Weight|Gain \\(₪\\)|Gain %)$": "guide-portfolio#holdings-and-cost",
     "^Portfolio › Holdings › Holdings › Holdings columns › [^›]+$": "guide-portfolio#holdings-and-cost",
@@ -1963,6 +1969,9 @@
     "Import CSV › Currency column": "guide-portfolio#importing-a-csv",
     "Import CSV › Value date column": "guide-portfolio#importing-a-csv",
     "Import CSV › Note column": "guide-portfolio#importing-a-csv",
+    "Portfolio › Holdings › Transactions › Symbol": "guide-portfolio#transactions",
+    "Portfolio › Holdings › Transactions › Kind": "guide-portfolio#transactions",
+    "Portfolio › Holdings › Transactions › Show all": "guide-portfolio#transactions",
     "Add transaction › Open its guide section": "guide-portfolio#transactions",
     "Add transaction › Close": "guide-portfolio#transactions",
     "Add transaction › Account": "guide-portfolio#transactions",
@@ -2549,6 +2558,7 @@
     "Planner › Withdraw › The withdrawals › Bull / Bear mean % a year, volatility % a year and stays % a month (two regimes)": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Rescaled mean % a year / Rescaled volatility % a year (the rescale ticked)": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Crisis starts / Choose Crisis starts on a calendar / Crisis months (a window of my own)": "guide-planner#withdraw",
-    "Planner › Track › Delete <plan> / Cancel (the question after Delete plan)": "guide-planner#track"
+    "Planner › Track › Delete <plan> / Cancel (the question after Delete plan)": "guide-planner#track",
+    "Today › Portfolio › Imported N transactions (after a file was imported)": "guide-chart#today"
   }
 }

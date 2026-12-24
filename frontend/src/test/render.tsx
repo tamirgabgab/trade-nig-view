@@ -117,7 +117,7 @@ export const emptyToday = () => ({
   proposals: [],
   problems: [],
   movers: [],
-  portfolio: { added: [], holdings: [] },
+  portfolio: { added: [], imported: [], holdings: [] },
 });
 
 type Route =

@@ -627,7 +627,19 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     });
     await dialog.getByRole('table', { name: 'Import preview' }).waitFor();
     await collect('Portfolio: import preview');
+    // UI2: the file's buys are the seeded ones; a transaction in the form again, the list filtered.
+    await dialog.getByRole('combobox', { name: 'Kind “קנייה”' }).selectOption('buy');
+    await dialog.getByRole('checkbox', { name: 'Import line 2 too' }).waitFor();
+    await collect('Portfolio: import rows the ledger has');
     await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: 'Edit the buy of 05/01/2026' }).click();
+    await page.getByRole('dialog', { name: 'Edit transaction' }).waitFor();
+    await collect('Portfolio: edit a transaction');
+    await page.keyboard.press('Escape');
+    const listed = region.getByRole('region', { name: 'Transactions' });
+    await listed.getByRole('combobox', { name: 'Kind' }).selectOption('buy');
+    await collect('Portfolio: transactions of a kind');
+    await listed.getByRole('button', { name: 'Show all' }).click();
     // XY13: a holding's own prices, the Performance tab, and the Pension's basket.
     await region.getByRole('button', { name: 'Prices of NOBARS.TA' }).click();
     await page.getByRole('dialog', { name: 'Prices of NOBARS.TA' }).waitFor();

@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { LedgerAccount, LedgerTheses } from '../api/ledger.ts';
+import type { LedgerAccount, LedgerTheses, LedgerTransaction } from '../api/ledger.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 
@@ -23,13 +24,36 @@ const THESES: LedgerTheses = {
 };
 const FEE = { rule: 'fee', number: 5, limit: 1, since: true };
 const NO_THESIS = { rule: 'thesis', number: 1, limit: 0, since: true };
-type Asked = { transaction: Record<string, unknown>; thesis: boolean };
+type Asked = { transaction: Record<string, unknown>; thesis: boolean; instead: number };
 
 let sent: { path: string; body: Record<string, unknown> }[] = [];
 let checked: Asked[] = [];
 let closed = vi.fn();
 
-function show(broken: (asked: Asked) => object[] = () => []) {
+const SAVED: LedgerTransaction = {
+  id: 7,
+  account_id: 1,
+  day: '2026-07-08',
+  kind: 'buy',
+  currency: 'USD',
+  symbol: 'OLD',
+  units: 3,
+  price: 100 / 3,
+  amount: 100,
+  fee: 5,
+  tax: 0,
+  ratio: null,
+  to_currency: null,
+  to_amount: null,
+  value_date: '2026-07-10',
+  note: 'First',
+  import_id: 2,
+  edited: false,
+  warning: null,
+};
+const SAID = { account_id: 1, day: '2026-07-08', symbol: 'OLD', side: 'buy', as_written: null };
+
+function show(broken: (asked: Asked) => object[] = () => [], edit?: LedgerTransaction) {
   sent = [];
   checked = [];
   closed = vi.fn();
@@ -40,6 +64,8 @@ function show(broken: (asked: Asked) => object[] = () => []) {
   stubApi({
     '/api/ledger/theses': { body: THESES },
     '/api/ledger/transactions': save,
+    '/api/ledger/transactions/7': save,
+    '/api/ledger/answers': { body: [{ ...SAID, reason: 'In a hurry' }] },
     '/api/ledger/trades': save,
     '/api/ledger/rules/check': (_, init) => {
       const asked = JSON.parse(init?.body as string) as Asked;
@@ -50,7 +76,8 @@ function show(broken: (asked: Asked) => object[] = () => []) {
   renderWithQuery(
     <TransactionDialog
       accounts={ACCOUNTS}
-      seed={{ account_id: 1, day: '2026-07-08' }}
+      seed={edit ?? { account_id: 1, day: '2026-07-08' }}
+      edit={edit}
       onClose={closed}
     />,
   );
@@ -209,4 +236,78 @@ test('no rule and no thesis for a Model portfolio, nor for what is not a trade',
   expect(checked).toEqual([]);
   const dialog = screen.getByRole('dialog');
   expect(within(dialog).queryByRole('status')).toBeNull();
+});
+
+describe('changing a saved one (UI2)', () => {
+  const change = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+  test('starts from all of it, and Undo puts it back as it was', async () => {
+    const user = show(undefined, SAVED);
+    expect(screen.getByRole('dialog', { name: 'Edit transaction' })).toBeVisible();
+    expect(screen.getByLabelText('Symbol')).toHaveValue('OLD');
+    expect(screen.getByLabelText('Units')).toHaveValue(3);
+    expect(screen.getByLabelText('Price per unit')).toHaveValue(null); // 33.33…: the total is exact
+    expect(screen.getByLabelText('Total amount (instead of the price)')).toHaveValue(100);
+    expect(screen.getByLabelText('Note')).toHaveValue('First');
+    type('Units', '4');
+    await change(user);
+    await waitFor(() => {
+      expect(closed).toHaveBeenCalled();
+    });
+    const { price: _, id: _id, import_id: _of, edited: _is, warning: _w, ...was } = SAVED;
+    expect(sent).toEqual([
+      {
+        path: '/api/ledger/transactions/7',
+        body: { transaction: { ...was, price: null, units: 4 } }, // the value date is kept
+      },
+    ]);
+    const { toast } = useUiStore.getState();
+    expect(toast?.message).toBe('Changed the buy of 08/07/2026');
+    toast?.action?.run();
+    await waitFor(() => {
+      expect(sent[1]?.body).toEqual({ transaction: was });
+    });
+  });
+
+  test('a new price takes the place of the total', async () => {
+    const user = show(undefined, SAVED);
+    type('Price per unit', '40');
+    expect(screen.getByLabelText('Total amount (instead of the price)')).toHaveValue(null);
+    await change(user);
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ transaction: { price: 40, amount: null } });
+    });
+  });
+
+  test('another account leaves the currency it was made in', async () => {
+    const user = show(undefined, SAVED);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Account' }), '3');
+    expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveValue('USD');
+  });
+
+  test('its words are there, checked without it, and sent only when typed anew', async () => {
+    const user = show(() => [FEE], SAVED);
+    const why = await screen.findByLabelText('Why, in a line (you can save without it)');
+    await waitFor(() => {
+      expect(why).toHaveValue('In a hurry');
+    });
+    expect(checked.at(-1)?.instead).toBe(7);
+    type('Why, in a line (you can save without it)', 'A better price');
+    await change(user);
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ reason: 'A better price' });
+    });
+    useUiStore.getState().toast?.action?.run();
+    await waitFor(() => {
+      expect(sent[1]?.body).toMatchObject({ reason: 'In a hurry' });
+    });
+  });
+
+  test('a new symbol’s thesis is not written from here', async () => {
+    show(() => [NO_THESIS], SAVED);
+    type('Symbol', 'NEW');
+    expect(await screen.findByRole('status')).toHaveTextContent('No thesis by the day of the buy');
+    expect(screen.queryByText(/^Write why you buy/)).toBeNull();
+  });
 });

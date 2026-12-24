@@ -37,6 +37,10 @@ accounts** (**Every real account** when you also have a Model portfolio, which i
 Each tab has its own address (`#/portfolio/income-tax`): Back returns to the tab before, and a tab can be bookmarked or
 opened in a second window.
 
+The long tabs (**Holdings**, **Decisions**, **Risk**, **Stress**, **Income & tax**) have a row of their sections under the
+tabs. It stays at the top while you scroll, marks the section in view, and a click goes to a section. A section with
+nothing to show is not in the row.
+
 To show the page to someone without its amounts, press [**Hide
 amounts**](learn:guide-chart#the-right-end-of-the-toolbar) (`Alt+Shift+M`): the percents and the weights stay.
 
@@ -78,6 +82,16 @@ The server refuses a sell of more units than the account holds on its day, and t
 dated on a day its exchange was closed is kept, marked **Closed**. Each row's trash button deletes it; **Undo** in the
 message adds it back. A transaction a later sell rests on cannot be deleted until that sell is.
 
+**The pencil** at a row's end opens the same form with the transaction in it: change any field, its account and kind too,
+and **Save changes**. **Undo** in the message puts it back as it was. The words you wrote beside a trade move with it. A
+change that leaves another transaction impossible, such as fewer units bought than were sold later, is refused, and the
+form names that transaction. A row that came from a CSV stays part of its import and is marked **Edited**: **Undo import**
+deletes it with the others.
+
+**Symbol** and **Kind**, above the list, show only the transactions of one symbol, one kind, or both; **Show all** takes
+them off. A long list has a row for each year with how many transactions it holds: the newest is open, a click opens or
+closes another, and while the list is filtered every year with a match is open.
+
 A buy or a sell in a real account can also have your words beside it, and is saved without them just the same:
 
 - **Write why you buy** the symbol: its [thesis](#theses), when it has none yet.
@@ -100,6 +114,10 @@ A buy or a sell in a real account can also have your words beside it, and is sav
 4. Read the preview: every row, and why each skipped row is skipped (an unmapped kind, a date that is not a date, a
    sell of more than held). **Save mapping** keeps the mapping by name for the next file.
    Until the preview of a changed mapping is here, **Import** waits for it.
+   A row the ledger has already, from an earlier file or typed by hand, is marked **Already in the ledger** and is not
+   imported: the same account, day, kind, symbol, currency and numbers. Two like it in the file and one in the ledger
+   leave one to import. If it is another one just like it, mark its box (**Import line 2 too**). A row you edited after
+   its import is still known by what the file said.
 5. **Import** saves the valid rows as one import. **Undo** in the message, or **Undo import** in the Imports list,
    deletes all of them at once; it is refused while a later transaction rests on them.
 

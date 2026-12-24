@@ -1,4 +1,4 @@
-import { Sunrise } from 'lucide-react';
+import { ChevronRight, Sunrise } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
 import {
@@ -108,6 +108,19 @@ const side = (tab: SidebarTab) => () => {
   ui().setView('chart');
   ui().openSidebar(tab);
 };
+
+/** A transaction the ledger got since. */
+function TransactionRow({ t }: { t: Today['portfolio']['added'][number] }) {
+  return (
+    <Row title="Open the portfolio" go={page('portfolio')}>
+      <span className={styles.main}>
+        Added {t.kind.replace('_', ' ')} {t.symbol ?? ''}
+      </span>
+      <span>{money(t.amount, t.currency, false)}</span>
+      <span className={styles.muted}>{formatDay(t.day)}</span>
+    </Row>
+  );
+}
 
 /** The portfolio's last session in one line (QW5): its change, as the page's headline has it, and
  *  the holding that moved it most, by shekels. Null: nothing held had a session. */
@@ -328,19 +341,36 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
 
     {
       title: 'Portfolio',
-      count: portfolio.added.length + portfolio.holdings.length,
+      count: portfolio.added.length + portfolio.imported.length + portfolio.holdings.length,
       open: ['Open portfolio', page('portfolio')],
       lead: session,
       rows: (
         <>
           {portfolio.added.map((t) => (
-            <Row key={`t${String(t.id)}`} title="Open the portfolio" go={page('portfolio')}>
-              <span className={styles.main}>
-                Added {t.kind.replace('_', ' ')} {t.symbol ?? ''}
-              </span>
-              <span>{money(t.amount, t.currency, false)}</span>
-              <span className={styles.muted}>{formatDay(t.day)}</span>
-            </Row>
+            <TransactionRow key={`t${String(t.id)}`} t={t} />
+          ))}
+          {portfolio.imported.map((i) => (
+            <li key={`i${String(i.id)}`}>
+              <details className={styles.imported}>
+                <summary className={styles.row}>
+                  <ChevronRight size={14} aria-hidden />
+                  <span className={styles.main}>Imported {plural(i.rows, 'transaction')}</span>
+                  <span className={styles.muted} dir="auto">
+                    {i.file_name}, {i.account}
+                  </span>
+                </summary>
+                <ul className={styles.rows}>
+                  {i.transactions.map((t) => (
+                    <TransactionRow key={t.id} t={t} />
+                  ))}
+                </ul>
+                {i.rows > i.transactions.length && (
+                  <p className={styles.more}>
+                    The newest {format(i.transactions.length, 'count')}; the portfolio has them all.
+                  </p>
+                )}
+              </details>
+            </li>
           ))}
           {portfolio.holdings.map((h) => (
             <Row
@@ -459,6 +489,7 @@ const empty = (d: Today) =>
     d.problems.length +
     d.movers.length +
     d.portfolio.added.length +
+    d.portfolio.imported.length +
     d.portfolio.holdings.length ===
   0;
 

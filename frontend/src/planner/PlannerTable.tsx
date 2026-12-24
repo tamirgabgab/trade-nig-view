@@ -1,7 +1,8 @@
-import { ChevronRight } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
 
 import styles from './Planner.module.css';
+import { byYear, FOLD_FROM } from './byYear.ts';
+import { YearRow } from './YearRow.tsx';
 
 /** A column: its header, a row's cell, and the cell of a year of rows (empty without one). */
 export type PlannerColumn<T> = [
@@ -9,9 +10,6 @@ export type PlannerColumn<T> = [
   cell: (row: T, index: number) => ReactNode,
   year?: (rows: T[]) => ReactNode,
 ];
-
-/** No more rows than a year of months: nothing to fold. */
-const FOLD_FROM = 13;
 
 interface PlannerTableProps<T> {
   label: string;
@@ -24,18 +22,6 @@ interface PlannerTableProps<T> {
   dayOf?: (row: T) => string;
   /** What a year's row holds, said over the table once the rows are folded. */
   yearNote?: string;
-}
-
-/** The rows by their calendar year, in the rows' order. */
-function byYear<T>(rows: T[], dayOf: (row: T) => string): Map<string, T[]> {
-  const years = new Map<string, T[]>();
-  for (const row of rows) {
-    const year = dayOf(row).slice(0, 4);
-    const kept = years.get(year);
-    if (kept === undefined) years.set(year, [row]);
-    else kept.push(row);
-  }
-  return years;
 }
 
 /** A read-only results table. */
@@ -77,26 +63,17 @@ export function PlannerTable<T>({
                 const shown = open.includes(year);
                 return (
                   <Fragment key={year}>
-                    <tr className={styles.year}>
-                      {columns.map(([header, , total], index) => (
-                        <td key={header}>
-                          {index === 0 ? (
-                            <button
-                              type="button"
-                              aria-expanded={shown}
-                              onClick={() => {
-                                setOpen(shown ? open.filter((y) => y !== year) : [...open, year]);
-                              }}
-                            >
-                              <ChevronRight size={14} aria-hidden />
-                              {year}
-                            </button>
-                          ) : (
-                            total?.(within)
-                          )}
-                        </td>
+                    <YearRow
+                      year={year}
+                      shown={shown}
+                      onToggle={() => {
+                        setOpen(shown ? open.filter((y) => y !== year) : [...open, year]);
+                      }}
+                    >
+                      {columns.slice(1).map(([header, , total]) => (
+                        <td key={header}>{total?.(within)}</td>
                       ))}
-                    </tr>
+                    </YearRow>
                     {shown && lines(within)}
                   </Fragment>
                 );

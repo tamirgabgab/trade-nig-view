@@ -13,6 +13,7 @@ import type {
   LedgerStandIn,
   LedgerStressHolding,
   LedgerTaxPapers,
+  LedgerTransaction,
   LedgerTransactionIn,
   MappedField,
 } from '../api/ledger.ts';
@@ -114,6 +115,10 @@ export const dayPercent = ({ amount, base }: { amount: number; base: number }) =
 export const unitsText = (n: number) =>
   format(n, Number.isInteger(n) ? 'count' : 'quantity', { yours: true });
 
+/** A transaction in a sentence: "buy of 5 Jan 2026". */
+export const transactionName = ({ kind, day }: Pick<LedgerTransaction, 'kind' | 'day'>) =>
+  `${KIND_LABELS[kind].toLowerCase()} of ${formatDay(day)}`;
+
 /** The fields the form shows for a kind (the date, currency and note always). */
 export function kindFields(kind: LedgerKind) {
   const trade = kind === 'buy' || kind === 'sell' || kind === 'opening_lot';
@@ -194,6 +199,34 @@ export type FormText = Record<
   'symbol' | 'units' | 'price' | 'amount' | 'fee' | 'tax' | 'ratio' | 'to_amount',
   string
 >;
+
+const NOTHING: FormText = {
+  symbol: '',
+  units: '',
+  price: '',
+  amount: '',
+  fee: '',
+  tax: '',
+  ratio: '',
+  to_amount: '',
+};
+
+/** The form's fields from a saved transaction (UI2), or from what a new one starts with. A trade
+ *  has its price when units times it is exactly the total kept, else the total: saved unchanged,
+ *  it is the same transaction. */
+export function formText(of: Partial<LedgerTransaction>): FormText {
+  const text = { ...NOTHING };
+  for (const key of ['symbol', 'units', 'amount', 'ratio', 'to_amount'] as const) {
+    text[key] = String(of[key] ?? '');
+  }
+  for (const key of ['fee', 'tax'] as const) text[key] = of[key] ? String(of[key]) : '';
+  const { units, amount } = of;
+  if (of.kind !== undefined && kindFields(of.kind).price && units != null && amount != null) {
+    const price = Math.round((1e6 * amount) / units) / 1e6;
+    if (price > 0 && price * units === amount) return { ...text, price: String(price), amount: '' };
+  }
+  return text;
+}
 
 const typed = (text: string): number | null => (text.trim() === '' ? null : Number(text));
 

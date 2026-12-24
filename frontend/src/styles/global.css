@@ -183,10 +183,10 @@ kbd {
 
 /* Sticky column headers (UX10): a table in a scrolling region keeps its header in view. The
    header is painted with the surface under the table: a container on a surface sets
-   --table-head-bg. */
+   --table-head-bg. Under a row that stays too, --table-head-top is where the row ends. */
 thead th {
   position: sticky;
-  top: 0;
+  top: var(--table-head-top, 0);
   z-index: 1;
   background: var(--table-head-bg, var(--color-bg));
 }

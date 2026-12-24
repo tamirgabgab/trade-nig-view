@@ -19,6 +19,27 @@
   padding-top: var(--space-3);
 }
 
+/* UI2: a long tab's row of its sections, across the page and at its very top: what stays is
+   counted from inside the page's padding. The tables' headers stay under it, and a jump leaves
+   its heading there. */
+.jumps {
+  display: contents;
+}
+
+.jumps nav {
+  top: calc(-1 * var(--space-3));
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) var(--space-3);
+  padding-inline: var(--space-4);
+}
+
+.jumps:not(:empty) ~ * {
+  --table-head-top: calc(41px - var(--space-3));
+}
+
+.jumps:not(:empty) ~ * h2 {
+  scroll-margin-top: 52px;
+}
+
 .section {
   margin: 0 0 var(--space-4);
 }

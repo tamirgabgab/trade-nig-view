@@ -9,6 +9,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
 import { useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { READY_SCREENS } from './readyScreens.ts';
 import { ScreenerPage } from './ScreenerPage.tsx';
 import { fromFilters, toFilters, type Group } from './screenDraft.ts';
 
@@ -250,6 +251,23 @@ describe('ScreenerPage', () => {
     expect(screen.queryByRole('table', { name: 'Screen results' })).toBeNull();
     expect(sent.map((x) => x.path)).toEqual(['run', 'stop']); // the old run was stopped
     expect(useUiStore.getState().toast?.message ?? '').not.toMatch(/pass/);
+  });
+
+  it('fills the rows of a ready-made screen, runs nothing, and Undo puts the last back (UI2)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    const { groups } = useScreenerDraft.getState();
+    const from = await screen.findByRole('group', { name: 'Start from' });
+    expect(within(from).getAllByRole('button')).toHaveLength(READY_SCREENS.length);
+    for (const ready of READY_SCREENS) {
+      await user.click(within(from).getByRole('button', { name: ready.name }));
+      expect(useScreenerDraft.getState().groups).toEqual(ready.groups);
+      act(() => {
+        useUiStore.getState().toast?.action?.run();
+      });
+      expect(useScreenerDraft.getState().groups).toBe(groups);
+    }
+    expect(sent.filter((s) => s.path === 'run')).toEqual([]);
   });
 
   it('downloads the results in the order shown and the symbols left out, named by the screen', async () => {

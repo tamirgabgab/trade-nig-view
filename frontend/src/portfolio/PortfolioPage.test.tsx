@@ -27,6 +27,7 @@ const BUY = {
   value_date: null,
   note: 'first lot',
   import_id: null,
+  edited: false,
   warning: null,
 };
 const HOLDINGS = {
@@ -91,27 +92,32 @@ function record(url: URL, init?: RequestInit) {
   return body as Record<string, unknown>;
 }
 
+/** The ledger has the file's first row already. */
+let known = false;
+
 function preview(url: URL, init?: RequestInit) {
-  const body = record(url, init) as { mapping: { kinds?: Record<string, string> } };
+  const body = record(url, init) as { mapping: { kinds?: Record<string, string> }; keep: number[] };
   const mapped = body.mapping.kinds?.['קנייה'] === 'buy';
   return jsonResponse({
     encoding: 'utf-8',
     delimiter: ',',
     headers: ['תאריך', 'סוג', 'נייר', 'כמות', 'סכום'],
     problem: null,
-    valid: mapped ? 1 : 0,
+    valid: mapped && (!known || body.keep.includes(2)) ? 1 : 0,
     rows: [
       {
         line: 2,
         cells: ['05/01/2026', 'קנייה', 'AAPL', '10', '1000'],
         transaction: mapped ? { ...BUY, id: -1, note: '' } : null,
         error: mapped ? null : "the kind 'קנייה' is not mapped",
+        known: mapped && known,
       },
       {
         line: 3,
         cells: ['06/01/2026', 'העברה', 'AAPL', '1', '1'],
         transaction: null,
         error: "the kind 'העברה' is not mapped",
+        known: false,
       },
     ],
   });
@@ -121,6 +127,7 @@ beforeEach(() => {
   held = HOLDINGS;
   overview = OVERVIEW;
   broken = false;
+  known = false;
   accounts = [ACCOUNT];
   sent = [];
   stubApi({
@@ -382,6 +389,56 @@ describe('The Portfolio page (XY12)', () => {
     await waitFor(() => {
       expect(writes().at(-1)).toMatchObject({ method: 'DELETE', path: '/api/ledger/imports/9' });
     });
+  });
+
+  it('leaves out a row the ledger has already, unless it is marked (UI2)', async () => {
+    known = true;
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await screen.findByRole('table', { name: 'Holdings' });
+    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    const dialog = screen.getByRole('dialog', { name: 'Import CSV' });
+    const file = new File([CSV], 'bank.csv', { type: 'text/csv' });
+    await user.upload(within(dialog).getByLabelText(/CSV file/), file);
+    await user.selectOptions(
+      await within(dialog).findByRole('combobox', { name: 'Kind “קנייה”' }),
+      'buy',
+    );
+    const mark = await within(dialog).findByRole('checkbox', { name: 'Import line 2 too' });
+    expect(within(dialog).getByRole('button', { name: 'Import 0 rows' })).toBeDisabled();
+    expect(dialog).toHaveTextContent('The ledger has 1 row already: left out unless you mark it.');
+    await user.click(mark);
+    await user.click(await within(dialog).findByRole('button', { name: 'Import 1 rows' }));
+    await waitFor(() => {
+      const imported = writes().find((w) => w.path === '/api/ledger/import');
+      expect(imported?.body).toMatchObject({ keep: [2] });
+    });
+  });
+
+  it('has a row of a long tab’s sections, as they are drawn, and none on a short one (UI2)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    const row = await screen.findByRole('navigation', { name: 'Holdings sections' });
+    await waitFor(() => {
+      expect(within(row).getAllByRole('button').at(-1)).toHaveTextContent('Transactions');
+    });
+    expect(within(row).getAllByRole('button')[0]).toHaveAttribute('aria-current', 'location');
+    await user.click(within(row).getByRole('button', { name: 'Transactions' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Transactions' })).toHaveFocus();
+    });
+    await user.click(screen.getByRole('button', { name: 'Check splits' }));
+    expect(await within(row).findByRole('button', { name: 'Split proposals' })).toBeVisible();
+    // A dialog over the tab adds no section.
+    const count = within(row).getAllByRole('button').length;
+    await user.click(screen.getByRole('button', { name: 'Write a thesis of another symbol' }));
+    expect(screen.getByRole('dialog', { name: 'Write a thesis' })).toBeVisible();
+    expect(within(row).getAllByRole('button')).toHaveLength(count);
+    await user.keyboard('{Escape}');
+    act(() => {
+      useUiStore.getState().setPageTab('portfolio', 'goals');
+    });
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('adds a proposed split in the holding’s currency, not the account’s', async () => {
