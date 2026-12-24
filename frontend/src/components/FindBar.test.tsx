@@ -320,7 +320,7 @@ describe('a replay until a condition (WV1)', () => {
     act(() => {
       useReplayStore.getState().setPlaying(true);
       const { data, setData } = useChartDataStore.getState();
-      setData(data === null ? null : { ...data, series: null });
+      if (data !== null) setData({ ...data, series: null });
     });
     expect(status(bar)).toHaveTextContent('Looking…');
     await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
