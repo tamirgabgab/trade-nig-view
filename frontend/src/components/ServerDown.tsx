@@ -3,13 +3,15 @@ import { useEffect } from 'react';
 
 import { ServerDownError } from '../api/client.ts';
 import { useHealth } from '../api/health.ts';
+import { useLayoutStore } from '../store/layoutStore.ts';
+import { saveNow } from '../store/layoutSync.ts';
 import { Button } from './Button.tsx';
 import { EventTime } from './EventTime.tsx';
 import styles from './ServerDown.module.css';
 
 /** Over every view while ChartLab's server does not answer (QW2): what is on the screen stays and
  *  is said to be old, the queries wait (main.tsx), and it closes by itself when the server is
- *  back, asking again for what had already given up. */
+ *  back, asking again for what had already given up and saving a layout that could not be. */
 export function ServerDown() {
   const { down, dataUpdatedAt, refetch } = useHealth();
   const client = useQueryClient();
@@ -19,6 +21,7 @@ export function ServerDown() {
       void client.invalidateQueries({
         predicate: (q) => q.state.error instanceof ServerDownError,
       });
+      if (useLayoutStore.getState().status === 'error') void saveNow();
     };
   }, [down, client]);
   if (!down) return null;

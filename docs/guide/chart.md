@@ -187,7 +187,8 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
     rings once. The distance is a share of the level: a spread's level of exactly 0 re-arms once the price is back
     across zero.
   - **Only on (exchange date, optional):** the alert is watched that day only. After it, the alert shows
-    **Expired** (paused) and is deleted 7 days later.
+    **Expired** (paused) and is deleted 7 days later. The date is typed or picked as Settings › Dates & time
+    writes dates.
   - The clock's kinds (DT7, [learn page](learn:plan-alerts)):
     - **Time of day:** **At (exchange clock)** HH:MM, on trading days only (a coin: every UTC day). **Before the
       close** (ticked for a time after 15:00) keeps a time after an early close at its distance to the close (15:55
@@ -226,7 +227,8 @@ adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the se
   - **Send to Telegram** (NT1): starts from the kind's Telegram channel in
     [Settings › Notifications](learn:guide-settings#notifications); changed, it is this alert's own and no longer
     follows the kind's. Alert my plan's three follow the **Alert my plan** row.
-  - **Create alert** saves it; **Cancel** and **Close** drop it.
+  - **Create alert** saves it; **Cancel** and **Close** drop it. What is missing or wrong is written under its own
+    field, and the keyboard goes there.
 - **The Alerts tab** (sidebar): **Create alert** again; **Allow browser notifications** while the browser has not
   been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol, its
   date, **Expired**, **Waiting for the price back** (re-arm) and why it is silent today; **Delete expired** while
@@ -615,7 +617,8 @@ nothing in the rule, its log or its messages changes.
 ### Layouts
 
 - **Layout** (`Unnamed  Saved`): the open layout's name and its state: **Loading…**, **Saving…**, **Saved** or **Not
-  saved**. A layout is saved a second after every change and when the page is hidden. A window opened on a
+  saved**. On a narrow window a long name is cut (its tooltip has it in full) and only **Not
+  saved** is written. A layout is saved a second after every change and when the page is hidden. A window opened on a
   page saves just what you chose in it, on top of the chart you went on changing in the other window.
   - **Save layout** (`Ctrl+S`): saves now.
   - **Rename…**: a new name for the open layout (**Layout name**, **Rename layout**).
@@ -640,7 +643,8 @@ nothing in the rule, its log or its messages changes.
   with **Show**, which goes to its results.
 - **The API dot**, on every view: green when the backend answers (it is named **API**, or **API offline data** when
   it serves the committed fixtures only; its tooltip gives the backend's version), red with the words **API down**
-  when it does not answer.
+  when it does not answer. Then a note over the page says so too, with **Retry**
+  ([The server does not answer](learn:guide-troubleshooting#the-server-does-not-answer)).
 - **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).

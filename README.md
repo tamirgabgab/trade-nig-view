@@ -88,8 +88,8 @@ user's machine.
 - **Settings › General and the interface** (ADR 0123): the start-up view and each page's tab (or the last ones),
   restoring the last session or one chart on a start-up symbol and interval, asking before removals (never, bulk
   only, always), how long messages stay, sounds for alerts, long runs and new recommendations, and browser
-  notifications by kind; density, motion, the gain/loss colours (green/red, reversed, blue/orange) everywhere at
-  once, a bold focus ring, the text and numbers fonts, five text sizes and the chart's own, the correlation pair,
+  notifications by kind; density, motion, the gain/loss colours (green/red, reversed, blue/orange, or two of your
+  own for numbers and tables, made readable on every theme, QW1, ADR 0248) everywhere at once, a bold focus ring, the text and numbers fonts, five text sizes and the chart's own, the correlation pair,
   bold gain/loss text and the heatmap's strength.
 - **Settings › Chart and the default chart** (ADR 0125): grid lines, a crosshair that sticks to the close or the
   OHLC, the legend's values, the bars at opening and the right margin, dashed session breaks and a countdown to the
@@ -222,6 +222,8 @@ user's machine.
 - Dates read DD/MM/YYYY everywhere. A date field is typed (the slashes come by themselves) or picked on a small
   calendar with month and year selects, which offers only the days the field takes: the symbol's trading days on
   fields that read data, every day on the Planner's.
+- When ChartLab's server does not answer, one note over every view says so and from when the screen is (QW2, ADR
+  0249): what was read stays, and the rest fills in and is saved by itself when the server is back.
 - Accessible: text keeps WCAG AA contrast in every theme and accent (a unit test checks each one), every control
   is reachable from the keyboard with a visible focus ring, and an axe-core scan of every screen runs in the E2E tests.
 - A fast and steady CI (ADR 0174): every push to `main` runs the static gates, the frontend and the backend's

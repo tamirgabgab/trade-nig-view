@@ -1,6 +1,7 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
-- Status: **in progress** (2026-12-24): QW1 and QW2 together, in one session (the user's request).
+- Status: **in progress**: QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
+  request). Next: QW3.
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
   one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
   any two colours.

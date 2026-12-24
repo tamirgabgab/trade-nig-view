@@ -2121,6 +2121,8 @@
   },
   "manual": {
     "Settings › Appearance › Theme › Terminal mode": "guide-settings#appearance",
+    "Settings › Appearance › Gain and loss colors › My colors › Gains / Losses / Reset colors": "guide-settings#appearance",
+    "(over a page, while the server does not answer) › Retry": "guide-troubleshooting#the-server-does-not-answer",
     "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",
     "Claude chat (the drawer over a page) › Close the chat / Open its guide section / the panel": "guide-skills#the-chat-panel",
     "Watchlist and details › Claude chat › Stop (while Claude answers)": "guide-skills#the-chat-panel",

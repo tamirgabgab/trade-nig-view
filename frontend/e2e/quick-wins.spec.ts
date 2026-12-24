@@ -125,6 +125,8 @@ test('a server that does not answer: one note over every page, and it fills in b
   await expect(note).toHaveCount(0);
 
   await page.route('**/api/**', (route) => route.abort());
+  await page.getByRole('button', { name: '1 week', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Layout: .*, Not saved$/ })).toBeVisible();
   await expect(note).toBeVisible({ timeout: 15_000 }); // the next look at the server
   await expect(note).toContainText('What is on the screen is from before');
   await page.getByRole('button', { name: 'Markets', exact: true }).click();
@@ -148,6 +150,8 @@ test('a server that does not answer: one note over every page, and it fills in b
       .getByRole('table', { name: 'Holdings' })
       .getByRole('cell', { name: 'AAPL', exact: true }),
   ).toBeVisible();
-  await page.unrouteAll();
+  // The layout changed meanwhile is saved by itself.
+  await page.getByRole('button', { name: 'Chart', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Layout: .*, Saved$/ })).toBeVisible();
   await clearLedger(page);
 });
