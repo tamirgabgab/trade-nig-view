@@ -15445,6 +15445,11 @@ export interface components {
             /** Pin */
             pin: number;
             /**
+             * Role
+             * @description Its name: it is found by it where a change before moved it
+             */
+            role?: string | null;
+            /**
              * Text
              * @default
              */

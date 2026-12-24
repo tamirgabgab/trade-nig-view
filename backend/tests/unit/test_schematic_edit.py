@@ -118,6 +118,21 @@ def test_a_gate_takes_more_and_fewer_inputs() -> None:
         do(["close > open"], "grow", "close > open")
 
 
+def test_a_parameter_that_a_change_moved_is_found_by_its_name() -> None:
+    """A fast length that was typed on the drawing from before the signal length got its own."""
+    block = "macd(signal_length=5).macd"
+    first = do(["macd().macd > 0"], "give", "macd().macd", pin=2, role="Signal smoothing", text="5")
+    assert first.texts == [f"{block} > 0"]
+    got = do(first.texts, "give", block, pin=0, role="Fast length", text="8")
+    assert got.texts == ["macd(signal_length=5, fast_length=8).macd > 0"]
+    # With no name the place is all; of two with one name (a score's weights), it says which.
+    got = do(first.texts, "give", block, pin=0, text="8")
+    assert got.texts == ["macd(signal_length=8).macd > 0"]
+    score = "score(close > open, 1, high > low, 1)"
+    got = do([f"{score} >= 2"], "give", score, pin=3, role="weight", text="2")
+    assert got.texts == ["score(close > open, 1, high > low, 2) >= 2"]
+
+
 def test_the_parameters() -> None:
     latch = "latch(close > open, high > low)"
     got = do([latch], "give", latch, pin=3, text='"set"')

@@ -78,6 +78,11 @@ The whole suites and the browser tests then found three more, which the review h
   each drawing on the way.
 - What was typed in a parameter while the drawing of the value before it was read was put back to that value (since LK13).
 
+A second `code-review` at high, over what was written after the first one, found three more in that last repair, each with
+a test: the second of two quick values of one field was shown as the first; what was typed in one parameter could go to
+another when a value given to a left-out one moved it (a parameter's change now carries its name, `role`); and after a
+refused value, an emptied field had the refused text again and not the block's value.
+
 ## What was checked and is sound
 
 - The scoreboard: 160 random watchers on four bars each agreed in every reader before the last fixes and 80 new ones
