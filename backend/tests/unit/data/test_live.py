@@ -191,6 +191,7 @@ def test_symbols_past_the_cap_are_read_from_the_snapshot_of_the_open_session() -
         wait_until(lambda: bool(ticks(feed, *names)))
         assert ticks(feed, *names) == {"S30": Tick("S30", TEN - 60, 55.0, True, "2026-11-24")}
         assert asked[0] == ["S30", "S31"]
+        wait_until(lambda: len(wire.sent) == 2)
         assert len(wire.sent[1]["trades"]) == alpaca_stream.CAP
         wait_until(lambda: status(feed).state == "live")
         assert status(feed).polled == ("S30", "S31")
