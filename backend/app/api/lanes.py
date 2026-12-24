@@ -12,6 +12,9 @@ The verdicts and the firings run over the whole history, so nothing in the windo
 it starts; the answer holds the bars of ``[start, end]``. The bar still forming has lanes and no
 mark: a watcher judges closed bars only. A state machine has no state there: it changes at a close.
 Read only: nothing is stored and nothing fires.
+
+``POST /api/occurrences`` - Find (WV1): the same reading's firings alone, on every closed bar of the
+history whatever the chart has loaded, so that "17 of 55" is of all of them.
 """
 
 from __future__ import annotations
@@ -30,9 +33,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.analysis import machine, machine_history
 from app.analysis.expr import MAX_LENGTH
 from app.analysis.expr_eval import Context, Values
-from app.analysis.lanes import Firing, Lane, LaneMark, lanes_of, marks_of, shown
+from app.analysis.lanes import Firing, Lane, LaneMark, fired_at, lanes_of, marks_of, shown
 from app.analysis.transforms import Transform
-from app.analysis.watch import RuleInputs, WatchTrigger, rule_inputs
+from app.analysis.watch import RuleInputs, WatchTrigger, rule_inputs, verdicts
 from app.api.deps import get_alerts, get_bar_service, get_universe
 from app.api.screens import SECTORS, sector_index
 from app.api.strategies import bar_times
@@ -109,11 +112,23 @@ class ExpressionLanes(ChartBars):
     text: str = Field(min_length=1, max_length=MAX_LENGTH)
 
 
-class LanesRequest(BaseModel):
+class OccurrencesRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     symbol: str = Field(min_length=1, max_length=20)
     of: Annotated[WatcherLanes | ExpressionLanes, Field(discriminator="kind")]
+
+
+class OccurrencesResponse(BaseModel):
+    time: list[str | int] = Field(
+        description="The bars it became true on (a watcher: fired or would have), oldest first, as "
+        "/api/bars gives their times"
+    )
+    bars: int = Field(description="The closed bars they were looked for on")
+    extended: bool = Field(description="Read on the extended hours' bars too")
+
+
+class LanesRequest(OccurrencesRequest):
     start: int = Field(ge=0, description="First bar: UTC epoch seconds of its start, inclusive")
     end: int = Field(ge=0, description="Last bar, inclusive")
     toggled: list[int] = Field(
@@ -181,15 +196,11 @@ def rule_lanes(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> LanesResponse:
     """A rule's lanes and firings on ``[start, end]`` (module docstring)."""
-    clock, of = now(), body.of
-    if isinstance(of, WatcherLanes) and watcher_of(of, alerts)[1].machine is not None:
-        return _state_lane(body, read_machine(of, body.symbol, service, alerts, clock))
-    read = (
-        read_expression(of, body.symbol, service)
-        if isinstance(of, ExpressionLanes)
-        else read_watcher(of, body.symbol, service, alerts, sector_index(universe), clock)
-    )
-    frame, info, interval = read.result.frame, read.result.symbol, read.result.interval
+    clock = now()
+    read = _read(body, service, alerts, universe, clock)
+    if isinstance(read, MachineRead):
+        return _state_lane(body, read)
+    frame, info = read.result.frame, read.result.symbol
     first = int(np.searchsorted(frame.time, body.start))
     window = slice(first, int(np.searchsorted(frame.time, body.end, side="right")))
     result = read.result
@@ -204,17 +215,72 @@ def rule_lanes(
     )  # fmt: skip
     several = len(read.filters.groups) > 1
     lanes, more = shown(items, body.toggled, several, body.skip, body.buses)
-    at = last_closed(frame.time, interval, info, datetime.fromtimestamp(clock, UTC))
-    closed = min(at + 1, window.stop)
+    closed = min(_closed(result, clock), window.stop)
     return LanesResponse(
-        time=list(bar_times(frame.time[window], interval)),
+        time=list(bar_times(frame.time[window], result.interval)),
         closed=max(closed - first, 0),
         adjusted=result.adjusted,
         extended=result.regular_hours is not None,
         lanes=lanes,
         more=more,
-        marks=marks_of(v[:closed], read.firing, first, read.logged, watcher=of.kind == "watcher"),
+        marks=marks_of(
+            v[:closed], read.firing, first, read.logged, watcher=body.of.kind == "watcher"
+        ),
     )
+
+
+@router.post(
+    "/occurrences",
+    response_model=OccurrencesResponse,
+    responses={404: {"description": "No such alert or symbol (problem+json)"}},
+)
+def rule_occurrences(
+    body: OccurrencesRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    alerts: Annotated[AlertService, Depends(get_alerts)],
+    universe: Annotated[Universe, Depends(get_universe)],
+) -> OccurrencesResponse:
+    """Where an expression became true, or a watcher fired, over the whole history."""
+    clock = now()
+    read = _read(body, service, alerts, universe, clock)
+    if isinstance(read, MachineRead):
+        closed = len(read.result.frame)
+        at = [m.at for m in machine_history.marks(read.machine, read.track, 0, read.logged)]
+    else:
+        frame = read.result.frame
+        closed = _closed(read.result, clock)
+        with np.errstate(all="ignore"):
+            v = verdicts(read.filters.groups, frame, read.inputs.outputs)
+        at = fired_at(v[:closed], read.firing, read.logged)
+    result = read.result
+    times = result.frame.time[np.array(at, dtype=np.int64)]
+    return OccurrencesResponse(
+        time=list(bar_times(times, result.interval)),
+        bars=closed,
+        extended=result.regular_hours is not None,
+    )
+
+
+def _read(
+    body: OccurrencesRequest,
+    service: BarService,
+    alerts: AlertService,
+    universe: Universe,
+    clock: float,
+) -> RuleRead | MachineRead:
+    """What is asked about, on the symbol's whole history."""
+    of = body.of
+    if isinstance(of, ExpressionLanes):
+        return read_expression(of, body.symbol, service)
+    if watcher_of(of, alerts)[1].machine is not None:
+        return read_machine(of, body.symbol, service, alerts, clock)
+    return read_watcher(of, body.symbol, service, alerts, sector_index(universe), clock)
+
+
+def _closed(result: BarsResult, clock: float) -> int:
+    """How many of the bars have closed (the newest may be forming)."""
+    at = datetime.fromtimestamp(clock, UTC)
+    return last_closed(result.frame.time, result.interval, result.symbol, at) + 1
 
 
 def _state_lane(body: LanesRequest, read: MachineRead) -> LanesResponse:
