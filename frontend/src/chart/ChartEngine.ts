@@ -402,7 +402,6 @@ export class ChartEngine {
   private readonly backgroundLayer = new BackgroundLayer((index) =>
     logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
   );
-  /** Session breaks (DEF4): a dashed line before each day's first bar. */
   /** The active price alerts' lines (QW3): `set` draws them and hears a drag's end. */
   readonly alertLines = new AlertLines({
     priceToY: (price) => this.priceToY(price),
@@ -411,6 +410,7 @@ export class ChartEngine {
     text: (price) => formatNumber(price, 'price', { decimals: this.decimals }),
     colors: () => ({ line: this.theme.warning, background: this.theme.background }),
   });
+  /** Session breaks (DEF4): a dashed line before each day's first bar. */
   private readonly breakLayer = new SessionBreakLayer(
     (index) => logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
     () => this.theme.grid,
@@ -1353,9 +1353,9 @@ export class ChartEngine {
     };
   }
 
-  /** The chart as an image (panes, axes, drawings; no crosshair or alert lines) on the theme's background (the
-   *  canvas is transparent), over `under` when given: the chart's background as an image (ER5;
-   *  the backdrop is DOM beneath the canvas, so it is made outside the engine). */
+  /** The chart as an image (panes, axes, drawings; no crosshair, no alert lines) on the theme's
+   *  background (the canvas is transparent), over `under` when given: the chart's background as an
+   *  image (ER5; the backdrop is DOM beneath the canvas, so it is made outside the engine). */
   snapshot(under?: CanvasImageSource): HTMLCanvasElement {
     // The top layer holds the drawings; the editing marks on it (a selection, a hover, the drawing
     // being made, the replay pick) are left out. The library repaints before it copies.

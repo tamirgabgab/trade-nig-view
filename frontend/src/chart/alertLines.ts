@@ -60,18 +60,16 @@ export class AlertLines implements ISeriesPrimitive, PaneGrip {
           context.moveTo(0, Math.round(y) + 0.5);
           context.lineTo(width, Math.round(y) + 0.5);
           context.stroke();
-          if (typeof Path2D !== 'undefined') {
-            context.setLineDash([]);
-            const x = width - BELL_PX - BELL_GAP;
-            context.fillStyle = background;
-            context.fillRect(x - 3, y - BELL_PX / 2 - 2, BELL_PX + 6, BELL_PX + 4);
-            context.translate(x, y - BELL_PX / 2);
-            context.scale(BELL_PX / 24, BELL_PX / 24);
-            context.lineWidth = 2.5;
-            context.lineCap = 'round';
-            context.lineJoin = 'round';
-            for (const d of ICON_PATHS.bell) context.stroke(new Path2D(d));
-          }
+          context.setLineDash([]);
+          const x = width - BELL_PX - BELL_GAP;
+          context.fillStyle = background;
+          context.fillRect(x - 3, y - BELL_PX / 2 - 2, BELL_PX + 6, BELL_PX + 4);
+          context.translate(x, y - BELL_PX / 2);
+          context.scale(BELL_PX / 24, BELL_PX / 24);
+          context.lineWidth = 2.5;
+          context.lineCap = 'round';
+          context.lineJoin = 'round';
+          for (const d of ICON_PATHS.bell) context.stroke(new Path2D(d));
           context.restore();
         }
       });

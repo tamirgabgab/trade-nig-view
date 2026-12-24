@@ -234,9 +234,9 @@ interface Dragging {
 /**
  * Drawing interaction on the chart: draw with the active tool (click-click or drag), hover,
  * select, move, resize by the handles, Shift for 45 degrees, the magnet, Del and Esc. Where no
- * drawing is, the alert lines are dragged (`PaneGrip`). The state
- * lives in the drawing store; the manager turns pointer and key events into store changes and
- * shows the store (plus the drawing being drawn) on the chart.
+ * drawing is, the alert lines are dragged (`PaneGrip`). The state lives in the drawing store; the
+ * manager turns pointer and key events into store changes and shows the store (plus the drawing
+ * being drawn) on the chart.
  */
 export class DrawingManager {
   private creating: Creating | null = null;
