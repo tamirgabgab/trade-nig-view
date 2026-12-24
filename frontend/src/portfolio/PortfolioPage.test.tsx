@@ -213,6 +213,15 @@ afterEach(() => {
 
 const writes = () => sent.filter((s) => s.method !== 'GET');
 
+/** Answers what asks for `path` in its own way, and leaves the rest as it was. */
+function answer(path: string, how: () => Promise<Response>) {
+  const answered = globalThis.fetch;
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    return url.includes(path) ? how() : answered(input, init);
+  });
+}
+
 describe('The Portfolio page (XY12)', () => {
   it('is marked Real and shows the holdings and their cost through format', async () => {
     const columns = ['average_cost', 'cost', 'average_cost_ils', 'cost_ils', 'lots'] as const;
@@ -623,12 +632,7 @@ describe('The portfolio’s face (QW4)', () => {
   });
 
   it('why the tax failed is said only beside its column', async () => {
-    const answered = globalThis.fetch;
-    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).includes('/ledger/if-sold')
-        ? Promise.resolve(jsonResponse({ detail: 'No CPI' }, 422))
-        : answered(input, init),
-    );
+    answer('/ledger/if-sold', () => Promise.resolve(jsonResponse({ detail: 'No CPI' }, 422)));
     const user = userEvent.setup();
     renderWithQuery(<PortfolioPage className={undefined} />);
     await user.click(await screen.findByRole('button', { name: 'Holdings columns' }));
@@ -639,12 +643,8 @@ describe('The portfolio’s face (QW4)', () => {
   });
 
   it('the transactions wait for no thesis and no employer', async () => {
-    const answered = globalThis.fetch;
-    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
-      /ledger\/(theses|employer)/.test(String(input))
-        ? new Promise(() => undefined)
-        : answered(input, init),
-    );
+    answer('/ledger/theses', () => new Promise(() => undefined));
+    answer('/ledger/employer', () => new Promise(() => undefined));
     renderWithQuery(<PortfolioPage className={undefined} />);
     expect(await screen.findByRole('table', { name: 'Transactions' })).toHaveTextContent('AAPL');
     expect(screen.getByRole('table', { name: 'Cash and balances' })).toBeInTheDocument();
