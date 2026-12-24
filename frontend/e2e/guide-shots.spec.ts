@@ -595,6 +595,8 @@ test('the portfolio and a CSV import', async ({ page }) => {
       .screenshot(shot('portfolio-reverse'));
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
+    // Above the securities: it pushed them down in the middle of their picture.
+    await region.getByRole('table', { name: 'What it costs' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-income'));
     await region
