@@ -202,6 +202,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
         lost[a] = dividend_rate(asset, taxes.dividend)
     bars = _Bars(**{k: np.stack(v) for k, v in rows.items()})
     withheld = np.array([a.withheld for a in p.used])
+    credited = np.minimum(withheld, taxes.dividend)
     israeli = np.maximum(lost - withheld, 0.0)  # what Israel keeps of a dividend, after the credit
 
     # Columns oldest first: the deposits by their purchase bar, each year's purchase after them.
@@ -308,8 +309,8 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
         the account was just sold, its tax is paid and its refund kept in cash."""
         value = float((acc.u.sum(axis=1) * bars.price[:, m]).sum())
         dividends = [
-            Paid(float(d), float(rate), asset.abroad, asset.fund)
-            for d, rate, asset in zip(acc.dividends, israeli, p.used, strict=True)
+            Paid(float(d), float(rate), asset.abroad, asset.fund, float(there))
+            for d, rate, there, asset in zip(acc.dividends, israeli, credited, p.used, strict=True)
         ]
 
         def due(fraction: float) -> float:

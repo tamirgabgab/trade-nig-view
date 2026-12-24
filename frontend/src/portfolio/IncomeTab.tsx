@@ -188,7 +188,9 @@ function TaxYears({ data }: { data: LedgerIncome }) {
   const surtax = data.years.some((y) => typeof y.surtax === 'number');
   const risk = data.years.some((y) => y.at_risk > 0 || y.more_without > 0);
   const advances = data.years.some((y) => y.advance_paid > 0);
-  const owed = data.years.some((y) => y.owed > 0);
+  // Below half an agora is a rounding error of a dividend the losses took whole.
+  const owed = data.years.some((y) => y.owed >= 0.005);
+  const left = data.years.some((y) => y.foreign_left >= 0.005);
   const counted = data.bought_back !== 'exclude';
   return (
     <section className={styles.section} aria-label="Tax by year">
@@ -244,6 +246,11 @@ function TaxYears({ data }: { data: LedgerIncome }) {
               <th scope="col" className={styles.num}>
                 Loss carried on
               </th>
+              {left && (
+                <th scope="col" className={styles.num}>
+                  Foreign tax left
+                </th>
+              )}
               <th scope="col" className={styles.num}>
                 Tax rows in the ledger
               </th>
@@ -288,6 +295,12 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                 {surtax && <td className={styles.num}>{ils(y.surtax)}</td>}
                 {owed && <td className={styles.num}>{ils(y.owed)}</td>}
                 <td className={styles.num}>{ils(y.carried_out)}</td>
+                {left && (
+                  <td className={styles.num}>
+                    {ils(y.foreign_left)}
+                    {y.foreign_left >= 0.005 && ` (until ${y.foreign_left_until})`}
+                  </td>
+                )}
                 <td className={styles.num}>{ils(y.tax_paid)}</td>
                 {advances && <td className={styles.num}>{ils(y.advance_paid)}</td>}
                 {(advances || owed) && <td className={styles.num}>{ils(y.left_to_pay)}</td>}
@@ -307,6 +320,8 @@ function TaxYears({ data }: { data: LedgerIncome }) {
           `${counted ? 'At risk' : 'Not counted'}: the part of the losses whose units were bought again ${nearSale(data.bought_back_days)}${counted ? ', which the assessing officer may refuse' : ' (Settings › Tax)'}. `}
         {owed &&
           'Still owed: Israel’s part of dividends from abroad and of interest, in accounts with no Israeli tax withheld. '}
+        {left &&
+          'Foreign tax left: withheld abroad on the year’s dividends, above Israel’s tax on what the losses left of them. It can be credited in the five years after, linked to the CPI, against Israel’s tax on dividends from abroad (section 205A); no later year here uses it. All the tax typed on a dollar dividend from abroad counts as foreign: if your bank’s figure holds Israel’s part too, less is left. '}
         {(advances || owed) &&
           'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here, and a payment goes in one of the two, not in both. A tax row counts in the year of its day, also when it paid for an earlier one. '}
         Exempt accounts are out. A summary to read, not a report to the Tax Authority.

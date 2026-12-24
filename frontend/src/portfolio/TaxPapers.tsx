@@ -506,9 +506,9 @@ function Abroad({ data, paper = false }: { data: LedgerTaxPapers; paper?: boolea
       </div>
       <p className={styles.note}>
         The lines of Form 1324 for 2025; a dividend of an Israeli issuer is not on it. No credit is
-        computed: the tax paid abroad needs your broker&apos;s certificate, and one left unused in
-        earlier years is not in the ledger. Dollars are at the Bank of Israel&apos;s rate of each
-        day, not checked against the form&apos;s own conversion rules.
+        computed here: the tax paid abroad needs your broker&apos;s certificate. Tax by year
+        estimates it, with what a year leaves for later ones. Dollars are at the Bank of
+        Israel&apos;s rate of each day, not checked against the form&apos;s own conversion rules.
       </p>
     </div>
   );

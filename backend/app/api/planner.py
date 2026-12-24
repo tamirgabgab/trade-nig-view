@@ -745,6 +745,8 @@ def losses_note(x: LossSettings) -> str:
         said += ", one from abroad first against gains and dividends from abroad"
     if x.dividends:
         said += ", then its dividends" + (" and an Israeli fund's payouts" if x.funds else "")
+        if x.pro_rata_credit:
+            said += ", crediting the tax withheld abroad only on what it left"
     return said + (", then carried on" if x.carry else ", never carried on") + " (Settings > Tax)"
 
 
@@ -760,8 +762,8 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
     if t.timing is TaxTiming.YEARLY:
         notes.append(
             "Taxed every year: a year's tax is sold from the account on its last month end; "
-            f"{losses_note(losses)}. Not modelled: the surtax, a foreign "
-            "tax credit above Israel's tax, the annual return a carried loss needs"
+            f"{losses_note(losses)}. Not modelled: the surtax, an earlier year's foreign tax "
+            "credited in a later one, the annual return a carried loss needs"
         )
         if losses.set_off and losses.foreign_first:
             notes.append(

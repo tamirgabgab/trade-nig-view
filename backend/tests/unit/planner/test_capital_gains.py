@@ -78,7 +78,9 @@ def test_a_year_sets_off_carries_and_returns_dividend_tax() -> None:
     # A gain uses the carried loss first.
     gain = YearResults(gains=1_000.0)
     year = settle(gain, 300.0, [], 0.25)
-    assert replace(year, spared=(0.0,)) == settle(gain, 300.0, [Paid(50.0, 0.25)], 0.25)
+    assert replace(year, spared=(0.0,), returned=(0.0,)) == settle(
+        gain, 300.0, [Paid(50.0, 0.25)], 0.25
+    )
     assert (year.taxable, year.carried, year.used) == (700.0, 0.0, 300.0)
     # A loss returns the year's dividend tax, the most taxed first, and carries the rest.
     loss = YearResults(losses=-1_000.0)
@@ -98,9 +100,9 @@ def test_every_rule_names_its_source_and_date() -> None:
     official = ("https://www.gov.il/", "https://www.btl.gov.il/")
     assert all(r.source and r.read for r in RULES)
     # Read at an official source, or marked: the half-year advance's losses are known only as a
-    # tax firm quotes the guidance (RM3, ADR 0225).
+    # tax firm quotes the guidance (RM3, ADR 0225), and circular 26/2002 as one keeps it (ADR 0250).
     assert all(r.verified == r.url.startswith(official) for r in RULES)
-    assert [r.id for r in RULES if not r.verified] == ["advance_losses"]
+    assert [r.id for r in RULES if not r.verified] == ["advance_losses", "foreign_credit_whole"]
 
 
 finite = st.floats(min_value=0.0, max_value=1e7, allow_nan=False)

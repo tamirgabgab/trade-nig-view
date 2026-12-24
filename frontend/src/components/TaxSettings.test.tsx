@@ -28,6 +28,16 @@ describe('Settings › Tax (RM0)', () => {
     expect(screen.getByText(/^Custom:/)).toBeTruthy();
   });
 
+  it('credits the whole foreign tax, or by a stricter tick only what the losses left (ADR 0250)', () => {
+    const part = box('Credit foreign tax only on the part of a dividend the losses left');
+    expect(part.checked).toBe(false);
+    fireEvent.click(part);
+    expect(losses()).toEqual({ ...LOSS_MODES.law, pro_rata_credit: true });
+    expect(screen.getByText(/^Custom:/)).toBeTruthy();
+    fireEvent.click(box('Set losses against dividends too'));
+    expect(part.disabled).toBe(true);
+  });
+
   it('Strict counts losses against gains only; its first switch turns them off, and back', () => {
     fireEvent.click(radio('Strict'));
     expect(losses()).toEqual(LOSS_MODES.strict);

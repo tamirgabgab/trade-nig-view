@@ -10,6 +10,7 @@ import {
   LOSS_MODES,
   lossesSentence,
   lossMode,
+  type LossRules,
   sanitizeLosses,
 } from './taxSettings.ts';
 
@@ -30,6 +31,23 @@ describe('Settings › Tax: a year’s losses (RM0)', () => {
     });
   });
 
+  it('settings saved before the credit was a choice keep their mode (ADR 0250)', () => {
+    for (const mode of ['strict', 'law', 'lenient'] as const) {
+      const saved: Partial<LossRules> = { ...LOSS_MODES[mode] };
+      delete saved.pro_rata_credit;
+      expect(lossMode(sanitizeLosses(saved))).toBe(mode);
+    }
+    expect(lossMode({ ...LOSS_MODES.law, pro_rata_credit: true })).toBe('custom');
+  });
+
+  it('a rule about the dividends’ tax changes no mode while no loss is set against them', () => {
+    for (const rule of ['funds', 'pro_rata_credit'] as const) {
+      const rules = { ...LOSS_MODES.strict, [rule]: true };
+      expect(lossMode(rules)).toBe('strict');
+      expect(boughtBack(PORTFOLIO_DEFAULTS, rules)).toBe('exclude');
+    }
+  });
+
   it('a loss bought back is as the mode has it until one is picked (RM2)', () => {
     const none = PORTFOLIO_DEFAULTS;
     expect(boughtBack(none, LOSS_MODES.law)).toBe('mark');
@@ -47,6 +65,9 @@ describe('Settings › Tax: a year’s losses (RM0)', () => {
     );
     expect(lossesSentence(LOSS_MODES.lenient)).toContain("Israeli funds' payouts");
     expect(lossesSentence(LOSS_MODES.strict)).toMatch(/the rest is not counted\.$/);
+    expect(lossesSentence({ ...LOSS_MODES.law, pro_rata_credit: true })).toContain(
+      '(their tax comes back, foreign tax credited only on what is left)',
+    );
     expect(lossesSentence({ ...LOSS_MODES.strict, set_off: false })).toBe(
       'Every gain is taxed whole: no loss is counted.',
     );

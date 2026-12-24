@@ -90,11 +90,11 @@ of them in a rule it then put back (below); all are fixed. What moved a number, 
 - **A row dated ahead of today** is in no decision, after tax included, no value and no list of expected dividends. A day before
   1900 is refused, since a year typed as `0202` made every day since then one of the ledger's.
 
-### Not changed, for the user to decide
+### Not changed, for the user to decide (decided on 2026-12-24: the whole of it, ADR 0250)
 - **The credit for tax withheld abroad after a set-off.** When a loss is set against part of a dividend taxed abroad below 25%, the
   app credits the same part of the foreign tax. By another reading of sections 199, 200 and 204(b) of the Ordinance the whole of it is
   credited against what is left: of a ₪10,000 dividend with ₪1,500 withheld and a ₪4,000 loss from abroad, ₪600 is owed by the first
-  and ₪0 by the second. The app keeps the reading that shows more tax until the user, or an accountant, says otherwise.
+  and ₪0 by the second. The app kept the reading that shows more tax until ADR 0250, where it is a choice in Settings › Tax.
 
 ## Consequences
 - A year's tax can be higher than the app said before this round, in an account abroad that received dividends.

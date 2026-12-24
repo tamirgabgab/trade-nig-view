@@ -1,10 +1,10 @@
 """Israel's capital-gains rules for an individual's securities, as the market account applies them
 when it taxes as it goes (M4, ADR 0096). Defaults to start from, not tax advice.
 
-Every rule below is quoted from an official document, read from 2026-12-03 to 2026-12-22 (``RULES``
+Every rule below is quoted from an official document, read from 2026-12-03 to 2026-12-24 (``RULES``
 holds each with its source; ``verified`` is False where the text is historical or second-hand). Of
-the statute itself, sections 89, 91(d), 92, 125B1 and 205A of the Income Tax Ordinance were read;
-for the rest the circulars and forms paraphrase and apply it.
+the statute itself, sections 89, 91(d), 92, 125B1, 199, 200, 204(b) and 205A of the Income Tax
+Ordinance were read; for the rest the circulars and forms paraphrase and apply it.
 
 **One sale** (a piece: the units of one lot sold on one day). Proceeds :math:`P` after the sell
 commission, the original cost :math:`C` with its buy commission (form 1325, notes 3 and 5), the
@@ -41,8 +41,23 @@ An asset is Israeli when it is a share of an Israeli resident company or fund, w
 not recorded: no loss is set against it (circular 6.2). A carried loss is one pool: every gain is
 taxed at one rate, so whether its source was abroad changes no number.
 
+**The tax withheld abroad** (ADR 0250) is credited whole against Israel's tax on what the losses
+left of the year's dividends from abroad, up to it (sections 200 and 204(b); circular 26/2002,
+4.1.2 and the example of 5.2). With :math:`d` the dividend rate, dividends :math:`G_k` with
+:math:`f_k \\le d` withheld abroad and :math:`S` the loss set against them, Israel's tax is
+
+.. math::
+    T(S) = \\Big(d\\,\\big(\\textstyle\\sum_k G_k - S\\big) - \\sum_k f_k G_k\\Big)^+
+
+So a dividend is two pockets: :math:`G_k (d - f_k)/d`, where a shekel of loss returns :math:`d`,
+and the :math:`G_k f_k/d` that the foreign tax covers, where it returns nothing and leaves
+:math:`d` of that tax for later years (section 205A). The loss takes the first pockets first. By
+the stricter choice (``pro_rata_credit``) the foreign tax of the part a loss took is not counted,
+now or later: a shekel returns :math:`d - f_k` anywhere. A tax above :math:`d` is never counted:
+beyond a treaty's rate it is no credit (circular 26/2002, 2.3.3), and no treaty is known here.
+
 Not modelled, and said on screen: the surtax (3% above 721,560 a year, and 2% more on capital
-income; booklet 2026), a foreign tax credit above Israel's tax, kept five years (section 205A), a
+income; booklet 2026), an earlier year's foreign tax credited in a later one (section 205A), a
 substantial shareholder's 30%, the annual return a carried loss needs (4.3), and a bank's own
 in-year set-off (bank practice, not law).
 """
@@ -60,6 +75,8 @@ from app.models.bars import FloatArray
 AS_OF = "2026-12-03"
 #: Section 92(a)(4): a current loss offsets dividends taxed at no more than this (an individual).
 DIVIDEND_OFFSET_MAX_RATE = 0.25
+#: Section 205A(a): foreign tax left uncredited is credited in this many years after its own.
+CREDIT_YEARS = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +103,7 @@ _F1399 = (
     "individuals/he/Service_Pages_Income_tax_annual-report-2026_itc1399y-acc.pdf"
 )
 _LAW = "https://www.btl.gov.il/Laws1/02_0103_000000.pdf"
+_C26 = "https://www.capitax.co.il/Attachments/262002.pdf"
 _REGS = "https://www.btl.gov.il/Laws1/02_0103_100223.pdf"
 _I525 = "https://www.gov.il/BlobFolder/policy/inst-05-2025/he/IncomeTax_inst-05-2025.pdf"
 _F1325 = (
@@ -257,6 +275,33 @@ RULES: tuple[Rule, ...] = (
         _F1324,
         "2026-12-23",
     ),
+    Rule(
+        "foreign_credit",
+        "Tax paid abroad is credited against Israel's tax on the income from abroad of the same "
+        "source, after the losses set against it; on income at a special rate, up to that tax",
+        "The Income Tax Ordinance, sections 199, 200 and 204(b), the National Insurance "
+        "Institute's copy",
+        _LAW,
+        "2026-12-24",
+    ),
+    Rule(
+        "foreign_credit_whole",
+        "The income of a source at a special rate has one ceiling, all of it together. After a "
+        "loss was set against the income, the whole tax paid abroad stands against that ceiling "
+        "(the example of 5.2, of a company). Tax that a treaty does not allow is no credit",
+        "Income Tax Circular 26/2002, 2.3.3, 4.1.2 and 5.2, as Capitax keeps it",
+        _C26,
+        "2026-12-24",
+        verified=False,
+    ),
+    Rule(
+        "credit_years",
+        "Tax paid abroad above that ceiling is credited in the five years after, linked to the "
+        "CPI, against Israel's tax on income from abroad of the same source",
+        "The Income Tax Ordinance, section 205A(a), the National Insurance Institute's copy",
+        _LAW,
+        "2026-12-24",
+    ),
 )
 
 
@@ -298,6 +343,9 @@ class LossRules:
     funds: bool = False
     #: The rest is carried to later years.
     carry: bool = True
+    #: Of the tax withheld abroad on a dividend, only the part of what a loss left is credited
+    #: (the module docstring). Without ``dividends`` no dividend tax returns, so nothing changes.
+    pro_rata_credit: bool = False
 
 
 LAW = LossRules()
@@ -331,7 +379,7 @@ class YearResults:
 
 class Paid(NamedTuple):
     """A dividend of the year: its amount, and the rate Israel kept of it after the credit for
-    the tax withheld abroad."""
+    the tax withheld abroad, before any loss."""
 
     amount: float
     rate: float
@@ -339,6 +387,8 @@ class Paid(NamedTuple):
     abroad: bool = False
     #: Paid out by an Israeli mutual fund (an ETF of Tel Aviv is one).
     fund: bool = False
+    #: The rate withheld abroad that Israel credits, at most its own.
+    foreign: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -358,6 +408,10 @@ class Settled:
     left: float = 0.0
     #: The loss set against each of ``settle``'s dividends, in their order (none: ``()``).
     spared: tuple[float, ...] = ()
+    #: The Israeli tax that returned on each of them; ``refund`` is their sum.
+    returned: tuple[float, ...] = ()
+    #: The tax withheld abroad with no Israeli tax left to credit it against this year.
+    foreign_left: float = 0.0
 
 
 def settle(
@@ -370,26 +424,36 @@ def settle(
     """Close a year with a loss ``carried`` from earlier years (the module docstring)."""
     if not rules.set_off:
         return Settled(year.gains + year.gains_abroad, 0.0, 0.0, 0.0, 0.0)
-    usable = [
-        (i, d)
-        for i, d in sorted(enumerate(dividends), key=lambda at: -at[1].rate)
-        if dividend_rate <= DIVIDEND_OFFSET_MAX_RATE
-        and (rules.funds or not d.fund)
-        and (d.rate > 0.0 or (d.abroad and rules.foreign_first))
-    ]
-    spared = [0.0] * len(dividends)
-    offset = refund = 0.0
+    # What a loss is set against: which dividend, the shekels left of it, the Israeli tax that a
+    # shekel returns and the foreign tax that it leaves (the module docstring).
+    pockets: list[tuple[int, float, float, float]] = []
+    for i, d in enumerate(dividends):
+        if dividend_rate > DIVIDEND_OFFSET_MAX_RATE or (d.fund and not rules.funds):
+            continue
+        if d.abroad and d.foreign > 0.0 and not rules.pro_rata_credit:
+            whole = d.rate + d.foreign
+            covered = d.amount * d.foreign / whole
+            pockets += [(i, d.amount - covered, whole, 0.0), (i, covered, 0.0, whole)]
+        else:
+            pockets.append((i, d.amount, d.rate, 0.0))
+    pockets.sort(key=lambda pocket: -pocket[2])
+    spared, returned = [0.0] * len(dividends), [0.0] * len(dividends)
+    foreign_left = 0.0
 
     def after(loss: float, *, abroad_only: bool) -> float:
         """What stays of ``loss`` once the year's dividends took theirs."""
-        nonlocal offset, refund
-        for i, d in usable:
-            if d.abroad or not abroad_only:
-                take = min(d.amount - spared[i], loss)
-                spared[i] += take
-                loss -= take
-                offset += take
-                refund += take * d.rate if rules.dividends else 0.0
+        nonlocal foreign_left
+        for at, (i, size, rate, leaves) in enumerate(pockets):
+            abroad = dividends[i].abroad
+            if (abroad_only and not abroad) or not (rate > 0.0 or (abroad and rules.foreign_first)):
+                continue
+            take = min(size, loss)
+            pockets[at] = (i, size - take, rate, leaves)
+            loss -= take
+            spared[i] += take
+            if rules.dividends:
+                returned[i] += take * rate
+                foreign_left += take * leaves
         return loss
 
     abroad = year.gains_abroad + year.losses_abroad
@@ -399,9 +463,19 @@ def settle(
     carried = carried if rules.carry else 0.0
     if net >= 0.0:
         used = min(carried, net)
-        return Settled(
-            net - used, offset, refund, carried - used, used, carried - used, tuple(spared)
-        )
-    rest = after(-net, abroad_only=False) if rules.dividends else -net
-    unused = carried + rest
-    return Settled(0.0, offset, refund, unused if rules.carry else 0.0, 0.0, unused, tuple(spared))
+        unused = on = carried - used
+    else:
+        used = 0.0
+        unused = carried + (after(-net, abroad_only=False) if rules.dividends else -net)
+        on = unused if rules.carry else 0.0
+    return Settled(
+        taxable=max(net, 0.0) - used,
+        against_dividends=sum(spared),
+        refund=sum(returned),
+        carried=on,
+        used=used,
+        left=unused,
+        spared=tuple(spared),
+        returned=tuple(returned),
+        foreign_left=foreign_left,
+    )

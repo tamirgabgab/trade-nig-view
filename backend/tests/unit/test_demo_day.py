@@ -510,7 +510,7 @@ def _good() -> dict[str, Any]:
                 "settings": {
                     "quant": quant,
                     "portfolio": {"goal_odds_pct": 80.0},
-                    "planner": {"gains_tax_pct": 25.0},
+                    "planner": {"gains_tax_pct": 25.0, "dividend_tax_pct": 25.0},
                 },
             },
         ),
@@ -649,13 +649,14 @@ def _good() -> dict[str, Any]:
         "/ledger/income": (
             200,
             {
-                "losses": {"set_off": True, "carry": True},
+                "losses": {"set_off": True, "carry": True, "pro_rata_credit": False},
                 "securities": [{"symbol": SECRET_NAME, "checked": False}],
                 "years": [
                     {
                         "year": 2025,
                         "net": -SECRET_AMOUNT,
                         "against_dividends": 100.0,
+                        "foreign_left": 25.0,
                         "carried_in": 0.0,
                         "taxable": 0.0,
                         "tax": 0.0,
@@ -1486,6 +1487,18 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1733 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "carried_out", to=1.0), "FAIL", "add up"),
+    (
+        "1733 [RM0]",
+        _set("/ledger/income", "years", 0, "foreign_left", to=30.0),
+        "FAIL",
+        "left does",
+    ),
+    (
+        "1733 [RM0]",
+        _set("/ledger/income", "losses", "pro_rata_credit", to=True),
+        "FAIL",
+        "left does",
+    ),
     ("1750 [RM1]", _set("/ledger/if-sold", "holdings", to=[]), "SKIP", "nothing to sell"),
     ("1750 [RM1]", _set("/ledger/if-sold", to=(422, {})), "SKIP", "dollar rate"),
     ("1750 [RM1]", _set("/ledger/if-sold", "after_tax", to=1.0), "FAIL", "less the fees"),

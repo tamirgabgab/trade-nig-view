@@ -572,11 +572,16 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   abroad at the dividend rate less the tax withheld there, and interest on cash at its own rate ([Settings ›
   Tax](learn:guide-settings#tax)). A loss is not set against the interest. **At risk** is a loss bought back ([The
   year-end list](#the-year-end-list)). By the law, a loss from abroad is spent first on the year's gains and dividends
-  from abroad, then a loss is set against its gains and its dividends taxed in Israel (tax withheld abroad does not come
-  back), and the rest is carried forward only. What an Israeli fund paid out takes no loss; your bank may count it
+  from abroad, then a loss is set against its gains and its dividends taxed in Israel, and the rest is carried forward only.
+  All the tax withheld abroad on the year's dividends is credited against Israel's tax on what the losses left of them.
+  What is above it does not come back: **Foreign tax left** says how much, and until which year it can be credited against
+  Israel's tax on dividends from abroad (five years, linked to the CPI). ChartLab only shows it: no later year here uses
+  it, and tax withheld above the dividend rate is not in it. All the tax typed on a dollar dividend from abroad counts as
+  foreign: if the figure your bank shows holds Israel's part too, less is left than the column says, and part of the dividend
+  tax comes back. What an Israeli fund paid out takes no loss; your bank may count it
   otherwise. The line **Loss rules** names the rules used, and **Change tax rules** opens [Settings ›
-  Tax](learn:guide-settings#tax). Not computed: the surtax while no yearly income is typed, tax withheld abroad above
-  Israel's, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A
+  Tax](learn:guide-settings#tax). Not computed: the surtax while no yearly income is typed, an earlier year's foreign tax
+  credited in a later one, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A
   summary to read, not a report to the Tax Authority.
 - **Securities and their issuers:** every security the ledger ever traded or was paid by (one sold whole stands behind
   an earlier year's tax), its **Kind** (a share, or a fund or ETF) and its **Issuer's country**. The issuer's country
@@ -673,7 +678,7 @@ the official form: ChartLab files, sends and pays nothing, and never asks for yo
   shekels. The dividends and the sales are by country, by [the issuers' countries](#income-and-tax-by-year); the interest's
   country is yours to fill, since the ledger does not know where the broker pays it from. A loss of the sales is on no line,
   and a dividend of an Israeli issuer is not on this form. The lines are those of the form for 2025: check them against the
-  form of your year. No credit for the tax paid abroad is computed.
+  form of your year. No credit is computed here; the years above estimate it.
 - **What to check** is under the tables: a lot with no shekel cost or rate; one bought before 2006, which has rules of its
   own that are not computed; and a loss made smaller by a fall of the dollar or the index (circular 10/2025). **At risk**
   marks a loss bought back; the file and the paper do not have the mark.

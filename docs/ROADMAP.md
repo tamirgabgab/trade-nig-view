@@ -1096,6 +1096,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM10 — The whole exposure with the employer's shares, and dated goals (2026-12-23, ADR 0244)
 - [x] RM11 — The close: interest in the ledger, Form 1324, the way to a goal on a chart, the review of the whole phase, a learn
   page, the guide, one short demo (2026-12-23, ADR 0247)
+- [x] After RM11, by the user's decision: the whole foreign tax credited against Israel's tax on what a loss left of the dividends, the
+  stricter part in Settings › Tax, and the foreign tax left for five years (2026-12-24, ADR 0250)
 
 ### Phase ER — Appearance and backgrounds (planned 2026-12-22; done 2026-12-23, demo pending)
 Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase ER): a UX/UI review of how the app

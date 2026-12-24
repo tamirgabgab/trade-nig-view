@@ -21136,6 +21136,16 @@ export interface components {
              */
             more_without: number;
             /**
+             * Foreign Left
+             * @description Tax withheld abroad on the year's dividends that no Israeli tax is left to credit it against, after the losses: no other year here uses it
+             */
+            foreign_left: number;
+            /**
+             * Foreign Left Until
+             * @description The last tax year `foreign_left` is credited in
+             */
+            foreign_left_until: number;
+            /**
              * Advance Paid
              * @description What the user marked as paid with the year's half-year reports (RM3)
              */
@@ -22147,6 +22157,12 @@ export interface components {
              * @default true
              */
             carry: boolean;
+            /**
+             * Pro Rata Credit
+             * @description Of the tax withheld abroad on a dividend, credit only the part of what a loss left; off: all of it, up to Israel's tax
+             * @default false
+             */
+            pro_rata_credit: boolean;
         };
         /** LotOut */
         LotOut: {
@@ -26101,7 +26117,8 @@ export interface components {
              *       "foreign_first": true,
              *       "dividends": true,
              *       "funds": false,
-             *       "carry": true
+             *       "carry": true,
+             *       "pro_rata_credit": false
              *     }
              */
             losses: components["schemas"]["LossSettings"];
