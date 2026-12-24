@@ -87,12 +87,17 @@ def _rsi(x: Sequence[float], n: int) -> list[float]:
 def golden_stoch_rsi(
     c: Sequence[float], rsi_length: int, stoch_length: int, k_smoothing: int, d_smoothing: int
 ) -> dict[str, list[float]]:
+    """An RSI moves only with its source, so a window over which the closes stopped has no range:
+    read from the closes, not from the rounding that is left in the RSI (ADR 0252)."""
     r = _rsi(c, rsi_length)
     raw: list[float] = []
     for t in range(len(c)):
         w = _window(r, stoch_length, t)
-        span = NAN if w is None else max(w) - min(w)
-        raw.append(NAN if w is None or span <= 0 else 100 * (r[t] - min(w)) / span)
+        stopped = all(c[i] == c[i - 1] for i in range(max(t - stoch_length + 2, 1), t + 1))
+        if w is None or stopped or max(w) == min(w):
+            raw.append(NAN)
+        else:
+            raw.append(100 * (r[t] - min(w)) / (max(w) - min(w)))
     k = _sma(raw, k_smoothing)
     return {"k": k, "d": _sma(k, d_smoothing)}
 

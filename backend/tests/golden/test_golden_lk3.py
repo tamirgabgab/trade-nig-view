@@ -41,7 +41,7 @@ def _close(frame: BarFrame) -> list[float]:
     return frame.close.tolist()
 
 
-@pytest.mark.parametrize("lengths", [(14, 14, 3, 3), (5, 3, 1, 1), (2, 20, 4, 2)])
+@pytest.mark.parametrize("lengths", [(14, 14, 3, 3), (5, 3, 1, 1), (2, 20, 4, 2), (14, 2, 3, 3)])
 @pytest.mark.parametrize("data", DATA)
 def test_stoch_rsi_matches_golden_model(
     lengths: tuple[int, int, int, int], data: str, scoreboard: list[Row]

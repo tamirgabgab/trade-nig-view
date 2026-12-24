@@ -82,6 +82,21 @@ def test_stoch_rsi_has_no_value_where_the_rsi_is_flat() -> None:
     assert np.isnan(out["k"]).all()
 
 
+@pytest.mark.parametrize("lengths", [(5, 3), (14, 14), (200, 50)])
+def test_stoch_rsi_has_no_value_while_the_price_stands_still(lengths: tuple[int, int]) -> None:
+    """The RSI's rounding is no range (it was drawn as 0 or 100, ADR 0252); one tick is."""
+    r, n = lengths
+    walk = 100 + np.cumsum(np.random.default_rng(3).normal(0, 0.5, 3 * r + 50)).round(2)
+    c = [*walk.tolist(), *[float(walk[-1])] * (3 * n)]
+    params = {"rsi_length": r, "stoch_length": n, "k_smoothing": 1, "d_smoothing": 1}
+    k = CATALOG["stoch_rsi"].run(closes(c), {**params, "source": "close"})["k"]
+    stopped = len(walk) + n - 2  # the first window whose closes are all the same
+    assert np.isfinite(k[r + n : stopped]).all()
+    assert np.isnan(k[stopped:]).all()
+    ticked = CATALOG["stoch_rsi"].run(closes([*c, c[-1] + 0.01]), {**params, "source": "close"})
+    assert ticked["k"][-1] == 100
+
+
 def test_stoch_rsi_loads_the_history_its_smoothing_reads() -> None:
     """The averages of K and D are read before the first bar shown, as the RSI's are (LK16)."""
     spec = CATALOG["stoch_rsi"]
