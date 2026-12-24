@@ -274,6 +274,42 @@ describe('settings sync (DEF0)', () => {
     await importSettings({ app: 'ChartLab settings', settings: withTheme('midnight') });
     expect(server.settings.privacy.hide_amounts).toBe(true);
     expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+    // A file from before the section was, or a part of one, says nothing of it (QW7).
+    const old: Partial<AppSettings> = withTheme('light');
+    delete old.privacy;
+    await importSettings({ app: 'ChartLab settings', settings: old });
+    expect(useThemeStore.getState().theme).toBe('light');
+    expect(server.settings.privacy.hide_amounts).toBe(true);
+    expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+  });
+
+  it('Hide amounts switched while the server is silent holds over a reload (QW7)', async () => {
+    const hidden = () => useSettingsStore.getState().privacy.hide_amounts;
+    const hide = (hide_amounts: boolean) => {
+      useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, hide_amounts } });
+    };
+    stubApi({ '/api/settings': () => jsonResponse({ status: 503 }, 503) });
+    stop = startSettingsSync([60_000]);
+    hide(true);
+    // The page again, from this browser's copy, with the server back and its older document.
+    stop();
+    resetSettingsSync();
+    const server = backend(1);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(server.settings.privacy.hide_amounts).toBe(true);
+    });
+    expect(hidden()).toBe(true);
+    await savedNow();
+
+    // Saved, it is no change any more: what another browser turned off is off here too.
+    stop();
+    resetSettingsSync();
+    server.settings = { ...server.settings, privacy: PRIVACY_DEFAULTS };
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(hidden()).toBe(false);
+    });
   });
 
   it('maps Dates & time and Currency both ways, the time zone into dates (DEF2)', async () => {

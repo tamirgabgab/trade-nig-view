@@ -362,6 +362,9 @@ const resetLoaded = () => {
 resetLoaded();
 export const whenSettingsLoaded = (): Promise<void> => loaded;
 let queue: Promise<void> = Promise.resolve();
+/** Hide amounts was switched and app.db does not know yet: kept over a reload, whose document (read
+ *  from a server that was silent) would show the amounts again (ADR 0254). */
+const HIDE_UNSAVED = 'chartlab.hideAmountsUnsaved';
 
 function fromServer(doc: AppSettings): void {
   applying = true;
@@ -386,6 +389,7 @@ async function save(keepalive = false): Promise<void> {
       const saved = await saveSettings(revision, overlay(synced, local, paths), keepalive);
       revision = saved.revision;
       synced = saved.settings;
+      localStorage.removeItem(HIDE_UNSAVED);
       return;
     } catch (error) {
       const folder = local.storage.backup_dir;
@@ -444,6 +448,7 @@ async function load(started: AppSettings): Promise<void> {
   synced = got.settings;
   const local = currentDocument();
   const changed = changedPaths(started, local);
+  if (localStorage.getItem(HIDE_UNSAVED) !== null) changed.push('privacy.hide_amounts');
   if (got.revision > 0) fromServer(overlay(got.settings, local, changed));
   markLoaded();
   // The news marks' switch this browser kept before DEF8 moves in once, as a change of its own.
@@ -492,7 +497,11 @@ export function startSettingsSync(retryMs = [2000, 5000, 10_000, 30_000]): () =>
       }
     });
   const stops = [
-    useSettingsStore.subscribe(schedule),
+    useSettingsStore.subscribe((now, was) => {
+      if (!applying && now.privacy.hide_amounts !== was.privacy.hide_amounts)
+        localStorage.setItem(HIDE_UNSAVED, '1');
+      schedule();
+    }),
     useThemeStore.subscribe(schedule),
     useMyDefaults.subscribe(schedule),
     subscribeTools(schedule),
@@ -601,7 +610,7 @@ async function importNow(file: unknown): Promise<void> {
     exported ? file['schema_version'] : undefined,
   ) as unknown as AppSettings;
   // Not the file's: an import must not show the amounts (Hide amounts, QW5).
-  if (isRecord(doc) && isRecord(doc.privacy))
+  if (isRecord(doc))
     doc.privacy = {
       ...doc.privacy,
       hide_amounts: useSettingsStore.getState().privacy.hide_amounts,

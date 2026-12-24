@@ -32,6 +32,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => {
   await clearLedger(page); // the e2e backend is shared by every spec
+  await page.request.delete('/api/symbol-notes/AAPL');
 });
 
 /** Every amount with a currency, and every count of units or shares, that the page shows. */
@@ -226,6 +227,28 @@ test('no amount is left in a backtest’s results and the Desk’s plan', async 
   }
   await eachStep(await drawnDesk(page), (title) => bothWays(page, `Desk › ${title}`, 0));
   await clearDrawings(page);
+});
+
+test('no amount is left in what the user wrote: a symbol’s note and a thesis (QW7)', async ({
+  page,
+}) => {
+  const said = 'Sell when my 12 shares are worth $50,000';
+  await seedLedger(page);
+  await page.request.put('/api/symbol-notes/AAPL', { data: { note: said } });
+  await page.request.post('/api/ledger/theses/AAPL', { data: { why: said, sell_when: said } });
+  await page.goto('/');
+  // The chart's legend, the watchlist's badge and the symbol's card.
+  await expect(page.getByTestId('symbol-note')).toContainText('$50,000');
+  await expect(page.getByRole('img', { name: `Note: ${said}` })).toBeVisible();
+  await bothWays(page, 'Chart', 2);
+  await go(page, 'portfolio', 'holdings');
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add transaction' });
+  await dialog.getByRole('combobox', { name: 'Kind' }).selectOption('sell');
+  await dialog.getByRole('textbox', { name: 'Symbol' }).fill('AAPL');
+  await expect(dialog.getByText(/would make you sell AAPL/)).toBeVisible();
+  await toggle(page);
+  await expect(dialog.getByText(/would make you sell AAPL/)).not.toContainText(/\d/);
 });
 
 test('hidden stays hidden: over a reload, in a dialog and in a field, until it is turned off', async ({

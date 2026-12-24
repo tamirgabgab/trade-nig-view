@@ -421,7 +421,7 @@ function Decision({
         {e.void !== null && (
           <>
             {' '}
-            <Badge tone="warning">Void</Badge>: {e.void.text}
+            <Badge tone="warning">Void</Badge>: {amountsIn(e.void.text)}
           </>
         )}
       </p>

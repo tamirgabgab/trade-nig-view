@@ -217,7 +217,9 @@ export function SettingsDialog() {
     const before = currentDocument();
     setDocument(next);
     showToast(message, () => {
-      setDocument(before);
+      // As a reset: an Undo must not show the amounts hidden since.
+      const { hide_amounts } = currentDocument().privacy;
+      setDocument({ ...before, privacy: { ...before.privacy, hide_amounts } });
     });
   };
   const resetOne = ([name, , ...paths]: Entry, button: HTMLButtonElement) => {

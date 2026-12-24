@@ -156,8 +156,10 @@ function withTime<P extends { time: ChartTime }>(
 }
 
 export interface SetBarsOptions {
-  /** Decimal places of the instrument's prices (universe `decimals`). */
+  /** Decimal places its prices are shown with (Settings › Numbers may fix them). */
   decimals: number;
+  /** The instrument's own (universe `decimals`): an alert dragged stops at its tick. */
+  tick?: number;
   /** False for indices and forex, which have no meaningful volume. */
   hasVolume: boolean;
   /**
@@ -410,7 +412,7 @@ export class ChartEngine {
     priceToY: (price) => this.priceToY(price),
     height: () => this.paneSize().height,
     priceAt: (y) => this.priceAt(y),
-    round: (price) => atTick(price, this.decimals),
+    round: (price) => atTick(price, this.tick),
     text: (price) => formatNumber(price, 'price', { decimals: this.decimals }),
     colors: () => ({ line: this.theme.warning, background: this.theme.background }),
   });
@@ -515,6 +517,7 @@ export class ChartEngine {
   private baseValue: number | null = null;
   private readonly compareSeries = new Map<string, ISeriesApi<'Line'>>();
   private decimals = 2;
+  private tick = 2;
   private readonly lines = new Map<string, LineEntry>();
   private markerData: SeriesMarker<Time>[] = [];
   private markers: ISeriesMarkersPluginApi<Time> | null = null;
@@ -613,6 +616,7 @@ export class ChartEngine {
     bars: readonly Bar[],
     {
       decimals,
+      tick = decimals,
       hasVolume,
       resetView,
       timeZone = DISPLAY_TIME_ZONE,
@@ -632,6 +636,7 @@ export class ChartEngine {
     this.renderSessions();
     this.renderBreaks();
     this.decimals = decimals;
+    this.tick = tick;
     this.hasVolume = hasVolume;
     this.times = chartTimes(bars, timeZone);
     this.timeZone = timeZone;

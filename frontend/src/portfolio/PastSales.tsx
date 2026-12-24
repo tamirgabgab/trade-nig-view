@@ -7,7 +7,7 @@ import {
   type LedgerSales,
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
-import { format, formatFraction, plural } from '../components/formatNumber.ts';
+import { amountsIn, format, formatFraction, plural } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
@@ -103,7 +103,7 @@ function AsWritten({ sale }: { sale: Sale }) {
   return (
     <select
       aria-label={`For the reason you wrote: ${sale.symbol}, ${formatDay(sale.day)}`}
-      title={sale.sell_when}
+      title={amountsIn(sale.sell_when)}
       value={now == null ? '' : String(now)}
       onChange={(e) => {
         const v = e.target.value;

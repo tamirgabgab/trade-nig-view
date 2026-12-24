@@ -42,6 +42,15 @@ describe('ChartContextMenu', () => {
       expect(useUiStore.getState()).toMatchObject({ modal: 'alert', alertSeed: 22.25 });
     });
 
+    it('creates it at the symbol’s tick when fewer digits are shown (QW7)', () => {
+      useSettingsStore.getState().set({
+        numbers: { ...NUMBER_DEFAULTS, price: 'fixed', priceDigits: 0 },
+      });
+      expect(labels(null, 22.2549).alerts).toEqual(['Create alert at 22']);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Create alert at 22' }));
+      expect(useUiStore.getState()).toMatchObject({ modal: 'alert', alertSeed: 22.25 });
+    });
+
     it('creates none in a replay, below the price pane or below zero', () => {
       for (const [price, live] of [
         [22, false],

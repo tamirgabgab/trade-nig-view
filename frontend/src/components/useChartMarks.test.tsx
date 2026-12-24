@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 import type { Bar } from '../api/bars.ts';
+import { PRIVACY_DEFAULTS } from '../store/privacySettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { stubApi } from '../test/render.tsx';
@@ -199,6 +200,11 @@ it("draws each real account's buys and sells and its cost line, but not a hidden
     ['real:3:1', 3, 'arrowDown', 101],
   ]);
   expect(result.current.costs).toEqual([{ price: 99.5, title: 'Leumi cost' }]);
+  // The axis would say what Hide amounts hides in Holdings (QW7).
+  act(() => {
+    useSettingsStore.getState().set({ privacy: { ...PRIVACY_DEFAULTS, hide_amounts: true } });
+  });
+  expect(result.current.costs).toEqual([]);
 });
 
 it('draws no real trade with the switch off or the group hidden (XY16)', async () => {

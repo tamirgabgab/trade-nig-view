@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { JournalLessons } from '../api/journal.ts';
 import { Button } from './Button.tsx';
 import own from './LessonsSection.module.css';
-import { format } from './formatNumber.ts';
+import { amountsIn, format } from './formatNumber.ts';
 import { localToday, monthName, monthWeeks, rTint, shiftMonth, WEEKDAYS } from './lessonsView.ts';
 
 type Day = JournalLessons['days'][number];
@@ -84,7 +84,7 @@ export function LessonsCalendar({
                 const note = notes.get(iso);
                 const title = [
                   d === undefined ? null : `${format(d.count, 'count')} decisions`,
-                  note === undefined ? null : `Note: ${note.split('\n')[0] ?? ''}`,
+                  note === undefined ? null : `Note: ${amountsIn(note.split('\n')[0] ?? '')}`,
                 ].filter(Boolean);
                 return (
                   <td key={j} style={d === undefined ? undefined : { background: rTint(d.total) }}>

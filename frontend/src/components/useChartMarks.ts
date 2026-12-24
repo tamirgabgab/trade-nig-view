@@ -189,6 +189,7 @@ export function useChartMarks({
   );
   const journal = useJournal(enabled && marks.journal && !hidden.has('journal'));
   const paper = usePaperFills(symbol, enabled && marks.paper && !hidden.has('paper'));
+  const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const realOn = marks.ledger && !hidden.has('real');
   const real = useLedgerChart(symbol, adjusted, enabled && realOn);
 
@@ -197,8 +198,11 @@ export function useChartMarks({
     const shown = realOn
       ? (real.data?.accounts ?? []).filter((a) => !marks.ledgerOff.includes(a.account_id))
       : [];
+    // The axis would say the average cost, an amount of the user's.
     const costs = shown.flatMap((a) =>
-      a.average_cost === null ? [] : [{ price: a.average_cost, title: `${a.name} cost` }],
+      a.average_cost === null || amountsHidden
+        ? []
+        : [{ price: a.average_cost, title: `${a.name} cost` }],
     );
     const candidates = [
       ...eventCandidates(events, marks),
@@ -232,6 +236,7 @@ export function useChartMarks({
     paper.data,
     real.data,
     realOn,
+    amountsHidden,
     marks,
     hidden,
     bars,
