@@ -1083,8 +1083,8 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 
 - **Screen:** **The trading universe** (the app's symbols) or **Watchlist: …** (one of yours). The research universe
   is not offered.
-- **Start from** fills the rows with one of four ready-made screens. Nothing runs until **Run screen**, every row can be
-  changed, the symbols screened stay as they were, and **Undo** in the message brings your own rows back:
+- **Start from** fills the rows with one of four ready-made screens: places to look, not rules that were found to pay.
+  Nothing runs until **Run screen**, every row can be changed, the symbols screened stay as they were, and **Undo** in the message brings your own rows back:
   - **Near the year’s high:** less than 5% under the highest price of the last 252 bars.
   - **Unusual volume:** more than twice the mean volume of the 20 bars before.
   - **A dip in an uptrend:** RSI 14 under 30, with the price over its 200-day mean.

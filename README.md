@@ -339,6 +339,11 @@ user's machine.
   cost (the Planner's rule) in the transaction's currency and in shekels at each lot's buy day's Bank of Israel rate;
   a sell of more than held is refused, and splits are proposed from Yahoo's list for you to confirm. No broker, no
   key, no order; Claude reads it only with the switch in Settings › Keys & privacy on (XY16).
+- **A ledger that can be put right** (UI2, ADR 0256): a pencil beside each transaction opens it in the form, any field of
+  it, and saves it in its place with an Undo; its words go with it, and a row of an import stays in its import, marked
+  **Edited**. The list has a row for each year and filters by symbol and kind. A file's row that the ledger has already
+  is marked **Already in the ledger** and left out unless you say otherwise. A row of sections stays at the top of the
+  five long tabs, Today has one line for an import, and the screener has four screens to start from.
 - **The real portfolio's face** (QW4, ADR 0253): the value, the last session's change (the trades of that day from their
   own price, the dollar's part in the tooltip), the gain since the start and the gain on what is held stand above every
   tab, for the account you pick; Holdings has each symbol's price, day, value, weight and gain, a total, headers that

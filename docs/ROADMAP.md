@@ -1158,8 +1158,9 @@ additions that Phase QW does not have. No calculated number moves.
 - [x] UI1 — The Planner and the Strategy tab: results of other inputs marked, dimmed and run again (Ctrl+Enter too), the
   difference from the previous run or a kept baseline, a chart of the account and of the apartment along the plan, a row a
   year in the monthly tables, the section menu's mark, Run backtest as the main button (2026-12-24, ADR 0255)
-- [ ] UI2 — The Portfolio, Today and the Screener: edit and filter transactions, a jump between a tab's sections,
-  one line for an import in Today, ready-made screens
+- [x] UI2 — The Portfolio, Today and the Screener: a transaction changed in its place with Undo, filters and a row a year,
+  a file's rows the ledger has already marked and left out, a row of a tab's sections in the five long tabs, one line for an
+  import in Today, four ready-made screens (2026-12-24, ADR 0256)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

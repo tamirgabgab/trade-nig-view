@@ -1,6 +1,6 @@
 # Phase UI — Results you can trust at a glance, and the ledger easier to work with (plan)
 
-- Status: **in progress**: UI1 (ADR 0255) done on 2026-12-24. Next: UI2, once the user asks for it (QW5 is done).
+- Status: **done** on 2026-12-24: UI1 (ADR 0255) and UI2 (ADR 0256). Waiting for the user's look at the demo.
 - Asked for by the user on 2026-12-24, after a review of the interface: three fixes and seven additions, in two rounds. None
   of them is in [QW_PLAN.md](QW_PLAN.md).
 - The review ran the app on the E2E data with a sample ledger. The user's real data, the themes and Settings were not
@@ -44,10 +44,22 @@
 What "real" means on the new line follows the app's own rule: shekels of the first deposit's day, as in **Net value, real**,
 not shekels of today.
 
-## UI2 — before it starts
-- Measure the tabs' heights again: QW4 and QW5 change those pages. (The review gave Apartment's results as 8,183 px; they are
-  1,901 px, the rest is inside tables that scroll.)
-- Ask the user, in Hebrew, what an edit of a transaction may change, and what happens to a sale, a split or a note that hangs
-  on it.
-- Declined by the user on 2026-12-24, not to be offered again: the tax withheld from a dividend typed as two fields (abroad
-  and in Israel).
+## UI2 — the user's answers (2026-12-24)
+- **What can be edited (2):** every field, in the form that adds a transaction, with Undo. An edit that makes another
+  transaction impossible is refused with its name.
+- **The words written on a trade:** go with the trade. When the edited trade breaks a rule, the form asks about it as it does
+  for a new one.
+- **A row from a CSV:** can be edited, stays in its import and is marked **Edited**; Undo import deletes it too.
+- **The same file twice:** a row the ledger has already is marked **Already in the ledger** and left out, unless the user
+  asks for it too.
+- **The list:** a row for each year, the newest open, with filters by symbol and kind over it.
+- **The jump (7):** a row of sections that stays at the top, as in Strategy, in the five long tabs: Holdings, Decisions,
+  Income & tax, Stress and Risk.
+- **Today (8):** a line an import, with the file and the account, which opens to its transactions. A transaction typed by hand
+  keeps its own line.
+- **Ready-made screens (9):** near the year's high, unusual volume, a dip in an uptrend, quiet before a move. Not chosen: an
+  opening gap with volume, the 50 over the 200.
+- Declined by the user, not to be offered again: the tax withheld from a dividend typed as two fields (abroad and in
+  Israel).
+
+(The review gave Apartment's results as 8,183 px; they are 1,901 px, the rest is inside tables that scroll.)
