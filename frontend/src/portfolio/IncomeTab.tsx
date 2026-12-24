@@ -195,114 +195,116 @@ function TaxYears({ data }: { data: LedgerIncome }) {
       {data.years.length === 0 ? (
         <p className={styles.note}>No sale, dividend or tax in the ledger yet.</p>
       ) : (
-        <table className={planner.table} aria-label="Tax years">
-          <thead>
-            <tr>
-              <th scope="col">Year</th>
-              <th scope="col" className={styles.num}>
-                Gains
-              </th>
-              <th scope="col" className={styles.num}>
-                Losses
-              </th>
-              {risk && (
+        <div className={styles.preview}>
+          <table className={planner.table} aria-label="Tax years">
+            <thead>
+              <tr>
+                <th scope="col">Year</th>
                 <th scope="col" className={styles.num}>
-                  {counted ? 'At risk' : 'Not counted'}
+                  Gains
                 </th>
-              )}
-              <th scope="col" className={styles.num}>
-                Net
-              </th>
-              <th scope="col" className={styles.num}>
-                Loss carried in
-              </th>
-              <th scope="col" className={styles.num}>
-                Against dividends
-              </th>
-              <th scope="col" className={styles.num}>
-                Dividend tax back
-              </th>
-              <th scope="col" className={styles.num}>
-                Taxable
-              </th>
-              <th scope="col" className={styles.num}>
-                Estimated tax
-              </th>
-              {surtax && (
                 <th scope="col" className={styles.num}>
-                  Surtax
+                  Losses
                 </th>
-              )}
-              {owed && (
-                <th scope="col" className={styles.num}>
-                  Still owed on dividends and interest
-                </th>
-              )}
-              <th scope="col" className={styles.num}>
-                Loss carried on
-              </th>
-              {left && (
-                <th scope="col" className={styles.num}>
-                  Foreign tax left
-                </th>
-              )}
-              <th scope="col" className={styles.num}>
-                Tax rows in the ledger
-              </th>
-              {advances && (
-                <th scope="col" className={styles.num}>
-                  Advances paid
-                </th>
-              )}
-              {(advances || owed) && (
-                <th scope="col" className={styles.num}>
-                  Left to pay
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {[...data.years].reverse().map((y) => (
-              <tr key={y.year}>
-                <th scope="row">
-                  {y.year}
-                  {y.unknown > 0 && (
-                    <span title="Sales with no shekel cost or rate, left out">
-                      {' '}
-                      ({format(y.unknown, 'count')} left out)
-                    </span>
-                  )}
-                </th>
-                <td className={styles.num}>{ils(y.gains)}</td>
-                <td className={styles.num}>{ils(y.losses)}</td>
                 {risk && (
-                  <td className={styles.num}>
-                    {ils(y.at_risk)}
-                    {y.more_without > 0 && ` (${ils(y.more_without)} more tax without it)`}
-                  </td>
+                  <th scope="col" className={styles.num}>
+                    {counted ? 'At risk' : 'Not counted'}
+                  </th>
                 )}
-                <td className={styles.num}>{ils(y.net)}</td>
-                <td className={styles.num}>{ils(y.carried_in)}</td>
-                <td className={styles.num}>{ils(y.against_dividends)}</td>
-                <td className={styles.num}>{ils(y.refund)}</td>
-                <td className={styles.num}>{ils(y.taxable)}</td>
-                <td className={styles.num}>{ils(y.tax)}</td>
-                {surtax && <td className={styles.num}>{ils(y.surtax)}</td>}
-                {owed && <td className={styles.num}>{ils(y.owed)}</td>}
-                <td className={styles.num}>{ils(y.carried_out)}</td>
+                <th scope="col" className={styles.num}>
+                  Net
+                </th>
+                <th scope="col" className={styles.num}>
+                  Loss carried in
+                </th>
+                <th scope="col" className={styles.num}>
+                  Against dividends
+                </th>
+                <th scope="col" className={styles.num}>
+                  Dividend tax back
+                </th>
+                <th scope="col" className={styles.num}>
+                  Taxable
+                </th>
+                <th scope="col" className={styles.num}>
+                  Estimated tax
+                </th>
+                {surtax && (
+                  <th scope="col" className={styles.num}>
+                    Surtax
+                  </th>
+                )}
+                {owed && (
+                  <th scope="col" className={styles.num}>
+                    Still owed on dividends and interest
+                  </th>
+                )}
+                <th scope="col" className={styles.num}>
+                  Loss carried on
+                </th>
                 {left && (
-                  <td className={styles.num}>
-                    {ils(y.foreign_left)}
-                    {y.foreign_left >= 0.005 && ` (until ${y.foreign_left_until})`}
-                  </td>
+                  <th scope="col" className={styles.num}>
+                    Foreign tax left
+                  </th>
                 )}
-                <td className={styles.num}>{ils(y.tax_paid)}</td>
-                {advances && <td className={styles.num}>{ils(y.advance_paid)}</td>}
-                {(advances || owed) && <td className={styles.num}>{ils(y.left_to_pay)}</td>}
+                <th scope="col" className={styles.num}>
+                  Tax rows in the ledger
+                </th>
+                {advances && (
+                  <th scope="col" className={styles.num}>
+                    Advances paid
+                  </th>
+                )}
+                {(advances || owed) && (
+                  <th scope="col" className={styles.num}>
+                    Left to pay
+                  </th>
+                )}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {[...data.years].reverse().map((y) => (
+                <tr key={y.year}>
+                  <th scope="row">
+                    {y.year}
+                    {y.unknown > 0 && (
+                      <span title="Sales with no shekel cost or rate, left out">
+                        {' '}
+                        ({format(y.unknown, 'count')} left out)
+                      </span>
+                    )}
+                  </th>
+                  <td className={styles.num}>{ils(y.gains)}</td>
+                  <td className={styles.num}>{ils(y.losses)}</td>
+                  {risk && (
+                    <td className={styles.num}>
+                      {ils(y.at_risk)}
+                      {y.more_without > 0 && ` (${ils(y.more_without)} more tax without it)`}
+                    </td>
+                  )}
+                  <td className={styles.num}>{ils(y.net)}</td>
+                  <td className={styles.num}>{ils(y.carried_in)}</td>
+                  <td className={styles.num}>{ils(y.against_dividends)}</td>
+                  <td className={styles.num}>{ils(y.refund)}</td>
+                  <td className={styles.num}>{ils(y.taxable)}</td>
+                  <td className={styles.num}>{ils(y.tax)}</td>
+                  {surtax && <td className={styles.num}>{ils(y.surtax)}</td>}
+                  {owed && <td className={styles.num}>{ils(y.owed)}</td>}
+                  <td className={styles.num}>{ils(y.carried_out)}</td>
+                  {left && (
+                    <td className={styles.num}>
+                      {ils(y.foreign_left)}
+                      {y.foreign_left >= 0.005 && ` (until ${y.foreign_left_until})`}
+                    </td>
+                  )}
+                  <td className={styles.num}>{ils(y.tax_paid)}</td>
+                  {advances && <td className={styles.num}>{ils(y.advance_paid)}</td>}
+                  {(advances || owed) && <td className={styles.num}>{ils(y.left_to_pay)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <p className={styles.note}>
         {data.tax_base === 'law'

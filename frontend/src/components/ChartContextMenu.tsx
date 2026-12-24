@@ -19,7 +19,7 @@ import { deleteAlert, pauseAlert, priceRule } from './alertChanges.ts';
 import { copyText } from './copyText.ts';
 import { downloadChartBars, zonesOf } from './csvTables.ts';
 import { defaultChartItems } from './defaultChartActions.ts';
-import { atTick, formatPrice } from './formatNumber.ts';
+import { atTick, formatPrice, priceDigits } from './formatNumber.ts';
 import { symbolName } from './symbolName.ts';
 import { usePastOrigin } from './useChartForecast.ts';
 import type { OverlayAttrs } from './usePresence.ts';
@@ -172,7 +172,7 @@ export function ChartContextMenu({
     const text = formatPrice(at.price, decimals);
     // The clipboard gets a plain number (no separator or brackets), at the digits shown.
     // eslint-disable-next-line no-restricted-syntax -- a copied number, not display (ADR 0105)
-    const copied = at.price.toFixed(decimals);
+    const copied = at.price.toFixed(priceDigits(decimals));
     items.push({
       label: `Copy price ${text}`,
       onSelect: () => {

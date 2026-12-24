@@ -64,7 +64,7 @@ export function AssistantAnswer({
 
   return (
     <section className={styles.answer} aria-label="Claude's answer">
-      <p dir="auto">{t.understood}</p>
+      <p dir="auto">{datesIn(t.understood)}</p>
       {(
         [
           ['Assumptions', t.assumptions],
@@ -77,7 +77,7 @@ export function AssistantAnswer({
               <h4 className={styles.subheading}>{title}</h4>
               <ul className={styles.points} dir="auto">
                 {points.map((point, i) => (
-                  <li key={i}>{point}</li>
+                  <li key={i}>{datesIn(point)}</li>
                 ))}
               </ul>
             </div>

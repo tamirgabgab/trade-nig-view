@@ -7,7 +7,7 @@ import {
   type LedgerSales,
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
-import { format, formatFraction, plural } from '../components/formatNumber.ts';
+import { amountsIn, format, formatFraction, plural } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
@@ -103,7 +103,7 @@ function AsWritten({ sale }: { sale: Sale }) {
   return (
     <select
       aria-label={`For the reason you wrote: ${sale.symbol}, ${formatDay(sale.day)}`}
-      title={sale.sell_when}
+      title={amountsIn(sale.sell_when)}
       value={now == null ? '' : String(now)}
       onChange={(e) => {
         const v = e.target.value;
@@ -132,46 +132,48 @@ function Habits({ habits }: { habits: Habit[] }) {
   return (
     <section className={styles.section} aria-label="Gains and losses sold">
       <h2 className={styles.heading}>Are gains sold more readily than losses?</h2>
-      <table className={planner.table} aria-label="Gains and losses sold">
-        <thead>
-          <tr>
-            <th scope="col">Sales</th>
-            <th scope="col" className={styles.num}>
-              Gains sold
-            </th>
-            <th scope="col" className={styles.num}>
-              Losses sold
-            </th>
-            <th scope="col" className={styles.num}>
-              Days with a choice
-            </th>
-            <th scope="col" className={styles.num}>
-              Gains sold on them
-            </th>
-            <th scope="col" className={styles.num}>
-              A random pick would sell
-            </th>
-            <th scope="col" className={styles.num}>
-              Chance of that by luck
-            </th>
-            <th scope="col">So far</th>
-          </tr>
-        </thead>
-        <tbody>
-          {habits.map((h) => (
-            <tr key={String(h.december)}>
-              <th scope="row">{h.december ? 'All' : 'Without December'}</th>
-              <td className={styles.num}>{sold(h.gains_sold, h.gains)}</td>
-              <td className={styles.num}>{sold(h.losses_sold, h.losses)}</td>
-              <td className={styles.num}>{format(h.days, 'count')}</td>
-              <td className={styles.num}>{format(h.picked, 'count')}</td>
-              <td className={styles.num}>{format(h.expected, 'number')}</td>
-              <td className={styles.num}>{formatFraction(h.chance)}</td>
-              <td>{VERDICTS[h.verdict]}</td>
+      <div className={styles.preview}>
+        <table className={planner.table} aria-label="Gains and losses sold">
+          <thead>
+            <tr>
+              <th scope="col">Sales</th>
+              <th scope="col" className={styles.num}>
+                Gains sold
+              </th>
+              <th scope="col" className={styles.num}>
+                Losses sold
+              </th>
+              <th scope="col" className={styles.num}>
+                Days with a choice
+              </th>
+              <th scope="col" className={styles.num}>
+                Gains sold on them
+              </th>
+              <th scope="col" className={styles.num}>
+                A random pick would sell
+              </th>
+              <th scope="col" className={styles.num}>
+                Chance of that by luck
+              </th>
+              <th scope="col">So far</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {habits.map((h) => (
+              <tr key={String(h.december)}>
+                <th scope="row">{h.december ? 'All' : 'Without December'}</th>
+                <td className={styles.num}>{sold(h.gains_sold, h.gains)}</td>
+                <td className={styles.num}>{sold(h.losses_sold, h.losses)}</td>
+                <td className={styles.num}>{format(h.days, 'count')}</td>
+                <td className={styles.num}>{format(h.picked, 'count')}</td>
+                <td className={styles.num}>{format(h.expected, 'number')}</td>
+                <td className={styles.num}>{formatFraction(h.chance)}</td>
+                <td>{VERDICTS[h.verdict]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className={styles.note}>
         On each day of a sale, every holding of that account is a gain or a loss against its average
         cost. The second row leaves December out, when losses are sold for the tax. A random pick:

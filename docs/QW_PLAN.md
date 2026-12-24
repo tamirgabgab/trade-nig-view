@@ -1,8 +1,8 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
-- Status: **in progress**: QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
+- Status: **done and approved by the user (2026-12-24)** ([QW_REVIEW.md](QW_REVIEW.md)): QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
   request), QW3 (ADR 0251, 2026-12-24), QW4 (ADR 0253, 2026-12-24), QW5 (ADR 0254,
-  2026-12-24), QW6 (ADR 0257, 2026-12-24). Next: QW7.
+  2026-12-24), QW6 (ADR 0257, 2026-12-24), QW7, the close (2026-12-24).
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
   one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
   any two colours.
@@ -223,6 +223,13 @@ four, these three at first.)
 ## QW7 — the close
 The guide's chapters against the screens and their pictures; the look matrix before QW1 and after QW6, with My colors
 added to it; the walkthrough `frontend/e2e/demo-qw.spec.ts` whole; a `code-review` of the phase; one combined demo.
+
+**Answers (2026-12-24, before QW7):**
+1. No eye step of the phase was done yet: it closes as done, waiting for the demo.
+2. The eye steps stay as they are, 15 of them, by round.
+3. The before and after are small sheets in git.
+4. Also in the round: the Portfolio's tables that are wider than the page. Not in it: a review of the screens the third
+   review did not reach.
 
 ## In every round
 - The questions of the round are asked in Hebrew before it starts.

@@ -1,4 +1,5 @@
 import type { LedgerBroken, LedgerTheses } from '../api/ledger.ts';
+import { amountsIn } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import styles from './Portfolio.module.css';
 import { RulesBroken } from './RulesBroken.tsx';
@@ -54,7 +55,7 @@ export function TradeWords({
       {sellWhen !== undefined && (
         <div className={styles.wide}>
           <p className={styles.note} dir="auto">
-            You wrote that this would make you sell {symbol}: {sellWhen}
+            You wrote that this would make you sell {symbol}: {amountsIn(sellWhen)}
           </p>
           <label className={styles.field}>
             Is this the reason?

@@ -632,7 +632,8 @@ Schema v2 (G9, ADR 0085): `{schema_version: 2, name, revision, updated_at, grid:
 sync:{symbol, interval, crosshair, time}, charts:[chart]}`, at most four charts (the hidden ones too, in grid order;
 the grid's charts must exist and `active` must be a shown one). A chart is `{symbol, interval, chart_type, scale_mode,
 auto_scale, adjusted, indicators:[{uid, id, params, styles:{<output>:{color, line_width}}, visible, pane_stretch}],
-visible_range:{from, to}|null, compare:[symbol]}` (R6; `compare` from U3; `chart_type` also `baseline` and
+visible_range:{from, to, ahead?}|null, compare:[symbol]}` (R6; `ahead`, the empty bars right of the newest one, only
+when the view ended on it (QW7-9); `compare` from U3; `chart_type` also `baseline` and
 `scale_mode` also `indexed` from LP7, ADR 0158; `backdrop`, the chart's own background, from ER5, ADR 0235, left
 out when it has none), the whole of a v1 layout: a stored v1
 document is read as that chart alone in the 1x1 grid (`layout_v1_to_v2`, a `DocumentStore` upgrade step), and a v1

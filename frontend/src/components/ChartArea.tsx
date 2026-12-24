@@ -47,7 +47,14 @@ import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import { barSpan, barStarts, closedBy, intervalSeconds } from '../chart/syncTime.ts';
 import { zoneOffsetSeconds } from '../chart/timeZone.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
-import { barSeconds, logicalRangeFrom, RANGE_INTERVAL, rangeStart } from '../chart/visibleRange.ts';
+import {
+  barSeconds,
+  logicalRangeFrom,
+  RANGE_INTERVAL,
+  rangeStart,
+  restoreRange,
+  saveRange,
+} from '../chart/visibleRange.ts';
 import { DEFAULT_SYMBOL, useChartStore, type ChartSettings } from '../store/chartStore.ts';
 import { useIndicatorStore, type IndicatorInstance } from '../store/indicatorStore.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -560,7 +567,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   useEffect(() => {
     engineRef.current?.refreshTimeLabels();
   }, [dates]);
-  const decimals = priceDigits(info?.decimals ?? DEFAULT_DECIMALS);
+  const tick = info?.decimals ?? DEFAULT_DECIMALS;
+  const decimals = priceDigits(tick);
   const hasVolume = info?.hasVolume ?? true;
   const name = selected?.display ?? symbol;
 
@@ -626,14 +634,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   useEffect(() => {
     const capture = () => {
       const engine = engineRef.current;
-      const shown = latest.current.bars;
       const range = engine?.visibleLogicalRange() ?? null;
-      const at = (i: number) => shown[Math.min(Math.max(Math.round(i), 0), shown.length - 1)]?.time;
-      const from = range === null ? undefined : at(range.from);
-      const to = range === null ? undefined : at(range.to);
       return {
         stretches: engine?.paneStretches() ?? {},
-        visibleRange: from === undefined || to === undefined ? null : { from, to },
+        visibleRange: range === null ? null : saveRange(latest.current.bars, range),
       };
     };
     registerViewCapture(slot, capture);
@@ -750,14 +754,13 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     engine.setPaneStretches(pendingView.stretches);
     const range = pendingView.visibleRange;
     if (range !== null && times.length > 0) {
-      const index = (t: string | number) => {
-        const i = times.findIndex((s) => s >= barSeconds(t));
-        return i < 0 ? times.length - 1 : i;
-      };
-      engine.setVisibleRange({ from: index(range.from), to: index(range.to) });
+      // With Time sync the active chart leads: bars that came since move each market's by its own.
+      const shown = (active ? null : sharedRange(slot)) ?? restoreRange(times, range, look);
+      engine.setVisibleRange(shown);
+      shareRange(slot, shown);
     }
     clearPending(slot);
-  }, [pendingView, data, history.isLoading, times, slot]);
+  }, [pendingView, data, history.isLoading, times, slot, look, active]);
 
   // Gap zones of the loaded bars (Structure menu), shared with the Gaps panel.
   const structure = useStructureStore();
@@ -1556,6 +1559,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       <ChartView
         bars={bars}
         decimals={decimals}
+        tick={tick}
         hasVolume={hasVolume}
         provisionalFrom={data?.provisionalFrom ?? null}
         regularHours={history.regularHours}
@@ -1609,7 +1613,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       {active && contextMenu.shown !== null && (
         <ChartContextMenu
           at={contextMenu.shown}
-          decimals={decimals}
+          decimals={tick}
           alert={contextMenu.shown.alert}
           live={ownLive}
           forecastBar={

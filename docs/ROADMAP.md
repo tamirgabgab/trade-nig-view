@@ -1134,7 +1134,7 @@ the two findings that need his real data. No number moves.
   Settings with headings, a mark on what was changed and a Reset for each; Sectors' tabs in groups; sparklines in the
   movers and the Screener; a term's definition on hover; Recent in Ctrl+K; the longest explanations shortened (2026-12-23, ADR 0245)
 
-### Phase QW — Gains in your colours, alerts on the chart, the portfolio's face (planned 2026-12-24)
+### Phase QW — Gains in your colours, alerts on the chart, the portfolio's face (planned 2026-12-24; done and approved 2026-12-24)
 Asked for by the user on 2026-12-24 ([QW_PLAN.md](QW_PLAN.md)): all the fixes and additions of the third UX/UI review, and
 gain and loss colours of their own. No calculated number moves. The models and the questions of each round are in the plan.
 - [x] QW1 — Gain and loss colours: two of your own in Settings beside the three pairs (green and red stay the default),
@@ -1151,7 +1151,10 @@ gain and loss colours of their own. No calculated number moves. The models and t
   (2026-12-24, ADR 0254)
 - [x] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys
   (2026-12-24, ADR 0257)
-- [ ] QW7 — The close: the guide, the look matrix before and after, a review of the phase, one combined demo
+- [x] QW7 — The close: the guide checked, the look matrix before QW1 and after QW6 with My colors in the eight themes, a
+  review of the phase ([QW_REVIEW.md](QW_REVIEW.md)) whose seven findings are fixed, three wide tables of the Portfolio
+  in their own frame (2026-12-24). After the user's approval: a chart opened again keeps the room right of its newest
+  bar
 
 ### Phase UI — Results you can trust at a glance, and the ledger easier to work with (planned 2026-12-24)
 Asked for by the user on 2026-12-24 after a review of the interface ([UI_PLAN.md](UI_PLAN.md)): three fixes and seven
@@ -1162,6 +1165,19 @@ additions that Phase QW does not have. No calculated number moves.
 - [x] UI2 — The Portfolio, Today and the Screener: a transaction changed in its place with Undo, filters and a row a year,
   a file's rows the ledger has already marked and left out, a row of a tab's sections in the five long tabs, one line for an
   import in Today, four ready-made screens (2026-12-24, ADR 0256)
+
+### Phase WV — Find it, see it whole, know where it came from (planned 2026-12-24)
+Picked by the user on 2026-12-24 out of 14 proposals ([WV_PLAN.md](WV_PLAN.md)): twelve of them, and four small faults.
+No calculated number moves. The models, the efforts and the questions of each round are in the plan.
+- [ ] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults
+- [ ] WV2 — Two cursors with the difference between them; one period of a symbol over another
+- [ ] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols
+- [ ] WV4 — A wall of small charts for a watchlist, the Screener's results or Holdings
+- [ ] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value
+- [ ] WV6 — A page for a day
+- [ ] WV7 — A page for a symbol
+- [ ] WV8 — Where a number comes from
+- [ ] WV9 — The close: the guide, a review of the phase, one combined demo
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

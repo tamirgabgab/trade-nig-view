@@ -14,6 +14,7 @@ import {
   type IndicatorInstance,
 } from '../store/indicatorStore.ts';
 import { backdropOf, sanitizeCompare } from '../store/chartStore.ts';
+import type { SavedRange } from '../chart/visibleRange.ts';
 import type { Backdrop } from '../store/settingsStore.ts';
 import {
   GRID_CHARTS,
@@ -39,8 +40,8 @@ export interface ChartLayout {
   indicators: IndicatorInstance[];
   /** Height factor of each own-pane indicator's pane, by instance uid. */
   stretches: Record<string, number>;
-  /** First and last visible bar, in the bars' own time format. */
-  visibleRange: { from: string | number; to: string | number } | null;
+  /** The visible bars, and the room right of the newest one. */
+  visibleRange: SavedRange | null;
   /** Symbols drawn as % lines over the chart. */
   compare: string[];
   /** The Equity compare panel (ES3a); null: not used. */
@@ -155,6 +156,7 @@ function parseChart(body: Record<string, unknown>): ChartLayout {
   const range = body['visible_range'];
   const from = isRecord(range) ? time(range['from']) : null;
   const to = isRecord(range) ? time(range['to']) : null;
+  const ahead = isRecord(range) && typeof range['ahead'] === 'number' ? range['ahead'] : null;
   const { interval, chart_type: chartType, scale_mode: scaleMode } = body;
   return {
     symbol: text(body['symbol']),
@@ -166,7 +168,7 @@ function parseChart(body: Record<string, unknown>): ChartLayout {
     adjusted: body['adjusted'] !== false,
     indicators: sanitizeIndicators({ instances }).instances,
     stretches,
-    visibleRange: from === null || to === null ? null : { from, to },
+    visibleRange: from === null || to === null ? null : { from, to, ahead },
     compare: sanitizeCompare(body['compare']),
     equityCompare: sanitizeEquityCompare(body['equity_compare']),
     backdrop: backdropOf(body['backdrop']),

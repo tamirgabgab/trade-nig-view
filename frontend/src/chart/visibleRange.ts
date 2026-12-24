@@ -145,3 +145,46 @@ export function logicalRangeFrom(
   const first = Math.min(firstIndexFrom(times, start), last);
   return { from: first - 0.5, to: last + rightOffset };
 }
+
+/** The bars a layout saw: its first and last, and the empty bars after the last one when that was
+ *  the newest (null: the view ended inside the history, or an older ChartLab saved it). */
+export interface SavedRange {
+  from: Bar['time'];
+  to: Bar['time'];
+  ahead: number | null;
+}
+
+/** The view to save of these bars. */
+export function saveRange(
+  bars: readonly Pick<Bar, 'time'>[],
+  range: LogicalRange,
+): SavedRange | null {
+  const last = bars.length - 1;
+  const at = (i: number) => bars[Math.min(Math.max(Math.round(i), 0), last)]?.time;
+  const [from, to] = [at(range.from), at(range.to)];
+  if (from === undefined || to === undefined) return null;
+  const ahead = Math.round(range.to) - last;
+  return { from, to, ahead: ahead < 0 ? null : ahead };
+}
+
+/**
+ * A saved view over the bars loaded now (`times`, not empty). One that showed the newest bar shows
+ * the newest bar again, at the same zoom and with the same room after it, however many bars came
+ * since. `look`: Settings' right margin, for a view on the newest bar with no room saved, and
+ * its bars at open, for one whose bars are not loaded.
+ */
+export function restoreRange(
+  times: readonly number[],
+  saved: SavedRange,
+  look: { rightMargin: number; barsAtOpen: number },
+): LogicalRange {
+  const last = times.length - 1;
+  const at = (time: Bar['time']) => Math.min(firstIndexFrom(times, barSeconds(time)), last);
+  const [from, to] = [at(saved.from), at(saved.to)];
+  const ahead = saved.ahead ?? (to === last ? look.rightMargin : null);
+  if (ahead === null) return { from, to };
+  // Its first bar is older than the loaded ones: how many it saw is not known.
+  const cut = (times[0] ?? 0) > barSeconds(saved.from);
+  const seen = cut ? Math.max(to - from, look.barsAtOpen - 1) : to - from;
+  return { from: Math.max(last - seen, 0), to: last + ahead };
+}

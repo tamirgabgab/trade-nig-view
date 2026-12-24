@@ -141,7 +141,7 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
           <h4 className={styles.subheading}>Risks</h4>
           <ul className={styles.points} dir="auto">
             {idea.risks.map((risk, i) => (
-              <li key={i}>{risk}</li>
+              <li key={i}>{datesIn(risk)}</li>
             ))}
           </ul>
         </>
@@ -181,7 +181,7 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
           {idea.warnings.length > 0 && (
             <ul className={`${styles.points} ${styles.error}`} aria-label="Warnings">
               {idea.warnings.map((w) => (
-                <li key={w}>{w}</li>
+                <li key={w}>{datesIn(w)}</li>
               ))}
             </ul>
           )}

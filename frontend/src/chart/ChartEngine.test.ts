@@ -13,6 +13,7 @@ interface FakeSeries {
   update: ReturnType<typeof vi.fn>;
   applyOptions: ReturnType<typeof vi.fn>;
   coordinateToPrice: (y: number) => number;
+  priceToCoordinate: (price: number) => number;
   pane: FakePane;
   priceLines: { price: number }[];
   primitives: unknown[];
@@ -94,6 +95,7 @@ const lwc = vi.hoisted(() => {
         update: vi.fn(),
         applyOptions: vi.fn(),
         coordinateToPrice: (y: number) => 1000 - y,
+        priceToCoordinate: (price: number) => 1000 - price,
         pane: target,
         priceLines: [],
         primitives: [],
@@ -480,6 +482,30 @@ describe('ChartEngine', () => {
     expect(lwc.state.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 150, to: 211 });
   });
 
+  it('makes room for a forecast, and keeps a wider one the user left (QW7-9)', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    lwc.state.setVisibleLogicalRange.mockClear();
+    const last = BARS.length - 1;
+    const wide = { from: 0, to: last + 60 };
+    lwc.state.visible = wide;
+    chart.setForecast({
+      origin: last,
+      close: 1,
+      bars: [{ index: last + 20 }],
+      outcomes: [],
+    } as never);
+    expect(lwc.state.rightOffset).toBe(23);
+    expect(lwc.state.setVisibleLogicalRange).toHaveBeenLastCalledWith(wide);
+
+    // The room it made itself goes with it.
+    lwc.state.setVisibleLogicalRange.mockClear();
+    lwc.state.visible = { from: 0, to: last + 23 };
+    chart.setForecast(null);
+    expect(lwc.state.rightOffset).toBe(5);
+    expect(lwc.state.setVisibleLogicalRange).not.toHaveBeenCalled();
+  });
+
   it('hides volume for symbols without it', () => {
     const { engine: chart, volume } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: false, resetView: true });
@@ -541,6 +567,17 @@ describe('ChartEngine', () => {
     expect(chart.alertLines.priceAxisViews()[0]?.text()).toBe('101.26');
     chart.setChartType('line');
     expect(lwc.state.series.at(-1)?.primitives).toContain(chart.alertLines);
+  });
+
+  it('drags an alert to the symbol’s tick, whatever digits are shown (QW7)', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS, { decimals: 0, tick: 2, hasVolume: true, resetView: true });
+    const moved = vi.fn();
+    chart.alertLines.set([{ id: 'a', level: 900, fixed: false }], moved);
+    chart.alertLines.grab({ x: 0, y: 100 });
+    chart.alertLines.move({ x: 0, y: 200.257 });
+    chart.alertLines.drop(true);
+    expect(moved).toHaveBeenCalledWith('a', 799.74);
   });
 
   it('swaps the main series for another chart type and re-renders the same bars', () => {

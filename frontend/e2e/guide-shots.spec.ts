@@ -109,6 +109,23 @@ test('the calendar', async ({ page }) => {
   await page.screenshot(shot('calendar'));
 });
 
+test('the quick look', async ({ page }) => {
+  await freshStart(page);
+  await page.request.put('/api/symbol-notes/NVDA', { data: { note: 'Trim above $900' } });
+  await page.goto('/');
+  const row = page.locator('tr[data-symbol="NVDA"]');
+  await expect(row).toContainText('%');
+  await page.waitForLoadState('networkidle'); // the list has stopped moving
+  await row.hover();
+  const card = page.getByRole('region', { name: 'Quick look: NVDA' });
+  await expect(card.locator('polyline')).toBeVisible();
+  await page.screenshot({
+    ...shot('quick-look'),
+    clip: { x: 440, y: 40, width: 840, height: 520 },
+  });
+  await page.request.delete('/api/symbol-notes/NVDA');
+});
+
 test('today', async ({ page }) => {
   // UT5: the watchlists' movers and the ledger's new rows; the rest is quiet offline.
   await freshStart(page);

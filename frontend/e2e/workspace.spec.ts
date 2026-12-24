@@ -41,6 +41,36 @@ test("a reload opens this browser's chart before the stored layout is read (ER5)
   await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
 });
 
+test('a reload keeps the free space right of the last bar (QW7-9)', async ({ page }) => {
+  await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  const close = legend(page).locator('[data-field="C"]');
+  const last = await close.innerText();
+  // Off the bars the legend is the last bar's; on an older bar it is that bar's.
+  const spaceAt = async (fromRight: number) => {
+    await page.mouse.move(box.x + box.width - fromRight, box.y + 200);
+    await page.waitForTimeout(150); // one frame of the crosshair
+    return (await close.innerText()) === last;
+  };
+  expect(await spaceAt(250)).toBe(false);
+  // Pull the chart 300 px to the left: that much room is free now.
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().includes('/api/layouts/'),
+  );
+  await page.mouse.move(box.x + 500, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 200, { steps: 6 });
+  await page.mouse.up();
+  await saved;
+  expect(await spaceAt(250)).toBe(true);
+
+  await reload(page);
+  await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
+  await expect.poll(() => spaceAt(250)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Scroll to the latest bar' })).toBeHidden();
+});
+
 test('a symbol clicked in a page’s own window keeps what the main window added meanwhile (FL1)', async ({
   page,
   context,
