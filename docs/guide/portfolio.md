@@ -112,7 +112,8 @@ A buy or a sell in a real account can also have your words beside it, and is sav
 3. Set what the file does not say: the currency of rows without one, **Day first** (dd/mm/yyyy, on by default) and
    **Shekel prices in agorot**. Numbers like `1,234.50`, `(12.5)` and `12.5-` read as Israeli exports write them.
 4. Read the preview: every row, and why each skipped row is skipped (an unmapped kind, a date that is not a date, a
-   sell of more than held). **Save mapping** keeps the mapping by name for the next file.
+   sell of more than held). A long file shows its first 200 rows; **Show all 512 rows** under them shows the rest.
+   **Save mapping** keeps the mapping by name for the next file.
    Until the preview of a changed mapping is here, **Import** waits for it.
    A row the ledger has already, from an earlier file or typed by hand, is marked **Already in the ledger** and is not
    imported: the same account, day, kind, symbol, currency and numbers. Two like it in the file and one in the ledger

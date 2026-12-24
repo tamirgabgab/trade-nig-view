@@ -179,7 +179,7 @@ describe('a saved transaction in the form (UI2)', () => {
     value_date: null,
     note: '',
     import_id: null,
-    edited: false,
+    as_imported: null,
     warning: null,
   } as const;
 

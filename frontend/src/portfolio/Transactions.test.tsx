@@ -23,7 +23,7 @@ const row = (id: number, day: string, kind: LedgerKind, symbol: string | null) =
     value_date: null,
     note: '',
     import_id: null,
-    edited: id === 1,
+    as_imported: id === 1 ? { kind: 'buy' } : null,
     warning: null,
   }) as LedgerTransaction;
 /** Fifteen over three years, newest first. */

@@ -36,7 +36,7 @@ import io
 import math
 import re
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal, get_args
@@ -120,20 +120,22 @@ class ParsedRow:
     error: str | None
 
 
-def known(rows: Iterable[ParsedRow], saved: Iterable[Txn]) -> set[int]:
+def known(rows: Sequence[ParsedRow], saved: Sequence[Txn]) -> set[int]:
     """The lines whose transaction the ledger has already (UI2): each saved one stands for one row
-    of the file, so a second equal trade of a day is still new. ``saved`` holds an edited row twice
-    under its id: as it is, and as its own file gave it."""
-    ids: defaultdict[tuple[object, ...], list[int]] = defaultdict(list)
-    for t in saved:
-        ids[same(t)].append(t.id)
-    taken: set[int] = set()
+    of the file, so a second equal trade of a day is still new. An edited row is first what its own
+    file gave, and what it is now only for a row that nothing else stands for."""
     lines: set[int] = set()
-    for r in rows:
-        free = [] if r.txn is None else [i for i in ids.get(same(r.txn), []) if i not in taken]
-        if free:
-            taken.add(free[0])
-            lines.add(r.line)
+    taken: set[int] = set()
+    for pool in ([t.as_imported or t for t in saved], [t for t in saved if t.as_imported]):
+        ids: defaultdict[tuple[object, ...], list[int]] = defaultdict(list)
+        for t in pool:
+            if t.id not in taken:
+                ids[same(t)].append(t.id)
+        for r in rows:
+            free = None if r.txn is None or r.line in lines else ids.get(same(r.txn))
+            if free:
+                taken.add(free.pop())
+                lines.add(r.line)
     return lines
 
 

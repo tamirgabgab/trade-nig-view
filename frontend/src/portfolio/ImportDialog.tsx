@@ -61,6 +61,8 @@ export function ImportDialog({
   const [mapping, setMapping] = useState<ColumnMapping>(EMPTY);
   /** The lines to import though the ledger has them. */
   const [keep, setKeep] = useState<number[]>([]);
+  /** Every row in the preview, not only the first. */
+  const [all, setAll] = useState(false);
   const [preview, setPreview] = useState<LedgerPreview | null>(null);
   /** What the preview is of: another file, mapping or account is not imported before its own. */
   const [of, setOf] = useState<readonly unknown[]>([]);
@@ -290,8 +292,6 @@ export function ImportDialog({
                   {preview.delimiter === '\t' ? 'tab' : `“${preview.delimiter}”`} separated)
                   {known > 0 &&
                     `. The ledger has ${plural(known, 'row')} already: left out unless you mark it.`}
-                  {preview.rows.length > SHOWN &&
-                    ` The first ${format(SHOWN, 'count')} rows are shown.`}
                 </p>
               )}
               <table className={planner.table} aria-label="Import preview">
@@ -311,7 +311,7 @@ export function ImportDialog({
                   </tr>
                 </thead>
                 <tbody>
-                  {preview.rows.slice(0, SHOWN).map((r) => {
+                  {preview.rows.slice(0, all ? undefined : SHOWN).map((r) => {
                     const t = r.transaction;
                     return (
                       <tr
@@ -359,6 +359,15 @@ export function ImportDialog({
                 </tbody>
               </table>
             </div>
+            {!all && preview.rows.length > SHOWN && (
+              <Button
+                onClick={() => {
+                  setAll(true);
+                }}
+              >
+                {`Show all ${format(preview.rows.length, 'count')} rows`}
+              </Button>
+            )}
           </>
         )}
         {error !== null && (

@@ -18209,6 +18209,88 @@ export interface components {
             tax: number;
         };
         /**
+         * LedgerAddIn
+         * @description A new transaction, or a deleted one put back as it was (Undo): then a row of an import is
+         *     in it again, while the import is there.
+         */
+        LedgerAddIn: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             * @description The trade day (the rate's day)
+             */
+            day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opening_lot" | "buy" | "sell" | "dividend" | "interest" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Symbol */
+            symbol?: string | null;
+            /**
+             * Units
+             * @description A trade's units
+             */
+            units?: number | null;
+            /**
+             * Price
+             * @description A trade's price per unit
+             */
+            price?: number | null;
+            /**
+             * Amount
+             * @description A trade's gross total, a dividend's gross, a balance, or the cash moved (a tax below 0 is a refund)
+             */
+            amount?: number | null;
+            /**
+             * Fee
+             * @description A trade's or a conversion's commission
+             * @default 0
+             */
+            fee: number;
+            /**
+             * Tax
+             * @description A dividend's tax withheld
+             * @default 0
+             */
+            tax: number;
+            /**
+             * Ratio
+             * @description A split's new units per old unit
+             */
+            ratio?: number | null;
+            /**
+             * To Currency
+             * @description A conversion's other currency
+             */
+            to_currency?: ("ILS" | "USD") | null;
+            /**
+             * To Amount
+             * @description A conversion's amount received
+             */
+            to_amount?: number | null;
+            /**
+             * Value Date
+             * @description Kept; not computed with
+             */
+            value_date?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Import Id */
+            import_id?: number | null;
+            as_imported?: components["schemas"]["LedgerTransactionIn"] | null;
+        };
+        /**
          * LedgerAdvanceDue
          * @description A half-year's report that is near, or late, and not marked as reported.
          */
@@ -18650,6 +18732,21 @@ export interface components {
              * @description A sale's: for the thesis's reason
              */
             as_written?: boolean | null;
+            /**
+             * Restore
+             * @description An Undo's: the `said` that the change it undoes answered
+             * @default []
+             */
+            restore: components["schemas"]["LedgerSaid"][];
+        };
+        /** LedgerChanged */
+        LedgerChanged: {
+            transaction: components["schemas"]["LedgerTransaction"];
+            /**
+             * Said
+             * @description What was said until now of the trade it was and of the one it is
+             */
+            said: components["schemas"]["LedgerSaid"][];
         };
         /** LedgerChart */
         LedgerChart: {
@@ -20762,7 +20859,10 @@ export interface components {
              */
             warnings: string[];
         };
-        /** LedgerSaid */
+        /**
+         * LedgerSaid
+         * @description What was said of a trade (RM9); an empty reason and no answer: nothing.
+         */
         LedgerSaid: {
             /** Account Id */
             account_id: number;
@@ -21609,11 +21709,8 @@ export interface components {
             note: string;
             /** Import Id */
             import_id: number | null;
-            /**
-             * Edited
-             * @description A row of an import, changed since (UI2)
-             */
-            edited: boolean;
+            /** @description What its file gave, for a row of an import changed since (UI2) */
+            as_imported: components["schemas"]["LedgerTransactionIn"] | null;
             /**
              * Warning
              * @description A trade on a day its exchange was closed
@@ -47049,7 +47146,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LedgerTransactionIn"];
+                "application/json": components["schemas"]["LedgerAddIn"];
             };
         };
         responses: {
@@ -47094,7 +47191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LedgerTransaction"];
+                    "application/json": components["schemas"]["LedgerChanged"];
                 };
             };
             /** @description Validation Error */

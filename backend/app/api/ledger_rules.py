@@ -22,9 +22,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.ledger import (
     LedgerNotFoundError,
     LedgerRefusedError,
+    LedgerSaid,
     LedgerTransaction,
     LedgerTransactionIn,
     Store,
+    said_of,
     save,
     symbol_info,
     typed,
@@ -446,22 +448,10 @@ class LedgerAnswerIn(BaseModel):
     )
 
 
-class LedgerSaid(BaseModel):
-    account_id: int
-    day: date
-    symbol: str
-    side: Side
-    reason: str
-    as_written: bool | None
-
-
 @router.get("/answers", response_model=list[LedgerSaid])
 def list_answers(store: Store) -> list[LedgerSaid]:
     """What was said of each trade: the form that changes one starts from it (UI2)."""
-    return [
-        LedgerSaid(account_id=a, day=d, symbol=s, side=k, reason=reason, as_written=as_written)
-        for (a, d, s, k), (reason, as_written) in store.answers().items()
-    ]
+    return said_of(store.answers())
 
 
 @router.put("/answers", status_code=HTTPStatus.NO_CONTENT)

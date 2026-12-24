@@ -27,7 +27,7 @@ const BUY = {
   value_date: null,
   note: 'first lot',
   import_id: null,
-  edited: false,
+  as_imported: null,
   warning: null,
 };
 const HOLDINGS = {
@@ -94,6 +94,8 @@ function record(url: URL, init?: RequestInit) {
 
 /** The ledger has the file's first row already. */
 let known = false;
+/** The file's rows that cannot be read, after the first. */
+let unread = 1;
 
 function preview(url: URL, init?: RequestInit) {
   const body = record(url, init) as { mapping: { kinds?: Record<string, string> }; keep: number[] };
@@ -112,13 +114,13 @@ function preview(url: URL, init?: RequestInit) {
         error: mapped ? null : "the kind 'קנייה' is not mapped",
         known: mapped && known,
       },
-      {
-        line: 3,
+      ...Array.from({ length: unread }, (_, i) => ({
+        line: i + 3,
         cells: ['06/01/2026', 'העברה', 'AAPL', '1', '1'],
         transaction: null,
         error: "the kind 'העברה' is not mapped",
         known: false,
-      },
+      })),
     ],
   });
 }
@@ -128,6 +130,7 @@ beforeEach(() => {
   overview = OVERVIEW;
   broken = false;
   known = false;
+  unread = 1;
   accounts = [ACCOUNT];
   sent = [];
   stubApi({
@@ -345,6 +348,26 @@ describe('The Portfolio page (XY12)', () => {
     });
   });
 
+  it('puts back a deleted row of an import with its import and what its file gave (UI2)', async () => {
+    const of = { import_id: 4, as_imported: { account_id: 1, kind: 'buy', units: 9 } };
+    answer('/ledger/transactions', () => Promise.resolve(jsonResponse([{ ...BUY, ...of }])));
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await user.click(await screen.findByRole('button', { name: 'Delete the buy of 05/01/2026' }));
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Deleted the buy of 05/01/2026');
+    });
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', (_: unknown, init?: RequestInit) => {
+      if (typeof init?.body === 'string') bodies.push(JSON.parse(init.body));
+      return Promise.resolve(jsonResponse({ id: 6 }, 201));
+    });
+    useUiStore.getState().toast?.action?.run();
+    await waitFor(() => {
+      expect(bodies).toEqual([expect.objectContaining({ units: 10, ...of })]);
+    });
+  });
+
   it('imports a CSV: mapping, preview, save the mapping, import, and Undo the import', async () => {
     const user = userEvent.setup();
     renderWithQuery(<PortfolioPage className={undefined} />);
@@ -413,6 +436,22 @@ describe('The Portfolio page (XY12)', () => {
       const imported = writes().find((w) => w.path === '/api/ledger/import');
       expect(imported?.body).toMatchObject({ keep: [2] });
     });
+  });
+
+  it('draws the first rows of a long file, and all of them when asked (UI2)', async () => {
+    unread = 250;
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await screen.findByRole('table', { name: 'Holdings' });
+    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    const dialog = screen.getByRole('dialog', { name: 'Import CSV' });
+    const file = new File([CSV], 'bank.csv', { type: 'text/csv' });
+    await user.upload(within(dialog).getByLabelText(/CSV file/), file);
+    const table = await within(dialog).findByRole('table', { name: 'Import preview' });
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(200);
+    await user.click(within(dialog).getByRole('button', { name: 'Show all 251 rows' }));
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(251);
+    expect(within(dialog).queryByRole('button', { name: /^Show all/ })).toBeNull();
   });
 
   it('has a row of a long tab’s sections, as they are drawn, and none on a short one (UI2)', async () => {

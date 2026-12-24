@@ -30,15 +30,17 @@ def stored(settings: Settings, table: str = "ledger_transactions") -> list[tuple
 
 def body(row: dict[str, Any], **changes: Any) -> dict[str, Any]:
     """A saved transaction as the form sends it back."""
-    gone = {"id", "price", "import_id", "edited", "warning"}
+    gone = {"id", "price", "import_id", "as_imported", "warning"}
     return {k: v for k, v in row.items() if k not in gone} | changes
 
 
 def change(
     client: TestClient, row: dict[str, Any], status: int = 200, said: Any = None, **to: Any
 ) -> Any:
+    """The changed row, or why it is refused."""
     sent: dict[str, Any] = {"transaction": body(row, **to), **(said or {})}
-    return send(client, "PUT", f"transactions/{row['id']}", sent, status)
+    got = send(client, "PUT", f"transactions/{row['id']}", sent, status)
+    return got["transaction"] if status == 200 else got
 
 
 def rows(client: TestClient) -> list[dict[str, Any]]:
@@ -66,7 +68,7 @@ def test_a_change_is_in_its_place(client: TestClient, settings: Settings) -> Non
     row = rows(client)[0]
     got = change(client, row, amount=None, price=90, units=20, day="2026-01-04", symbol="msft",
                  account_id=b, note="Typed wrong")  # fmt: skip
-    assert (got["id"], got["edited"], got["import_id"]) == (row["id"], False, None)
+    assert (got["id"], got["as_imported"], got["import_id"]) == (row["id"], None, None)
     assert (got["amount"], got["symbol"], got["account_id"]) == (1800, "MSFT", b)
     after = stored(settings)
     assert after[1] == before[1]
@@ -137,6 +139,31 @@ def test_the_words_when_a_part_of_the_trade_stays_and_when_the_new_one_has_its_o
     assert said_of(client)["2026-01-05", "AAPL", "buy"] == ("First", None)
 
 
+def test_an_undo_gives_back_the_words_of_both_trades(client: TestClient) -> None:
+    a = account(client, "Bank")
+    for day, reason in (("2026-01-05", "First"), ("2026-01-08", "Second")):
+        typed = trade(a, "buy", day, "AAPL", 10, 100)
+        send(client, "POST", "trades", {"transaction": typed, "reason": reason}, 201)
+    before, row = said_of(client), rows(client)[0]
+    path = f"transactions/{row['id']}"
+    sent = {"transaction": body(row, day="2026-01-08"), "reason": "Third"}
+    done = send(client, "PUT", path, sent, 200)
+    assert said_of(client) == {("2026-01-08", "AAPL", "buy"): ("Third", None)}
+    send(client, "PUT", path, {"transaction": body(row), "restore": done["said"]}, 200)
+    assert said_of(client) == before
+
+
+def test_a_deleted_trades_words_do_not_take_the_place_of_a_moved_ones(client: TestClient) -> None:
+    a = account(client, "Bank")
+    for day, reason in (("2026-01-05", "Mine"), ("2026-01-06", "Deleted")):
+        typed = trade(a, "buy", day, "AAPL", 10, 100)
+        send(client, "POST", "trades", {"transaction": typed, "reason": reason}, 201)
+    row, gone = rows(client)
+    send(client, "DELETE", f"transactions/{gone['id']}")
+    change(client, row, day="2026-01-06")
+    assert said_of(client) == {("2026-01-06", "AAPL", "buy"): ("Mine", None)}
+
+
 def test_the_rules_of_a_change_are_read_without_the_row_it_changes(e2e_client: TestClient) -> None:
     store = cast("LedgerStore", cast("FastAPI", e2e_client.app).state.ledger)
     store._clock = lambda: 1_764_590_400.0  # pyright: ignore[reportPrivateUsage] - 2025-12-01
@@ -198,19 +225,49 @@ def test_an_edited_row_is_of_its_import_and_known_as_its_file_gave_it(
     before = stored(settings)
     row = rows(client)[0]
     got = change(client, row, amount=None, price=90, account_id=b)
-    assert (got["edited"], got["import_id"], got["amount"]) == (True, done["import_id"], 900)
+    assert (got["import_id"], got["amount"]) == (done["import_id"], 900)
+    assert got["as_imported"] == body(row) | {"price": 100}
     assert preview(client, a, FILE) == ([True, True], 0)
     assert preview(client, a, HEAD + BUY.replace("1000", "900")) == ([False], 1)
     assert preview(client, b, HEAD + BUY.replace("1000", "900")) == ([True], 0)
     again = change(client, got, note="Twice")  # still what the file gave at first
-    assert again["edited"]
+    assert again["as_imported"] == got["as_imported"]
     assert preview(client, a, FILE) == ([True, True], 0)
-    assert change(client, row)["edited"] is False  # Undo: as its file gave it
+    assert change(client, row) == row  # Undo: as its file gave it
     assert stored(settings) == before
     assert stored(settings, "ledger_edits") == []
     change(client, row, note="Mine", account_id=b)
     send(client, "DELETE", f"imports/{done['import_id']}")
     assert stored(settings) == stored(settings, "ledger_edits") == []
+
+
+@pytest.mark.parametrize("lines", [BUY + NEXT, NEXT + BUY])
+def test_a_row_edited_into_another_leaves_both_known(client: TestClient, lines: str) -> None:
+    a = account(client, "Bank")
+    send(client, "POST", "import", _import(a, FILE), 201)
+    first, second = rows(client)
+    change(client, first, **{k: second[k] for k in ("day", "units", "amount", "fee")})
+    assert preview(client, a, HEAD + lines) == ([True, True], 0)
+    # What it is now stands for a third row, of another file; not for a fourth.
+    assert preview(client, a, HEAD + NEXT + NEXT + NEXT) == ([True, True, False], 1)
+
+
+def test_a_deleted_edited_row_put_back_is_of_its_import_as_before(
+    client: TestClient, settings: Settings
+) -> None:
+    a = account(client, "Bank")
+    done = send(client, "POST", "import", _import(a, FILE), 201)
+    row = change(client, rows(client)[1], units=3)
+    again = {k: v for k, v in row.items() if k not in ("id", "price", "warning")}
+    send(client, "DELETE", f"transactions/{row['id']}")
+    back = send(client, "POST", "transactions", again, 201)
+    assert back == row | {"id": back["id"]}
+    assert preview(client, a, FILE) == ([True, True], 0)
+    send(client, "DELETE", f"imports/{done['import_id']}")
+    assert stored(settings) == stored(settings, "ledger_edits") == []
+    # The import is gone: it is put back as one typed.
+    alone = send(client, "POST", "transactions", again, 201)
+    assert (alone["import_id"], alone["as_imported"]) == (None, None)
 
 
 @pytest.mark.parametrize("how", ["transaction", "account"])

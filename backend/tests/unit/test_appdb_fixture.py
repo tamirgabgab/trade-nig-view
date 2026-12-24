@@ -110,7 +110,7 @@ def test_ui2s_edited_row_is_known_as_its_file_gave_it(
 ) -> None:
     client = opened[0]
     row = client.get("/api/ledger/transactions").json()[0]
-    assert (row["edited"], row["amount"]) == (True, 21)
+    assert (row["as_imported"]["amount"], row["amount"]) == (20, 21)
     mapping = client.get("/api/ledger/mappings").json()["Synthetic"]
     csv = b"day,kind,symbol,units,amount\n2026-01-06,buy,AAA,2,20\n"
     body = {"account_id": row["account_id"], "file_name": "synthetic.csv", "mapping": mapping}

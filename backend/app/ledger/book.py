@@ -102,8 +102,8 @@ class Txn:
     value_date: date | None = None
     note: str = ""
     import_id: int | None = None
-    #: A row of an import that is no longer as its file gave it (UI2).
-    edited: bool = False
+    #: What its file gave, for a row of an import that was changed since (UI2).
+    as_imported: Txn | None = None
 
     @property
     def price(self) -> float | None:

@@ -13,7 +13,7 @@ from __future__ import annotations
 import base64
 import binascii
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, replace
 from datetime import date, timedelta
 from http import HTTPStatus
@@ -38,7 +38,7 @@ from app.models.symbols import SymbolInfo
 from app.planner.data import AssetRequest, asset_info, official_usd_ils, rate_on
 from app.planner.deposits import day_number
 from app.planner.market import PlanError
-from app.storage.ledger import DuplicateNameError, LedgerStore, Words
+from app.storage.ledger import Answer, DuplicateNameError, LedgerStore, TradeKey, Words
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -132,8 +132,29 @@ class LedgerTransaction(BaseModel):
     value_date: date | None
     note: str
     import_id: int | None
-    edited: bool = Field(description="A row of an import, changed since (UI2)")
+    as_imported: LedgerTransactionIn | None = Field(
+        description="What its file gave, for a row of an import changed since (UI2)"
+    )
     warning: str | None = Field(description="A trade on a day its exchange was closed")
+
+
+class LedgerAddIn(LedgerTransactionIn):
+    """A new transaction, or a deleted one put back as it was (Undo): then a row of an import is
+    in it again, while the import is there."""
+
+    import_id: int | None = None
+    as_imported: LedgerTransactionIn | None = None
+
+
+class LedgerSaid(BaseModel):
+    """What was said of a trade (RM9); an empty reason and no answer: nothing."""
+
+    account_id: int
+    day: date
+    symbol: str
+    side: Literal["buy", "sell"]
+    reason: str = Field(max_length=300)
+    as_written: bool | None
 
 
 class LedgerChangeIn(BaseModel):
@@ -145,6 +166,16 @@ class LedgerChangeIn(BaseModel):
     transaction: LedgerTransactionIn
     reason: str = Field(default="", max_length=300, description="Why it broke a rule (RM9)")
     as_written: bool | None = Field(default=None, description="A sale's: for the thesis's reason")
+    restore: list[LedgerSaid] = Field(
+        default=[], description="An Undo's: the `said` that the change it undoes answered"
+    )
+
+
+class LedgerChanged(BaseModel):
+    transaction: LedgerTransaction
+    said: list[LedgerSaid] = Field(
+        description="What was said until now of the trade it was and of the one it is"
+    )
 
 
 class LedgerLot(BaseModel):
@@ -311,7 +342,10 @@ def _warning(t: Txn, universe: Universe) -> str | None:
 
 
 def _out(t: Txn, universe: Universe) -> LedgerTransaction:
-    return LedgerTransaction(**asdict(t), price=t.price, warning=_warning(t, universe))
+    row = asdict(t)
+    if t.as_imported is not None:
+        row["as_imported"] = LedgerTransactionIn.model_validate(t.as_imported, from_attributes=True)
+    return LedgerTransaction(**row, price=t.price, warning=_warning(t, universe))
 
 
 def _account(store: LedgerStore, account_id: int) -> None:
@@ -478,10 +512,18 @@ def list_transactions(
     return [_out(t, universe) for t in reversed(txns)]
 
 
+def said_of(words: Mapping[TradeKey, Answer]) -> list[LedgerSaid]:
+    return [
+        LedgerSaid(account_id=a, day=d, symbol=s, side=k, reason=reason, as_written=as_written)
+        for (a, d, s, k), (reason, as_written) in words.items()
+    ]
+
+
 def _normal(body: LedgerTransactionIn, store: LedgerStore, txn_id: int) -> Txn:
     _account(store, body.account_id)
     try:
-        return book.normalize(Txn(id=txn_id, **body.model_dump(exclude={"price"})), body.price)
+        fields = body.model_dump(include=set(LedgerTransactionIn.model_fields) - {"price"})
+        return book.normalize(Txn(id=txn_id, **fields), body.price)
     except LedgerError as exc:
         raise _refused(exc) from exc
 
@@ -510,19 +552,27 @@ def save(
 
 @router.post("/transactions", response_model=LedgerTransaction, status_code=HTTPStatus.CREATED)
 def add_transaction(
-    body: LedgerTransactionIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
+    body: LedgerAddIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
 ) -> LedgerTransaction:
     """A 422 names what the ledger cannot hold (a sell of more than held, a missing field)."""
-    return save(typed(body, store), store, universe)
+    txn = typed(body, store)
+    if any(i.id == body.import_id for i in store.imports()):
+        gave = body.as_imported
+        txn = replace(
+            txn,
+            import_id=body.import_id,
+            as_imported=None if gave is None else _normal(gave, store, 0),
+        )
+    return save(txn, store, universe)
 
 
-@router.put("/transactions/{txn_id}", response_model=LedgerTransaction)
+@router.put("/transactions/{txn_id}", response_model=LedgerChanged)
 def change_transaction(
     txn_id: int,
     body: LedgerChangeIn,
     store: Store,
     universe: Annotated[Universe, Depends(get_universe)],
-) -> LedgerTransaction:
+) -> LedgerChanged:
     """Change a transaction in its place (UI2): it stays in its import, and what was said of its
     trade goes with it. A 422 names what the ledger cannot hold of it, a 409 the later one that
     would be left impossible."""
@@ -540,10 +590,13 @@ def change_transaction(
             ) from exc
 
     said = body.model_dump(include={"reason", "as_written"}, exclude_unset=True)
-    saved = store.change(txn, check, said)
-    if saved is None:
+    restore: dict[TradeKey, Answer] = {
+        (x.account_id, x.day, x.symbol, x.side): (x.reason, x.as_written) for x in body.restore
+    }
+    done = store.change(txn, check, said, restore)
+    if done is None:
         raise LedgerNotFoundError(f"No transaction {txn_id}")
-    return _out(saved, universe)
+    return LedgerChanged(transaction=_out(done[0], universe), said=said_of(done[1]))
 
 
 @router.delete("/transactions/{txn_id}", status_code=HTTPStatus.NO_CONTENT)
@@ -670,7 +723,7 @@ def _read(
     try:
         rows = parse(found, body.mapping, body.account_id)
         saved = store.transactions()
-        again = known(rows, [*saved, *store.as_imported()])
+        again = known(rows, saved)
         new = [r for r in rows if r.line not in again or r.line in body.keep]
         settled = {r.line: r for r in _settle(saved, new)}
     except LedgerError as exc:

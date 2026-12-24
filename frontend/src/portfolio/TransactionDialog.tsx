@@ -13,7 +13,6 @@ import {
   type LedgerCurrency,
   type LedgerKind,
   type LedgerTransaction,
-  type LedgerWords,
 } from '../api/ledger.ts';
 import { DateField } from '../components/DateField.tsx';
 import { Button } from '../components/Button.tsx';
@@ -74,7 +73,7 @@ export function TransactionDialog({
   );
   const [note, setNote] = useState(seed.note ?? '');
   const [text, setText] = useState<FormText>(() => formText(seed));
-  // What was said of the trade it is, until something else is typed.
+  // What was said of the trade it is, under what is typed now.
   const was =
     useLedgerAnswers(edit !== undefined).data?.find(
       (a) =>
@@ -83,8 +82,13 @@ export function TransactionDialog({
         a.symbol === edit.symbol &&
         a.side === edit.kind,
     ) ?? UNSAID;
-  const [typed, setWords] = useState<Words | null>(null);
-  const words = typed ?? { ...UNSAID, reason: was.reason, as_written: was.as_written };
+  const [typed, setTyped] = useState<Partial<Words>>({});
+  const words: Words = {
+    ...UNSAID,
+    reason: was.reason,
+    as_written: was.as_written,
+    ...typed,
+  };
   const [stopped, setStopped] = useState(false);
   const plain = useAddTransaction();
   const withWords = useAddTrade();
@@ -117,31 +121,26 @@ export function TransactionDialog({
     edit?.id,
   );
   const saveChange = (before: LedgerTransaction) => {
-    const reason = words.reason.trim();
-    // Only what was said anew: the rest goes with the trade as it is.
-    const said: LedgerWords = {
-      ...(broken.length > 0 && reason !== was.reason && { reason }),
-      ...(sellWhen !== undefined &&
-        words.as_written !== was.as_written && { as_written: words.as_written }),
-    };
-    const undo = {
-      id: before.id,
-      transaction: transactionIn(before),
-      said: {
-        ...('reason' in said && { reason: was.reason }),
-        ...('as_written' in said && { as_written: was.as_written }),
-      },
-    };
+    const { id } = before;
     change.mutate(
-      { id: before.id, transaction: body, said },
       {
-        onSuccess: () => {
+        id,
+        transaction: body,
+        // Only what was typed: the rest goes with the trade as it is.
+        ...(broken.length > 0 && typed.reason !== undefined && { reason: typed.reason }),
+        ...(sellWhen !== undefined &&
+          typed.as_written !== undefined && { as_written: typed.as_written }),
+      },
+      {
+        onSuccess: ({ said }) => {
           const { showToast, showError } = useUiStore.getState();
           onClose();
           showToast(`Changed the ${transactionName(before)}`, () => {
-            change.mutateAsync(undo).catch((e: unknown) => {
-              showError(errorText(e));
-            });
+            change
+              .mutateAsync({ id, transaction: transactionIn(before), restore: said })
+              .catch((e: unknown) => {
+                showError(errorText(e));
+              });
           });
         },
       },
@@ -286,7 +285,9 @@ export function TransactionDialog({
           sellWhen={sellWhen}
           broken={broken}
           words={words}
-          onChange={setWords}
+          onChange={(now) => {
+            setTyped({ ...typed, ...now });
+          }}
         />
         {stopped && half && (
           <p className={`${styles.error} ${styles.wide}`} role="alert">

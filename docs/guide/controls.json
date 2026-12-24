@@ -119,7 +119,7 @@
     "^Portfolio › Holdings › Transactions › \\d{4}$": "guide-portfolio#transactions",
     "^Portfolio › [^›]+ › [^›]+ sections › [^›]+$": "guide-portfolio#the-headline",
     "^Edit transaction › [^›]+$": "guide-portfolio#transactions",
-    "^Import CSV › Import preview › Import line \\d+ too$": "guide-portfolio#importing-a-csv",
+    "^Import CSV › Import line \\d+ too$": "guide-portfolio#importing-a-csv",
     "^Screener › Start from › [^›]+$": "guide-chart#the-screener",
     "^Portfolio › Holdings › Holdings › [\\^A-Z0-9.=-]+$": "guide-portfolio#holdings-and-cost",
     "^Portfolio › Holdings › Holdings › (?:Symbol|Account|Units|Price|Day|Value \\(₪\\)|Weight|Gain \\(₪\\)|Gain %)$": "guide-portfolio#holdings-and-cost",
@@ -2559,6 +2559,7 @@
     "Planner › Withdraw › The withdrawals › Rescaled mean % a year / Rescaled volatility % a year (the rescale ticked)": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Crisis starts / Choose Crisis starts on a calendar / Crisis months (a window of my own)": "guide-planner#withdraw",
     "Planner › Track › Delete <plan> / Cancel (the question after Delete plan)": "guide-planner#track",
+    "Import CSV › Show all N rows (a file of more than 200 rows)": "guide-portfolio#importing-a-csv",
     "Today › Portfolio › Imported N transactions (after a file was imported)": "guide-chart#today"
   }
 }

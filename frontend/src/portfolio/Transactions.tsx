@@ -58,7 +58,7 @@ export function Transactions({
               Closed
             </Badge>
           )}{' '}
-          {t.edited && (
+          {t.as_imported !== null && (
             <Badge title="Changed since its file was imported; Undo import deletes it too">
               Edited
             </Badge>

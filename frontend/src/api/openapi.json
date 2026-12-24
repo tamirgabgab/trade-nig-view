@@ -12792,7 +12792,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LedgerTransactionIn"
+                "$ref": "#/components/schemas/LedgerAddIn"
               }
             }
           },
@@ -12857,7 +12857,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LedgerTransaction"
+                  "$ref": "#/components/schemas/LedgerChanged"
                 }
               }
             }
@@ -43603,6 +43603,196 @@
         ],
         "title": "LedgerAccountTax"
       },
+      "LedgerAddIn": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The trade day (the rate's day)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opening_lot",
+              "buy",
+              "sell",
+              "dividend",
+              "interest",
+              "deposit",
+              "withdrawal",
+              "fee",
+              "tax",
+              "split",
+              "fx",
+              "balance"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "A trade's units"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A trade's price per unit"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "A trade's gross total, a dividend's gross, a balance, or the cash moved (a tax below 0 is a refund)"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee",
+            "description": "A trade's or a conversion's commission",
+            "default": 0.0
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "A dividend's tax withheld",
+            "default": 0.0
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio",
+            "description": "A split's new units per old unit"
+          },
+          "to_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ILS",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Currency",
+            "description": "A conversion's other currency"
+          },
+          "to_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Amount",
+            "description": "A conversion's amount received"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date",
+            "description": "Kept; not computed with"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          },
+          "import_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Id"
+          },
+          "as_imported": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerTransactionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "kind",
+          "currency"
+        ],
+        "title": "LedgerAddIn",
+        "description": "A new transaction, or a deleted one put back as it was (Undo): then a row of an import is\nin it again, while the import is there."
+      },
       "LedgerAdvanceDue": {
         "properties": {
           "year": {
@@ -44485,6 +44675,15 @@
             ],
             "title": "As Written",
             "description": "A sale's: for the thesis's reason"
+          },
+          "restore": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSaid"
+            },
+            "type": "array",
+            "title": "Restore",
+            "description": "An Undo's: the `said` that the change it undoes answered",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -44494,6 +44693,27 @@
         ],
         "title": "LedgerChangeIn",
         "description": "A transaction as it should be, and what the user says of its trade now: what is left out\nstays as it was said."
+      },
+      "LedgerChanged": {
+        "properties": {
+          "transaction": {
+            "$ref": "#/components/schemas/LedgerTransaction"
+          },
+          "said": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSaid"
+            },
+            "type": "array",
+            "title": "Said",
+            "description": "What was said until now of the trade it was and of the one it is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction",
+          "said"
+        ],
+        "title": "LedgerChanged"
       },
       "LedgerChart": {
         "properties": {
@@ -49079,6 +49299,7 @@
           },
           "reason": {
             "type": "string",
+            "maxLength": 300,
             "title": "Reason"
           },
           "as_written": {
@@ -49102,7 +49323,8 @@
           "reason",
           "as_written"
         ],
-        "title": "LedgerSaid"
+        "title": "LedgerSaid",
+        "description": "What was said of a trade (RM9); an empty reason and no answer: nothing."
       },
       "LedgerSale": {
         "properties": {
@@ -50911,10 +51133,16 @@
             ],
             "title": "Import Id"
           },
-          "edited": {
-            "type": "boolean",
-            "title": "Edited",
-            "description": "A row of an import, changed since (UI2)"
+          "as_imported": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerTransactionIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What its file gave, for a row of an import changed since (UI2)"
           },
           "warning": {
             "anyOf": [
@@ -50948,7 +51176,7 @@
           "value_date",
           "note",
           "import_id",
-          "edited",
+          "as_imported",
           "warning"
         ],
         "title": "LedgerTransaction"

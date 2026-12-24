@@ -30,15 +30,13 @@ let sent: { path: string; body: Record<string, unknown> }[] = [];
 let checked: Asked[] = [];
 let closed = vi.fn();
 
-const SAVED: LedgerTransaction = {
-  id: 7,
+const WAS = {
   account_id: 1,
   day: '2026-07-08',
   kind: 'buy',
   currency: 'USD',
   symbol: 'OLD',
   units: 3,
-  price: 100 / 3,
   amount: 100,
   fee: 5,
   tax: 0,
@@ -47,11 +45,22 @@ const SAVED: LedgerTransaction = {
   to_amount: null,
   value_date: '2026-07-10',
   note: 'First',
+} as const;
+const SAVED: LedgerTransaction = {
+  ...WAS,
+  id: 7,
+  price: 100 / 3,
   import_id: 2,
-  edited: false,
+  as_imported: null,
   warning: null,
 };
 const SAID = { account_id: 1, day: '2026-07-08', symbol: 'OLD', side: 'buy', as_written: null };
+
+/** What a change answers: said until then of the trade it was and of the one it is. */
+const BEFORE = [
+  { ...SAID, reason: 'In a hurry' },
+  { ...SAID, symbol: 'NEW', reason: 'Its own' },
+];
 
 function show(broken: (asked: Asked) => object[] = () => [], edit?: LedgerTransaction) {
   sent = [];
@@ -59,7 +68,7 @@ function show(broken: (asked: Asked) => object[] = () => [], edit?: LedgerTransa
   closed = vi.fn();
   const save = (url: URL, init?: RequestInit) => {
     sent.push({ path: url.pathname, body: JSON.parse(init?.body as string) as never });
-    return jsonResponse({ id: 9 }, 201);
+    return jsonResponse({ id: 9, said: BEFORE }, 201);
   };
   stubApi({
     '/api/ledger/theses': { body: THESES },
@@ -255,19 +264,29 @@ describe('changing a saved one (UI2)', () => {
     await waitFor(() => {
       expect(closed).toHaveBeenCalled();
     });
-    const { price: _, id: _id, import_id: _of, edited: _is, warning: _w, ...was } = SAVED;
     expect(sent).toEqual([
       {
         path: '/api/ledger/transactions/7',
-        body: { transaction: { ...was, price: null, units: 4 } }, // the value date is kept
+        body: { transaction: { ...WAS, price: null, units: 4 } }, // the value date is kept
       },
     ]);
     const { toast } = useUiStore.getState();
     expect(toast?.message).toBe('Changed the buy of 08/07/2026');
     toast?.action?.run();
     await waitFor(() => {
-      expect(sent[1]?.body).toEqual({ transaction: was });
+      expect(sent[1]?.body).toEqual({ transaction: WAS, restore: BEFORE });
     });
+  });
+
+  test('one word typed does not send the other', async () => {
+    const user = show(() => [FEE], { ...SAVED, kind: 'sell' });
+    await screen.findByLabelText('Why, in a line (you can save without it)');
+    await user.selectOptions(await screen.findByLabelText('Is this the reason?'), 'Yes');
+    await change(user);
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ as_written: true });
+    });
+    expect(sent[0]?.body).not.toHaveProperty('reason');
   });
 
   test('a new price takes the place of the total', async () => {
@@ -297,10 +316,6 @@ describe('changing a saved one (UI2)', () => {
     await change(user);
     await waitFor(() => {
       expect(sent[0]?.body).toMatchObject({ reason: 'A better price' });
-    });
-    useUiStore.getState().toast?.action?.run();
-    await waitFor(() => {
-      expect(sent[1]?.body).toMatchObject({ reason: 'In a hurry' });
     });
   });
 

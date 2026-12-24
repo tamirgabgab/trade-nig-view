@@ -118,7 +118,12 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
     removeWithUndo(
       `Deleted the ${transactionName(t)}`,
       () => deleteTxn.mutateAsync(t.id),
-      () => addTxn.mutateAsync(transactionIn(t)),
+      () =>
+        addTxn.mutateAsync({
+          ...transactionIn(t),
+          import_id: t.import_id,
+          as_imported: t.as_imported,
+        }),
     );
   };
   const imported = (done: LedgerImported) => {

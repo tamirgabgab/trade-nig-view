@@ -22,6 +22,7 @@ export type LedgerAccount = Schemas['LedgerAccount'];
 export type LedgerAccountIn = Schemas['LedgerAccountIn'];
 export type LedgerTransaction = Schemas['LedgerTransaction'];
 export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
+export type LedgerChangeIn = Schemas['LedgerChangeIn'];
 export type LedgerHoldings = Schemas['LedgerHoldings'];
 export type LedgerHolding = Schemas['LedgerHolding'];
 export type LedgerOverview = Schemas['LedgerOverview'];
@@ -154,7 +155,7 @@ export const useDeleteAccount = () =>
   useLedgerMutation((id: number) => apiDelete(`/ledger/accounts/${String(id)}`));
 
 export const useAddTransaction = () =>
-  useLedgerMutation((body: LedgerTransactionIn) =>
+  useLedgerMutation((body: LedgerTransactionIn | Schemas['LedgerAddIn']) =>
     apiPost(
       '/ledger/transactions',
       body,
@@ -162,25 +163,17 @@ export const useAddTransaction = () =>
     ),
   );
 
-/** What is said of a trade; what is left out stays as it was said. */
-export type LedgerWords = Partial<Pick<Schemas['LedgerSaid'], 'reason' | 'as_written'>>;
-
 /** A transaction changed in its place (UI2): it stays in its import. */
 export const useChangeTransaction = () =>
   useLedgerMutation(
     ({
       id,
-      transaction,
-      said,
-    }: {
-      id: number;
-      transaction: LedgerTransactionIn;
-      said: LedgerWords;
-    }) =>
+      ...body
+    }: { id: number } & Pick<LedgerChangeIn, 'transaction'> & Partial<LedgerChangeIn>) =>
       apiPut(
         `/ledger/transactions/${String(id)}`,
-        { transaction, ...said },
-        (b) => checked(b, 'id', 'transaction') as LedgerTransaction,
+        body,
+        (b) => checked(b, 'said', 'change') as Schemas['LedgerChanged'],
       ),
   );
 

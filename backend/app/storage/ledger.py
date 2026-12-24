@@ -23,7 +23,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -241,7 +241,8 @@ SCHEMA_V19 = (
 )
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
-    "to_amount, value_date, note, import_id, id IN (SELECT txn_id FROM ledger_edits)"
+    "to_amount, value_date, note, import_id, "
+    "(SELECT imported FROM ledger_edits WHERE txn_id = ledger_transactions.id)"
 )
 _GOAL = "name, day, amount, linked, deposit, accounts, employer"
 _AWARD = "kind, symbol, day, units, price, vest_years, cliff_months, vest_every, sold, saved"
@@ -309,6 +310,8 @@ class ThesisRow:
 
 #: A trade (``app.ledger.rules.Key``): the account, the day, the symbol and its side.
 TradeKey = tuple[int, date, str, Literal["buy", "sell"]]
+#: The reason, and whether it was the one written in the thesis; ("", None): nothing was said.
+Answer = tuple[str, bool | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -347,15 +350,19 @@ def _txn(row: tuple[Any, ...]) -> Txn:
         value_date=_day(row[13]),
         note=row[14],
         import_id=row[15],
-        edited=bool(row[16]),
+        as_imported=None if row[16] is None else _txn((*json.loads(row[16]), None)),
     )
 
 
-def _trade(t: Txn) -> tuple[int, str, str, str] | None:
+def _trade(t: Txn) -> TradeKey | None:
     """The key of what was said of a buy or a sale (``ledger_answers``); None: another kind."""
     if t.kind not in ("buy", "sell") or t.symbol is None:
         return None
-    return t.account_id, t.day.isoformat(), t.symbol, t.kind
+    return t.account_id, t.day, t.symbol, t.kind
+
+
+def _answer_key(trade: TradeKey) -> tuple[int, str, str, str]:
+    return trade[0], trade[1].isoformat(), trade[2], trade[3]
 
 
 def _values(t: Txn) -> tuple[Any, ...]:
@@ -512,7 +519,8 @@ class LedgerStore:
         imported: tuple[int, str, dict[str, object]] | None = None,
         words: Words | None = None,
     ) -> tuple[list[int], int | None]:
-        """Write ``txns`` (their ids ignored) once ``check`` passes on every transaction with them;
+        """Write ``txns`` (their ids ignored; a deleted row of an import that is put back has its
+        import and what its file gave) once ``check`` passes on every transaction with them;
         ``imported`` (account, file name, mapping) records them as one import, and ``words`` is
         saved with them or not at all. The new ids, and the import's."""
         with self._lock:
@@ -527,7 +535,7 @@ class LedgerStore:
                         (account, self._clock(), file_name, json.dumps(mapping), len(txns)),
                     )
                     import_id = int(cur.lastrowid or 0)
-                ids = [self._insert(t, import_id) for t in txns]
+                ids = [self._insert(t, import_id or t.import_id) for t in txns]
                 if words is not None:
                     if words.thesis is not None:
                         self._insert_thesis(words.trade[2], *words.thesis)
@@ -542,19 +550,35 @@ class LedgerStore:
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (*_values(t), import_id, self._clock()),
         )
-        return int(cur.lastrowid or 0)
+        txn_id = int(cur.lastrowid or 0)
+        self._keep_imported(replace(t, id=txn_id, import_id=import_id))
+        return txn_id
 
-    def change(self, t: Txn, check: Check, said: Mapping[str, str | bool | None]) -> Txn | None:
+    def change(
+        self,
+        t: Txn,
+        check: Check,
+        said: Mapping[str, str | bool | None],
+        restore: Mapping[TradeKey, Answer],
+    ) -> tuple[Txn, dict[TradeKey, Answer]] | None:
         """Put ``t`` in the place of the transaction of its id once ``check`` passes with it (UI2),
         and what was said of its trade moves with it; None when there is none. Its import and when
         it was added stay, and a row of an import keeps what its file gave. ``said``: what
-        :meth:`save_answer` takes, of the trade as it is now."""
+        :meth:`save_answer` takes, of the trade as it is now. With the row comes what was said until
+        now of the trade it was and of the one it is: an Undo gives both back as ``restore``."""
         with self._lock:
             every = self._all()
             before = next((x for x in every if x.id == t.id), None)
             if before is None:
                 return None
             check([t if x.id == t.id else x for x in every])
+            if before.import_id is not None:
+                gave = before.as_imported or before
+                changed = (same(gave), gave.note) != (same(t), t.note)
+                t = replace(t, import_id=before.import_id, as_imported=gave if changed else None)
+            old, new = _trade(before), _trade(t)
+            words = self._answers()
+            was = {k: words.get(k, ("", None)) for k in (old, new) if k is not None}
             with self._conn:
                 self._conn.execute(
                     "UPDATE ledger_transactions SET account_id = ?, day = ?, kind = ?, "
@@ -563,58 +587,48 @@ class LedgerStore:
                     "WHERE id = ?",
                     (*_values(t), t.id),
                 )
-                if before.import_id is not None:
-                    self._keep_imported(before, t)
-                self._move_answer(_trade(before), _trade(t))
-                if said and t.kind in ("buy", "sell"):
-                    key = (t.account_id, t.day, t.symbol or "", t.kind)
-                    self._update_answer(key, said)
-            return next(x for x in self._all() if x.id == t.id)
+                self._keep_imported(t)
+                if old is not None and new is not None and old != new:
+                    self._move_answer(old, new, {_trade(x) for x in every if x.id != t.id})
+                if said and new is not None:
+                    self._update_answer(new, said)
+                for key, (reason, as_written) in restore.items():
+                    self._drop_answer(key)
+                    if reason or as_written is not None:
+                        self._update_answer(key, {"reason": reason, "as_written": as_written})
+        return t, was
 
-    def _keep_imported(self, before: Txn, t: Txn) -> None:
-        """What the file gave the row ``before``, while ``t`` is not that."""
+    def _keep_imported(self, t: Txn) -> None:
+        """What the file of the saved ``t`` gave, while it is not that."""
+        self._conn.execute("DELETE FROM ledger_edits WHERE txn_id = ?", (t.id,))
+        if t.as_imported is not None:
+            self._conn.execute(
+                "INSERT INTO ledger_edits (txn_id, imported) VALUES (?, ?)",
+                (t.id, json.dumps([t.id, *_values(t.as_imported), t.import_id])),
+            )
+
+    def _move_answer(self, old: TradeKey, new: TradeKey, others: set[TradeKey | None]) -> None:
+        """What was said of the trade ``old`` to ``new``. The ``others`` are the trades of the
+        other transactions, which keep their words: at a ``new`` with none, what is left is of a
+        deleted trade, and an ``old`` with none is no more."""
+        if new not in others:
+            self._drop_answer(new)
         self._conn.execute(
-            "INSERT OR IGNORE INTO ledger_edits (txn_id, imported) VALUES (?, ?)",
-            (t.id, json.dumps([t.id, *_values(before), before.import_id])),
+            "INSERT OR IGNORE INTO ledger_answers "
+            "(account_id, day, symbol, side, reason, as_written) "
+            "SELECT ?, ?, ?, ?, reason, as_written FROM ledger_answers "
+            "WHERE account_id = ? AND day = ? AND symbol = ? AND side = ?",
+            (*_answer_key(new), *_answer_key(old)),
         )
-        (first,) = [o for o in self._as_imported() if o.id == t.id]
-        if (same(first), first.note) == (same(t), t.note):
-            self._conn.execute("DELETE FROM ledger_edits WHERE txn_id = ?", (t.id,))
+        if old not in others:
+            self._drop_answer(old)
 
-    def _move_answer(
-        self, old: tuple[int, str, str, str] | None, new: tuple[int, str, str, str] | None
-    ) -> None:
-        """What was said of the trade ``old`` to the trade ``new``, which keeps its own when it has
-        one. The other transactions of ``old``'s day and symbol are the same trade: with any left,
-        it keeps its words too."""
-        if old is None or new is None or old == new:
-            return
-        where = "WHERE account_id = ? AND day = ? AND symbol = ?"
-        left = self._conn.execute(
-            f"SELECT 1 FROM ledger_transactions {where} AND kind = ?",  # noqa: S608 - fixed
-            old,
-        ).fetchone()
-        if left:
-            move = (
-                "INSERT OR IGNORE INTO ledger_answers "  # noqa: S608 - fixed
-                "(account_id, day, symbol, side, reason, as_written) "
-                f"SELECT ?, ?, ?, ?, reason, as_written FROM ledger_answers {where} AND side = ?"
-            )
-        else:
-            move = (
-                "UPDATE OR IGNORE ledger_answers "  # noqa: S608 - fixed
-                f"SET account_id = ?, day = ?, symbol = ?, side = ? {where} AND side = ?"
-            )
-        self._conn.execute(move, (*new, *old))
-
-    def _as_imported(self) -> list[Txn]:
-        rows = self._conn.execute("SELECT imported FROM ledger_edits").fetchall()
-        return [_txn((*json.loads(r[0]), True)) for r in rows]
-
-    def as_imported(self) -> list[Txn]:
-        """The edited rows of the imports as their files gave them, by their transactions' ids."""
-        with self._lock:
-            return self._as_imported()
+    def _drop_answer(self, trade: TradeKey) -> None:
+        self._conn.execute(
+            "DELETE FROM ledger_answers WHERE account_id = ? AND day = ? AND symbol = ? "
+            "AND side = ?",
+            _answer_key(trade),
+        )
 
     def _drop_edits(self) -> None:
         """What a deleted transaction's file gave goes with it."""
@@ -996,12 +1010,15 @@ class LedgerStore:
                     (rule, value, self._clock()),
                 )
 
-    def answers(self) -> dict[TradeKey, tuple[str, bool | None]]:
-        """The reason and whether it was the one written, by trade."""
+    def answers(self) -> dict[TradeKey, Answer]:
+        """What was said, by trade."""
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT account_id, day, symbol, side, reason, as_written FROM ledger_answers"
-            ).fetchall()
+            return self._answers()
+
+    def _answers(self) -> dict[TradeKey, Answer]:
+        rows = self._conn.execute(
+            "SELECT account_id, day, symbol, side, reason, as_written FROM ledger_answers"
+        ).fetchall()
         return {
             (r[0], date.fromisoformat(r[1]), r[2], r[3]): (r[4], None if r[5] is None else r[5] > 0)
             for r in rows
@@ -1013,7 +1030,7 @@ class LedgerStore:
             self._update_answer(trade, said)
 
     def _update_answer(self, trade: TradeKey, said: Mapping[str, str | bool | None]) -> None:
-        key = (trade[0], trade[1].isoformat(), *trade[2:])
+        key = _answer_key(trade)
         self._conn.execute(
             "INSERT OR IGNORE INTO ledger_answers (account_id, day, symbol, side) "
             "VALUES (?, ?, ?, ?)",
