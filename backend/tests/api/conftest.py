@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.data import alerts
 from app.main import create_app
 from tests.conftest import IsolatedSettings
 
@@ -16,6 +17,14 @@ from tests.conftest import IsolatedSettings
 REPO_STRATEGIES = Path(__file__).resolve().parents[3] / "strategies"
 
 E2E_DATA = Path(__file__).resolve().parents[3] / "frontend" / "e2e" / "data"
+
+
+@pytest.fixture(autouse=True)
+def _no_real_time_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A check of the watchers never runs out of its 5 real seconds: a runner that stood still for
+    longer moved a firing to the next check. ``test_watchers_timing`` has the budgets."""
+    monkeypatch.setattr(alerts, "WATCH_BUDGET_S", 600.0)
+    monkeypatch.setattr(alerts, "RUN_BUDGET_S", 600.0)
 
 
 @pytest.fixture
