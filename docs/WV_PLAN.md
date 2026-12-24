@@ -1,0 +1,90 @@
+# Phase WV — Find it, see it whole, know where it came from (plan)
+
+- Status: **planned** (2026-12-24). Next: WV1.
+- Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
+  5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
+  put two cursors on it.
+- **No calculated number moves.** The phase finds, gathers and explains what the app already computes. A new number (the
+  difference between two cursors, a period's return beside another's) is a subtraction or a ratio of numbers on screen.
+- The review ran the app on the E2E data. What only the user's data can show is in [Left out](#left-out).
+
+## The proposals
+| # | Proposal | Today | Round |
+|---|---|---|---|
+| 1 | **Find a condition on the chart:** type `rsi(14) < 30` and jump from one occurrence to the next, "17 of 55" | The Logic analyzer marks the occurrences of a rule; nothing jumps between them. `POST /api/lanes` answers in 38 to 70 ms on 6,500 daily bars | WV1 |
+| 2 | **Replay until a condition:** the replay stops on the bar where it becomes true, as a breakpoint does | The replay stops only by hand | WV1 |
+| 3 | **Two cursors, A and B:** every value at A, at B and the difference | The Data window reads one bar | WV2 |
+| 5 | **A period over another:** one symbol twice on one axis, this year over 2022 | Compare lines up different symbols on the same dates | WV2 |
+| 6 | **A wall of charts:** a watchlist, the Screener's results or Holdings as 12 to 30 small charts | The grid stops at four | WV4 |
+| 7 | **A page for a symbol:** holding, thesis, note, alerts, decisions and events in one place | They are on the chart, Portfolio, Alerts, the Journal and the Calendar | WV7 |
+| 8 | **A page for a day:** what moved, what fired, what was traded and decided, the headlines | Today shows only since the last look | WV6 |
+| 10 | **The portfolio's calendar:** each day coloured by its gain or loss | `DayCalendar` is used only by the backtest | WV5 |
+| 11 | **The way of the money:** from the deposits to today's value through prices, the dollar, dividends, fees and tax | A table (What made the profit) | WV5 |
+| 12 | **Ctrl+K reaches everything:** tabs, settings, notes, watchers, saved screens and runs; a calculator | 6 of 12 searches found nothing (`commission`, `my rules`, `capital gains`, `aapl note`, `23.56*100`, `rebalanc`). Part of it was offered on 2026-12-17 and not picked then | WV3 |
+| 13 | **An action on several symbols:** pick rows, then compare, add to a list or create alerts | One symbol at a time | WV3 |
+| 14 | **Where a number comes from:** `Alt`+click shows its formula, inputs, source and date | The learn pages explain the method, not this number | WV8 |
+
+Four small faults the review measured, fixed in WV1:
+
+| # | Fault | Where |
+|---|---|---|
+| F1 | The results table is wider than its column at window widths 1280 to 1600: by 97, 75, 57 and 17 px at 1280, 1366, 1440 and 1600. Trades and Survives are cut | Strategy, widened › Leaderboard |
+| F2 | The name and its number stand at opposite edges of a 1920 px screen | Portfolio › Net worth |
+| F3 | A gain is written without its sign (`₪45,080.09`), while Today writes `+₪55.88` | Portfolio's headline and Holdings |
+| F4 | Two buttons side by side both read **Download CSV** (their accessible names differ) | Sectors › Events |
+
+## Rounds
+The model is the one recommended for the round's session, as in [LK_PLAN.md](LK_PLAN.md): **Opus** where something new is designed and a
+mistake is costly, **Sonnet** where the parts exist and the round puts them together.
+
+| Round | What (proposal) | Main risk | Model | Effort | Size | Needs |
+|---|---|---|---|---|---|---|
+| WV1 | **Find and run until** (1, 2), and the four faults | A replay that tells the future: a count, a mark or an arrow past its bar | Opus | high | L | — |
+| WV2 | **Two cursors, and a period over another** (3, 5) | The cursors' drag against the drawings, the alerts' lines and a pan; two periods with a different number of sessions | Opus | high | L | — |
+| WV3 | **Ctrl+K reaches everything, and several symbols at once** (12, 13) | The calculator must never run text as code; a selection that means the same in every list | Sonnet | high | L | — |
+| WV4 | **The wall of charts** (6) | Thirty charts must not mean thirty downloads, nor a slow scroll | Sonnet | high | M | WV3 |
+| WV5 | **The portfolio's calendar, and the way of the money** (10, 11) | The steps must add up to the value exactly; amounts that Hide amounts must hide | Sonnet | high | M | — |
+| WV6 | **A page for a day** (8) | A past day told with what was known only later | Opus | high | L | WV5 |
+| WV7 | **A page for a symbol** (7) | A page that repeats others and drifts from them: it shows their own parts | Opus | high | L | WV6 |
+| WV8 | **Where a number comes from** (14) | An explanation that is not what was computed: it is written by the code that computes the number | Opus | high | L | WV5 |
+| WV9 | **The close:** the guide and its pictures, a review of the phase, one demo | — | Sonnet | medium | S | all |
+
+**Order:** the chart first (WV1, WV2), then the ways to get around (WV3, WV4), the portfolio (WV5), and the pages that gather
+(WV6, WV7), each opened from what came before: a day of WV5's calendar opens WV6's page. WV8 is last because it touches the numbers of
+all of them. WV1, WV3 and WV5 do not touch the same files and can run in parallel sessions.
+
+Each round takes its ADR and demo step numbers when it starts, from `HANDOFF.md`: Phase QW's close and the bots' phase (BT) run beside this one.
+
+## WV1 — find, and run until
+**Where it stands on:** an expression is already evaluated on the chart's bars by `POST /api/lanes` (LK9): the rule's state on every
+bar, and a mark where it became true. Nothing new is computed; `watch.step` stays the only definition of a firing.
+
+- **Find** opens over the chart: a field for the condition (the expression language, checked as it is typed, with the full editor and the saved
+  expressions), **Previous** and **Next**, and "17 of 55". The bar found comes to the middle of the chart at the same zoom and is
+  marked.
+- **In a bar replay** Find knows only the bars up to the replay's own: the count, the marks and Next stop there. Nothing says whether the
+  condition comes later.
+- **Replay until:** the replay plays, and pauses on the bar where the condition became true. If it does not come, the replay ends at the
+  latest bar as today. Every value is read on closed bars up to that bar.
+- A condition that is a number, one with a mistake, no occurrence at all, a symbol that changed: each says so in the bar.
+- **The four faults** above, each measured before and after.
+
+## Questions to ask before each round
+- **WV1:** where Find opens and by which key; what counts as one occurrence; how a replay goes to the next one; whether the rule open in the
+  Logic analyzer can be found too.
+- **WV2:** where A and B are set and shown; whether a cursor stays when the symbol changes; periods lined up by session or by calendar day.
+- **WV3:** what is searched first; the calculator's currency rate; which lists get the selection.
+- **WV4:** the sizes, the range and the scale of the wall; whether it is a page or a view of a list.
+- **WV5:** the calendar in percent or in shekels; tax due shown as a step or beside.
+- **WV6, WV7:** what stands on the page and in which order; from where it opens.
+- **WV8:** which numbers first; what opens it on a touch screen and from the keyboard.
+
+## Left out
+- **Not picked:** the trades that differ between two runs (4), and a small window that stays on top (9). Not to be offered again as new.
+- **Seen and not proposed:** the warning of a carried price on every tab of Portfolio, and the empty space on wide screens, wait for the user's
+  own data (Phase FL).
+- **Folding a pane** needs Lightweight Charts 5.4.0 (`setVisible` on a pane); the app has 5.3. It was offered on 2026-12-17 and waits for an upgrade.
+
+## References
+- [Lightweight Charts releases](https://github.com/tradingview/lightweight-charts/releases)
+- [Document Picture-in-Picture](https://developer.chrome.com/docs/web-platform/document-picture-in-picture) (proposal 9)
