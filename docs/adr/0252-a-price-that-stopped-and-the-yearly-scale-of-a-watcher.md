@@ -37,17 +37,20 @@
   | 5m | 3.39 % / 7.21 % / 11.5 % | 0.76 % / 2.36 % / 3.03 % |
   | 1m | 13.6 % / 31.7 % / 32.0 % | 1.29 % / 7.59 % / 11.0 % |
 
-- **Every way a watcher reads one of the two takes that tail.** ADR 0246 covered a row, an expression and a state machine. Two were
-  left, for the Rolling Sharpe too: a follow-up's exit expression, and an indicator on its own longer intraday interval. The rule
-  now lives in one place (`watch.yearly`), and a machine's look-back holds it, so the bars that only warm its averages up are
-  counted with it.
+- **Every way a watcher reads one of the two takes that tail.** ADR 0246 covered a row, an expression and a state machine. Three were
+  left, for the Rolling Sharpe too: a follow-up's exit expression, an indicator on its own longer intraday interval, and the
+  **Expression** indicator, whose formula reads others. The rule now lives in one place (`watch.yearly`).
+  - A state machine's own look-back stays as it was: it also says how many of the bars read only warm the averages up, and bars that
+    were not checked yet are not to be among them.
+  - Rejected: taking the longest tail for every indicator that asks the chart for a year of history. VWAP, the Opening range and
+    others ask for it for reasons of their own, and their numbers would move.
 - **Numbers move only in intraday watchers and in the exits of their follow-ups.** The chart, the Volatility and Risk tabs, the
   screener, the backtests and the Logic analyzer read their own, longer history and do not change; daily and longer bars do not
   change. `LK_REVIEW.md` said that this fix moves the Volatility tab. It does not: that tab reads the whole history.
 
 ## Consequences
 - `backend/tests/unit/test_yearly_tail.py` runs a check of the alerts' service on 1h bars and holds the value it reads, in each of
-  the five ways, to the value on the whole history.
+  these ways, to the value on the whole history.
 - A stored watcher is not touched, but one on an intraday `hv` may fire on another bar than before. A template saved with Stochastic RSI
   says that it was saved with version 1.
 - What is left: 5,500 bars are not a year of 15m, 5m or 1m bars, and the 9,000 that the chart loads before the first bar it shows are not

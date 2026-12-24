@@ -49,7 +49,6 @@ import numpy.typing as npt
 
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import Compiled, Context, compile_expression
-from app.analysis.watch import yearly
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.machines import AUTOMATIC, IDLE, Move, StateMachine
 
@@ -92,6 +91,7 @@ class Machine:
     cancel: Compiled | None
     #: The most bars a condition or a remembered value reads, its own included.
     lookback: int
+    indicators: frozenset[str]  # what they compute
 
 
 class Step(NamedTuple):
@@ -227,8 +227,8 @@ def _compiled(text: str, interval: Interval) -> Machine:
     reads = [w.when for s in states for w in s.moves]
     reads += [c for s in states for _, c in s.remember] + ([] if cancel is None else [cancel])
     found = [replace(s, holds=h) for s, h in zip(states, _held(states, cancel), strict=True)]
-    lookback = max(max(c.lookback, yearly(interval, c.indicators)) for c in reads)
-    return Machine(tuple(found), cancel, lookback)
+    used = frozenset(i for c in reads for i in c.indicators)
+    return Machine(tuple(found), cancel, max(c.lookback for c in reads), used)
 
 
 def compiled(body: StateMachine, interval: Interval) -> Machine:

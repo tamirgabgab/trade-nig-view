@@ -9,6 +9,10 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
+from app.analysis.expr_eval import Context
+from app.analysis.machine import compiled
+from app.analysis.machine_watch import rings, walk
+from app.analysis.watch import WatchState
 from app.data.alerts import AlertIn, AlertService
 from app.data.bar_service import BarService, BarsResult
 from app.data.trading_calendar import nyse_hours
@@ -16,6 +20,7 @@ from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import resolve_params
 from app.models.bars import BarFrame, Interval
+from app.models.machines import StateMachine
 from app.models.settings import Notifications
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
@@ -79,7 +84,10 @@ class Exits:
         return False
 
 
-@pytest.mark.parametrize("way", ["row", "longer interval", "expression", "machine", "exit"])
+@pytest.mark.parametrize(
+    "way",
+    ["row", "longer interval", "formula", "longer formula", "expression", "machine", "exit"],
+)
 @pytest.mark.parametrize(
     ("indicator", "output", "text"),
     [("hv", "hv", "hv(length=21)"), ("rolling_sharpe", "sharpe", "rolling_sharpe(63)")],
@@ -89,22 +97,27 @@ def test_an_hourly_check_reads_the_value_of_the_whole_history(
 ) -> None:
     spec = get_spec(indicator)
     # A 30m bar reads the last whole hour: the session's last 1h bar is only half of one.
-    at = -2 if way == "longer interval" else -1
+    longer = way.startswith("longer")
+    at = -2 if longer else -1
     whole = float(spec.run(FRAMES[Interval.H1], dict(resolve_params(spec, {})))[output][at])
     low, high = sorted((whole * (1 - 1e-6), whole * (1 + 1e-6)))
     here = f"{text} > {low!r} and {text} < {high!r}"
     rule: dict[str, Any] = {"kind": "watcher", "interval": "1h", "filters": {}}
     plan: dict[str, Any] | None = None
     match way:
-        case "row" | "longer interval":
+        case "row" | "longer interval" | "formula" | "longer formula":
+            own: dict[str, Any] = {"id": indicator}
+            if "formula" in way:  # the Expression indicator
+                own, output = {"id": "expr", "params": {"expression": text}}, "value"
+            if longer:
+                own["interval"] = "1h"
             left = {"indicator": 0, "output": output}
             rows = [
                 {"left": left, "op": "gt", "right": {"value": low}},
                 {"left": left, "op": "lt", "right": {"value": high}},
             ]
-            own = {"interval": "1h"} if way == "longer interval" else {}
-            rule["filters"] = {"indicators": [{"id": indicator, **own}], "groups": [{"rows": rows}]}
-            rule["interval"] = "30m" if own else "1h"
+            rule["filters"] = {"indicators": [own], "groups": [{"rows": rows}]}
+            rule["interval"] = "30m" if longer else "1h"
         case "expression":
             rule["filters"] = {"groups": [{"rows": [{"left": {"expr": here}}]}]}
         case "machine":
@@ -136,3 +149,18 @@ def test_an_hourly_check_reads_the_value_of_the_whole_history(
         assert state.since < state.checked  # in Up on the last bar
     else:
         assert state.met
+
+
+def test_a_ring_missed_in_a_long_break_is_still_told() -> None:
+    """The longer tail is not a longer warm-up: a bar of it that was not checked yet can ring."""
+    states = [{"name": "Up", "ring": True, "moves": [{"when": "close < 50", "to": "Idle"}]}]
+    body = {"start": [{"when": "rose(close > 100) and hv(21) > 0", "to": "Up"}], "states": states}
+    m: Any = compiled(StateMachine.model_validate(body), Interval.H1)
+    close = np.where(np.arange(5500) < 1500, 90.0, 110.0)
+    frame = BarFrame.from_columns(
+        time=FRAMES[Interval.H1].time[-5500:], open=close, high=close, low=close, close=close,
+        volume=close,
+    )  # fmt: skip
+    ctx = Context(frame, lambda i, p: get_spec(i).run(frame, resolve_params(get_spec(i), p)))
+    track = walk(m, ctx, WatchState(checked=int(frame.time[1000])), whole=False)
+    assert [track.steps[k].at for k in rings(m, track, 1001)] == [1500]

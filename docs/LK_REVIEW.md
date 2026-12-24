@@ -51,7 +51,7 @@
 ## Outside Phase LK (reported, not fixed here)
 
 - `hv` (the annualised historical volatility) had LK-2's limit in an intraday watcher. **Fixed after the phase (ADR 0252)**,
-  with two ways to a rule that LK-2 had missed. This line first said that the fix moves the Volatility tab; it does not, the
+  with three ways to a rule that LK-2 had missed. This line first said that the fix moves the Volatility tab; it does not, the
   tab reads the whole history.
 - LP9 and XY7: a flag output of an overlay (a direction, a state) is written as a price in the screener's column
   (`backend/app/api/screens.py`) and in the tool catalogue (`backend/app/tools/catalog.py`).

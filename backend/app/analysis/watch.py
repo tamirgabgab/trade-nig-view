@@ -62,6 +62,7 @@ from app.analysis.screen import (
 )
 from app.data.trading_calendar import calendar_for
 from app.display import Kind, fmt
+from app.indicators import expr
 from app.indicators.catalog import get_spec
 from app.indicators.registry import IndicatorSpec, ParamValue, resolve_params
 from app.models.bars import BarFrame, FloatArray, Interval
@@ -199,6 +200,12 @@ def rule_inputs(
 def tail_bars(lookback: int) -> int:
     """The bars a check reads for a rule whose longest look-back is ``lookback`` bars."""
     return min(MAX_TAIL, max(MIN_TAIL, TAIL_LENGTHS * max(lookback, 1)))
+
+
+def computed(spec_id: str, params: Mapping[str, ParamValue]) -> tuple[str, ...]:
+    """The indicators that one computes: itself, or those of the Expression indicator's formula."""
+    text = params.get("expression")
+    return (spec_id,) if text is None else expr.compiled(str(text)).indicators
 
 
 def yearly(interval: Interval, read: Collection[str]) -> int:
