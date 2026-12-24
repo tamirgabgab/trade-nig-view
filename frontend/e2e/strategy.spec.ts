@@ -665,6 +665,17 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
   // The header, 7 families x 2 sides and the top row's detail under it (its own tables aside).
   await expect(rows.locator(':scope > * > tr')).toHaveCount(16);
   await expect(board.getByText(/^Holdout from /)).toHaveCount(1); // the top row's, shown in full
+  // No table is cut at its right (BT0): the columns are half the panel at these widths.
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const table of await board.getByRole('table').all()) {
+      const cut = await table.evaluate((el) => {
+        const own = el.parentElement!;
+        return el.getBoundingClientRect().right - own.getBoundingClientRect().right;
+      });
+      expect(cut, `${(await table.getAttribute('aria-label'))!} at ${String(width)}`).toBeLessThan(1);
+    }
+  }
   await rows.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/leaderboard.png' });
 

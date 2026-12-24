@@ -1,5 +1,6 @@
 import { useProfileStore } from '../store/profileStore.ts';
 import f from './ForecastPanel.module.css';
+import t from './Leaderboard.module.css';
 import { LeaderboardBoard } from './LeaderboardBoard.tsx';
 import { ProfilePicker } from './ProfilePicker.tsx';
 
@@ -13,7 +14,7 @@ export function Leaderboard() {
   const profile = useProfileStore((s) => s.profile);
   const setProfile = useProfileStore((s) => s.setProfile);
   return (
-    <div className={f.section}>
+    <div className={`${f.section} ${t.board}`}>
       <ProfilePicker label="Profile" value={profile} onChange={setProfile} />
       <LeaderboardBoard key={profile} profile={profile} />
     </div>

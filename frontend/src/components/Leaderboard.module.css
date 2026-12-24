@@ -1,3 +1,26 @@
+/* The choices beside the board only where the board's tables fit their half (BT0): an open row's
+   symbols, with a family's verdict in words, need 56rem of tab. Narrower, the board is under the
+   choices, on the whole width. */
+.board {
+  container-type: inline-size;
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+@container (min-width: 56rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* The leaderboard's tables fit the Strategy tab's width: the family names wrap, left-aligned. */
 .compact th[scope='row'],
 .compact thead th:nth-child(2) {

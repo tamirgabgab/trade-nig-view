@@ -32,7 +32,6 @@ import { nextVersion, ratio, same, sameWalk } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
-import cols from './PanelColumns.module.css';
 import { Button } from './Button.tsx';
 import { symbolName } from './symbolName.ts';
 import { Term } from './Term.tsx';
@@ -134,8 +133,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const version = nextVersion(data.saved);
 
   return (
-    // The choices beside the board when the panel is wide (UT3).
-    <div className={cols.columns}>
+    // The choices beside the board when the tab is wide enough for its tables (UT3, BT0).
+    <div className={t.columns}>
       <div>
         <p className={f.note}>
           {data.families
