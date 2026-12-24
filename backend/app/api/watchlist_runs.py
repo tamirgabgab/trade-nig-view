@@ -49,6 +49,7 @@ from app.api.forecast import forecast_cache, forecast_frame
 from app.api.ideas import why
 from app.api.sectors import NO_SECTOR, placed
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
+from app.backtest.cash import since
 from app.backtest.engine import Settings, Trade
 from app.backtest.market import YEAR_SECONDS, last_closed
 from app.backtest.metrics import Metrics, compute
@@ -63,6 +64,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.models.bars import FloatArray, Interval
+from app.models.calc import Calc
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["watchlist"])
@@ -124,6 +126,9 @@ class PortfolioOut(BaseModel):
     strategy: Metrics = Field(description="Its allocations count as its trades")
     buy_and_hold: Metrics = Field(description="The symbols in equal weight, from the start")
     skipped: int = Field(description="Entries not taken: no cash left, or no forecast yet")
+    interest: float = Field(
+        default=0, description="What the portfolio's own idle cash earned, over the capital (BT1)"
+    )
     time: Times
     equity: list[float]
     buy_and_hold_equity: list[float]
@@ -136,7 +141,7 @@ MAX_POINTS = 2000
 class AttributionOut(BaseModel):
     share: float = Field(
         description="What the sector's allocations added to the portfolio, over the capital: the "
-        "sectors' shares add up to the portfolio's total return"
+        "sectors' shares and the portfolio's `interest` add up to its total return"
     )
     allocations: int
     skipped: int = Field(description="Its entries not taken")
@@ -186,6 +191,7 @@ def _part(r: Ran) -> _Part:
             replace(t, entry_index=t.entry_index - r.start, exit_index=t.exit_index - r.start)
             for t in r.traded.result.trades
         ],
+        since=since(r.ev.bars.frame.time, r.start),
     )
     vol = r.traded.market.vol  # a volatility sizing has it already (V1a-5)
     if vol is None:
@@ -198,10 +204,11 @@ def _portfolio(
     weighting: Weighting,
     target: float,
     capital: float,
+    calc: Calc,
     benchmark: _Part | None = None,
 ) -> tuple[PortfolioOut, Combined]:
     """``parts`` on one capital, against buy-and-hold of them in equal weight, or of
-    ``benchmark`` alone (a sector's ETF, ``_benchmark``)."""
+    ``benchmark`` alone (a sector's ETF, ``_benchmark``); ``calc``: its idle cash's interest."""
     n = len(parts)
 
     def weight(i: int, k: int) -> float | None:
@@ -211,9 +218,11 @@ def _portfolio(
         sigma = float(parts[i].vol[at]) if at >= 0 else math.nan
         return target / (n * sigma) if sigma > 0 else None
 
-    c = combine([p.sleeve for p in parts], capital, weight)
+    c = combine([p.sleeve for p in parts], capital, weight, calc=calc)
     holds = parts if benchmark is None else [benchmark]
-    held = held_equally([(p.sleeve.times, p.ran.held_equity) for p in holds], capital, c.times)
+    held = held_equally(
+        [(p.sleeve.times, p.ran.held_equity) for p in holds], capital, c.times, c.idle
+    )
     held_trades = [  # each symbol's buy-and-hold, with its share of the capital
         Trade(
             side=1,
@@ -235,10 +244,17 @@ def _portfolio(
     per_year = (len(c.times) - 1) / years if years > 0 else math.nan
     out = PortfolioOut(
         weighting=weighting,
-        strategy=compute(c.equity, c.trades, c.in_market, years, per_year, capital),
+        strategy=compute(c.equity, c.trades, c.in_market, years, per_year, capital, idle=c.idle),
         buy_and_hold=compute(
-            held, held_trades, np.ones(len(held), dtype=np.bool_), years, per_year, capital
+            held,
+            held_trades,
+            np.ones(len(held), dtype=np.bool_),
+            years,
+            per_year,
+            capital,
+            idle=c.idle,
         ),
+        interest=float(c.interest.sum()) / capital,
         skipped=int(c.skipped.sum()),
         time=bar_times(c.times, parts[0].ran.ev.interval),
         equity=c.equity.tolist(),
@@ -310,7 +326,8 @@ def _sectors(
             first = min(int(p.sleeve.times[0]) for p in mine)
             against = None if etf is None else _benchmark(parts[etf], first, settings)
             portfolios = [
-                _portfolio(mine, w, target, settings.capital, against)[0] for w in WEIGHTINGS
+                _portfolio(mine, w, target, settings.capital, settings.calc, against)[0]
+                for w in WEIGHTINGS
             ]
         else:
             portfolios = []
@@ -362,7 +379,13 @@ def run_watchlist(
         info, t = r.ev.bars.symbol, r.traded
         plain = plain_metrics(t, body.settings.capital)
         tried = tr.record_run(trials, body.strategy, info.symbol, interval, plain, python)
-        dsr = tr.deflated(t.result.equity, body.settings.capital, tried, t.market.bars_per_year)
+        dsr = tr.deflated(
+            t.result.equity,
+            body.settings.capital,
+            tried,
+            t.market.bars_per_year,
+            t.result.idle,
+        )
         rows.append(
             SymbolRun(
                 symbol=info.symbol,
@@ -382,7 +405,7 @@ def run_watchlist(
         raise NoSymbolRanError(f"No symbol of the watchlist could run: {rows[0].note}")
     target, capital = body.target_volatility_pct / 100, body.settings.capital
     parts = [_part(r) for r in ran]
-    whole = [_portfolio(parts, w, target, capital) for w in WEIGHTINGS]
+    whole = [_portfolio(parts, w, target, capital, settings.calc) for w in WEIGHTINGS]
     return WatchlistRunResponse(
         interval=ran[0].ev.interval,
         symbols=rows,

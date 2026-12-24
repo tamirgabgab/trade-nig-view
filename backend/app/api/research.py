@@ -278,8 +278,12 @@ def run_research(
             settings.capital,
         ),
         costs=costs,
-        break_even_cost_pct=rs.break_even(
-            [c.cost_pct for c in costs], [c.total_return for c in costs]
+        break_even_cost_pct=rs.break_even(  # above what idle cash alone earned (BT1)
+            [c.cost_pct for c in costs],
+            [
+                c.total_return - (0.0 if (g := main.result.idle) is None else float(g[-1]) - 1)
+                for c in costs
+            ],
         ),
         variations=_variations(ev, strategy, settings, start, files, trials),
         watchlist=_watchlist(ev, body, settings, service, files),

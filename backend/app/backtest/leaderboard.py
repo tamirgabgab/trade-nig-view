@@ -32,10 +32,11 @@ from datetime import date
 import numpy as np
 
 from app.errors import ChartLabError
-from app.models.bars import BarFrame, FloatArray, Interval
-from app.models.calc import HOLDOUT_PCT
+from app.models.bars import BarFrame, FloatArray, IntArray, Interval
+from app.models.calc import HOLDOUT_PCT, Calc
 from app.models.symbols import SymbolInfo
 
+from .cash import idle
 from .engine import Settings, Trade
 from .holdout import decided
 from .market import YEAR_SECONDS
@@ -133,6 +134,7 @@ class SymbolRun:
     start: int = 0  # the bar ``equity`` starts at (AG5's daily returns)
     trades: tuple[Trade, ...] = ()  # its out-of-sample trades, at the frame's bars (AG6)
     held_equity: FloatArray | None = None  # buy-and-hold's over ``equity``'s bars (QB3)
+    idle: FloatArray | None = None  # the growth of idle cash over the same bars (BT1)
 
 
 @dataclass(slots=True, eq=False)
@@ -145,6 +147,16 @@ class _Track:
     first: int | None = None
     end: int = 0
     sharpes: dict[str, float] = field(default_factory=dict[str, float])
+
+    def flat(self, times: IntArray, start: int, end: int, calc: Calc) -> None:
+        """Out of the market in the bars ``start`` to ``end``: its cash earns its interest."""
+        grown = idle(times[:end], start, calc)
+        if grown is None or self.equity <= 0:
+            self.curve += [self.equity] * (end - start)
+        else:
+            self.curve += (self.equity * grown).tolist()
+            self.equity = self.curve[-1]
+        self.in_market += [False] * (end - start)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -197,8 +209,7 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                 a0 = _cut(x.frame, a)
                 taking.append((s, a, b, e, a0, x.frame.take(slice(a0, b))))
             elif tracks[s].first is not None:  # joined, but a gap in its bars: flat here
-                tracks[s].curve += [tracks[s].equity] * (e - tracks[s].end)
-                tracks[s].in_market += [False] * (e - tracks[s].end)
+                tracks[s].flat(times, tracks[s].end, e, settings.calc)
                 tracks[s].end = e
         if not taking:
             if tick():
@@ -258,8 +269,7 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                 except (ChartLabError, ValueError):
                     o = None  # flat in this window
             if o is None:
-                track.curve += [track.equity] * (e - b)
-                track.in_market += [False] * (e - b)
+                track.flat(x.frame.time, b, e, settings.calc)
             else:
                 track.curve += o.result.equity.tolist()
                 track.in_market += o.result.in_market.tolist()
@@ -288,7 +298,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
     frame, b, e = x.frame, track.first, track.end
     years = float(frame.time[e - 1] - frame.time[b]) / YEAR_SECONDS
     per_year = (e - b - 1) / years if years > 0 else math.nan
-    curve = np.asarray(track.curve)
+    curve, grown = np.asarray(track.curve), idle(frame.time[:e], b, settings.calc)
     metrics = compute(
         curve,
         track.trades,
@@ -296,6 +306,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         years,
         per_year,
         settings.capital,
+        idle=grown,
     )
     held_equity, held = hold(frame.take(slice(0, e)), b, settings, x.info)
     return SymbolRun(
@@ -311,6 +322,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         b,
         tuple(track.placed),
         held_equity,
+        grown,
     )
 
 
@@ -324,6 +336,8 @@ class Held:
     equity: FloatArray | None = None  # from the holdout's first bar (AG5's daily returns)
     start: int = 0
     trades: tuple[Trade, ...] = ()  # AG6's (one still open at the end: reason "end")
+    held_equity: FloatArray | None = None  # buy-and-hold's over the same bars (BT1)
+    idle: FloatArray | None = None  # the growth of idle cash over them (BT1)
 
 
 def on_holdout(
@@ -355,6 +369,6 @@ def on_holdout(
         except (ChartLabError, ValueError):
             continue
         r = t.result
-        held = hold(x.frame, h, settings, x.info)[1]
-        out.append(Held(x.info, t.metrics, held, r.equity, h, tuple(r.trades)))
+        held_equity, held = hold(x.frame, h, settings, x.info)
+        out.append(Held(x.info, t.metrics, held, r.equity, h, tuple(r.trades), held_equity, r.idle))
     return out

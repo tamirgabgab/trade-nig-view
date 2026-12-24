@@ -42,6 +42,7 @@ from app.api.strategies import SavedModel
 from app.backtest import leaderboard as lb
 from app.backtest.engine import Settings
 from app.backtest.families import SIDE_LABELS, Side
+from app.backtest.metrics import above
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.signals import bar_days
 from app.backtest.strategy import RulesStrategy
@@ -65,6 +66,16 @@ class ModelRecord(BaseModel):
     exact: bool = Field(
         description="Walked as its leaderboard run was (else its profile's defaults)"
     )
+    interest: list[float] = Field(
+        default_factory=list[float],
+        description="What idle cash earned each day (BT1); empty: nothing",
+    )
+
+    def excess(self) -> list[float]:
+        """The daily returns above the interest: what a Sharpe reads."""
+        if not self.interest:
+            return self.returns
+        return above(np.asarray(self.returns), np.asarray(self.interest)).tolist()
 
 
 class RecordState(BaseModel):
@@ -200,13 +211,13 @@ def record_of(
     by_symbol = {x.info.symbol: x for x in walk.listings}
 
     def each(
-        curves: list[tuple[str, int, FloatArray]], adjust: Adjust | None
+        curves: list[tuple[str, int, FloatArray]], adjust: Adjust | None, first: float = capital
     ) -> list[dict[int, float]]:
         out: list[dict[int, float]] = []
         for symbol, start, equity in curves:
             days = bar_days(by_symbol[symbol].frame, interval)[start : start + len(equity)]
             out.append(
-                daily(days, equity if adjust is None else adjust(symbol, start, equity), capital)
+                daily(days, equity if adjust is None else adjust(symbol, start, equity), first)
             )
         return out
 
@@ -219,6 +230,11 @@ def record_of(
     hold_days, hold = combined(
         each([(h.info.symbol, h.start, h.equity) for h in walk.held if h.equity is not None], held)
     )
+    # What idle cash earned on the same days, symbol by symbol (from 1, not from the capital).
+    idle = [(r.info.symbol, r.start, r.idle) for r in walk.walked.runs if r.idle is not None]
+    idle_held = [(h.info.symbol, h.start, h.idle) for h in walk.held if h.idle is not None]
+    oos_interest = combined(each(idle, None, 1.0))[1]
+    hold_interest = combined(each(idle_held, None, 1.0))[1]
     first = lb.day_of(walk.holdout)
     cut = (first - date(1970, 1, 1)).days
     keep = [i for i, d in enumerate(oos_days) if d < cut]
@@ -227,6 +243,7 @@ def record_of(
         returns=[oos_returns[i] for i in keep] + hold,
         holdout_from=first,
         exact=walk.exact,
+        interest=[oos_interest[i] for i in keep] + hold_interest if oos_interest else [],
     )
 
 

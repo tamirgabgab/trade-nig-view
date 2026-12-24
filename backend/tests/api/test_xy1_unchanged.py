@@ -39,6 +39,7 @@ def test_the_backtest_reads_as_before(api: TestClient) -> None:
         response = api.post("/api/backtest", json=body)
         assert response.status_code == 200, response.text
         got = {k: v for k, v in response.json().items() if k not in ADDED}
+        assert got["calc"].pop("cash_interest") is False  # BT1: not paid unless it is asked for
         assert got == near(_before(f"backtest_{interval}", got))
 
 

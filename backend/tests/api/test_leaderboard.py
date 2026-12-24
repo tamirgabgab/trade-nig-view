@@ -25,6 +25,8 @@ from app.backtest.families import Axis, Family
 from app.backtest.family_returns import FamilyReturns
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.strategy import RulesStrategy
+from app.config import REPO_ROOT
+from app.data.universe import Universe
 from app.storage.documents import Document, DocumentStore
 from tests.api.test_assistant import KEY, Claude, message
 from tests.conftest import Budget
@@ -145,7 +147,8 @@ def long_term(symbols: list[str]) -> dict[str, Any]:
 def test_a_saved_name_fits_a_document_name() -> None:
     for profile in PROFILES.values():
         for side in api.NAME_SIDES.values():
-            assert len(f"{profile.label} — v1000 · {side}{api.NO_EDGE}") <= 60
+            for end in (*api.NO_EDGE, api.CUTS_RISK):
+                assert len(f"{profile.label} — v1000 · {side}{end}") <= 60
 
 
 def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one run, read whole
@@ -173,6 +176,14 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     assert len({s["trials"] for r in rows for s in r["symbols"]}) == 1
     assert top["holdout"] is not None
     assert top["holdout"]["first"] == run["holdout"]
+    # BT1: its three symbols on one account, judged by the default role, "beat".
+    assert run["config"]["role"] == "beat"
+    for part in (top, top["holdout"]):
+        account = part["account"]
+        assert part["passes"] is True
+        assert account["strategy"]["cagr"] > account["buy_and_hold"]["cagr"]
+        assert account["after_tax"] < account["strategy"]["cagr"]
+        assert account["hold_after_tax"] < account["buy_and_hold"]["cagr"]
     assert all(r["holdout"] is None for r in rows[1:])  # only the chosen model sees it
     assert [s["symbol"] for s in top["symbols"]] == symbols
     assert top["values"] == top["windows"][-1]["values"]
@@ -233,6 +244,9 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
         assert s["min_track_bars"] is not None
         assert (s["min_track_bars"] <= s["track_bars"]) == (s["deflated_sharpe"] >= 0.95)
         assert (s["holdout_return"] > s["holdout_hold_return"]) == h["beat"]
+    assert (evidence["role"], evidence["account"]) == ("beat", top["account"])
+    assert evidence["holdout_account"] == held["account"]
+    assert "On one account (beats the index): out of sample" in strategy["description"]
     lengths = [ind["params"]["length"] for ind in strategy["indicators"]]
     assert lengths[: len(top["values"])] == top["values"]
     # AG5: how the family was walked stays with the model, and its record walks it again: the
@@ -343,6 +357,18 @@ def test_the_universe_s_sectors_are_offered_with_their_stocks(api_client: TestCl
         (NO_SECTOR, [], 0),
     ]
     assert api_client.get(f"{URL}/position", params={"sector": "Financials"}).json() == board
+    # BT1: the ready list holds what the universe has of it (here a small test universe).
+    known = {s["symbol"] for s in api_client.get("/api/symbols").json()}
+    assert board["diversified"] == [s for s in api.DIVERSIFIED_ETFS if s in known] != []
+
+
+def test_the_diversified_list_is_whole_in_the_real_universe() -> None:
+    universe = Universe.load(REPO_ROOT / "backend" / "config" / "universe.toml")
+    assert len(set(api.DIVERSIFIED_ETFS)) == len(api.DIVERSIFIED_ETFS) == 20
+    for symbol in api.DIVERSIFIED_ETFS:
+        info = universe.resolve(symbol)
+        assert info is not None
+        assert info.type == "etf"
 
 
 @pytest.mark.usefixtures("with_against")

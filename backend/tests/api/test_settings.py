@@ -171,6 +171,19 @@ def test_a_saved_v3_blue_accent_becomes_the_themes_own(client: TestClient) -> No
         )
 
 
+def test_a_saved_v4_rate_of_zero_becomes_the_new_two_percent(client: TestClient) -> None:
+    """BT1 (schema v5): a saved 0 (the old default, never told from a pick) reads as 2%, paid on
+    idle cash; a rate the user picked stays."""
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    for saved, read in ((0, 2), (4.5, 4.5)):
+        v4 = AppSettings().model_dump(mode="json")
+        v4["calculations"] = {"risk_free_pct": saved, "min_trades": 40}
+        store.put("app", store.revision("app"), {"schema_version": 4, **v4})
+        got = client.get("/api/settings").json()["settings"]["calculations"]
+        assert (got["risk_free_pct"], got["cash_interest"], got["min_trades"]) == (read, True, 40)
+        assert got["risk_fall_pct"] == 50
+
+
 def test_follow_windows_takes_a_preset_of_its_family(client: TestClient) -> None:
     """ER3: the day's preset is a light one and the night's a dark one."""
     for field, wrong in (("day_theme", "midnight"), ("night_theme", "paper")):

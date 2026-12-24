@@ -44,14 +44,23 @@ def spread(f: ca.Formatter, s: dict[str, Any]) -> str:
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     f = ca.formatter(api)
     strategy = ca.strategy_of(api, args.strategy, args.profile)
-    body = {"symbol": args.symbol, "strategy": strategy, "interval": args.interval}
+    # Settings > Calculations' rate, idle cash and sigma, as the Strategy tab sends them (BT1).
+    saved = api.settings()["calculations"]
+    calc = {k: saved[k] for k in ("annualisation", "risk_free_pct", "sigma", "cash_interest")}
+    body = {
+        "symbol": args.symbol,
+        "strategy": strategy,
+        "interval": args.interval,
+        "settings": {"calc": calc},
+    }
     b = api.call("POST /backtest", body=body)
     luck = api.call("POST /evaluate/luck", body=body)
     out = [
         f"Backtest of {args.strategy} on {b['symbol']} ({b['interval']}, {f(b['bars'], 'count')} "
         f"bars from {b['source']}), with the API's default costs and sizing; annualised "
         f"{b['calc']['annualisation']}, risk-free "
-        f"{f(b['calc']['risk_free_pct'], 'percent')} a year.",
+        f"{f(b['calc']['risk_free_pct'], 'percent')} a year"
+        + (", which idle cash earns." if b["calc"]["cash_interest"] else "."),
         "",
         ca.table(
             [

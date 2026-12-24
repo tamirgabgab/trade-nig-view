@@ -68,7 +68,7 @@ DEFAULT_AGENTS = Agents()
 
 class ModelChoice(BaseModel):
     name: str
-    edge: bool = Field(description="False: it does not beat buy-and-hold (no ticket)")
+    edge: bool = Field(description="False: it does not do what its role asks (no ticket)")
     side: Side = Field(description="The side its rules trade (AG2)")
 
 

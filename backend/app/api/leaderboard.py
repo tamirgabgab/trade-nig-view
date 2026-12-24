@@ -5,11 +5,13 @@ short (and short only when asked, AG2), forward on the profile's symbols togethe
 (``app.backtest.leaderboard``), as a background job: each finished family is saved at once, so a run
 stopped midway resumes where it stopped. A family's rank is the median over the symbols of its
 out-of-sample Deflated Sharpe, deflated by every configuration of every family of the profile tried
-on the symbol (the conservative count); beside it, on how many symbols it beat buy-and-hold after
-costs. A family needs ``min_trades`` (30 by default) out of sample over all the symbols to be
-ranked. The top row, and any row saved, is then run once on the holdout no choice has seen; Save
-stores it as the strategy "<Profile> — vN · <side>", marked when it does not beat buy-and-hold
-after costs.
+on the symbol (the conservative count); beside it, the account its symbols make together against
+holding them all, judged by the run's declared role (BT1, ``app.backtest.account``: it beats the
+index, or it cuts risk), and on how many symbols it beat buy-and-hold after costs. A family needs
+``min_trades`` (30 by default) out of sample over all the symbols to be ranked. The top row, and any
+row saved, is then run once on the holdout no choice has seen; Save stores it as the strategy
+"<Profile> — vN · <side>", marked with what it does: it cuts risk, or it
+does not do what its role asks.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ import threading
 import uuid
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
@@ -57,11 +59,15 @@ from app.assistant.meter import Ledger
 from app.assistant.translate import DraftRules
 from app.backtest import evaluation as stats
 from app.backtest import leaderboard as lb
+from app.backtest.account import AgainstHolding, Role, Share, account_of, passes
+from app.backtest.cash import since
+from app.backtest.engine import Settings
 from app.backtest.evaluation import Moments
 from app.backtest.families import SIDE_LABELS, SIDES, Axis, Family, Side, families_of, variant
 from app.backtest.family_returns import FamilyReturns, Series, daily_excess, on_symbol
 from app.backtest.holdout import annual_return
-from app.backtest.metrics import Metrics, bar_returns
+from app.backtest.metrics import Metrics, excess_returns
+from app.backtest.portfolio import Sleeve
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.research import moved, numbers
 from app.backtest.signals import bar_days
@@ -72,7 +78,14 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, RevisionConflictError
 from app.models.bars import Interval
-from app.models.calc import HOLDOUT_PCT, MIN_TRADES, HoldoutPct, MinTrades
+from app.models.calc import (
+    HOLDOUT_PCT,
+    MIN_TRADES,
+    RISK_FALL_PCT,
+    HoldoutPct,
+    MinTrades,
+    RiskFallPct,
+)
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 if TYPE_CHECKING:
@@ -119,6 +132,15 @@ class LeaderboardConfig(BaseModel):
     min_trades: MinTrades = Field(
         default=MIN_TRADES, description="The out-of-sample trades a row needs (DEF6)"
     )
+    role: Role | None = Field(
+        default=None,
+        description="What the models are for, declared before the run (BT1): `beat` the index, or "
+        "cut `risk`; null: a run before roles, judged by the symbols that beat buy-and-hold",
+    )
+    risk_fall_pct: RiskFallPct = Field(
+        default=RISK_FALL_PCT,
+        description="A cuts-risk model's deepest fall, at most this % of holding's",
+    )
     family: FamilyParams = Field(
         default_factory=FamilyParams,
         description="The tests on each symbol's rows when the run ends (QB3)",
@@ -139,19 +161,32 @@ def _costs(slippage_bps: float) -> BacktestSettings:
     return BacktestSettings(slippage_bps=slippage_bps, borrow_pct=1)
 
 
+#: A ready symbol list beside the large companies' (BT1, ADR 0258): stock markets, bonds, credit,
+#: gold, commodities, real estate and the S&P 500's older sectors, so a board is not only shares
+#: that did well.
+DIVERSIFIED_ETFS = [
+    *("SPY", "QQQ", "IWM", "EFA", "EEM"),
+    *("TLT", "IEF", "LQD", "GLD", "DBC", "VNQ"),
+    *("XLE", "XLF", "XLK", "XLU", "XLP", "XLV", "XLI", "XLB", "XLY"),
+]
+
 #: The user's choices before B7 (2026-11-29): each profile's symbols, costs and windows.
 DEFAULTS: dict[ProfileId, LeaderboardConfig] = {
     ProfileId.DAY: LeaderboardConfig(
-        symbols=_LARGE, settings=_costs(3), in_sample_years=0.25, out_of_sample_years=1 / 12
+        symbols=_LARGE,
+        settings=_costs(3),
+        in_sample_years=0.25,
+        out_of_sample_years=1 / 12,
+        role="beat",
     ),
     ProfileId.SWING: LeaderboardConfig(
-        symbols=_LARGE, settings=_costs(2), in_sample_years=1, out_of_sample_years=0.25
+        symbols=_LARGE, settings=_costs(2), in_sample_years=1, out_of_sample_years=0.25, role="beat"
     ),
     ProfileId.POSITION: LeaderboardConfig(
-        symbols=_LARGE, settings=_costs(1), in_sample_years=4, out_of_sample_years=1
+        symbols=_LARGE, settings=_costs(1), in_sample_years=4, out_of_sample_years=1, role="beat"
     ),
     ProfileId.LONG_TERM: LeaderboardConfig(
-        symbols=_LARGE, settings=_costs(1), in_sample_years=10, out_of_sample_years=3
+        symbols=_LARGE, settings=_costs(1), in_sample_years=10, out_of_sample_years=3, role="beat"
     ),
 }
 
@@ -232,6 +267,8 @@ class HoldoutOut(BaseModel):
     trades: int
     median_return: float | None
     median_hold_return: float | None
+    account: AgainstHolding | None = Field(default=None, description="As the row's, on the holdout")
+    passes: bool | None = Field(default=None, description="As the row's, on the holdout")
 
 
 class RowOut(BaseModel):
@@ -256,6 +293,15 @@ class RowOut(BaseModel):
     median_hold_return: float | None
     survives: int = Field(default=0, description="Symbols where it survives its family (StepM)")
     tested: int = Field(default=0, description="Symbols where its family was tested")
+    account: AgainstHolding | None = Field(
+        default=None,
+        description="Its symbols on one account beside holding them all, out of sample (BT1); "
+        "null: a run before it, or a sector's rows",
+    )
+    passes: bool | None = Field(
+        default=None,
+        description="Its account does what the run's role asks, out of sample; null: not judged",
+    )
     note: str | None = None
     holdout: HoldoutOut | None = None
     rank: int | None = None
@@ -298,6 +344,9 @@ class LeaderboardOut(BaseModel):
     )
     sectors: list[SectorChoice] = Field(
         description="The universe's sectors, then the symbols without one (E4)"
+    )
+    diversified: list[str] = Field(
+        description="The ready list of ETFs of many kinds, those in the universe (BT1)"
     )
     saved: list[str] = Field(description="The profile's saved models, newest first")
     running: ProfileId | None = Field(
@@ -349,7 +398,7 @@ def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> Row
                 strategy=run.metrics,
                 buy_and_hold=run.held,
                 beat=annual_return(run.metrics) > annual_return(run.held),
-                returns=stats.moments(bar_returns(run.equity, capital)),
+                returns=stats.moments(excess_returns(run.equity, capital, run.idle)),
                 bars_per_year=run.bars_per_year,
                 trades=run.decided,
             )
@@ -455,17 +504,46 @@ def _held_over(first: date, out: list[HeldOut]) -> HoldoutOut:
     )
 
 
+def judged(
+    config: LeaderboardConfig,
+    settings: Settings,
+    listings: Sequence[lb.Listing],
+    runs: Sequence[lb.SymbolRun | lb.Held],
+) -> dict[str, Any]:
+    """The account of ``runs`` and whether it does what the run's role asks (BT1)."""
+    times = {x.info.symbol: x.frame.time for x in listings}
+    shares: list[Share] = []
+    for r in runs:
+        if r.equity is None or r.held_equity is None:
+            continue
+        t = times[r.info.symbol]
+        trades = [
+            replace(x, entry_index=x.entry_index - r.start, exit_index=x.exit_index - r.start)
+            for x in r.trades
+        ]
+        at = t[r.start : r.start + len(r.equity)]
+        shares.append(Share(Sleeve(at, r.equity, trades, since=since(t, r.start)), r.held_equity))
+    account = account_of(shares, settings.capital, settings.calc)
+    good = None if config.role is None else passes(config.role, config.risk_fall_pct, account)
+    return {"account": account, "passes": good}
+
+
 def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
     """``row`` read on the symbols ``keep`` holds only (a sector, E4): the same result a symbol,
     with the medians and counts over those symbols. Nothing is run, chosen or deflated again: the
     model's numbers were chosen on all the run's symbols, and its note (why it is not ranked)
-    stays the whole run's."""
+    stays the whole run's. The account is of all the symbols: a part of them has none (the run
+    keeps its numbers, not its curves)."""
     symbols = [s for s in row.symbols if keep(s.symbol)]
+    if len(symbols) == len(row.symbols):
+        return row
     held = row.holdout
     return row.model_copy(
         update={
             **_over(symbols),
             "median_dsr": _median([s.deflated_sharpe for s in symbols if s.strategy is not None]),
+            "account": None,
+            "passes": None,
             "holdout": None
             if held is None
             else _held_over(held.first, [h for h in held.symbols if keep(h.symbol)]),
@@ -473,13 +551,22 @@ def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
     )
 
 
-#: What a saved model's name ends with when it does not beat buy-and-hold: a board's "no edge".
-NO_EDGE = " (does not beat buy-and-hold)"
+#: What a saved model's name ends with when it does not beat buy-and-hold, or does not cut risk
+#: (BT1): a board's "no edge" (``name.endswith(NO_EDGE)``).
+NO_BEAT, NO_CUT = " (does not beat buy-and-hold)", " (does not cut risk)"
+NO_EDGE = (NO_BEAT, NO_CUT)
+#: And when it passed as a model that cuts risk: the role is beside it wherever its name is.
+CUTS_RISK = " · cuts risk"
+ROLE_LABELS: dict[Role, str] = {"beat": "beats the index", "risk": "cuts risk"}
+FAILS: dict[Role, str] = {
+    "beat": " It does not beat buy-and-hold after costs.",
+    "risk": " It does not cut risk enough to be worth its costs.",
+}
 #: A saved model's side in its name: with the mark, a name fits a document name (60 characters).
 NAME_SIDES: dict[Side, str] = {"long": "long only", "both": "long+short", "short": "short only"}
 
 
-def evidence_of(row: RowOut) -> Evidence:
+def evidence_of(row: RowOut, role: Role | None = None) -> Evidence:
     """What a saved model keeps of its row (AG1b): the row's counts, and each symbol's
     out-of-sample and holdout results with the record its Sharpe needs (MinTRL, in bars)."""
     held = row.holdout
@@ -515,14 +602,44 @@ def evidence_of(row: RowOut) -> Evidence:
         holdout_beat=0 if held is None else held.beat,
         holdout_symbols=0 if held is None else len(held.symbols),
         symbols=symbols,
+        role=role,
+        account=row.account,
+        holdout_account=None if held is None else held.account,
     )
 
 
-def beats(row: RowOut) -> bool:
-    """More than half its symbols beat buy-and-hold after costs, out of sample and on the
-    holdout."""
+def beats(row: RowOut, role: Role | None) -> bool:
+    """Its account does what ``role`` asks, out of sample and on the holdout; in a run before
+    roles, more than half its symbols beat buy-and-hold after costs in both."""
     held = row.holdout
-    return row.beat * 2 > row.scored and held is not None and held.beat * 2 > len(held.symbols)
+    if held is None:
+        return False
+    if role is not None:
+        return bool(row.passes and held.passes)
+    return row.beat * 2 > row.scored and held.beat * 2 > len(held.symbols)
+
+
+def ending(role: Role | None, good: bool) -> str:
+    """The end of a saved model's name: what it does."""
+    if role == "risk":
+        return CUTS_RISK if good else NO_CUT
+    return "" if good else NO_BEAT
+
+
+def _account_text(row: RowOut, role: Role | None) -> str:
+    """The accounts' returns a year in a saved model's description."""
+    parts = [
+        f"{where} {fmt(100 * annual_return(a.strategy), 'percent')} a year against "
+        f"{fmt(100 * annual_return(a.buy_and_hold), 'percent')} holding"
+        for where, a in (
+            ("out of sample", row.account),
+            ("holdout", None if row.holdout is None else row.holdout.account),
+        )
+        if a is not None
+    ]
+    if role is None or not parts:
+        return ""
+    return f" On one account ({ROLE_LABELS[role]}): {'; '.join(parts)}."
 
 
 # --- The job --------------------------------------------------------------------------------------
@@ -824,10 +941,11 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         config = LeaderboardConfig.model_validate(document["config"])
         min_trades = config.min_trades
         listings, skipped = _run_listings(profile, document, service)
-        if not listings:
-            raise LeaderboardError("No symbol could be loaded")
         if "loaded" not in document:
-            document["loaded"], document["skipped"] = [x.info.symbol for x in listings], skipped
+            document["skipped"] = skipped
+            if not listings:
+                raise LeaderboardError("No symbol could be loaded")
+            document["loaded"] = [x.info.symbol for x in listings]
         holdout = int(
             cast(
                 "int", document.get("holdout_ts") or lb.holdout_start(listings, config.holdout_pct)
@@ -871,7 +989,9 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
             for run in walked.runs:
                 tr.record(trials, structure, run.info.symbol, run.sharpes)  # B4's rules counter
                 tr.record(trials, f"leaderboard:{profile}", run.info.symbol, run.sharpes)
-            row = row_of(family, side, walked, settings.capital)
+            row = row_of(family, side, walked, settings.capital).model_copy(
+                update=judged(config, settings, listings, walked.runs)
+            )
             rows[name] = deflate(row, tried, min_trades)
             returns.save(profile, name, series_of(walked, listings, interval, settings.capital))
             save()
@@ -918,15 +1038,12 @@ def with_holdout(
 ) -> RowOut:
     """``row`` with its model's run on the holdout."""
     prof = PROFILES[profile]
-    held = lb.on_holdout(
-        _model(row, profile, store),
-        listings,
-        prof,
-        listings[0].source.interval,
-        engine_settings(config.settings, prof, profiles),
-        holdout,
-    )
-    return row.model_copy(update={"holdout": holdout_of(held, lb.day_of(holdout))})
+    settings = engine_settings(config.settings, prof, profiles)
+    interval = listings[0].source.interval
+    held = lb.on_holdout(_model(row, profile, store), listings, prof, interval, settings, holdout)
+    out = holdout_of(held, lb.day_of(holdout))
+    account = judged(config, settings, listings, held)
+    return row.model_copy(update={"holdout": out.model_copy(update=account)})
 
 
 # --- Endpoints ------------------------------------------------------------------------------------
@@ -1034,6 +1151,7 @@ def get_board(
             )
             for name in (*names, NO_SECTOR)
         ],
+        diversified=[s for s in DIVERSIFIED_ETFS if universe.resolve(s) is not None],
         saved=[name for _, name in saved_models(strategies, profile)],
         running=jobs.running(),
     )
@@ -1157,8 +1275,9 @@ def save_model(
     config_of = LeaderboardConfig.model_validate(document["config"])
     label = PROFILES[profile].label
     version = max((v for v, _ in saved_models(strategies, profile)), default=0) + 1
-    good = beats(row)
-    name = f"{label} — v{version} · {NAME_SIDES[row.side]}" + ("" if good else NO_EDGE)
+    role = config_of.role
+    good = beats(row, role)
+    name = f"{label} — v{version} · {NAME_SIDES[row.side]}{ending(role, good)}"
     held = row.holdout
     assert held is not None  # noqa: S101 - set above
     numbers = ", ".join(f"{a} {v:g}" for a, v in zip(row.axes, row.values or [], strict=False))
@@ -1168,14 +1287,15 @@ def save_model(
         "buy-and-hold on "
         f"{row.beat} of {row.scored} symbols; holdout from {held.first}: beat it on {held.beat} of "
         f"{len(held.symbols)}. Data to {document['until']}."
-        + ("" if good else " It does not beat buy-and-hold after costs.")
+        + _account_text(row, role)
+        + ("" if good else FAILS[role or "beat"])
     )
     strategy = model.model_copy(update={"description": text[:500]})
     data = SavedModel(
         data_until=date.fromisoformat(str(document["until"])),
         symbols=[x.symbol for x in held.symbols],
         holdout_from=held.first,
-        evidence=evidence_of(row),
+        evidence=evidence_of(row, role),
         walk=WalkOf(
             family=row.family,
             symbols=cast("list[str] | None", document.get("loaded")) or list(config_of.symbols),

@@ -111,8 +111,10 @@ def _settings(**calc: Any) -> dict[str, Any]:
 
 def test_a_run_records_the_calc_it_used(api: TestClient) -> None:
     plain = _ok(api.post("/api/backtest", json=RUN))
-    assert plain["calc"] == {"annualisation": "measured", "risk_free_pct": 0, "sigma": "sample"}
+    today = {"annualisation": "measured", "risk_free_pct": 0, "sigma": "sample"}
+    assert plain["calc"] == today | {"cash_interest": False}
     other = {"annualisation": "trading_252", "risk_free_pct": 4.0, "sigma": "population"}
+    other |= {"cash_interest": False}
     body = _ok(api.post("/api/backtest", json=RUN | _settings(**other)))
     assert body["calc"] == other
     # Only the metrics move: the trades and the equity are the same run's.
@@ -153,7 +155,8 @@ def test_research_counts_today_s_sharpe_in_the_trials(api: TestClient) -> None:
 
 
 def test_research_and_the_evaluations_record_the_calc(api: TestClient) -> None:
-    calc = {"annualisation": "calendar_365", "risk_free_pct": 0, "sigma": "sample"}
+    calc = {"annualisation": "calendar_365", "risk_free_pct": 2, "sigma": "sample"}
+    calc |= {"cash_interest": True}
     body = _ok(
         api.post(
             "/api/research/run", json={"symbol": "AAPL", "strategy": CROSS} | _settings(**calc)
@@ -232,7 +235,7 @@ def test_a_document_from_before_def6_reads_whole_with_today_s_values(client: Tes
     del old["calculations"], old["backtests"]
     del old["my_defaults"]["trade_plan"]
     old["my_defaults"]["risk"] = {"position": 10_000, "side": "long", "level": 0.99}
-    assert SCHEMA_VERSION == 4  # ER3's v4 moved only a saved blue accent
+    assert SCHEMA_VERSION == 5  # v4 moved only a saved blue accent, v5 a rate of 0
     saved = client.put("/api/settings", json={"revision": 0, "settings": old})
     assert saved.status_code == 200, saved.text
     got = client.get("/api/settings").json()["settings"]

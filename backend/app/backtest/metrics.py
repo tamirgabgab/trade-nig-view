@@ -11,7 +11,9 @@ capital, so the first bar's fills and move count), bar returns :math:`r_t = E_t 
 * volatility :math:`\sigma \sqrt{B}`, :math:`\sigma` the sample deviation of :math:`r_t` (or the
   population one, ``Calc.sigma``);
 * with the excess returns :math:`x_t = r_t - r_{f,b}` (:math:`r_{f,b}` a bar's risk-free rate, 0
-  by default, ``app.models.calc``): Sharpe :math:`\bar x / \sigma \cdot \sqrt{B}`;
+  by default, ``app.models.calc``; with interest on idle cash, what that cash earned in the bar,
+  :math:`a_t`, and :math:`\sigma` the deviation of :math:`x_t`, ``app.backtest.cash``): Sharpe
+  :math:`\bar x / \sigma \cdot \sqrt{B}`;
   Sortino :math:`\bar x / \sqrt{\overline{\min(x_t, 0)^2}} \cdot \sqrt{B}`;
 * :math:`B` for those three is ``Calc.annualisation``'s (:func:`metric_bars`; by default the
   measured bars a year, the CAGR's and the engine's);
@@ -40,6 +42,7 @@ import numpy as np
 from app.models.bars import BarFrame, FloatArray
 from app.models.calc import DEFAULT_CALC, Calc
 
+from .cash import earned
 from .engine import BoolArray, Settings, Trade, annual
 
 #: A deviation below this is rounding noise (a constant return), not risk.
@@ -92,6 +95,20 @@ def bar_returns(equity: FloatArray, capital: float) -> FloatArray:
     return np.where(curve[:-1] > 0, r, 0.0)
 
 
+def above(r: FloatArray, a: FloatArray) -> FloatArray:
+    """The returns ``r`` above the interest ``a`` of the same bars; rounding noise is 0, so an
+    account that only held cash has an excess of exactly 0."""
+    x = r - a
+    return np.where(np.abs(x) < TINY, 0.0, x)
+
+
+def excess_returns(equity: FloatArray, capital: float, idle: FloatArray | None) -> FloatArray:
+    """``bar_returns`` above what idle cash earned (``idle``: ``app.backtest.cash``'s :math:`G` at
+    the same closes; None: it earned nothing). The risk-adjusted numbers all read these."""
+    r = bar_returns(equity, capital)
+    return r if idle is None else above(r, earned(idle))
+
+
 #: A day of bars this many days apart or more is a week's bar, a month's.
 WEEK_GAP, MONTH_GAP = 5, 25
 
@@ -131,15 +148,20 @@ def compute(
     bars_per_year: float,
     capital: float,
     calc: Calc = DEFAULT_CALC,
+    idle: FloatArray | None = None,
 ) -> Metrics:
     """The metrics of a run (the module docstring); ``bars_per_year``: the volatility's, the
-    Sharpe's and the Sortino's :math:`B` (:func:`metric_bars`)."""
+    Sharpe's and the Sortino's :math:`B` (:func:`metric_bars`); ``idle``: the growth of its idle
+    cash (:func:`excess_returns`), taken off in place of ``calc``'s constant rate."""
     e0, en = capital, float(equity[-1])
     curve = np.concatenate(([capital], equity))
     r = bar_returns(equity, capital)
     ddof = 1 if calc.sigma == "sample" else 0
-    sd = float(np.std(r, ddof=ddof)) if len(r) > 1 else math.nan
-    if calc.risk_free_pct and bars_per_year > 0:
+    sd = moved = float(np.std(r, ddof=ddof)) if len(r) > 1 else math.nan
+    if idle is not None:
+        r = excess_returns(equity, capital, idle)
+        sd = float(np.std(r, ddof=ddof)) if len(r) > 1 else math.nan
+    elif calc.risk_free_pct and bars_per_year > 0:
         r = r - ((1 + calc.risk_free_pct / 100) ** (1 / bars_per_year) - 1)
     mean = float(np.mean(r)) if len(r) else math.nan
     down = float(np.sqrt(np.mean(np.minimum(r, 0.0) ** 2))) if len(r) else math.nan
@@ -157,7 +179,7 @@ def compute(
         net_profit=en - e0,
         total_return=en / e0 - 1,
         cagr=_defined(cagr),
-        volatility=_defined(sd * root),
+        volatility=_defined(moved * root),
         sharpe=_defined(mean / sd * root) if sd > TINY else None,
         sortino=_defined(mean / down * root) if down > TINY else None,
         max_drawdown=mdd,
@@ -180,22 +202,26 @@ def buy_and_hold(
     whole_units: bool = False,
     spreads: tuple[float, float] = (0.0, 0.0),
     halves: tuple[float, float] = (0.0, 0.0),
+    idle: FloatArray | None = None,
 ) -> tuple[FloatArray, float, float, float]:
     """Equity of buying with all the capital at the first open and selling at the last close, each
     fill paying the engine's costs (``spreads``: the high - low of the bar before each fill, for a
     slippage by range, B3; ``halves``: half the measured bid-ask spread at each fill, A4b); and the
     units, the buy and the sell price. No unit bought (whole units dearer than the capital): the
-    capital stays cash."""
+    capital stays cash. The cash left earns ``idle``'s growth (BT1; None: nothing)."""
     s = settings
     buy = s.slipped(float(open_[0]), 1, spreads[0], halves[0])
     sell = s.slipped(float(close[-1]), -1, spreads[1], halves[1])
     units = s.capital / buy
     units = math.floor(units) if whole_units else units
+    left = s.capital - units * buy - s.fee(units, units * buy) if units > 0 else s.capital
+    cash = np.full(len(close), float(left))
+    if idle is not None and left > 0:
+        cash *= idle
     if units <= 0:
-        return np.full(len(close), s.capital), 0.0, buy, sell
-    cash = s.capital - units * buy - s.fee(units, units * buy)
+        return cash, 0.0, buy, sell
     equity = cash + units * close
-    equity[-1] = cash + units * sell - s.fee(units, units * sell)
+    equity[-1] = cash[-1] + units * sell - s.fee(units, units * sell)
     return equity, units, buy, sell
 
 

@@ -27,6 +27,7 @@ from app.models.settings import (
     settings_v1_to_v2,
     settings_v2_to_v3,
     settings_v3_to_v4,
+    settings_v4_to_v5,
 )
 from app.storage.backup import BARS_PERIODS, Policy
 from app.storage.documents import DocumentStore
@@ -36,8 +37,8 @@ logger = logging.getLogger(__name__)
 
 #: The one document's name in its table.
 NAME = "app"
-#: Its migration steps (v2, DEF2, moved the time zone; v3, DEF3, made the heatmap a strength).
-STEPS = (settings_v1_to_v2, settings_v2_to_v3, settings_v3_to_v4)
+#: Its migration steps (each step's docstring says what it moved).
+STEPS = (settings_v1_to_v2, settings_v2_to_v3, settings_v3_to_v4, settings_v4_to_v5)
 GB = 1e9
 
 

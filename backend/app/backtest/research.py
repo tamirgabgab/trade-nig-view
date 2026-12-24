@@ -143,8 +143,8 @@ class ResearchResult(BaseModel):
     years: list[YearRow]
     costs: list[CostRow]
     break_even_cost_pct: float | None = Field(
-        description="Per fill, % where the profit is gone; 0: not profitable even without "
-        "commission (the run's other costs kept); "
+        description="Per fill, % where the profit above what idle cash alone earned is gone; 0: "
+        "not profitable even without commission (the run's other costs kept); "
         "null: still profitable at the highest cost tried"
     )
     variations: list[VariantRow]

@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.api.deps import get_bar_service, get_python_strategies, get_strategies
+from app.backtest.account import AgainstHolding, Role
 from app.backtest.examples import EXAMPLES
 from app.backtest.profiles import PROFILES, TraderProfile
 from app.backtest.python_loader import MODULE, PythonStrategies, python_signals
@@ -111,6 +112,17 @@ class Evidence(BaseModel):
     holdout_beat: int = Field(description="Symbols that beat buy-and-hold on the holdout")
     holdout_symbols: int
     symbols: list[SymbolEvidence]
+    role: Role | None = Field(
+        default=None,
+        description="What it was chosen for (BT1): beat the index, or cut risk; null: a run "
+        "before roles, judged by the symbols it beat",
+    )
+    account: AgainstHolding | None = Field(
+        default=None, description="Its symbols on one account, out of sample (BT1)"
+    )
+    holdout_account: AgainstHolding | None = Field(
+        default=None, description="The same on the holdout"
+    )
 
 
 class WalkOf(BaseModel):

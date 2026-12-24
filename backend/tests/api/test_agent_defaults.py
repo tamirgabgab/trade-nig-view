@@ -28,8 +28,8 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 WALL = {"cursor", "created_at", "updated_at", "made_at", "id"}
 #: Fields added since, checked at their default instead (DEF7: the board's count of tickets;
 #: QB5: a ticket's correlation with its sector, none on a past board or with no run; XY11: an
-#: agent's origin, none unless the chat proposed it).
-NEW: dict[str, Any] = {"count": 5, "relation": None, "origin": None}
+#: agent's origin, none unless the chat proposed it; BT1: the interest, off).
+NEW: dict[str, Any] = {"count": 5, "relation": None, "origin": None, "cash_interest": False}
 
 
 def _close(got: Any, want: Any, at: str = "") -> None:
@@ -78,6 +78,9 @@ def test_a_board_with_an_order_reads_as_before(client: TestClient) -> None:
 
 @pytest.mark.usefixtures("clock", "model")
 def test_a_new_account_and_portfolio_read_as_before(api: TestClient) -> None:
+    # BT1's interest on idle cash is Settings', on at first: off here, as it was.
+    off = {"calculations": {"risk_free_pct": 0, "cash_interest": False}}
+    assert api.put("/api/settings", json={"revision": 0, "settings": off}).status_code == 200
     account = api.post("/api/accounts", json={"profile": "position", "model": MODEL})
     assert account.status_code == 200, account.text
     got = account.json()

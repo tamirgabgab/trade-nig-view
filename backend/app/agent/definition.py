@@ -43,7 +43,6 @@ from app.backtest.strategy import Strategy, stable_json
 from app.data.spread_profile import Column, SpreadCurve
 from app.models.agents import TARGET_VOLATILITY_PCT
 from app.models.bars import Interval
-from app.models.calc import DEFAULT_CALC
 from app.models.layouts import DocumentName
 
 Symbol = Annotated[str, Field(min_length=1, max_length=20)]
@@ -187,7 +186,12 @@ def digest(definition: AgentDefinition, frozen: list[Frozen], spreads: Spreads =
         _drop(s, weight=None)
     if dumped.get("account") is not None:
         _drop(dumped["account"], portfolio=False)
-    _drop(cast("dict[str, object]", dumped["settings"]), calc=DEFAULT_CALC.model_dump(mode="json"))
+    settings = cast("dict[str, dict[str, object]]", dumped["settings"])
+    _drop(settings["calc"], cash_interest=False)
+    _drop(
+        cast("dict[str, object]", settings),
+        calc={"annualisation": "measured", "risk_free_pct": 0, "sigma": "sample"},
+    )
     hashed: dict[str, object] = {
         "agent": 1,
         "definition": dumped,

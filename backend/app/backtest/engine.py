@@ -32,6 +32,10 @@ bar). The equity is :math:`\text{cash} + s\,u\,P` for side
 The reversal and conflict decisions and the hindsight below take :math:`c` as the commission plus
 the slippage by the price.
 
+**Interest** (BT1, ADR 0258; ``Calc.cash_interest``): at each close, after its fills and a short's
+borrow, the account's idle cash earns the time since the close before (``app.backtest.cash``); a
+trade's own profit does not hold it.
+
 **Auction fills** (E7, ADR 0077; ``Settings.auction_fills``, ``Market.auction``): every fill at a
 session's open takes the listing exchange's official opening auction price, and every fill at a
 session's close its official closing one (what market-on-open and market-on-close orders get),
@@ -147,6 +151,7 @@ from app.models.bars import BarFrame, FloatArray, IntArray, Interval
 from app.models.calc import CAPITAL, COST_PCT, DEFAULT_CALC, Calc
 from app.models.symbols import SymbolInfo
 
+from .cash import earned, idle
 from .signals import SIGNAL_NAMES, Signals
 from .strategy import Exits, Fill, Level, OrderKind, Sizing
 
@@ -235,7 +240,8 @@ class Settings:
     realized: RealizedForecast | None = field(default=None, compare=False)
     # A session's open and close fill at its official auctions where stored (E7).
     auction_fills: bool = False
-    # How the run's metrics are annualised and measured (DEF6); the engine itself never reads it.
+    # How the run's metrics are annualised and measured (DEF6); the engine itself reads only the
+    # interest its idle cash earns (BT1).
     calc: Calc = DEFAULT_CALC
 
     @property
@@ -356,6 +362,7 @@ class Run:
     executions: list[Execution]
     waiting: Order | None  # the order still to fill after the last bar (``decide_last``)
     held: Position | None  # the position still open after the last bar, as its close left it
+    idle: FloatArray | None = None  # what 1 of idle cash grew to at each close (BT1); None: 1
 
 
 @dataclass(slots=True)
@@ -563,6 +570,19 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     equity = np.empty(n - start)
     in_market = np.zeros(n - start, dtype=np.bool_)
     ruined = False
+    grown = idle(f.time, start, settings.calc)
+    interest = None if grown is None else earned(grown)
+
+    def marked_at(t: int) -> float:
+        """The equity at bar ``t``'s close, its idle cash's interest in."""
+        nonlocal cash
+        value = 0.0 if pos is None else pos.side * pos.units * float(c[t])
+        if interest is not None:  # a short's proceeds are not the account's: they earn nothing
+            gain = max(min(cash, cash + value), 0.0) * float(interest[t - start])
+            cash += gain
+            if pos is not None:  # the account's, not the trade's profit
+                pos.equity_before += gain
+        return cash + value
 
     def window(t: int) -> float | None:
         """Price factor from the open after ``t`` to the close ``horizon`` bars on."""
@@ -905,7 +925,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 order(t, "close", 0, "session")
             waited = waited or pending is not None
             in_market[t - start] = pos is not None
-            equity[t - start] = cash + (0.0 if pos is None else pos.side * pos.units * float(c[t]))
+            equity[t - start] = marked_at(t)
             continue
         before = len(trades), pos  # to count the fills a halt moved to this open
         if market.session_open[t]:  # after a close nobody announced (Day): nothing carries over
@@ -974,7 +994,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             same_bar(t, at_close, float(c[t]), True, bool(market.no_entry[t]), 0)
         if pos is not None and pos.side == -1 and settings.borrow > 0 and bpy > 0:
             cash -= settings.borrow / bpy * pos.units * float(c[t])  # this bar's borrow
-        mark = cash if pos is None else cash + pos.side * pos.units * float(c[t])
+        mark = marked_at(t)
         if mark <= 0:  # whichever fill lost it all (a gap at the open, or the close)
             if pos is not None:
                 close_at(t, float(c[t]), "ruin", True)
@@ -1059,5 +1079,15 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     elif pending is not None:
         waiting = orders[-1]
     return Run(
-        equity, in_market, trades, dec, open_at_end, marked, orders, executions, waiting, held
+        equity,
+        in_market,
+        trades,
+        dec,
+        open_at_end,
+        marked,
+        orders,
+        executions,
+        waiting,
+        held,
+        grown,
     )

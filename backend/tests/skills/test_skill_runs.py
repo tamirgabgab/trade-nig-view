@@ -204,6 +204,9 @@ def test_backtest_counts_its_trials(skill: Skill, api: TestClient) -> None:
     ran = skill(api, "chartlab-backtest", "breakout_weekly_trend", "AAPL", "--profile", "position")
     assert ran.code == 0, ran.out
     b, luck = ran.wire.answers[-2], ran.wire.answers[-1]
+    # BT1: Settings' rate, paid on idle cash, as the Strategy tab sends it.
+    assert (b["calc"]["risk_free_pct"], b["calc"]["cash_interest"]) == (2, True)
+    assert "2.00% a year, which idle cash earns." in ran.out
     shows(ran.out, b["strategy"]["total_return"], "fraction", signed=True)
     shows(ran.out, b["buy_and_hold"]["sharpe"], "ratio")
     shows(ran.out, luck["deflated_sharpe"], "ratio")

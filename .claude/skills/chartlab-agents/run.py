@@ -66,9 +66,9 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
             out.append("No saved model for this profile.")
             continue
         if not board["edge"]:
-            out.append(
-                "The model does not beat buy-and-hold out of sample: no ticket, only the evidence."
-            )
+            # The model's name ends with what it does not do, by the role it was run for (BT1).
+            lacks = "cut risk" if "does not cut risk" in board["model"] else "beat buy-and-hold"
+            out.append(f"The model does not {lacks} out of sample: no ticket, only the evidence.")
         rows: list[list[str]] = []
         for t in board["tickets"]:
             d = tick.get(t["symbol"].upper())

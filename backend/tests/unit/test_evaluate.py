@@ -216,7 +216,7 @@ def test_practice_needs_five_sessions() -> None:
 
 def test_a_record_that_cannot_run_is_compared_with_its_reason() -> None:
     who = Candidate(id="b", name="B")
-    c = compare_out(_closes(3), np.zeros(3), (who, "This agent has not run yet"), 0)
+    c = compare_out(_closes(3), np.zeros(3), np.zeros(3), (who, "This agent has not run yet"), 0)
     assert (c.note, c.enough.ok, c.psr) == ("This agent has not run yet", False, None)
 
 

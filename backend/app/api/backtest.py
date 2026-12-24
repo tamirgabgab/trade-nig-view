@@ -43,7 +43,7 @@ from app.api.strategies import (
 from app.backtest import drawdowns as dd
 from app.backtest.engine import Settings, Trade
 from app.backtest.measured import TableSpread
-from app.backtest.metrics import Metrics, TradeStats, bar_returns, trade_stats
+from app.backtest.metrics import Metrics, TradeStats, bar_returns, excess_returns, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import MonthRow, by_month
@@ -388,21 +388,25 @@ def rolling_stats(
     calc: Calc,
     info: SymbolInfo,
     interval: Interval,
+    idle: FloatArray | None = None,
 ) -> RollingStats | None:
-    """The rolling statistics on session returns (``app.backtest.rolling``); None for weekly and
-    monthly bars (no sessions to roll over)."""
+    """The rolling statistics on session returns (``app.backtest.rolling``), the Sharpe's above
+    what idle cash earned (``idle``, BT1); None for weekly and monthly bars (no sessions to roll
+    over)."""
     if interval in (Interval.W1, Interval.M1):
         return None
     last = session_closes(days)
     e, h = equity[last], held[last]
     r, rh = bar_returns(e, capital), bar_returns(h, capital)
+    grown = None if idle is None else idle[last]
+    x, xh = excess_returns(e, capital, grown), excess_returns(h, capital, grown)
     ly, lh = (log_returns(np.concatenate(([capital], x)))[1:] for x in (e, h))
     periods = COIN_SESSIONS if calendar_for(info) == "always" else SESSIONS
     ddof = 1 if calc.sigma == "sample" else 0
     n = len(r)
 
     def sharpe(x: FloatArray, w: int) -> list[float | None]:
-        rf = calc.risk_free_pct
+        rf = calc.risk_free_pct if idle is None else 0.0  # else taken off already
         out = rolling_sharpe(x, w, periods=periods, ddof=ddof, risk_free_pct=rf, flat=math.nan)
         return padded(out, n)
 
@@ -415,8 +419,8 @@ def rolling_stats(
         windows=[
             RollingWindow(
                 window=w,
-                sharpe=sharpe(r, w),
-                buy_and_hold_sharpe=sharpe(rh, w),
+                sharpe=sharpe(x, w),
+                buy_and_hold_sharpe=sharpe(xh, w),
                 volatility=vol(r, w),
                 buy_and_hold_volatility=vol(rh, w),
                 beta=padded(rolling_beta(ly, lh, w), n),
@@ -656,7 +660,14 @@ def backtest(
             ),
         ),
         rolling=rolling_stats(
-            result.equity, hold_equity, settings.capital, days, settings.calc, info, ev.interval
+            result.equity,
+            hold_equity,
+            settings.capital,
+            days,
+            settings.calc,
+            info,
+            ev.interval,
+            result.idle,
         ),
     )
     if body.cursor is None:
