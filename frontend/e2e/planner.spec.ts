@@ -69,7 +69,7 @@ test('planner: the same deposits in a study fund and a provident fund, beside th
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('row').nth(2)).toContainText('Study fund');
   await expect(
-    planner.getByText(/^Chosen by the user \(2026-12-04\), not confirmed officially/),
+    planner.getByText(/^Chosen by the user \(04\/12\/2026\), not confirmed officially/),
   ).toBeVisible();
 });
 
