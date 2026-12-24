@@ -1,17 +1,16 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { backtestKey, DEFAULT_COSTS, retryFailed, type CostSettings } from '../api/backtest.ts';
+import { DEFAULT_COSTS, type CostSettings } from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
 import { useRunResult } from '../api/savedRuns.ts';
 import { useTradingDays } from '../api/tradingDays.ts';
 import type { Strategy } from '../api/strategies.ts';
-import { withCalc } from '../api/calc.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { BACKTESTS_DEFAULTS, formCosts } from '../store/calcSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { useRunForm } from './backtestForm.ts';
 import { DateField } from './DateField.tsx';
 import f from './ForecastPanel.module.css';
 import { useChartCurrency } from './useChartCurrency.ts';
@@ -19,9 +18,7 @@ import { NumberField } from './NumberField.tsx';
 import { S_SCORE_BORROW_PCT, shortsOnSScore } from './sScoreShort.ts';
 import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
-import { useChartSignals } from './useChartSignals.ts';
 import { Button } from './Button.tsx';
-import { heldBy } from './useHeldSubmit.ts';
 
 /** Each fill's costs (B3), the first two shown, the rest under "More costs". */
 const COSTS: {
@@ -90,10 +87,8 @@ const COSTS: {
  */
 export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const symbol = useChartStore((s) => s.symbol);
-  const interval = useChartStore((s) => s.interval);
   // The calendar offers the symbol's days with bars.
   const days = useTradingDays(symbol);
-  const { onDecision } = useChartSignals();
   const range = useStrategyStore((s) => s.current?.range) ?? { start: null, until: null };
   const { setRange } = useStrategyStore.getState();
   const settings = useStrategyStore((s) => s.settings);
@@ -102,9 +97,9 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const query = run?.query ?? null;
   const resultsOpen = useStrategyStore((s) => s.resultsOpen);
   const showTrades = useStrategyStore((s) => s.showTrades);
-  const { showRun, setResultsOpen, setShowTrades } = useStrategyStore.getState();
+  const { setResultsOpen, setShowTrades } = useStrategyStore.getState();
   const result = useRunResult(run);
-  const client = useQueryClient();
+  const runForm = useRunForm();
   // One commission field: until a number is typed, it is the default of the chart's symbol
   // (crypto pays more a fill than a stock), so a stock after a crypto symbol goes back to its own.
   const symbols = useSymbols();
@@ -185,17 +180,10 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
         ))}
         <Button
           size="sm"
-          onClick={(e) => {
-            if (heldBy(e.currentTarget.closest('aside'))) return;
-            const next = {
-              symbol,
-              interval: onDecision ? interval : null,
-              strategy,
-              settings: withCalc(settings),
-              ...range,
-            };
-            retryFailed(client, backtestKey(next));
-            showRun({ query: next, split: null });
+          variant="primary"
+          title="Ctrl+Enter, in any field of Build and Backtest"
+          onClick={() => {
+            runForm();
           }}
         >
           Run backtest

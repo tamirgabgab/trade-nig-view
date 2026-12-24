@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -464,6 +464,12 @@ describe('BacktestPanel, saved runs (XY2)', () => {
     );
     expect(panel).toHaveTextContent('Saved run · AAPL · 1D · 5 bars');
     expect(asked).toEqual([]); // never run again: no trial, no new row
+    // The form holds another capital: a saved run is not its results (UI1).
+    act(() => {
+      const { settings } = useStrategyStore.getState();
+      useStrategyStore.setState({ settings: { ...settings, capital: 1 } });
+    });
+    expect(panel).not.toHaveTextContent('changed since this run');
   });
 
   it('is not cut by a replay of its bars: that would run it again on today’s bars', async () => {

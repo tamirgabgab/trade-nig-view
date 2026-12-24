@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PlannerMarket } from './PlannerMarket.tsx';
@@ -113,6 +114,64 @@ describe('PlannerMarket', () => {
     for (const label of ['Deposited', 'Net gain', 'Yearly return, gross', 'Net value, real']) {
       expect(screen.getByText(label, { selector: 'dt' })).toBeInTheDocument();
     }
+  });
+
+  it('marks results of other inputs, until the value is back or it is run again (UI1)', async () => {
+    const user = userEvent.setup();
+    const amounts: number[] = [];
+    stubApi({
+      '/api/planner/market': (_url, init) => {
+        const sent = JSON.parse(init?.body as string) as { deposits: { amount: number }[] };
+        amounts.push(sent.deposits[0]?.amount ?? 0);
+        return jsonResponse(RESULT);
+      },
+    });
+    renderWithQuery(<PlannerMarket hidden={false} />);
+    await user.click(screen.getByRole('button', { name: 'Run with these inputs' }));
+    const lead = await screen.findByText('Net value on 02/01/2025');
+    const stale = 'The inputs changed since this run.';
+    expect(screen.queryByText(stale)).toBeNull();
+    const amount = screen.getByLabelText('Deposit amount 1');
+    const type = async (value: string) => {
+      await user.clear(amount);
+      await user.type(amount, value);
+    };
+
+    await type('20000');
+    await user.tab();
+    expect(screen.getByText(stale)).toBeVisible();
+    expect(lead.closest('[data-stale]')).not.toBeNull();
+    // The value that ran, back: these are its results again.
+    await type('10000');
+    await user.tab();
+    expect(screen.queryByText(stale)).toBeNull();
+    expect(lead.closest('[data-stale]')).toBeNull();
+
+    await type('20000');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Run again' }));
+    await waitFor(() => {
+      expect(screen.queryByText(stale)).toBeNull();
+    });
+    // The button went with the line: the keyboard is on the results, not lost.
+    expect(document.activeElement).toContainElement(screen.getByText('Net value on 02/01/2025'));
+    // A setting the request reads marks them too.
+    const { planner } = useSettingsStore.getState();
+    act(() => {
+      useSettingsStore.setState({
+        planner: { ...planner, losses: { ...planner.losses, set_off: !planner.losses.set_off } },
+      });
+    });
+    expect(screen.getByText(stale)).toBeVisible();
+    act(() => {
+      useSettingsStore.setState({ planner });
+    });
+    // Ctrl+Enter while typing takes the value and runs, once.
+    await type('30000');
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await waitFor(() => {
+      expect(amounts).toEqual([10_000, 20_000, 30_000]);
+    });
   });
 
   it('taxes every year on request: a row a year, and the deposits without a tax of their own', async () => {

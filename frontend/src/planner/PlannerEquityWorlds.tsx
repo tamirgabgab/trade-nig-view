@@ -11,6 +11,7 @@ import {
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import panel from '../components/IndicatorSettingsPanel.module.css';
+import old from '../components/StaleLine.module.css';
 import {
   BLOCK_MAX,
   MEAN_MAX,
@@ -266,7 +267,9 @@ export function PlannerEquityWorlds() {
               The fields changed since this run: run the worlds again to update it.
             </p>
           )}
-          <PlannerEquityWorldsResults result={shown.result} run={run} />
+          <div className={old.results} data-stale={shown.key === key ? undefined : ''}>
+            <PlannerEquityWorldsResults result={shown.result} run={run} />
+          </div>
         </>
       )}
       <PlannerLearn page="simulated-worlds">Simulated worlds</PlannerLearn>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { useBacktest, type BacktestTrade } from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
@@ -24,6 +24,9 @@ import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
 import { KpiStrip } from './KpiStrip.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
+import { useChangedRun, useRunForm } from './backtestForm.ts';
+import { StaleLine } from './StaleLine.tsx';
+import old from './StaleLine.module.css';
 import { useBoxHeight } from './useBoxHeight.ts';
 import { LuckResults } from './LuckResults.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
@@ -75,6 +78,8 @@ const EVALUATION_TABS: [Evaluation, string][] = [
 ];
 /** The panel's header, the chart's readout and the padding: the equity chart gets the rest. */
 const CHROME = 76;
+/** The line over results of an earlier form (UI1). */
+const STALE_ROOM = 36;
 /** The KPI strip's height on one line, until it is measured (G3). */
 const KPI_ROOM = 68;
 /** Room the chart above keeps, whatever height was saved (on a taller window). */
@@ -156,10 +161,14 @@ export function BacktestPanel({ className }: { className?: string | undefined })
         ...practice,
       ];
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0]?.[0];
+  const changed = useChangedRun(run);
+  const runForm = useRunForm();
+  const body = useRef<HTMLDivElement>(null);
   if (!open || tab === undefined) return null;
   const data = result.data;
   const evaluated = tab === 'sweep' ? sweep : tab === 'walk' ? walk : tab === 'luck' ? luck : null;
   const onRun = RUN_TABS.some(([id]) => id === tab);
+  const stale = onRun && changed !== null;
   const csvOf = CSV_OF[tab];
   const onWatchlist = tab === 'symbols' || tab === 'portfolio' || tab === 'sectors';
   const listed = tab === 'screener' ? screen : onWatchlist ? watchlistRun : null;
@@ -262,7 +271,23 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           onDone={stopPrinting}
         />
       )}
-      <div className={styles.body} {...tabPanel('results', tab)}>
+      {stale && (
+        <StaleLine
+          className={styles.stale}
+          text="The strategy, its costs or its dates changed since this run."
+          results={body}
+          onAgain={() => {
+            runForm(changed);
+          }}
+        />
+      )}
+      <div
+        ref={body}
+        className={`${styles.body} ${old.results}`}
+        tabIndex={-1}
+        data-stale={stale ? '' : undefined}
+        {...tabPanel('results', tab)}
+      >
         {tab === 'sweep' && sweep !== null && <SweepResults query={sweep} />}
         {tab === 'walk' && walk !== null && (
           <WalkResults query={walk} height={height - CHROME} zone={zone} />
@@ -304,7 +329,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               held={data.buyAndHoldEquity}
               split={run.split}
               capital={run.query.settings.capital}
-              height={height - CHROME - kpiHeight}
+              height={height - CHROME - kpiHeight - (stale ? STALE_ROOM : 0)}
               zone={zone}
               periods={data.drawdowns.strategy}
             />

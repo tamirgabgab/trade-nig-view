@@ -78,6 +78,8 @@ export interface Run {
   split: string | null;
   /** A saved run (XY2): shown as it was saved, never run again. */
   saved?: number;
+  /** Started from the Backtest form: an edit of the form after it marks it (UI1). */
+  form?: true;
 }
 
 export interface AgentTrades {

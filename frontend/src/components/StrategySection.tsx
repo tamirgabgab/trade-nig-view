@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { KeyboardEventHandler, ReactNode } from 'react';
 
 import {
   SECTION_TITLES,
@@ -16,17 +16,23 @@ import styles from './StrategySections.module.css';
 export function StrategySection({
   id,
   actions,
+  onKeyDown,
   children,
 }: {
   id: SectionId;
   /** Beside the heading: the leaderboard's "?". */
   actions?: ReactNode;
+  onKeyDown?: KeyboardEventHandler<HTMLElement> | undefined;
   children: ReactNode;
 }) {
   const open = useStrategyStore((s) => s.open[id]);
   const body = `${sectionHeadingId(id)}-body`;
   return (
-    <section className={styles.section} aria-labelledby={sectionHeadingId(id)}>
+    <section
+      className={styles.section}
+      aria-labelledby={sectionHeadingId(id)}
+      onKeyDown={onKeyDown}
+    >
       <div className={styles.head}>
         <h2 id={sectionHeadingId(id)} className={styles.heading}>
           <button

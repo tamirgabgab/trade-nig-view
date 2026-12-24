@@ -57,6 +57,8 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerCompareSummary } from './PlannerCompareSummary.tsx';
+import { PlannerRan } from './PlannerRan.tsx';
+import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { inBackground } from '../store/plannerSettings.ts';
 import { PlannerRunCharts } from './PlannerRunCharts.tsx';
@@ -82,6 +84,9 @@ interface Shown {
     study: StudyRequest | null;
     simulate: SimulateRequest | null;
   };
+  /** Which button gave the results, and the request it sent (UI1). */
+  kind: Exclude<Status, 'idle'>;
+  ran: Ran | null;
 }
 /** A scatter's point whose paths are shown: its place, which scatter, and its name. */
 interface Clicked {
@@ -174,6 +179,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     without: '',
     run: 0,
     bodies: NO_BODIES,
+    kind: 'comparing',
+    ran: null,
   });
   // A point clicked on a scatter: its paths in the worth chart, the latest click winning (TY8).
   const [clicked, setClicked] = useState<Clicked | null>(null);
@@ -214,6 +221,21 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const worlds = request === null ? null : { ...request, ...toSimulation(settings, followRates) };
   // The crisis is not part of what decides which crises can be played.
   const crises = useCrises(worlds && { ...worlds, stress: null }, simulateCrises, !hidden && ready);
+  const studyOf = (from: ScenarioRequest) => ({
+    ...from,
+    first_start: firstStart === '' ? null : firstStart,
+    last_start: lastStart === '' ? null : lastStart,
+    step_months: step,
+    follow_rates: followRates,
+    horizons_years: HORIZONS,
+  });
+  const simulateOf = (from: ScenarioRequest) => ({
+    ...from,
+    ...toSimulation(settings, followRates),
+  });
+  /** The request a button sends, from the inputs as they are. */
+  const sentBy = (kind: Shown['kind'], from: ScenarioRequest) =>
+    kind === 'studying' ? studyOf(from) : kind === 'simulating' ? simulateOf(from) : from;
   /** No point's paths, and none still asked: new results, or Back. */
   const dropPick = () => {
     latestPick.current += 1;
@@ -224,7 +246,10 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     dropPick();
     setShown(next);
   };
-  const start = (next: Status, work: (request: ScenarioRequest, next: Shown) => Promise<void>) => {
+  const start = (
+    next: Shown['kind'],
+    work: (request: ScenarioRequest, next: Shown) => Promise<void>,
+  ) => {
     if (!ready) return;
     setStatus(next);
     setError(null);
@@ -240,6 +265,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       without: withoutText(market.a.inflation),
       run: shown.run + 1,
       bodies: NO_BODIES,
+      kind: next,
+      ran: ranWith(sentBy(next, request)),
     })
       .then(() => {
         job.finish(true);
@@ -298,14 +325,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   });
   const runStudy = () => {
     start('studying', async (request, next) => {
-      const body = {
-        ...request,
-        first_start: firstStart === '' ? null : firstStart,
-        last_start: lastStart === '' ? null : lastStart,
-        step_months: step,
-        follow_rates: followRates,
-        horizons_years: HORIZONS,
-      };
+      const body = studyOf(request);
       const [one, many] = await Promise.all([
         once('run', request, () => runScenario(request)),
         once('study', body, () => studyScenario(body)),
@@ -327,7 +347,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     setWatched(background);
     const name = crisisName(settings, crises);
     start('simulating', async (request, next) => {
-      const body = { ...request, ...toSimulation(settings, followRates) };
+      const body = simulateOf(request);
       const [one, many] = await Promise.all([
         once('run', request, () => runScenario(request)),
         once('simulate', body, () =>
@@ -474,6 +494,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         id="planner-compare"
         className={styles.form}
         noValidate
+        onKeyDown={runOnCtrlEnter}
         onSubmit={(event) => {
           event.preventDefault();
           afresh(compare);
@@ -670,73 +691,82 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             </Button>
           </PlannerGuide>
         )}
-        {scenario !== null && shown.names.length > 2 && (
-          <PlannerRanking names={shown.names} kind={scenario.objective.kind} run={scenario} />
-        )}
-        {scenario !== null && (
-          <PlannerScenario
-            result={scenario}
-            names={pairNames(shown)}
-            rents={shown.rents}
-            clicked={
-              clicked && {
-                label: clicked.label,
-                paths: clicked.paths,
-                onBack: dropPick,
+        <PlannerRan
+          ran={scenario === null ? null : shown.ran}
+          now={() => request && sentBy(shown.kind, request)}
+          running={status !== 'idle' || !ready}
+          onAgain={() => {
+            afresh({ comparing: compare, studying: runStudy, simulating: simulate }[shown.kind]);
+          }}
+        >
+          {scenario !== null && shown.names.length > 2 && (
+            <PlannerRanking names={shown.names} kind={scenario.objective.kind} run={scenario} />
+          )}
+          {scenario !== null && (
+            <PlannerScenario
+              result={scenario}
+              names={pairNames(shown)}
+              rents={shown.rents}
+              clicked={
+                clicked && {
+                  label: clicked.label,
+                  paths: clicked.paths,
+                  onBack: dropPick,
+                }
               }
-            }
-          />
-        )}
-        {scenario !== null && effect !== null && (
-          <PlannerScenarioEffect
-            result={scenario}
-            effect={effect}
-            names={pairNames(shown)}
-            without={shown.without}
-          />
-        )}
-        {scenario !== null && (
-          <PlannerRunCharts
-            result={scenario}
-            options={shown.names}
-            names={pairNames(shown)}
-            map={{ result: shownMap, drawing, error: mapError, progress: mapJob.progress }}
-            onDraw={drawMap}
-            onCancel={mapJob.cancel}
-          />
-        )}
-        {study !== null && (
-          <PlannerStudy
-            result={study}
-            names={pairNames(shown)}
-            options={shown.names}
-            pair={pairPlaces}
-            pick={{
-              picked: clicked?.over === 'starts' ? clicked.index : null,
-              error: pickError,
-              onPick: pickStart,
-            }}
-          />
-        )}
-        {simulation !== null && (
-          <PlannerSimulation
-            // Another objective has other measures: the Measure starts again on its default.
-            key={simulation.objective.kind}
-            result={simulation}
-            names={pairNames(shown)}
-            options={shown.names}
-            pair={pairPlaces}
-            run={shown.run}
-            pick={{
-              picked: clicked?.over === 'worlds' ? clicked.index : null,
-              error: pickError,
-              onPick: pickWorld,
-            }}
-          />
-        )}
-        {simulation !== null && crisis !== null && (
-          <PlannerCrisisEffect crisis={crisis.name} rows={crisis.rows} />
-        )}
+            />
+          )}
+          {scenario !== null && effect !== null && (
+            <PlannerScenarioEffect
+              result={scenario}
+              effect={effect}
+              names={pairNames(shown)}
+              without={shown.without}
+            />
+          )}
+          {scenario !== null && (
+            <PlannerRunCharts
+              result={scenario}
+              options={shown.names}
+              names={pairNames(shown)}
+              map={{ result: shownMap, drawing, error: mapError, progress: mapJob.progress }}
+              onDraw={drawMap}
+              onCancel={mapJob.cancel}
+            />
+          )}
+          {study !== null && (
+            <PlannerStudy
+              result={study}
+              names={pairNames(shown)}
+              options={shown.names}
+              pair={pairPlaces}
+              pick={{
+                picked: clicked?.over === 'starts' ? clicked.index : null,
+                error: pickError,
+                onPick: pickStart,
+              }}
+            />
+          )}
+          {simulation !== null && (
+            <PlannerSimulation
+              // Another objective has other measures: the Measure starts again on its default.
+              key={simulation.objective.kind}
+              result={simulation}
+              names={pairNames(shown)}
+              options={shown.names}
+              pair={pairPlaces}
+              run={shown.run}
+              pick={{
+                picked: clicked?.over === 'worlds' ? clicked.index : null,
+                error: pickError,
+                onPick: pickWorld,
+              }}
+            />
+          )}
+          {simulation !== null && crisis !== null && (
+            <PlannerCrisisEffect crisis={crisis.name} rows={crisis.rows} />
+          )}
+        </PlannerRan>
       </div>
     </div>
   );

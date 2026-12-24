@@ -155,6 +155,56 @@ describe('StrategyBacktest', () => {
     expect(calls).toBe(2);
   });
 
+  it('marks the results of an earlier form, not another symbol on the chart (UI1)', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/symbols': {
+        body: [...SYMBOLS, { ...SYMBOLS[1], symbol: 'BTC-USD', display: 'BTC', type: 'crypto' }],
+      },
+      '/api/backtest': (_url, init) => {
+        posted.push(JSON.parse(init?.body as string));
+        return jsonResponse(BODY);
+      },
+    });
+    renderTab();
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    const table = await screen.findByRole('table', { name: 'Performance' });
+    const stale = 'The strategy, its costs or its dates changed since this run.';
+    expect(screen.queryByText(stale)).toBeNull();
+    const capital = screen.getByLabelText('Capital');
+    const type = async (value: string) => {
+      await user.clear(capital);
+      await user.type(capital, value);
+      await user.tab();
+    };
+
+    await type('50000');
+    expect(screen.getByText(stale)).toBeVisible();
+    expect(table.closest('[data-stale]')).not.toBeNull();
+    await type('100000');
+    expect(screen.queryByText(stale)).toBeNull();
+    // A coin on the chart changes the commission the form shows, not the run's.
+    act(() => {
+      useChartStore.setState({ symbol: 'BTC-USD' });
+    });
+    await waitFor(() => {
+      expect(useStrategyStore.getState().settings.cost_pct).toBe(0.25);
+    });
+    expect(screen.queryByText(stale)).toBeNull();
+    // Run again runs the form on the run's symbol, at its commission.
+    await type('50000');
+    await user.click(screen.getByRole('button', { name: 'Run again' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(2);
+    });
+    expect(posted[1]).toMatchObject({
+      symbol: 'AAPL',
+      settings: { capital: 50_000, cost_pct: 0.05 },
+    });
+    expect(screen.queryByText(stale)).toBeNull();
+  });
+
   it('one commission field: the default of the chart symbol until a number is typed', async () => {
     const user = userEvent.setup();
     const btc = { ...SYMBOLS[1], symbol: 'BTC-USD', display: 'BTC', type: 'crypto' };

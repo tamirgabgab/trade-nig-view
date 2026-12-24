@@ -23,6 +23,11 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       },
       { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
       { keys: ['Ctrl+S'], action: 'Save the layout' },
+      {
+        keys: ['Ctrl+Enter'],
+        action:
+          'Run, in a field of the Planner’s Market, Apartment, Compare or Withdraw, or of Strategy’s Build or Backtest',
+      },
       { keys: ['Esc'], action: 'Close a dialog, panel or menu' },
     ],
   },

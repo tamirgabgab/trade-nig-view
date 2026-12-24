@@ -366,6 +366,16 @@
   font-size: var(--text-small);
 }
 
+/* The line over results of other inputs (UI1): it stays in sight while they scroll. */
+.stale {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-block: calc(-1 * var(--space-2)) var(--space-1);
+  padding-block: var(--space-2);
+  background: var(--color-bg);
+}
+
 /* The answer to the tab's question, first in its result (UT7). */
 .story {
   max-width: 72ch;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { runHome, type HomeResult } from '../api/planner.ts';
 import { toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
@@ -16,6 +16,8 @@ import { useHomeTaxes } from './useHomeTaxes.ts';
 import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
 import { PlannerError } from './PlannerError.tsx';
+import { PlannerRan } from './PlannerRan.tsx';
+import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 
 /**
@@ -29,6 +31,9 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
   const { taxes } = useHomeTaxes();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<HomeResult | null>(null);
+  // What gave the result: an edit after it marks it (UI1).
+  const [ran, setRan] = useState<Ran | null>(null);
+  const inputs = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<PlannerProblem | null>(null);
 
   const ready = taxes !== null && home.start !== '' && home.end !== '';
@@ -36,8 +41,13 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
     if (!ready) return;
     setRunning(true);
     setError(null);
-    runHome(toHomeRequest(home, inflation, taxes))
-      .then(setResult)
+    const request = toHomeRequest(home, inflation, taxes);
+    const of = ranWith(request);
+    runHome(request)
+      .then((next) => {
+        setResult(next);
+        setRan(of);
+      })
       .catch((cause: unknown) => {
         setError(problemOf(cause));
         // Never an error above the results of an earlier, different plan.
@@ -58,7 +68,9 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
     >
       <form
         id="planner-home"
+        ref={inputs}
         className={styles.form}
+        onKeyDown={runOnCtrlEnter}
         // The number fields check their own range; the browser's step check would block Run.
         noValidate
         onSubmit={(event) => {
@@ -103,7 +115,14 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
             </Button>
           </PlannerGuide>
         )}
-        {result !== null && <PlannerHomeResults result={result} />}
+        <PlannerRan
+          ran={result === null ? null : ran}
+          now={() => (taxes === null ? null : toHomeRequest(home, inflation, taxes))}
+          running={running}
+          onAgain={() => inputs.current?.requestSubmit()}
+        >
+          {result !== null && <PlannerHomeResults result={result} />}
+        </PlannerRan>
       </div>
     </div>
   );

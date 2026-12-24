@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { assetDepths, runMarket, type AssetDepth, type MarketResult } from '../api/planner.ts';
 import { toMarketRequest, toRequest, usePlannerStore } from '../store/plannerStore.ts';
@@ -26,6 +26,8 @@ import { PlannerVehiclesTable } from './PlannerVehiclesTable.tsx';
 import { vehicleRows } from './vehicleRows.ts';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
+import { PlannerRan } from './PlannerRan.tsx';
+import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
@@ -61,7 +63,10 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const update = usePlannerStore((s) => s.update);
   const [status, setStatus] = useState<Status>('idle');
   const [result, setResult] = useState<MarketResult | null>(null);
+  // What gave the result: an edit after it marks it (UI1).
+  const [ran, setRan] = useState<Ran | null>(null);
   const [depths, setDepths] = useState<AssetDepth[] | null>(null);
+  const inputs = useRef<HTMLFormElement>(null);
   // The error, with the inputs it was for: an edit, a reset or the other option clears it.
   const [failed, setFailed] = useState<{ problem: PlannerProblem; form: typeof form } | null>(null);
   const error = failed?.form === form ? failed.problem : null;
@@ -82,7 +87,10 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   };
   const run = () => {
     start('running', async () => {
-      setResult(await runMarket(toMarketRequest(form)));
+      const request = toMarketRequest(form);
+      const of = ranWith(request);
+      setResult(await runMarket(request));
+      setRan(of);
       setDepths(null);
     });
   };
@@ -125,7 +133,9 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
       <ProblemContext value={{ problem: error, apply }}>
         <form
           id="planner-market"
+          ref={inputs}
           className={styles.form}
+          onKeyDown={runOnCtrlEnter}
           // The number fields check their own range; the browser's step check would block Run.
           noValidate
           onSubmit={(event) => {
@@ -177,130 +187,142 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
             </Button>
           </PlannerGuide>
         )}
-        {result !== null && depths === null && (
-          <>
-            <PlannerStory
-              tab="market"
-              sentence={marketStory(result)}
-              warnings={result.warnings}
-              assumptions={result.assumptions}
-            />
-            <PlannerSummary
-              summary={result.summary}
-              end={result.path.at(-1)?.date}
-              rate={result.usd_ils_last}
-              fxSource={result.fx_source}
-            />
-            <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
-            {result.deposit_rule != null && (
-              <>
-                <PlannerDepositRuleResult result={result.deposit_rule} />
-                <PlannerLearn page="deposit-rules">Deposit rules</PlannerLearn>
-              </>
-            )}
-          </>
-        )}
-        {assets !== null && (
-          <>
-            <h2 className={styles.heading}>Data history</h2>
-            <PlannerAssetsTable assets={assets} />
-            {result !== null && depths === null && (
-              <p className={styles.note}>
-                The earliest day a plan with this mix can start: {datesIn(result.earliest_start)}.
-                {result.fx_market_from !== null &&
-                  ` USD/ILS is Yahoo’s market rate from ${result.fx_market_from}.`}
-              </p>
-            )}
-          </>
-        )}
-        {result !== null && depths === null && result.equity_deposits.length > 0 && (
-          <>
-            <h2 className={styles.heading}>Deposits from the Equity tab</h2>
-            <PlannerTable
-              label="Deposits from the Equity tab"
-              columns={[
-                ['Date', (row) => datesIn(row.date)],
-                ['From', (row) => EQUITY_KINDS[row.kind]],
-                ['Amount', (row) => shekels(row.amount)],
-              ]}
-              rows={result.equity_deposits}
-            />
-          </>
-        )}
-        {result !== null && depths === null && result.vehicles.length > 0 && (
-          <>
-            <PlannerHeading
-              csv="savings vehicles"
-              rows={vehicleRows(result)}
-              fields={[
-                'vehicle',
-                'deposited',
-                'above',
-                'value',
-                'tax',
-                'fees',
-                'net_value',
-                'xirr_net',
-                'difference',
-                'locked_until',
-              ]}
-            >
-              Savings vehicles
-            </PlannerHeading>
-            <PlannerLearn page="savings-vehicles">Savings vehicles</PlannerLearn>
-            <div className={styles.scroll} tabIndex={0} role="region" aria-label="Savings vehicles">
-              <PlannerVehiclesTable rows={vehicleRows(result)} />
-            </div>
-          </>
-        )}
-        {result !== null && depths === null && result.years.length > 0 && (
-          <>
-            <PlannerHeading
-              csv="tax years"
-              rows={result.years}
-              fields={[
-                'year',
-                'gains',
-                'losses',
-                'set_off',
-                'taxable',
-                'tax',
-                'unpaid',
-                'dividends',
-                'dividend_tax',
-                'foreign_tax',
-                'against_dividends',
-                'refund',
-                'carried',
-              ]}
-            >
-              Tax by year
-            </PlannerHeading>
-            <PlannerLearn page="tax-years">Tax by year</PlannerLearn>
-            <div className={styles.scroll} tabIndex={0} role="region" aria-label="Tax by year">
-              <PlannerTaxYearsTable years={result.years} />
-            </div>
-          </>
-        )}
-        {result !== null && depths === null && (
-          <>
-            <PlannerHeading
-              csv="deposits"
-              rows={result.deposits}
-              fields={
-                result.years.length > 0
-                  ? ['date', 'amount', 'value', 'proceeds', 'gross_gain']
-                  : ['date', 'amount', 'value', 'proceeds', 'gross_gain', 'tax', 'net_gain']
-              }
-            >
-              Deposits ({result.deposits.length})
-            </PlannerHeading>
-            {/* Reached from the keyboard, to scroll it with the arrows (WCAG 2.1.1). */}
-            <div className={styles.scroll} tabIndex={0} role="region" aria-label="Deposits">
-              <PlannerDepositsTable deposits={result.deposits} yearly={result.years.length > 0} />
-            </div>
-          </>
-        )}
+        <PlannerRan
+          ran={result !== null && depths === null ? ran : null}
+          now={() => toMarketRequest(form)}
+          running={status !== 'idle'}
+          onAgain={() => inputs.current?.requestSubmit()}
+        >
+          {result !== null && depths === null && (
+            <>
+              <PlannerStory
+                tab="market"
+                sentence={marketStory(result)}
+                warnings={result.warnings}
+                assumptions={result.assumptions}
+              />
+              <PlannerSummary
+                summary={result.summary}
+                end={result.path.at(-1)?.date}
+                rate={result.usd_ils_last}
+                fxSource={result.fx_source}
+              />
+              <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
+              {result.deposit_rule != null && (
+                <>
+                  <PlannerDepositRuleResult result={result.deposit_rule} />
+                  <PlannerLearn page="deposit-rules">Deposit rules</PlannerLearn>
+                </>
+              )}
+            </>
+          )}
+          {assets !== null && (
+            <>
+              <h2 className={styles.heading}>Data history</h2>
+              <PlannerAssetsTable assets={assets} />
+              {result !== null && depths === null && (
+                <p className={styles.note}>
+                  The earliest day a plan with this mix can start: {datesIn(result.earliest_start)}.
+                  {result.fx_market_from !== null &&
+                    ` USD/ILS is Yahoo’s market rate from ${result.fx_market_from}.`}
+                </p>
+              )}
+            </>
+          )}
+          {result !== null && depths === null && result.equity_deposits.length > 0 && (
+            <>
+              <h2 className={styles.heading}>Deposits from the Equity tab</h2>
+              <PlannerTable
+                label="Deposits from the Equity tab"
+                columns={[
+                  ['Date', (row) => datesIn(row.date)],
+                  ['From', (row) => EQUITY_KINDS[row.kind]],
+                  ['Amount', (row) => shekels(row.amount)],
+                ]}
+                rows={result.equity_deposits}
+              />
+            </>
+          )}
+          {result !== null && depths === null && result.vehicles.length > 0 && (
+            <>
+              <PlannerHeading
+                csv="savings vehicles"
+                rows={vehicleRows(result)}
+                fields={[
+                  'vehicle',
+                  'deposited',
+                  'above',
+                  'value',
+                  'tax',
+                  'fees',
+                  'net_value',
+                  'xirr_net',
+                  'difference',
+                  'locked_until',
+                ]}
+              >
+                Savings vehicles
+              </PlannerHeading>
+              <PlannerLearn page="savings-vehicles">Savings vehicles</PlannerLearn>
+              <div
+                className={styles.scroll}
+                tabIndex={0}
+                role="region"
+                aria-label="Savings vehicles"
+              >
+                <PlannerVehiclesTable rows={vehicleRows(result)} />
+              </div>
+            </>
+          )}
+          {result !== null && depths === null && result.years.length > 0 && (
+            <>
+              <PlannerHeading
+                csv="tax years"
+                rows={result.years}
+                fields={[
+                  'year',
+                  'gains',
+                  'losses',
+                  'set_off',
+                  'taxable',
+                  'tax',
+                  'unpaid',
+                  'dividends',
+                  'dividend_tax',
+                  'foreign_tax',
+                  'against_dividends',
+                  'refund',
+                  'carried',
+                ]}
+              >
+                Tax by year
+              </PlannerHeading>
+              <PlannerLearn page="tax-years">Tax by year</PlannerLearn>
+              <div className={styles.scroll} tabIndex={0} role="region" aria-label="Tax by year">
+                <PlannerTaxYearsTable years={result.years} />
+              </div>
+            </>
+          )}
+          {result !== null && depths === null && (
+            <>
+              <PlannerHeading
+                csv="deposits"
+                rows={result.deposits}
+                fields={
+                  result.years.length > 0
+                    ? ['date', 'amount', 'value', 'proceeds', 'gross_gain']
+                    : ['date', 'amount', 'value', 'proceeds', 'gross_gain', 'tax', 'net_gain']
+                }
+              >
+                Deposits ({result.deposits.length})
+              </PlannerHeading>
+              {/* Reached from the keyboard, to scroll it with the arrows (WCAG 2.1.1). */}
+              <div className={styles.scroll} tabIndex={0} role="region" aria-label="Deposits">
+                <PlannerDepositsTable deposits={result.deposits} yearly={result.years.length > 0} />
+              </div>
+            </>
+          )}
+        </PlannerRan>
       </div>
     </div>
   );

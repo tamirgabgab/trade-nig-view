@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 
 import {
   deleteStrategy,
@@ -41,6 +41,7 @@ import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
 import { useChartCurrency } from './useChartCurrency.ts';
 import { ProfilePicker } from './ProfilePicker.tsx';
+import { useRunForm } from './backtestForm.ts';
 import { useChartSignals } from './useChartSignals.ts';
 import { datesIn } from './calendar.ts';
 import { Badge } from './Badge.tsx';
@@ -239,6 +240,16 @@ export function StrategyPanel() {
   const maxTrades = strategy?.max_trades ?? profile?.defaultMaxTrades ?? 10;
   const decision = profile?.decisionIntervals[0];
 
+  const runForm = useRunForm();
+  /** Ctrl+Enter (⌘ on a Mac) in any field of Build and Backtest runs the backtest (UI1): a number
+   *  or a date typed is taken by the field's own Enter first; a dialog over them has its own keys. */
+  const runOnCtrlEnter = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.defaultPrevented) return;
+    if (!e.currentTarget.contains(e.target as Node)) return;
+    e.preventDefault();
+    runForm();
+  };
+
   const needsStrategy = <p className={f.empty}>Choose a strategy in Build first.</p>;
 
   return (
@@ -252,7 +263,7 @@ export function StrategyPanel() {
       {/* Build beside the backtest and the evaluation when the panel is wide (UT3). */}
       <div className={cols.columns}>
         <div>
-          <StrategySection id="build">
+          <StrategySection id="build" onKeyDown={runOnCtrlEnter}>
             <div className={styles.profileRow}>
               <ProfilePicker
                 value={profileId}
@@ -547,7 +558,7 @@ export function StrategyPanel() {
           </StrategySection>
         </div>
         <div>
-          <StrategySection id="backtest">
+          <StrategySection id="backtest" onKeyDown={runOnCtrlEnter}>
             {strategy === undefined ? needsStrategy : <StrategyBacktest strategy={strategy} />}
             <SavedRuns />
             <SavedResearch />

@@ -29,6 +29,8 @@ import { PlannerWithdrawNeeds } from './PlannerWithdrawNeeds.tsx';
 import { PlannerWithdrawResults } from './PlannerWithdrawResults.tsx';
 import { PlannerWithdrawRetire } from './PlannerWithdrawRetire.tsx';
 import { PlannerProgress } from './PlannerProgress.tsx';
+import { PlannerRan } from './PlannerRan.tsx';
+import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
 import { PlannerTrackButton } from './PlannerTrackButton.tsx';
 import { useJob } from './useJob.ts';
 import { isStopped } from '../api/jobs.ts';
@@ -134,6 +136,9 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     } | null;
     /** A crisis first: the same worlds without it beside them, and the crisis's name. */
     crisis: { name: string; rows: CrisisRow[] } | null;
+    /** Which button gave the results, and the requests it sent (UI1). */
+    kind: 'running' | 'studying' | 'simulating';
+    ran: Ran;
   } | null>(null);
   // The error, with the inputs it was for (the Market tab's too, for a plan run from it): an
   // edit or the other option clears it.
@@ -198,14 +203,27 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         setRiskRunning(false);
       });
   };
+  /** The requests a button sends, from the inputs as they are. */
+  const sentBy = (kind: 'running' | 'studying' | 'simulating') => [
+    toWithdraw(planned, form, objective),
+    same ? null : toWithdraw(otherSettings, otherForm, objective),
+    kind === 'running'
+      ? null
+      : retire
+        ? toWithdrawRetire(planned, form, false, objective)
+        : kind === 'studying'
+          ? toWithdrawStudy(settings, form, objective)
+          : worlds,
+  ];
   const start = (
-    next: typeof status,
+    next: 'running' | 'studying' | 'simulating',
     many: Promise<WithdrawManyResult | null>,
     crisis: Promise<{ name: string; rows: CrisisRow[] } | null> = Promise.resolve(null),
   ) => {
     if (!ready) return;
     setStatus(next);
     setFailed(null);
+    const ran = ranWith(sentBy(next), slot);
     // The plan itself is run with every study, so the two always belong together. A study
     // stands without it: worlds for a plan that ends after the mix's last bar, say.
     const reason = (cause: unknown) =>
@@ -246,6 +264,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               ? { kind: next, settings, form }
               : null,
           crisis: stressed,
+          kind: next,
+          ran,
         });
         job.finish(true);
       })
@@ -328,6 +348,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         className={styles.form}
         // The number fields check their own range; the browser's step check would block Run.
         noValidate
+        onKeyDown={runOnCtrlEnter}
         onSubmit={(event) => {
           event.preventDefault();
           run();
@@ -821,43 +842,52 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             </Button>
           </PlannerGuide>
         )}
-        {/* The study a button ran leads; the plan it was run with follows. */}
-        {shown !== null && shown.many !== null && (
-          <PlannerWithdrawMany
-            result={shown.many}
-            rule={shown.rule}
-            home={shown.home}
-            option={option}
-            // Only while the inputs are the ones the results ran with.
-            findSustainable={
-              shown.retired === null ||
-              shown.retired.settings !== settings ||
-              shown.retired.form !== form ||
-              running
-                ? undefined
-                : () => {
-                    (shown.retired?.kind === 'studying' ? study : simulate)(true);
-                  }
-            }
-          />
-        )}
-        {shown?.many != null && shown.crisis !== null && (
-          <PlannerCrisisEffect crisis={shown.crisis.name} rows={shown.crisis.rows} />
-        )}
-        {shown?.beside != null && <PlannerWithdrawBeside plans={shown.beside} />}
-        {shown !== null &&
-          (typeof shown.result === 'string' ? (
-            <p className={styles.warning}>
-              The plan from the start entered cannot run on its own: {shown.result}.
-            </p>
-          ) : (
-            <PlannerWithdrawResults
-              result={shown.result}
+        <PlannerRan
+          ran={shown?.ran ?? null}
+          now={() => sentBy(shown?.kind ?? 'running')}
+          running={running || !ready}
+          onAgain={() => {
+            ({ running: run, studying: study, simulating: simulate })[shown?.kind ?? 'running']();
+          }}
+        >
+          {/* The study a button ran leads; the plan it was run with follows. */}
+          {shown !== null && shown.many !== null && (
+            <PlannerWithdrawMany
+              result={shown.many}
               rule={shown.rule}
               home={shown.home}
               option={option}
+              // Only while the inputs are the ones the results ran with.
+              findSustainable={
+                shown.retired === null ||
+                shown.retired.settings !== settings ||
+                shown.retired.form !== form ||
+                running
+                  ? undefined
+                  : () => {
+                      (shown.retired?.kind === 'studying' ? study : simulate)(true);
+                    }
+              }
             />
-          ))}
+          )}
+          {shown?.many != null && shown.crisis !== null && (
+            <PlannerCrisisEffect crisis={shown.crisis.name} rows={shown.crisis.rows} />
+          )}
+          {shown?.beside != null && <PlannerWithdrawBeside plans={shown.beside} />}
+          {shown !== null &&
+            (typeof shown.result === 'string' ? (
+              <p className={styles.warning}>
+                The plan from the start entered cannot run on its own: {shown.result}.
+              </p>
+            ) : (
+              <PlannerWithdrawResults
+                result={shown.result}
+                rule={shown.rule}
+                home={shown.home}
+                option={option}
+              />
+            ))}
+        </PlannerRan>
       </div>
     </div>
   );
