@@ -14,6 +14,7 @@ import {
 } from '../api/leaderboard.ts';
 import { useAccountModels, useAccounts } from '../api/accounts.ts';
 import { fetchStrategy, useProfiles } from '../api/strategies.ts';
+import { DEFAULT_CALC } from '../store/calcSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -28,8 +29,9 @@ import t from './Leaderboard.module.css';
 import { LeaderboardClaude } from './LeaderboardClaude.tsx';
 import { LeaderboardDetail } from './LeaderboardDetail.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
-import { nextVersion, ratio, same, sameWalk } from './leaderboardText.ts';
+import { nextVersion, passText, ratio, same, sameWalk } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
+import { CUTS_RISK_NOTE, cutsRisk, noEdgeText, ROLES, type ModelRole } from './modelRole.ts';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
@@ -39,6 +41,8 @@ import { heldBy } from './useHeldSubmit.ts';
 
 /** The most symbols a leaderboard takes (the backend's limit). */
 const MAX_SYMBOLS = 20;
+/** The ready list of ETFs of many kinds (BT1), beside the sectors' stocks. */
+const DIVERSIFIED = 'Diversified ETFs';
 
 /** One profile's leaderboard: its choices, Run, Stop, the ranked rows and the chosen row. */
 export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
@@ -54,10 +58,11 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   /** Rows opened: a strategy that arrives after a later one, or after the strategy changed some
    *  other way, is dropped. */
   const opens = useRef(0);
-  // A run takes Settings › Calculations' holdout and minimum trades (DEF6),
+  // A run takes Settings › Calculations' holdout and minimum trades (DEF6), its rate on idle cash
+  // and the risk role's fall (BT1),
   const calculations = useSettingsStore((s) => s.calculations);
   const quant = useSettingsStore((s) => s.quant);
-  const { holdout_pct, min_trades } = calculations;
+  const { holdout_pct, min_trades, risk_free_pct, cash_interest, risk_fall_pct } = calculations;
   const data = board.data;
   if (board.isError) {
     return (
@@ -73,7 +78,16 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const run = data.run;
   const config = draft ?? run?.config ?? data.defaults;
   // and Settings › Quant's tests on a family (QB3) with the Calculations' draws and seed.
-  const asked = { ...config, holdout_pct, min_trades, family: familyFrom(quant, calculations) };
+  const asking = (c: LeaderboardConfig): LeaderboardConfig => ({
+    ...c,
+    settings: { ...c.settings, calc: { ...DEFAULT_CALC, risk_free_pct, cash_interest } },
+    holdout_pct,
+    min_trades,
+    family: familyFrom(quant, calculations),
+    role: c.role ?? 'beat', // a run from before the roles had none
+    risk_fall_pct,
+  });
+  const asked = asking(config);
   // One leaderboard runs at a time: another profile's run holds this one's buttons too.
   const running = run?.status === 'running' || (data.running ?? null) !== null;
   const resume = run !== null && run.status !== 'done' && !running && sameWalk(run.config, asked);
@@ -121,6 +135,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
     );
   };
   const rows = run?.rows ?? [];
+  // The account is of all the run's symbols; a sector's rows, and a run from before the roles
+  // (BT1), count the symbols that beat buy-and-hold.
+  const judged = sector === null && (run?.config.role ?? null) !== null;
   // The sectors some of the run's symbols are in: a choice when they are in more than one.
   const onBoard = data.sectors.filter((s) => s.on_board > 0);
   const symbolCount = onBoard.reduce((n, s) => n + s.on_board, 0);
@@ -168,15 +185,23 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           />
         </label>
         <label className={f.field}>
-          Fill with a sector&apos;s stocks
+          Fill with a ready list
           <select
             value=""
             onChange={(event) => {
-              const stocks = data.sectors.find((s) => s.sector === event.target.value)?.stocks;
-              if (stocks !== undefined) edit({ symbols: stocks.slice(0, MAX_SYMBOLS) });
+              const list =
+                event.target.value === DIVERSIFIED
+                  ? data.diversified
+                  : data.sectors.find((s) => s.sector === event.target.value)?.stocks;
+              if (list !== undefined) edit({ symbols: list.slice(0, MAX_SYMBOLS) });
             }}
           >
-            <option value="">Choose a sector…</option>
+            <option value="">Choose a list…</option>
+            {data.diversified.length > 0 && (
+              <option value={DIVERSIFIED}>
+                {DIVERSIFIED} ({data.diversified.length})
+              </option>
+            )}
             {data.sectors
               .filter((s) => s.stocks.length > 0)
               .map((s) => (
@@ -186,6 +211,27 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
               ))}
           </select>
         </label>
+        <label className={f.field}>
+          What the models are for
+          <select
+            value={asked.role ?? 'beat'}
+            onChange={(event) => {
+              edit({ role: event.target.value as ModelRole });
+            }}
+          >
+            {Object.entries(ROLES).map(([role, name]) => (
+              <option key={role} value={role}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className={f.note}>
+          {asked.role === 'risk'
+            ? `A row passes when its account has a better Sharpe than holding and falls at most ${format(risk_fall_pct, 'count')}% as far (Settings › Calculations), out of sample and on the holdout.`
+            : 'A row passes when its account returns more than holding a year, out of sample and on the holdout.'}{' '}
+          Chosen before the run: every row is judged by it.
+        </p>
         {run !== null && !sameWalk(run.config, asked) && (
           <p className={f.note}>
             Run with these choices replaces this profile&apos;s last run, and its configurations are
@@ -292,7 +338,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           )}
           <Button
             size="sm"
-            disabled={running || sameWalk(config, data.defaults)}
+            disabled={running || sameWalk(asked, asking(data.defaults))}
             onClick={() => {
               setDraft(data.defaults);
             }}
@@ -344,15 +390,15 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           <p className={f.note}>
             Read on the run&apos;s symbols in {sector} only: the medians, counts and order are
             theirs. Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount}{' '}
-            symbols, a row not ranked on all of them stays unranked, and Save stores the model as it
-            ran on all.
+            symbols, a row not ranked on all of them stays unranked, its account is of all of them,
+            and Save stores the model as it ran on all.
           </p>
         )}
         {rows.length > 0 && (
           <CsvButton
             size="sm"
             name="leaderboard"
-            table={() => leaderboard(rows)}
+            table={() => leaderboard(rows, judged)}
             file={() => csvFileName(['leaderboard', profile, sector])}
           />
         )}
@@ -369,7 +415,13 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                 <th>
                   <Term note="The median out-of-sample Deflated Sharpe">DSR</Term>
                 </th>
-                <th title="Symbols where it beat buy-and-hold after costs">Beat</th>
+                {judged ? (
+                  <th title="Its account out of sample against holding, by what the models are for">
+                    Passes
+                  </th>
+                ) : (
+                  <th title="Symbols where it beat buy-and-hold after costs">Beat</th>
+                )}
                 <th>Trades</th>
                 <th title="Symbols where it survives the run's rows as one family against buy-and-hold (Romano-Wolf StepM)">
                   Survives
@@ -400,7 +452,11 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                         )}
                       </th>
                       <td>{ratio(row.median_dsr)}</td>
-                      <td>{`${format(row.beat, 'count')}/${format(row.scored, 'count')}`}</td>
+                      <td>
+                        {judged
+                          ? passText(row.passes)
+                          : `${format(row.beat, 'count')}/${format(row.scored, 'count')}`}
+                      </td>
                       <td>{row.trades}</td>
                       <td>
                         {row.tested === 0
@@ -413,6 +469,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                         <td colSpan={6} className={t.detail}>
                           <LeaderboardDetail
                             row={row}
+                            role={run?.config.role ?? null}
                             version={version}
                             disabled={running || row.values === null}
                             onSave={() => {
@@ -465,8 +522,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
 
 /**
  * A model just saved (UX6): where it goes next. See its recommendations, Start an account (not
- * on a model that does not beat buy-and-hold, nor when the profile has its account: the reason
- * beside the button), or open it in the tab.
+ * on a model that does not do what its role asks, nor when the profile has its account: the
+ * reason beside the button), or open it in the tab. One that cuts risk says so (BT1).
  */
 function SavedModel({
   profile,
@@ -486,7 +543,7 @@ function SavedModel({
   );
   const blocked =
     edge === false
-      ? 'It does not beat buy-and-hold: no account starts on it.'
+      ? `It ${noEdgeText(name)}: no account starts on it.`
       : live === true
         ? `The ${label} profile has its account: retire it first.`
         : null;
@@ -496,7 +553,9 @@ function SavedModel({
   };
   return (
     <div className={f.note} role="status">
-      <p>Saved as “{name}”.</p>
+      <p>
+        Saved as “{name}”.{cutsRisk(name) && ` ${CUTS_RISK_NOTE}`}
+      </p>
       <div className={t.saved}>
         <Button
           size="sm"

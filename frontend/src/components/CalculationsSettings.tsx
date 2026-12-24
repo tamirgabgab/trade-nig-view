@@ -66,6 +66,16 @@ export function CalculationsSettings() {
             set({ risk_free_pct });
           }}
         />
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={c.cash_interest}
+            onChange={(event) => {
+              set({ cash_interest: event.target.checked });
+            }}
+          />
+          Idle cash earns this rate
+        </label>
         <SettingChoice
           id="calc-sigma"
           long
@@ -79,7 +89,8 @@ export function CalculationsSettings() {
         />
         <p className={styles.hint}>
           The volatility, the Sharpe and the Sortino of a backtest, research and the evaluations.
-          The CAGR, the trades and the leaderboard&apos;s rows do not move.
+          The rate and its interest also apply to a new leaderboard run and a new paper account; the
+          trades never move.
         </p>
       </fieldset>
       <fieldset className={styles.group}>
@@ -157,10 +168,24 @@ export function CalculationsSettings() {
               set({ min_trades: Math.round(v) });
             }}
           />
+          <NumberField
+            label="Cuts risk: fall against holding's (%)"
+            text="Cuts risk: fall against holding's"
+            unit="%"
+            value={c.risk_fall_pct}
+            min={CALC_RANGES.risk_fall_pct[0]}
+            max={CALC_RANGES.risk_fall_pct[1]}
+            step={5}
+            onCommit={(risk_fall_pct) => {
+              set({ risk_fall_pct });
+            }}
+          />
         </div>
         <p className={styles.hint}>
           The held-out share is the last part of the history that Ideas and a new leaderboard run
-          never fit on; each run records the values it used.
+          never fit on; each run records the values it used. A model passes as &quot;Cuts risk&quot;
+          when its account falls at most this share of holding&apos;s deepest fall, with a better
+          Sharpe.
         </p>
       </fieldset>
     </>

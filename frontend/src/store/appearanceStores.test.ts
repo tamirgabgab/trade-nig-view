@@ -1,3 +1,4 @@
+import { CALCULATIONS_DEFAULTS } from './calcSettings.ts';
 import { sanitizePersisted as sanitizeSettings, useSettingsStore } from './settingsStore.ts';
 import {
   useSystemDark,
@@ -76,6 +77,23 @@ describe('appearance settings from storage', () => {
     }
     localStorage.removeItem('chartlab.settings');
     useSettingsStore.setState({ accent: 'theme' });
+  });
+
+  it("reads the local copy's rate of 0 saved before BT1 as the new default, and a later one as 0", async () => {
+    for (const [version, rate, read] of [
+      [2, 0, 2],
+      [2, 3, 3],
+      [3, 0, 0],
+    ] as const) {
+      localStorage.setItem(
+        'chartlab.settings',
+        JSON.stringify({ state: { calculations: { risk_free_pct: rate } }, version }),
+      );
+      await useSettingsStore.persist.rehydrate();
+      expect(useSettingsStore.getState().calculations.risk_free_pct).toBe(read);
+    }
+    localStorage.removeItem('chartlab.settings');
+    useSettingsStore.setState({ calculations: CALCULATIONS_DEFAULTS });
   });
 
   it('reads an old on/off heatmap as Normal or Off, and keeps the DEF3 look (DEF3)', () => {

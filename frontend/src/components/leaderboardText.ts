@@ -4,6 +4,10 @@ import { format } from './formatNumber.ts';
 /** A ratio with two decimals; none: a dash. */
 export const ratio = (v: number | null | undefined) => format(v, 'ratio');
 
+/** Whether an account does what the run's role asks (BT1); null: it was not judged. */
+export const passText = (passes: boolean | null | undefined) =>
+  passes === true ? 'Yes' : passes === false ? 'No' : '—';
+
 /** The same choices (a run with them resumes). */
 export const same = (a: LeaderboardConfig, b: LeaderboardConfig) =>
   JSON.stringify(a) === JSON.stringify(b);

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
-import { renderWithQuery } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery } from '../test/render.tsx';
 import { StartAccountPanel } from './StartAccountPanel.tsx';
 import { AGENTS_DEFAULTS } from '../store/agentSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -70,8 +70,23 @@ describe('StartAccountPanel (AG2)', () => {
     // Said before the click (UX6): the button is disabled, its reason beside it.
     expect(screen.getByRole('button', { name: 'Start the account' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Start the account' })).toHaveAccessibleDescription(
-      'No Position model of this side beats buy-and-hold: save one from its leaderboard.',
+      'No Position model of this side beats buy-and-hold or cuts risk: save one from its leaderboard.',
     );
+  });
+
+  it('says that a model that cuts risk is not expected to beat holding (BT1)', async () => {
+    const risk = { name: 'Position — v4 · long only · cuts risk', edge: true, side: 'long' };
+    vi.stubGlobal('fetch', () => Promise.resolve(jsonResponse([risk, ...MODELS])));
+    panel();
+    await waitFor(() => {
+      expect(screen.getByLabelText('Model')).toHaveValue(risk.name);
+    });
+    expect(screen.getByText(/not expected to beat holding/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start the account' })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Model'), {
+      target: { value: 'Position — v1 · long only' },
+    });
+    expect(screen.queryByText(/not expected to beat holding/)).not.toBeInTheDocument();
   });
 
   it('opens on the model it was asked for (UX6), and Esc closes it', async () => {

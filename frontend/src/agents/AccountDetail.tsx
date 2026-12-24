@@ -9,6 +9,7 @@ import { useSymbols } from '../api/market.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { CsvButton } from '../components/CsvButton.tsx';
+import { CUTS_RISK_NOTE, cutsRisk } from '../components/modelRole.ts';
 import { csvFileName } from '../components/csv.ts';
 import { accountJournal, accountTrades, zonesOf } from '../components/csvTables.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
@@ -130,6 +131,7 @@ export function AccountDetail({
           {account.symbols.map(symbolName).join(', ')}
         </span>
       </header>
+      {account.models.some(cutsRisk) && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
       {account.status !== 'retired' && (
         <div className={styles.actions}>
           {account.status === 'stopped' ? null : account.status === 'live' ? (

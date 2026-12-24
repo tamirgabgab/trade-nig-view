@@ -329,12 +329,14 @@ export const INDEX: readonly Entry[] = [
 
   ['Annualisation', 'calculations', 'calculations.annualisation'],
   ['Risk-free rate', 'calculations', 'calculations.risk_free_pct'],
+  ['Idle cash earns the risk-free rate', 'calculations', 'calculations.cash_interest'],
   ['Standard deviation', 'calculations', 'calculations.sigma'],
   ['VaR levels', 'calculations', 'calculations.var_levels'],
   ['Luck check draws', 'calculations', 'calculations.draws'],
   ['Seed', 'calculations', 'calculations.seed'],
   ['Held out', 'calculations', 'calculations.holdout_pct'],
   ['Trades a leaderboard row needs', 'calculations', 'calculations.min_trades'],
+  ['Cuts risk: fall against holding’s', 'calculations', 'calculations.risk_fall_pct'],
 
   ['Capital', 'backtests', 'backtests.capital'],
   ['Commission', 'backtests', 'backtests.cost_pct'],

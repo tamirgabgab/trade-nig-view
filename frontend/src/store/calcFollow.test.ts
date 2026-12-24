@@ -94,7 +94,12 @@ describe('the Strategy form follows Settings › Backtests (DEF6)', () => {
 });
 
 describe('a run takes Settings › Calculations when Run is clicked (DEF6)', () => {
-  it('sends nothing new at the defaults, so a run’s key reads as before', () => {
+  it('sends nothing new without the interest, so a run’s key reads as before', () => {
+    const c = useSettingsStore.getState().calculations;
+    expect(withCalc(DEFAULT_COSTS)).toHaveProperty('calc.cash_interest', true); // BT1's default
+    useSettingsStore.getState().set({
+      calculations: { ...c, risk_free_pct: 0, cash_interest: false },
+    });
     expect(withCalc(DEFAULT_COSTS)).toBe(DEFAULT_COSTS);
     expect(resamples()).toEqual({});
   });
@@ -107,7 +112,7 @@ describe('a run takes Settings › Calculations when Run is clicked (DEF6)', () 
     const asked = withCalc(DEFAULT_COSTS);
     expect(asked).toEqual({
       ...DEFAULT_COSTS,
-      calc: { annualisation: 'measured', risk_free_pct: 4, sigma: 'sample' },
+      calc: { annualisation: 'measured', risk_free_pct: 4, sigma: 'sample', cash_interest: true },
     });
     expect(resamples()).toEqual({ seed: 7 });
     useSettingsStore.getState().set({ calculations: CALCULATIONS_DEFAULTS });

@@ -112,7 +112,7 @@ export function Accounts() {
   // Why an account cannot start (UX6): said beside the disabled button, not after the form.
   const blocked =
     models !== undefined && !models.some((m) => m.edge)
-      ? `No ${label(shared)} model beats buy-and-hold: save one from its leaderboard.`
+      ? `No ${label(shared)} model beats buy-and-hold or cuts risk: save one from its leaderboard.`
       : null;
 
   return (

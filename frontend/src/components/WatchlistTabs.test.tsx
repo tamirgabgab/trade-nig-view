@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { withCalc } from '../api/calc.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import type { ScreenQuery, WatchlistQuery } from '../api/watchlistRuns.ts';
@@ -46,6 +47,7 @@ const portfolio = (weighting: string, end: number) => ({
   strategy: metrics(end / 100_000 - 1, 0.9, 12),
   buy_and_hold: metrics(0.07, 0.5, 2),
   skipped: weighting === 'equal' ? 0 : 3,
+  interest: 0,
   time: ['2015-01-02', '2015-01-05'],
   equity: [100_000, end],
   buy_and_hold_equity: [100_000, 101_000],
@@ -165,7 +167,7 @@ describe('the Watchlist section and its tabs', () => {
       symbols: ['^GSPC', 'AAPL', 'TSLA', 'GBPUSD=X'],
       strategy: STRATEGY,
       interval: null,
-      settings: DEFAULT_COSTS,
+      settings: withCalc(DEFAULT_COSTS), // BT1: Settings' rate, paid on idle cash
       start: '2015-01-01',
       until: null,
       target_volatility_pct: 15,

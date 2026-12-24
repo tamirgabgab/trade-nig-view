@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_CALC } from '../store/calcSettings.ts';
+import { CALCULATIONS_DEFAULTS, calcOf, DEFAULT_CALC } from '../store/calcSettings.ts';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -56,6 +56,13 @@ const DEFAULTS: Board['defaults'] = {
   holdout_pct: 30,
   min_trades: 30,
   family: { q: 0.1, method: 'bh', alpha: 0.05, block_days: 21, draws: 1000, seed: 0 },
+  role: 'beat',
+  risk_fall_pct: 50,
+};
+/** What Run sends: the choices with Settings › Calculations' rate, paid on idle cash (BT1). */
+const RAN: Board['defaults'] = {
+  ...DEFAULTS,
+  settings: { ...DEFAULTS.settings, calc: calcOf(CALCULATIONS_DEFAULTS) },
 };
 
 const row = (family: string, rank: number | null, extra: Partial<LeaderboardRow> = {}) =>
@@ -125,11 +132,12 @@ const board = (run: Board['run'], saved: string[] = []): Board => ({
   defaults: DEFAULTS,
   run,
   sectors: SECTORS,
+  diversified: ['SPY', 'TLT', 'GLD'],
   saved,
 });
 
 const done = (): NonNullable<Board['run']> => ({
-  config: DEFAULTS,
+  config: RAN,
   until: '2026-11-28',
   holdout: '2017-01-03',
   status: 'done',
@@ -171,7 +179,7 @@ describe('Leaderboard', () => {
     expect(screen.getByRole('radio', { name: 'Long-term' })).toBeChecked();
     expect(screen.getByLabelText('Symbols')).toHaveValue('SPY, QQQ');
     await user.click(screen.getByRole('button', { name: 'Run' }));
-    expect(sent).toEqual(DEFAULTS);
+    expect(sent).toEqual(RAN);
     expect(await screen.findByText('12 of 48 windows walked')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
     const table = await screen.findByRole('table', { name: 'Leaderboard rows' }, { timeout: 6000 });
@@ -190,6 +198,80 @@ describe('Leaderboard', () => {
     expect(screen.getByText(/Not loaded: NOPE \(Unknown symbol\)/)).toBeInTheDocument();
     expect(screen.getByText(/the holdout from 03\/01\/2017 is seen only/)).toBeInTheDocument();
   }, 10_000);
+
+  it('judges a row by its account and the role chosen before the run (BT1)', async () => {
+    const user = userEvent.setup();
+    const account = (cagr: number, drawdown: number) => ({
+      strategy: { ...metrics(1.1, cagr, 40), max_drawdown: drawdown },
+      buy_and_hold: { ...metrics(0.7, 0.1, 2), max_drawdown: -0.5 },
+      after_tax: cagr * 0.75,
+      hold_after_tax: 0.08,
+    });
+    const top = row('weekly_trend', 1);
+    if (top.holdout == null) throw new Error('no holdout');
+    const rows = [
+      {
+        ...top,
+        account: account(0.08, -0.2),
+        passes: true,
+        holdout: { ...top.holdout, account: account(0.06, -0.3), passes: false },
+      },
+      row('weekly_cross', 2, { account: account(0.05, -0.4), passes: false }),
+    ];
+    const sent: Record<string, unknown>[] = [];
+    stubApi({
+      '/api/leaderboard/long_term': () =>
+        jsonResponse(board({ ...done(), config: { ...RAN, role: 'risk' }, rows })),
+      '/api/leaderboard/long_term/run': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string) as Record<string, unknown>);
+        return jsonResponse(done());
+      },
+    });
+    renderWithQuery(<Leaderboard />);
+    const table = await screen.findByRole('table', { name: 'Leaderboard rows' });
+    expect(within(table).getByRole('columnheader', { name: 'Passes' })).toBeInTheDocument();
+    const [first, , second] = bodyRows(table);
+    expect(first).toHaveTextContent('0.97Yes40');
+    expect(second).toHaveTextContent('0.97No40');
+    expect(
+      screen.getByText('On one account, cuts risk: out of sample Yes, on the holdout No.'),
+    ).toBeInTheDocument();
+    const one = screen.getByRole('table', { name: 'Account of weekly_trend, long only' });
+    expect(
+      within(one)
+        .getAllByRole('row')
+        .slice(2)
+        .map((r) => r.textContent),
+    ).toEqual([
+      'Return a year8.00%10.00%6.00%10.00%',
+      'After tax6.00%8.00%4.50%8.00%',
+      'Sharpe1.100.701.100.70',
+      'Deepest fall−20.00%−50.00%−30.00%−50.00%',
+    ]);
+    // The role is the run's; another one is another run, asked with the threshold of Settings.
+    const role = screen.getByLabelText('What the models are for');
+    expect(role).toHaveValue('risk');
+    expect(screen.getByText(/falls at most 50% as far/)).toBeInTheDocument();
+    await user.selectOptions(role, 'beat');
+    expect(screen.getByText(/returns more than holding a year/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Fill with a ready list'), 'Diversified ETFs');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(sent).toEqual([{ ...RAN, symbols: ['SPY', 'TLT', 'GLD'] }]);
+  });
+
+  it('a run from before the roles reads as it did, and Run judges by a role (BT1)', async () => {
+    stubApi({
+      '/api/leaderboard/long_term': () =>
+        jsonResponse(board({ ...done(), config: { ...DEFAULTS, role: null } })),
+    });
+    renderWithQuery(<Leaderboard />);
+    const table = await screen.findByRole('table', { name: 'Leaderboard rows' });
+    expect(within(table).getByRole('columnheader', { name: 'Beat' })).toBeInTheDocument();
+    expect(bodyRows(table)[0]).toHaveTextContent('0.972/240');
+    expect(screen.queryByRole('table', { name: /^Account of/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('What the models are for')).toHaveValue('beat');
+    expect(screen.getByText(/replaces this profile's last run/)).toBeInTheDocument();
+  });
 
   it("reads the rows on a sector and fills the symbols with a sector's stocks", async () => {
     const user = userEvent.setup();
@@ -252,18 +334,23 @@ describe('Leaderboard', () => {
     ).toBeInTheDocument();
 
     // The fill only edits the list: the run starts when Run is clicked.
-    const fill = screen.getByLabelText("Fill with a sector's stocks");
+    const fill = screen.getByLabelText('Fill with a ready list');
     expect(
       within(fill)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Choose a sector…', 'Information Technology (3)', 'Financials (1)']);
+    ).toEqual([
+      'Choose a list…',
+      'Diversified ETFs (3)',
+      'Information Technology (3)',
+      'Financials (1)',
+    ]);
     await user.selectOptions(fill, 'Information Technology');
     expect(screen.getByLabelText('Symbols')).toHaveValue('AAPL, NVDA, MSFT');
     expect(sent).toBeNull();
     expect(screen.getByText(/replaces this profile's last run/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Run' }));
-    expect(sent).toEqual({ ...DEFAULTS, symbols: ['AAPL', 'NVDA', 'MSFT'] });
+    expect(sent).toEqual({ ...RAN, symbols: ['AAPL', 'NVDA', 'MSFT'] });
   });
 
   it('goes back to all the symbols when a new run has none in the sector read', async () => {

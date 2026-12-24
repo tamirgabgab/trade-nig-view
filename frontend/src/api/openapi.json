@@ -19144,6 +19144,49 @@
         ],
         "title": "AddedTransaction"
       },
+      "AgainstHolding": {
+        "properties": {
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "after_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Tax",
+            "description": "The account's return a year after an estimated 25% tax each year"
+          },
+          "hold_after_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold After Tax",
+            "description": "Holding's, taxed once at the end"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "buy_and_hold",
+          "after_tax",
+          "hold_after_tax"
+        ],
+        "title": "AgainstHolding",
+        "description": "The model's account beside holding the same symbols."
+      },
       "AgentDefinition": {
         "properties": {
           "profile": {
@@ -21248,7 +21291,7 @@
           "share": {
             "type": "number",
             "title": "Share",
-            "description": "What the sector's allocations added to the portfolio, over the capital: the sectors' shares add up to the portfolio's total return"
+            "description": "What the sector's allocations added to the portfolio, over the capital: the sectors' shares and the portfolio's `interest` add up to its total return"
           },
           "allocations": {
             "type": "integer",
@@ -22057,7 +22100,8 @@
             "default": {
               "annualisation": "measured",
               "risk_free_pct": 0.0,
-              "sigma": "sample"
+              "sigma": "sample",
+              "cash_interest": false
             }
           }
         },
@@ -24305,6 +24349,12 @@
             ],
             "title": "Sigma",
             "default": "sample"
+          },
+          "cash_interest": {
+            "type": "boolean",
+            "title": "Cash Interest",
+            "description": "The run's idle cash earns `risk_free_pct`, and the risk-adjusted numbers read the return above it (BT1); false: a run from before",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -24330,7 +24380,7 @@
             "minimum": 0.0,
             "title": "Risk Free Pct",
             "description": "A year, %",
-            "default": 0
+            "default": 2.0
           },
           "sigma": {
             "type": "string",
@@ -24340,6 +24390,12 @@
             ],
             "title": "Sigma",
             "default": "sample"
+          },
+          "cash_interest": {
+            "type": "boolean",
+            "title": "Cash Interest",
+            "description": "Idle cash earns `risk_free_pct` (BT1)",
+            "default": true
           },
           "var_levels": {
             "items": {
@@ -24380,6 +24436,14 @@
             "minimum": 10.0,
             "title": "Min Trades",
             "default": 30
+          },
+          "risk_fall_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Risk Fall Pct",
+            "description": "A cuts-risk model's deepest fall, at most this % of holding's (BT1)",
+            "default": 50
           }
         },
         "additionalProperties": false,
@@ -33377,6 +33441,44 @@
             },
             "type": "array",
             "title": "Symbols"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beat",
+                  "risk"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "What it was chosen for (BT1): beat the index, or cut risk; null: a run before roles, judged by the symbols it beat"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgainstHolding"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its symbols on one account, out of sample (BT1)"
+          },
+          "holdout_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgainstHolding"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same on the holdout"
           }
         },
         "type": "object",
@@ -38303,6 +38405,29 @@
               }
             ],
             "title": "Median Hold Return"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgainstHolding"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As the row's, on the holdout"
+          },
+          "passes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passes",
+            "description": "As the row's, on the holdout"
           }
         },
         "type": "object",
@@ -43203,6 +43328,30 @@
             "description": "The out-of-sample trades a row needs (DEF6)",
             "default": 30
           },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beat",
+                  "risk"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "What the models are for, declared before the run (BT1): `beat` the index, or cut `risk`; null: a run before roles, judged by the symbols that beat buy-and-hold"
+          },
+          "risk_fall_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Risk Fall Pct",
+            "description": "A cuts-risk model's deepest fall, at most this % of holding's",
+            "default": 50
+          },
           "family": {
             "$ref": "#/components/schemas/FamilyParams",
             "description": "The tests on each symbol's rows when the run ends (QB3)"
@@ -43251,6 +43400,14 @@
             "title": "Sectors",
             "description": "The universe's sectors, then the symbols without one (E4)"
           },
+          "diversified": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Diversified",
+            "description": "The ready list of ETFs of many kinds, those in the universe (BT1)"
+          },
           "saved": {
             "items": {
               "type": "string"
@@ -43278,6 +43435,7 @@
           "defaults",
           "run",
           "sectors",
+          "diversified",
           "saved"
         ],
         "title": "LeaderboardOut"
@@ -53122,7 +53280,7 @@
                 "type": "null"
               }
             ],
-            "description": "The trades' returns on the equity, redrawn; null: no trades"
+            "description": "The trades' returns on the equity, redrawn, without the interest on idle cash; null: no trades"
           },
           "by_bar": {
             "anyOf": [
@@ -53149,7 +53307,7 @@
               }
             ],
             "title": "Probabilistic Sharpe",
-            "description": "P(the true Sharpe is above 0)"
+            "description": "P(the true Sharpe is above 0), above the interest on idle cash (BT1)"
           },
           "deflated_sharpe": {
             "anyOf": [
@@ -55366,7 +55524,7 @@
           "edge": {
             "type": "boolean",
             "title": "Edge",
-            "description": "False: it does not beat buy-and-hold (no ticket)"
+            "description": "False: it does not do what its role asks (no ticket)"
           },
           "side": {
             "type": "string",
@@ -62034,6 +62192,12 @@
             "title": "Skipped",
             "description": "Entries not taken: no cash left, or no forecast yet"
           },
+          "interest": {
+            "type": "number",
+            "title": "Interest",
+            "description": "What the portfolio's own idle cash earned, over the capital (BT1)",
+            "default": 0
+          },
           "time": {
             "anyOf": [
               {
@@ -67051,7 +67215,8 @@
             "default": {
               "annualisation": "measured",
               "risk_free_pct": 0.0,
-              "sigma": "sample"
+              "sigma": "sample",
+              "cash_interest": false
             }
           },
           "first": {
@@ -67097,7 +67262,7 @@
               }
             ],
             "title": "Break Even Cost Pct",
-            "description": "Per fill, % where the profit is gone; 0: not profitable even without commission (the run's other costs kept); null: still profitable at the highest cost tried"
+            "description": "Per fill, % where the profit above what idle cash alone earned is gone; 0: not profitable even without commission (the run's other costs kept); null: still profitable at the highest cost tried"
           },
           "variations": {
             "items": {
@@ -69237,6 +69402,29 @@
             "title": "Tested",
             "description": "Symbols where its family was tested",
             "default": 0
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgainstHolding"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its symbols on one account beside holding them all, out of sample (BT1); null: a run before it, or a sector's rows"
+          },
+          "passes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passes",
+            "description": "Its account does what the run's role asks, out of sample; null: not judged"
           },
           "note": {
             "anyOf": [

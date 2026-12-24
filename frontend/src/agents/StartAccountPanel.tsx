@@ -11,6 +11,7 @@ import {
 import { errorText } from '../api/client.ts';
 import type { ProfileId } from '../api/strategies.ts';
 import { IconButton } from '../components/IconButton.tsx';
+import { CUTS_RISK_NOTE, cutsRisk } from '../components/modelRole.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
@@ -30,8 +31,8 @@ const SIDES: readonly [Side, string][] = [
 
 /**
  * "Start an account" (AG2): a side, a saved model of that side (its newest by default), the
- * shekels and its limits (AG4: the profile's by default); a model that does not beat buy-and-hold
- * cannot be chosen. The account starts flat at the next session: its first entry is a new signal.
+ * shekels and its limits (AG4: the profile's by default); a model that does not do what its role
+ * asks (BT1) cannot be chosen, and one that cuts risk says so. The account starts flat at the next session: its first entry is a new signal.
  */
 export function StartAccountPanel({
   profile,
@@ -77,7 +78,7 @@ export function StartAccountPanel({
   // Why it cannot start (UX6): beside the disabled button, before the click.
   const blocked =
     model === null
-      ? `No ${label} model of this side beats buy-and-hold: save one from its leaderboard.`
+      ? `No ${label} model of this side beats buy-and-hold or cuts risk: save one from its leaderboard.`
       : null;
   const start = () => {
     if (model === null) return;
@@ -136,6 +137,7 @@ export function StartAccountPanel({
             ))}
           </select>
         </label>
+        {cutsRisk(model?.name) && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
         <NumberField
           label="Amount ₪"
           text="Amount"

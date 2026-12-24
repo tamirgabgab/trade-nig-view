@@ -670,10 +670,11 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
     await page.setViewportSize({ width, height: 900 });
     for (const table of await board.getByRole('table').all()) {
       const cut = await table.evaluate((el) => {
-        const own = el.parentElement!;
+        const own = el.parentElement ?? el;
         return el.getBoundingClientRect().right - own.getBoundingClientRect().right;
       });
-      expect(cut, `${(await table.getAttribute('aria-label'))!} at ${String(width)}`).toBeLessThan(1);
+      const name = (await table.getAttribute('aria-label')) ?? 'a table';
+      expect(cut, `${name} at ${String(width)}`).toBeLessThan(1);
     }
   }
   await rows.scrollIntoViewIfNeeded();
