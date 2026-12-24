@@ -9,21 +9,20 @@ import type { BoughtBack, PortfolioSettings } from './portfolioSettings.ts';
 export type LossRules = Required<Schemas['LossSettings']>;
 export type LossMode = 'strict' | 'law' | 'lenient' | 'custom';
 
-const preset = (change: Partial<LossRules>): LossRules => ({
+const law: LossRules = {
   set_off: true,
   foreign_first: true,
   dividends: true,
   funds: false,
   carry: true,
   pro_rata_credit: false,
-  ...change,
-});
+};
 
 /** The backend's `capital_gains.LAW`, `STRICT` and `LENIENT`. */
 export const LOSS_MODES: Record<Exclude<LossMode, 'custom'>, LossRules> = {
-  strict: preset({ dividends: false, carry: false }),
-  law: preset({}),
-  lenient: preset({ foreign_first: false, funds: true }),
+  strict: { ...law, dividends: false, carry: false },
+  law,
+  lenient: { ...law, foreign_first: false, funds: true },
 };
 export const LOSS_DEFAULTS = LOSS_MODES.law;
 const KEYS = Object.keys(LOSS_DEFAULTS) as (keyof LossRules)[];
