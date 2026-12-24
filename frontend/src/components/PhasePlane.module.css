@@ -45,7 +45,7 @@
   font-size: var(--text-caption);
 }
 
-/* A bar: a ring, filled where the rule was true. */
+/* A bar: a ring, filled where the rule was true, broken where it was undecided. */
 .point {
   fill: none;
   stroke: var(--color-text-muted);
@@ -56,6 +56,10 @@
   fill: var(--color-accent);
   stroke: var(--color-accent);
   opacity: 0.9;
+}
+
+.undecided {
+  stroke-dasharray: 2 2;
 }
 
 .trail {

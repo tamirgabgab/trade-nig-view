@@ -187,6 +187,11 @@ DAYS_TO = ("holiday", "early_close")
 WINDOWS = ("mean", "std", "zscore", "highest", "lowest", "slope")
 LAGS = ("lag", "change", "pct", "rising", "falling")
 ELEMENTWISE = ("abs", "log", "sqrt", "sign")
+#: The outputs that are a flag or a label: no price, whatever their indicator is drawn on.
+FLAGS = frozenset({
+    "chandelier.direction", "keltner.squeeze", "regime.regime", "rotation.quadrant",
+    "squeeze.state",
+})  # fmt: skip
 #: A comparison read from its other side.
 MIRROR = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 #: Time and sequence (LK6).
@@ -940,7 +945,7 @@ class _Compiler:
             "number",
             spec.warmup(params) + 1,
             0,
-            spec.overlay,
+            spec.overlay and f"{spec.id}.{out}" not in FLAGS,
             lambda c: core.as_float(c.ind(spec.id, raw)[out]),
         )
 

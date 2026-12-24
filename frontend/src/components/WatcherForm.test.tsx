@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Alert } from '../api/alerts.ts';
@@ -8,7 +8,14 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
 import { followedOf, MACHINE, machineOf } from '../test/machineBody.ts';
-import { INDICATORS, jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import {
+  INDICATORS,
+  jobRoutes,
+  jsonResponse,
+  MA_CROSS_SPEC,
+  renderWithQuery,
+  stubApi,
+} from '../test/render.tsx';
 import machines from './machineTemplates.json';
 import { setSymbolNames } from './symbolName.ts';
 import templates from './watcherTemplatesSaved.json';
@@ -94,6 +101,27 @@ describe('Create watcher (NT2)', () => {
     });
   });
 
+  it('offers no mark for a row: between two of them the row is never false (LK16)', async () => {
+    stubApi({
+      '/api/symbols': { body: [] },
+      '/api/indicators': { body: [...INDICATORS, MA_CROSS_SPEC] },
+      '/api/screens/fields': { body: FIELDS },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher template' }),
+      'golden_cross',
+    );
+    const left = screen.getByRole('combobox', { name: 'Row 1.1: left' });
+    await waitFor(() => {
+      expect(within(left).getAllByRole('option', { name: /^MA Cross · / }).length).toBeGreaterThan(
+        0,
+      );
+    });
+    expect(within(left).queryByRole('option', { name: /Crosses/ })).toBeNull();
+  });
+
   it('waits until the rule held so many bars in a row (LK7); a strategy has no such field', async () => {
     const user = userEvent.setup();
     renderWithQuery(<WatcherDialog />);
@@ -162,6 +190,8 @@ describe('Create watcher (NT2)', () => {
       trigger: 'every' as const,
       active: true,
       telegram: true,
+      paused_symbols: ['MSFT'], // on the Watch board (LK16)
+      muted_symbols: ['NVDA'],
       rule: {
         kind: 'watcher' as const,
         filters: {
@@ -198,6 +228,13 @@ describe('Create watcher (NT2)', () => {
     expect(screen.getByRole('dialog', { name: 'Edit a copy of a watcher' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Watcher name' })).toHaveValue('Dip (copy)');
     expect(screen.getByRole('checkbox', { name: /^Pause Dip/ })).toBeChecked();
+    // A paused or muted row is of the same symbols only, and is said (LK16).
+    const rows = 'On the Watch board, as in the original: paused MSFT; muted NVDA.';
+    const watched = screen.getByRole('combobox', { name: 'Watcher symbols' });
+    await user.selectOptions(watched, 'The trading universe');
+    expect(screen.queryByText(rows)).toBeNull();
+    await user.selectOptions(watched, 'This symbol: MSFT');
+    expect(screen.getByText(rows)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create watcher' }));
     await waitFor(() => {
       expect(paused).toEqual([{ active: false }]);
@@ -503,6 +540,22 @@ describe('a watcher’s state machine (LK14)', () => {
       title: 'Squeeze (copy)',
       rule: { interval: '4h', machine: machines[1]?.machine },
     });
+  });
+
+  it('marks a row of Idle, and the state whose picked row is removed (LK16)', async () => {
+    const user = userEvent.setup();
+    const rule = { kind: 'watcher', filters: { groups: [] }, machine: machines[1]?.machine };
+    const copied = { ...PRICE_ALERT, trigger: 'every', body: { rule } };
+    await open(user, copied as unknown as Alert);
+    await user.click(part('0 0'));
+    expect(part('0 0')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(part('2 1'));
+    expect(part('2 1')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Remove State 2 row 2' }));
+    expect(part('2')).toHaveAttribute('aria-pressed', 'true');
+    // Rows written in its place re-arm, as a new watcher's do: a machine's own is always `every`.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Watcher rule kind' }), 'rows');
+    expect(screen.getByRole('combobox', { name: 'Watcher trigger' })).toHaveValue('rearm');
   });
 
   it('is built by hand: a second state, a row to it, a value it remembers', async () => {

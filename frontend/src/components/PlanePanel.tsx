@@ -50,7 +50,7 @@ export function PlaneNotes({ plane, decimals }: { plane: Plane; decimals: number
           : plane.held.length === 0
             ? 'Nothing is shaded: no value of these two numbers makes the rule true.'
             : blocking
-              ? 'Nothing is shaded: a condition below blocks the rule whatever these two numbers are.'
+              ? 'Nothing is shaded: a condition below, held as it is on the last bar, blocks the rule.'
               : 'Nothing is shaded: the conditions below hold the rule back together.'}
       </p>
       {plane.held.length > 0 && (

@@ -49,7 +49,8 @@ $s = 2$ and $g = 1$:
 In its own pane: the **KVO** (blue) and its **Signal** (green), with a zero line.
 
 - **KVO above 0:** recent volume leaned to rising bars more than the longer average did; **below 0**, to falling.
-- **KVO crossing its signal** is the usual trigger; in a watcher it is `cross_above(KVO, Signal)`.
+- **KVO crossing its signal** is the usual trigger; as an expression it is
+  `cross_above(klinger(34, 55, 13).kvo, klinger(34, 55, 13).signal)`.
 - Its scale is shares, so compare a symbol's KVO only with its own past.
 
 ## Limits

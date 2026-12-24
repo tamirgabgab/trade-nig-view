@@ -26,6 +26,7 @@ export function MachineStanding({
       <p className={planner.note}>
         In {state}, entered {bars === 0 ? 'on the last closed bar' : `${plural(bars, 'bar')} ago`}.
         After {plural(left, 'more bar')} it goes to {after}.
+        {bars === 0 && ' Its rows are read from the next bar on.'}
       </p>
       {remembered.length > 0 && (
         <table className={planner.table} aria-label="Remembered values">

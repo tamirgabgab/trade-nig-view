@@ -93,6 +93,71 @@ describe('useExpressionDraft (LK13)', () => {
     });
   });
 
+  it('gives a block its next value after the one on its way, and no step to the same again', async () => {
+    const asked: object[] = [];
+    stubApi({
+      '/api/schematic/edit': (_url, init) => {
+        const { text, edit } = JSON.parse(init?.body as string) as {
+          text: string;
+          edit: { pin: number; text: string };
+        };
+        asked.push(edit);
+        const args = text.slice(5, -1).split(', ');
+        args[edit.pin] = edit.text;
+        return jsonResponse({ text: `macd(${args.join(', ')})`, draft: [], whole: true, block: 1 });
+      },
+    });
+    const { result } = renderHook(() => useExpressionDraft('macd(12, 26, 9)'));
+    act(() => {
+      result.current.accept('macd(12, 26, 9)');
+    });
+    const give = (pin: number, text: string) => ({ do: 'give', block: 1, pin, text }) as const;
+    let settled: string | null = null;
+    await act(async () => {
+      const [first, second] = [
+        result.current.edit(give(0, '10')),
+        result.current.edit(give(1, '30')),
+      ];
+      expect(await result.current.edit({ do: 'remove', block: 0 })).toBeNull(); // another block
+      settled = await result.current.settled();
+      await Promise.all([first, second]);
+    });
+    expect(settled).toBe('macd(10, 30, 9)');
+    expect(result.current).toMatchObject({ text: 'macd(10, 30, 9)', busy: false });
+    await act(() => result.current.edit(give(1, '30')));
+    expect(asked).toHaveLength(3);
+    act(() => result.current.undo?.());
+    expect(result.current.text).toBe('macd(10, 26, 9)');
+    act(() => result.current.undo?.());
+    expect(result.current.undo).toBeNull();
+  });
+
+  it('gives the next value to the place the one before left the block at', async () => {
+    // Two averages that became equal are one block: the second one's place is the first one's.
+    const asked: number[] = [];
+    stubApi({
+      '/api/schematic/edit': (_url, init) => {
+        const { edit } = JSON.parse(init?.body as string) as { edit: { block: number } };
+        asked.push(edit.block);
+        const text = `close > sma(20) and high < sma(${String(asked.length)})`;
+        return jsonResponse({ text, draft: [], whole: true, block: asked.length === 1 ? 1 : 3 });
+      },
+    });
+    const { result } = renderHook(() => useExpressionDraft('close > sma(20) and high < sma(50)'));
+    act(() => {
+      result.current.accept('close > sma(20) and high < sma(50)');
+    });
+    const give = (block: number) => ({ do: 'give', block, pin: 0, text: '20' }) as const;
+    await act(async () => {
+      const first = result.current.edit(give(4));
+      const second = result.current.edit(give(4));
+      await first;
+      const third = result.current.edit(give(1)); // its place after the first
+      await Promise.all([second, third]);
+    });
+    expect(asked).toEqual([4, 1, 3]);
+  });
+
   it('keeps the caret where it is in what did not change', () => {
     const [from, to] = ['rsi(14) < 30 and close > open', 'rsi(7) < 30 and close > open'];
     expect(caretAfter(3, from, to)).toBe(3);

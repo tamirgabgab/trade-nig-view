@@ -130,6 +130,9 @@ export function parseAlert(item: unknown): Alert | null {
     ...(typeof f('telegram') === 'boolean' && { telegram: f('telegram') as boolean }),
     ...(f('plan') === true && { plan: true }), // Alert my plan's channels after an undo
     ...(isRecord(f('follow_up')) && { follow_up: f('follow_up') as Schemas['FollowUpPlan'] }),
+    // The symbols paused or muted on the Watch board, after an undo and in a copy.
+    ...(Array.isArray(f('paused_symbols')) && { paused_symbols: f('paused_symbols') as string[] }),
+    ...(Array.isArray(f('muted_symbols')) && { muted_symbols: f('muted_symbols') as string[] }),
   };
   const at = typeof firedAt === 'number' ? firedAt : null;
   return {

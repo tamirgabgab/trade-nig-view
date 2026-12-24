@@ -48,7 +48,7 @@ import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.analysis.conditions import Condition, evaluate, operand_series
-from app.analysis.expr_eval import Compiled, Context, Values, reaches
+from app.analysis.expr_eval import FLAGS, Compiled, Context, Values, reaches
 from app.analysis.expr_eval import held as held_for
 from app.analysis.screen import (
     FIELDS,
@@ -79,6 +79,9 @@ from app.models.symbols import SymbolInfo
 Int8Array = npt.NDArray[np.int8]
 TRUE, FALSE, UNDECIDED = 1, 0, -1
 MIN_TAIL, MAX_TAIL, TAIL_LENGTHS = 500, 5000, 20
+#: Scaled by the bars a year, measured on the bars read (``hv.bars_per_year``): on intraday bars a
+#: check reads :data:`MAX_TAIL` of them for one, as an indicator alert does (LK16, ADR 0246).
+YEARLY = frozenset({"rolling_sharpe"})
 
 #: Indicators whose last value reads the whole history (OBV's and A/D's running sums,
 #: an anchored VWAP's start before the tail): no tail gives the chart's value, so a watcher
@@ -364,7 +367,9 @@ def operand_kind(
     if o.field is not None:
         return FIELD_KINDS[FIELDS[o.field].kind]
     if o.indicator is not None:
-        return "price" if specs[o.indicator].overlay else "number"
+        spec = specs[o.indicator]
+        price = spec.overlay and f"{spec.id}.{o.output}" not in FLAGS
+        return "price" if price else "number"
     if o.expr is not None and o.expr in exprs and exprs[o.expr].price:
         return "price"
     return "number"

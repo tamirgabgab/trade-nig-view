@@ -110,12 +110,10 @@ export function ExpressionEditor({
     await client.invalidateQueries({ queryKey: ['/schematic'] }); // a $name's text is not in its key
   };
   const use = async () => {
-    // A parameter that was left by this very click is on its way.
-    const last = drawing.sent();
-    const got = last === null ? { text: draft } : await last;
-    if (got === null) return; // refused, and the drawing says why
+    const whole = await drawing.settled(); // a parameter left by this very click is on its way
+    if (whole === null) return; // refused, and the drawing says why
     try {
-      await onApply(got.text);
+      await onApply(whole);
     } catch (e) {
       setError(errorText(e));
     }
@@ -123,8 +121,10 @@ export function ExpressionEditor({
   const save = async () => {
     const key = name.trim();
     const old = listed?.expressions.find((e) => e.name === key);
+    const whole = await drawing.settled();
+    if (whole === null) return;
     try {
-      await saveExpression(key, draft, old?.revision ?? 0);
+      await saveExpression(key, whole, old?.revision ?? 0);
       setName('');
       setError(null);
     } catch (e) {

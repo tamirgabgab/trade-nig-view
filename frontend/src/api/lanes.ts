@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { barSeconds } from '../chart/visibleRange.ts';
 import type { Bar } from './bars.ts';
 import { apiPost, isRecord, type Schemas } from './client.ts';
-import { sameRule } from './ruleQuery.ts';
+import { onceMore, sameRule } from './ruleQuery.ts';
 
 /**
  * The Logic analyzer (LK9, ADR 0221), `POST /api/lanes`: a watcher's rule or an Expression
@@ -39,7 +39,7 @@ export function useLanes(body: LanesBody | null, fired: number, live: boolean) {
     },
     staleTime: REFRESH_MS,
     refetchInterval: live ? REFRESH_MS : false,
-    retry: 1,
+    retry: onceMore,
   });
 }
 

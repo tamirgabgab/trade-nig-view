@@ -28,7 +28,10 @@ true on it.
   at its value on the last bar, and is told (``fixed``).
 * A **cross** is true only on the bar it happens: it is ``a > b`` when the bar before was on the
   other side, else it cannot be true on this bar and stays as it is.
-* A **Schmitt trigger** (``schmitt``, a row's ``until``) has the threshold it waits for now.
+* So is ``rose(c)``: it is ``c`` when ``c`` was false on the bar before (``fell(c)``: ``not c``
+  when it was true).
+* A **Schmitt trigger** (``schmitt``, a row's ``until``) is true past the one threshold and false
+  past the other; between them it is what it was before, undecided when that is not known.
 * What looks back in another way (``then``, ``within``, ``held``) stays as it is.
 
 **What is held** is listed with its verdict, and *blocks* when the region is empty and the other
@@ -60,6 +63,7 @@ from app.analysis.expr import (
 from app.analysis.expr_eval import (
     BARS_SINCE,
     ELEMENTWISE,
+    MIRROR,
     Compiled,
     Context,
     compile_node,
@@ -72,7 +76,7 @@ from app.analysis.screen import operand
 from app.analysis.watch import Int8Array, RuleInputs, operand_kind, operand_label, verdicts
 from app.display import Kind
 from app.models.bars import BarFrame, FloatArray, Interval
-from app.models.screens import FilterRow, ScreenFilters, ScreenOperand
+from app.models.screens import FilterRow, Gate, ScreenFilters, ScreenOperand
 
 #: The bars of a quantity's own change, the second axis of a rule that compares one.
 CHANGE_BARS = 5
@@ -85,6 +89,8 @@ ON_ONE_BAR = frozenset({*ELEMENTWISE, "min", "max", "clip"})
 #: The grid's values, as the language reads them.
 ACROSS, UP = Name("open", 0), Name("high", 0)
 ROW_OPS = {"lt": "<", "gt": ">", "crosses_below": "<", "crosses_above": ">"}
+#: What a number that reads nothing is worked out on.
+ONE_BAR = Context(BarFrame.from_columns([0], [0.0], [0.0], [0.0], [0.0]), lambda _id, _raw: {})
 
 
 class Quantity(NamedTuple):
@@ -103,6 +109,7 @@ class Leaf(NamedTuple):
     met: float  # 1, 0 or NaN (undecided)
     #: What it compares there, as written and as a gap against 0 (none: it is held as it is).
     forms: tuple[Binary, ...] = ()
+    off: Binary | None = None  # false only here: where neither holds it is undecided
 
 
 #: The rule: a condition's place in the list, or its parts and how they join.
@@ -226,18 +233,28 @@ class Reader:
         match node:
             case Binary(op=op, a=a, b=b) if op in OPPOSITE:
                 return self.compared(label, met, op, a, b)
-            case Call(name="cross_above", args=(a, b)):
-                return self.compared(label, met, ">", a, b, cross=True)
-            case Call(name="cross_below", args=(a, b)):
-                return self.compared(label, met, "<", a, b, cross=True)
+            case Call(name="cross_above" | "cross_below" as name, args=(a, b)):
+                op = ">" if name == "cross_above" else "<"
+                return self.compared(label, met, op, a, b, cross=True)
+            case Call(name="rose" | "fell" as name, args=(c,)):
+                return self.edge(label, met, c, up=name == "rose")
             case Call(name="schmitt", args=(a, Num(value=on), Num(value=off), *more)):
                 n = more[0].value if more and isinstance(more[0], Num) else BARS_SINCE
                 return self.latched(label, met, a, on, off, int(n))
             case _:
                 return self.leaf(label, met)
 
-    def leaf(self, label: str, met: float, *forms: Binary) -> int:
-        self.leaves.append(Leaf(label, met, forms))
+    def edge(self, label: str, met: float, c: Node, *, up: bool) -> Tree:
+        """``c`` turning true (``up``) or false on this bar: it can from the other side only."""
+        kept = len(self.leaves)
+        tree = self.expression(c, label if up else text_of(c))
+        if compiled_part(c, self.interval)(self.ctx)[self.at - 1] == (0 if up else 1):
+            return tree if up else (Join("<", Gate(1, (1.0,))), (tree,))
+        del self.leaves[kept:]  # its numbers stay, as axes to pick
+        return self.leaf(label, met)
+
+    def leaf(self, label: str, met: float, *forms: Binary, off: Binary | None = None) -> int:
+        self.leaves.append(Leaf(label, met, forms, off))
         return len(self.leaves) - 1
 
     def compared(
@@ -274,13 +291,14 @@ class Reader:
         x = self.series(side)[0][: self.at + 1].copy()
         self.number(side)
         side = self.settled(side)
-        if np.isnan(met):  # inside its band with nothing before it: no threshold is known
-            return self.leaf(label, met)
-        x[-1] = (on + off) / 2
         op = "<" if on < off else ">"
-        if schmitt(x, on, off, bars)[-1] == 1:
-            return self.leaf(label, met, Binary(f"{op}=", side, Num(off, 0), 0))
-        return self.leaf(label, met, Binary(op, side, Num(on, 0), 0))
+        lit = Binary(op, side, Num(on, 0), 0)
+        x[-1] = (on + off) / 2
+        before = schmitt(x, on, off, bars)[-1]  # what it is anywhere in its band
+        if before == 1:
+            lit = Binary(f"{op}=", side, Num(off, 0), 0)
+        dark = Binary(MIRROR[op], side, Num(off, 0), 0) if np.isnan(before) else None
+        return self.leaf(label, met, lit, off=dark)
 
 
 #: A form's operand as a number of the language (None: a name, a set of values).
@@ -397,9 +415,27 @@ def reads_axis(node: Node) -> bool:
 class Spot(NamedTuple):
     """A condition on the plane."""
 
-    node: Node  # what it compares there
+    nodes: list[Node]  # what it compares there; for a Schmitt trigger, also where it is false
     fixed: dict[str, tuple[float, Kind]]  # the numbers beside the axes
-    truths: Compiled
+    compiled: list[Compiled]
+
+    def truths(self, ctx: Context) -> FloatArray:
+        on, *off = (c(ctx) for c in self.compiled)
+        return np.where(on == 1, 1.0, np.where(off[0] == 1, 0.0, np.nan)) if off else on
+
+
+def folded(node: Node) -> Node:
+    """A comparison, a side of it that reads no axis as the one number it is: a line, exact."""
+    if not isinstance(node, Binary):
+        return node
+
+    def side(x: Node) -> Node:
+        if reads_axis(x):
+            return x
+        value = float(compile_node(x, Interval.MIN1)(ONE_BAR)[0])
+        return Num(value, 0) if np.isfinite(value) else x
+
+    return replace(node, a=side(node.a), b=side(node.b))
 
 
 def on_axes(leaf: Leaf, axes: Mapping[str, Name], now: Now) -> Spot | None:
@@ -413,15 +449,16 @@ def on_axes(leaf: Leaf, axes: Mapping[str, Name], now: Now) -> Spot | None:
             value, _ = fixed[text_of(node)] = now(node)
             return Num(value, 0)
 
-        node = placed(form, axes, fix)
-        if not reads_axis(node) or not np.isfinite([v for v, _ in fixed.values()]).all():
+        nodes = [placed(f, axes, fix) for f in (form, leaf.off) if f is not None]
+        if not reads_axis(nodes[0]) or not np.isfinite([v for v, _ in fixed.values()]).all():
             continue
         try:
-            truths = compile_node(node, Interval.MIN1)
+            nodes = [folded(node) for node in nodes]
+            compiled = [compile_node(node, Interval.MIN1) for node in nodes]
         except ExpressionError:  # e.g. clip's bounds: as series they may cross, as numbers not
             continue
         if best is None or len(fixed) < len(best.fixed):
-            best = Spot(node, fixed, truths)
+            best = Spot(nodes, fixed, compiled)
     return best
 
 
@@ -480,11 +517,11 @@ def region(rule: Rule, x: Quantity, y: Quantity) -> Region:
     spots = [on_axes(leaf, axes, rule.now) for leaf in rule.leaves]
     lines: dict[str, list[float]] = {ACROSS.name: [], UP.name: []}
     straight = True
-    for spot in spots:
-        line = None if spot is None else line_of(spot.node)
+    for node in (n for spot in spots if spot is not None for n in spot.nodes):
+        line = line_of(node)
         if line is not None:
             lines[line[0].name].append(line[1])
-        straight = straight and (spot is None or line is not None)
+        straight = straight and line is not None
     ax, ay = axis_of(x.values, lines[ACROSS.name]), axis_of(y.values, lines[UP.name])
     xs, ys = (
         np.unique([a.lo, *a.lines, a.hi, *(() if straight else np.linspace(a.lo, a.hi, STEPS + 1))])

@@ -5,7 +5,7 @@ line's momentum, as [MACD](learn:macd) is the price's. It describes the volume w
 of an edge. Paper only; not investment advice.
 
 ## What it answers
-Is the A/D line rising faster lately than over the slightly longer past (above 0), or slower (below 0)?
+Does the A/D line stand above its slightly longer average (above 0: money came in lately) or below it (below 0)?
 
 ## Formula
 $$

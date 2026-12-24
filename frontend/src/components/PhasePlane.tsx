@@ -39,9 +39,9 @@ function spaced(lines: readonly number[], at: (v: number) => number, room: numbe
 
 /**
  * The phase plane (LK10, ADR 0227): each bar where its two numbers put it, a ring that is filled
- * where the rule was true; the last `trail` bars joined by a line that fades backwards to the last
- * one; the region where the rule would be true now, and its thresholds. The bar nearest to the
- * pointer (else the last one) is read out above the plot.
+ * where the rule was true and broken where it was undecided; the last `trail` bars joined by a line
+ * that fades backwards to the last one; the region where the rule would be true now, and its
+ * thresholds. The bar nearest to the pointer (else the last one) is read out above the plot.
  */
 export function PhasePlane({
   plane,
@@ -86,6 +86,8 @@ export function PhasePlane({
   const shown = spots.filter((s) => s !== null);
   const head = spots[last] ?? null;
   const state = (i: number) => plane.met.charAt(i);
+  const pointOf: Readonly<Record<string, string | undefined>> =
+    plane.region === null ? {} : { 1: styles.true, '-': styles.undecided };
   const nearest = (px: number, py: number) => {
     let best: { i: number; far: number } | null = null;
     for (const s of shown) {
@@ -97,7 +99,7 @@ export function PhasePlane({
   // Another answer may have fewer bars than the one that was pointed at.
   const read = hovered !== null && hovered <= last ? hovered : last;
   const lit = read === last ? null : (spots[read] ?? null);
-  const said = STATE_WORDS[state(read)];
+  const said = plane.region === null ? undefined : STATE_WORDS[state(read)];
   const [xText, yText] = [text(ax, ax.values[read] ?? null), text(ay, ay.values[read] ?? null)];
   // A narrow panel has no room for the numbers' names: the axes' arrows stand for them.
   const values =
@@ -182,7 +184,7 @@ export function PhasePlane({
         {shown.map((s) => (
           <circle
             key={s.i}
-            className={`${styles.point ?? ''} ${state(s.i) === '1' ? styles.true : ''}`}
+            className={`${styles.point ?? ''} ${pointOf[state(s.i)] ?? ''}`}
             cx={s.px}
             cy={s.py}
             r={state(s.i) === '1' ? 3.5 : 2.5}

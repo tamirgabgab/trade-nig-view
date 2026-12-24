@@ -136,6 +136,48 @@ test('LK13: a rule drawn from nothing: the lists, a wire, the block’s line, un
   );
 });
 
+test('LK16: a block’s fields stay under the keys and the mouse while the drawing follows', async ({
+  page,
+}) => {
+  await freshStart(page);
+  const { editor, text, drawing, use } = await openEditor(page, 'macd(12, 26, 9).macd > 0');
+  // Each answer takes a moment, as a rule over a long history does.
+  for (const path of ['**/api/schematic', '**/api/schematic/edit'])
+    await page.route(path, async (route) => {
+      await new Promise((done) => setTimeout(done, 150));
+      await route.continue();
+    });
+  await block(drawing, 'macd(12, 26, 9).macd').click();
+  await editor.getByRole('textbox', { name: 'Fast length' }).fill('10');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('30', { delay: 60 });
+  await page.keyboard.press('Tab');
+  await expect(text).toHaveValue('macd(10, 30, 9).macd > 0');
+  await expect(page.getByRole('dialog')).toHaveCount(2); // the settings and the editor
+  await expect(editor.getByRole('textbox', { name: 'Slow length' })).toHaveValue('30');
+
+  // A button is under the pointer until it is let go, and takes the value that was left by it.
+  const press = async (name: string) => {
+    await editor.getByRole('button', { name }).hover();
+    await page.mouse.down();
+    await page.waitForTimeout(220);
+    await page.mouse.up();
+  };
+  await editor.getByRole('textbox', { name: 'Expression name' }).fill('fast');
+  await editor.getByRole('textbox', { name: 'Fast length' }).fill('8');
+  await press('Save expression');
+  await expect(editor.getByRole('listitem').filter({ hasText: '$fast' })).toContainText(
+    'macd(8, 30, 9).macd > 0',
+  );
+  await editor.getByRole('textbox', { name: 'Fast length' }).fill('6');
+  await press('Use expression');
+  await expect(use).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Expression', exact: true })).toHaveValue(
+    'macd(6, 30, 9).macd > 0',
+  );
+  await page.unrouteAll({ behavior: 'wait' });
+});
+
 test('LK13: the Schematic tab changes the chart’s expression, and Cancel changes nothing', async ({
   page,
 }) => {

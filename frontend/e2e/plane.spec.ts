@@ -107,7 +107,9 @@ test('LK10: an expression on the chart, and a replay that ends the plane at its 
   await input.fill('rsi(14) < 60 and adx(14) > 15 and close < 1');
   await input.press('Tab');
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(side).toContainText('Nothing is shaded: a condition below blocks the rule');
+  await expect(side).toContainText(
+    'Nothing is shaded: a condition below, held as it is on the last bar, blocks the rule',
+  );
   const held = side.getByRole('list', { name: 'Held as on the last bar' }).getByRole('listitem');
   await expect(held).toHaveText('✗ falseclose < 1blocks');
   const chart = side.getByRole('img', { name: /across/ });
