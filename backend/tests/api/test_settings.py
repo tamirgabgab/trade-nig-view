@@ -184,6 +184,35 @@ def test_follow_windows_takes_a_preset_of_its_family(client: TestClient) -> None
     assert client.put("/api/settings", json=body).status_code == 200
 
 
+def test_my_colors_keep_the_pair_and_a_document_from_before_reads_as_it_was(
+    client: TestClient,
+) -> None:
+    """QW1: a document saved before the fields reads with none picked and its own pair; My colors
+    keeps the two colours; a value that is not a colour is refused."""
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    before = AppSettings().model_dump(mode="json")
+    before["appearance"] = {"theme": "black", "pnl": "blue_orange"}
+    store.put("app", store.revision("app"), {"schema_version": 4, **before})
+    got = client.get("/api/settings").json()
+    a = got["settings"]["appearance"]
+    assert (a["theme"], a["pnl"], a["gain_color"], a["loss_color"]) == (
+        "black",
+        "blue_orange",
+        None,
+        None,
+    )
+    mine = {"pnl": "my_colors", "gain_color": "#3366ff", "loss_color": None}
+    body = {"revision": got["revision"], "settings": {"appearance": mine}}
+    assert client.put("/api/settings", json=body).status_code == 200
+    saved = client.get("/api/settings").json()
+    assert saved["settings"]["appearance"].items() >= mine.items()
+    body = {
+        "revision": saved["revision"],
+        "settings": {"appearance": {**mine, "gain_color": "red; x"}},
+    }
+    assert client.put("/api/settings", json=body).status_code == 422
+
+
 def test_the_interface_defaults_are_todays(client: TestClient) -> None:
     """DEF3: every new field's default is the look and behaviour from before it."""
     body = client.get("/api/settings").json()["settings"]

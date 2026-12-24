@@ -1,6 +1,6 @@
 # ADR 0123 — Settings › General and the interface of Appearance (DEF3)
 
-- Status: Accepted (2026-12-06). Round DEF3 of `docs/DEF_PLAN.md`; the user's answers are in "Answers
+- Status: Accepted (2026-12-06); amended by ADR [0248](0248-gains-and-losses-in-two-picked-colours.md) (My colors). Round DEF3 of `docs/DEF_PLAN.md`; the user's answers are in "Answers
   (2026-12-06, before DEF3)". Builds on ADR 0105 (numbers on screen), ADR 0112 (hash routes), ADR 0119 (the
   settings document), ADR 0120 (the `data-gains` root attribute) and ADR 0121 (`SettingChoice`).
 

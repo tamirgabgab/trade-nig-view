@@ -18,6 +18,7 @@ import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
 import { flushDrawingSave } from './drawingRemoval.ts';
 import { FollowUpFields } from './FollowUpFields.tsx';
+import { DateField } from './DateField.tsx';
 import { format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
@@ -171,7 +172,8 @@ export function AlertForm({
   const channels = useSettingsStore((s) => s.notifications.channels);
   const watchlists = useWatchlists().data ?? [];
   const [watchlist, setWatchlist] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // What is wrong, and the field it is about: the error is shown under it ('' for the form, QW2).
+  const [error, setError] = useState<{ field: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const firstRef = useRef<HTMLSelectElement>(null);
   const line = lines.find((l) => l.key === source);
@@ -336,6 +338,15 @@ export function AlertForm({
       !breaks &&
       !onDrawing &&
       (line === undefined || (target !== PRICE && !lines.some((l) => l.key === target)));
+    const field = needsNumber
+      ? line === undefined
+        ? 'alert-level'
+        : 'alert-value'
+      : clock === 'move'
+        ? 'alert-pct'
+        : clock === 'bell'
+          ? 'alert-after'
+          : '';
     const problem = needsNumber
       ? invalid(number)
       : clock === 'move' && !(Number(pct) > 0 && Number(pct) <= 100)
@@ -346,7 +357,8 @@ export function AlertForm({
             ? 'Save a watchlist first: a break alert watches one (Watchlists panel).'
             : null;
     if (problem !== null) {
-      setError(problem);
+      setError({ field, text: problem });
+      document.getElementById(field)?.focus();
       return;
     }
     setBusy(true);
@@ -361,27 +373,36 @@ export function AlertForm({
       onClose();
       showToast(`Created alert: ${alert.title}${made.note === null ? '' : `. ${made.note}`}`);
     } catch (e) {
-      setError(errorText(e));
+      setError({ field: '', text: errorText(e) });
       setBusy(false);
     }
   };
 
+  const problemText = error !== null && (
+    <p id="alert-error" className={styles.error} role="alert">
+      {error.text}
+    </p>
+  );
   const numberField = (id: string, label: string, text: string, set: (t: string) => void) => (
     <div className={styles.field}>
-      <label htmlFor={id}>{label}</label>
+      <div className={styles.name}>
+        <label htmlFor={id}>{label}</label>
+        {error?.field === id && problemText}
+      </div>
       <NumberInput
         id={id}
         className={panel.control}
         value={text}
         step="any"
-        aria-invalid={error !== null || undefined}
-        aria-describedby={error === null ? undefined : 'alert-error'}
+        aria-invalid={error?.field === id || undefined}
+        aria-describedby={error?.field === id ? 'alert-error' : undefined}
         onChange={(event) => {
           set(event.target.value);
           setError(null);
         }}
         onBlur={() => {
-          setError(invalid(text));
+          const problem = invalid(text);
+          setError(problem === null ? null : { field: id, text: problem });
         }}
       />
     </div>
@@ -673,14 +694,13 @@ export function AlertForm({
         {clock !== 'orb' && !breaks && (
           <div className={styles.field}>
             <label htmlFor="alert-date">Only on (exchange date, optional)</label>
-            <input
+            <DateField
               id="alert-date"
-              type="date"
+              label="Only on (exchange date, optional)"
               className={panel.control}
               value={date}
-              onChange={(event) => {
-                setDate(event.target.value);
-              }}
+              onChange={setDate}
+              optional
             />
           </div>
         )}
@@ -711,11 +731,7 @@ export function AlertForm({
                         ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}${seconds && alertable ? ' A drawing alert needs a chart of 1m or longer.' : ''}`
                         : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
         </p>
-        {error !== null && (
-          <p id="alert-error" className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
+        {error?.field === '' && problemText}
         <div className={confirm.actions}>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={busy}>

@@ -5,6 +5,7 @@ import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { JOURNAL_DEFAULTS } from '../components/journalView.ts';
 import { apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
+import { settled } from './settled.ts';
 
 /**
  * The decision journal (DT13, ADR 0133): the user's own decisions with every input frozen at the
@@ -82,10 +83,10 @@ export function usePaperLessons() {
 /** Record a decision, add a note, void one; each refreshes the journal. */
 export function useJournalActions() {
   const client = useQueryClient();
-  const settle = async () => {
+  const settle = settled(async () => {
     await client.invalidateQueries({ queryKey: KEY });
     await client.invalidateQueries({ queryKey: TAGS }); // a recorded decision's tags count
-  };
+  });
   const record = useMutation({
     mutationFn: (d: DecisionIn) => apiPost('/journal', d, (b) => need(b, 'time') as DecisionRecord),
     onSettled: settle,
@@ -135,10 +136,10 @@ const json = (method: string, body?: unknown): RequestInit => ({
 /** Create (or put back), rename and delete a tag; set a decision's. Each refreshes both lists. */
 export function useTagActions() {
   const client = useQueryClient();
-  const settle = async () => {
+  const settle = settled(async () => {
     await client.invalidateQueries({ queryKey: TAGS });
     await client.invalidateQueries({ queryKey: KEY });
-  };
+  });
   const asTag = (b: unknown) => need(b, 'id') as JournalTag;
   const create = useMutation({
     mutationFn: (t: { group: TagGroup; name: string; decisions?: string[] }) =>

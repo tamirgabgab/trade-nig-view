@@ -9,6 +9,7 @@ import { followUpRecords, followUpTrades, zonesOf } from './csvTables.ts';
 import { EventTime } from './EventTime.tsx';
 import panel from './ForecastPanel.module.css';
 import { format, plural } from './formatNumber.ts';
+import { Gain } from './Gain.tsx';
 import tree from './ObjectTree.module.css';
 import { Skeleton } from './Skeleton.tsx';
 import styles from './AlertsPanel.module.css';
@@ -49,7 +50,8 @@ function TradeLine({ t, decimals }: { t: ShadowTrade; decimals: number }) {
         {t.state === 'closed'
           ? ` · exit ${now} ${EXITS[t.code ?? 'open']}${t.both ? ' (its bar touched both)' : ''}`
           : ` · now ${now}`}{' '}
-        · {pct(t.gross)} gross, {pct(t.net)} net{r(t.r_net)}
+        · <Gain value={t.gross} text={pct(t.gross)} /> gross,{' '}
+        <Gain value={t.net} text={pct(t.net)} /> net{r(t.r_net)}
       </span>
       <span className={styles.meta}>
         {t.bench_return != null && `${symbolName(t.benchmark)} ${pct(t.bench_return)} · `}

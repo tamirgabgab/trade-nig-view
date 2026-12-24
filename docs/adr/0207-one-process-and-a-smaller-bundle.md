@@ -1,6 +1,7 @@
 # ADR 0207 — One process and a smaller bundle
 
 - Status: Accepted (2026-12-20); amended by ADR [0245](0245-one-name-one-menu-the-keys-and-a-window.md) (the icon opens a window of its own)
+  and ADR [0249](0249-a-silent-server-and-a-frame-that-holds.md) (a page whose server does not answer)
 - Round: OP1 (`docs/OP_PLAN.md`); the user's answers are under "Answers (2026-12-20, before OP1)". Amends ADR
   [0056](0056-review3-v4-fixes.md) (which servers listen where). No API, no number and no screen changes.
 

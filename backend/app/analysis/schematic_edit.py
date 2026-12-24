@@ -94,6 +94,9 @@ class Give(_Edit):
 
     do: Literal["give"]
     pin: int = Field(ge=0)
+    role: str | None = Field(
+        default=None, description="Its name: it is found by it where a change before moved it"
+    )
     text: str = Field(default="", max_length=64)
 
 
@@ -251,11 +254,15 @@ class _Drawing:
     def give(self, e: Give) -> int:
         b = self.at(e.block)
         more = [] if b.edit is None else b.edit.more
-        at = e.pin - len(b.pins)
+        place = e.pin
+        if e.role is not None:
+            named = [i for i, p in enumerate([*b.pins, *more]) if p.role == e.role]
+            place = place if place in named else next(iter(named), place)
+        at = place - len(b.pins)
         if at >= len(more):
             raise SchematicEditError(f"{b.label} has no such parameter")
         if at < 0:
-            pin = self.pin(b, e.pin, read=False)
+            pin = self.pin(b, place, read=False)
         else:
             pin = more[at]
             # One with no name is written after those before it.

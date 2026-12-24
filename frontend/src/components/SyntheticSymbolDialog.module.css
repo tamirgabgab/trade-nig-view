@@ -59,6 +59,15 @@
   padding: 0;
 }
 
+/* A field's name with its own error beside it, in a row that is already there (QW2): said on blur,
+   a line of its own would move the button the click is on. */
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  line-height: 1.2;
+}
+
 /* The warning, the error and the buttons, kept in view while a long form (a parametric
    symbol's) scrolls. */
 .footer {

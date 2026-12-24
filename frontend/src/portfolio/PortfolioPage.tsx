@@ -26,8 +26,10 @@ import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { PageEmpty } from '../components/PageEmpty.tsx';
 import { format } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
@@ -190,7 +192,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
             {errorText(failed)}
           </p>
         )}
-        {accounts.data !== undefined && list.length === 0 ? (
+        {accounts.data === undefined ? (
+          failed === undefined && <Skeleton label="Reading your portfolio…" />
+        ) : list.length === 0 ? (
           <>
             <PageEmpty
               icon={<WalletCards size={28} />}
@@ -276,7 +280,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 useUiStore.getState().setPageTab('portfolio', next);
               }}
             />
-            <div {...tabPanel('portfolio', tab)}>
+            <div {...tabPanel('portfolio', tab)} className={styles.panel}>
               {tab === 'performance' ? (
                 <PerformanceTab account={filter} accounts={list} />
               ) : tab === 'decisions' ? (
@@ -293,6 +297,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 <NetWorthTab />
               ) : tab === 'goals' ? (
                 <GoalsTab />
+              ) : failed === undefined &&
+                (holdings.data === undefined || transactions.data === undefined) ? (
+                <Skeleton label="Reading your holdings…" />
               ) : (
                 <>
                   <LedgerHealth
@@ -349,239 +356,247 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                     </section>
                   )}
 
-                  <section className={styles.section} aria-label="Holdings">
-                    <h2 className={styles.heading}>Holdings</h2>
-                    <p className={styles.note}>
-                      Cost is first in, first out, with the buy commissions, in shekels at the rate
-                      of each lot’s day. Tax if sold is what selling that holding alone today would
-                      add to this year’s tax (below 0: would save); Net worth has it for all of them
-                      together.
-                    </p>
-                    {ifSold.error !== null && (
-                      <p className={styles.warning}>
-                        Value, gain and tax if sold: {ifSold.error.message}
+                  {holdings.data !== undefined && (
+                    <section className={styles.section} aria-label="Holdings">
+                      <h2 className={styles.heading}>Holdings</h2>
+                      <p className={styles.note}>
+                        Cost is first in, first out, with the buy commissions, in shekels at the
+                        rate of each lot’s day. Tax if sold is what selling that holding alone today
+                        would add to this year’s tax (below 0: would save); Net worth has it for all
+                        of them together.
                       </p>
-                    )}
-                    {[
-                      ...new Set([
-                        ...(holdings.data?.warnings ?? []),
-                        ...(ifSold.data?.warnings ?? []),
-                      ]),
-                    ].map((w) => (
-                      <p key={w} className={styles.warning}>
-                        {w}
-                      </p>
-                    ))}
-                    <table className={planner.table} aria-label="Holdings">
-                      <thead>
-                        <tr>
-                          <th scope="col">Account</th>
-                          <th scope="col">Symbol</th>
-                          <th scope="col" className={styles.num}>
-                            Units
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Average cost
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Cost
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Average cost (₪)
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Cost (₪)
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Lots
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Value (₪)
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Gain (₪)
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Tax if sold (₪)
-                          </th>
-                          <td />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {shown(holdings.data?.holdings ?? []).map((h) => (
-                          <tr key={holdingId(h)}>
-                            <td>{named.get(h.account_id)?.name}</td>
-                            <td title={h.name ?? undefined}>
-                              {h.has_bars ? (
-                                <SymbolButton symbol={h.chart_symbol} text={h.symbol} />
-                              ) : (
-                                <>
-                                  {h.symbol}{' '}
-                                  <Badge title="Outside the universe: no bars; its value uses your prices">
-                                    No bars
-                                  </Badge>{' '}
+                      {ifSold.error !== null && (
+                        <p className={styles.warning}>
+                          Value, gain and tax if sold: {ifSold.error.message}
+                        </p>
+                      )}
+                      {[
+                        ...new Set([...holdings.data.warnings, ...(ifSold.data?.warnings ?? [])]),
+                      ].map((w) => (
+                        <p key={w} className={styles.warning}>
+                          {w}
+                        </p>
+                      ))}
+                      <table className={planner.table} aria-label="Holdings">
+                        <thead>
+                          <tr>
+                            <th scope="col">Account</th>
+                            <th scope="col">Symbol</th>
+                            <th scope="col" className={styles.num}>
+                              Units
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Average cost
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Cost
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Average cost (₪)
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Cost (₪)
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Lots
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Value (₪)
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Gain (₪)
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Tax if sold (₪)
+                            </th>
+                            <td />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shown(holdings.data.holdings).map((h) => (
+                            <tr key={holdingId(h)}>
+                              <td>{named.get(h.account_id)?.name}</td>
+                              <td title={h.name ?? undefined}>
+                                {h.has_bars ? (
+                                  <SymbolButton symbol={h.chart_symbol} text={h.symbol} />
+                                ) : (
+                                  <>
+                                    {h.symbol}{' '}
+                                    <Badge title="Outside the universe: no bars; its value uses your prices">
+                                      No bars
+                                    </Badge>{' '}
+                                    <Button
+                                      size="sm"
+                                      aria-label={`Prices of ${h.symbol}`}
+                                      onClick={() => {
+                                        setOpen({
+                                          dialog: 'prices',
+                                          symbol: h.symbol,
+                                          currency: h.currency,
+                                        });
+                                      }}
+                                    >
+                                      Prices
+                                    </Button>
+                                  </>
+                                )}
+                              </td>
+                              <td className={styles.num}>{format(h.units, 'quantity')}</td>
+                              <td className={styles.num}>{money(h.average_cost, h.currency)}</td>
+                              <td className={styles.num}>{money(h.cost, h.currency)}</td>
+                              <td className={styles.num}>{money(h.average_cost_ils, 'ILS')}</td>
+                              <td className={styles.num}>{money(h.cost_ils, 'ILS')}</td>
+                              <td className={styles.num}>{format(h.lots.length, 'count')}</td>
+                              <td className={styles.num}>{money(soldRow(h)?.value, 'ILS')}</td>
+                              <td className={styles.num}>
+                                <Gain
+                                  value={soldRow(h)?.gain}
+                                  text={money(soldRow(h)?.gain, 'ILS')}
+                                />
+                              </td>
+                              <td className={styles.num}>{money(soldRow(h)?.tax, 'ILS')}</td>
+                              <td>
+                                {!h.model && (
                                   <Button
                                     size="sm"
-                                    aria-label={`Prices of ${h.symbol}`}
+                                    aria-label={`Simulate sale of ${h.symbol}`}
                                     onClick={() => {
-                                      setOpen({
-                                        dialog: 'prices',
-                                        symbol: h.symbol,
-                                        currency: h.currency,
-                                      });
+                                      useUiStore
+                                        .getState()
+                                        .openSale({ symbol: h.chart_symbol, row: holdingId(h) });
                                     }}
                                   >
-                                    Prices
+                                    Simulate sale
                                   </Button>
-                                </>
-                              )}
-                            </td>
-                            <td className={styles.num}>{format(h.units, 'quantity')}</td>
-                            <td className={styles.num}>{money(h.average_cost, h.currency)}</td>
-                            <td className={styles.num}>{money(h.cost, h.currency)}</td>
-                            <td className={styles.num}>{money(h.average_cost_ils, 'ILS')}</td>
-                            <td className={styles.num}>{money(h.cost_ils, 'ILS')}</td>
-                            <td className={styles.num}>{format(h.lots.length, 'count')}</td>
-                            <td className={styles.num}>{money(soldRow(h)?.value, 'ILS')}</td>
-                            <td className={styles.num}>{money(soldRow(h)?.gain, 'ILS')}</td>
-                            <td className={styles.num}>{money(soldRow(h)?.tax, 'ILS')}</td>
-                            <td>
-                              {!h.model && (
-                                <Button
-                                  size="sm"
-                                  aria-label={`Simulate sale of ${h.symbol}`}
-                                  onClick={() => {
-                                    useUiStore
-                                      .getState()
-                                      .openSale({ symbol: h.chart_symbol, row: holdingId(h) });
-                                  }}
-                                >
-                                  Simulate sale
-                                </Button>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </section>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </section>
+                  )}
 
                   <EmployerShares />
 
                   <Theses />
 
-                  <section className={styles.section} aria-label="Cash and balances">
-                    <h2 className={styles.heading}>Cash and balances</h2>
-                    <table className={planner.table} aria-label="Cash and balances">
-                      <thead>
-                        <tr>
-                          <th scope="col">Account</th>
-                          <th scope="col">What</th>
-                          <th scope="col" className={styles.num}>
-                            Amount
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {shown(holdings.data?.cash ?? []).map((c) => (
-                          <tr key={`${String(c.account_id)}-${c.currency}`}>
-                            <td>{named.get(c.account_id)?.name}</td>
-                            <td>Cash in {c.currency}</td>
-                            <td className={styles.num}>{money(c.amount, c.currency)}</td>
+                  {holdings.data !== undefined && (
+                    <section className={styles.section} aria-label="Cash and balances">
+                      <h2 className={styles.heading}>Cash and balances</h2>
+                      <table className={planner.table} aria-label="Cash and balances">
+                        <thead>
+                          <tr>
+                            <th scope="col">Account</th>
+                            <th scope="col">What</th>
+                            <th scope="col" className={styles.num}>
+                              Amount
+                            </th>
                           </tr>
-                        ))}
-                        {shown(holdings.data?.balances ?? []).map((b) => (
-                          <tr key={`b-${String(b.account_id)}`}>
-                            <td>{named.get(b.account_id)?.name}</td>
-                            <td>Balance on {b.day}</td>
-                            <td className={styles.num}>{money(b.amount, b.currency)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </section>
+                        </thead>
+                        <tbody>
+                          {shown(holdings.data.cash).map((c) => (
+                            <tr key={`${String(c.account_id)}-${c.currency}`}>
+                              <td>{named.get(c.account_id)?.name}</td>
+                              <td>Cash in {c.currency}</td>
+                              <td className={styles.num}>{money(c.amount, c.currency)}</td>
+                            </tr>
+                          ))}
+                          {shown(holdings.data.balances).map((b) => (
+                            <tr key={`b-${String(b.account_id)}`}>
+                              <td>{named.get(b.account_id)?.name}</td>
+                              <td>Balance on {b.day}</td>
+                              <td className={styles.num}>{money(b.amount, b.currency)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </section>
+                  )}
 
-                  <section className={styles.section} aria-label="Transactions">
-                    <h2 className={styles.heading}>Transactions</h2>
-                    <table className={planner.table} aria-label="Transactions">
-                      <thead>
-                        <tr>
-                          <th scope="col">Date</th>
-                          <th scope="col">Account</th>
-                          <th scope="col">Kind</th>
-                          <th scope="col">Symbol</th>
-                          <th scope="col" className={styles.num}>
-                            Units
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Price
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Amount
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Commission
-                          </th>
-                          <th scope="col" className={styles.num}>
-                            Tax
-                          </th>
-                          <th scope="col">Note</th>
-                          <th scope="col">
-                            <span className="visually-hidden">Delete</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {shown(transactions.data ?? []).map((t) => (
-                          <tr key={t.id}>
-                            <td>
-                              {t.day}{' '}
-                              {t.warning !== null && (
-                                <Badge tone="warning" title={t.warning}>
-                                  Closed
-                                </Badge>
-                              )}
-                            </td>
-                            <td>{named.get(t.account_id)?.name}</td>
-                            <td>{KIND_LABELS[t.kind]}</td>
-                            <td>{t.symbol ?? ''}</td>
-                            <td className={styles.num}>
-                              {t.kind === 'split'
-                                ? `×${format(t.ratio, 'ratio')}`
-                                : t.units === null
-                                  ? ''
-                                  : format(t.units, 'quantity')}
-                            </td>
-                            <td className={styles.num}>
-                              {t.price === null ? '' : money(t.price, t.currency)}
-                            </td>
-                            <td className={styles.num}>
-                              {money(t.amount, t.currency)}
-                              {t.kind === 'fx' &&
-                                t.to_currency !== null &&
-                                ` → ${money(t.to_amount, t.to_currency)}`}
-                            </td>
-                            <td className={styles.num}>
-                              {t.fee === 0 ? '' : money(t.fee, t.currency)}
-                            </td>
-                            <td className={styles.num}>
-                              {t.tax === 0 ? '' : money(t.tax, t.currency)}
-                            </td>
-                            <td dir="auto">{t.note}</td>
-                            <td>
-                              <IconButton
-                                label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`}
-                                icon={<Trash2 size={14} />}
-                                onClick={() => {
-                                  removeTxn(t);
-                                }}
-                              />
-                            </td>
+                  {transactions.data !== undefined && (
+                    <section className={styles.section} aria-label="Transactions">
+                      <h2 className={styles.heading}>Transactions</h2>
+                      <table className={planner.table} aria-label="Transactions">
+                        <thead>
+                          <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Account</th>
+                            <th scope="col">Kind</th>
+                            <th scope="col">Symbol</th>
+                            <th scope="col" className={styles.num}>
+                              Units
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Price
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Amount
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Commission
+                            </th>
+                            <th scope="col" className={styles.num}>
+                              Tax
+                            </th>
+                            <th scope="col">Note</th>
+                            <th scope="col">
+                              <span className="visually-hidden">Delete</span>
+                            </th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </section>
+                        </thead>
+                        <tbody>
+                          {shown(transactions.data).map((t) => (
+                            <tr key={t.id}>
+                              <td>
+                                {t.day}{' '}
+                                {t.warning !== null && (
+                                  <Badge tone="warning" title={t.warning}>
+                                    Closed
+                                  </Badge>
+                                )}
+                              </td>
+                              <td>{named.get(t.account_id)?.name}</td>
+                              <td>{KIND_LABELS[t.kind]}</td>
+                              <td>{t.symbol ?? ''}</td>
+                              <td className={styles.num}>
+                                {t.kind === 'split'
+                                  ? `×${format(t.ratio, 'ratio')}`
+                                  : t.units === null
+                                    ? ''
+                                    : format(t.units, 'quantity')}
+                              </td>
+                              <td className={styles.num}>
+                                {t.price === null ? '' : money(t.price, t.currency)}
+                              </td>
+                              <td className={styles.num}>
+                                {money(t.amount, t.currency)}
+                                {t.kind === 'fx' &&
+                                  t.to_currency !== null &&
+                                  ` → ${money(t.to_amount, t.to_currency)}`}
+                              </td>
+                              <td className={styles.num}>
+                                {t.fee === 0 ? '' : money(t.fee, t.currency)}
+                              </td>
+                              <td className={styles.num}>
+                                {t.tax === 0 ? '' : money(t.tax, t.currency)}
+                              </td>
+                              <td dir="auto">{t.note}</td>
+                              <td>
+                                <IconButton
+                                  label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`}
+                                  icon={<Trash2 size={14} />}
+                                  onClick={() => {
+                                    removeTxn(t);
+                                  }}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </section>
+                  )}
 
                   {shown(imports.data ?? []).length > 0 && (
                     <section className={styles.section} aria-label="Imports">

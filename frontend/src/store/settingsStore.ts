@@ -127,7 +127,7 @@ export type Heatmap = (typeof HEATMAPS)[number];
 /** DEF3 (ADR 0123): the interface's look, each on the root as a data-* attribute. */
 export const DENSITIES = ['compact', 'comfortable'] as const;
 export const MOTIONS = ['system', 'reduced', 'full'] as const;
-export const PNL_PAIRS = ['green_red', 'reverse', 'blue_orange'] as const;
+export const PNL_PAIRS = ['green_red', 'reverse', 'blue_orange', 'my_colors'] as const;
 export const FOCUS_RINGS = ['thin', 'bold'] as const;
 export const FONTS = ['system', 'segoe', 'calibri', 'arial', 'verdana', 'tahoma'] as const;
 export const NUMBER_FONTS = ['text', 'mono', 'consolas', 'cascadia'] as const;
@@ -141,6 +141,9 @@ export interface InterfaceLook {
   density: (typeof DENSITIES)[number];
   motion: (typeof MOTIONS)[number];
   pnl: (typeof PNL_PAIRS)[number];
+  /** My colors' two (QW1); null = the theme's green or red. */
+  gainColor: string | null;
+  lossColor: string | null;
   focus: (typeof FOCUS_RINGS)[number];
   font: (typeof FONTS)[number];
   numberFont: (typeof NUMBER_FONTS)[number];
@@ -266,6 +269,8 @@ const DEFAULTS: Persisted = {
   density: 'compact',
   motion: 'system',
   pnl: 'green_red',
+  gainColor: null,
+  lossColor: null,
   focus: 'thin',
   font: 'system',
   numberFont: 'text',
@@ -336,6 +341,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     density: oneOf(DENSITIES, r['density'], DEFAULTS.density),
     motion: oneOf(MOTIONS, r['motion'], DEFAULTS.motion),
     pnl: oneOf(PNL_PAIRS, r['pnl'], DEFAULTS.pnl),
+    gainColor: color(r['gainColor']),
+    lossColor: color(r['lossColor']),
     focus: oneOf(FOCUS_RINGS, r['focus'], DEFAULTS.focus),
     font: oneOf(FONTS, r['font'], DEFAULTS.font),
     numberFont: oneOf(NUMBER_FONTS, r['numberFont'], DEFAULTS.numberFont),

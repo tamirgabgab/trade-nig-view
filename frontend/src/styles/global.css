@@ -171,12 +171,13 @@ kbd {
   animation: none;
 }
 
-/* A gain or a loss in a table cell (UX4): `data-dir={direction(x)}` colours it; its sign says it too. */
-td[data-dir='up'] {
+/* A gain or a loss in a table cell (UX4) or a line of text (QW1): `data-dir={direction(x)}` colours
+   it; its sign says it too. */
+:is(td, span)[data-dir='up'] {
   color: var(--color-gain-text);
 }
 
-td[data-dir='down'] {
+:is(td, span)[data-dir='down'] {
   color: var(--color-loss-text);
 }
 
@@ -191,8 +192,8 @@ thead th {
 }
 
 /* Appearance › Gain and loss text = Bold (DEF3): weight 600, the same colour. */
-:root[data-tone='bold'] td[data-dir='up'],
-:root[data-tone='bold'] td[data-dir='down'] {
+:root[data-tone='bold'] :is(td, span)[data-dir='up'],
+:root[data-tone='bold'] :is(td, span)[data-dir='down'] {
   font-weight: 600;
 }
 

@@ -27,7 +27,7 @@ function tileColor(changePct: number | null, strength: Strength = 'normal'): str
   if (changePct === null || changePct === 0) return 'var(--color-surface-raised)';
   const [low, high] = SHARES[strength];
   const share = Math.round(low + (high - low) * Math.min(Math.abs(changePct) / FULL_MOVE, 1));
-  const hue = changePct > 0 ? 'var(--color-up)' : 'var(--color-down)';
+  const hue = changePct > 0 ? 'var(--color-gain-fill)' : 'var(--color-loss-fill)';
   return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-surface))`;
 }
 

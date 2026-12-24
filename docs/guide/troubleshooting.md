@@ -54,6 +54,19 @@ Stop-Process -Id <the OwningProcess number>
 - The accounts' hidden backend ([Running the live accounts](learn:guide-agents#running-the-live-accounts)) also uses
   ports 8000 and 5173; the icon and `dev.ps1` stop it by themselves.
 
+### The server does not answer
+
+A note over the page, **ChartLab's server does not answer**, and a red **API down** dot: the page is open and ChartLab
+behind it is closed, or still starting.
+
+- What is on the screen stays, and the note says from when it is. Nothing is lost.
+- If ChartLab is closed, open it from its desktop icon. The page tries again every 3 seconds, or at once with
+  **Retry**: the note goes away by itself, and what was missing fills in.
+- The layout and the settings you change meanwhile are saved when it is back; the layout shows **Not saved** until
+  then. A form (an alert, a transaction) answers with the same words and keeps what you typed: send it again after.
+- If the note stays after ChartLab started, look at its window for the reason, or at [a port that is
+  taken](#a-port-is-taken).
+
 ### The page did not build
 
 After an update that changed the page, ChartLab builds it again before it starts. "WARNING: building the page

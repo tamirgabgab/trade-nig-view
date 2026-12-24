@@ -24,6 +24,7 @@ import { EquitySweepPanel } from './components/EquitySweepPanel.tsx';
 import { IndicatorsDialog } from './components/IndicatorsDialog.tsx';
 import { LayoutDialogs } from './components/LayoutDialogs.tsx';
 import { TemplateDialogs } from './components/TemplateDialogs.tsx';
+import { applyGainColors } from './components/gainColors.ts';
 import { LazyBoundary } from './components/LazyBoundary.tsx';
 import { LearnIndexDialog } from './components/LearnIndexDialog.tsx';
 import { PendingAsk } from './components/PendingAsk.tsx';
@@ -35,6 +36,7 @@ import { SymbolMenu } from './components/SymbolMenu.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
 import { ChartBackdropDialog } from './components/ChartBackdropDialog.tsx';
 import { TaseSearchDialog } from './components/TaseSearchDialog.tsx';
+import { ServerDown } from './components/ServerDown.tsx';
 import { Toast } from './components/Toast.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
@@ -149,6 +151,8 @@ export function App() {
   // Settings › Appearance's interface (DEF3): each a `data-*` on the root that tokens.css reads.
   const density = useSettingsStore((s) => s.density);
   const pnl = useSettingsStore((s) => s.pnl);
+  const gainColor = useSettingsStore((s) => (s.pnl === 'my_colors' ? s.gainColor : null));
+  const lossColor = useSettingsStore((s) => (s.pnl === 'my_colors' ? s.lossColor : null));
   const focus = useSettingsStore((s) => s.focus);
   const font = useSettingsStore((s) => s.font);
   // Terminal mode (ER6): monospace numbers, unless another font for them was picked.
@@ -202,6 +206,7 @@ export function App() {
     Object.assign(root.dataset, { density, pnl, focus, font, numberFont, tone, correlation });
     root.toggleAttribute('data-reduced', reduced);
     root.toggleAttribute('data-terminal', terminal);
+    applyGainColors(root, { gain: gainColor, loss: lossColor }); // reads the tokens set above
   }, [
     theme,
     accent,
@@ -209,6 +214,8 @@ export function App() {
     colorGains,
     density,
     pnl,
+    gainColor,
+    lossColor,
     focus,
     font,
     numberFont,
@@ -307,6 +314,7 @@ export function App() {
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
+      <ServerDown />
       <WindowTitle />
       <SymbolSearchDialog />
       <OnceOpened modals={['synthetic', 'syntheticDelete']}>

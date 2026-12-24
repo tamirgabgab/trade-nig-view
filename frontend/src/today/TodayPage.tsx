@@ -11,6 +11,7 @@ import { EmptyState } from '../components/EmptyState.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { EventTime } from '../components/EventTime.tsx';
 import { format, plural } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { goToLink } from '../components/goToLink.ts';
 import { PageBackdrop } from '../components/PageBackdrop.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
@@ -135,7 +136,9 @@ function Blocks({ day }: { day: Today }) {
             <span className={styles.main}>{a.name}</span>
             <span className={styles.muted}>{a.status}</span>
             <span>{format(a.equity, 'money', { currency: '₪' })}</span>
-            <span className={styles.change}>{pct(a.change_pct)}</span>
+            <span className={styles.change}>
+              <Gain value={a.change_pct} text={pct(a.change_pct)} />
+            </span>
           </div>
           <ul className={styles.rows}>
             {a.fills.map((f) => (
@@ -175,7 +178,10 @@ function Blocks({ day }: { day: Today }) {
           </span>
           <span className={styles.muted}>{d.code.replace('_', ' ')}</span>
           <span className={styles.change}>
-            {d.r === null ? '—' : `${format(d.r, 'number', { signed: true })}R`}
+            <Gain
+              value={d.r}
+              text={d.r === null ? '—' : `${format(d.r, 'number', { signed: true })}R`}
+            />
           </span>
         </Row>
       )),
@@ -269,7 +275,9 @@ function Blocks({ day }: { day: Today }) {
             <span className={`${styles.main} ${styles.muted}`}>{company}</span>
             <Sparkline values={m.spark} />
             <span className={styles.change}>{format(m.last, 'price')}</span>
-            <span className={styles.change}>{pct(m.change_pct)}</span>
+            <span className={styles.change}>
+              <Gain value={m.change_pct} text={pct(m.change_pct)} />
+            </span>
           </Row>
         );
       }),
@@ -298,8 +306,10 @@ function Blocks({ day }: { day: Today }) {
               go={page('portfolio')}
             >
               <span className={styles.main}>{h.symbol}</span>
-              <span>{money(h.value_change, h.currency)}</span>
-              <span className={styles.change}>{pct(h.change_pct)}</span>
+              <Gain value={h.value_change} text={money(h.value_change, h.currency)} />
+              <span className={styles.change}>
+                <Gain value={h.change_pct} text={pct(h.change_pct)} />
+              </span>
             </Row>
           ))}
         </>

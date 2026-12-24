@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, isRecord, type Schemas } from './client.ts';
+import { settled } from './settled.ts';
 
 /**
  * Sizing and the pre-trade check (DT4, DT5, ADR 0126): a Trade plan drawing's size at a fresh
@@ -42,7 +43,7 @@ export const useDayEntries = () =>
 /** Add and remove today's entries; each refreshes the list (and so the check that counts it). */
 export function useDayEntryActions() {
   const client = useQueryClient();
-  const settle = () => client.invalidateQueries({ queryKey: ENTRIES_KEY });
+  const settle = settled(() => client.invalidateQueries({ queryKey: ENTRIES_KEY }));
   const add = useMutation({
     mutationFn: (entry: DayEntryIn) =>
       apiPost('/day-entries', entry, (b) => need(b, 'id', 'day entry') as DayEntry),

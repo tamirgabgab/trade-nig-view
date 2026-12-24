@@ -62,13 +62,15 @@ test('a trade walked to its end has every step done, in the pack’s order', () 
   expect(steps.every((s) => s.state === 'done' && !s.skipped)).toBe(true);
 });
 
-test('before a drawing, the steps that read it are missing and say why', () => {
+test('before a drawing, Exits asks for it and the steps after it wait (QW2)', () => {
   const got = states({ drawn: false, recorded: false, alerts: 'none' });
-  for (const id of ['exits', 'history', 'odds', 'size', 'check', 'why', 'alerts', 'journal'])
-    expect(got[id as StepId]).toBe('missing');
+  expect(got.exits).toBe('missing');
+  for (const id of ['history', 'odds', 'size', 'check', 'why', 'alerts', 'journal'])
+    expect(got[id as StepId]).toBe('plan');
   expect(got.scan).toBe('done');
   expect(states({ scan: 'no_data' }).scan).toBe('missing');
-  expect(step({ drawn: false }, 'size').reason).toMatch(/Draw the plan first/);
+  expect(step({ drawn: false }, 'exits').reason).toMatch(/Draw the plan first/);
+  expect(step({ drawn: false }, 'size').reason).toMatch(/reads the Trade plan drawing/);
 });
 
 test('the scan and its trigger: waiting, done, blocked, missing', () => {

@@ -29,9 +29,9 @@
 }
 
 .gain {
-  background: color-mix(in srgb, var(--color-up) var(--strength), transparent);
+  background: color-mix(in srgb, var(--color-gain-fill) var(--strength), transparent);
 }
 
 .loss {
-  background: color-mix(in srgb, var(--color-down) var(--strength), transparent);
+  background: color-mix(in srgb, var(--color-loss-fill) var(--strength), transparent);
 }

@@ -125,7 +125,7 @@ describe('ResearchPage', () => {
       'XLK 1W: +2.00% (total return); +1.00 points against SPY',
     );
     // The colour says the sign; the text keeps the text colour (no colour alone).
-    expect(week?.style.background).toContain('--color-up');
+    expect(week?.style.background).toContain('--color-gain-fill');
     expect(
       within(tech).getByRole('button', { name: /^Relative strength of XLK against SPY/ }),
     ).toHaveTextContent('↑ +3.10%');
@@ -136,7 +136,7 @@ describe('ResearchPage', () => {
     const aapl = within(table).getByRole('row', { name: /AAPL/ });
     const cell = within(aapl).getAllByRole('cell')[0];
     expect(cell).toHaveTextContent('−1.00%−0.50');
-    expect(cell?.style.background).toContain('--color-down');
+    expect(cell?.style.background).toContain('--color-loss-fill');
     expect(
       within(aapl).getByRole('button', { name: /Relative strength of AAPL/ }),
     ).toHaveTextContent('↓ −5.00%');
@@ -366,9 +366,9 @@ describe('the Map tab (G4)', () => {
     const aapl = within(tech).getByRole('button', {
       name: 'AAPL −2.00%: AAPL Inc., 1M. Chart it',
     });
-    expect(aapl.style.background).toContain('--color-down');
+    expect(aapl.style.background).toContain('--color-loss-fill');
     const fresh = within(tech).getByRole('button', { name: /^NEW \+6.00%: NEW Inc., 1M/ });
-    expect(fresh.style.background).toContain('--color-up');
+    expect(fresh.style.background).toContain('--color-gain-fill');
     expect(within(map).getByRole('group', { name: 'Tel Aviv 35' })).toBeInTheDocument();
     // The members are 2026's leaders: the warning is always there.
     expect(screen.getByText(/Survivorship:/)).toBeInTheDocument();

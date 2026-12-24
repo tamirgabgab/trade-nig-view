@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 import type { DecisionIn } from './journal.ts';
+import { settled } from './settled.ts';
 
 /**
  * The follow-ups (NT4, ADR 0167): each firing's paper shadow trade, newest first, and each
@@ -36,9 +37,9 @@ export function useTookIt() {
   return useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: DecisionIn }) =>
       apiPost(`/follow-ups/${encodeURIComponent(id)}/decision`, decision, (b) => b as ShadowTrade),
-    onSettled: async () => {
+    onSettled: settled(async () => {
       await client.invalidateQueries({ queryKey: KEY });
       await client.invalidateQueries({ queryKey: ['journal'] });
-    },
+    }),
   });
 }

@@ -32,6 +32,11 @@
   flex: 1;
 }
 
+/* The layout's name shortens before a button leaves the window (QW2). */
+.gives {
+  min-width: 0;
+}
+
 .symbolButton {
   display: inline-flex;
   align-items: center;

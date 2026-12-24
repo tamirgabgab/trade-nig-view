@@ -32,11 +32,11 @@
 }
 
 .up {
-  fill: var(--color-up);
+  fill: var(--color-gain-fill);
 }
 
 .down {
-  fill: var(--color-down);
+  fill: var(--color-loss-fill);
 }
 
 .note {

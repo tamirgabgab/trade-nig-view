@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPut, checked, type Schemas } from './client.ts';
+import { settled } from './settled.ts';
 
 /**
  * The user's note per symbol (SA1): `GET /api/symbol-notes` (every note, one request: the
@@ -37,6 +38,6 @@ export function useSymbolNoteActions(symbol: string) {
       if (note.trim() === '') await apiDelete(path);
       else await apiPut(path, { note }, (b) => checked(b, 'note', 'symbol note'));
     },
-    onSettled: () => client.invalidateQueries({ queryKey: KEY }),
+    onSettled: settled(() => client.invalidateQueries({ queryKey: KEY })),
   });
 }

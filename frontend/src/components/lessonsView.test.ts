@@ -16,6 +16,6 @@ it('moves a month across a year', () => {
 
 it('tints a gain up and a loss down, full at 1R', () => {
   expect(rTint(0)).toBe('transparent');
-  expect(rTint(0.5)).toBe('color-mix(in srgb, var(--color-up) 30%, var(--color-surface))');
-  expect(rTint(-3)).toBe('color-mix(in srgb, var(--color-down) 50%, var(--color-surface))');
+  expect(rTint(0.5)).toBe('color-mix(in srgb, var(--color-gain-fill) 30%, var(--color-surface))');
+  expect(rTint(-3)).toBe('color-mix(in srgb, var(--color-loss-fill) 50%, var(--color-surface))');
 });

@@ -144,7 +144,7 @@ export function ExpressionSchematic({
     );
   const edit = async (change: SchematicEdit) => {
     const got = await draft.edit(now === undefined ? change : { ...change, block: now });
-    if (got === null) return;
+    if (got === null) return false;
     setOpened(null);
     const { block } = got;
     const next = linesOf(got.step);
@@ -153,11 +153,12 @@ export function ExpressionSchematic({
       const first = linesOf(got.from) === key ? { [key]: change.block } : undefined;
       setGiven((g) => ({ places: { ...(first ?? g?.places), [next]: block }, to: next }));
     }
-    if (document.activeElement instanceof HTMLTextAreaElement) return; // on to the text already
+    if (document.activeElement instanceof HTMLTextAreaElement) return true; // on to the text already
     const end: Span = [got.step.text.length, got.step.text.length];
     if (block !== null) setPicked({ id: block, key: next, span: String(end) });
     refocus.current = true;
     onPick(end);
+    return true;
   };
   const open = (pin: PinRef) => {
     draft.clearError();
@@ -243,10 +244,11 @@ export function ExpressionSchematic({
           key={selected}
           id={selected}
           blocks={blocks}
+          settled={current && !draft.busy}
           onPin={(pin) => {
             open({ block: now ?? selected, pin });
           }}
-          onEdit={(change) => void edit(change)}
+          onEdit={edit}
         />
       )}
       {draft.unfinished && (

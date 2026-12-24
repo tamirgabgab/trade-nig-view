@@ -21,7 +21,7 @@ describe('WatchlistHeatmap', () => {
     expect(aapl).toHaveTextContent('+0.77%');
     expect(aapl).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('button', { name: /MSFT/ }).getAttribute('style')).toContain(
-      'var(--color-down) 40%',
+      'var(--color-loss-fill) 40%',
     );
     expect(screen.getByRole('button', { name: /SPX/ })).toHaveTextContent('—');
     fireEvent.click(screen.getByRole('button', { name: /MSFT/ }));
@@ -41,7 +41,7 @@ describe('WatchlistHeatmap', () => {
       />,
     );
     expect(screen.getByRole('button', { name: /MSFT/ }).getAttribute('style')).toContain(
-      `var(--color-down) ${String(share)}%`,
+      `var(--color-loss-fill) ${String(share)}%`,
     );
   });
 

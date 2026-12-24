@@ -73,6 +73,8 @@ Each step shows one state and the reason in words:
   looked).
 - **Missing:** an input is not there (no Trade plan drawing, no earnings date, no bars today, a Run that failed,
   with the endpoint's reason: a History Run on 5m bars needs about a month of 5m bars before the entry).
+- **Waits for the plan**, in grey: the step reads the Trade plan drawing, which is not on the chart yet. There is
+  nothing to do on it now; **Exits**, the step that asks for the drawing, is the one marked Missing.
 - **Blocked:** it says no (the entry window ended, the size is 0, the check is a BLOCK, a Bar Replay).
 - **Stale:** it ran on another drawing or an earlier bar; run it again. A stale step feeds no later step: a moved
   drawing takes the History Run out of the size, and a new bar takes the Odds Run's probability out of the check,

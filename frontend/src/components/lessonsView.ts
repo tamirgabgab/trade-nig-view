@@ -24,7 +24,7 @@ const MONTHS = [
 export function rTint(r: number): string {
   if (r === 0) return 'transparent';
   const share = Math.round(10 + 40 * Math.min(Math.abs(r), 1));
-  const hue = r > 0 ? 'var(--color-up)' : 'var(--color-down)';
+  const hue = r > 0 ? 'var(--color-gain-fill)' : 'var(--color-loss-fill)';
   return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-surface))`;
 }
 

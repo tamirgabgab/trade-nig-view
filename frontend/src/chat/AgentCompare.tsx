@@ -1,5 +1,6 @@
 import { CompareChart } from '../components/CompareChart.tsx';
 import { format, plural } from '../components/formatNumber.ts';
+import { Gain } from '../components/Gain.tsx';
 import { formatDay } from '../components/calendar.ts';
 import styles from './ChatPanel.module.css';
 import type { AgentBody, RecordPart } from './proposals.ts';
@@ -36,8 +37,12 @@ export function AgentCompare({ body }: { body: AgentBody }) {
           {rows.flatMap(([name, a, b]) => [
             <tr key={`${name}-r`}>
               <th scope="row">{`${name}: return`}</th>
-              <td>{pct(a.total_return)}</td>
-              <td>{pct(b.total_return)}</td>
+              <td>
+                <Gain value={a.total_return} text={pct(a.total_return)} />
+              </td>
+              <td>
+                <Gain value={b.total_return} text={pct(b.total_return)} />
+              </td>
             </tr>,
             <tr key={`${name}-s`}>
               <th scope="row">Sharpe</th>

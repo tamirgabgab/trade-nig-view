@@ -76,7 +76,7 @@
 }
 
 .error {
-  color: var(--color-down-text);
+  color: var(--color-error-text);
 }
 
 .trades {
@@ -115,11 +115,11 @@
 }
 
 .up {
-  background: color-mix(in srgb, var(--color-up) var(--shade), transparent);
+  background: color-mix(in srgb, var(--color-gain-fill) var(--shade), transparent);
 }
 
 .down {
-  background: color-mix(in srgb, var(--color-down) var(--shade), transparent);
+  background: color-mix(in srgb, var(--color-loss-fill) var(--shade), transparent);
 }
 
 .grid td {
