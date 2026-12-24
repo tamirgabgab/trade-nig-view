@@ -1419,6 +1419,46 @@ test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
       },
     );
 
+    // The year before: a dividend of $600 with $90 withheld abroad, and a loss of $400 (ADR 0250).
+    const earlier = Number(year) - 1;
+    const row = { account_id: abroad, currency: 'USD', day: `${earlier}-03-03` };
+    for (const more of [
+      { kind: 'deposit', amount: 20_000 },
+      { kind: 'buy', symbol: 'MSFT', units: 100, price: 100 },
+      { kind: 'dividend', symbol: 'MSFT', amount: 600, tax: 90 },
+      { kind: 'sell', symbol: 'MSFT', units: 100, price: 96 },
+    ]) {
+      const added = await page.request.post('/api/ledger/transactions', {
+        data: { ...row, ...more },
+      });
+      expect(added.ok()).toBe(true);
+    }
+    await page.reload();
+
+    await demoStep(
+      page,
+      '1989',
+      'The tax withheld abroad counts whole after a loss, and what is left of it has five years',
+      async () => {
+        const header = region.getByRole('columnheader', { name: 'Foreign tax left' });
+        const before = region
+          .getByRole('table', { name: 'Tax years' })
+          .getByRole('row', { name: new RegExp(`^${earlier}`) });
+        await before.scrollIntoViewIfNeeded();
+        await expect(header).toBeAttached();
+        await expect(before).toContainText(`(until ${earlier + 5})`);
+        await region.getByRole('button', { name: 'Change tax rules' }).click();
+        const settings = page.getByRole('dialog', { name: 'Settings' });
+        await settings
+          .getByRole('checkbox', {
+            name: 'Credit foreign tax only on the part of a dividend the losses left',
+          })
+          .check();
+        await page.keyboard.press('Escape');
+        await expect(header).toHaveCount(0);
+      },
+    );
+
     await clearLedger(page);
     await seedStress(page);
     const accounts = (await (await page.request.get('/api/ledger/accounts')).json()) as {

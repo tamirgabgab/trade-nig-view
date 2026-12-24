@@ -23,7 +23,9 @@ is, and whether it is a fund, is its **issuer**'s (:mod:`app.ledger.securities`)
 currency's: a share of an Israeli company bought in New York is an Israeli asset. A dividend's
 Israeli rate: from an Israeli issuer, or in shekels, the tax withheld is Israel's
 (``tax / gross``); from abroad in dollars it was withheld there, and Israel's part is what is
-missing up to the dividend rate, :math:`\max(0, d - \text{tax}/\text{gross})`. The year's estimated
+missing up to the dividend rate, :math:`\max(0, d - \text{tax}/\text{gross})`. A loss set against it
+returns that part whole before it touches what the foreign tax covers, and the foreign tax left with
+nothing to credit it against is shown for the five years after (ADR 0250). The year's estimated
 tax is the gains rate times the taxable amount. A manual carried loss (from before the ledger)
 enters its year.
 
@@ -49,9 +51,9 @@ Tax Authority's 2026 booklet words it; the inflationary amount is in neither).
 Y(\text{year})` with :math:`Y` the gains' tax less the dividend tax returned, and the surtax: the
 year's other sales, its dividends and the carried loss are in it. Below 0 it is what a loss saves.
 
-Not modelled (said on screen): the surtax without a yearly income, a foreign tax credit above
-Israel's tax, a substantial shareholder's rate, the annual return a carried loss needs, and a
-bank's own set-off.
+Not modelled (said on screen): the surtax without a yearly income, an earlier year's foreign tax
+credited in a later one, a substantial shareholder's rate, the annual return a carried loss needs,
+and a bank's own set-off.
 """
 
 from __future__ import annotations
@@ -84,7 +86,7 @@ NO_SURTAX = (
 )
 #: What the estimate leaves out, as the screen lists it.
 NOT_MODELLED = (
-    "A foreign tax credit above Israel's tax (kept five years, section 205A)",
+    "The foreign tax an earlier year left, credited in a later one (section 205A)",
     "A substantial shareholder's 30%",
     "The annual return a carried loss needs",
     "Your bank's own set-off during the year",
@@ -149,7 +151,8 @@ def sold_pieces(
 
 @dataclass(frozen=True, slots=True)
 class Dividend:
-    """A dividend received, in shekels at its day's rate, with Israel's rate on it."""
+    """A dividend received, in shekels at its day's rate, with Israel's rate on it and the rate
+    withheld abroad that Israel credits."""
 
     day: date
     gross: float
@@ -160,6 +163,13 @@ class Dividend:
     symbol: str = ""
     #: Its account withheld no Israeli tax: ``israeli_rate`` of it is still to pay.
     owed: bool = False
+    foreign_rate: float = 0.0
+
+    @property
+    def paid(self) -> Paid:
+        """It as a year's losses see it."""
+        at = self.issuer
+        return Paid(self.gross, self.israeli_rate, at.abroad, at.israeli_fund, self.foreign_rate)
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,14 +185,16 @@ class Interest:
     currency: str = "ILS"
 
 
-def israeli_rate(
+def dividend_rates(
     currency: str, gross: float, tax: float, dividend_rate: float, issuer: Issuer
-) -> float:
-    """The rate of a dividend that Israel kept (module docstring)."""
+) -> tuple[float, float]:
+    """The rate of a dividend that Israel kept, and the one withheld abroad that it credits, at
+    most ``dividend_rate`` (module docstring)."""
     withheld = tax / gross if gross > 0 else 0.0
     if currency == "ILS" or not issuer.abroad:
-        return withheld
-    return max(0.0, dividend_rate - withheld)
+        return withheld, 0.0
+    credited = min(withheld, dividend_rate)
+    return dividend_rate - credited, credited
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,6 +230,8 @@ class TaxYear:
     owed: float = 0.0
     #: The loss set against each of the year's dividends, in the order they were given.
     spared: tuple[float, ...] = ()
+    #: Tax withheld abroad on the dividends that this year credits against nothing.
+    foreign_left: float = 0.0
 
     @property
     def due(self) -> float:
@@ -282,15 +296,17 @@ def years(
         closed = settle(
             got,
             loss,
-            [Paid(d.gross, d.israeli_rate, d.issuer.abroad, d.issuer.israeli_fund) for d in mine],
+            [d.paid for d in mine],
             dividend_rate,
             rules,
         )
         cash = [i for i in interest if i.day.year == year]
         received, earned = sum(d.gross for d in mine), sum(i.gross for i in cash)
         # A rule that returns no dividend tax leaves the dividends taxed whole.
-        spared = closed.spared if rules.dividends and rules.set_off else (0.0,) * len(mine)
-        both = list(zip(mine, spared, strict=True))
+        spared = returned = (0.0,) * len(mine)
+        if rules.dividends and rules.set_off:
+            spared, returned = closed.spared, closed.returned
+        back = list(zip(mine, returned, strict=True))
         # A loss that used every dividend leaves 0, or a rounding error below it.
         capital = max(closed.taxable + received - sum(spared), 0.0) + earned
         out.append(
@@ -303,7 +319,7 @@ def years(
                 dividends=received,
                 withheld=sum(d.withheld for d in mine),
                 against_dividends=closed.against_dividends,
-                refund=sum(s * d.israeli_rate for d, s in both if not d.owed),
+                refund=sum(r for d, r in back if not d.owed),
                 taxable=closed.taxable,
                 tax=closed.taxable * gains_rate,
                 carried_out=closed.carried,
@@ -315,9 +331,10 @@ def years(
                 left=closed.left if rules.set_off else -losses,
                 capital=capital,
                 interest=earned,
-                owed=sum((d.gross - s) * d.israeli_rate for d, s in both if d.owed)
+                owed=sum(max(d.gross * d.israeli_rate - r, 0.0) for d, r in back if d.owed)
                 + sum(i.gross * i.israeli_rate for i in cash),
                 spared=spared,
+                foreign_left=closed.foreign_left,
             )
         )
         loss = closed.carried

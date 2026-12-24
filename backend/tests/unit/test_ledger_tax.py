@@ -193,8 +193,8 @@ def test_a_carried_loss_from_before_the_ledger_enters_its_year() -> None:
 def _paid(
     day: date, currency: Currency, gross: float, withheld: float, issuer: Issuer
 ) -> tax.Dividend:
-    rate = tax.israeli_rate(currency, gross, withheld, 0.25, issuer)
-    return tax.Dividend(day, gross, withheld, rate, issuer)
+    here, there = tax.dividend_rates(currency, gross, withheld, 0.25, issuer)
+    return tax.Dividend(day, gross, withheld, here, issuer, foreign_rate=there)
 
 
 def test_a_years_loss_returns_the_israeli_tax_of_its_dividends_as_settle_does() -> None:
@@ -240,14 +240,16 @@ def test_without_a_carry_no_earlier_loss_enters_a_year() -> None:
     assert [(y.carried_in, y.taxable, y.carried_out) for y in got] == [(0, 0, 0), (0, 1000, 0)]
 
 
-def test_a_dividends_israeli_rate_is_by_its_issuer() -> None:
+def test_whose_a_dividends_tax_is_goes_by_its_issuer() -> None:
     """In dollars from an Israeli company the tax withheld is Israel's; from abroad it is not."""
-    assert tax.israeli_rate("ILS", 100, 25, 0.25, IL) == pytest.approx(0.25)
-    assert tax.israeli_rate("USD", 100, 25, 0.25, IL) == pytest.approx(0.25)
-    assert tax.israeli_rate("USD", 100, 25, 0.25, US) == 0
-    assert tax.israeli_rate("USD", 100, 15, 0.25, US) == pytest.approx(0.10)
+    assert tax.dividend_rates("ILS", 100, 25, 0.25, IL) == (0.25, 0)
+    assert tax.dividend_rates("USD", 100, 25, 0.25, IL) == (0.25, 0)
+    assert tax.dividend_rates("USD", 100, 25, 0.25, US) == (0, 0.25)
+    assert tax.dividend_rates("USD", 100, 15, 0.25, US) == (pytest.approx(0.10), 0.15)
+    # 30% withheld there: Israel credits no more than its own 25%.
+    assert tax.dividend_rates("USD", 100, 30, 0.25, US) == (0, 0.25)
     # A foreign fund paid in shekels: a bank in Israel withheld it.
-    assert tax.israeli_rate("ILS", 100, 25, 0.25, Issuer("fund", "other")) == pytest.approx(0.25)
+    assert tax.dividend_rates("ILS", 100, 25, 0.25, Issuer("fund", "other")) == (0.25, 0)
 
 
 def test_the_tax_paid_rows_are_summed_by_year() -> None:
@@ -258,21 +260,30 @@ def test_the_tax_paid_rows_are_summed_by_year() -> None:
 
 
 def test_israels_part_is_owed_where_no_israeli_tax_was_withheld() -> None:
-    """RM11: 1,000 from abroad with 15% withheld there owe 10% here, and a loss of 400 takes it off
-    400 of them: 60 to pay and nothing back. Interest of 200 with 10% withheld owes 15% more."""
+    """RM11 and ADR 0250: 1,000 from abroad with 15% withheld there owe 10% here. A loss of 200
+    leaves 800, whose 200 of tax are credited all 150: 50 to pay. By its part, 10% of the 800.
+    Interest of 200 with 10% withheld owes 15% more."""
     day = date(2025, 4, 1)
     d = replace(_paid(day, "USD", 1_000, 150, US), owed=True)
     cash = tax.Interest(day, 200, 20, 0.15)
-    sold = [(day, -400.0, True)]
+    sold = [(day, -200.0, True)]
+    part = LossRules(pro_rata_credit=True)
     (y,) = tax.years(sold, [d], [], None, 0.25, 0.25, 2025, interest=[cash])
-    assert (y.against_dividends, y.spared, y.refund) == (400, (400,), 0)
-    assert (y.interest, y.owed) == (200, pytest.approx(60 + 30))
-    assert y.due == pytest.approx(90)
-    assert y.capital == 600 + 200
-    # An account that withholds paid it there: the same loss brings its 40 back.
+    assert (y.against_dividends, y.spared, y.refund) == (200, (200,), 0)
+    assert (y.interest, y.owed) == (200, pytest.approx(50 + 30))
+    assert y.due == pytest.approx(80)
+    assert y.capital == 800 + 200
+    (y,) = tax.years(sold, [d], [], None, 0.25, 0.25, 2025, part)
+    assert (y.owed, y.foreign_left) == (pytest.approx(80), 0)
+    # An account that withholds paid it there: the same loss brings its 50 back.
     held = replace(d, owed=False)
     (y,) = tax.years(sold, [held], [], None, 0.25, 0.25, 2025)
-    assert (y.refund, y.owed, y.due) == (pytest.approx(40), 0, pytest.approx(-40))
+    assert (y.refund, y.owed, y.due) == (pytest.approx(50), 0, pytest.approx(-50))
+    (y,) = tax.years(sold, [held], [], None, 0.25, 0.25, 2025, part)
+    assert (y.refund, y.owed, y.due) == (pytest.approx(20), 0, pytest.approx(-20))
+    # A loss of 700 leaves 300, whose 75 of tax take half of the 150: 75 are for later years.
+    (y,) = tax.years([(day, -700.0, True)], [d], [], None, 0.25, 0.25, 2025)
+    assert (y.owed, y.foreign_left) == (pytest.approx(0), pytest.approx(75))
     # A rule that sets no loss against dividends leaves all of it to pay.
     (y,) = tax.years(sold, [d], [], None, 0.25, 0.25, 2025, LossRules(dividends=False))
     assert (y.refund, y.owed, y.spared) == (0, pytest.approx(100), (0,))
@@ -300,7 +311,9 @@ def test_a_tax_not_withheld_is_the_only_difference(
     day = date(2025, 4, 1)
     sold = [(day, v, abroad) for v, abroad in pieces]
     dividends = [
-        tax.Dividend(day, gross, 0.0, rate, US if abroad else IL, owed=owed)
+        tax.Dividend(
+            day, gross, 0.0, rate, US if abroad else IL, 0, "", owed, 0.25 - rate if abroad else 0.0
+        )
         for gross, rate, abroad, owed in paid
     ]
     cash = [tax.Interest(day, gross, 0.0, rate) for gross, rate in interest]

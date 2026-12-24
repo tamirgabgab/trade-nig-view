@@ -37,6 +37,7 @@ const RULES: readonly (readonly [keyof LossRules, string])[] = [
   ['dividends', 'Set losses against dividends too'],
   ['funds', 'Also against what Israeli funds paid out'],
   ['carry', 'Carry the rest to later years'],
+  ['pro_rata_credit', 'Credit foreign tax only on the part of a dividend the losses left'],
 ];
 
 const HINTS: Record<LossMode, string> = {
@@ -177,7 +178,8 @@ export function TaxSettings() {
               type="checkbox"
               checked={losses[key]}
               disabled={
-                (key !== 'set_off' && !losses.set_off) || (key === 'funds' && !losses.dividends)
+                (key !== 'set_off' && !losses.set_off) ||
+                ((key === 'funds' || key === 'pro_rata_credit') && !losses.dividends)
               }
               onChange={(event) => {
                 setLosses({ ...losses, [key]: event.target.checked });
@@ -186,6 +188,11 @@ export function TaxSettings() {
             {label}
           </label>
         ))}
+        <p className={styles.hint}>
+          Unticked, all the tax withheld abroad on a year’s dividends counts against Israel’s tax on
+          what the losses left of them, and what is above it is shown as left for later years.
+          Ticked is stricter: the foreign tax on the part a loss took is not counted, now or later.
+        </p>
         <p className={styles.hint}>
           Portfolio › Income &amp; tax counts by these at once, and the Planner in its next run: a
           plan taxed every year, and Withdraw. Without “Set losses against gains”, the rebalancing

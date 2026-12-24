@@ -612,8 +612,10 @@ def index_sold(
         if t.kind != "dividend" or rate is None:
             continue
         paid = t.amount or 0.0
-        kept = tax.israeli_rate(t.currency, paid, t.tax, base.dividend_rate, issuer)
-        dividends.append(tax.Dividend(t.day, paid * rate, t.tax * rate, kept, issuer))
+        kept, abroad = tax.dividend_rates(t.currency, paid, t.tax, base.dividend_rate, issuer)
+        dividends.append(
+            tax.Dividend(t.day, paid * rate, t.tax * rate, kept, issuer, foreign_rate=abroad)
+        )
     taxed = replace(
         base,
         pieces=[(p.day, v, issuer.abroad) for p, v in pieces],

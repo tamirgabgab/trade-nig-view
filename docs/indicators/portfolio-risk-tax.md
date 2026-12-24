@@ -75,7 +75,9 @@ $$
 
 **A tax year** nets its pieces to $N$ (a net loss from abroad is first spent on the year's dividends from abroad), then:
 a loss carried in from earlier years against a positive $N$; a negative $N$ against the year's dividends taxed in Israel (when the dividend rate is at most 25 %), each returning its Israeli
-tax $\text{refund} = \sum_k a_k\, d_k$; the rest carried forward only. The estimated tax is the gains rate times what
+tax $\text{refund} = \sum_k a_k\, d_k$; the rest carried forward only. On a dividend from abroad the tax withheld there is
+credited whole against Israel's 25 % of what the loss left ([the formula](learn:tax-years#one-year)), so a loss gives back 25 % of
+it until nothing is left to pay; the foreign tax above that is **Foreign tax left**. The estimated tax is the gains rate times what
 is left taxable. What an Israeli fund or ETF paid out takes no loss. These are the rules **By the law**; Settings › Tax
 has stricter and more lenient ones, and [Tax by year](learn:tax-years) has each rule's source.
 
@@ -83,7 +85,7 @@ has stricter and more lenient ones, and [Tax by year](learn:tax-years) has each 
 |---|---|---|
 | $N$ | the year's taxable results netted, with the part of a loss abroad already spent on dividends abroad added back | ₪ |
 | $a_k$ | the part of dividend $k$ the loss is set against | ₪ |
-| $d_k$ | Israel's rate on dividend $k$ (what Israel kept after the credit for tax withheld abroad) | fraction, 0 to 25 % |
+| $d_k$ | what a shekel of the loss gives back: the tax rate of a dividend taxed in Israel; from abroad 25 % while Israel's tax lasts, then 0 | fraction, 0 to 25 % |
 
 **What a sale adds** is the year with it less the year without it, for one simulated sale, for a holding's **Tax if
 sold**, for the whole portfolio and for each sale of the rebalancing plan:
@@ -404,9 +406,9 @@ No row of the ledger shows it, and your return is after it.
   today's in the earlier years too, and a Tel Aviv fund's variable fee is left out. The commissions and fees in the profit of
   Decisions are the same shekels, not more.
 - The papers file and pay nothing. A lot bought before 2006 has rules of its own that are not computed. The lines of
-  Form 1324 are the form's of 2025, with no credit for the tax paid abroad, and a bond's coupon is not told apart from interest
+  Form 1324 are the form's of 2025, with no credit computed beside them, and a bond's coupon is not told apart from interest
   on cash.
-- Not modelled: the tax withheld abroad above Israel's, a substantial shareholder's rate, the yearly return a
+- Not modelled: the foreign tax a year leaves credited in a later one, a substantial shareholder's rate, the yearly return a
   carried loss needs, and a bank's own set-off; the conversion spread of a bank.
 
 - The US assets are only what is in this ledger: the employer's shares and accounts not typed here are not counted. An

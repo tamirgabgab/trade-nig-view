@@ -2,7 +2,8 @@
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
   0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232), RM6 (ADR 0236), RM7 (ADR 0234), RM8
-  (ADR 0238), RM9 (ADR 0242), RM10 (ADR 0244) and RM11 (ADR 0247) are done; the demo is pending.
+  (ADR 0238), RM9 (ADR 0242), RM10 (ADR 0244) and RM11 (ADR 0247) are done; the demo is pending. The credit for tax withheld
+  abroad after a set-off, left open by RM11, was decided and changed on 2026-12-24 (ADR 0250).
   Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
@@ -486,6 +487,8 @@ Decided without a question (the user may change them):
   [Ghostfolio](https://github.com/ghostfolio/ghostfolio)
 
 ## Proposals for a later round
+- **An earlier year's foreign tax credited in a later one** (ADR 0250 shows it by year and credits nothing): linked to the CPI, the
+  oldest first, for five years, and only what the user marks as claimed in the annual return.
 - **A line for the goals in Today** when the odds of one fall below the share it should have (offered in RM11, not picked).
 - **A real transaction linked to its journal decision** (25, put off by the user before RM9, 2026-12-23): the planned entry, units and
   day beside the real ones, for the trades planned in the Trade plan; kept on the ledger's side, since the chat's `journal` tool

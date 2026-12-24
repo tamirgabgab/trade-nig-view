@@ -41,6 +41,7 @@ from app.macro.service import MacroService
 from app.models.planner import IssuerIn, LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
+from app.planner.capital_gains import CREDIT_YEARS
 from app.settings_live import LiveSettings
 from app.storage.ledger import AccountRow, LedgerStore, TermsRow
 
@@ -224,6 +225,11 @@ class LedgerTaxYear(BaseModel):
     more_without: float = Field(
         description="The tax the year would owe more if no loss at risk counted"
     )
+    foreign_left: float = Field(
+        description="Tax withheld abroad on the year's dividends that no Israeli tax is left to "
+        "credit it against, after the losses: no other year here uses it"
+    )
+    foreign_left_until: int = Field(description="The last tax year `foreign_left` is credited in")
     advance_paid: float = Field(
         description="What the user marked as paid with the year's half-year reports (RM3)"
     )
@@ -477,10 +483,9 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
             # other country's. Else in shekels, or of an Israeli company, it is Israel's.
             owed = issuer.abroad and not withheld_here
             held = "USD" if owed else t.currency
-            rate = tax.israeli_rate(held, gross, t.tax, dividend_rate, issuer)
-            dividends.append(
-                tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer, t.account_id, symbol, owed)
-            )
+            here, there = tax.dividend_rates(held, gross, t.tax, dividend_rate, issuer)
+            row = (t.day, gross * x, t.tax * x, here, issuer, t.account_id, symbol, owed, there)
+            dividends.append(tax.Dividend(*row))
         elif t.kind == "interest":
             rate = 0.0 if withheld_here else max(0.0, asked[t.currency] - t.tax / gross)
             interest.append(
@@ -705,6 +710,7 @@ def portfolio_income(
                 **asdict(y),
                 at_risk=risks[y.year],
                 more_without=w.due - y.due,
+                foreign_left_until=y.year + CREDIT_YEARS,
                 advance_paid=advanced[y.year],
                 left_to_pay=y.due - y.tax_paid - advanced[y.year],
             )

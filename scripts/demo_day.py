@@ -882,7 +882,8 @@ def _tax_years(api: Api) -> str:
     if not view["securities"]:
         raise Skip("the ledger has traded nothing yet: no security to classify and no tax year")
     rules = view["losses"]
-    rate = api.get("/settings")["settings"]["planner"]["gains_tax_pct"] / 100
+    planner = api.get("/settings")["settings"]["planner"]
+    rate, rate_of_dividends = planner["gains_tax_pct"] / 100, planner["dividend_tax_pct"] / 100
     for y in view["years"]:
         need(y["taxable"] >= 0 and y["carried_out"] >= 0, f"{y['year']}: a negative amount")
         need(
@@ -896,6 +897,12 @@ def _tax_years(api: Api) -> str:
                 math.isclose(y["taxable"] - y["carried_out"], kept, abs_tol=AGORA),
                 f"{y['year']}: the losses set off and carried do not add up",
             )
+        # Foreign tax is left only where a loss was set against dividends, and never by the part.
+        need(
+            0 <= y["foreign_left"] <= rate_of_dividends * y["against_dividends"] + AGORA
+            and not (rules["pro_rata_credit"] and y["foreign_left"]),
+            f"{y['year']}: the foreign tax left does not fit the dividends a loss was set against",
+        )
     waiting = any(not s["checked"] for s in view["securities"])
     return "the tax years add up, every loss set off or carried once; " + (
         "some securities are Not checked yet" if waiting else "every security is checked"

@@ -79,6 +79,11 @@ class LossSettings(BaseModel):
         default=LAW.funds, description="Also against what an Israeli fund or ETF paid out"
     )
     carry: bool = Field(default=LAW.carry, description="The rest goes on to later years")
+    pro_rata_credit: bool = Field(
+        default=LAW.pro_rata_credit,
+        description="Of the tax withheld abroad on a dividend, credit only the part of what a loss "
+        "left; off: all of it, up to Israel's tax",
+    )
 
     def rules(self) -> LossRules:
         return LossRules(**self.model_dump())

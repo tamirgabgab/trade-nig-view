@@ -655,10 +655,12 @@ next run. Everything here is an estimate, not tax advice.
     from abroad, then a loss is set against the year's gains and its dividends taxed in Israel, what an Israeli fund
     paid out takes no loss, and the rest is carried on.
   - **Lenient:** the year's losses are one pool against every gain and dividend, an Israeli fund's payouts too. It
-    can show less tax than the law; it is how ChartLab counted before these rules.
-- **The five rules:** **Set losses against gains**, **Losses from abroad go first against income from abroad**, **Set
-  losses against dividends too**, **Also against what Israeli funds paid out** and **Carry the rest to later years**.
-  Changing one makes the mix **Custom**; a rule that depends on another is grey while that one is off.
+    can show less tax than the law.
+- **The six rules:** **Set losses against gains**, **Losses from abroad go first against income from abroad**, **Set
+  losses against dividends too**, **Also against what Israeli funds paid out**, **Carry the rest to later years** and
+  **Credit foreign tax only on the part of a dividend the losses left**. The last one is off in all three modes: all the
+  tax withheld abroad on a year's dividends stands against Israel's tax on what the losses left of them. Ticked is stricter:
+  of ₪10,000 with ₪1,500 withheld abroad and a loss of ₪4,000, Israel takes ₪600 and not ₪0. Changing one makes the mix **Custom**; a rule that depends on another is grey while that one is off.
 - **A loss bought back:** what a loss is to the tax when units of its symbol were bought near the sale, in any of your
   accounts: **Counted as any other**, **Counted, and marked “At risk”** (its rows then say the tax without it too) or
   **Not counted**. **Near: days before or after the sale** is 7 at first (0 to 60; 0 is the same day). Choosing Lenient,

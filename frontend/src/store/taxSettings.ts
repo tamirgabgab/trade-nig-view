@@ -9,11 +9,21 @@ import type { BoughtBack, PortfolioSettings } from './portfolioSettings.ts';
 export type LossRules = Required<Schemas['LossSettings']>;
 export type LossMode = 'strict' | 'law' | 'lenient' | 'custom';
 
+const preset = (change: Partial<LossRules>): LossRules => ({
+  set_off: true,
+  foreign_first: true,
+  dividends: true,
+  funds: false,
+  carry: true,
+  pro_rata_credit: false,
+  ...change,
+});
+
 /** The backend's `capital_gains.LAW`, `STRICT` and `LENIENT`. */
 export const LOSS_MODES: Record<Exclude<LossMode, 'custom'>, LossRules> = {
-  strict: { set_off: true, foreign_first: true, dividends: false, funds: false, carry: false },
-  law: { set_off: true, foreign_first: true, dividends: true, funds: false, carry: true },
-  lenient: { set_off: true, foreign_first: false, dividends: true, funds: true, carry: true },
+  strict: preset({ dividends: false, carry: false }),
+  law: preset({}),
+  lenient: preset({ foreign_first: false, funds: true }),
 };
 export const LOSS_DEFAULTS = LOSS_MODES.law;
 const KEYS = Object.keys(LOSS_DEFAULTS) as (keyof LossRules)[];
@@ -61,7 +71,8 @@ export function lossesSentence(rules: LossRules): string {
   }
   if (rules.dividends) {
     const paid = rules.funds ? "dividends and Israeli funds' payouts" : 'dividends';
-    parts.push(`then against its ${paid} taxed in Israel (their tax comes back)`);
+    const credit = rules.pro_rata_credit ? ', foreign tax credited only on what is left' : '';
+    parts.push(`then against its ${paid} taxed in Israel (their tax comes back${credit})`);
   }
   parts.push(rules.carry ? 'and the rest is carried forward only' : 'and the rest is not counted');
   return `${parts.join(', ')}.`;

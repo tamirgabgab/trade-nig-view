@@ -48,6 +48,31 @@ def _piece(proceeds: float, cost: float, indexed: float, law: bool) -> float:
     return min(gain - min(inflation, 0.0), 0.0)
 
 
+def _slips(paid: list[tuple[float, float, AssetData]], taxes: Taxes) -> list[dict[str, float]]:
+    """What a loss may be set against of the dividends ``paid`` (amount, Israel's rate, asset), the
+    one that saves most first. The dividends taxed abroad are one basket (ADR 0250): a loss saves
+    the whole rate until the tax withheld there covers Israel's on the rest, and nothing after."""
+    rules, whole = taxes.losses, taxes.dividend
+    if whole > 0.25:
+        return []
+    slips = [
+        (amount, rate, a.abroad, a.withheld)
+        for amount, rate, a in paid
+        if rules.funds or not a.fund
+    ]
+    if not rules.pro_rata_credit:
+        basket = [x for x in slips if x[2] and x[3] > 0]
+        slips = [x for x in slips if x not in basket]
+        gross = sum(x[0] for x in basket)
+        covered = sum(x[0] * min(x[3], whole) for x in basket) / whole
+        slips += [(gross - covered, whole, True, 0.0), (covered, 0.0, True, 0.0)]
+    return [
+        {"left": amount, "rate": rate, "abroad": abroad}
+        for amount, rate, abroad, _ in sorted(slips, key=lambda x: -x[1])
+        if rate > 0 or (abroad and rules.foreign_first)
+    ]
+
+
 def _by_source(
     year: Results, carried: float, paid: list[tuple[float, float, AssetData]], taxes: Taxes
 ) -> tuple[float, float, float]:
@@ -58,11 +83,7 @@ def _by_source(
     if not rules.set_off:
         return up + up_abroad, 0.0, 0.0
     gains = {"home": up, "abroad": up_abroad}
-    slips = [
-        {"left": amount, "rate": rate, "abroad": a.abroad}
-        for amount, rate, a in sorted(paid, key=lambda row: -row[1])
-        if taxes.dividend <= 0.25 and not (a.fund and not rules.funds) and (rate > 0 or a.abroad)
-    ]
+    slips = _slips(paid, taxes)
     back = 0.0
 
     def fill(loss: float, route: list[str]) -> float:
@@ -169,24 +190,21 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
     def settled(year: Results) -> tuple[float, float, float]:
         """(taxable, refund, carried) of the year: one pool (the lenient rules, all there was
         before RM0), or by where each loss came from."""
-        if taxes.losses != LENIENT:
-            paid = [
-                (dividends[a], max(lost(a) - assets[a].withheld, 0.0), assets[a])
-                for a in range(len(assets))
-            ]
+        paid = [
+            (dividends[a], max(lost(a) - assets[a].withheld, 0.0), assets[a])
+            for a in range(len(assets))
+        ]
+        if taxes.losses.foreign_first:
             return _by_source(year, state["carried"], paid, taxes)
         net, carried = sum(map(sum, year)), state["carried"]
         if net >= 0:
             used = min(carried, net)
             return net - used, 0.0, carried - used
         loss, offset, refund = -net, 0.0, 0.0
-        if taxes.dividend <= 0.25:
-            rates = [max(lost(a) - assets[a].withheld, 0.0) for a in range(len(assets))]
-            for a in sorted(range(len(assets)), key=lambda x: -rates[x]):
-                if rates[a] > 0 and offset < loss:
-                    take = min(dividends[a], loss - offset)
-                    offset += take
-                    refund += take * rates[a]
+        for slip in _slips(paid, taxes):
+            take = min(slip["left"], loss - offset)
+            offset += take
+            refund += take * slip["rate"]
         return 0.0, refund, carried + loss - offset
 
     def close(d: int, year: int, sold_out: bool) -> None:
@@ -325,19 +343,20 @@ def _assets(seed: int) -> list[AssetData]:
 @pytest.mark.parametrize("seed", [1, 2])
 @pytest.mark.parametrize(
     "losses",
-    [LENIENT, LAW, STRICT, LossRules(set_off=False)],
-    ids=["lenient", "law", "strict", "none"],
+    [LENIENT, LAW, STRICT, LossRules(set_off=False), LossRules(pro_rata_credit=True)],
+    ids=["lenient", "law", "strict", "none", "part"],
 )
 def test_the_engine_equals_the_golden_model(
     base: TaxBase, rebalance: bool, seed: int, losses: LossRules
 ) -> None:
     """``AAA`` is an American share whose dividends were all taxed there, ``BBB`` an Israeli fund,
-    ``FFF`` a share that falls and pays dividends: Israeli, or from abroad when rebalanced."""
+    ``FFF`` a share that falls and pays dividends: Israeli, or from abroad when rebalanced, with
+    15 % withheld there."""
     rng = np.random.default_rng(seed)
     assets = _assets(seed)
     assets[0] = replace(assets[0], abroad=True)
     assets[1] = replace(assets[1], fund=True)
-    assets[2] = replace(assets[2], abroad=rebalance)
+    assets[2] = replace(assets[2], abroad=rebalance, withheld=0.15 * rebalance)
     cpi = assumed_cpi(day_number(START), day_number(END), mu=0.03, sigma=0.02, phi=0.5, rng=rng)
     deposits = expand(
         [Deposit(START, 10_000.0), Deposit(date(2021, 7, 31), 5_000.0)],
@@ -473,6 +492,21 @@ def test_the_tax_withheld_abroad_is_credited_up_to_israels() -> None:
         at_end = run_market([foreign], [Deposit(START, 10_000.0)], END, cpi=FLAT_CPI)
         assert at_end.foreign_tax == pytest.approx(sum(y.foreign_tax for y in result.years))
         assert at_end.dividend_tax == pytest.approx(result.dividend_tax)
+
+
+def test_a_loss_returns_the_whole_rate_until_the_foreign_tax_covers_the_rest() -> None:
+    """A dividend of about 200 with 10 % withheld abroad, then a fall of 1 %: each shekel of the
+    loss, about 100, returns 25 % of it, not the 15 % Israel took (ADR 0250). By its part, 15 %."""
+    data = _steps([(START, 100.0), (date(2020, 6, 1), 99.0)], dividends=[date(2020, 3, 2)])
+    foreign = replace(data, withheld=0.1, abroad=True)
+    for losses, rate in ((LAW, 0.25), (LossRules(pro_rata_credit=True), 0.15)):
+        taxes = replace(YEARLY, losses=losses)
+        money = [Deposit(START, 10_000.0)]
+        result = run_market([foreign], money, date(2020, 12, 30), taxes=taxes, cpi=FLAT_CPI)
+        year = result.years[-1]
+        assert 90 < year.against_dividends < 0.6 * year.dividends
+        assert year.refund == pytest.approx(rate * year.against_dividends)
+        assert year.dividend_tax == pytest.approx(0.15 * year.dividends)
 
 
 def test_by_the_law_at_the_end_a_gain_below_inflation_is_not_taxed_nor_a_loss() -> None:

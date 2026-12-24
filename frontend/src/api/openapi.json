@@ -49738,6 +49738,16 @@
             "title": "More Without",
             "description": "The tax the year would owe more if no loss at risk counted"
           },
+          "foreign_left": {
+            "type": "number",
+            "title": "Foreign Left",
+            "description": "Tax withheld abroad on the year's dividends that no Israeli tax is left to credit it against, after the losses: no other year here uses it"
+          },
+          "foreign_left_until": {
+            "type": "integer",
+            "title": "Foreign Left Until",
+            "description": "The last tax year `foreign_left` is credited in"
+          },
           "advance_paid": {
             "type": "number",
             "title": "Advance Paid",
@@ -49770,6 +49780,8 @@
           "surtax",
           "at_risk",
           "more_without",
+          "foreign_left",
+          "foreign_left_until",
           "advance_paid",
           "left_to_pay"
         ],
@@ -51908,6 +51920,12 @@
             "title": "Carry",
             "description": "The rest goes on to later years",
             "default": true
+          },
+          "pro_rata_credit": {
+            "type": "boolean",
+            "title": "Pro Rata Credit",
+            "description": "Of the tax withheld abroad on a dividend, credit only the part of what a loss left; off: all of it, up to Israel's tax",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -60801,7 +60819,8 @@
               "foreign_first": true,
               "dividends": true,
               "funds": false,
-              "carry": true
+              "carry": true,
+              "pro_rata_credit": false
             }
           },
           "study_fund": {

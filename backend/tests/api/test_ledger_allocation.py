@@ -472,6 +472,47 @@ def test_a_dividend_in_shekels_from_abroad_owes_israels_tax_too(client: TestClie
     assert owed() == (pytest.approx(150), 100)
 
 
+@pytest.mark.parametrize(
+    ("sold_for", "withheld", "owed", "left"),
+    [
+        # A loss of 2,000: 25% of the 8,000 left is 2,000, less the 1,500 withheld there.
+        (8_000, False, 500, 0),
+        # Of 7,000: 750 on the 3,000 left, and the other 750 stay for five years.
+        (3_000, False, 0, 750),
+        # The bank took 1,000 at the dividend: 500 and 1,000 of it come back.
+        (8_000, True, -500, 0),
+        (3_000, True, -1_000, 750),
+    ],
+)
+def test_the_whole_foreign_tax_stands_against_what_a_loss_left_of_the_dividends(
+    client: TestClient, sold_for: int, withheld: bool, owed: int, left: int
+) -> None:
+    """ADR 0250, by hand: a dividend of 10,000 from abroad with 1,500 withheld there."""
+    a = _account(client)
+    terms = {"fee_min": 0, "fee_pct": 0, "tax_exempt": None, "tax_withheld": withheld}
+    assert client.put(f"/api/ledger/accounts/{a}/terms", json=terms).status_code == 204
+    issuers = {"FOR": {"kind": "share", "country": "US"}}
+    row = {"currency": "USD", "symbol": "FOR"}
+    _add(client, a, **row, kind="buy", units=10, amount=10_000, day="2025-01-02")
+    assert client.put("/api/ledger/securities", json=issuers).status_code == 204
+    _add(client, a, **row, kind="dividend", amount=10_000, tax=1_500, day="2025-01-02")
+    _add(client, a, **row, kind="sell", units=10, amount=sold_for, day="2025-01-02")
+
+    def year() -> dict[str, Any]:
+        return next(y for y in _get(client, "income")["years"] if y["year"] == 2025)
+
+    got = year()
+    rate = got["dividends"] / 10_000  # shekels to a dollar that day
+    assert got["left_to_pay"] == pytest.approx(owed * rate)
+    assert got["foreign_left"] == pytest.approx(left * rate, abs=1e-6)
+    assert got["foreign_left_until"] == 2030
+    _settings(client, losses={"pro_rata_credit": True})
+    got = year()
+    kept = 0.10 * sold_for - (1_000 if withheld else 0)
+    assert got["left_to_pay"] == pytest.approx(kept * rate)
+    assert got["foreign_left"] == 0
+
+
 def test_a_row_dated_ahead_hides_no_dividend_expected_before_it(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

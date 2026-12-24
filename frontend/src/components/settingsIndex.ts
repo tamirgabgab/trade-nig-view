@@ -510,6 +510,11 @@ export const INDEX: readonly Entry[] = [
   ['Set losses against dividends too', 'tax', 'planner.losses.dividends'],
   ['Also against what Israeli funds paid out', 'tax', 'planner.losses.funds'],
   ['Carry the rest to later years', 'tax', 'planner.losses.carry'],
+  [
+    'Credit foreign tax only on the part of a dividend the losses left',
+    'tax',
+    'planner.losses.pro_rata_credit',
+  ],
   ['A loss whose symbol was bought again near the sale', 'tax', 'portfolio.bought_back'],
   ['Near: days before or after the sale', 'tax', 'portfolio.bought_back_days'],
   ['Smallest saving listed (Year-end list)', 'tax', 'portfolio.min_saving_ils'],

@@ -351,7 +351,9 @@ user's machine.
   dividends from abroad, what an Israeli fund paid out takes no loss, and only what is left is carried. **Securities
   and their issuers** in Income & tax holds each security's kind and its issuer's country (an Israeli company that
   trades in New York is Israeli), suggested by the app and **Not checked** until you confirm it; the Planner counts a
-  confirmed security the same way.
+  confirmed security the same way. The tax withheld abroad on a year's dividends is credited whole against Israel's tax on
+  what the losses left of them, and **Foreign tax left** shows what is above it, for five more years; a stricter rule in
+  Settings › Tax credits only its part (ADR 0250).
 - **What a sale would leave** (RM1, ADR 0218): **Simulate sale** in Holdings, or the chart's right-click menu, shows the
   lots, the fee, the tax the sale adds to the year after your other sales and losses, and what stays, today beside
   January; or the units that leave the money you need, from each holding. Holdings shows each one's tax if sold, and Net

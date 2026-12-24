@@ -18,7 +18,15 @@ from app.ledger.allocation import CASH, Position
 from app.ledger.guard import US_BAND, US_LIMIT, step, us_assets
 from app.ledger.securities import Security
 from app.ledger.year_end import saved
-from app.planner.capital_gains import LAW, LENIENT, Paid, YearResults, settle, taxable
+from app.planner.capital_gains import (
+    LAW,
+    LENIENT,
+    LossRules,
+    Paid,
+    YearResults,
+    settle,
+    taxable,
+)
 
 ISSUERS: dict[str, IssuerKind] = {"AAPL": "share", "SPY": "fund"}
 
@@ -147,6 +155,22 @@ def test_portfolio_risk_tax_us_assets_beside_the_cash() -> None:
     us = us_assets(lines, known, {1}, 3.5)
     assert (us.total, us.cash) == (62_000.0, 5_000.0)
     assert (US_LIMIT, US_LIMIT - US_BAND) == (60_000.0, 57_000.0)
+
+
+@pytest.mark.parametrize(
+    ("loss", "israel", "left", "stricter"),
+    [(0, 1_000, 0, 1_000), (2_000, 500, 0, 800), (4_000, 0, 0, 600), (7_000, 0, 750, 300)],
+)
+def test_tax_years_a_dividend_with_less_than_25_withheld_abroad(
+    loss: float, israel: float, left: float, stricter: float
+) -> None:
+    day = date(2026, 6, 1)
+    us = Issuer("share", "US")
+    paid = tax.Dividend(day, 10_000.0, 1_500.0, 0.10, us, owed=True, foreign_rate=0.15)
+    for rules, owed, kept in ((LAW, israel, left), (LossRules(pro_rata_credit=True), stricter, 0)):
+        sold = [(day, -loss, True)]
+        (year,) = tax.years(sold, [paid], [], None, 0.25, 0.25, 2026, rules)
+        assert (year.due, year.foreign_left) == (pytest.approx(owed), pytest.approx(kept))
 
 
 @pytest.mark.parametrize(

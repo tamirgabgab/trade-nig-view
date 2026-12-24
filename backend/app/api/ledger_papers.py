@@ -37,7 +37,7 @@ from app.ledger import form1324, tax
 from app.ledger.advance import HalfNo
 from app.ledger.bought_back import AGORA
 from app.models.settings import AppSettings
-from app.planner.capital_gains import Paid, YearResults, settle
+from app.planner.capital_gains import YearResults, settle
 from app.storage.ledger import LedgerStore, TermsRow
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
@@ -176,11 +176,7 @@ def _unused_loss(ground: Ground, accounts: set[int], half: adv.Half) -> float:
         for r, (day, value, abroad) in zip(taxable, ground.recorded.sold, strict=True):
             if r.piece.account_id == a and first <= day <= half.end and value is not None:
                 year.add(value, abroad)
-        paid = [
-            Paid(d.gross, d.israeli_rate, d.issuer.abroad, d.issuer.israeli_fund)
-            for d in base.dividends
-            if d.account_id == a and first <= d.day <= half.end
-        ]
+        paid = [d.paid for d in base.dividends if d.account_id == a and first <= d.day <= half.end]
         total += settle(year, 0.0, paid, base.dividend_rate, base.rules).left
     return total
 

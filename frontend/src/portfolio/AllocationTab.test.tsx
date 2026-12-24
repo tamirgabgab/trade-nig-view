@@ -330,6 +330,8 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
             taxable: 800,
             tax: 200,
             owed: 12,
+            foreign_left: 750,
+            foreign_left_until: 2030,
             carried_out: 0,
             tax_paid: 150,
             advance_paid: 80,
@@ -366,6 +368,8 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
   const tax = screen.getByRole('table', { name: 'Tax years' });
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪200.00');
   expect(within(tax).getByRole('columnheader', { name: 'Left to pay' })).toBeVisible();
+  expect(within(tax).getByRole('columnheader', { name: 'Foreign tax left' })).toBeVisible();
+  expect(within(tax).getByRole('cell', { name: '₪750.00 (until 2030)' })).toBeVisible();
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪80.00−₪30.00');
   // What an account with no Israeli tax withheld still owes (RM11).
   expect(
