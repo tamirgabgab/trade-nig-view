@@ -15,7 +15,7 @@ import { expressionOn, type ExpressionReads } from './ruleTarget.ts';
 import { type PinRef, Schematic } from './Schematic.tsx';
 import { blockAt } from './schematicText.ts';
 import { symbolName } from './symbolName.ts';
-import type { ExpressionDraft } from './useExpressionDraft.ts';
+import { type ExpressionDraft, linesOf } from './useExpressionDraft.ts';
 import { useFolds } from './useFolds.ts';
 
 const NONE = [] as const;
@@ -29,11 +29,10 @@ const NO_CHART = {
 
 type Span = readonly [number, number];
 
-/** A block that was given a value: `id` in the drawing `from`, `now` in the next one, `to`. */
+/** A block that was given a value: its place in each drawing from the one it was asked in to `to`,
+ *  the last one asked for. */
 interface Given {
-  id: number;
-  from: string;
-  now: number;
+  places: Partial<Record<string, number>>;
   to: string;
 }
 
@@ -104,7 +103,7 @@ export function ExpressionSchematic({
 
   const key = drawn?.lines.join('\n');
   // Not the drawing of the step before, whose blocks and places are others.
-  const asked = [text, ...draft.loose].join('\n');
+  const asked = linesOf(draft);
   const current = key === asked;
   const inText = current && text === draft.text;
   // The parts of a saved expression stand where its $name does: the text alone does not tell them.
@@ -112,9 +111,10 @@ export function ExpressionSchematic({
   // The fields of a block that was given a value stay while the next drawing is read, with the
   // focus, what is typed in them and the buttons under them.
   const [given, setGiven] = useState<Given | null>(null);
-  const kept = !current && given?.from === key && given?.to === asked ? given : null;
+  const kept = !current && key !== undefined && given?.to === asked ? given.places[key] : undefined;
+  const now = kept === undefined ? undefined : given?.places[asked];
   const selected = !current
-    ? (kept?.id ?? null)
+    ? (kept ?? null)
     : picked?.key === key && picked.span === String(span)
       ? picked.id
       : inText
@@ -143,16 +143,19 @@ export function ExpressionSchematic({
       </p>
     );
   const edit = async (change: SchematicEdit) => {
-    const got = await draft.edit(kept === null ? change : { ...change, block: kept.now });
+    const got = await draft.edit(now === undefined ? change : { ...change, block: now });
     if (got === null) return;
     setOpened(null);
-    const { text: made, drawn: shown, loose: apart } = got.step;
-    const next = [shown, ...apart].join('\n');
-    if (change.do === 'give' && got.block !== null && key !== undefined)
-      setGiven({ id: kept?.id ?? change.block, from: key, now: got.block, to: next });
+    const { block } = got;
+    const next = linesOf(got.step);
+    if (change.do === 'give' && block !== null && key !== undefined) {
+      // Made of a later step than the drawing it was asked in: the one before it left the places.
+      const first = linesOf(got.from) === key ? { [key]: change.block } : undefined;
+      setGiven((g) => ({ places: { ...(first ?? g?.places), [next]: block }, to: next }));
+    }
     if (document.activeElement instanceof HTMLTextAreaElement) return; // on to the text already
-    const end: Span = [made.length, made.length];
-    if (got.block !== null) setPicked({ id: got.block, key: next, span: String(end) });
+    const end: Span = [got.step.text.length, got.step.text.length];
+    if (block !== null) setPicked({ id: block, key: next, span: String(end) });
     refocus.current = true;
     onPick(end);
   };
@@ -241,7 +244,7 @@ export function ExpressionSchematic({
           id={selected}
           blocks={blocks}
           onPin={(pin) => {
-            open({ block: kept?.now ?? selected, pin });
+            open({ block: now ?? selected, pin });
           }}
           onEdit={(change) => void edit(change)}
         />

@@ -15,8 +15,13 @@ export interface Step {
   ahead: boolean;
 }
 
-/** What a change of the drawing made: the step after it, and the block to mark in its drawing. */
+/** The drawing of a step, as the lines that the backend tells it by. */
+export const linesOf = (step: Pick<Step, 'drawn' | 'loose'>) =>
+  [step.drawn, ...step.loose].join('\n');
+
+/** What a change of the drawing made: of which step, the one after it, and the block to mark there. */
 interface Change {
+  from: Step;
   step: Step;
   block: number | null;
 }
@@ -123,12 +128,10 @@ export function useExpressionDraft(text: string, onText?: (from: string, to: str
         ahead: false,
       };
       onText?.(from.text, step.text);
-      const same =
-        [step.drawn, ...step.loose].join('\n') === [from.drawn, ...from.loose].join('\n');
       // The same value again (Enter, and then the field is left) is no step.
-      if (!same) setHistory((h) => push(h, step));
+      if (linesOf(step) !== linesOf(from)) setHistory((h) => push(h, step));
       setError(null);
-      return { step, block: got.block };
+      return { from, step, block: got.block };
     } catch (e) {
       setError(errorText(e));
       return null;

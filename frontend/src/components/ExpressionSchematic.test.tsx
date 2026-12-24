@@ -10,6 +10,8 @@ import { type ExpressionDraft, useExpressionDraft } from './useExpressionDraft.t
 
 let draft: ExpressionDraft;
 let answers: (() => void)[] = [];
+/** What a change of the drawing waits for. */
+let held: Promise<void> = Promise.resolve();
 
 function Host() {
   const mine = useExpressionDraft('sma(20)');
@@ -40,8 +42,10 @@ const answer = async () => {
   });
 };
 
-it('keeps a block’s fields while its own value is drawn, and no other change’s (LK16)', async () => {
+/** The backend: `sma(20)` is one block with one parameter, and a drawing waits for `answer`. */
+function setUp() {
   answers = [];
+  held = Promise.resolve();
   stubApi({
     '/api/schematic': async (_url, init) => {
       const body = JSON.parse(init?.body as string) as SchematicBody;
@@ -54,16 +58,21 @@ it('keeps a block’s fields while its own value is drawn, and no other change�
       };
       return jsonResponse({ ...schematicOf(body), lines: [text], blocks: [block], root: 0 });
     },
-    '/api/schematic/edit': (_url, init) => {
+    '/api/schematic/edit': async (_url, init) => {
+      await held;
       const { edit } = JSON.parse(init?.body as string) as { edit: { text: string } };
       return jsonResponse({ text: `sma(${edit.text})`, draft: [], whole: true, block: 0 });
     },
   });
-  const user = userEvent.setup();
   renderWithQuery(<Host />);
   act(() => {
     draft.accept('sma(20)');
   });
+  return userEvent.setup();
+}
+
+it('keeps a block’s fields while its own value is drawn, and no other change’s (LK16)', async () => {
+  const user = setUp();
   await answer();
   const value = await screen.findByRole('textbox');
   await user.clear(value);
@@ -88,4 +97,59 @@ it('keeps a block’s fields while its own value is drawn, and no other change�
   });
   act(() => draft.undo?.()); // back to a text that a value once made
   expect(fields('ema(9)')).toBeNull();
+});
+
+it('keeps what is typed in a field while the drawing of the value before it is read (LK16)', async () => {
+  const user = setUp();
+  await answer();
+  const value = await screen.findByRole('textbox');
+  await user.clear(value);
+  await user.type(value, '10{Enter}');
+  await waitFor(() => {
+    expect(draft.text).toBe('sma(10)');
+  });
+  await user.clear(value);
+  await user.type(value, '8');
+  await answer();
+  await waitFor(() => {
+    expect(fields('sma(10)')).toBeInTheDocument();
+  });
+  expect(value).toHaveValue('8');
+  await user.tab();
+  await waitFor(() => {
+    expect(draft.text).toBe('sma(8)');
+  });
+  // The value that the drawing still shows is a change too: it is not the one that was set last.
+  await user.clear(value);
+  await user.type(value, '10{Enter}');
+  await waitFor(() => {
+    expect(draft.text).toBe('sma(10)');
+  });
+});
+
+it('keeps the fields where the drawing of one value comes while the next is on its way (LK16)', async () => {
+  const user = setUp();
+  await answer();
+  const value = await screen.findByRole('textbox');
+  await user.clear(value);
+  await user.type(value, '10{Enter}');
+  await waitFor(() => {
+    expect(draft.text).toBe('sma(10)');
+  });
+  let go: () => void = () => undefined;
+  held = new Promise((done) => {
+    go = done;
+  });
+  await user.clear(value);
+  await user.type(value, '8{Enter}');
+  await answer();
+  await waitFor(() => {
+    expect(fields('sma(10)')).toBeInTheDocument();
+  });
+  go();
+  await waitFor(() => {
+    expect(draft.text).toBe('sma(8)');
+  });
+  expect(fields('sma(10)')).toBeInTheDocument(); // the drawing of 8 is not in yet
+  expect(value).toBeInTheDocument(); // the same field: what is under the pointer did not move
 });
