@@ -36812,6 +36812,11 @@ export interface components {
             from: string | number;
             /** To */
             to: string | number;
+            /**
+             * Ahead
+             * @description Empty bars right of ``to`` when it was the newest bar: the chart opens on its newest bar again, with this room. None: the view ended inside the history
+             */
+            ahead?: number | null;
         };
         /** VolForecast */
         VolForecast: {

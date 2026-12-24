@@ -1469,16 +1469,20 @@ export class ChartEngine {
   }
 
   /** The right margin: Settings' bars, or room for a forecast past the last bar. Only a change:
-   *  applying the option scrolls to the latest bar, so a view scrolled back into the history is
-   *  put back afterwards (a restored view would be lost otherwise). */
+   *  applying the option scrolls to the latest bar, so a view scrolled back into the history, or
+   *  pulled to more room than either margin gives, is put back afterwards (a restored view would be
+   *  lost otherwise). */
   private applyRightOffset(): void {
     const margin = this.display.rightMargin;
     const offset = this.forecastAhead > 0 ? Math.max(margin, this.forecastAhead + 3) : margin;
     const ts = this.chart.timeScale();
-    if (offset === ts.options().rightOffset) return;
+    const was = ts.options().rightOffset;
+    if (offset === was) return;
     const before = ts.getVisibleLogicalRange();
     ts.applyOptions({ rightOffset: offset });
-    if (before !== null && before.to < this.bars.length - 1) ts.setVisibleLogicalRange(before);
+    if (before === null) return;
+    const room = before.to - (this.bars.length - 1);
+    if (room < 0 || room > Math.max(was, offset) + 0.5) ts.setVisibleLogicalRange(before);
   }
 
   private openingRange(): LogicalRange {

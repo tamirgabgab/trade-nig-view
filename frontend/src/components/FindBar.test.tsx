@@ -208,8 +208,8 @@ describe('Find on the chart (WV1)', () => {
     await user.type(await within(bar).findByLabelText('Condition to find'), 'close > 1');
     await waitFor(() => {
       expect(asked.at(-1)?.of).toMatchObject({ kind: 'expression', text: 'close > 1' });
+      expect(status(bar)).toHaveTextContent('3 found');
     });
-    expect(status(bar)).toHaveTextContent('3 found');
   });
 
   it('a watcher of other bars says which it reads', async () => {

@@ -66,6 +66,15 @@ def test_round_trip_with_revisions(client: TestClient) -> None:
     ]
 
 
+def test_the_room_right_of_the_newest_bar_is_kept(client: TestClient) -> None:
+    span = {"from": "2026-01-02", "to": "2026-03-31"}
+    assert put(client, "R", 0).json()["charts"][0]["visible_range"] == span  # as before QW7-9
+    put(client, "R", 1, visible_range={**span, "ahead": 12})
+    chart = client.get("/api/layouts/R").json()["charts"][0]
+    assert chart["visible_range"] == {**span, "ahead": 12}
+    assert put(client, "R", 2, visible_range={**span, "ahead": -1}).status_code == 422
+
+
 def test_stale_revision_is_a_409_problem(client: TestClient) -> None:
     put(client, "A", 0)
     response = put(client, "A", 0)

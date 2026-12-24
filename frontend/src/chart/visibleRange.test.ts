@@ -6,6 +6,8 @@ import {
   RANGE_INTERVAL,
   RANGES,
   rangeStart,
+  restoreRange,
+  saveRange,
 } from './visibleRange.ts';
 
 const DAY = 86_400;
@@ -125,5 +127,47 @@ describe('firstIndexFrom / logicalRangeFrom', () => {
     // A start after the last bar still shows the last bar.
     expect(logicalRangeFrom(times, 99 * DAY, 5)).toEqual({ from: 3.5, to: 9 });
     expect(logicalRangeFrom([], 0, 5)).toEqual({ from: -0.5, to: 5 });
+  });
+});
+
+describe('the view a layout saves (QW7-9)', () => {
+  const bars = (count: number, first = 0) =>
+    Array.from({ length: count }, (_, i) => ({ time: (first + i) * 60 }));
+  const times = (count: number, first = 0) => bars(count, first).map((bar) => bar.time);
+  const look = { rightMargin: 5, barsAtOpen: 150 };
+
+  it('comes back as it was, the room after the newest bar included', () => {
+    for (const range of [
+      { from: 40, to: 104 }, // the usual margin
+      { from: 40, to: 160 }, // pulled to the left
+      { from: 40, to: 99 }, // no room at all: it stays so
+      { from: 10, to: 60 }, // inside the history
+    ]) {
+      const saved = saveRange(bars(100), range);
+      expect(saved).not.toBeNull();
+      if (saved !== null) expect(restoreRange(times(100), saved, look)).toEqual(range);
+    }
+    expect(saveRange([], { from: 0, to: 5 })).toBeNull();
+  });
+
+  it('on the newest bar, bars that came since move it: the zoom and the room stay', () => {
+    const saved = { from: 40 * 60, to: 99 * 60, ahead: 5 };
+    expect(restoreRange(times(130), saved, look)).toEqual({ from: 70, to: 134 });
+  });
+
+  it('inside the history it stays on its bars, however many came since', () => {
+    const saved = { from: 10 * 60, to: 60 * 60, ahead: null };
+    expect(restoreRange(times(130), saved, look)).toEqual({ from: 10, to: 60 });
+  });
+
+  it('on the newest bar with its own bars no longer loaded, the zoom of a new chart', () => {
+    const saved = { from: 40 * 60, to: 99 * 60, ahead: 5 };
+    expect(restoreRange(times(1000, 5000), saved, look)).toEqual({ from: 850, to: 1004 });
+    expect(restoreRange(times(20, 5000), saved, look)).toEqual({ from: 0, to: 24 });
+  });
+
+  it("saved before the room was: Settings' margin when it ends on the newest bar", () => {
+    const saved = { from: 40 * 60, to: 99 * 60, ahead: null };
+    expect(restoreRange(times(100), saved, look)).toEqual({ from: 40, to: 104 });
   });
 });
