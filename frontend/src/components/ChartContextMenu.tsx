@@ -29,7 +29,7 @@ interface ChartContextMenuProps {
   decimals: number;
   /** The price alert whose line is under the click (QW3). */
   alert: Alert | null;
-  /** Not a replay: the price under the click is one the market can reach. */
+  /** The price under the click is the symbol's now: its own bars are shown, not a replay's. */
   live: boolean;
   /** The past bar under the click a forecast can be made at (not the last bar, not in replay). */
   forecastBar: Bar['time'] | null;

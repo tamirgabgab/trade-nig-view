@@ -321,8 +321,8 @@ def test_a_moved_alert_keeps_its_id_and_firings_and_never_fires_by_the_move(
     alerts = service(store, data, clock)
     alert = alerts.create(price_alert(105.0, trigger="every"))
     data.price = 106.0
-    check(alerts)  # it fired once
-    clock.now += COOLDOWN_S
+    check(alerts)  # it fired once: its cooldown is not the new level's
+    clock.now += 1
     moved = alerts.update(alert.id, price_alert(110.0, trigger="every"))  # over the price now
     assert (moved.id, moved.created_at, moved.fired, moved.active) == (
         alert.id,
@@ -353,6 +353,40 @@ def test_a_rearming_alert_moved_while_it_waits_is_armed_at_its_new_level(
     check(alerts)
     assert alerts.snapshot().alerts[0].disarmed
     assert not alerts.update(alert.id, price_alert(120.0, trigger="rearm")).disarmed
+
+
+def test_an_alert_that_fired_or_was_paused_meanwhile_is_not_armed_by_a_change(
+    store: DocumentStore,
+) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alert = alerts.create(price_alert(105.0))
+    data.price = 106.0
+    check(alerts)
+    with pytest.raises(AlertRuleError, match="resume it"):
+        alerts.update(alert.id, price_alert(110.0))
+    (now,) = alerts.snapshot().alerts
+    assert (now.title, now.active) == (alert.title, False)
+
+
+@pytest.mark.parametrize(
+    ("level", "side", "rings"),
+    [(105.0, "below", True), (107.0, "below", True), (99.0, None, False)],
+)
+def test_an_alert_changed_after_hours_still_fires_on_a_gap(
+    store: DocumentStore, level: float, side: str | None, rings: bool
+) -> None:
+    data, clock, live = Bars(price=100.0), Clock(ny(18, 10)), Live()
+    live.tick = Tick("AAA", clock.now, 100.0, regular=True, day="2026-01-01")
+    alerts = service(store, data, clock, live)
+    alert = alerts.create(price_alert(105.0))
+    live.tick = Tick("AAA", clock.now, 100.0, regular=False, day="2026-01-01")
+    # Past the last level toward the price the side is not known: a new alert's state.
+    assert alerts.update(alert.id, price_alert(level)).side == side
+    live.tick = Tick("AAA", clock.now + 1, 108.0, regular=True, day="2026-01-02")
+    clock.now += POLL_S
+    check(alerts)
+    assert bool(alerts.snapshot().log) is rings
 
 
 def test_only_a_price_alert_that_no_plan_made_is_changed(

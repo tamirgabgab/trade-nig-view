@@ -29,6 +29,10 @@ describe('movedTitle', () => {
   ])('%s', (title, moved) => {
     expect(titleAt(title, 210.5)).toBe(moved);
   });
+
+  it('keeps a name of its own while the level stays', () => {
+    expect(titleAt('Breakout watch', 200)).toBe('Breakout watch');
+  });
 });
 
 describe('moveAlert', () => {

@@ -29,6 +29,8 @@ const BELL_GAP = 6;
 /** What the lines need from the chart, read at paint time. */
 export interface AlertLinesChart {
   priceToY: (price: number) => number | null;
+  /** The price pane's height, px. */
+  height: () => number;
   priceAt: (y: number) => number | null;
   /** The price at the symbol's tick. */
   round: (price: number) => number;
@@ -105,12 +107,14 @@ export class AlertLines implements ISeriesPrimitive, PaneGrip {
     this.lines = lines;
     this.onMoved = onMoved;
     if (!lines.some((l) => l.id === this.held?.id)) this.held = null;
+    const y = (line: AlertLine) => this.chart.priceToY(this.levelOf(line)) ?? -1;
     this.views = lines.map((line) => ({
-      coordinate: () => this.chart.priceToY(this.levelOf(line)) ?? -100,
+      coordinate: () => y(line),
       text: () => this.chart.text(this.levelOf(line)),
       textColor: () => this.chart.colors().background,
       backColor: () => this.chart.colors().line,
-      visible: () => !this.hidden,
+      // Off the pane it says nothing: the axis would push overlapping labels back into view.
+      visible: () => !this.hidden && y(line) >= 0 && y(line) <= this.chart.height(),
     }));
     this.requestUpdate?.();
   }

@@ -405,6 +405,7 @@ export class ChartEngine {
   /** The active price alerts' lines (QW3): `set` draws them and hears a drag's end. */
   readonly alertLines = new AlertLines({
     priceToY: (price) => this.priceToY(price),
+    height: () => this.paneSize().height,
     priceAt: (y) => this.priceAt(y),
     round: (price) => atTick(price, this.decimals),
     text: (price) => formatNumber(price, 'price', { decimals: this.decimals }),

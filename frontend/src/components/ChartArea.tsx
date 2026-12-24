@@ -930,7 +930,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     costLinesRef.current = sameSeries && !history.isLoading ? chartMarks.costs : [];
     engineRef.current?.setCostLines(costLinesRef.current);
   }, [chartMarks.costs, sameSeries, history.isLoading]);
-  const alertAt = useAlertLines(engine, symbol, ownBars && !replaying);
+  // The symbol's own bars up to now: not the last symbol's while its own load, not a replay's.
+  const ownLive = ownBars && !replaying;
+  const alertAt = useAlertLines(engine, symbol, ownLive);
 
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
@@ -1608,7 +1610,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           at={contextMenu.shown}
           decimals={decimals}
           alert={contextMenu.shown.alert}
-          live={!replaying}
+          live={ownLive}
           forecastBar={
             replay.mode === 'off' &&
             contextMenu.shown.bar !== null &&

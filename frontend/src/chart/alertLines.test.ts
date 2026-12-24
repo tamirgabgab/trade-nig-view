@@ -7,6 +7,7 @@ function layer() {
   const moved = vi.fn();
   const lines = new AlertLines({
     priceToY: (price) => 200 - price,
+    height: () => 300,
     priceAt: (y) => (y > 300 ? null : 200 - y),
     round: (price) => Math.round(price * 2) / 2,
     text: (price) => price.toFixed(2),
@@ -35,6 +36,12 @@ describe('AlertLines', () => {
     lines.hide(true);
     expect(lines.priceAxisViews().map((v) => v.visible?.())).toEqual([false, false]);
     expect(requestUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes no level for a line above or below the pane', () => {
+    const { lines } = layer();
+    lines.set([-101, 0, 200, 201].map((level) => ({ id: String(level), level, fixed: false })));
+    expect(lines.priceAxisViews().map((v) => v.visible?.())).toEqual([false, true, true, false]);
   });
 
   it('finds the nearest line within 6 px, a plan\u2019s too, which does not drag', () => {

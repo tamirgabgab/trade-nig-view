@@ -265,6 +265,7 @@ export class FakeChartEngine {
   /** The real lines (no canvas in them), on this chart's plain scale. */
   readonly alertLines = new AlertLines({
     priceToY: (price) => this.priceToY(price),
+    height: () => 400,
     priceAt: (y) => 200 - y,
     round: (price) => atTick(price, 2),
     text: String,

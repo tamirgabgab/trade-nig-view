@@ -1088,9 +1088,9 @@ class AlertService:
         return [self._arm(a) if a.active else a for a in alerts]
 
     def update(self, alert_id: str, body: AlertIn) -> Alert:
-        """Change a price alert in place (QW3: its line dragged on the chart, or its form): its id,
-        its firings and their follow-ups stay, and it takes its state afresh, so the change itself
-        never fires."""
+        """Change an active price alert in place (QW3: its line dragged on the chart, or its form):
+        its id, its firings and their follow-ups stay, and it takes its state afresh, so the change
+        itself never fires. One that fired or was paused meanwhile is not armed again by it."""
         new = self._new(body)
         with self._lock:
             old = self._get(alert_id)
@@ -1102,7 +1102,16 @@ class AlertService:
                 raise AlertRuleError("Only a price alert is changed, on its own symbol")
             if old.plan:
                 raise AlertRuleError("A trade plan's alert keeps the plan's level")
+            if not old.active:
+                raise AlertRuleError("It fired or was paused: resume it in the Alerts tab first")
             kept = {k: getattr(old, k) for k in ("id", "created_at", "fired", "fired_at", "plan")}
+            # With no price now (after hours) the last one's side holds for a level further from it,
+            # so a gap at the next open still fires.
+            if not old.disarmed and (
+                (old.side == "below" and new.rule.level >= old.rule.level)
+                or (old.side == "above" and new.rule.level <= old.rule.level)
+            ):
+                kept["side"] = old.side
             new = new.model_copy(update=kept)
             self._alerts[alert_id] = new
             self._expire(self._clock(), self._knobs().expired_days)  # a date already past
@@ -1456,13 +1465,18 @@ class AlertService:
         side = side_of(price, rule.level)
         if alert.disarmed:
             return _rearmed(alert, rule.level, price), None
-        if side == alert.side:
+        if side == alert.side and not arming:
             return alert, None
         new = alert.model_copy(update={"side": side, "note": None})
-        if arming and rule.direction != "crossing" and crossed(rule.direction, _other(side), side):
-            note = f"Already {side} the level: it rings on its next crossing"
-            return new.model_copy(update={"note": note}), None
-        cooling = alert.fired_at is not None and now - alert.fired_at < cooldown_s
+        if arming:  # its state only: nothing fires by being armed
+            if rule.direction != "crossing" and crossed(rule.direction, _other(side), side):
+                note = f"Already {side} the level: it rings on its next crossing"
+                new = new.model_copy(update={"note": note})
+            return new, None
+        # A firing from before it was armed again (resumed, moved) holds nothing back.
+        cooling = alert.fired_at is not None and (
+            alert.fired_at >= (alert.armed_at or 0) and now - alert.fired_at < cooldown_s
+        )
         if not crossed(rule.direction, alert.side, side) or cooling:
             return new, None
         return self._fired(new, now), self._firing(alert, now, price)

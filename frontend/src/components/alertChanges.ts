@@ -30,9 +30,10 @@ export function priceTitle(symbol: string, direction: Direction, level: string):
   return `${symbolName(symbol)} ${how.toLowerCase()} ${level}`;
 }
 
-/** `alert`'s words at another level: its own (a chat's "NVDA breakout over 180") with the new
- *  number, or, when they do not name the old one, the app's. */
+/** `alert`'s words at `level`: its own (a chat's "NVDA breakout over 180") with the new number, or,
+ *  when it moved and they do not name the old one, the app's. */
 export function movedTitle(alert: Alert, rule: PriceRule, level: number): string {
+  if (level === rule.level) return alert.title;
   const named = [...alert.title.matchAll(/\d[\d,]*(?:\.\d+)?/g)].findLast(
     ([n]) => Number(n.replaceAll(',', '')) === rule.level,
   );
