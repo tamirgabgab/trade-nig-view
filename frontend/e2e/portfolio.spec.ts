@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
-import { LEDGER_CSV, seedPapers, taxYear } from './ledgerSeed.ts';
+import { LEDGER_CSV, seedLedger, seedPapers, seedYearEnd, taxYear } from './ledgerSeed.ts';
 
 // The ledger's day is Israel's: the form's is too, at every hour of the run.
 test.use({ timezoneId: 'Asia/Jerusalem' });
@@ -256,6 +256,29 @@ test('targets, a rebalancing plan, the risk warnings and the tax by year', async
   await region.getByRole('button', { name: 'Save carried loss' }).click();
   const years = region.getByRole('table', { name: 'Tax years' });
   await expect(years.getByRole('row', { name: /2025/ })).toContainText('₪500.00');
+});
+
+test('no table’s header covers its first row in a tab with a row of sections (UI2)', async ({
+  page,
+}) => {
+  await seedYearEnd(page, await seedLedger(page));
+  await seedPapers(page);
+  const region = await openPortfolio(page);
+  for (const name of ['Holdings', 'Decisions', 'Income & tax', 'Stress', 'Risk']) {
+    await region.getByRole('tab', { name, exact: true }).click();
+    await region.getByRole('navigation', { name: `${name} sections` }).waitFor();
+    await region.locator('tbody tr').first().waitFor();
+    // Each table, at the top of the page: how far its header reaches into its first row.
+    const covered = await region.evaluate((el) =>
+      [...el.querySelectorAll('table')].flatMap((t) => {
+        const [head, row] = [t.querySelector('thead th'), t.querySelector('tbody tr')];
+        if (head === null || row === null || !t.checkVisibility()) return [];
+        const over = head.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+        return over > 1 ? [`${t.getAttribute('aria-label') ?? '?'}: ${String(over)}px`] : [];
+      }),
+    );
+    expect(covered, name).toEqual([]);
+  }
 });
 
 test('a list of sales longer than the screen is whole on paper (RM3)', async ({ page }) => {
