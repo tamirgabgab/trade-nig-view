@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from itertools import groupby
 from typing import Literal
@@ -42,6 +42,8 @@ AGORA = 0.005
 
 def rule_of(losses: LossRules) -> Rule:
     """The rule each mode of Settings > Tax stands for, until the user picks one."""
+    if not losses.dividends:  # two of the rules are about the dividends' tax alone
+        losses = replace(losses, funds=False, pro_rata_credit=False)
     if losses == STRICT or not losses.set_off:
         return "exclude"
     return "count" if losses == LENIENT else "mark"

@@ -576,7 +576,9 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   All the tax withheld abroad on the year's dividends is credited against Israel's tax on what the losses left of them.
   What is above it does not come back: **Foreign tax left** says how much, and until which year it can be credited against
   Israel's tax on dividends from abroad (five years, linked to the CPI). ChartLab only shows it: no later year here uses
-  it, and tax withheld above the dividend rate is not in it. What an Israeli fund paid out takes no loss; your bank may count it
+  it, and tax withheld above the dividend rate is not in it. All the tax typed on a dollar dividend from abroad counts as
+  foreign: if the figure your bank shows holds Israel's part too, less is left than the column says, and part of the dividend
+  tax comes back. What an Israeli fund paid out takes no loss; your bank may count it
   otherwise. The line **Loss rules** names the rules used, and **Change tax rules** opens [Settings ›
   Tax](learn:guide-settings#tax). Not computed: the surtax while no yearly income is typed, an earlier year's foreign tax
   credited in a later one, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A

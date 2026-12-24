@@ -53,6 +53,8 @@ is worded so that off is the default, and a saved Strict stays Strict: there no 
   ceiling of each, and the annual return is where it is claimed.
 - **Foreign tax above the dividend rate is in neither number.** The part above a treaty's rate is claimed from the country that took
   it, and the app holds no table of treaties. A dividend with 30% withheld is read as one with 25%.
+- **All the tax typed on a dollar dividend from abroad is read as foreign**, as before this change. A bank in Israel may show one figure
+  that holds Israel's part too; then less is left than the column says. The screen says so. Two fields would need a column in `app.db`.
 
 ### Where it applies
 In the real portfolio and in the Planner's plans taxed yearly: both settle by the one engine and read the same rules of Settings › Tax.

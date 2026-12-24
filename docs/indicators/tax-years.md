@@ -211,6 +211,8 @@ paraphrase and apply it. The code keeps each rule with its source and date in `a
 - **Tax withheld abroad above the dividend rate** counts nowhere, not in the credit and not in what is left. A tax above
   what a treaty allows is no credit (circular 26/2002, 2.3.3) but is claimed back from the country that took it, and the
   app does not know the treaties. A dividend with 30 % withheld is read as one with 25 %.
+- **The tax typed on a dollar dividend from abroad is read as foreign, all of it.** A bank in Israel may show one figure with
+  Israel's part inside: of 25 % that are 15 % abroad and 10 % here, a loss would give the 10 % back, and only the 15 % can be left.
 - **The order of set-off is fixed** beyond the loss from abroad. The law lets the taxpayer choose it; here a loss goes
   against the same year's gains, then its dividends, the most taxed first, then on.
 - **An asset's issuer** is the universe's guess in a plan: a shekel symbol is Israeli, a dollar one

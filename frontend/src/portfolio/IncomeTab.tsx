@@ -321,7 +321,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
         {owed &&
           'Still owed: Israel’s part of dividends from abroad and of interest, in accounts with no Israeli tax withheld. '}
         {left &&
-          'Foreign tax left: withheld abroad on the year’s dividends, above Israel’s tax on what the losses left of them. It can be credited in the five years after, linked to the CPI, against Israel’s tax on dividends from abroad (section 205A); no later year here uses it. '}
+          'Foreign tax left: withheld abroad on the year’s dividends, above Israel’s tax on what the losses left of them. It can be credited in the five years after, linked to the CPI, against Israel’s tax on dividends from abroad (section 205A); no later year here uses it. All the tax typed on a dollar dividend from abroad counts as foreign: if your bank’s figure holds Israel’s part too, less is left. '}
         {(advances || owed) &&
           'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here, and a payment goes in one of the two, not in both. A tax row counts in the year of its day, also when it paid for an earlier one. '}
         Exempt accounts are out. A summary to read, not a report to the Tax Authority.

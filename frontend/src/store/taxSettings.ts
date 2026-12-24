@@ -37,8 +37,10 @@ export const LOSS_NAMES: Record<LossMode, string> = {
 /** The mode a set of rules is; with no set-off at all it is the strictest, whatever the rest. */
 export function lossMode(rules: LossRules): LossMode {
   if (!rules.set_off) return 'strict';
+  // Two of the rules are about the dividends' tax alone.
+  const live = rules.dividends ? rules : { ...rules, funds: false, pro_rata_credit: false };
   const modes = Object.keys(LOSS_MODES) as (keyof typeof LOSS_MODES)[];
-  return modes.find((m) => KEYS.every((k) => LOSS_MODES[m][k] === rules[k])) ?? 'custom';
+  return modes.find((m) => KEYS.every((k) => LOSS_MODES[m][k] === live[k])) ?? 'custom';
 }
 
 const BOUGHT_BACK_OF: Record<LossMode, BoughtBack> = {

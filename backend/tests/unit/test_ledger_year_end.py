@@ -3,7 +3,7 @@ sale's loss does to its year against a scalar one, and the year's last days."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 import pytest
@@ -200,6 +200,9 @@ def test_each_rule_counts_a_loss_at_risk_its_own_way() -> None:
     ]
     # A mix of the user's own is the law's.
     assert bb.rule_of(LossRules(carry=False)) == "mark"
+    # Strict with a rule that says nothing while no loss is set against the dividends.
+    for idle in (replace(STRICT, funds=True), replace(STRICT, pro_rata_credit=True)):
+        assert bb.rule_of(idle) == "exclude"
 
 
 def test_a_sale_tried_out_stands_on_the_ones_made_before_it() -> None:

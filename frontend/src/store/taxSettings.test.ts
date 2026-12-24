@@ -40,6 +40,14 @@ describe('Settings › Tax: a year’s losses (RM0)', () => {
     expect(lossMode({ ...LOSS_MODES.law, pro_rata_credit: true })).toBe('custom');
   });
 
+  it('a rule about the dividends’ tax changes no mode while no loss is set against them', () => {
+    for (const rule of ['funds', 'pro_rata_credit'] as const) {
+      const rules = { ...LOSS_MODES.strict, [rule]: true };
+      expect(lossMode(rules)).toBe('strict');
+      expect(boughtBack(PORTFOLIO_DEFAULTS, rules)).toBe('exclude');
+    }
+  });
+
   it('a loss bought back is as the mode has it until one is picked (RM2)', () => {
     const none = PORTFOLIO_DEFAULTS;
     expect(boughtBack(none, LOSS_MODES.law)).toBe('mark');
