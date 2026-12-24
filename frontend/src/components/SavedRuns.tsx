@@ -136,7 +136,10 @@ export function SavedRuns() {
                           setNaming({ id: row.id, name: event.target.value });
                         }}
                         onKeyDown={(event) => {
-                          if (event.key === 'Enter') keep(row.id, naming.name, true);
+                          if (event.key === 'Enter') {
+                            event.preventDefault(); // Ctrl+Enter here names the run, and runs none.
+                            keep(row.id, naming.name, true);
+                          }
                           if (event.key === 'Escape') setNaming(null);
                         }}
                       />

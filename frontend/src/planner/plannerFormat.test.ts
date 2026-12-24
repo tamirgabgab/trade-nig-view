@@ -1,11 +1,10 @@
-import { CURRENCY_DEFAULTS, setCurrencySettings } from '../components/formatNumber.ts';
 import {
-  cardShekels,
+  cardSince,
   fx,
   percent,
   plainPercent,
+  pointsSince,
   price,
-  ratePoints,
   shekels,
   signedShekels,
   yearsNumber,
@@ -25,20 +24,15 @@ describe('planner formats', () => {
     expect(signedShekels(-0.004)).toBe('₪0.00');
   });
 
-  it('writes a card’s change in the card’s own currency, and a rate’s in points (UI1)', () => {
-    expect(signedShekels(100_000, 4)).toBe('+₪100,000.00');
-    setCurrencySettings({ ...CURRENCY_DEFAULTS, home: 'USD' });
-    expect([cardShekels(100_000, 4), signedShekels(100_000, 4), signedShekels(100_000)]).toEqual([
-      '$25,000.00',
-      '+$25,000.00',
-      '+₪100,000.00',
-    ]);
-    setCurrencySettings(CURRENCY_DEFAULTS);
-    expect([0.0132, -0.008, 0].map(ratePoints)).toEqual([
-      '+1.32 points',
-      '−0.80 points',
-      '0.00 points',
-    ]);
+  it('writes a change as the two cards show it, each at its own run’s rate (UI1)', () => {
+    expect(cardSince('ILS', [370_000, 3.7], [350_000, 3.5])).toBe('+₪20,000.00');
+    // $100,000 then and now: the shekel moved, the dollars did not.
+    expect(cardSince('USD', [370_000, 3.7], [350_000, 3.5])).toBe('$0.00');
+    expect(cardSince('USD', [370_000, 3.7], [350_000, 4])).toBe('+$12,500.00');
+    // A run with no dollar in it is shown in shekels.
+    expect(cardSince('USD', [370_000, null], [350_000, 3.5])).toBe('+₪20,000.00');
+    expect(pointsSince(0.0632, 0.05)).toBe('+1.32 points');
+    expect(pointsSince(0.05, 0.05)).toBe('0.00 points');
   });
 
   it('shows shekels with their agorot, with a real minus sign', () => {

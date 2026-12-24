@@ -1,15 +1,17 @@
 import type { MarketSummary } from '../api/planner.ts';
 import { formatDay } from '../components/calendar.ts';
-import type { HeadlineValues } from '../store/plannerBaselineStore.ts';
+import type { Headline } from '../store/plannerBaselineStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import type { PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
 import {
   cardShekels,
+  cardSince,
   fxSourceNote,
   percent,
-  ratePoints,
+  pointsSince,
   shekels,
-  signedShekels,
+  shekelsSince,
 } from './plannerFormat.ts';
 
 /** The totals of a run: what went in, what it is worth, and what is left after fees and tax.
@@ -23,7 +25,7 @@ export function PlannerSummary({
 }: {
   summary: MarketSummary;
   /** The headline of the run before this one (UI1). */
-  before: HeadlineValues | null;
+  before: Headline | null;
   end?: string | undefined;
   /** The run's last ₪ per $: the cards' totals in the home currency (DEF5). */
   rate?: number | null | undefined;
@@ -31,8 +33,9 @@ export function PlannerSummary({
   fxSource?: 'boi' | 'yahoo' | 'official' | null | undefined;
 }) {
   const card = (value: number) => cardShekels(value, rate);
-  /** A card's change, in the card's own currency. */
-  const cardChange = (value: number) => signedShekels(value, rate);
+  const home = useSettingsStore((s) => s.currency.home);
+  const cardChange = (now: number, then: number, thenRate: number | null) =>
+    cardSince(home, [now, rate], [then, thenRate]);
   const fees = summary.deposit_fees + summary.commissions + summary.account_fees;
   const label = end === undefined ? 'Net value' : `Net value on ${formatDay(end)}`;
   const note = fxSourceNote(fxSource, rate);
@@ -47,7 +50,7 @@ export function PlannerSummary({
         [
           ['Yearly return, net', percent(summary.xirr_net), 'XIRR after tax'],
           summary.xirr_net,
-          ratePoints,
+          pointsSince,
         ],
         [
           [
@@ -56,9 +59,10 @@ export function PlannerSummary({
             'In shekels of the first deposit’s day',
           ],
           summary.net_value_real,
-          signedShekels,
+          shekelsSince,
         ],
       ]}
+      rate={rate}
       before={before}
       groups={[
         [

@@ -18,7 +18,7 @@ import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerRan } from './PlannerRan.tsx';
-import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
+import { type Ran, ranWith, runOnCtrlEnter, useRequestSources } from './plannerRun.ts';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 
 /**
@@ -30,6 +30,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
   const reset = usePlannerHomeStore((s) => s.reset);
   const inflation = usePlannerStore((s) => s.form.inflation);
   const { taxes } = useHomeTaxes();
+  useRequestSources();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<HomeResult | null>(null);
   // What gave the result: an edit after it marks it (UI1).
@@ -39,7 +40,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
   const before = useRunBefore(
     s === undefined || ran === null
       ? null
-      : { key: ran.key, values: [s.net_worth, s.xirr, s.net_worth_real, s.xirr_real] },
+      : { key: ran.key, values: [s.net_worth, s.xirr, s.net_worth_real, s.xirr_real], rate: null },
   );
   const [error, setError] = useState<PlannerProblem | null>(null);
 
@@ -126,6 +127,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
           ran={result === null ? null : ran}
           now={() => (taxes === null ? null : toHomeRequest(home, inflation, taxes))}
           running={running}
+          ready={ready}
           onAgain={() => inputs.current?.requestSubmit()}
         >
           {result !== null && <PlannerHomeResults result={result} before={before} />}

@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { backtestKey, retryFailed, type BacktestQuery } from '../api/backtest.ts';
 import { withCalc } from '../api/calc.ts';
+import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { sectionHeadingId, useStrategyStore, type Run } from '../store/strategyStore.ts';
@@ -37,19 +38,28 @@ export function useRunForm(): (query?: BacktestQuery) => void {
  * The backtest the form would run now on the bars of the run shown, once it is another than that
  * run (UI1, ADR 0254): the strategy, a cost, the capital or a date changed. Null: the same one, or
  * a run the form did not start (an idea's, a saved one). Another symbol on the chart is no change:
- * the results name theirs, and the commission that follows the chart's symbol is not read then.
+ * the results name theirs.
  */
 export function useChangedRun(run: Run | null): BacktestQuery | null {
   const typed = useStrategyStore(
-    useShallow((s) => ({ current: s.current, settings: s.settings, cost: s.costTyped })),
+    useShallow((s) => ({
+      current: s.current,
+      settings: s.settings,
+      cost: s.costTyped,
+      coin: s.costCoin,
+    })),
   );
   useSettingsStore((s) => s.calculations);
-  const symbol = useChartStore((s) => s.symbol);
+  const backtests = useSettingsStore((s) => s.backtests);
+  const symbols = useSymbols().data;
   if (run?.form !== true) return null;
   const now = formQuery(run.query.symbol, run.query.interval);
   if (now === null) return null;
-  if (!typed.cost && symbol !== run.query.symbol) {
-    now.settings = { ...now.settings, cost_pct: run.query.settings.cost_pct };
+  // A commission not typed follows the chart, a coin's or a stock's: here, the run's symbol.
+  const coin = symbols?.find((s) => s.symbol === run.query.symbol)?.type === 'crypto';
+  if (symbols !== undefined && !typed.cost && typed.coin !== coin) {
+    const cost = coin ? backtests.crypto_cost_pct : backtests.cost_pct;
+    now.settings = { ...now.settings, cost_pct: cost };
   }
   return hashKey([now]) === hashKey([run.query]) ? null : now;
 }

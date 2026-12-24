@@ -58,7 +58,7 @@ import { Card } from '../components/Card.tsx';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerCompareSummary } from './PlannerCompareSummary.tsx';
 import { PlannerRan } from './PlannerRan.tsx';
-import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
+import { type Ran, ranWith, runOnCtrlEnter, useRequestSources } from './plannerRun.ts';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { inBackground } from '../store/plannerSettings.ts';
 import { PlannerRunCharts } from './PlannerRunCharts.tsx';
@@ -163,6 +163,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   // A thousand worlds take seconds: in the background, with their progress (M8).
   const job = useJob('planner:compare', 'Compare', 'compare');
   const threshold = useSettingsStore((s) => s.planner.background_from_worlds);
+  useRequestSources();
   const [scenario, setScenario] = useState<ScenarioResult | null>(null);
   // With a rate and inflation scenario: the comparison without it, and the scenario's path.
   const [effect, setEffect] = useState<ScenarioEffect | null>(null);
@@ -694,7 +695,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         <PlannerRan
           ran={scenario === null ? null : shown.ran}
           now={() => request && sentBy(shown.kind, request)}
-          running={status !== 'idle' || !ready}
+          running={status !== 'idle'}
+          ready={ready}
           onAgain={() => {
             afresh({ comparing: compare, studying: runStudy, simulating: simulate }[shown.kind]);
           }}

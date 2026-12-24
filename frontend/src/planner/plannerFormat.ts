@@ -38,13 +38,26 @@ export const fx = (value: number) => format(value, 'fx');
 /** A difference of two rates in percentage points, signed: `+1.32`, `−0.80`, and `0.00`. */
 export const points = (value: number) => format(value * 100, 'number', { signed: true });
 
-/** A difference of two yearly returns under their number (UI1): `+1.32 points`. */
-export const ratePoints = (value: number) => `${points(value)} points`;
+/** The change of a yearly return from another run's (UI1): `+1.32 points`. */
+export const pointsSince = (now: number, then: number) => `${points(now - then)} points`;
 
-/** A change in shekels with its sign: `+₪300,000.00`, `−₪340,000.00`; nothing stays `₪0.00`.
- *  With a run's rate (₪ per $), in Settings › Currency's home currency, as `cardShekels`. */
-export const signedShekels = (value: number | null | undefined, rate?: number | null) =>
-  format(value, 'money', { currency: '₪', signed: true, rate });
+/** The change of an amount from another run's (UI1): `+₪300,000.00`. */
+export const shekelsSince = (now: number, then: number) => signedShekels(now - then);
+
+/** A change in shekels with its sign: `+₪300,000.00`, `−₪340,000.00`; nothing stays `₪0.00`. */
+export const signedShekels = (value: number | null | undefined) =>
+  format(value, 'money', { currency: '₪', signed: true });
+
+/** The change between two runs' `cardShekels` (UI1), each at its own run's rate, as the cards show
+ *  them: in dollars when dollars are the home currency and both runs had a rate. */
+export const cardSince = (
+  home: 'ILS' | 'USD',
+  [now, rate]: [number, number | null | undefined],
+  [then, thenRate]: [number, number | null],
+) =>
+  home === 'USD' && rate != null && thenRate !== null
+    ? format(now / rate - then / thenRate, 'money', { currency: '$', signed: true })
+    : shekelsSince(now, then);
 
 /** A share as a percentage: `10.00%`, `7.50%`. */
 export const plainPercent = (fraction: number) => format(fraction, 'fraction');

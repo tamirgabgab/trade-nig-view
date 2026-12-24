@@ -2,10 +2,8 @@ import { useRef, type ReactNode } from 'react';
 
 import { StaleLine } from '../components/StaleLine.tsx';
 import old from '../components/StaleLine.module.css';
-import { useEquityStore } from '../store/equityStore.ts';
-import { useIssuerStore } from '../store/issuerStore.ts';
+import { heldBy } from '../components/useHeldSubmit.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
-import { useSettingsStore } from '../store/settingsStore.ts';
 import styles from './Planner.module.css';
 import { ranWith, type Ran } from './plannerRun.ts';
 
@@ -19,6 +17,7 @@ export function PlannerRan({
   ran,
   now,
   running,
+  ready = true,
   onAgain,
   children,
 }: {
@@ -27,14 +26,11 @@ export function PlannerRan({
   /** The requests the inputs would send now; null while they cannot be built. */
   now: () => unknown;
   running: boolean;
+  /** The inputs can run (no day is missing). */
+  ready?: boolean;
   onAgain: () => void;
   children: ReactNode;
 }) {
-  // What a request reads beside the tab's own form: a change in one is a change of the inputs.
-  useSettingsStore((s) => s.planner);
-  useSettingsStore((s) => s.equity);
-  useIssuerStore((s) => s.issuers);
-  useEquityStore();
   const slot = usePlannerStore((s) => s.slot);
   const results = useRef<HTMLDivElement>(null);
   const requests = ran === null ? null : now();
@@ -53,8 +49,12 @@ export function PlannerRan({
           }
           action={other === null ? 'Run again' : `Run option ${slot.toUpperCase()}`}
           running={running}
+          disabled={!ready}
           results={results}
-          onAgain={onAgain}
+          onAgain={() => {
+            // A field that shows a refused value holds this button as it holds the form's.
+            if (!heldBy(results.current?.closest('[role="tabpanel"]') ?? null)) onAgain();
+          }}
         />
       )}
       <div ref={results} className={old.results} data-stale={stale ? '' : undefined} tabIndex={-1}>

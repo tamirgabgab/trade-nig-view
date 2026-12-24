@@ -9,6 +9,7 @@ export function StaleLine({
   text,
   action = 'Run again',
   running = false,
+  disabled = false,
   results,
   onAgain,
   className = '',
@@ -16,6 +17,7 @@ export function StaleLine({
   text: string;
   action?: string;
   running?: boolean;
+  disabled?: boolean;
   /** The results: the button goes once they are new, so the keyboard goes on from them. */
   results: RefObject<HTMLElement | null>;
   onAgain: () => void;
@@ -26,7 +28,7 @@ export function StaleLine({
       <span>{text}</span>
       <Button
         size="sm"
-        disabled={running}
+        disabled={running || disabled}
         onClick={() => {
           results.current?.focus({ preventScroll: true });
           onAgain();

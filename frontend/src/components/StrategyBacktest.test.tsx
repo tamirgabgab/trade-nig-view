@@ -192,6 +192,24 @@ describe('StrategyBacktest', () => {
       expect(useStrategyStore.getState().settings.cost_pct).toBe(0.25);
     });
     expect(screen.queryByText(stale)).toBeNull();
+    // Another default in Settings is another commission for the run's stock too.
+    const { backtests } = useSettingsStore.getState();
+    act(() => {
+      useSettingsStore.setState({ backtests: { ...backtests, cost_pct: 0.2 } });
+    });
+    expect(screen.getByText(stale)).toBeVisible();
+    act(() => {
+      useSettingsStore.setState({ backtests });
+    });
+    // The chart back on the run's symbol while the panel that follows it is closed.
+    act(() => {
+      useStrategyStore.setState({ costCoin: true });
+      useChartStore.setState({ symbol: 'AAPL' });
+    });
+    expect(screen.queryByText(stale)).toBeNull();
+    act(() => {
+      useChartStore.setState({ symbol: 'BTC-USD' });
+    });
     // Run again runs the form on the run's symbol, at its commission.
     await type('50000');
     await user.click(screen.getByRole('button', { name: 'Run again' }));

@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 
 import { sanitizeBaselines, usePlannerBaselineStore } from './plannerBaselineStore.ts';
 
-const RUN = { day: '2026-12-24', values: [371_628.59, 183_128.59, null, 290_315.66] };
+const RUN = { day: '2026-12-24', values: [371_628.59, 183_128.59, null, 290_315.66], rate: 3.65 };
 
 afterEach(() => {
   usePlannerBaselineStore.setState({ kept: {} });
@@ -36,5 +36,7 @@ it('drops from storage what is not a whole run of a known tab and option', () =>
   expect(read({ 'market:a': { ...RUN, day: 'yesterday' } })).toEqual({});
   expect(read({ 'market:a': { ...RUN, values: [1, 2] } })).toEqual({});
   expect(read({ 'market:a': { ...RUN, values: [1, 2, 3, 'four'] } })).toEqual({});
+  expect(read({ 'market:a': { ...RUN, rate: 0 } })).toEqual({});
+  expect(read({ 'home:a': { ...RUN, rate: null } })).toEqual({ 'home:a': { ...RUN, rate: null } });
   expect(sanitizeBaselines(null)).toEqual({});
 });

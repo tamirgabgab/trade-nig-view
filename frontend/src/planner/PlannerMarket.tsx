@@ -29,7 +29,7 @@ import { vehicleRows } from './vehicleRows.ts';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerRan } from './PlannerRan.tsx';
-import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
+import { type Ran, ranWith, runOnCtrlEnter, useRequestSources } from './plannerRun.ts';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
@@ -69,11 +69,16 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const [ran, setRan] = useState<Ran | null>(null);
   const [depths, setDepths] = useState<AssetDepth[] | null>(null);
   const inputs = useRef<HTMLFormElement>(null);
+  useRequestSources();
   const s = result?.summary;
   const before = useRunBefore(
     s === undefined || ran === null
       ? null
-      : { key: ran.key, values: [s.net_value, s.net_gain, s.xirr_net, s.net_value_real] },
+      : {
+          key: ran.key,
+          values: [s.net_value, s.net_gain, s.xirr_net, s.net_value_real],
+          rate: result?.usd_ils_last ?? null,
+        },
   );
   // The error, with the inputs it was for: an edit, a reset or the other option clears it.
   const [failed, setFailed] = useState<{ problem: PlannerProblem; form: typeof form } | null>(null);
@@ -227,7 +232,11 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
                   { name: 'Deposited', path: along((p) => p.deposited) },
                   { name: 'Value, real', path: along((p) => p.real) },
                 ]}
-                note="Before the costs and the tax of the sale. Real: in shekels of the first deposit’s day."
+                note={`Before the costs and the tax of the sale. Real: in shekels of the first deposit’s day.${
+                  result.deposit_rule?.kind === 'dip'
+                    ? ' The money still waiting in cash is not drawn: the lines are of what was bought.'
+                    : ''
+                }`}
               />
               {result.deposit_rule != null && (
                 <>

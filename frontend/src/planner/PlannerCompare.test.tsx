@@ -123,6 +123,66 @@ describe('PlannerCompare', () => {
     });
   });
 
+  it('marks its results by the settings it reads, and holds Run again as the form does (UI1)', async () => {
+    const user = userEvent.setup();
+    const sent: { x: { market: { taxes: { losses: { set_off: boolean } } } } }[] = [];
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': (_url, init) => {
+        sent.push(body(init) as (typeof sent)[number]);
+        return jsonResponse(SCENARIO_RESULT);
+      },
+    });
+    renderWithQuery(
+      <div role="tabpanel">
+        <PlannerCompare hidden={false} />
+      </div>,
+    );
+    const compare = screen.getByRole('button', { name: 'Compare' });
+    await vi.waitFor(() => {
+      expect(compare).toBeEnabled();
+    });
+    await user.click(compare);
+    await screen.findByText('Put in by each');
+    const stale = 'The inputs changed since this run.';
+    expect(screen.queryByText(stale)).toBeNull();
+
+    // Settings › Tax, open over the tab: the request it would send is another.
+    const { planner } = useSettingsStore.getState();
+    act(() => {
+      useSettingsStore.setState({
+        planner: { ...planner, losses: { ...planner.losses, set_off: !planner.losses.set_off } },
+      });
+    });
+    expect(screen.getByText(stale)).toBeVisible();
+    // A refused value holds the button, on its own field.
+    const discount = screen.getByLabelText(/^Forced sale discount/);
+    await user.clear(discount);
+    await user.type(discount, '-5');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Run again' }));
+    expect(discount).toHaveFocus();
+    expect(sent).toHaveLength(1);
+    await user.keyboard('{Escape}');
+    // A day missing: it waits, and does not say that it runs.
+    const { end } = usePlannerHomeStore.getState().home;
+    act(() => {
+      usePlannerHomeStore.getState().update({ end: '' });
+    });
+    expect(screen.getByRole('button', { name: 'Run again' })).toBeDisabled();
+    act(() => {
+      usePlannerHomeStore.getState().update({ end });
+    });
+    await user.click(screen.getByRole('button', { name: 'Run again' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByText(stale)).toBeNull();
+    });
+    expect(sent.map((s) => s.x.market.taxes.losses.set_off)).toEqual([
+      planner.losses.set_off,
+      !planner.losses.set_off,
+    ]);
+  });
+
   it('runs history with the range, the step and the rates switch, and shows the win map', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

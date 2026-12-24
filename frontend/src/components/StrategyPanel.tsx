@@ -42,6 +42,7 @@ import { StrategyRules } from './StrategyRules.tsx';
 import { useChartCurrency } from './useChartCurrency.ts';
 import { ProfilePicker } from './ProfilePicker.tsx';
 import { useRunForm } from './backtestForm.ts';
+import { isRunKey } from './runKey.ts';
 import { useChartSignals } from './useChartSignals.ts';
 import { datesIn } from './calendar.ts';
 import { Badge } from './Badge.tsx';
@@ -241,11 +242,9 @@ export function StrategyPanel() {
   const decision = profile?.decisionIntervals[0];
 
   const runForm = useRunForm();
-  /** Ctrl+Enter (⌘ on a Mac) in any field of Build and Backtest runs the backtest (UI1): a number
-   *  or a date typed is taken by the field's own Enter first; a dialog over them has its own keys. */
+  /** Ctrl+Enter in any field of Build and Backtest runs the backtest (UI1). */
   const runOnCtrlEnter = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.defaultPrevented) return;
-    if (!e.currentTarget.contains(e.target as Node)) return;
+    if (!isRunKey(e)) return;
     e.preventDefault();
     runForm();
   };

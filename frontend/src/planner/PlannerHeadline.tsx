@@ -4,7 +4,7 @@ import { localToday } from '../components/lessonsView.ts';
 import {
   usePlannerBaselineStore,
   type BaselineTab,
-  type HeadlineValues,
+  type Headline,
 } from '../store/plannerBaselineStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
@@ -13,11 +13,12 @@ import type { PlannerCard } from './PlannerCards.tsx';
 /** A group of results under a heading: its title and its rows. */
 export type PlannerGroup = [title: string, rows: PlannerCard[]];
 
-/** A number of the headline: its card, the value itself, and how a change of it is written. */
+/** A number of the headline: its card, the value itself, and how its change from another run's is
+ *  written (`thenRate`: that run's ₪ per $). */
 export type HeadlineNumber = [
   card: PlannerCard,
   value: number | null,
-  change: (difference: number) => string,
+  change: (now: number, then: number, thenRate: number | null) => string,
 ];
 
 const title = (note: string | undefined) => (note === undefined ? undefined : datesIn(note));
@@ -31,13 +32,16 @@ const title = (note: string | undefined) => (note === undefined ? undefined : da
 export function PlannerHeadline({
   tab,
   numbers,
+  rate = null,
   before,
   groups,
 }: {
   tab: BaselineTab;
   numbers: HeadlineNumber[];
+  /** The run's last ₪ per $, kept with a baseline. */
+  rate?: number | null | undefined;
   /** The headline of the run before this one; null: the first run. */
-  before: HeadlineValues | null;
+  before: Headline | null;
   groups: PlannerGroup[];
 }) {
   const id = usePlannerStore((s) => `${tab}:${s.slot}` as const);
@@ -45,18 +49,18 @@ export function PlannerHeadline({
   const { set } = usePlannerBaselineStore.getState();
   const values = numbers.map(([, value]) => value);
   const isBaseline = baseline?.values.every((value, i) => value === values[i]) === true;
-  const against = isBaseline ? null : (baseline?.values ?? before);
+  const against = isBaseline ? null : (baseline ?? before);
   return (
     <>
       <dl className={styles.headline}>
         {numbers.map(([[label, text, note], value, change], index) => {
-          const then = against?.[index] ?? null;
+          const then = against?.values[index] ?? null;
           return (
             <div key={label} className={index === 0 ? styles.lead : undefined} title={title(note)}>
               <dt>{label}</dt>
               <dd>{text}</dd>
-              {value !== null && then !== null && (
-                <dd className={styles.change}>{change(value - then)}</dd>
+              {value !== null && against !== null && then !== null && (
+                <dd className={styles.change}>{change(value, then, against.rate)}</dd>
               )}
             </div>
           );
@@ -77,7 +81,7 @@ export function PlannerHeadline({
             size="sm"
             title="Set the next runs against this one, until it is cleared"
             onClick={() => {
-              set(id, { day: localToday(), values });
+              set(id, { day: localToday(), values, rate });
             }}
           >
             Keep as baseline

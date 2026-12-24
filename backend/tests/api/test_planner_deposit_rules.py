@@ -139,6 +139,18 @@ def test_rule_fields_beyond_their_range_are_validation_errors(
     assert response.status_code == 422
 
 
+def test_a_dips_path_is_real_from_the_first_saving(client: TestClient) -> None:
+    """UI1: the path in shekels of the first deposit's day as typed, as the net value, real; the
+    first purchase, after the first fall, comes later."""
+    rule = {"kind": "dip", "fall_pct": 30, "spread_pct": 0}
+    body = market(client, deposits=[], deposit_rule=rule, inflation={"mean_pct": 10})
+    assert body["deposits"][0]["date"] > "2016"
+    summary, last = body["summary"], body["path"][-1]
+    assert last["real"] / last["value"] == pytest.approx(
+        summary["net_value_real"] / summary["net_value"]
+    )
+
+
 def test_withdraw_takes_the_dips_cash_in_on_the_last_deposit_day(client: TestClient) -> None:
     plan = {**MARKET, "deposit_rule": {"kind": "dip", "fall_pct": 30}, "glide": {"weights": [1, 1]}}
     response = client.post("/api/planner/withdraw", json={**WITHDRAW, "plan": plan})

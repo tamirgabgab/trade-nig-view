@@ -9,13 +9,17 @@ const TABS = ['market', 'home'] as const;
 export type BaselineTab = (typeof TABS)[number];
 const NUMBERS = 4;
 
-/** A run's headline numbers, in the headline's order; null: one it could not work out. */
-export type HeadlineValues = (number | null)[];
+/** A run's headline numbers, in the headline's order, amounts in shekels; null: one it could not
+ *  work out. */
+export interface Headline {
+  values: (number | null)[];
+  /** ₪ per $ on the run's last day, for its amounts in dollars; null: no dollar in it. */
+  rate: number | null;
+}
 
 /** The run later ones are set against (UI1): the day it was kept and its headline numbers. */
-export interface Baseline {
+export interface Baseline extends Headline {
   day: string;
-  values: HeadlineValues;
 }
 type BaselineId = `${BaselineTab}:${Slot}`;
 type Kept = Partial<Record<BaselineId, Baseline>>;
@@ -29,7 +33,8 @@ export function sanitizeBaselines(persisted: unknown): Kept {
     /^\d{4}-\d{2}-\d{2}$/.test(b['day']) &&
     Array.isArray(b['values']) &&
     b['values'].length === NUMBERS &&
-    b['values'].every((v) => v === null || Number.isFinite(v));
+    b['values'].every((v) => v === null || Number.isFinite(v)) &&
+    (b['rate'] === null || (typeof b['rate'] === 'number' && b['rate'] > 0));
   const ids = TABS.flatMap((tab) => SLOTS.map((slot): BaselineId => `${tab}:${slot}`));
   return Object.fromEntries(ids.flatMap((id) => (good(kept[id]) ? [[id, kept[id]]] : [])));
 }

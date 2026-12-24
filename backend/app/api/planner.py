@@ -1125,8 +1125,9 @@ def _run(
         )
     years = (last - first) / 365.25
     growth = float(cpi.at(last) / cpi.at(first))
-    # As the summary's net value, real: a path's value in shekels of the first deposit's day.
-    started = day_number(min(d.day for d in result.deposits))
+    # As the summary's net value, real: a path's value in shekels of the first deposit's day, as
+    # typed (a dip's own first purchase may come years later).
+    started = day_number(ran.ruled.typed[0].day)
     deflate = cpi.at(started) / cpi.at(np.array(result.path_days))
     rule = rule_out(body, service, ran)
     if vehicles and rule is not None:

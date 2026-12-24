@@ -30,7 +30,7 @@ import { PlannerWithdrawResults } from './PlannerWithdrawResults.tsx';
 import { PlannerWithdrawRetire } from './PlannerWithdrawRetire.tsx';
 import { PlannerProgress } from './PlannerProgress.tsx';
 import { PlannerRan } from './PlannerRan.tsx';
-import { ranWith, runOnCtrlEnter, type Ran } from './plannerRun.ts';
+import { type Ran, ranWith, runOnCtrlEnter, useRequestSources } from './plannerRun.ts';
 import { PlannerTrackButton } from './PlannerTrackButton.tsx';
 import { useJob } from './useJob.ts';
 import { isStopped } from '../api/jobs.ts';
@@ -116,6 +116,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   // Both phases run for seconds: in the background, with their progress (M8).
   const job = useJob('planner:withdraw', 'Withdraw', 'withdraw');
   const threshold = useSettingsStore((s) => s.planner.background_from_worlds);
+  useRequestSources();
   // What was run, with the rule it was run under: a later edit must not relabel it. One study
   // at a time beside the plan: the starts of history, or simulated worlds.
   const [shown, setShown] = useState<{
@@ -845,7 +846,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         <PlannerRan
           ran={shown?.ran ?? null}
           now={() => sentBy(shown?.kind ?? 'running')}
-          running={running || !ready}
+          running={running}
+          ready={ready}
           onAgain={() => {
             ({ running: run, studying: study, simulating: simulate })[shown?.kind ?? 'running']();
           }}
