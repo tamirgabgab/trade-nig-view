@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { clearLedger, freshStart, openTab } from './fixtures.ts';
+import { clearDrawings, clearLedger, freshStart, openTab } from './fixtures.ts';
 import { seedLedger } from './ledgerSeed.ts';
 
 /**
@@ -81,6 +81,7 @@ test('gains and losses in two colours of your own', async ({ page }) => {
 });
 
 test('the frame holds: a silent server, the bar, the alert and the Desk', async ({ page }) => {
+  await clearDrawings(page); // no plan yet
   await freshStart(page);
   await seedLedger(page);
   const portfolio = page.getByRole('region', { name: 'Portfolio', exact: true });
@@ -110,7 +111,7 @@ test('the frame holds: a silent server, the bar, the alert and the Desk', async 
   await demoStep(
     page,
     '1997',
-    'Create alert: what is wrong is written under its own field, and the date is DD/MM/YYYY',
+    'Create alert: what is wrong is written beside its field, and the date is DD/MM/YYYY',
     async () => {
       await page.keyboard.press('Alt+a');
       const form = page.getByRole('dialog', { name: 'Create alert on AAPL' });
