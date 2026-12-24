@@ -599,7 +599,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await expect(shown.locator('option:checked')).toHaveText('Pension (Pension, ILS)');
     await shown.selectOption({ label: 'Brokerage (Brokerage, ILS)' });
     await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
-    await region.getByText(/things? to fix\.|Nothing to fix\./).waitFor(); // RM4
+    await region.getByText(/^Ledger health: .* to fix$/).click(); // RM4
     await region.getByRole('button', { name: 'Check splits' }).click();
     await region
       .getByText(/No split is missing|DATA_PROVIDERS|Yahoo/)
@@ -630,6 +630,9 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: prices of a symbol with no bars');
     await page.keyboard.press('Escape');
     // RM1: a sale tried out, in units and for an amount.
+    await region.getByRole('button', { name: 'Holdings columns' }).click();
+    await collect('Portfolio: the holdings’ columns');
+    await page.keyboard.press('Escape');
     await region.getByRole('button', { name: 'Simulate sale of AAPL' }).click();
     const sale = page.getByRole('dialog', { name: 'Simulate a sale: AAPL' });
     await sale.getByRole('table', { name: 'What stays' }).waitFor();
@@ -704,6 +707,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('tab', { name: 'Net worth' }).click();
     await region.getByRole('table', { name: 'Net worth today' }).waitFor();
     await collect('Portfolio: net worth');
+    await region.getByRole('tab', { name: 'Holdings' }).click();
     await region
       .getByRole('combobox', { name: 'Account' })
       .selectOption({ label: 'Pension (Pension, ILS)' });
@@ -736,7 +740,6 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     expect(sold.ok()).toBe(true);
     await page.reload();
     await shown.selectOption({ index: 0 });
-    await region.getByRole('tab', { name: 'Holdings' }).click();
     const theses = region.getByRole('table', { name: 'Theses' });
     await theses.getByText('Still cheap').waitFor();
     // The reload says the walk's strategy draft is back, for a few seconds.

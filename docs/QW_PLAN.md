@@ -1,7 +1,7 @@
 # Phase QW — Gains in your colours, alerts on the chart, a portfolio that opens on its number (plan)
 
 - Status: **in progress**: QW1 (ADR 0248) and QW2 (ADR 0249) done together in one session (2026-12-24, the user's
-  request), QW3 (ADR 0251, 2026-12-24). Next: QW4.
+  request), QW3 (ADR 0251, 2026-12-24), QW4 (ADR 0252, 2026-12-24). Next: QW5.
 - Asked for by the user on 2026-12-24: every fix (1 to 10) and every addition (A1 to A9) of the third UX/UI review, in
   one new phase, and one more: the colours of gains and losses, green and red by default, replaceable in Settings by
   any two colours.
@@ -161,6 +161,16 @@ earlier firing (ADR 0251).
 1. The day's change: against yesterday's close, with the day's own trades counted from their price, and the dollar's
    move inside it? (Recommended, with the dollar's part in the tooltip.)
 2. Which columns show at first? (Recommended: Symbol, Shares, Price, Day, Value, Weight, Gain, Gain %.)
+
+**Answers (2026-12-24, before QW4):**
+1. The last session, the dollar inside it with its part in the tooltip; on a weekend the last session with its date.
+2. The recommended eight, and Account when there is more than one. Costs, lots and the tax if sold are in the menu.
+3. The total gain is two numbers side by side: since the start, and on what is held today.
+4. A weight is of the whole portfolio, cash and funds in it.
+5. The headline follows the account chosen and names it. On the tabs that are always of the whole portfolio the account's
+   list is hidden and the headline is of every account.
+
+Done as asked. `docs/adr/0252` has what the day's change is, and what it leaves out.
 
 ## QW5 — the portfolio seen, and private
 - **A2, Hide amounts:** a button in the top bar and a key; every amount of yours shows as `••••`: Portfolio, Today,

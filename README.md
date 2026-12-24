@@ -334,6 +334,11 @@ user's machine.
   cost (the Planner's rule) in the transaction's currency and in shekels at each lot's buy day's Bank of Israel rate;
   a sell of more than held is refused, and splits are proposed from Yahoo's list for you to confirm. No broker, no
   key, no order; Claude reads it only with the switch in Settings › Keys & privacy on (XY16).
+- **The real portfolio's face** (QW4, ADR 0252): the value, the last session's change (the trades of that day from their
+  own price, the dollar's part in the tooltip), the gain since the start and the gain on what is held stand above every
+  tab, for the account you pick; Holdings has each symbol's price, day, value, weight and gain, a total, headers that
+  sort and a **Columns** menu, both kept; **Ledger health** is one line that opens; each tab has its own address
+  (`#/portfolio/risk`).
 - **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the
   value each day of an account or of every real one, in shekels or dollars, against the money put in or as growth
   against a benchmark (S&P 500 Total Return by default); the time-weighted and money-weighted returns since the

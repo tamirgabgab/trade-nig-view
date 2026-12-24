@@ -1302,6 +1302,32 @@ def _goal_way(api: Api) -> str:
     return f"{len(way['days'])} days, and the last is the odds' row"
 
 
+def _headline(api: Api) -> str:
+    """The Portfolio's headline: Performance's value and profit, and a day that adds up."""
+    status, view = api.answer("GET", "/ledger/overview")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The headline: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    head = view["total"]
+    if head["start"] is None:
+        raise Skip("the ledger is empty: nothing to add up")
+    seen = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    profit = next(p["profit"] for p in seen["periods"] if p["name"] == "Since start")
+    for mine, theirs, what in (
+        (head["value"], seen["value"][-1], "the value is not Performance's"),
+        (head["profit"], profit, "the gain since the start is not Performance's"),
+        (head["day"]["amount"], head["day"]["prices"] + head["day"]["dollar"], "the day's parts"),
+    ):
+        need(math.isclose(mine, theirs, abs_tol=AGORA), what)
+    held = [h for h in view["holdings"] if h["weight_pct"] is not None]  # not a Model's
+    gains = math.fsum(h["gain"] for h in held if h["gain"] is not None)
+    need(math.isclose(gains, head["gain"], abs_tol=AGORA), "the rows do not add up to the gain")
+    return (
+        f"value, gains and day agree; closes of {head['closes_from']} to {head['closes_to']}; "
+        f"{len(held)} rows, {len(head['still'])} with no session to count"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1821,6 +1847,7 @@ CHECKS: list[Check] = [
     Check("1934 [RM10]", "the goals: the odds and the deposit they need", _goals),
     Check("1975 [RM11]", "Form 1324: the year's income from abroad", _form_1324),
     Check("1976 [RM11]", "the way to a goal ends at its odds", _goal_way),
+    Check("2028 [QW4]", "the Portfolio's headline against its tabs", _headline),
 ]
 
 

@@ -57,6 +57,7 @@ SALES = "/ledger/sales"
 COSTS = "/ledger/costs"
 RULES = "/ledger/rules"
 EMPLOYER, GOALS = "/ledger/employer", "/ledger/goals"
+OVERVIEW = "/ledger/overview"
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
@@ -988,6 +989,27 @@ def _good() -> dict[str, Any]:
                 "benchmark": None,
                 "benchmark_growth": [],
                 "periods": [{"name": "Since start", "profit": SECRET_AMOUNT - 100.0}],
+                "value": [SECRET_AMOUNT],
+            },
+        ),
+        OVERVIEW: (
+            200,
+            {
+                "total": {
+                    "value": SECRET_AMOUNT,
+                    "day": {"amount": 30.0, "prices": 45.0, "dollar": -15.0},
+                    "closes_from": "2024-01-01",
+                    "closes_to": "2024-01-02",
+                    "still": [SECRET_SYMBOL],
+                    "start": "2024-01-01",
+                    "profit": SECRET_AMOUNT - 100.0,
+                    "gain": 700.0,
+                },
+                "holdings": [
+                    {"symbol": SECRET_SYMBOL, "weight_pct": 60.0, "gain": 700.0},
+                    {"symbol": SECRET_SYMBOL, "weight_pct": 40.0, "gain": None},
+                    {"symbol": SECRET_SYMBOL, "weight_pct": None, "gain": 9.0},
+                ],
             },
         ),
         "/ledger/performance?benchmark=QQQ": (
@@ -1054,6 +1076,11 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1934 [RM10]", "1 of 2 goals computed; the fewest separate spans of the past 2.6"),
         ("1975 [RM11]", "3 lines add up; 1 with a country for you to fill"),
         ("1976 [RM11]", "2 days, and the last is the odds' row"),
+        (
+            "2028 [QW4]",
+            "value, gains and day agree; closes of 2024-01-01 to 2024-01-02; 2 rows, 1 with no "
+            "session to count",
+        ),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
@@ -1582,6 +1609,12 @@ CASES: list[tuple[str, Change, str, str]] = [
         "field 462",
     ),
     ("1975 [RM11]", _set("/ledger/tax-papers", "abroad", "income", to=1.0), "FAIL", "the total"),
+    ("2028 [QW4]", _set(OVERVIEW, to=(422, {})), "SKIP", "dollar rate"),
+    ("2028 [QW4]", _set(OVERVIEW, "total", "start", to=None), "SKIP", "the ledger is empty"),
+    ("2028 [QW4]", _set(OVERVIEW, "total", "value", to=1.0), "FAIL", "the value is not"),
+    ("2028 [QW4]", _set(OVERVIEW, "total", "profit", to=1.0), "FAIL", "gain since the start"),
+    ("2028 [QW4]", _set(OVERVIEW, "total", "day", "dollar", to=1.0), "FAIL", "the day's parts"),
+    ("2028 [QW4]", _set(OVERVIEW, "holdings", 0, "gain", to=1.0), "FAIL", "do not add up"),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

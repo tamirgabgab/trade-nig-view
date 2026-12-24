@@ -1143,7 +1143,8 @@ gain and loss colours of their own. No calculated number moves. The models and t
   small ones (2026-12-24, ADR 0249)
 - [x] QW3 — Alerts on the chart: a line for each active price alert, dragged to change it in place with Undo; Create alert
   at a price on a right-click, and Edit, Pause and Delete on the line (2026-12-24, ADR 0251)
-- [ ] QW4 — The portfolio's face (after RM11): a headline, a total row, sorting and columns, dates, selects, a tab's address
+- [x] QW4 — The portfolio's face (after RM11): a headline, a total row, sorting and columns, dates, selects, a tab's address
+  (2026-12-24, ADR 0252)
 - [ ] QW5 — The portfolio seen, and private: Hide amounts, a map, Allocation as bars, the day's total in Today
 - [ ] QW6 — Quick look and keys: a symbol's card on hover, a market strip in the pages' top bar, the interval by keys
 - [ ] QW7 — The close: the guide, the look matrix before and after, a review of the phase, one combined demo

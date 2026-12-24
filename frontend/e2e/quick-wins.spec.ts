@@ -182,20 +182,25 @@ test('no button of the top bar leaves the window, from 1280 to 1920, long layout
 /** The page's cumulative layout shift, from its first paint (`watchShift` before it opens). */
 const shift = (page: Page) => page.evaluate(() => (window as unknown as { shift: number }).shift);
 
+/** The page's layout shift, added up from its first paint into `window.shift`. */
+async function measureShift(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    const w = window as unknown as { shift: number };
+    w.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as (PerformanceEntry & { value: number })[])
+        w.shift += e.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+}
+
 for (const [name, path] of [
   ['Markets', '/#/markets'],
   ['Sectors › Map', '/#/sectors/map'],
 ] as const)
   test(`${name} holds its place while it loads: a layout shift under 0.1`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.addInitScript(() => {
-      const w = window as unknown as { shift: number };
-      w.shift = 0;
-      new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as (PerformanceEntry & { value: number })[])
-          w.shift += e.value;
-      }).observe({ type: 'layout-shift', buffered: true });
-    });
+    await measureShift(page);
     await page.goto('about:blank'); // a hash alone would not load the page again
     await page.goto(path);
     await page.getByRole('group', { name: /members by/ }).waitFor();
@@ -243,4 +248,35 @@ test('a server that does not answer: one note over every page, and it fills in b
   await page.getByRole('button', { name: 'Chart', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Layout: .*, Saved$/ })).toBeVisible();
   await clearLedger(page);
+});
+
+test('every tab of the portfolio holds its place while it loads: a layout shift under 0.1', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await seedLedger(page);
+  await measureShift(page);
+  try {
+    for (const tab of [
+      'holdings',
+      'performance',
+      'decisions',
+      'allocation',
+      'risk',
+      'stress',
+      'income-tax',
+      'net-worth',
+      'goals',
+    ]) {
+      await page.goto('about:blank');
+      await page.goto(`/#/portfolio/${tab}`);
+      const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+      await region.getByText('Prices of ').waitFor();
+      await page.waitForLoadState('networkidle');
+      await expect(region.getByRole('status').filter({ hasText: /^Reading / })).toHaveCount(0);
+      expect(await shift(page), tab).toBeLessThan(0.1);
+    }
+  } finally {
+    await clearLedger(page);
+  }
 });

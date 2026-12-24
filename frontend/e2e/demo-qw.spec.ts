@@ -7,7 +7,7 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase QW's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos QW` records it. QW1 (ADR 0248) and QW2 (ADR 0249): 1991 to 2001;
- * QW3 (ADR 0251): 2016 to 2020.
+ * QW3 (ADR 0251): 2016 to 2020; QW4 (ADR 0252): 2023 to 2027.
  */
 
 test.afterEach(saveDemo);
@@ -74,8 +74,9 @@ test('gains and losses in two colours of your own', async ({ page }) => {
         .getByRole('region', { name: 'Portfolio', exact: true })
         .getByRole('table', { name: 'Holdings' });
       const row = holdings.getByRole('row').filter({ hasText: 'AAPL' });
-      await expect(row.locator('[data-dir]')).toHaveCount(1);
-      await expect(row.locator('[data-dir="down"]')).toHaveCSS('color', orange);
+      // The day, the gain and its percent (QW4).
+      await expect(row.locator('[data-dir]')).toHaveCount(3);
+      await expect(row.locator('[data-dir="down"]').last()).toHaveCSS('color', orange);
     },
   );
   await clearLedger(page);
@@ -272,4 +273,96 @@ test('alerts on the chart', async ({ page }) => {
     await bar.getByRole('button', { name: 'Exit replay' }).click();
   });
   for (const a of await alerts()) await page.request.delete(`/api/alerts/${a.id}`);
+});
+
+test('the portfolio’s face', async ({ page }) => {
+  await freshStart(page);
+  await seedLedger(page);
+  await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Savings', currency: 'ILS', kind: 'cash' },
+  });
+  await page.goto('/');
+  const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+  const headline = region.getByRole('region', { name: 'Portfolio value' });
+  const table = region.getByRole('table', { name: 'Holdings' });
+  const account = region.getByRole('combobox', { name: 'Account' });
+
+  try {
+    await demoStep(
+      page,
+      '2023',
+      'Portfolio opens with its value, the last session’s change and both gains, and the closes’ date',
+      async () => {
+        await openTab(page, 'Portfolio');
+        for (const name of [
+          'Value',
+          'Day’s change',
+          'Gain since the start',
+          'Gain on what is held',
+        ])
+          await expect(headline.getByText(name, { exact: true }).locator('..')).toHaveText(/₪\d/);
+        await expect(headline).toContainText('All accounts');
+        await expect(headline.getByText(/^Prices of \d\d\/\d\d\/\d{4}\.$/)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '2024',
+      'Holdings: a click on Weight sorts, the last row adds up, and the menu adds a column',
+      async () => {
+        await table.getByRole('button', { name: 'Weight', exact: true }).click();
+        const sorted = table.getByRole('columnheader', { name: /^Weight/ });
+        const first = await sorted.getAttribute('aria-sort');
+        expect(first).toMatch(/^(as|des)cending$/);
+        await expect(table.getByRole('row').last()).toContainText('Total');
+        await region.getByRole('button', { name: 'Holdings columns' }).click();
+        await page.getByRole('menuitemcheckbox', { name: 'Tax if sold (₪)' }).click();
+        await page.keyboard.press('Escape');
+        await expect(table.getByRole('columnheader', { name: 'Tax if sold (₪)' })).toBeVisible();
+        await page.reload(); // both are kept
+        await expect(table.getByRole('columnheader', { name: 'Tax if sold (₪)' })).toBeVisible();
+        await expect(sorted).toHaveAttribute('aria-sort', first ?? '');
+      },
+    );
+
+    await demoStep(
+      page,
+      '2025',
+      'Pick an account: the headline is its own; Allocation is always of every account',
+      async () => {
+        await account.selectOption({ label: 'Savings (Cash, ILS)' });
+        await expect(headline).toContainText('Savings');
+        await expect(region.getByText('Nothing is held here:')).toBeVisible();
+        await region.getByRole('tab', { name: 'Allocation' }).click();
+        await expect(headline).toContainText('All accounts');
+        await expect(account).toHaveCount(0);
+      },
+    );
+
+    await demoStep(
+      page,
+      '2026',
+      'Each tab has an address: Back returns to the one before',
+      async () => {
+        await expect(page).toHaveURL(/#\/portfolio\/allocation$/);
+        await page.goBack();
+        await expect(region.getByRole('tab', { name: 'Holdings' })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        await account.selectOption({ index: 0 });
+      },
+    );
+
+    await demoStep(page, '2027', 'Ledger health is one line, and a click opens it', async () => {
+      const line = region.getByText(/^Ledger health: \d+ things? to fix$/);
+      const fix = region.getByRole('button', { name: 'Type a price: NOBARS.TA' });
+      await expect(fix).toBeHidden();
+      await line.click();
+      await expect(fix).toBeVisible();
+    });
+  } finally {
+    await clearLedger(page);
+  }
 });

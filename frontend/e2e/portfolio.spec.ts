@@ -25,6 +25,14 @@ async function openPortfolio(page: Page): Promise<Locator> {
   return region;
 }
 
+/** The two columns of the cost in the transaction's currency, off at first (QW4): the last two. */
+async function showCosts(page: Page, region: Locator) {
+  await region.getByRole('button', { name: 'Holdings columns' }).click();
+  for (const name of ['Average cost', 'Cost'])
+    await page.getByRole('menuitemcheckbox', { name, exact: true }).click();
+  await page.keyboard.press('Escape');
+}
+
 const SELECTS = new Set(['Account', 'Kind', 'Currency']);
 const TEXTS = new Set(['Symbol', 'Trade date', 'Note']);
 
@@ -59,21 +67,21 @@ test('an account and its trades make holdings at their first-in-first-out cost',
   const buy = { Kind: 'buy', Currency: 'USD', Symbol: 'AAPL' };
   await addTransaction(page, region, {
     ...buy,
-    'Trade date': '2026-01-05',
+    'Trade date': '05/01/2026',
     Units: '10',
     'Price per unit': '100',
     Commission: '5',
   });
   await addTransaction(page, region, {
     ...buy,
-    'Trade date': '2026-01-06',
+    'Trade date': '06/01/2026',
     Units: '5',
     'Total amount (instead of the price)': '600',
   });
   await addTransaction(page, region, {
     ...buy,
     Kind: 'sell',
-    'Trade date': '2026-01-07',
+    'Trade date': '07/01/2026',
     Units: '12',
     'Price per unit': '130',
     Commission: '3',
@@ -83,9 +91,10 @@ test('an account and its trades make holdings at their first-in-first-out cost',
   // 3 units are left at 360, an average of 120.
   const row = region.getByRole('table', { name: 'Holdings' }).getByRole('row').nth(1);
   await expect(row).toContainText('AAPL');
-  await expect(row.getByRole('cell').nth(2)).toHaveText('3.00');
-  await expect(row.getByRole('cell').nth(3)).toHaveText('$120.00');
-  await expect(row.getByRole('cell').nth(4)).toHaveText('$360.00');
+  await showCosts(page, region);
+  await expect(row.getByRole('cell').nth(1)).toHaveText('3.00');
+  await expect(row.getByRole('cell').nth(8)).toHaveText('$120.00');
+  await expect(row.getByRole('cell').nth(9)).toHaveText('$360.00');
   // In shekels at 2026-01-06's Bank of Israel rate of the second lot.
   const rate = (await (await page.request.get('/api/ledger/holdings')).json()) as {
     holdings: { cost_ils: number }[];
@@ -131,12 +140,13 @@ test('a CSV import is previewed, saved as one import and undone as one', async (
   await expect(dialog).toBeHidden();
 
   const row = region.getByRole('table', { name: 'Holdings' }).getByRole('row').nth(1);
-  await expect(row.getByRole('cell').nth(2)).toHaveText('15.00');
-  await expect(row.getByRole('cell').nth(4)).toHaveText('$1,605.00'); // 1,000 + 5 + 600
+  await showCosts(page, region);
+  await expect(row.getByRole('cell').nth(1)).toHaveText('15.00');
+  await expect(row.getByRole('cell').nth(9)).toHaveText('$1,605.00'); // 1,000 + 5 + 600
   await expect(region.getByRole('region', { name: 'Imports' })).toContainText('bank.csv');
 
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(region.getByRole('table', { name: 'Holdings' }).getByRole('row')).toHaveCount(1);
+  await expect(region.getByText('Nothing is held here:')).toBeVisible();
   await expect(region.getByRole('region', { name: 'Imports' })).toHaveCount(0);
   const left = (await (await page.request.get('/api/ledger/transactions')).json()) as unknown[];
   expect(left).toEqual([]);

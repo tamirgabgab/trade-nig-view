@@ -15,6 +15,28 @@ mortgage; **Goals** the odds that it reaches an amount by a day.
 
 ![The Portfolio page](img/portfolio.png)
 
+## The headline
+
+Four numbers stand above every tab, and under them the days of the closes they use:
+
+- **Value**: the holdings and the cash today, in shekels at the newest Bank of Israel rate. Your
+  [employer's shares](#shares-from-your-employer) are not in it; [Net worth](#net-worth) adds them.
+- **Day's change**: what the last session made, with its day (on a weekend, Friday's or Thursday's). Each holding is
+  measured from its close before that session. What you bought or sold in it counts from its own price, and a dividend
+  on the day it came in. The dollar's move is inside the number: point at it for the part the prices made, the part the
+  dollar made, and the holdings with no session to count (a price you typed, no close, or a fund with no basket). A new
+  balance you type is not the day's change.
+- **Gain since the start**: the profit since your first transaction, sold holdings and dividends in it, with the
+  time-weighted return ([Value and returns](#value-and-returns)'s **Since start**).
+- **Gain on what is held**: today's value less the cost of what you hold now, of its cost.
+
+The headline follows the account picked in **Account**, on the **Holdings**, **Performance** and **Decisions** tabs. The
+other tabs are always of every real account together, so there the list is not shown and the headline says **All
+accounts** (**Every real account** when you also have a Model portfolio, which is never in it).
+
+Each tab has its own address (`#/portfolio/income-tax`): Back returns to the tab before, and a tab can be bookmarked or
+opened in a second window.
+
 ## Accounts
 
 **Add account** asks for a name, a kind and the currency it is shown in:
@@ -83,24 +105,36 @@ an instruction.
 
 ## Holdings and cost
 
-The **Holdings** table shows each account's symbols: the units, the average cost and the total cost in the
-transaction's currency, and both again in shekels at each lot's buy day's Bank of Israel rate (the last published on
-or before that day, so a Saturday takes Friday's). The cost is first in, first out, with the buy commissions, as the
-Planner's tax engine counts it. A click on a symbol charts it, and a right-click opens [its
+The **Holdings** table has a row for each symbol of each account: the units, the last close (**Price**), the **Day**'s
+change, the value, its **Weight** in the whole portfolio (cash and funds in it), and the gain in shekels and in percent.
+**Total** adds the rows up, without a Model portfolio's when every account shows. **Account** is a column when you have
+more than one.
+
+- A click on a header sorts by it, a second click turns it over and a third returns to the ledger's order. **Day** sorts
+  by its shekels.
+- The button at the table's corner, **Holdings columns**, picks the columns. The costs, the lots and the tax if sold are
+  off at first. **Reset columns** puts the first ones back. The columns and the sort are kept.
+- **Average cost** and **Cost** are in the transaction's currency, and again in shekels at each lot's buy day's Bank of
+  Israel rate (the last published on or before that day, so a Saturday takes Friday's). The cost is first in, first out,
+  with the buy commissions, as the Planner's tax engine counts it.
+
+A click on a symbol charts it, and a right-click opens [its
 menu](learn:guide-chart#the-symbol-menu). A symbol outside the universe is kept and marked **No bars**; its **Prices** button
 gives it [your own prices](#your-own-prices). A Tel Aviv security can be added with
 [Find a Tel Aviv security](learn:guide-chart#a-tel-aviv-security-from-yahoo). **Cash and balances** shows each account's cash
 by currency and its newest balance.
 
-**Value (₪)**, **Gain (₪)** and **Tax if sold (₪)** are today's, at the last close: the tax is what selling that
-holding alone would add to this year's tax, and below 0 it is what its loss would save. The rows do not add up to
-selling everything, since one holding's loss is set against another's gain: [Net worth](#net-worth) has that. A dash
-means it is not known: a lot with no shekel cost, or a Model portfolio, which has nothing real to sell.
+**Tax if sold (₪)** is what selling that holding alone today, at the last close, would add to this year's tax; below 0
+it is what its loss would save. It has no total: one holding's loss is set against another's gain, so selling everything
+is not the rows added up ([Net worth](#net-worth) has it).
+
+A dash means the number is not known: a holding with no close yet has no day's change, a lot with no shekel cost has no
+gain, and a Model portfolio has nothing real to sell.
 
 ### Ledger health
 
-**Ledger health**, at the top of the **Holdings** tab, lists what makes the other numbers wrong, each with the button that
-fixes it:
+**Ledger health**, one line at the top of the **Holdings** tab, says how many things make the other numbers wrong. A click
+on it opens the list, each with the button that fixes it:
 
 - **Type a price**: a holding with no price at all, which counts at its cost, or a price of your own typed more than 90
   days ago (Settings › Portfolio).

@@ -192,8 +192,11 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
       '1745',
       'Holdings: each holding’s value, gain and tax if sold; Simulate sale shows today beside January',
       async () => {
+        await region.getByRole('button', { name: 'Holdings columns' }).click();
+        await page.getByRole('menuitemcheckbox', { name: 'Tax if sold (₪)' }).click();
+        await page.keyboard.press('Escape');
         const cells = holdings.getByRole('row', { name: /MSFT/ }).getByRole('cell');
-        await expect(cells.nth(10)).toHaveText(/^−₪/); // the loss would save tax
+        await expect(cells.nth(-2)).toHaveText(/^−₪/); // the loss would save tax
         await holdings.getByRole('button', { name: 'Simulate sale of AAPL' }).click();
         await expect(dialog.getByLabel('Units (of 900)')).toHaveValue('900');
         await expect.poll(() => stays(/^Tax it adds/)).toBeGreaterThan(0);
@@ -562,6 +565,7 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
       '1807',
       'Holdings lists what makes the numbers wrong: a holding with no price is fixed from its line',
       async () => {
+        await health.getByText(/^Ledger health: /).click();
         await expect(health.getByText(`${priceless} has no price`)).toBeVisible();
         await health.getByRole('button', { name: `Type a price: ${priceless}` }).click();
         const prices = page.getByRole('dialog', { name: `Prices of ${priceless}` });
@@ -610,11 +614,13 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
         await expect(us.getByRole('row', { name: /^MSFT/ })).toContainText('US');
         await expect(rules.getByRole('row', { name: /US assets/ })).toContainText('$60,000.00');
         await expect(us.getByText(/US broker: \$0\.00/)).toBeVisible();
+        await region.getByRole('tab', { name: 'Holdings' }).click();
         await region.getByRole('combobox', { name: 'Account' }).selectOption({ index: 1 });
         await region.getByRole('button', { name: 'Fees & tax' }).click();
         const terms = page.getByRole('dialog', { name: 'Fees & tax: Abroad' });
         await terms.getByRole('checkbox', { name: 'A US broker holds it' }).check();
         await terms.getByRole('button', { name: 'Save fees & tax' }).click();
+        await region.getByRole('tab', { name: 'Risk' }).click();
         await expect(us.getByText(/US broker: \$15,000\.00, not in the sum/)).toBeVisible();
       },
     );
@@ -1367,7 +1373,7 @@ test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
         const dialog = page.getByRole('dialog', { name: 'Add transaction' });
         await dialog.getByRole('combobox', { name: 'Account' }).selectOption(String(abroad));
         await dialog.getByRole('combobox', { name: 'Kind' }).selectOption('interest');
-        await dialog.getByRole('textbox', { name: 'Trade date' }).fill(`${year}-11-30`);
+        await dialog.getByRole('textbox', { name: 'Trade date' }).fill(`30/11/${year}`);
         await dialog.getByRole('combobox', { name: 'Currency' }).selectOption('USD');
         await dialog.getByRole('spinbutton', { name: 'Gross interest' }).fill('300');
         await dialog.getByRole('button', { name: 'Add transaction' }).click();
