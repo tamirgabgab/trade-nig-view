@@ -82,12 +82,13 @@ export type Bot = Schemas['Bot'];
 export type Fall = Schemas['Fall'];
 
 /** Every bot by its stage, and the failure log (BT4, ADR 0266): read again at each visit, since a
- *  board's run and a proposal change it too. */
+ *  board's run and a proposal change it too, and as often as the accounts, which may stop. */
 export const useLifecycle = () =>
   useQuery({
     queryKey: [...ACCOUNTS_KEY, 'lifecycle'],
     queryFn: () => apiGet('/lifecycle', (b) => need(b, 'bots', 'lifecycle') as Lifecycle),
     refetchOnMount: 'always',
+    refetchInterval: pollMs,
   });
 
 const modelsQuery = (profile: ProfileId) => ({

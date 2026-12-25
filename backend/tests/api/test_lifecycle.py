@@ -199,6 +199,12 @@ def test_an_account_on_a_saved_model_without_its_row_has_a_line_of_its_own(
     assert (saved["kind"], saved["id"], saved["board"]) == ("model", model, "position")
     account = live._open(api)  # pyright: ignore[reportPrivateUsage]
     assert _bots(api, "tested") == []  # it runs: no more waiting for an account
+    # A profile has one account: another model of it cannot open one, so it is not told to.
+    store = _state(api).strategies
+    store.put(model.replace("v1", "v2"), 0, store.get(model)[1])
+    (other,) = _bots(api, "tested")
+    assert other["needs"][-1] == "Retire its profile's paper account, then open one on it"
+    store.delete(model.replace("v1", "v2"), 1)
     api.post(f"/api/accounts/{account['id']}/retire", json=WHY)
     (line,) = _life(api)["failures"]
     assert (line["board"], line["name"], line["stage"]) == ("account", account["name"], "paper")

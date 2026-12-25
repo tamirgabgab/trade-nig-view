@@ -601,8 +601,8 @@ export function saveBackupDir(dir: string | null): Promise<void> {
 /** A file exported before DEF2 keeps its time zone in `chart`: it moves to `dates`; one before
  *  DEF3 has the heatmap on or off: on is "normal"; one before ER3 (`version` under 4) saved the
  *  default accent as blue: the theme's own; one before BT1 (under 5) saved the default rate as 0:
- *  the new default. As the backend's `settings_v1_to_v2` to `settings_v4_to_v5` move a saved
- *  document. */
+ *  the new default; one before BT5 (under 6) opens Agents on its new Home. As the backend's
+ *  `settings_v1_to_v2` to `settings_v5_to_v6` move a saved document. */
 function upgrade(doc: Record<string, unknown>, version: unknown): Record<string, unknown> {
   let out = doc;
   const chart = out['chart'];
@@ -625,6 +625,17 @@ function upgrade(doc: Record<string, unknown>, version: unknown): Record<string,
   const calc = out['calculations'];
   if (typeof version === 'number' && version < 5 && isRecord(calc)) {
     out = { ...out, calculations: withNewRate(calc) };
+  }
+  const general = out['general'];
+  if (typeof version === 'number' && version < 6 && isRecord(general)) {
+    const tabs = general['start_tabs'];
+    if (isRecord(tabs)) {
+      const moved = { ...tabs };
+      if (moved['agents'] === 'recommendations' || moved['agents'] === 'stages')
+        moved['agents'] = 'home';
+      if (moved['research'] === 'agent') moved['research'] = 'returns';
+      out = { ...out, general: { ...general, start_tabs: moved } };
+    }
   }
   return out;
 }

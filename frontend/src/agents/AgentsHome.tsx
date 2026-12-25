@@ -46,7 +46,8 @@ function BandState({ id, left }: { id: string; left: number | null }) {
   if (evaluation.isError) return 'Could not be read';
   const band = evaluation.data?.band;
   if (band === undefined || band.status === 'computing') return 'Computing…';
-  if (band.state == null) return 'No band';
+  if (band.status !== 'ready') return 'No band';
+  if (band.state == null) return 'Not judged yet'; // its bars are behind: under 60 of them in
   return band.state === 'below' ? <Badge tone="warning">Below</Badge> : BAND[band.state];
 }
 

@@ -103,8 +103,8 @@ function relationText(r: NonNullable<Ticket['relation']>): string {
 
 /**
  * One recommendation as an order ticket (AG1b mock "ticket A"): the order in one sentence, then
- * its expected value beside the numbers that say how far its model is proven (BT5), its order,
- * exits and context beside its size, forecast and evidence. Every number is the backend's (`app.agent.recommend`).
+ * its expected value beside how far its model is proven (BT5), then its order, exits and context
+ * beside its size, forecast and evidence. Every number is the backend's (`app.agent.recommend`).
  */
 export function TicketView({
   ticket: t,
@@ -144,7 +144,6 @@ export function TicketView({
       <p className={styles.muted}>
         As of the close of {when(t.time)}: {formatPrice(t.close, 2)}
       </p>
-      {/* What it expects, beside how far its model is proven (BT5). */}
       <dl className={styles.list} aria-label="Key numbers">
         <Row term="Expected value after costs" value={signedPercent(t.expected_value)} />
         {e && (

@@ -255,6 +255,17 @@ describe("Agents' Home (BT5)", () => {
     expect(await screen.findByText('Nothing waits for you.')).toBeInTheDocument();
   });
 
+  it.each([
+    [{ status: 'ready', state: null }, 'Not judged yet'], // the bars are behind the sessions
+    [{ status: 'none', state: null }, 'No band'],
+    [{ status: 'ready', state: 'inside' }, 'Inside'],
+  ])('says what the band says: %j', async (band, text) => {
+    const accounts = [account('old')];
+    await shown({ accounts, bots: [paper('old', { left: 0 })], views: { old: {} }, band });
+    const row = screen.getByRole('row', { name: /^Account old ₪/ });
+    expect(await within(row).findByText(text)).toBeInTheDocument();
+  });
+
   it('never says that nothing waits when an account could not be read', async () => {
     await shown({
       accounts: [account('a1')],

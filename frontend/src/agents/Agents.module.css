@@ -171,7 +171,7 @@
   margin-top: var(--space-2);
 }
 
-/* A row of buttons over an account (Start a portfolio, BT5). */
+/* Room under the tickets, and between a row of buttons and an account's title (BT5). */
 .actions + .detail,
 .split + .costs {
   margin-top: var(--space-4);
@@ -404,7 +404,6 @@
   margin: 0;
 }
 
-/* Home (BT4, BT5): a column of words wraps, beside the numbers' columns. */
 /* A table of words (BT4): every column from the left but its count. */
 .table.texts th,
 .table.texts td:not(.count) {
