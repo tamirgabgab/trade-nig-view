@@ -107,10 +107,12 @@ export function periodSpan(
  *  bars. */
 const MOST_BARS = 100_000;
 
-/** Whether the bars back to `start` are few enough to load, by how close the loaded ones stand. */
+/** Whether the bars back to `start` are few enough to load, by how close the loaded ones stand: over
+ *  a week at least, as within one session no night or weekend is counted. */
 export function inReach(bars: readonly Bar[], start: Time): boolean {
   const [first, last] = [barSeconds(bars[0]?.time ?? 0), barSeconds(bars.at(-1)?.time ?? 0)];
-  return last <= first || ((last - barSeconds(start)) * bars.length) / (last - first) <= MOST_BARS;
+  const loaded = Math.max(last - first, 7 * 86_400);
+  return ((last - barSeconds(start)) * bars.length) / loaded <= MOST_BARS;
 }
 
 /** Bar `i`'s change since bar `base` (a fraction); null at or below a zero price. */

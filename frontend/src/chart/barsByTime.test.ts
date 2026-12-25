@@ -140,7 +140,11 @@ describe('inReach', () => {
     const minutes = Array.from({ length: 10_001 }, (_, i) => bar(t(10 - i / 1000)));
     expect(inReach(minutes, t(99))).toBe(true);
     expect(inReach(minutes, t(101))).toBe(false);
-    expect(inReach(DAYS, '1930-01-01')).toBe(true);
+    // One session of 5-second bars: ten days back are eight sessions, not ten full days.
+    const session = Array.from({ length: 4680 }, (_, i) => bar(t(0) - (4679 - i) * 5));
+    expect(inReach(session, t(10))).toBe(true);
+    expect(inReach(session, t(365))).toBe(false);
+    expect(inReach(DAYS, '1980-01-01')).toBe(true);
     expect(inReach([], '1930-01-01')).toBe(true); // nothing known yet
   });
 });
