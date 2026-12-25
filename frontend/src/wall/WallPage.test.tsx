@@ -63,7 +63,7 @@ const chart = (symbol: string, points: boolean, over: Partial<WallChart> = {}): 
 const asked: string[] = [];
 let over: Record<string, Partial<WallChart>> = {};
 
-function open(symbols = ['AAPL', 'TSLA', '^GSPC']) {
+function open(symbols = ['AAPL', 'TSLA', '^GSPC'], accounts = jsonResponse({ watchlists: [] })) {
   stubApi({
     '/api/symbols': { body: SYMBOLS },
     '/api/watchlists': {
@@ -79,7 +79,7 @@ function open(symbols = ['AAPL', 'TSLA', '^GSPC']) {
         ],
       },
     },
-    '/api/watchlists/holdings': { body: { watchlists: [] } },
+    '/api/watchlists/holdings': () => accounts,
     '/api/quotes': (url) =>
       jsonResponse(
         (url.searchParams.get('symbols') ?? '').split(',').map((symbol) => ({
@@ -299,6 +299,16 @@ describe('the wall of charts (WV4)', () => {
     expect(await screen.findByText('The first 200 of its 230 symbols.')).toBeInTheDocument();
     expect(order()).toHaveLength(200);
     expect(screen.getByRole('combobox', { name: 'List' })).toHaveDisplayValue('Mine');
+  });
+
+  it('waits for an account’s holdings, and says when they cannot be read', async () => {
+    useWallStore.setState({ source: { kind: 'watchlist', name: 'Holdings: Leumi' } });
+    let answer: (r: Response) => void = () => undefined;
+    open(undefined, new Promise((resolve) => (answer = resolve)));
+    expect(await screen.findByRole('option', { name: 'Mine' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the list…');
+    answer(new Response('{"detail":"the ledger is locked"}', { status: 500 }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not read this list');
   });
 });
 

@@ -24,7 +24,12 @@ describe('the scale of a card', () => {
     expect(span).toEqual({ low: 90, high: 120 });
     expect(yOf(120, { low: 90, high: 120 })).toBe(4);
     expect(yOf(90, { low: 90, high: 120 })).toBe(96);
-    expect(yOf(50, { low: 50, high: 50 })).toBe(50); // flat: in the middle
+    // Flat: in the middle, and a cost above or below it is beyond the card.
+    expect([50, 80, 20].map((p) => yOf(p, { low: 50, high: 50 }))).toEqual([
+      50,
+      -Infinity,
+      Infinity,
+    ]);
   });
 
   it('is the same percent for all on one scale, whatever the prices', () => {
@@ -45,6 +50,10 @@ describe('the scale of a card', () => {
     expect(commonScale([spread])).toBeNull();
     expect(spanOf(spread, { low: -0.1, high: 0.1 })).toBeNull();
     expect(spanOf(spread, null)).toEqual({ low: -5, high: 5 });
+    // Above zero at the start alone: it does not stretch the scale of the others.
+    const crossing = chart({ base: 0.1, low: -4, high: 6 });
+    expect(commonScale([chart({}), crossing])).toEqual(commonScale([chart({})]));
+    expect(spanOf(crossing, { low: -0.1, high: 0.1 })).toBeNull();
   });
 });
 
@@ -53,6 +62,7 @@ describe('the drawing', () => {
     expect(linePath([90, 120, 105], { low: 90, high: 120 })).toBe(
       'M0.00 96.00L50.00 4.00L100.00 50.00',
     );
+    expect(linePath([90], { low: 90, high: 90 })).toBe('M0.00 50.00L100.00 50.00'); // listed today
   });
 
   it('is one path of rising candles and one of falling, a doji still seen', () => {

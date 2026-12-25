@@ -16,14 +16,15 @@ export interface Span {
   high: number;
 }
 
-/** The symbol's change since `base` at `price`; null where a percent says nothing. */
+/** The change since `base` at `price`, a fraction. */
 const changeOf = (price: number, base: number) => price / base - 1;
 
-/** The lowest and highest change (a fraction) over every chart, for one scale; null: none has one. */
+/** The lowest and highest change over every chart, for one scale; null: none has a percent. A
+ *  price that is not above zero (a spread's) has none, and would flatten all the others. */
 export function commonScale(charts: readonly WallChart[]): Span | null {
   let out: Span | null = null;
   for (const { base, low, high } of charts) {
-    if (base == null || low == null || high == null || base <= 0) continue;
+    if (base == null || low == null || high == null || low <= 0) continue;
     const [l, h] = [changeOf(low, base), changeOf(high, base)];
     out =
       out === null
@@ -38,21 +39,24 @@ export function commonScale(charts: readonly WallChart[]): Span | null {
 export function spanOf({ base, low, high }: WallChart, scale: Span | null): Span | null {
   if (base == null || low == null || high == null) return null;
   if (scale === null) return { low, high };
-  return base > 0 ? { low: base * (1 + scale.low), high: base * (1 + scale.high) } : null;
+  return low > 0 ? { low: base * (1 + scale.low), high: base * (1 + scale.high) } : null;
 }
 
-/** A price's distance from the top; a flat history is in the middle. */
+/** A price's distance from the top, outside the box beyond the span; a flat history is in the
+ *  middle, and every other price is beyond it. */
 export function yOf(price: number, { low, high }: Span): number {
-  if (high <= low) return BOX / 2;
+  if (high <= low) return price === low ? BOX / 2 : price > low ? -Infinity : Infinity;
   return MARGIN + ((high - price) / (high - low)) * (BOX - 2 * MARGIN);
 }
 
 // eslint-disable-next-line no-restricted-syntax -- SVG geometry, not a displayed number
 const at = (v: number) => v.toFixed(2);
 
-/** A line through the closes, the first at the left edge and the last at the right one. */
+/** A line through the closes, the first at the left edge and the last at the right one; a single
+ *  close is level across. */
 export function linePath(closes: readonly number[], span: Span): string {
-  const step = BOX / Math.max(closes.length - 1, 1);
+  if (closes.length === 1) return linePath([...closes, ...closes], span);
+  const step = BOX / (closes.length - 1);
   return closes.map((c, i) => `${i === 0 ? 'M' : 'L'}${at(i * step)} ${at(yOf(c, span))}`).join('');
 }
 

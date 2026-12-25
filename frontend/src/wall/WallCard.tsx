@@ -62,7 +62,7 @@ export function WallCard({
       ? 'Downloading its history…'
       : (chart?.error ??
         error?.message ??
-        (common && chart?.base != null && chart.base <= 0
+        (common && chart?.low != null && chart.low <= 0
           ? 'Its price is not above zero: it has no percent.'
           : null));
 

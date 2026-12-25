@@ -179,19 +179,15 @@ export function HoldingsTable({
     sorted.filter((r) => r.has_bars).map((r) => ({ id: holdingId(r), symbol: r.chart_symbol })),
     accounts.map((a) => a.id).join(),
   );
-  /** What is shown here: every account's, one account's list (XY16) or, a Model's having none,
-   *  its symbols. */
+  /** What is shown here: every real account's, one account's list (XY16) or, a Model's being in
+   *  neither, the symbols. */
   const wallSource = (): WallSource => {
-    const [account] = accounts;
-    if (accountOf !== null || account === undefined) return { kind: 'holdings' };
-    const name = `Holdings: ${account.name}`;
-    return account.kind === 'model'
-      ? {
-          kind: 'symbols',
-          name,
-          symbols: rows.filter((r) => r.has_bars).map((r) => r.chart_symbol),
-        }
-      : { kind: 'watchlist', name };
+    const name = accountOf === null ? `Holdings: ${accounts[0]?.name ?? ''}` : null;
+    if (rows.some((r) => r.model)) {
+      const symbols = rows.filter((r) => r.has_bars).map((r) => r.chart_symbol);
+      return { kind: 'symbols', name: name ?? 'Holdings, with Models', symbols };
+    }
+    return name === null ? { kind: 'holdings' } : { kind: 'watchlist', name };
   };
   const head = (column: HoldingSort['column'], label: string, className?: string) => (
     <SortHead

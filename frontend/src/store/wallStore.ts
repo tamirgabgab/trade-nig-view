@@ -10,7 +10,7 @@ import { useUiStore } from './uiStore.ts';
 export const WALL_RANGES = ['1M', '3M', '6M', '1Y', '5Y'] as const;
 export type WallRange = (typeof WALL_RANGES)[number];
 export const WALL_SIZES = ['small', 'medium', 'large'] as const;
-export type WallSize = (typeof WALL_SIZES)[number];
+type WallSize = (typeof WALL_SIZES)[number];
 export const WALL_SORTS = ['list', 'day', 'range', 'name'] as const;
 export type WallSort = (typeof WALL_SORTS)[number];
 

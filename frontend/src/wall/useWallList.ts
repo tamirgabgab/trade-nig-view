@@ -15,7 +15,7 @@ export const MOST = 200;
 /** The movers of a market on the wall (its card on Markets has the first five). */
 const MOVERS = 30;
 
-export interface WallOption {
+interface WallOption {
   group: string;
   label: string;
   source: WallSource;
@@ -37,8 +37,8 @@ export const sourceKey = (source: WallSource) => JSON.stringify(source);
 
 /**
  * The wall's lists and the one on it (WV4): `symbols`, each once, in the list's own order, as many
- * as fit (`total`: how many there are); undefined while it loads. A watchlist that is gone, or no
- * list yet: the active watchlist.
+ * as fit (`total`: how many there are); undefined while it loads or with an `error`. A watchlist
+ * that is gone, or no list yet: the active watchlist.
  */
 export function useWallList(wanted: WallSource | null) {
   const lists = useShownWatchlists();
@@ -53,7 +53,7 @@ export function useWallList(wanted: WallSource | null) {
     (wanted.kind !== 'watchlist' ||
       lists === undefined ||
       lists.some((l) => l.name === wanted.name) ||
-      holdings.isPending)
+      holdings.data === undefined) // it may be an account's, which are not in yet
       ? wanted
       : { kind: 'watchlist', name: activeWatchlist(lists ?? [], active)?.name ?? '' };
 
@@ -63,8 +63,10 @@ export function useWallList(wanted: WallSource | null) {
   let error: Error | null = null;
   switch (source.kind) {
     case 'watchlist':
-      symbols = inLists(lists?.filter((l) => l.name === source.name));
-      error = saved.error;
+      if (holdings.data !== undefined || lists?.some((l) => l.name === source.name) === true) {
+        symbols = inLists(lists?.filter((l) => l.name === source.name));
+      }
+      error = lists === undefined ? saved.error : holdings.error;
       break;
     case 'holdings':
       symbols = inLists(holdings.data);
@@ -109,6 +111,6 @@ export function useWallList(wanted: WallSource | null) {
     label: options.find((o) => sourceKey(o.source) === sourceKey(source))?.label ?? '',
     symbols: all?.slice(0, MOST),
     total: all?.length ?? 0,
-    error,
+    error: symbols === undefined ? error : null, // what was read stays when a later read fails
   };
 }

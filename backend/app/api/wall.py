@@ -75,7 +75,8 @@ def wall_chart(symbol: str, daily: BarFrame, range_: WallRange, points: bool) ->
     start = date_to_ts(months_back(ts_to_date(int(daily.time[-1])), MONTHS[range_]))
     before = int(np.searchsorted(daily.time, start, side="right")) - 1
     shown = daily.take(slice(max(before, 0), None))
-    positive = bool((shown.close > 0).all())
+    # Both: a spread's adjusted close may be below zero where its close is not.
+    positive = bool((np.minimum(shown.close, shown.adj_close) > 0).all())
     scale = float(shown.close[-1] / shown.adj_close[-1]) if positive else 1.0
     frame = dividend_adjust(shown) if positive else shown
     o, h, low, c = (scale * v for v in (frame.open, frame.high, frame.low, frame.close))
@@ -96,9 +97,9 @@ def wall_chart(symbol: str, daily: BarFrame, range_: WallRange, points: bool) ->
     chart.low, chart.high = float(c.min()), float(c.max())
     if points:
         # Every k-th close, with both ends (the change is between them), the lowest and the highest.
-        kept = np.arange(0, len(c), math.ceil(len(c) / MAX_POINTS))
-        kept = np.unique(np.append(kept, [len(c) - 1, c.argmin(), c.argmax()]))
-        chart.closes = [float(x) for x in c[kept]]
+        kept = set(range(0, len(c), math.ceil(len(c) / MAX_POINTS)))
+        kept |= {len(c) - 1, int(c.argmin()), int(c.argmax())}
+        chart.closes = [float(c[i]) for i in sorted(kept)]
     return chart
 
 

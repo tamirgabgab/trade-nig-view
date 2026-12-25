@@ -106,6 +106,10 @@ def test_a_price_that_is_not_positive_has_no_change() -> None:
     chart = wall_chart("X", frame(close), "1Y", points=True)
     assert chart.change is None
     assert (chart.low, chart.high) == (pytest.approx(close[-366]), 5.0)
+    # A spread of 5 whose first leg paid dividends: only its adjusted closes are below zero.
+    flat = np.full(400, 5.0)
+    chart = wall_chart("X", frame(flat, np.linspace(-15.0, 5.0, 400)), "1Y", points=True)
+    assert (chart.change, chart.low, chart.high) == (None, 5.0, 5.0)
 
 
 def test_a_long_line_keeps_its_ends_and_its_extremes() -> None:
