@@ -1644,9 +1644,14 @@ export class ChartEngine {
     return this.container;
   }
 
-  /** Scroll to the latest bar, keeping the zoom. */
-  scrollToLatest(): void {
-    this.chart.timeScale().scrollToRealTime();
+  /**
+   * Scroll to the latest bar, keeping the zoom. Not `animated` where the layout changes with it (a
+   * replay's start and end): a chart resized during the slide stops half way.
+   */
+  scrollToLatest(animated = true): void {
+    const ts = this.chart.timeScale();
+    if (animated) ts.scrollToRealTime();
+    else ts.scrollToPosition(ts.options().rightOffset, false);
   }
 
   /** Show the bars between two logical indices (fractions allowed). */
