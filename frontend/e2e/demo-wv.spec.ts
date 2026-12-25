@@ -3,12 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, crosshairTo, freshStart, openTab } from './fixtures.ts';
 import { LANES } from './guideWalk.ts';
-import { seedLedger } from './ledgerSeed.ts';
+import { seedDecisions, seedLedger } from './ledgerSeed.ts';
 
 /**
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
- * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0267): 2137 to 2142.
+ * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0267): 2137 to 2142. WV5 (ADR 0268): 2148 to 2152.
  */
 
 test.afterEach(saveDemo);
@@ -526,6 +526,100 @@ test('the wall: every symbol of a list as a small chart (WV4)', async ({ page })
       await expect(cards).toHaveCount(2);
       await card('MSFT').click();
       await expect(page.getByLabel('Price legend')).toContainText('Microsoft Corporation');
+    },
+  );
+  await clearLedger(page);
+});
+
+test('the days of the portfolio, and the way of its money (WV5)', async ({ page }) => {
+  await freshStart(page);
+  await seedDecisions(page);
+  const days = page.getByRole('region', { name: 'Day by day' });
+  const way = page.getByRole('region', { name: 'Where the value comes from' });
+  /** The chart's steps as it says them: "Put in ₪293,620.00" as ['Put in', 293620]. */
+  const steps = async () => {
+    const said = (await way.getByRole('img').getAttribute('aria-label')) ?? '';
+    return [...said.matchAll(/([^₪$]+?) ([+−]?)[₪$]([\d,]+\.\d\d)(?:, |$)/g)].map(
+      (m): readonly [string, number] => [
+        m[1] ?? '',
+        (m[2] === '−' ? -1 : 1) * Number(m[3]?.replaceAll(',', '')),
+      ],
+    );
+  };
+  const step = async (name: string) => (await steps()).find(([label]) => label === name)?.[1] ?? 0;
+
+  await demoStep(
+    page,
+    '2148',
+    'Performance, Day by day: a square a day by its return, and each month under its own',
+    async () => {
+      await page.goto('/#/portfolio/performance');
+      await expect(days.locator('rect').first()).toBeVisible();
+      await days.scrollIntoViewIfNeeded();
+      expect(await days.locator('rect').count()).toBeGreaterThan(200);
+      await expect(days).toContainText(/Days up \d+, down \d+; best \+[\d.]+% on /);
+      // Under January to the last month, a return each.
+      expect(await days.locator('text[data-dir]').count()).toBeGreaterThan(9);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2149',
+    'Another year: the day a fund’s balance was typed has a frame, and is not the best day',
+    async () => {
+      await days.getByRole('combobox', { name: 'Year' }).selectOption('2025');
+      const framed = days.locator('rect[data-marked]');
+      await expect(framed).toHaveCount(1);
+      await expect(framed.locator('title')).toHaveText(
+        /^31\/12\/2025: .* \(.*₪.*\), with what a balance typed on this day corrected$/,
+      );
+      await expect(days).not.toContainText('best +2.82% on 31/12/2025');
+      await expect(days).toContainText('A framed day had a balance typed in');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2150',
+    'A deposit colours nothing: 10,000 dollars came in on 2 June 2025',
+    async () => {
+      const title = await days.locator('title', { hasText: /^02\/06\/2025: / }).textContent();
+      expect(Math.abs(Number(/([+−]?)([\d.]+)%/.exec(title ?? '')?.[2]))).toBeLessThan(3);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2151',
+    'Decisions, Where the value comes from: from the money put in to the value, a step a cause',
+    async () => {
+      await page.goto('/#/portfolio/decisions');
+      await expect(way.getByRole('img')).toBeVisible();
+      await way.scrollIntoViewIfNeeded();
+      const all = await steps();
+      const at = all.findIndex(([label]) => label === 'Value');
+      const sum = all.slice(0, at).reduce((total, [, amount]) => total + amount, 0);
+      expect(sum).toBeCloseTo(all[at]?.[1] ?? 0, 1);
+      // And on to what is left after a sale of everything today, its tax off.
+      const left = await step('Left after that sale');
+      expect(await step('Tax if all were sold today')).toBeLessThan(0);
+      expect(left).toBeLessThan(await step('Value'));
+    },
+  );
+
+  await demoStep(
+    page,
+    '2152',
+    'Year to date: the way starts at the value before 1 January and ends at the same value',
+    async () => {
+      const value = await step('Value');
+      await page
+        .getByRole('radiogroup', { name: 'Period' })
+        .getByRole('radio', { name: 'Year to date' })
+        .click();
+      await expect(way).toContainText(/Value before 01\/01\/\d{4}/);
+      await expect.poll(() => step('Value')).toBeCloseTo(value, 1);
     },
   );
   await clearLedger(page);

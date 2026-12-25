@@ -739,6 +739,9 @@ user's machine.
   instead, its dividends taxed; and the portfolio you had on the period's first day left untouched. The shekels ahead or
   behind, before and after tax, by day and year by year; whether the gap can be told from luck, with its 95% range and the
   years it would take; and what each holding, fund, conversion and fee made of the profit, adding up to it.
+- **The portfolio's days, and the way to its value** (WV5, ADR 0268): a year of squares coloured by each day's return, deposits
+  left out, with every month's under them; and a chart from the money put in to the value, a step a cause (prices, the dollar,
+  dividends, interest, fees, tax paid), then on to what a sale of everything today would leave.
 - **After each sale, and what it all costs** (RM8, ADR 0238): every sale of yours 1, 3, 6 and 12 months on, against what its
   money bought and against the index, with an average from ten sales and the range luck explains; whether you sell gains
   more readily than losses, against a blind pick; and what a year costs in commissions, conversions, account fees and the

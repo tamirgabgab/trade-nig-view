@@ -681,6 +681,15 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Year by year' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-decisions'));
+    // WV5: the way to the value, and the days of a year with a fund's balance.
+    await region
+      .getByRole('region', { name: 'Where the value comes from' })
+      .screenshot(shot('portfolio-way'));
+    await region.getByRole('tab', { name: 'Performance' }).click();
+    const days = region.getByRole('region', { name: 'Day by day' });
+    await days.getByRole('combobox', { name: 'Year' }).selectOption('2025');
+    await page.mouse.move(0, 0);
+    await days.screenshot(shot('portfolio-days'));
     // RM8: eleven sales, and what they and the funds cost.
     await clearLedger(page);
     await seedSales(page);

@@ -211,6 +211,13 @@ test('Today, a rule row, a term’s definition, the changed settings and the hol
   await openTab(page, 'Portfolio');
   await expect(page.getByRole('table', { name: /^Holdings/ })).toBeVisible();
   await expectAccessible(page, 'portfolio: the holdings');
+  // WV5: the squares of the days, and the way to the value.
+  await page.getByRole('tab', { name: 'Performance' }).click();
+  await expect(page.getByRole('region', { name: 'Day by day' })).toBeVisible();
+  await expectAccessible(page, 'portfolio: the days');
+  await page.getByRole('tab', { name: 'Decisions' }).click();
+  await expect(page.getByRole('region', { name: 'Where the value comes from' })).toBeVisible();
+  await expectAccessible(page, 'portfolio: the way to the value');
 
   await page.getByRole('button', { name: 'Sectors', exact: true }).click();
   const sectors = page.getByRole('region', { name: 'Sectors', exact: true });

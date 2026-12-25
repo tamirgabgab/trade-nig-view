@@ -1190,7 +1190,7 @@ No calculated number moves. The models, the efforts and the questions of each ro
 - [x] WV2 — Two cursors with the difference between them; one period of a symbol over another; the top bar with a run in it (2026-12-25, ADR 0260)
 - [x] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols (2026-12-25, ADR 0263)
 - [x] WV4 — A wall of small charts for a watchlist, the Screener's results, Holdings, the Movers or picked rows (2026-12-25, ADR 0267)
-- [ ] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value
+- [x] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value (2026-12-25, ADR 0268)
 - [ ] WV6 — A page for a day
 - [ ] WV7 — A page for a symbol
 - [ ] WV8 — Where a number comes from

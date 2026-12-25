@@ -96,6 +96,10 @@ export function WaterfallChart({
               </text>
             </g>
           ))}
+          {/* Under the names, whose halo covers it. */}
+          {view.from <= 0 && view.to >= 0 && (
+            <line className={styles.zero} x1={px(0)} x2={px(0)} y1={TOP} y2={H - AXIS} />
+          )}
           {rows.map((r, k) => (
             <text key={r.label} className={styles.stepName} x={SIDE} y={TOP + k * row + 12}>
               {r.label}
@@ -117,7 +121,6 @@ export function WaterfallChart({
       }
       footer={footer}
     >
-      <line className={styles.zero} x1={px(0)} x2={px(0)} y1={TOP} y2={H - AXIS} />
       {names.map((name, o) => (
         <g key={name} className={`${styles.marks} ${INKS[o] ?? ''}`}>
           {rows.map((r, k) => {

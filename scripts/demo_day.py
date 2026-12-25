@@ -1144,6 +1144,33 @@ def _decisions(api: Api) -> str:
     )
 
 
+def _value_way(api: Api) -> str:
+    """The way of the money adds up to the value, its last step is Net worth's tax, and the days of
+    the calendar add up to the profit."""
+    got = private(api, "/ledger/decisions", "The Decisions tab")
+    if (way := got["way"]) is None:
+        raise Skip("the ledger is empty: no way to show")
+    causes = ("prices", "dollar", "dividends", "interest", "fees", "tax")
+    made = math.fsum(way[k] or 0.0 for k in causes)
+    need(math.isclose(made, got["profit"], abs_tol=AGORA), "the causes do not make the profit")
+    need(
+        math.isclose(way["start"] + way["put_in"] + made, way["value"], abs_tol=AGORA),
+        "the steps do not end at the value",
+    )
+    seen = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    need(
+        math.isclose(seen["value"][-1] - seen["invested"][-1], got["profit"], abs_tol=AGORA),
+        "the days do not add up to the profit",
+    )
+    sold = "the sale's tax not computed (no dollar rate)"
+    if way["sale_tax"] is not None:
+        tax = private(api, "/ledger/if-sold", "The value if sold")["tax"]
+        need(math.isclose(-way["sale_tax"], max(tax, 0), abs_tol=AGORA), "not Net worth's tax")
+        sold = "the last step is Net worth's tax"
+    drawn = sum(abs(way[k] or 0.0) >= AGORA / 2 for k in causes)
+    return f"{drawn} causes and {len(seen['days'])} days make the profit; {sold}"
+
+
 def _past_sales(api: Api) -> str:
     """Each average of After each sale is that of the sales listed under it."""
     got = private(api, "/ledger/sales", "The sales of the Decisions tab")
@@ -2027,6 +2054,7 @@ CHECKS: list[Check] = [
     Check("2122 [WV3]", "Ctrl+K's calculator: the dollar from both sources", _dollar),
     Check("2132 [BT4]", "Stages: the accounts, their stop rules and the failure log", _stages),
     Check("2143 [WV4]", "the wall's change over a year against Sectors", _wall),
+    Check("2153 [WV5]", "the way of the money, and the days, against the profit", _value_way),
 ]
 
 

@@ -282,6 +282,16 @@ a worked example: [The real portfolio's returns](learn:portfolio-returns).
 - The value: each holding's units times its close (dividends come in as cash), plus the cash. A holding with no bar
   yet counts at its cost until its first bar; a close more than a week old is carried. Both are listed above the
   chart. A split missing from the ledger makes the days before it wrong: **Check splits** on the Holdings tab.
+- **Day by day**: a year of squares, a column a week, each coloured by that day's time-weighted return, so a deposit
+  or a withdrawal colours nothing. Green is up and red is down, full at 2%. Hover a square for its day, its percent and
+  its amount. Under the squares stands each month's return, and below them the days up and down and the best and the
+  worst day. **Year** (at the top, when there is more than one) goes to an earlier year. A framed square is a day you
+  typed a fund's balance: it can hold the gain of months, so it is never the best or the worst. Weekends show only when
+  one of them moved. The **Day's change** at the top of the page counts each holding from its own last session, so it can differ
+  from the last square.
+
+![The days of a year, one of them with a fund's balance](img/portfolio-days.png)
+
 - **Returns by period**: since the start, the year to date and the last year. **Time-weighted** leaves the deposits
   out (what the investments made); **Money-weighted** is the yearly rate of your own flows (what your money made, its
   timing in). A period of more than a year is shown a year too. **Profit** is in the view's currency; in shekels it is
@@ -389,6 +399,22 @@ that are yours. A trade that breaks one is marked and asked about, and is never 
   better than it is.
 - **Trades that broke a rule** lists each with a line for **Why**, saved when you leave it. A file's trades are marked here
   too.
+
+### Where the value comes from
+
+The same value as a way, a step a cause, for the **Currency** and the **Period** picked above. A blue bar is where the
+money stands; a green or a red one is what a cause added or took. A step that moved nothing is left out.
+
+![From the money put in to the value](img/portfolio-way.png)
+
+- **Put in**: the deposits less the withdrawals. A later period begins with the **value before** its first day.
+- **Prices** and **The dollar** (in dollars, one step). A fund's gain is in them after its own fees.
+- **Dividends** and **Interest**, before tax; **Fees**: every commission, what conversions lost against the Bank of
+  Israel's rate and the accounts' fees; **Tax paid**: withheld from dividends and interest, and the tax rows you typed. The
+  table below takes a holding's tax and commission off its own line, so its columns differ and its total does not.
+- **Value**, and past it the **tax if all were sold today**, the commissions of that sale and what is **left after** it: the numbers of
+  [Net worth](#net-worth), an estimate and not tax advice. They need every real account together (the tax of one account
+  depends on the losses of the others), so an account alone ends at its value.
 
 ### What made the profit
 
