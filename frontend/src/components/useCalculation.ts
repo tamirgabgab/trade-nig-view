@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { RATE_SOURCES, useSettingsStatus } from '../api/dataSettings.ts';
 import { liveTick, useLiveStore } from '../api/live.ts';
 import { useLiveQuotes, useSymbols, type SymbolInfo } from '../api/market.ts';
+import { isPair } from '../api/synthetic.ts';
 import { formatDay } from './calendar.ts';
 import { NoResult, parseCalculation, symbolWords, workOut, type Amount } from './calculator.ts';
 import { format, moneySign, toCopy, withUnit } from './formatNumber.ts';
@@ -33,7 +34,14 @@ function shownAmount({ value, currency }: Amount): string {
 export function useCalculation(text: string): Answer | null {
   const symbols = useSymbols().data ?? NONE;
   const words = useMemo(() => symbolWords(symbols), [symbols]);
-  const calculation = useMemo(() => parseCalculation(text, words), [text, words]);
+  const calculation = useMemo(() => {
+    // A saved pair's own name (AAPL/MSFT) is that symbol, as BRK-B is.
+    const typed = text.trim().toUpperCase();
+    const pair = symbols.some(
+      (s) => isPair(s) && [s.symbol, s.display].some((n) => n.toUpperCase() === typed),
+    );
+    return pair ? null : parseCalculation(text, words);
+  }, [text, words, symbols]);
   const quotes = useLiveQuotes(useDebounced(calculation?.symbols ?? [], 250));
   const ticks = useLiveStore((s) => s.prices);
   const status = useSettingsStatus(calculation !== null);

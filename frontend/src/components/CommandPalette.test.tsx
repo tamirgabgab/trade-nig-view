@@ -264,6 +264,35 @@ describe('CommandPalette', () => {
     setAmountsHidden(false);
   });
 
+  it('a saved pair’s own name is that symbol, a sum around it is not (WV3)', async () => {
+    const ratio = {
+      ...SYMBOLS[1],
+      symbol: 'SYN:AAPL_TSLA',
+      display: 'AAPL/TSLA',
+      name: 'Apple Inc. ÷ Tesla, Inc.',
+      type: 'synthetic',
+      legs: ['AAPL', 'TSLA'],
+    };
+    stubApi({
+      '/api/health': { body: HEALTH_OK },
+      '/api/symbols': { body: [...SYMBOLS, ratio] },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': { body: barsBody('AAPL', '1D', AAPL_BARS) },
+      '/api/indicators': { body: INDICATORS },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findByText('Apple Inc. · 1D · NASDAQ');
+    await user.keyboard('{Control>}k{/Control}');
+    const palette = screen.getByRole('dialog', { name: 'Command palette' });
+    await user.keyboard('aapl/tsla');
+    expect(await within(palette).findByRole('option', { name: /AAPL\/TSLA/ })).toBeInTheDocument();
+    expect(within(palette).queryByText(/^(=|No price|Reading)/)).toBeNull();
+    await user.keyboard('*2');
+    expect(await within(palette).findByText(/^No price for TSLA/)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+  });
+
   it('says when nothing matches and closes with Esc', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
