@@ -1197,13 +1197,15 @@ async function pastTrendAccount(page: Page) {
   const name = 'Trend portfolio, Fixed';
   const opened = await post('/api/accounts/trend', { name, way: 'fixed' });
   const { definition } = (await (await page.request.get(`/api/agents/${opened.id}`)).json()) as {
-    definition: { account: object };
+    definition: { account: { capital: number }; settings: object };
   };
   await removeModel(page.request, null);
+  const rate = 3.063; // the Bank of Israel's of that day
   const past = {
     ...definition,
     start: '2026-10-01',
-    account: { ...definition.account, rate_day: '2026-09-30' },
+    settings: { ...definition.settings, capital: definition.account.capital / rate },
+    account: { ...definition.account, rate, rate_day: '2026-09-30' },
   };
   const { id } = await post('/api/agents', { name, definition: past });
   await post(`/api/agents/${id}/run`, { cursor: null });
