@@ -144,5 +144,6 @@ and Long-term by about 0.01 points; no row's verdict and no robustness result.
   check has its run's day, not the check's.
 - **A dismissed proposal that was already on the board** keeps its family there until you remove it.
 - **An asset that stopped trading is sold at its last price.** What its holders got in the end is not known to the app.
+  When **Update now** or **Retire** is the first to meet it, no note is sent: the account's page still names the asset.
 - **A model deleted under a running account before this round** has no band.
 - **An account is judged from 60 sessions on**, about three months. Until then nothing says whether it does what it promised.
