@@ -63,7 +63,7 @@ test('a reload keeps the free space right of the last bar (QW7-9)', async ({ pag
   await page.mouse.move(box.x + 200, box.y + 200, { steps: 6 });
   await page.mouse.up();
   await saved;
-  expect(await spaceAt(250)).toBe(true);
+  await expect.poll(() => spaceAt(250)).toBe(true); // a slow runner draws it later
 
   await reload(page);
   await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
