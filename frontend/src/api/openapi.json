@@ -28365,25 +28365,9 @@
             ],
             "title": "Side"
           },
-          "time": {
-            "type": "integer",
-            "title": "Time"
-          },
           "entered": {
             "type": "boolean",
             "title": "Entered"
-          },
-          "entry": {
-            "type": "number",
-            "title": "Entry"
-          },
-          "stop": {
-            "type": "number",
-            "title": "Stop"
-          },
-          "target": {
-            "type": "number",
-            "title": "Target"
           },
           "confidence": {
             "type": "integer",
@@ -28419,11 +28403,7 @@
           "id",
           "symbol",
           "side",
-          "time",
           "entered",
-          "entry",
-          "stop",
-          "target",
           "confidence",
           "note",
           "added",

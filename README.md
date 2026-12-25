@@ -46,7 +46,7 @@ user's machine.
 - **A wide and split side panel** (UT3, ADR 0184): each tab keeps its own width, Strategy opens at half the window
   and Widen the panel makes any tab so; Open below (or Shift+click on the rail) shows a second tab under the first,
   with a line between them; from 600 px Strategy, Scan, the Journal and the leaderboard lay out in two columns.
-- **The notification centre** (UT4, ADR 0189): a bell in the top bar with the unread count keeps, for 30 days, the
+- **The notification centre** (UT4, ADR 0189): a bell in the top bar with the unread count keeps, for a year, the
   alerts and watchers that fired, the follow-ups, the paper accounts' notes, a failed backup and the app's failures
   and Undo toasts, whatever the channels say; a click goes where it happened, and every window shows the same.
 - **Today** (UT5, ADR 0192): a rail page of what changed in your own things since the last look: what fired, the
@@ -747,6 +747,9 @@ user's machine.
 - **The portfolio's days, and the way to its value** (WV5, ADR 0268): a year of squares coloured by each day's return, deposits
   left out, with every month's under them; and a chart from the money put in to the value, a step a cause (prices, the dollar,
   dividends, interest, fees, tax paid), then on to what a sale of everything today would leave.
+- **A page for a day** (WV6, ADR 0270): click a day's square, or a day in the calendar or the Journal, for one page of it: what
+  the portfolio made and what moved it, line by line, the market's largest moves, what fired, what you bought, sold and
+  decided, the headlines and your note. What became known only later (how a decision ended) is kept apart, with its date.
 - **After each sale, and what it all costs** (RM8, ADR 0238): every sale of yours 1, 3, 6 and 12 months on, against what its
   money bought and against the index, with an average from ten sales and the range luck explains; whether you sell gains
   more readily than losses, against a blind pick; and what a year costs in commissions, conversions, account fees and the

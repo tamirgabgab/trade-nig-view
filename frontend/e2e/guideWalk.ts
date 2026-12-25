@@ -872,6 +872,12 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('img', { name: /^The way to Home/ }).waitFor();
     await collect('Portfolio: goals');
     await region.getByRole('tab', { name: 'Holdings' }).click();
+    // The page of a day (WV6): one with a sale and a headline.
+    await page.goto('/#/day/2026-01-07');
+    const day = page.getByRole('region', { name: 'Day', exact: true });
+    await day.getByRole('table', { name: 'What moved it' }).waitFor();
+    await day.getByRole('group', { name: 'Your note' }).waitFor();
+    await collect('Day');
   } finally {
     await clearLedger(page); // the e2e backend is shared
   }

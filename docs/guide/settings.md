@@ -795,7 +795,7 @@ message; the script finds the chat and sends a test). This section never shows t
   hours too), **US** (0.02%), **TASE** (0.10%) and **Crypto** (0.05%); the benchmarks, **US** (SPY), **TASE**
   (^TA125.TA) and **Crypto** (BTC-USD); **Money amounts in messages** (on: a unit's profit after the returns).
 - **Notification centre** (UT4, [The notification centre](learn:guide-chart#the-notification-centre)): **Keep
-  notifications (days)** (30, 1 to 365): older messages are deleted. The centre keeps every message whatever the
+  notifications (days)** (365, 1 to 365): older messages are deleted. The centre keeps every message whatever the
   channels below say.
 - **Channels:** for each kind of alert (**Price**, **Indicator**, **Time of day**, **Opening bell**, **% move**,
   **ORB trigger**, **Correlation break**, **Alert my plan**, **Drawing**, **Watcher**, **Follow-up**: its check-ins,

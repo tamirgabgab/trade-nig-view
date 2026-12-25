@@ -1175,6 +1175,37 @@ def _value_way(api: Api) -> str:
     return f"{drawn} causes and {today + 1} days make the profit; {sold}"
 
 
+def _a_day(api: Api) -> str:
+    """The page of the day that moved the portfolio most: its square's amount, made by its causes,
+    and nothing in Known later that is not later."""
+    seen = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    rows = [
+        (day, value, invested)
+        for day, value, invested in zip(seen["days"], seen["value"], seen["invested"], strict=True)
+        if day <= datetime.now(UTC).date().isoformat()  # a row typed ahead has no page yet
+    ]
+    if not rows:
+        raise Skip("the ledger is empty: no day to open")
+    made = [
+        (value - invested) - (before[1] - before[2])
+        for (_, value, invested), before in zip(rows, [("", 0.0, 0.0), *rows], strict=False)
+    ]
+    at = max(range(len(made)), key=lambda i: abs(made[i]))
+    day = rows[at][0]
+    got = private(api, f"/ledger/day?day={day}", "The portfolio on a day")
+    need(math.isclose(got["made"], made[at], abs_tol=AGORA), "the day is not its square's amount")
+    total = math.fsum(c["amount"] for c in got["causes"])
+    need(math.isclose(total, got["made"], abs_tol=AGORA), "the causes do not make the day")
+    page = private(api, f"/day?day={day}", "The page of a day")
+    near = (page["previous"] or "") < day < (page["next"] or "9999")
+    need(near, "the arrows do not go to a day before and a day after")
+    need(all(x["day"] > day for x in page["later"]), "Known later holds something of the day")
+    return (
+        f"{len(got['causes'])} causes make the day that moved it most; {page['with_bar']} of "
+        f"{page['watched']} symbols have a close of it; {len(page['later'])} known only later"
+    )
+
+
 def _past_sales(api: Api) -> str:
     """Each average of After each sale is that of the sales listed under it."""
     got = private(api, "/ledger/sales", "The sales of the Decisions tab")
@@ -2086,6 +2117,7 @@ CHECKS: list[Check] = [
     Check("2143 [WV4]", "the wall's change over a year against Sectors", _wall),
     Check("2153 [WV5]", "the way of the money, and the days, against the profit", _value_way),
     Check("2162 [BT5]", "Agents' Home: what waits for you, and why", _home),
+    Check("2172 [WV6]", "the page of a day against its square and its causes", _a_day),
 ]
 
 

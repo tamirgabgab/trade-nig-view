@@ -9,6 +9,7 @@ import { seedDecisions, seedLedger } from './ledgerSeed.ts';
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
  * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0267): 2137 to 2142. WV5 (ADR 0268): 2148 to 2152.
+ * WV6 (ADR 0270): 2165 to 2171.
  */
 
 test.afterEach(saveDemo);
@@ -620,6 +621,145 @@ test('the days of the portfolio, and the way of its money (WV5)', async ({ page 
         .click();
       await expect(way).toContainText(/Value before 01\/01\/\d{4}/);
       await expect.poll(() => step('Value')).toBeCloseTo(value, 1);
+    },
+  );
+  await clearLedger(page);
+});
+
+test('the page of a day (WV6)', async ({ page }) => {
+  await freshStart(page);
+  await seedDecisions(page);
+  const day = page.getByRole('region', { name: 'Day', exact: true });
+  const mine = day.getByRole('group', { name: 'Your portfolio', exact: true });
+  const moved = day.getByRole('table', { name: 'What moved it' });
+  const days = page.getByRole('region', { name: 'Day by day' });
+  const square = (date: string) =>
+    days.locator('rect', { has: page.locator('title', { hasText: new RegExp(`^${date}: `) }) });
+  /** "−₪1,234.50" as -1234.5. */
+  const amount = (text: string | null) => {
+    const m = /([+−]?)[₪$]([\d,]+\.\d\d)/.exec(text ?? '');
+    return (m?.[1] === '−' ? -1 : 1) * Number((m?.[2] ?? 'none').replaceAll(',', ''));
+  };
+  const open = async (date: string) => {
+    await page.goto(`/#/day/${date}`);
+    await expect(day.getByRole('group', { name: 'Your note' })).toBeVisible();
+  };
+
+  await demoStep(
+    page,
+    '2165',
+    'Portfolio, Performance: a click on a day’s square opens the page of that day, with its amount',
+    async () => {
+      await page.goto('/#/portfolio/performance');
+      await days.getByRole('combobox', { name: 'Year' }).selectOption('2025');
+      const picked = square('07/04/2025');
+      const said = (await picked.locator('title').textContent()) ?? '';
+      await picked.scrollIntoViewIfNeeded();
+      await picked.click();
+      await expect(page).toHaveURL(/#\/day\/2025-04-07$/);
+      await expect(day.getByRole('heading', { name: 'Mon 07/04/2025' })).toBeVisible();
+      await expect(mine).toContainText(/[+−]₪/);
+      expect(amount(await mine.textContent())).toBeCloseTo(amount(said), 2);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2166',
+    'What moved it: a line a holding and one for the dollar, and together they are the day',
+    async () => {
+      const made = await Promise.all(
+        (await moved.locator('tbody tr').all()).map(async (row) =>
+          amount(await row.locator('td').nth(1).textContent()),
+        ),
+      );
+      const total = made.pop() ?? Number.NaN;
+      expect(made.length).toBeGreaterThan(1);
+      expect(Math.abs(made.reduce((sum, x) => sum + x, 0) - total)).toBeLessThan(0.03);
+      await expect(day.getByRole('group', { name: /^What you did/ })).toContainText('Sell AAPL');
+      // Back: the squares again, on the year that was open.
+      await page.goBack();
+      await expect(days.getByRole('combobox', { name: 'Year' })).toHaveValue('2025');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2167',
+    'A day with a deposit says what you put in, and does not count it as a gain',
+    async () => {
+      await open('2025-06-02');
+      await expect(mine).toContainText(/You put in ₪[\d,.]+, not counted as a gain/);
+      expect(Math.abs(amount(await mine.textContent()))).toBeLessThan(5_000);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2168',
+    'A Saturday opens with what it has; the arrows go to the nearest days with a session',
+    async () => {
+      await open('2025-06-07');
+      await expect(day.getByRole('group', { name: 'The market' })).toContainText(
+        'New York was closed, Tel Aviv was closed.',
+      );
+      await day.getByRole('button', { name: 'Previous day' }).click();
+      await expect(day.getByRole('heading', { name: 'Fri 06/06/2025' })).toBeVisible();
+      await page.goBack();
+      await expect(day.getByRole('heading', { name: 'Sat 07/06/2025' })).toBeVisible();
+      await day.getByRole('button', { name: 'Next day' }).click();
+      await expect(day.getByRole('heading', { name: 'Sun 08/06/2025' })).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2169',
+    'The largest moves of that day, and a click opens the chart at that day',
+    async () => {
+      await open('2026-01-07');
+      const market = day.getByRole('group', { name: 'The market' });
+      await expect(market).toContainText('Of the symbols in your watchlists today, 6 of 6 have');
+      await market.getByRole('button', { name: /^NVDA/ }).click();
+      await expect(page).toHaveURL(/#\/chart/);
+      await expect(page.getByRole('button', { name: /^Symbol: NVDA|^NVDA/ }).first()).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2170',
+    'A note written on the day’s page is the Journal’s note of that day',
+    async () => {
+      await open('2026-01-07');
+      await day.getByRole('textbox', { name: 'Note of 07/01/2026' }).fill('Sold too early');
+      await day.getByRole('button', { name: 'Save note' }).click();
+      const kept = async () =>
+        JSON.stringify(await (await page.request.get('/api/journal/days')).json());
+      await expect.poll(kept).toContain('Sold too early');
+      await day.getByRole('textbox', { name: 'Note of 07/01/2026' }).fill('');
+      await day.getByRole('button', { name: 'Save note' }).click();
+      await expect.poll(kept).not.toContain('Sold too early');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2171',
+    'Today opens the last session’s page, and the Calendar the page of a day that was',
+    async () => {
+      await page.goto('/#/today');
+      await page.getByRole('button', { name: /^Last session: / }).click();
+      await expect(page).toHaveURL(/#\/day\/\d{4}-\d\d-\d\d$/);
+      await expect(mine).toBeVisible();
+      await page.goto('/#/calendar');
+      await page.getByRole('button', { name: 'Previous month' }).click();
+      const calendar = page.getByRole('region', { name: 'Calendar', exact: true });
+      await calendar
+        .getByRole('button', { name: /^Open the page of/ })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/#\/day\/\d{4}-\d\d-\d\d$/);
     },
   );
   await clearLedger(page);

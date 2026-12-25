@@ -54,6 +54,8 @@ TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
 DECISIONS = "/ledger/decisions"
+A_DAY = "/ledger/day?day=2026-01-06"
+DAY_PAGE = "/day?day=2026-01-06"
 VAR = "/ledger/var"
 SALES = "/ledger/sales"
 COSTS = "/ledger/costs"
@@ -1100,6 +1102,20 @@ def _good() -> dict[str, Any]:
                 "invested": [100.0],
             },
         ),
+        A_DAY: (
+            200,
+            {"made": SECRET_AMOUNT - 100.0, "causes": [{"amount": SECRET_AMOUNT - 100.0}]},
+        ),
+        DAY_PAGE: (
+            200,
+            {
+                "previous": "2026-01-05",
+                "next": None,
+                "watched": 6,
+                "with_bar": 5,
+                "later": [{"day": "2026-01-09", "symbol": SECRET_SYMBOL}],
+            },
+        ),
         STRIP: (200, [{"symbol": s, "last": 5.0, "change_pct": 1.0} for s in ("AAPL", "SPY")]),
         OVERVIEW: (
             200,
@@ -1785,6 +1801,11 @@ CASES: list[tuple[str, Change, str, str]] = [
         "PASS",
         "a row typed ahead",
     ),
+    ("2172 [WV6]", _set(A_DAY, "made", to=1.0), "FAIL", "not its square's amount"),
+    ("2172 [WV6]", _set(A_DAY, "causes", to=[]), "FAIL", "do not make the day"),
+    ("2172 [WV6]", _set(DAY_PAGE, "next", to="2026-01-06"), "FAIL", "the arrows"),
+    ("2172 [WV6]", _set(DAY_PAGE, "later", 0, "day", to="2026-01-06"), "FAIL", "Known later"),
+    ("2172 [WV6]", _set(DAY_PAGE, "previous", to=None), "PASS", "5 of 6 symbols"),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

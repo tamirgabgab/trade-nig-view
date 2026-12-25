@@ -769,7 +769,7 @@ to each one.
 
 ![The notification centre open from the bell: a watcher, a follow-up, a paper account's note, a failure and an alert](img/notification-centre.png)
 
-The bell keeps what happened, newest first, for **Keep notifications (days)** (30, Settings › Notifications), in
+The bell keeps what happened, newest first, for **Keep notifications (days)** (365, Settings › Notifications), in
 `app.db`, whatever the channels say and whether or not the app was open: the **alerts** and **watchers** that fired,
 the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), the
 real portfolio's rules that were crossed (**Portfolio**: a name and a percent, no amount), a **failed backup**, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
@@ -1164,11 +1164,47 @@ When the day to look at a [thesis](learn:guide-portfolio#theses) again has come,
 and names the symbols, only the ones you still hold. It opens the **Holdings** tab, and goes when you press **Still holds**,
 edit the thesis or pick a later day.
 
-**Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
+**Last session** opens [the page of the last day](#a-day) New York traded. **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. The
 blocks with something new come first, in the order above; the rest are folded into one line after them, **Nothing new
 in:** and their names, each opening that block's page. A day with nothing new anywhere says that once. The page reads again every minute.
 Today can be the page the app opens on: [Settings › General](learn:guide-settings#general) › **Start-up view**.
+
+## A day
+
+![The page of a day: what the portfolio made, what moved it, the market, and what you did](img/day.png)
+
+One page of everything the app has of one day, any day up to today. It opens from a square of the Portfolio's
+[Day by day](learn:guide-portfolio#value-and-returns) (or its **Open a day** field), from a day's number in
+[the calendar](#the-calendar), from **Open the day's page** under a day's note in
+[the Journal](learn:guide-indicators-and-analysis#journal), and from **Last session** on [Today](#today). Its address
+holds the day (`#/day/2026-11-19`), so Back returns to the day before it, and a bookmark opens the same day.
+Information, not advice.
+
+- **Previous day** and **Next day** go to the nearest day with a session, a transaction, a decision or a note.
+  **Day** goes to any date up to today. The day in progress says **so far** and reads again every minute.
+- **Your portfolio:** what the day made in money and percent, its square's own numbers: money you put in or took out is
+  said, and is not a gain or a loss. **Account** and **Currency** are the Portfolio's: a change here changes them there
+  too. **Open performance** goes back to the squares. A day a fund's balance was typed on can hold the gain of months,
+  and says so.
+- **What moved it:** a line for each holding (its dividends and commissions in it) and each fund, for conversions and
+  interest, for the accounts' fees and taxes, and for the dollar's move on what is held in dollars, the largest first.
+  They add up to the day exactly. **Its close** is the holding's own move in its currency; it is empty when it had no
+  close that day.
+- **The market:** whether New York and Tel Aviv were open, the market strip's symbols, and the largest moves among the
+  symbols in your watchlists **today** (the lists of that day are not kept). A symbol with no close on the day is left out, and
+  the line under them says how many have one. A click opens the chart at that day.
+- **What fired:** the alerts, watchers and follow-ups kept from that day. A day older than the oldest message kept says
+  **Not kept** and not that nothing fired. How long they are kept is
+  [Settings › Notifications](learn:guide-settings#notifications) › **Keep notifications (days)**.
+- **What you did:** the day's transactions, the [Trade plan](learn:guide-indicators-and-analysis#trade-plan) decisions recorded
+  on it, as they were recorded, and the decisions that ended on it.
+- **Events and headlines:** the day's events, and the headlines from the close before to the day's own close, so one
+  after the close is of the next session. Headlines are kept only for US stocks and ETFs whose news was downloaded; the
+  rest are named.
+- **Your note:** the Journal's note of that day; **Save note** keeps it.
+- **Paper accounts' trades** and **Known later** are folded at the end, each with its count. Known later is what nobody
+  knew on the day: how its decisions ended and what you wrote on them after it, each with its date.
 
 ## The calendar
 
@@ -1196,6 +1232,7 @@ page of dated events: what the market does, and what the watchlists' symbols do.
   file that Google Calendar, Outlook or the phone's calendar can import; an event without a time is a whole day,
   one with a time lasts as [Settings › Dates & time](learn:guide-settings#dates-time) says. It is a copy: a later
   change in ChartLab is not sent to it.
+- **A click on a day's number** (in the list, on its heading) opens [the page of that day](#a-day), up to today.
 - **A click on an event** opens its symbol on the chart at that day (a market event: the chart's symbol), like
   Go to date.
 - Dividends, splits and Yahoo's dates are read once a day in the background; a symbol not read yet says so, and its

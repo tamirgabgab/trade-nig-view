@@ -87,11 +87,7 @@ class DayDecision(BaseModel):
     id: str
     symbol: str
     side: Literal["long", "short"]
-    time: int
     entered: bool
-    entry: float
-    stop: float
-    target: float
     confidence: int
     note: str
     added: list[str] = Field(description="Notes of the same day")
@@ -238,8 +234,7 @@ def _decided(
         if own == day:
             made.append(
                 DayDecision(
-                    id=row.decision, symbol=symbol, side=side, time=d["time"],
-                    entered=d["entered"], entry=d["entry"], stop=d["stop"], target=d["target"],
+                    id=row.decision, symbol=symbol, side=side, entered=d["entered"],
                     confidence=d["confidence"], note=d["note"], added=added, void=void,
                 )
             )  # fmt: skip

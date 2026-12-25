@@ -109,6 +109,18 @@ test('the calendar', async ({ page }) => {
   await page.screenshot(shot('calendar'));
 });
 
+// WV6's picture: the day of the seeded sale.
+test('the page of a day', async ({ page }) => {
+  await freshStart(page);
+  await seedDecisions(page);
+  await page.goto('/#/day/2025-04-07');
+  await page.getByRole('table', { name: 'What moved it' }).waitFor();
+  await page.getByRole('group', { name: 'Your note' }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('day'));
+  await clearLedger(page);
+});
+
 test('the quick look', async ({ page }) => {
   await freshStart(page);
   await page.request.put('/api/symbol-notes/NVDA', { data: { note: 'Trim above $900' } });

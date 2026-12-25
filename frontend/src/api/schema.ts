@@ -11249,16 +11249,8 @@ export interface components {
              * @enum {string}
              */
             side: "long" | "short";
-            /** Time */
-            time: number;
             /** Entered */
             entered: boolean;
-            /** Entry */
-            entry: number;
-            /** Stop */
-            stop: number;
-            /** Target */
-            target: number;
             /** Confidence */
             confidence: number;
             /** Note */
