@@ -111,6 +111,10 @@ def test_a_rows_passport_stays_with_it_and_with_its_models(
         saved = client.get(f"/api/strategies/{name}").json()["model"]
         assert saved["evidence"]["passport"] == paper
 
+    # Where an account starts (the passport is beside the choice).
+    offered = client.get("/api/accounts/models/long_term").json()
+    assert {m["name"]: m["passport"] for m in offered} == {before: paper, after: paper}
+
     # Read on one sector, the account is not the row's: no passport either.
     sector = client.get(BOARD, params={"sector": "No sector"}).json()["run"]["rows"]
     assert len(sector) == len(board["run"]["rows"])

@@ -130,7 +130,7 @@ def test_an_account_starts_flat_at_the_next_session_in_shekels(
     api: TestClient, clock: Clock, model: str
 ) -> None:
     choices = api.get("/api/accounts/models/position").json()
-    assert choices == [{"name": MODEL, "edge": True, "side": "both"}]
+    assert choices == [{"name": MODEL, "edge": True, "side": "both", "passport": None}]
     account = _open(api)
     assert (account["start"], account["status"], account["side"]) == ("2026-11-02", "live", "both")
     assert account["rate0_day"] == "2026-10-30"  # the BoI's last rate before the start
