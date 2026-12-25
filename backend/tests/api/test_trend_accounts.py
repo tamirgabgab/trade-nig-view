@@ -1,4 +1,4 @@
-"""A paper account on a row of the Portfolio board (BT4, ADR 0263): opened as the row stands, run
+"""A paper account on a row of the Portfolio board (BT4, ADR 0264): opened as the row stands, run
 close by close on the fake clock, read by everything that reads an account."""
 
 from __future__ import annotations

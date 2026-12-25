@@ -1,10 +1,12 @@
 # The paper agent
 
 The Agents view turns a profile's saved model into orders you can read: what the model would do on each of its symbols
-after the last closed bar, and how it would have done since a day you chose. It has four tabs: **Recommendations**
-(what a profile's saved model would do, written as orders), **Accounts** (one live paper account in shekels for each
-profile, and portfolios of several models), **Paper agents** (a model run over a window of the past, or forward from a
-day) and **Reviews** (Claude's reviews of a profile's paper records).
+after the last closed bar, and how it would have done since a day you chose. It has six tabs: **Recommendations**
+(what a profile's saved model would do, written as orders), **Ranking** (what tends to come before a better return
+within its sector), **Accounts** (one live paper account in shekels for each profile, portfolios of several models,
+and [trend portfolios](#a-trend-portfolio)), **Stages** (every rule from an idea to a retired account, and those that
+fell), **Paper agents** (a model run over a window of the past, or forward from a day) and **Reviews** (Claude's
+reviews of a profile's paper records).
 
 Every order, fill and profit here is the backtest engine's, run on the same bars and rules as a backtest in the
 [Strategy tab](learn:guide-strategies#the-backtest); the statistics around them (the evidence, the band, the
@@ -15,8 +17,8 @@ anywhere: see [Paper only](#paper-only).
 
 - **Agents:** the button in the top bar's **Views** group, or "Go to agents" in the command palette. **Chart**
   returns to the chart.
-- **Recommendations**, **Ranking**, **Accounts**, **Paper agents** and **Reviews** (the **Agent pages** tabs): the
-  view opens on Recommendations, then on the tab you left.
+- **Recommendations**, **Ranking**, **Accounts**, **Stages**, **Paper agents** and **Reviews** (the **Agent pages**
+  tabs): the view opens on Recommendations, then on the tab you left.
 - The view opens on the profile shown elsewhere (see **Profile** below); when that profile has no saved model, it
   opens on the profile of the newest saved model instead, unless the address names the profile or a saved model
   led there.
@@ -384,6 +386,8 @@ time what it made or lost. There is at most one live account a profile, and any 
    - **Amount ₪** (Settings › Agents' **Account capital**, 100,000 at first);
    - **Limits:** the profile's in Settings › Agents (see [Limits and the kill switch](#limits-and-the-kill-switch)),
      each on or off;
+   - **Pause it when its record falls below its expected band:** [the stop rule](#the-stop-rule), on at first. It is
+     chosen here, before the account has a record: later it can be added, never removed;
    - **Save as my default** writes the amount and the limits to [Settings › Agents](learn:guide-settings#agents);
      **Reset to app default** puts the app's back.
 3. **Start the account** (or **Cancel**, **Close**, `Esc` or **Back**). When no model of the chosen side may run one, the
@@ -424,11 +428,41 @@ In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The pa
     cap, not Settings › Quant's, so a saved account's numbers never move. More in [Constrained
     portfolios](learn:constrained-portfolios).
 - **Limits:** the strictest of its models' profiles' in Settings › Agents (each limit's smallest), each on or off.
+- **Pause it when its record falls below its expected band:** [the stop rule](#the-stop-rule), on at first.
 - **Amount ₪** (Settings › Agents' **Account capital**); **Save as my default** writes the amount and the target
   volatility there, **Reset to app default** puts the app's back; then **Start the portfolio** (or **Cancel**, **Close**, `Esc` or **Back**).
 
 It starts flat at the next session and decides on the bars of each model's profile, at the quickest profile's
 cursor, with the costliest profile's costs.
+
+### A trend portfolio
+
+![A trend portfolio's paper account: what it holds, what the next open buys and sells, and when it decides
+again](img/agents-trend.png)
+
+A **trend portfolio** is one account over many assets, run by a row of the Leaderboard's
+[Portfolio board](learn:guide-strategies#the-portfolio-board) (**Fixed**, **Search** or **Average**), exactly as the
+board's last run left that row. It is opened on the board: in a row's detail, **Open a paper account**. Any row can
+have one, several can run at once, and they show in **Accounts** under the **Portfolio** card.
+
+- **Name** and **Amount ₪:** as in the other panels.
+- **Pause it when its record falls below its expected band:** [the stop rule](#the-stop-rule), on at first.
+- **The warning:** a row that did not do its role out of sample, or whose
+  [robustness](learn:guide-strategies#the-robustness-check) was not checked or failed a test, says so, and **I have
+  seen this** has to be ticked. What the row lacked stays written beside the account.
+- **Open the account** (or **Cancel**) starts it at the next session: it buys its shares at that open.
+
+It trades only at its own rhythm (each month, for **Fixed**). At the close that decides, it reads the trend of each
+asset, and the next open buys and sells the difference. Units may be parts of one. It has no limits, and no **Reset**:
+a new one is opened from its row.
+
+- **Assets** (in place of **Positions**): each asset's **Next open** (what to buy or sell, about, after a deciding
+  close; "—" otherwise), its **Share now** and **Share decided**, its units and its last close, and the day of the
+  next rebalance. Before its first session it says that nothing is held yet.
+- **Journal:** a `buy` or a `sell` for every asset a rebalance moves, at the close that decided it, and its fill at
+  the next open.
+- **Track record:** as [every account's](#track-record); its band is drawn from its row's own daily returns.
+- Paused, its rebalances only sell.
 
 ### Limits and the kill switch
 
@@ -489,21 +523,37 @@ rate moves the whole account in shekels, positions and cash alike.
   order still resting is cancelled at the next close. An entry signal against the position held closes it instead
   of reversing it.
 - **Resume:** entries again from the next close.
-- **Retire** (a question that names the account; **Retire the account** confirms): the account is sold at this
-  moment and stops for good. It
-  moves to **Earlier <profile> accounts** (a portfolio: **Earlier portfolios**), with its journal.
-- **Reset** (**Retire and start anew**): retires the account and opens **Start an account** (a portfolio's:
-  **Start a portfolio**) for a new one. There is no reset in place: the old account stays in the history.
+- **Retire** asks for the account's end **in your words** (**Why, in your words**): without a reason **Retire the
+  account** stays disabled. The account is sold at this moment and stops for good. It moves to **Earlier <profile>
+  accounts** (a portfolio: **Earlier portfolios**), with its journal and its reason, and its rule goes into the
+  [failure log](#the-failure-log).
+- **Reset** (**Retire and start anew**, with a reason too): retires the account and opens **Start an account** (a
+  portfolio's: **Start a portfolio**) for a new one. There is no reset in place: the old account stays in the history.
 - A **Stopped** account (its kill switch) has **Retire** and **Reset** only.
 
 Each of these is a row of the journal.
+
+### The stop rule
+
+The stop rule says before the account starts what will end its buying: its record falling **below the band** its
+model's own past expects ([Track record](#track-record)). Decided in advance, it is not argued with later.
+
+- It is checked once a day, at the session's end, **from 60 sessions on**. Before that a healthy account falls below
+  its band by luck too often. When it was measured, checking from the first day paused about 13 healthy accounts of
+  100 in a year; from 60 sessions on, about 3.
+- When it fires, the account is **paused**: it still sells, and buys nothing. A note says so ("…: paused by its stop
+  rule"), and so does the account. **Resume** it or **Retire** it. Resumed, the rule does not pause it again until its
+  record has been back inside the band.
+- The line under the account's figures says since when it has the rule and how many of the 60 sessions it has.
+- **Add the stop rule** (an account that has none): a question, then the rule holds from today, with the day in the
+  journal. A rule that is set cannot be removed.
 
 ### The journal and notifications
 
 - **Journal:** every event in the order it was written, newest first: `start` (the hash of the model as it was
   frozen), `order` (a decision at a bar's close: open, close, reverse, cancel, expire), `fill`, `run` (a run's
-  cursor), `pause`, `resume`, `retire`, `block` (an entry a limit cut, **blocked** or **trimmed**, beside its fill;
-  or a daily loss **stop**) and `kill` (the kill switch). Each row names the bar it is about, the symbol, its
+  cursor), `pause` (by you, or by the stop rule), `resume`, `retire`, `rule` (the stop rule added to a running
+  account), `block` (an entry a limit cut, **blocked** or **trimmed**, beside its fill; or a daily loss **stop**) and `kill` (the kill switch). Each row names the bar it is about, the symbol, its
   strategy (the **Setup** column: the trade's setup tag, read only), the action, the units, the price and when it
   was **written**.
 - **late:** a decision written after the open it was meant for (by more than two minutes): no backend ran when its
@@ -585,6 +635,7 @@ minimum track record length.
   test, and the record's own excess.
 - **Compare with:** another account or forward paper agent, over the sessions both have: each one's return and
   Sharpe, and the chance this one is the better (the Deflated Sharpe of the difference), from 60 common sessions.
+- **From 60 sessions on:** a shorter record is not judged against the band. The tab says how many sessions it has.
 - **The note** (an account's; a forward paper agent's band is read in its tab only): once a day, after the final
   bars, the backend checks the band: a note when the record goes below it
   ("Position account: below its band") and one when it leaves it ("…: back in its band", or "…: above its band"),
@@ -691,6 +742,36 @@ reinstall after an update.
 
 **10. Stopping.** `.\scripts\install-agents.ps1 -Remove` deletes the task and stops the hidden backend. The accounts
 stay as they are and decide again whenever a backend runs.
+
+## Stages
+
+![Every rule by its stage, with what it needs next, and the failure log under them](img/agents-stages.png)
+
+**Stages** shows every rule in one list, by how far it got. Nothing is set here: each line is read from the boards, the
+saved models, the research agent and the accounts.
+
+| Stage | What is in it |
+|---|---|
+| **Ideas** | the research agent's proposals, and rules that wait for their board to run |
+| **Tested** | rows that did what their board asks out of sample, and saved models, with no account yet |
+| **Paper accounts** | the accounts that trade on paper, paused and stopped ones too |
+| **Retired** | the accounts you ended, with your reason |
+
+- **Bot:** a click opens the place where its next step is done: the board, the account or the proposal.
+- **From**, **Side** and **Judged by:** its board or the research agent, its side, and what its board asked of it (to
+  beat holding, or to cut risk).
+- **Next:** what it lacks to move on: "Run the robustness check", "Open a paper account", "Add the stop rule", how
+  many more sessions its record needs, or why its board did not rank it (too few trades).
+
+### The failure log
+
+Under the stages, a line for every rule that fell, so that the same rule is not tried again as if it were new:
+
+- **Fell at:** **Out of sample**, **Holdout**, **Robustness check**, **Paper account** (you retired it) or
+  **Dismissed by you**; **On**, the day; and **Why**: the numbers that failed, or your own words.
+- **Runs:** in how many runs of its board the rule was tried. Another run updates the line and adds none. A rule that
+  passes in a later run keeps its line, with the day it passed.
+- One line for each rule, side and role. On its board, such a row says **Fell before**, with the stage and the day.
 
 ## Paper agents
 

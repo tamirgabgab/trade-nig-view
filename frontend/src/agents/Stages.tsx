@@ -38,7 +38,7 @@ function open(bot: Bot) {
 }
 
 /**
- * The Stages tab (BT4, ADR 0265): every bot by its stage, with what it lacks to move on, and the
+ * The Stages tab (BT4, ADR 0266): every bot by its stage, with what it lacks to move on, and the
  * failure log: a line for every rule that fell, where, why and in how many runs. Each is read from
  * the boards, the saved models, the research agent and the accounts: nothing is set here.
  */

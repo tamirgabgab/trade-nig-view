@@ -27,7 +27,7 @@ Every ``poll_s`` seconds (Settings > Agents, 30 by default), and on **Update now
 * **Each account's band** (AG5, ``app.api.evaluation.band_state``), at the same moment: a note
   when its record goes below its expectation band, and one when it comes back (answer 84); the
   last state of each is kept (``BANDS``), so a restart notes nothing twice.
-* **Each account's stop rule** (BT4, ADR 0264), on that same check: below the band, from 60
+* **Each account's stop rule** (BT4, ADR 0265), on that same check: below the band, from 60
   sessions on, a live account with the rule is paused (a journal row, and a note). Resumed, it is
   not paused again until its record was back inside the band (``fired``, kept with the states).
 """

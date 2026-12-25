@@ -8,7 +8,7 @@ import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
 /**
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
- * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0263 to 0265): 2115 to 2119.
+ * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0264 to 0266): 2127 to 2131.
  */
 
 let model: string | null = null;
@@ -261,7 +261,7 @@ test('one account of many assets, its robustness, and its life on paper', async 
   const account = agents.getByRole('region', { name: 'My trend' });
   await demoStep(
     page,
-    '2115',
+    '2127',
     'Open a paper account on a row: its name, the amount and the stop rule; what the row lacks is ticked first',
     async () => {
       await board.getByRole('button', { name: 'Open a paper account' }).click();
@@ -283,7 +283,7 @@ test('one account of many assets, its robustness, and its life on paper', async 
   const bots = agents.getByRole('table', { name: 'Bots by stage' });
   await demoStep(
     page,
-    '2116',
+    '2128',
     'Agents › Stages: every bot by its stage, from an idea to a paper account, with what it lacks to move on',
     async () => {
       await agents.getByRole('tab', { name: 'Stages' }).click();
@@ -299,7 +299,7 @@ test('one account of many assets, its robustness, and its life on paper', async 
 
   await demoStep(
     page,
-    '2117',
+    '2129',
     'An account is retired only with a reason, and its rule goes into the failure log',
     async () => {
       await bots.getByRole('button', { name: 'My trend' }).click();
@@ -322,7 +322,7 @@ test('one account of many assets, its robustness, and its life on paper', async 
 
   await demoStep(
     page,
-    '2118',
+    '2130',
     'Back on its board, the row says that this rule fell before',
     async () => {
       await page.getByRole('button', { name: 'Chart', exact: true }).click();
@@ -346,7 +346,7 @@ test("the research agent's proposal as a strategy", async ({ page }) => {
 
   await demoStep(
     page,
-    '2119',
+    '2131',
     'Sectors › Agent: Test as a strategy puts a proposal on the Position leaderboard, beside Approve and Dismiss',
     async () => {
       await page.getByRole('button', { name: 'Sectors', exact: true }).click();

@@ -11,7 +11,7 @@ import { signedPercent } from './ticketText.ts';
 
 const MONTH = 21; // sessions
 
-/** `need`: the sessions a record is judged from (ADR 0264). */
+/** `need`: the sessions a record is judged from (ADR 0265). */
 function bandText(band: Band, sessions: number, need: number): string {
   if (band.status === 'computing')
     return 'Its models’ records are being walked again, once, in the background: the band follows in a minute or two.';

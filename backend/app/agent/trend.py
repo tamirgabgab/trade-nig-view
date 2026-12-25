@@ -1,4 +1,4 @@
-r"""A trend portfolio's paper account run to a cursor (BT4, ADR 0263).
+r"""A trend portfolio's paper account run to a cursor (BT4, ADR 0264).
 
 It is ``backtest.trend_portfolio``'s account (``follow``) from its first session, on the bars
 closed by the cursor, each of its lines (``TrendPlan.lines``) on an equal part of the capital.

@@ -1,4 +1,4 @@
-"""The failure log, ``/api/lifecycle`` and Test as a strategy (BT4, ADR 0265)."""
+"""The failure log, ``/api/lifecycle`` and Test as a strategy (BT4, ADR 0266)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""``/api/lifecycle`` (BT4, ADR 0265): every bot by its stage (an idea, tested, a paper account,
+"""``/api/lifecycle`` (BT4, ADR 0266): every bot by its stage (an idea, tested, a paper account,
 retired), what it lacks to move on, and the failure log (``app.api.failures``).
 
 No stage is stored: each is read from the boards' last runs, the saved models, the research

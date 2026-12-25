@@ -1,4 +1,4 @@
-"""The failure log (BT4, ADR 0265): every rule that fell, one line a rule, side and role: the
+"""The failure log (BT4, ADR 0266): every rule that fell, one line a rule, side and role: the
 stage it fell at, why, when and how many runs tried it.
 
 A line is folded from what was **seen** of a rule: its row in a board's run, the user's reason when

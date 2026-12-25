@@ -76,7 +76,7 @@ export type Lifecycle = Schemas['Lifecycle'];
 export type Bot = Schemas['Bot'];
 export type Fall = Schemas['Fall'];
 
-/** Every bot by its stage, and the failure log (BT4, ADR 0265): read again at each visit, since a
+/** Every bot by its stage, and the failure log (BT4, ADR 0266): read again at each visit, since a
  *  board's run and a proposal change it too. */
 export const useLifecycle = () =>
   useQuery({

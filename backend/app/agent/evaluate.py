@@ -18,7 +18,7 @@ times the dollars at the start (and each point's rate in a shekel account). The 
 **below** the band when its last final session is under the simultaneous lower band of a
 record of its length, **above** when over the 95% point, else **inside** (answers 79, 84); none of
 them before 60 sessions (BT4): a shorter record tells a lost edge from bad luck no better than a
-coin, and a healthy account would be called below three times as often (ADR 0264).
+coin, and a healthy account would be called below three times as often (ADR 0265).
 
 **The statistics**, each with the observations it needs (answer 83), else "not enough yet":
 

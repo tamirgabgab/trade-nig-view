@@ -1,7 +1,7 @@
 import f from '../components/ForecastPanel.module.css';
 import styles from './Agents.module.css';
 
-/** What the stop rule does (BT4, ADR 0264), wherever it is chosen or added. */
+/** What the stop rule does (BT4, ADR 0265), wherever it is chosen or added. */
 export const STOP_RULE_TEXT =
   'Checked at each session’s end, from 60 sessions on. Paused, it sells but buys nothing until you resume it. A rule that is set cannot be removed.';
 

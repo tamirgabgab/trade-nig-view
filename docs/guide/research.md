@@ -426,8 +426,15 @@ proposal is a condition to watch, never an order.
   horizon is not proposed again. **Show** picks the proposals waiting and flagged, or all of them.
 - **Approve:** makes the rule an NT2 watcher (every turn) on the same symbol or watchlist, with an NT4 follow-up plan
   at the horizon; a set of several typed symbols has to be saved as a watchlist first. Once its live record falls out
-  of the holdout's interval of the mean net, the card is **Flagged for review**. **Dismiss:** keeps the proposal in the
-  log, still counted.
+  of the holdout's interval of the mean net, the card is **Flagged for review**.
+- **Test as a strategy:** adds the proposal's rule to the [Leaderboard](learn:guide-strategies#the-leaderboard) of the
+  Position profile, where the next **Run** walks it beside the board's own families; the button then becomes **Open
+  the Position leaderboard**. It can be used with **Approve**, without it, or after it. There the rule trades its own
+  side only, closes after a number of bars (the horizon, or near it) and has the sizes of the board's other rules. The
+  leaderboard runs it on its own symbols, over days the agent had already seen, so a good row there is not new
+  evidence; the paper account after it is.
+- **Dismiss:** asks why, in your words, and keeps the proposal in the log with the reason, still counted among the
+  tries. It also goes into the [failure log](learn:guide-agents#the-failure-log).
 - **Nightly:** with Settings › Quant's **Run every night** on, the backend runs the agent once a day after the close on
   the **Nightly set**, and sends its new proposals to Telegram when **Telegram on new nightly proposals** is on.
 - What the agent cannot do: it finds conditions that held on these bars, among a closed list; the more candidates a

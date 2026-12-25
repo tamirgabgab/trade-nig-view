@@ -1,4 +1,4 @@
-"""A trend portfolio's paper account (BT4, ADR 0263), run one close after another: its events and
+"""A trend portfolio's paper account (BT4, ADR 0264), run one close after another: its events and
 its equity are the walk's own, whatever the day it is asked on."""
 
 from __future__ import annotations

@@ -17,11 +17,11 @@ at equal, fixed or risk parity weights, under the strictest of their profiles' l
 the costs of the costliest (the highest slippage), and decides at the cursor of its quickest profile
 (a Day or Swing model: at each close, on the newest bars, its Position models' too).
 
-**A trend portfolio (BT4, ADR 0263)** opens on a row of the leaderboard's Portfolio board as it
+**A trend portfolio (BT4, ADR 0264)** opens on a row of the leaderboard's Portfolio board as it
 stands: its choices, its assets, its costs and its interest are frozen with the account, and its
 daily returns (out of sample, and the holdout's when the row had one) are its band's record.
 
-**The stop rule (BT4, ADR 0264)** is set before an account opens (on unless turned off) or added
+**The stop rule (BT4, ADR 0265)** is set before an account opens (on unless turned off) or added
 later (``rule``, a dated journal row); once set it stays. ``app.agent.service`` checks it.
 """
 

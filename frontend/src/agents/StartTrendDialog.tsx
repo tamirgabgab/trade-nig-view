@@ -17,7 +17,7 @@ import { PassportWarning } from './PassportWarning.tsx';
 import { StopRuleField } from './StopRuleField.tsx';
 
 /**
- * Opens a paper account on a row of the Portfolio board (BT4, ADR 0263), as its last run left it:
+ * Opens a paper account on a row of the Portfolio board (BT4, ADR 0264), as its last run left it:
  * a name, the shekels and the stop rule. Any row may be tried on paper; what its evidence lacks
  * (it does not do its role, its robustness) is told and ticked first. Opened, it shows in Agents.
  */

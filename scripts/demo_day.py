@@ -1429,6 +1429,38 @@ def _portfolio_board(api: Api) -> str:
     return f"{len(portfolio)} ways ranked; robustness checks kept on the boards: {len(checks)}"
 
 
+def _stages(api: Api) -> str:
+    """Every paper account once in Stages, at its own stage; a stop rule that fired only on a record
+    long enough; a trend portfolio's shares within its whole; and a reason for every fall."""
+    life = private(api, "/lifecycle", "the Stages tab")
+    accounts = private(api, "/accounts", "the paper accounts")
+    bots, failures = life["bots"], life["failures"]
+    staged = sorted((b["id"], b["stage"] == "retired") for b in bots if b["kind"] == "account")
+    need(
+        staged == sorted((a["id"], a["status"] == "retired") for a in accounts),
+        "the accounts of Stages are not those of Accounts",
+    )
+    for account in accounts:
+        rule = account["stop_rule"]
+        need(
+            not account["paused_by_rule"] or (rule and rule["sessions"] >= rule["need"]),
+            "a stop rule paused an account before it had its sessions",
+        )
+        if account["trend"] is not None:
+            now = private(api, f"/accounts/{q(account['id'])}", "a trend portfolio")["now"]
+            shares = [] if now is None else [leg["target"] for leg in now["legs"]]
+            need(sum(shares) <= 1 + 1e-9, "a trend portfolio decided more than the account")
+    # Not the reasons: one may hold a number of the holdout, or your words.
+    need(all(f["why"] and f["stage"] for f in failures), "a line of the failure log says no reason")
+    if not bots and not failures:
+        raise Skip("no rule yet: run a board in Strategy > Leaderboard")
+    counts = [sum(b["stage"] == s for b in bots) for s in ("idea", "tested", "paper", "retired")]
+    return (
+        "ideas {}, tested {}, on paper {}, retired {}".format(*counts)
+        + f"; lines in the failure log: {len(failures)}"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1954,6 +1986,7 @@ CHECKS: list[Check] = [
     Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),
     Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
     Check("2111 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
+    Check("2132 [BT4]", "Stages: the accounts, their stop rules and the failure log", _stages),
 ]
 
 

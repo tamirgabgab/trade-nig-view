@@ -382,7 +382,7 @@ def on_holdout(x: Loaded, config: TrendConfig, row: TrendRow) -> TrendHoldout:
 def trend_plan(
     document: Document, row: TrendRow, service: BarService
 ) -> tuple[TrendConfig, TrendPlan, ModelRecord]:
-    """What a paper account on ``row`` freezes (BT4, ADR 0263): the run's settings; what it trades
+    """What a paper account on ``row`` freezes (BT4, ADR 0264): the run's settings; what it trades
     now, on the assets that loaded; and the row's daily returns, walked again as the run walked it:
     out of sample, and on the holdout when the row was shown there."""
     config = TrendConfig.model_validate(document["config"])

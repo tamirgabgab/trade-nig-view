@@ -9,7 +9,7 @@ import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { STOP_RULE_TEXT } from './StopRuleField.tsx';
 
-/** A running account's stop rule (BT4, ADR 0264): since when, and how far it is from its first
+/** A running account's stop rule (BT4, ADR 0265): since when, and how far it is from its first
  *  check; none: the button that adds it from today, for good. */
 export function StopRuleLine({
   account: { name, stop_rule: rule },

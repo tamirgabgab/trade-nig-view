@@ -981,6 +981,23 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     await portfolio.getByRole('checkbox').first().waitFor();
     await collect('Agents: start a portfolio');
     await button(portfolio, 'Cancel').click();
+
+    // A trend portfolio's (BT4), opened with no stop rule, and every bot by its stage.
+    const trend = await page.request.post('/api/accounts/trend', {
+      data: { name: 'Guide trend', way: 'fixed', stop_below_band: false },
+    });
+    expect(trend.ok(), await trend.text()).toBe(true);
+    const { id } = (await trend.json()) as { id: string };
+    await view.getByRole('tab', { name: 'Stages' }).click();
+    await button(view, 'Guide trend').click();
+    const portfolioAccount = view.getByRole('region', { name: 'Guide trend' });
+    await button(portfolioAccount, 'Add the stop rule').click();
+    await collect('a trend portfolio’s account: add the stop rule');
+    await button(page.getByRole('alertdialog'), 'Cancel').click();
+    await page.request.post(`/api/accounts/${id}/retire`, { data: { reason: 'The walk is over' } });
+    await view.getByRole('tab', { name: 'Stages' }).click();
+    await view.getByRole('table', { name: 'Failure log' }).waitFor();
+    await collect('Agents: the stages');
   } finally {
     await removeModel(page.request, name);
   }
@@ -1102,6 +1119,9 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
       .getByRole('button', { name: 'Check robustness again' })
       .waitFor({ timeout: 60_000 });
     await collect('the Portfolio board');
+    await board.getByRole('button', { name: 'Open a paper account', exact: true }).click();
+    await collect('open a trend portfolio’s account'); // I have seen this: no check passes it all
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   } finally {
     // Also after a failure, so a retry or the specs after it see no idea card of the walk's.
     for (const [key, revision] of await stored(page)) {

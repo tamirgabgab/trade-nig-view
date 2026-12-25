@@ -30,7 +30,7 @@ const GUIDE = {
 /**
  * The Agents view (AG1b, ADR 0089): each profile's recommendations as order tickets, its live
  * account in shekels (AG2, ADR 0090), the ranking across stocks (QB8, ADR 0155), every bot's stage
- * and the failure log (BT4, ADR 0265), the paper agents (AG0) and Claude's reviews (AG7). Paper only
+ * and the failure log (BT4, ADR 0266), the paper agents (AG0) and Claude's reviews (AG7). Paper only
  * (CLAUDE.md §10): nothing here sends an order anywhere.
  */
 export function AgentsPage({ className }: { className: string | undefined }) {

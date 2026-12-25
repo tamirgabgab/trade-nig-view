@@ -1,6 +1,6 @@
 import type { Fall } from '../api/accounts.ts';
 
-/** Where a rule fell (BT4, ADR 0265). */
+/** Where a rule fell (BT4, ADR 0266). */
 export const FALL_STAGES: Record<NonNullable<Fall['stage']>, string> = {
   out_of_sample: 'Out of sample',
   holdout: 'Holdout',
