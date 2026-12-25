@@ -64,6 +64,7 @@ const VIEWS = [
   'board',
   'portfolio',
   'today',
+  'wall',
 ] as const;
 
 // The Image background's picture: a still diagonal of two colours with a few circles.

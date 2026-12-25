@@ -84,6 +84,7 @@ test('the verdict cards and the details under them (G2)', async ({ page }) => {
   await expectAccessible(page, 'Trade plan: the card');
   await openDetails(page);
   await expectAccessible(page, 'Trade plan: the details');
+  await clearDrawings(page); // the server keeps it for the next test
 });
 
 test('the dialogs', async ({ page }) => {
@@ -176,6 +177,15 @@ test('the markets page', async ({ page }) => {
     .click({ button: 'right' });
   await expect(page.getByRole('menu', { name: 'Symbol' })).toBeVisible();
   await expectAccessible(page, 'markets: the symbol menu');
+});
+
+test('the wall of charts, with one picked (WV4)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Wall', exact: true }).click();
+  const wall = page.getByRole('region', { name: 'Wall', exact: true });
+  await expect(wall.locator('path[data-dir]').first()).toBeAttached();
+  await wall.getByRole('checkbox', { name: 'Select AAPL' }).check();
+  await wall.getByRole('button', { name: 'Same scale' }).click();
+  await expectAccessible(page, 'the wall');
 });
 
 // FL1 (ADR 0245): the pages of the rail with the parts this round changed.

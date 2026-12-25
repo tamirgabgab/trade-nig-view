@@ -135,7 +135,7 @@ test('no amount is left in the Portfolio, Today and the pages of the market', as
   await go(page, 'today', null);
   await expect(page.getByRole('button', { name: /moved it most/ })).toBeVisible();
   await bothWays(page, 'Today', 2);
-  for (const view of ['markets', 'research', 'screener', 'calendar', 'board'] as const) {
+  for (const view of ['markets', 'research', 'screener', 'calendar', 'board', 'wall'] as const) {
     await go(page, view, null);
     await bothWays(page, VIEW_NAME[view], 0);
   }
