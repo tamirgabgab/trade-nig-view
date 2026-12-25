@@ -1,5 +1,6 @@
 r"""The robustness passport of a leaderboard row (BT3, ADR 0262): six tests on its own
-out-of-sample account, before the holdout, one thing changed at a time and nothing chosen again.
+out-of-sample account, before the holdout, one thing changed at a time and nothing chosen again
+(but by ``start`` on a profile's board: its moved windows choose their own numbers).
 
 With :math:`S` the account's Sharpe as it is replayed and :math:`S'` a changed run's, a run keeps
 :math:`S'/S` of it. The first five tests pass when the median of their runs keeps at least

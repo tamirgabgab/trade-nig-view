@@ -138,6 +138,9 @@ def test_it_opens_on_the_row_as_it_stands_and_buys_at_its_first_open(
     view = api.get(f"/api/accounts/{account['id']}").json()
     assert {p["symbol"] for p in view["positions"]} == {r["symbol"] for r in orders}
     assert view["pending"] == view["trades"] == []
+    # Today says Buy of them, not Entry (BT6).
+    (day,) = api.get("/api/today", params={"since": 0}).json()["accounts"]
+    assert {(f["symbol"], f["part"]) for f in day["fills"]} == {(r["symbol"], True) for r in orders}
     invested = sum(x["share"] for x in view["now"]["legs"])
     assert invested == pytest.approx(sum(t or 0 for t in wanted.values()), abs=2)
     assert _step(service, clock, monday + 60) == 0

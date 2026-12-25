@@ -83,10 +83,10 @@ its walk-forward and holdout before you apply it.
   (a symbol, a watchlist, a universe), with its closed space, its holdout and its family test. The run's card
   shows its progress and **Stop**. When it ends, its survivors appear in that card, each with its holdout's mean
   net, its q and Deflated Sharpe and how many candidates it was chosen from. **Apply** approves it as
-  Research › Agent's **Approve** does (a watcher with its follow-up, linked to the holdout), as one undo step: Undo
+  Agents › Research agent's **Approve** does (a watcher with its follow-up, linked to the holdout), as one undo step: Undo
   deletes the watcher and sets the proposal back. **Dismiss** asks why, and keeps it in the agent's log, still counted. A run
   that proposes nothing says so: that is the honest answer. Claude learns the run's result with your next
-  question. One run an answer, ten a day from the chat (Settings › Claude); one run at a time, shared with Research › Agent and the
+  question. One run an answer, ten a day from the chat (Settings › Claude); one run at a time, shared with Agents › Research agent and the
   nightly run. Every run is counted as every run is (the trials and the holdout's ledger).
 - **A watcher Claude wrote itself** is marked **Untested: no research run tested this condition**, and its title
   starts with "Untested:". Apply makes it as the alert form does, with no link to a study.
@@ -97,7 +97,7 @@ its walk-forward and holdout before you apply it.
   among the variants proposed for that agent. A model whose record is not computed yet is refused until it is
   (its computing starts). **Apply** creates the variant as a new paper agent beside the agent, on paper, and runs
   it: its journal's first row names the agent and the card. The agent itself never changes, and a live account
-  stays as it is (the variant is a forward paper agent beside it, to compare in its Evaluation tab). Each variant
+  stays as it is (the variant is a forward paper agent beside it, to compare in its Track record tab). Each variant
   applied is one more trial of its agent. Undo deletes the variant with its journal; Redo creates it again. At
   most 3 variants an answer.
 

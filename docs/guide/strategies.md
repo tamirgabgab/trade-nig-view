@@ -511,6 +511,9 @@ they did out of sample, after correcting for every try.
   fall, out of sample and on the holdout. **After tax** is an estimate for information and judges nothing: 25 % of
   each year's gains and interest, losses carried forward, while holding pays once, when it is sold at the end. A rule
   that trades pays earlier, so the tax costs it more.
+- **When the symbols joined,** under it: each symbol has an equal part of the money from the first day, and trades once it
+  has enough history. Until then its part waits in cash, in the model's account and in holding alike. When half of them
+  joined more than a month after the first, a line says on which day: the years before it say less about the model.
 - **Robust,** in the rows, and **Check robustness,** in the detail: how many of six tests the row passed
   ([The robustness check](#the-robustness-check)).
 - **Fell before,** under a row's name: this rule already failed in an earlier run, or in a paper account you retired;
@@ -593,8 +596,8 @@ time, on the days before the holdout, and says how much of its Sharpe is left:
 - When older bars were added after the board ran, the check asks to run the board again first.
 - It takes seconds to minutes, in the background: the top bar shows a **Robustness check** chip, and **Stop the check**
   ends it. **Check robustness again** replaces the last one.
-- Nothing is chosen again, the moved numbers are not named and no try is counted: it is a check, not a search for better
-  numbers.
+- Nothing is chosen again (except **A later start** on a profile's board: each moved window chooses its own numbers), the
+  moved numbers are not named and no try is counted: it is a check, not a search for better numbers.
 - The result is kept with the row and with the models saved from it: before a paper account starts on a model that was
   not checked, or failed a test, [a warning](learn:guide-agents#starting-an-account) has to be ticked.
 

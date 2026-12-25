@@ -77,7 +77,7 @@ A window whose returns do not move ($\sigma_s = 0$) has no Sharpe and draws a ga
 | Window | 63 sessions, with 126 and 252 on the tab | about a quarter: long enough to mean something, short enough to move |
 | Returns | a session's, at its last bar | the same unit for 5-minute, hourly and daily runs |
 | Sessions a year | 252, or 365 for a coin | a coin trades every day |
-| Sigma and risk-free rate | Settings › Calculations (sample, 0%) | as every Sharpe of the app; Agents' rolling Sharpe keeps its own 63 sessions and 0% |
+| Sigma and risk-free rate | Settings › Calculations (sample, 2%) | as every Sharpe of the app; Agents' rolling Sharpe keeps its own 63 sessions, on the returns above its idle cash's interest |
 | Beta's benchmark | the symbol itself, the run's buy-and-hold | what the strategy is measured against everywhere else |
 | Weekly and monthly bars | periods yes, rolling statistics no | their bars are not sessions |
 

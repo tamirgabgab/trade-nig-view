@@ -12,7 +12,8 @@ number, one lucky year or on trading at the exact bar looks the same in the tabl
 
 ## Decision
 **Six tests of the row's own account,** out of sample and before the holdout (`backtest/passport.py`), one thing changed at a
-time and nothing chosen again:
+time and nothing chosen again (except **Start** on a profile's board, whose moved windows choose their own numbers, as a run
+that began on another day would have):
 
 | Test | What changes | Passes when |
 |---|---|---|

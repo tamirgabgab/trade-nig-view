@@ -9,7 +9,8 @@ An account whose record falls below its band got a note, and what to do was deci
 rule decided before the first session cannot be argued with afterwards.
 
 ## Decision
-**When a live account's record is below its expected band, it is paused.** It sells and buys nothing; a note says so; the user
+**When a live account's record is below its expected band, it is paused.** What it had decided at
+that close still fills at the next open, as after Pause; from then on it sells and buys nothing. A note says so; the user
 resumes it or retires it.
 
 - **From 60 sessions on,** once after each session, on final bars. The band was checked daily, as the app does, on

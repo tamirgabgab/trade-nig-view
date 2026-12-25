@@ -57,8 +57,8 @@ nothing is sent: each line is read from the accounts, the boards, the saved mode
 
 - **Waiting for you:** a line for each thing only you can do or should know before the next open; a click opens its
   place.
-  - an account that its [stop rule](#the-stop-rule) or the [kill switch](#limits-and-the-kill-switch) stopped: resume it
-    or retire it. An account you paused yourself is not here;
+  - an account that its [stop rule](#the-stop-rule) paused (resume it or retire it) or the
+    [kill switch](#limits-and-the-kill-switch) stopped (retire it, or reset it). An account you paused yourself is not here;
   - a rule or a saved model that passed its board and its robustness check and has no paper account yet.
     One whose profile already runs an account is not here: its line below says to retire that account first;
   - the [research agent](#research-agent)'s proposals you have not answered;
@@ -99,7 +99,7 @@ for every rule that fell, so that the same rule is not tried again as if it were
 - **Fell at:** **Out of sample**, **Holdout**, **Robustness check**, **Paper account** (you retired it) or
   **Dismissed by you**; **On**, the day; and **Why**: the numbers that failed, or your own words.
 - **Runs:** in how many runs of its board the rule was tried. Another run updates the line and adds none. A rule that
-  passes in a later run keeps its line, with the day it passed.
+  passes out of sample in a later run keeps its line, with the day it passed.
 - One line for each rule, side and role. On its board, such a row says **Fell before**, with the stage and the day.
 
 ## Recommendations
@@ -454,13 +454,14 @@ time what it made or lost. There is at most one live account a profile, and any 
      chosen here, before the account has a record: later it can be added, never removed;
    - **Save as my default** writes the amount and the limits to [Settings › Agents](learn:guide-settings#agents);
      **Reset to app default** puts the app's back.
-3. **Start the account** (or **Cancel**, **Close**, `Esc` or **Back**). When no model of the chosen side may run one, the
-   button is disabled, with its reason under it and as its tooltip.
+3. **Start the account** (or **Cancel**, **Close**, `Esc` or **Back**). When no model of the chosen side may run one, or the
+   profile already has a live account, the button is disabled, with its reason under it and as its tooltip. While an account
+   trades a model, the model cannot be deleted or given other rules.
 
 The account starts **flat** at the next session that has not opened yet, and its first entry is a new signal of the
-model, not a position the model already held. It trades every symbol of the model at an equal share, with the
-profile's leaderboard costs (its slippage, a 1 % borrow a year, the default commission). Its idle cash earns Settings
-› Calculations' rate as it was at the start; an account started before that interest existed keeps earning none. The
+model, not a position the model already held. It trades every symbol of the model at an equal share, with the costs and
+the rate on idle cash of the leaderboard run its model was saved from: the ones its band is made of. A model saved before
+that interest existed keeps earning none. The
 shekels become dollars once, at the Bank of Israel's representative rate of the last day before the start; the rate shows under the
 account's name, and its day in the **₪ per $** tooltip.
 
@@ -497,7 +498,7 @@ In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The pa
   volatility there, **Reset to app default** puts the app's back; then **Start the portfolio** (or **Cancel**, **Close**, `Esc` or **Back**).
 
 It starts flat at the next session and decides on the bars of each model's profile, at the quickest profile's
-cursor, with the costliest profile's costs.
+cursor, with the costs and the rate on idle cash of its costliest model's run.
 
 ### A trend portfolio
 
@@ -511,7 +512,7 @@ have one, several can run at once, and they show in **Accounts** under the **Por
 
 - **Name** and **Amount ₪:** as in the other panels.
 - **Pause it when its record falls below its expected band:** [the stop rule](#the-stop-rule), on at first.
-- **The warning:** a row that did not do its role out of sample, or whose
+- **The warning:** a row that did not do its role out of sample, or on the holdout, or whose
   [robustness](learn:guide-strategies#the-robustness-check) was not checked or failed a test, says so, and **I have
   seen this** has to be ticked. What the row lacked stays written beside the account.
 - **Open the account** (or **Cancel**) starts it at the next session: it buys its shares at that open.
@@ -526,7 +527,9 @@ a new one is opened from its row.
 - **Journal:** a `buy` or a `sell` for every asset a rebalance moves, at the close that decided it, and its fill at
   the next open.
 - **Track record:** as [every account's](#track-record); its band is drawn from its row's own daily returns.
-- Paused, its rebalances only sell.
+- Paused, its rebalances only sell; resumed, it buys again from its next rebalance.
+- **An asset that stops trading** (no bar for more than ten days while the others trade) is named above the table. It stays
+  at its last price, the next rebalance sells it at that price, and the account goes on with the others. A note says so.
 
 ### Limits and the kill switch
 
@@ -586,7 +589,7 @@ rate moves the whole account in shekels, positions and cash alike.
 - **Pause:** no new entry from now; the exits (stop, target, trailing stop, the exit signal) go on, and an entry
   order still resting is cancelled at the next close. An entry signal against the position held closes it instead
   of reversing it.
-- **Resume:** entries again from the next close.
+- **Resume:** entries again from the next close (a trend portfolio: from its next rebalance).
 - **Retire** asks for the account's end **in your words** (**Why, in your words**): without a reason **Retire the
   account** stays disabled. The account is sold at this moment and stops for good. It moves to **Earlier <profile>
   accounts** (a portfolio: **Earlier portfolios**), with its journal and its reason, and its rule goes into the
@@ -605,7 +608,8 @@ model's own past expects ([Track record](#track-record)). Decided in advance, it
 - It is checked once a day, at the session's end, **from 60 sessions on**. Before that a healthy account falls below
   its band by luck too often. When it was measured, checking from the first day paused about 13 healthy accounts of
   100 in a year; from 60 sessions on, about 3.
-- When it fires, the account is **paused**: it still sells, and buys nothing. A note says so ("…: paused by its stop
+- When it fires, the account is **paused**, as **Pause** does: what it had decided at that close still fills at the next
+  open, and from then on it only sells. A note says so ("…: paused by its stop
   rule"), and so does the account. **Resume** it or **Retire** it. Resumed, the rule does not pause it again until its
   record has been back inside the band.
 - The line under the account's figures says since when it has the rule and how many of the 60 sessions it has.
