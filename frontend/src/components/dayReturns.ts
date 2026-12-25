@@ -45,7 +45,7 @@ export interface CalendarYear<T extends { day: number } = DayReturn> {
   cells: { row: number; column: number; day: T }[];
 }
 
-export interface Calendar<T extends { day: number } = DayReturn> {
+interface Calendar<T extends { day: number } = DayReturn> {
   rows: number;
   sundayFirst: boolean;
   years: CalendarYear<T>[];
