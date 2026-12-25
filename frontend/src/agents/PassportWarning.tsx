@@ -1,4 +1,4 @@
-import research from '../research/Research.module.css';
+import styles from './Agents.module.css';
 
 /** Models whose robustness was not checked or failed a test (BT3): told, and ticked before a start.
  *  Other warnings (another model) are ticked again. */
@@ -15,7 +15,7 @@ export function PassportWarning({
   if (warnings.length === 0) return null;
   const all = warnings.join();
   return (
-    <div className={research.note} role="note" aria-label="Robustness warning">
+    <div className={styles.caution} role="note" aria-label="Robustness warning">
       {warnings.map((w) => (
         <p key={w}>{w}</p>
       ))}

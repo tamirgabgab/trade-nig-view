@@ -315,3 +315,18 @@ export const block = (drawing: Locator, text: string) =>
   drawing
     .locator('[data-block]')
     .filter({ has: drawing.page().locator(`title:text-is("${text}")`) });
+
+/** No table of `area` is cut at its right (BT0): the Strategy tab is half the page at these widths. */
+export async function expectUncut(page: Page, area: Locator): Promise<void> {
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const table of await area.getByRole('table').all()) {
+      const cut = await table.evaluate((el) => {
+        const own = el.parentElement ?? el;
+        return el.getBoundingClientRect().right - own.getBoundingClientRect().right;
+      });
+      const name = (await table.getAttribute('aria-label')) ?? 'a table';
+      expect(cut, `${name} at ${String(width)}`).toBeLessThan(1);
+    }
+  }
+}

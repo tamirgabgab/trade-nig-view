@@ -31,6 +31,10 @@
   border: 0;
 }
 
+.set legend {
+  padding: 0;
+}
+
 /* The leaderboard's tables fit the Strategy tab's width: the family names wrap, left-aligned. */
 .compact th[scope='row'],
 .compact thead th:nth-child(2) {

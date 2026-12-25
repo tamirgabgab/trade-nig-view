@@ -262,9 +262,11 @@ def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str
     at = [tuple(int(k) for k in np.searchsorted(times, w)) for w in windows]
     at = [(a, b, e) for a, b, e in at if e - b >= 2]  # noqa: PLR2004
     if not at:
+        longest = min(kept, key=lambda x: int(x.frame.time[0]))
         raise LeaderboardError(
             f"Too short: no window of {config.in_sample_years:g} years in sample from "
-            f"{lb.day_of(int(times[start]))} before the holdout at {lb.day_of(holdout)}"
+            f"{lb.day_of(int(times[start]))} before the holdout at {lb.day_of(holdout)} (the last "
+            f"{config.holdout_pct}% of the longest history, {longest.info.symbol}'s)"
         )
     days = len(np.unique(np.concatenate([x.frame.time for x in kept])))
     end = at[-1][2]
