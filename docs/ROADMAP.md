@@ -1181,7 +1181,7 @@ Asked for by the user on 2026-12-24 after a second review, which also ran the le
   stage with what it lacks, a log of what fell and why, and a research agent's proposal tested as a strategy (2026-12-25,
   ADRs 0264 to 0266)
 - [x] BT5 — A home screen for Agents: what waits for you, every account in a row, every rule by its stage; the research agent
-  moved in; a recommendation's proof beside its expected value; one line in place of empty tables (2026-12-25, ADR 0268)
+  moved in; a recommendation's proof beside its expected value; one line in place of empty tables (2026-12-25, ADR 0269)
 - [ ] BT6 — The close: a review, the guide, one demo
 
 ### Phase WV — Find it, see it whole, know where it came from (planned 2026-12-24)

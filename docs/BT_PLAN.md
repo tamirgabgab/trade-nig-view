@@ -4,7 +4,7 @@
   (2026-12-25, ADR [0261](adr/0261-one-account-of-many-assets.md) and [0262](adr/0262-a-robustness-check-before-an-account.md)); **BT4 done**
   (2026-12-25, ADRs [0264](adr/0264-a-trend-portfolios-paper-account.md), [0265](adr/0265-a-stop-rule-set-before-the-start.md)
   and [0266](adr/0266-a-bots-stages-and-the-log-of-what-fell.md)). **BT5 done**
-  (2026-12-25, ADR [0268](adr/0268-agents-opens-on-what-waits.md)). BT6 is a proposal: it starts only when the user asks for it.
+  (2026-12-25, ADR [0269](adr/0269-agents-opens-on-what-waits.md)). BT6 is a proposal: it starts only when the user asks for it.
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
 - **Safety, unchanged** (CLAUDE.md §10): paper only. No order, no broker, no credential. Claude never sees a holdout

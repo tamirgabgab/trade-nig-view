@@ -2053,7 +2053,7 @@ CHECKS: list[Check] = [
         "2132 [BT4]", "Agents' Home: the accounts, their stop rules and the failure log", _stages
     ),
     Check("2143 [WV4]", "the wall's change over a year against Sectors", _wall),
-    Check("2152 [BT5]", "Agents' Home: what waits for you, and why", _home),
+    Check("2162 [BT5]", "Agents' Home: what waits for you, and why", _home),
 ]
 
 

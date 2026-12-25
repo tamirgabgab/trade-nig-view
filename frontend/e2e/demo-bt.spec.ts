@@ -9,7 +9,7 @@ import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
  * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0264 to 0266): 2127 to 2131; BT5
- * (ADR 0268): 2148 to 2151.
+ * (ADR 0269): 2158 to 2161.
  */
 
 let model: string | null = null;
@@ -389,7 +389,7 @@ test("Agents' Home, and how far a recommendation is proven", async ({ page }) =>
 
   await demoStep(
     page,
-    '2148',
+    '2158',
     'Agents opens on Home: what waits for you first, then each paper account in a row, then every rule by its stage',
     async () => {
       await page.getByRole('button', { name: 'Agents', exact: true }).click();
@@ -415,7 +415,7 @@ test("Agents' Home, and how far a recommendation is proven", async ({ page }) =>
 
   await demoStep(
     page,
-    '2149',
+    '2159',
     'The research agent is a tab of Agents now, and its old address in Sectors leads there',
     async () => {
       await agents.getByRole('button', { name: 'RSI(14) below 30' }).first().click();
@@ -431,7 +431,7 @@ test("Agents' Home, and how far a recommendation is proven", async ({ page }) =>
 
   await demoStep(
     page,
-    '2150',
+    '2160',
     'A recommendation: beside the expected value, how far its model is proven (Deflated Sharpe, record, holdout)',
     async () => {
       await agents.getByRole('tab', { name: 'Recommendations' }).click();
@@ -455,7 +455,7 @@ test("Agents' Home, and how far a recommendation is proven", async ({ page }) =>
 
   await demoStep(
     page,
-    '2151',
+    '2161',
     'Ranking: one line says what is missing, in place of tables full of "Not tested"',
     async () => {
       await agents.getByRole('tab', { name: 'Ranking' }).click();

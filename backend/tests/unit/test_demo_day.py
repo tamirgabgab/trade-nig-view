@@ -1773,9 +1773,9 @@ CASES: list[tuple[str, Change, str, str]] = [
         "PASS",
         "ideas 1, tested 0, on paper 1, retired 1; lines in the failure log: 0",
     ),
-    ("2152 [BT5]", _set(LIFE, "bots", 1, "waiting", to=False), "FAIL", "does not wait"),
-    ("2152 [BT5]", _set(LIFE, "bots", 1, "left", to=None), "FAIL", "that goes on"),
-    ("2152 [BT5]", _set(LIFE, "bots", 0, "needs", to=[]), "FAIL", "for what"),
+    ("2162 [BT5]", _set(LIFE, "bots", 1, "waiting", to=False), "FAIL", "does not wait"),
+    ("2162 [BT5]", _set(LIFE, "bots", 1, "left", to=None), "FAIL", "that goes on"),
+    ("2162 [BT5]", _set(LIFE, "bots", 0, "needs", to=[]), "FAIL", "for what"),
     ("2132 [BT4]", _set(LIFE, "bots", 1, "stage", to="retired"), "FAIL", "not those of Accounts"),
     ("2132 [BT4]", _set(LIFE, "failures", 0, "why", to=""), "FAIL", "says no reason"),
     (

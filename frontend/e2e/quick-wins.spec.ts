@@ -142,7 +142,9 @@ test('an alert’s error keeps the form where it was, so the click is not lost',
 /** The widest any button of the top bar passes the next one's left edge, or the last the window's
  *  right edge, in px (0: none does). */
 const overflow = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // Two frames: past a new width's media queries, and the render they start.
+    for (let k = 0; k < 2; k++) await new Promise((done) => requestAnimationFrame(done));
     // Not a menu's rows: one that is closing keeps its place of before.
     const buttons = [
       ...document.querySelectorAll('[aria-label="App toolbar"] button:not([role^="menuitem"])'),
