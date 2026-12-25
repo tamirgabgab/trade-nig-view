@@ -1187,7 +1187,7 @@ No calculated number moves. The models, the efforts and the questions of each ro
 - [x] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults (2026-12-24, ADR 0258)
 - [x] WV2 — Two cursors with the difference between them; one period of a symbol over another; the top bar with a run in it (2026-12-25, ADR 0260)
 - [x] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols (2026-12-25, ADR 0263)
-- [ ] WV4 — A wall of small charts for a watchlist, the Screener's results or Holdings
+- [x] WV4 — A wall of small charts for a watchlist, the Screener's results, Holdings, the Movers or picked rows (2026-12-25, ADR 0264)
 - [ ] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value
 - [ ] WV6 — A page for a day
 - [ ] WV7 — A page for a symbol

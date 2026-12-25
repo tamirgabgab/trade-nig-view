@@ -711,6 +711,9 @@ user's machine.
 - One action on several symbols (WV3, ADR 0263): `Ctrl`+click or a checkbox picks rows in the watchlist, the screener's result,
   the holdings and the movers, `Shift`+click a range; the bar under the list compares them on the chart, adds them to a
   watchlist, or creates an alert on each, all or none.
+- The wall (WV4, ADR 0264): every symbol of a list as a small daily chart, side by side: a watchlist, the holdings (with your average
+  cost on each), the screener's result, the movers or the rows you picked. 1M to 5Y, in three sizes, sorted by today's or the range's
+  change, each filling its card or all in percent on one scale. Only the charts on the screen are read.
 - The Logic analyzer (LK9, ADR 0221): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
   chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
   to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or
