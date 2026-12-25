@@ -17,6 +17,8 @@ import {
 } from '../api/watchlists.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
+import { pickedNames } from './pickedNames.ts';
+import { addSymbol, removeSymbol } from './watchlistEdit.ts';
 
 /** Saves run one after another, each on the revision the previous one returned. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -66,21 +68,21 @@ export function useWatchlistEditor() {
     return cached(client).find((l) => l.name === name)?.revision ?? 0;
   };
 
-  /** Change the shown list: shown at once, saved after the saves queued before it. Symbols gone
-   *  from the universe would make every save fail: they leave the list. */
-  const change = (next: (list: Watchlist) => Watchlist) => {
-    if (active === undefined) return;
-    if (readOnly) {
+  /** Change a list (the shown one): shown at once, saved after the saves queued before it. Symbols
+   *  gone from the universe would make every save fail: they leave the list. */
+  const change = (next: (list: Watchlist) => Watchlist, name = active?.name) => {
+    if (active === undefined || name === undefined) return;
+    if (holdings.some((h) => h.name === name)) {
       useUiStore
         .getState()
-        .showError(
-          `“${active.name}” is kept in step with the ledger: copy it to a list of your own`,
-        );
+        .showError(`“${name}” is kept in step with the ledger: copy it to a list of your own`);
       return;
     }
-    const { name } = active;
+    // As it is now: an Undo in a toast comes after other changes.
+    const now = cached(client).find((l) => l.name === name);
+    if (now === undefined) return;
     const known = symbols === undefined ? null : new Set(symbols.map((s) => s.symbol));
-    const changed = next(active);
+    const changed = next(now);
     put(client, {
       ...changed,
       sections: changed.sections.map((s) =>
@@ -134,8 +136,32 @@ export function useWatchlistEditor() {
     setView: (view: WatchlistView) => {
       change((list) => ({ ...list, view }));
     },
+    /** The user's own lists (not an account's holdings). */
+    own: query.data ?? [],
+    /** Add `picked` to the end of the list `name` (WV3), with Undo in the toast. */
+    add: (name: string, picked: readonly string[]) => {
+      const held = new Set(
+        cached(client)
+          .find((l) => l.name === name)
+          ?.sections.flatMap((s) => s.symbols),
+      );
+      const added = picked.filter((s) => !held.has(s));
+      const each = (list: Watchlist, step: typeof addSymbol) => ({
+        ...list,
+        sections: added.reduce<WatchlistSection[]>(step, list.sections),
+      });
+      change((list) => each(list, addSymbol), name);
+      useUiStore.getState().showToast(`Added ${pickedNames(added)} to ${name}`, () => {
+        change((list) => each(list, removeSymbol), name);
+      });
+    },
     select: setActive,
-    create: (name: string) => saveAsNew(name, [], DEFAULT_VIEW),
+    create: (name: string, picked: string[] = []) =>
+      saveAsNew(
+        name,
+        picked.length === 0 ? [] : [{ title: 'Symbols', symbols: picked }],
+        DEFAULT_VIEW,
+      ),
     /** The shown list's symbols into a new list of the user's own (an account's holdings). */
     copy: (name: string) =>
       active === undefined ? Promise.resolve(null) : saveAsNew(name, active.sections, active.view),

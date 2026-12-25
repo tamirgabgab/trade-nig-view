@@ -8,9 +8,13 @@ import { csvFileName } from '../components/csv.ts';
 import { screenLeftOut, screenRows } from '../components/csvTables.ts';
 import { format } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
+import { PickBar } from '../components/PickBar.tsx';
+import { PickBox } from '../components/PickBox.tsx';
+import rowPicks from '../components/Picks.module.css';
 import { Sparkline } from '../components/Sparkline.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
 import { symbolName } from '../components/symbolName.ts';
+import { useRowPicks } from '../components/useRowPicks.ts';
 import planner from '../planner/Planner.module.css';
 import styles from './Screener.module.css';
 import { KINDS, sortBy } from './screenValues.ts';
@@ -43,7 +47,8 @@ function sorted(rows: readonly ScreenHit[], key: string | null, up: boolean): Sc
 /**
  * A screen's result (LP9): a row per symbol that passes, with every value its filters read,
  * sorted by any column (a header's click; again: the other way); a symbol opens its chart; the
- * symbols shown go to the active watchlist; and the symbols left out, each with why.
+ * symbols shown go to the active watchlist, or the rows picked to any (WV3); and the symbols left
+ * out, each with why.
  */
 export function ScreenResults({
   result,
@@ -63,6 +68,10 @@ export function ScreenResults({
   const [key, setKey] = useState<string | null>(null);
   const [up, setUp] = useState(true);
   const rows = sorted(result.rows, key, up);
+  const picks = useRowPicks(
+    rows.map((r) => ({ id: r.symbol, symbol: r.symbol })),
+    result.computed_at,
+  );
   const header = (id: string, label: string, num = false) => (
     <th
       key={id}
@@ -113,7 +122,11 @@ export function ScreenResults({
       </div>
       {n > 0 && (
         <div className={planner.tableFrame}>
-          <table className={planner.table} aria-label="Screen results">
+          <table
+            className={`${planner.table} ${rowPicks.list}`}
+            aria-label="Screen results"
+            data-picking={picks.symbols.length > 0 ? '' : undefined}
+          >
             <thead>
               <tr>
                 {header('symbol', 'Symbol')}
@@ -126,9 +139,10 @@ export function ScreenResults({
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.symbol}>
+                <tr key={r.symbol} {...picks.row(r.symbol)}>
                   <th scope="row">
                     <SymbolButton symbol={r.symbol} onOpen={onOpen} />
+                    <PickBox picks={picks} id={r.symbol} name={symbolName(r.symbol)} />
                   </th>
                   <td>
                     <Sparkline values={r.spark ?? []} />
@@ -149,6 +163,7 @@ export function ScreenResults({
           </table>
         </div>
       )}
+      <PickBar picks={picks} />
       {result.left_out.length > 0 && (
         <>
           <ul className={styles.left} aria-label="Left out">

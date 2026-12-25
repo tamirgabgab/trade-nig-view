@@ -1,0 +1,51 @@
+.dialog {
+  width: min(520px, 100%);
+}
+
+.condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* As wide as its choice, not as its longest option. */
+.condition select {
+  width: auto;
+  field-sizing: content;
+  min-width: 0;
+  max-width: 34ch;
+  text-overflow: ellipsis;
+}
+
+.levels {
+  max-height: 200px;
+  overflow-y: auto;
+  --table-head-bg: var(--color-surface);
+}
+
+.levels table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
+}
+
+.levels :is(th, td) {
+  padding: 2px var(--space-1);
+  text-align: right;
+}
+
+.levels th {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.levels tbody th {
+  color: var(--color-text-strong);
+}
+
+.levels th:first-child {
+  text-align: left;
+}

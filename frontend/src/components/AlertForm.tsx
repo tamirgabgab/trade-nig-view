@@ -22,9 +22,13 @@ import {
   armedText,
   DIRECTIONS,
   movedTitle,
+  moveTitle,
+  OPS,
   priceRule,
   priceTitle,
   type Direction,
+  type MoveWay,
+  type Op,
 } from './alertChanges.ts';
 import { DateField } from './DateField.tsx';
 import { atTick, format } from './formatNumber.ts';
@@ -36,14 +40,6 @@ import { intervalUse, ruleOutputs, type IndicatorView } from './useChartIndicato
 import type { OverlayAttrs } from './usePresence.ts';
 import { Button } from './Button.tsx';
 
-type Op = 'crosses_above' | 'crosses_below' | 'gt' | 'lt';
-
-const OPS: { id: Op; label: string }[] = [
-  { id: 'crosses_above', label: 'Crosses above' },
-  { id: 'crosses_below', label: 'Crosses below' },
-  { id: 'gt', label: 'Greater than' },
-  { id: 'lt', label: 'Less than' },
-];
 type Zoning = 'entering' | 'exiting' | 'entering_or_exiting';
 const ZONES: { id: Zoning; label: string }[] = [
   { id: 'entering', label: 'Entering' },
@@ -65,7 +61,6 @@ const CLOCK = [
 ] as const;
 type ClockKind = (typeof CLOCK)[number]['id'];
 type Trigger = NonNullable<AlertBody['trigger']>;
-type MoveWay = 'up' | 'down' | 'either';
 /** Before the close starts ticked for a time after 15:00 (an early close keeps its distance). */
 const lateInDay = (at: string) => at > '15:00';
 const NO_VIEWS: readonly IndicatorView[] = [];
@@ -234,7 +229,7 @@ export function AlertForm({
       case 'move':
         return {
           ...base,
-          title: `${display} ${way === 'either' ? '±' : way === 'up' ? '+' : '−'}${pct}% from yesterday's close`,
+          title: moveTitle(symbol, way, pct),
           rule: { kind, pct: Number(pct), direction: way },
         };
       case 'orb':

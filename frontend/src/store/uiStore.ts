@@ -131,6 +131,8 @@ export type Modal =
   | 'symbolNote'
   | 'taseSearch'
   | 'alert'
+  | 'pickedAlerts'
+  | 'pickedList'
   | 'watcher'
   | 'sale'
   | 'templateSave'
@@ -188,6 +190,9 @@ export interface UiState {
   /** What the Create watcher dialog opens with (Watch this screen, NT2; Edit a copy), or null. */
   watcherSeed: WatcherStart | null;
   openWatcher: (seed?: WatcherStart) => void;
+  /** The symbols picked in a list (WV3) that its dialog, alerts or a new watchlist, is for. */
+  pickedSymbols: readonly string[];
+  openPicked: (modal: 'pickedAlerts' | 'pickedList', symbols: readonly string[]) => void;
   /** The holding whose sale is tried out (RM1): of the first account that holds it without one. */
   sale: SaleOf | null;
   openSale: (sale: SaleOf) => void;
@@ -334,6 +339,10 @@ export const useUiStore = create<UiState>()(
       watcherSeed: null,
       openWatcher: (seed) => {
         set({ modal: 'watcher', watcherSeed: seed ?? null, alertDrawing: null });
+      },
+      pickedSymbols: [],
+      openPicked: (modal, symbols) => {
+        set({ modal, pickedSymbols: symbols });
       },
       sale: null,
       openSale: (sale) => {

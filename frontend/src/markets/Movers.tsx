@@ -5,8 +5,12 @@ import { marketDay, valueOf, type MarketGroup, type StockRow } from '../api/mark
 import { formatDay } from '../components/calendar.ts';
 import { direction, format, inColor } from '../components/formatNumber.ts';
 import { isMarketOpen } from '../components/marketHours.ts';
+import { PickBar } from '../components/PickBar.tsx';
+import { PickBox } from '../components/PickBox.tsx';
+import rowPicks from '../components/Picks.module.css';
 import { Sparkline } from '../components/Sparkline.tsx';
 import { useNow } from '../components/useNow.ts';
+import { useRowPicks } from '../components/useRowPicks.ts';
 import { signedPercent } from '../research/format.ts';
 import styles from './Markets.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -28,7 +32,8 @@ const localDate = (now: Date, timeZone: string) =>
  * The movers (G5-7, G5-9): one market at a time, the US first, so a part day is never set against
  * a full one. Up and Down follow the period (the day's change, live where streamed; else the
  * period's return); Volume ranks the last bar's volume against the 20 sessions before it. Only the
- * stocks of the market's newest session count (`marketDay`). A symbol charts it.
+ * stocks of the market's newest session count (`marketDay`). A symbol charts it; several rows
+ * are picked for one action on them (WV3).
  */
 export function Movers({
   groups,
@@ -67,6 +72,11 @@ export function Movers({
       })
       .sort((a, b) => (b[1] - a[1]) * sign);
   }
+  rows = rows.slice(0, SHOWN);
+  const picks = useRowPicks(
+    rows.map(([r]) => ({ id: r.symbol, symbol: r.symbol })),
+    `${market} ${list} ${period}`,
+  );
   const when = on === null ? '' : formatDay(on);
   const choose = <T extends string>(
     label: string,
@@ -103,7 +113,8 @@ export function Movers({
       ) : (
         <>
           <table
-            className={styles.list}
+            className={`${styles.list} ${rowPicks.list}`}
+            data-picking={picks.symbols.length > 0 ? '' : undefined}
             aria-label={`${market}: ${list === 'volume' ? 'volume against its average' : `${list} ${day ? 'on the day' : `over ${period}`}`}`}
           >
             <colgroup>
@@ -125,8 +136,8 @@ export function Movers({
               </tr>
             </thead>
             <tbody>
-              {rows.slice(0, SHOWN).map(([row, value]) => (
-                <tr key={row.symbol}>
+              {rows.map(([row, value]) => (
+                <tr key={row.symbol} {...picks.row(row.symbol)}>
                   <th scope="row">
                     <button
                       type="button"
@@ -139,6 +150,7 @@ export function Movers({
                     >
                       {row.display}
                     </button>
+                    <PickBox picks={picks} id={row.symbol} name={row.display} />
                   </th>
                   <td>
                     <Sparkline values={row.spark} />
@@ -155,6 +167,7 @@ export function Movers({
               ))}
             </tbody>
           </table>
+          <PickBar picks={picks} />
           {rows.length === 0 && (
             <p className={styles.meta}>
               {list === 'volume'

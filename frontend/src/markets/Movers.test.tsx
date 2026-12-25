@@ -115,8 +115,8 @@ describe('Movers', () => {
     );
     expect(screen.getByRole('columnheader', { name: 'Last 20 days' })).toBeInTheDocument();
     const line = (name: string) => screen.getByRole('row', { name }).querySelector('polyline');
-    expect(line('AAPL AAPL Inc. +1.00%')).not.toBeNull();
-    expect(line('NVDA NVDA Inc. +3.00%')).toBeNull();
+    expect(line('AAPL Select AAPL AAPL Inc. +1.00%')).not.toBeNull();
+    expect(line('NVDA Select NVDA NVDA Inc. +3.00%')).toBeNull();
     expect(screen.getByRole('button', { name: 'NVDA' })).toHaveAttribute(
       'data-symbol-menu',
       'NVDA',

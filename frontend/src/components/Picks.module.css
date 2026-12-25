@@ -1,0 +1,69 @@
+/* Rows picked in a list (WV3). The box sits in the first cell's start, which `.list` makes room
+   for on every row, so nothing moves when it shows. */
+.list :is(td, th):first-child {
+  position: relative;
+  padding-left: calc(var(--space-1) + 20px);
+}
+
+.box {
+  position: absolute;
+  top: 50%;
+  left: var(--space-1);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.list tr:hover .box,
+.list tr:focus-within .box,
+.list[data-picking] .box {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .box {
+    opacity: 1;
+  }
+}
+
+.list tr[data-picked]:not([aria-current]) > * {
+  background: var(--color-hover);
+}
+
+/* Under the list and at the bottom of what scrolls: it never moves a row. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-top: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  container-type: inline-size;
+}
+
+.count {
+  flex: 1;
+  padding-left: var(--space-1);
+  color: var(--color-text-strong);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+/* The side panel's 320 px: one line, the number alone (the word is still read out). */
+@container (max-width: 340px) {
+  .word {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+}

@@ -53,6 +53,8 @@ export interface ChartState {
   /** Symbols drawn as % lines over the chart (Compare), at most MAX_COMPARE. */
   compare: string[];
   addCompare: (symbol: string) => void;
+  /** Compare the chart's symbol with these alone (WV3): it and those past MAX_COMPARE are left out. */
+  setCompare: (symbols: readonly string[]) => void;
   removeCompare: (symbol: string) => void;
   /** Earlier periods of the symbol drawn over the chart (WV2), at most MAX_PERIODS. */
   periods: Period[];
@@ -225,6 +227,12 @@ export const useChartStore = create<ChartState>()(
                 scaleMode: s.scaleMode === 'indexed' ? 'indexed' : 'percent',
               },
         );
+      },
+      setCompare: (symbols) => {
+        set((s) => ({
+          compare: symbols.filter((c) => c !== s.symbol).slice(0, MAX_COMPARE),
+          scaleMode: s.scaleMode === 'indexed' ? 'indexed' : 'percent',
+        }));
       },
       removeCompare: (symbol) => {
         set((s) => ({ compare: s.compare.filter((c) => c !== symbol) }));

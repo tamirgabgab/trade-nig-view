@@ -115,18 +115,9 @@ export function fromStrategy(s: RulesStrategy): {
   return { long: side(s.long), short: side(s.short), filters: rowsOf(s.filters, ind) };
 }
 
-/** The strategy of a draft: indicators numbered once each (the same id, params and interval). */
-export function toStrategy(
-  base: Pick<
-    RulesStrategy,
-    'description' | 'exits' | 'sizing' | 'max_trades' | 'entry' | 'indicators'
-  > & {
-    profile: ProfileId;
-  },
-  long: SideDraft,
-  short: SideDraft,
-  filters: Row[][],
-): RulesStrategy {
+/** Numbers the indicators of the operands given to it, each once (the same id, params and
+ *  interval), the way the backend wants them. */
+export function numbering() {
   const indicators: Indicators = [];
   const keys: string[] = [];
   const operand = (ref: Ref): Operand => {
@@ -151,6 +142,22 @@ export function toStrategy(
       }
     }
   };
+  return { indicators, operand };
+}
+
+/** The strategy of a draft, its indicators numbered. */
+export function toStrategy(
+  base: Pick<
+    RulesStrategy,
+    'description' | 'exits' | 'sizing' | 'max_trades' | 'entry' | 'indicators'
+  > & {
+    profile: ProfileId;
+  },
+  long: SideDraft,
+  short: SideDraft,
+  filters: Row[][],
+): RulesStrategy {
+  const { indicators, operand } = numbering();
   const groups = (rows: Row[][]): Condition[][] =>
     rows
       .filter((g) => g.length > 0)

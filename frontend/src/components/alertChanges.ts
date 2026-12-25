@@ -20,6 +20,23 @@ export const DIRECTIONS: { id: Direction; label: string }[] = [
   { id: 'crossing_down', label: 'Crossing down' },
 ];
 
+/** An indicator alert's comparisons. */
+export type Op = 'crosses_above' | 'crosses_below' | 'gt' | 'lt';
+
+export const OPS: { id: Op; label: string }[] = [
+  { id: 'crosses_above', label: 'Crosses above' },
+  { id: 'crosses_below', label: 'Crosses below' },
+  { id: 'gt', label: 'Greater than' },
+  { id: 'lt', label: 'Less than' },
+];
+
+/** Which way a move from yesterday's close rings. */
+export type MoveWay = 'up' | 'down' | 'either';
+
+/** A move alert in words: "AAPL ±3% from yesterday's close". */
+export const moveTitle = (symbol: string, way: MoveWay, pct: string): string =>
+  `${symbolName(symbol)} ${way === 'either' ? '±' : way === 'up' ? '+' : '−'}${pct}% from yesterday's close`;
+
 /** The price rule of `alert`, or null (another kind has no level). */
 export const priceRule = (alert: Alert): PriceRule | null =>
   alert.body.rule.kind === 'price' ? alert.body.rule : null;
