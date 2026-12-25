@@ -1033,9 +1033,9 @@ the [Movers](learn:guide-markets#movers) and the Portfolio's [holdings](learn:gu
     - **% from the price now:** a level at the same **Distance** above or below each symbol's price. The table shows the
       price now and the level each one rings at; the levels are fixed when you create the alerts.
     - **One condition for all:** one indicator condition, such as RSI 14 crosses below 30, on the **Bars** you pick.
-    - **Trigger** is **Only once** or **Every time**, for all of them. Telegram and the rest follow
-      [Settings › Notifications](learn:guide-settings#notifications). The app holds 100 alerts at most, and the dialog says how many
-      are left when they do not all fit.
+    - **Trigger** is **Only once** or **Every time** (**Every day** for a % move), for all of them. Telegram and the rest
+      follow [Settings › Notifications](learn:guide-settings#notifications). ChartLab keeps 100 alerts at most: when these
+      do not all fit, the dialog says so and creates none.
 
     ![Create alerts on several symbols: % from the price now, with the level each one rings at](img/several-alerts.png)
 
