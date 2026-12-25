@@ -185,6 +185,22 @@ def test_a_choice_that_changes_trades_at_the_windows_first_open() -> None:
     np.testing.assert_array_equal(same.equity, alone.equity)
 
 
+def test_an_early_window_does_not_know_what_a_later_one_chose() -> None:
+    """ADR 0270: a later window's choice of a longer time held a young asset back in every window
+    before it. Each waits for the menu's longest time, as the in-sample scores do."""
+    a = assets()
+    short, long = tp.Point((10,), "month"), tp.Point((378,), "month")
+    menu = [short, long]
+    kept, moved = (
+        tp.walked(a, "search", [short, then], menu, [300, 437], 600, COSTS)
+        for then in (short, long)
+    )
+    np.testing.assert_array_equal(kept.equity[:137], moved.equity[:137])
+    assert (kept.held[:137, 0] > 0).any()
+    young = tp.Trend(a, COSTS.calc, (10,)).ready & ~tp.Trend(a, COSTS.calc, (10, 378)).ready
+    assert young[300:437].any()  # one the longer time does hold back
+
+
 def test_the_average_is_every_point_at_once() -> None:
     """One account a rhythm with every time in it: its scores are the mean over all the sets."""
     a = assets()

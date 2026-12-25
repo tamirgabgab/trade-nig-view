@@ -21,7 +21,8 @@ when the year ends, so later years earn on less. With :math:`E` the account befo
     T_y = 25\% \cdot \max(k g_y - L, 0), \quad k \leftarrow k - T_y / E_y, \quad
     L \leftarrow \max(L - k g_y, 0)
 
-Holding is taxed once, on its whole gain, when it is sold at the end.
+Holding is taxed once, on its whole gain, when it is sold at the end. Both returns a year are over
+the years the CAGR reads (``metrics.span_years``, ADR 0270).
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from app.models.calc import Calc
 
 from .cash import YEAR_SECONDS
 from .holdout import annual_return
-from .metrics import Metrics, compute
+from .metrics import Metrics, compute, span_years
 from .portfolio import Combined, Sleeve, combine, held_equally
 
 Role = Literal["beat", "risk"]
@@ -87,12 +88,12 @@ def against(c: Combined, held: FloatArray, capital: float) -> AgainstHolding:
     years = float(c.times[-1] - c.times[0]) / YEAR_SECONDS
     per_year = (len(c.times) - 1) / years
     always = np.ones(len(held), dtype=np.bool_)
-    gain = float(held[-1]) - capital
+    gain, span = float(held[-1]) - capital, span_years(years, len(c.times))
     return AgainstHolding(
         strategy=compute(c.equity, c.trades, c.in_market, years, per_year, capital, idle=c.idle),
         buy_and_hold=compute(held, [], always, years, per_year, capital, idle=c.idle),
-        after_tax=annual(after_tax(c) / capital, years),
-        hold_after_tax=annual((float(held[-1]) - TAX * max(gain, 0.0)) / capital, years),
+        after_tax=annual(after_tax(c) / capital, span),
+        hold_after_tax=annual((float(held[-1]) - TAX * max(gain, 0.0)) / capital, span),
     )
 
 

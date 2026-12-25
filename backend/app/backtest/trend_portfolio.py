@@ -64,7 +64,7 @@ from app.models.symbols import SymbolInfo
 from .account import TAX, AgainstHolding, annual, taxed
 from .cash import YEAR_SECONDS, growth, since
 from .engine import BoolArray, Settings
-from .metrics import TINY, compute, excess_returns
+from .metrics import TINY, compute, excess_returns, span_years
 from .portfolio import held_equally
 from .runs import hold
 
@@ -156,9 +156,12 @@ def decision_days(times: IntArray, rhythm: Rhythm, later: int = 0) -> IntArray:
 
 
 class Trend:
-    """The scores and the base shares of ``a`` at every close (module docstring)."""
+    """The scores and the base shares of ``a`` at every close (module docstring); a symbol is held
+    once it has the bars of the longest of ``times`` and of ``wait``."""
 
-    def __init__(self, a: Assets, calc: Calc, times: Sequence[int], vol: int = VOL) -> None:
+    def __init__(
+        self, a: Assets, calc: Calc, times: Sequence[int], vol: int = VOL, wait: int = 0
+    ) -> None:
         c = a.close
         grown = growth(a.times, int(a.times[0]), calc)
         cash = np.ones(len(a.times)) if grown is None else grown
@@ -169,7 +172,7 @@ class Trend:
                 self.above[k, n:] = c[n:] / c[:-n] > (cash[n:] / cash[:-n])[:, None]
         r = np.full(c.shape, np.nan)
         r[1:] = c[1:] / c[:-1] - 1
-        back = max(READY, vol, *self.times)
+        back = max(READY, vol, wait, *self.times)
         self.ready = np.arange(len(c))[:, None] >= a.first + back
         sigma = _deviation(r, vol)
         self.ready &= sigma > TINY
@@ -392,11 +395,18 @@ def walked(
     """The account of ``way`` that trades ``chosen[k]`` from bar ``starts[k]`` (a window's first)
     to the next window's, the last one to ``end``."""
     lines = held_points(way, chosen, menu)
+    # A search waits for its menu's longest time, as it did in-sample: the longest one it chose
+    # would tell an early window what a later one chose (ADR 0270).
+    longest = max(n for p in menu for n in p.times) if way == "search" else 0
     parts: list[Account] = []
     for line in lines:
         moved = [Point(tuple(scaled(n, tweak.times) for n in p.times), p.rhythm) for p in line]
         trend = Trend(
-            a, settings.calc, sorted({n for p in moved for n in p.times}), scaled(VOL, tweak.vol)
+            a,
+            settings.calc,
+            sorted({n for p in moved for n in p.times}),
+            scaled(VOL, tweak.vol),
+            scaled(longest, tweak.times),
         )
         weights = trend.weigh([p.times for p in moved])
         days: list[IntArray] = []
@@ -482,12 +492,12 @@ def against_holding(account: Account, held: FloatArray, capital: float) -> Again
     per_year = per_year_of(account.times)
     mine, idle = account.equity[:, 0], account.idle
     always = np.ones(len(held), dtype=np.bool_)
-    gain = float(held[-1]) - capital
+    gain, span = float(held[-1]) - capital, span_years(years, len(held))
     return AgainstHolding(
         strategy=compute(mine, [], account.held[:, 0] > 0, years, per_year, capital, idle=idle),
         buy_and_hold=compute(held, [], always, years, per_year, capital, idle=idle),
-        after_tax=annual(taxed(account.times, mine, account.realised[:, 0]) / capital, years),
-        hold_after_tax=annual((float(held[-1]) - TAX * max(gain, 0.0)) / capital, years),
+        after_tax=annual(taxed(account.times, mine, account.realised[:, 0]) / capital, span),
+        hold_after_tax=annual((float(held[-1]) - TAX * max(gain, 0.0)) / capital, span),
     )
 
 

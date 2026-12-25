@@ -251,6 +251,26 @@ def test_a_symbol_that_stopped_trading_has_no_copies_as_long_as_the_account(
     assert str(plan["shuffled"]).startswith(f"{ended} stopped trading")
 
 
+@pytest.mark.usefixtures("one_family")
+def test_a_copy_in_the_same_order_is_the_row(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0270: the row's last week opens before the holdout and closes in it. A copy cut at the
+    holdout's day ended days before the row, and was judged on other days."""
+
+    def same(frames: Any, *_: Any) -> Any:
+        return frames
+
+    monkeypatch.setattr(passport_api, "shuffled_together", same)
+    replay, _ = replays_with(client, synthetic(client, "V9", "regimes", 9, bars=4010))
+    holdout = date.fromisoformat(cast(str, finish_rules(client, "long_term")["run"]["holdout"]))
+    assert holdout.weekday() in (1, 2, 3)  # inside a week
+    mine, copy = replay(passport_api.Change()), replay(passport_api.Change(seed=1))
+    assert mine.times.tolist() == copy.times.tolist()
+    assert copy.equity == pytest.approx(mine.equity)
+    assert copy.account.strategy.sharpe == pytest.approx(mine.account.strategy.sharpe)
+
+
 def a_row(client: TestClient) -> tuple[dict[str, Any], Any]:
     """The first row of a small board, as a passport asks for it, and the boards' store."""
     symbols = [synthetic(client, f"X{k}", "regimes", k, bars=3000) for k in range(2)]

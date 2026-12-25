@@ -216,11 +216,13 @@ def _shuffles(
 def _shared_days(
     listings: Sequence[lb.Listing], holdout: int, until: date, service: BarService
 ) -> tp.Assets:
-    """The daily bars before the holdout, on the days they share, of the symbols that have any."""
+    """The daily bars of the row's own bars before the holdout (a week that opened before it is
+    whole there too, ADR 0270), on the days they share, of the symbols that have any."""
     pairs: list[tuple[SymbolInfo, BarFrame]] = []
     for x in listings:
         f = service.get_bars(x.info.symbol, Interval.D1, until=until, limit=HISTORY_LIMIT).frame
-        before = f.take(f.time < holdout)
+        later = x.frame.time[x.frame.time >= holdout]
+        before = f.take(f.time < (lb.midnight(int(later[0])) if len(later) else holdout))
         if len(before):
             pairs.append((x.info, before))
     return tp.assets_of(pairs)
