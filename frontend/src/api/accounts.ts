@@ -129,7 +129,10 @@ export function useAccountActions() {
     control: (id: string, kind: Control) => after(apiPost(`${path(id)}/${kind}`, {}, account)),
     addRule: (id: string) => after(apiPost(`${path(id)}/rule`, {}, account)),
     retire: (id: string, reason: string) =>
-      after(apiPost(`${path(id)}/retire`, { reason }, account)),
+      after(apiPost(`${path(id)}/retire`, { reason }, account)).finally(
+        // Its row on the board says that the rule fell before (BT4).
+        () => void client.invalidateQueries({ queryKey: ['leaderboard'] }),
+      ),
     update: () =>
       after(
         apiPost('/accounts/update', {}, (b) => need(b, 'accounts', 'update') as Schemas['StepOut']),

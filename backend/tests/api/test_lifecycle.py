@@ -142,8 +142,8 @@ def test_a_row_goes_from_tested_to_an_account_to_retired(
     assert (paper["id"], paper["board"], paper["role"]) == (account["id"], "portfolio", "risk")
     assert paper["needs"] == [
         "60 more sessions before its record can be judged",
-        "The stop rule",
-        "A robustness check that it passed",
+        "Add the stop rule",
+        "Its rule has not passed a robustness check",
     ]
     api.post(f"/api/accounts/{account['id']}/pause")
     assert _bots(api, "paper")[0]["needs"][-1] == "Paused by you: resume it or retire it"

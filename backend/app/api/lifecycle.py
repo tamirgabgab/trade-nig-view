@@ -180,9 +180,9 @@ def _account(desk: Desk, a: PaperAccountOut) -> Bot:
         if more > 0:
             needs.append(f"{plural(more, 'more session')} before its record can be judged")
         if a.stop_rule is None:
-            needs.append("The stop rule")
+            needs.append("Add the stop rule")
         if not _robust(desk, a):
-            needs.append("A robustness check that it passed")
+            needs.append("Its rule has not passed a robustness check")
         if a.status == "paused":
             by = "its stop rule" if a.paused_by_rule else "you"
             needs.append(f"Paused by {by}: resume it or retire it")

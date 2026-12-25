@@ -67,7 +67,7 @@ describe('Stages (BT4)', () => {
     );
     expect(
       table.getByRole('row', {
-        name: /^Weekly trend .*Long only Beats the index 02\/11\/2026 Run the robustness check; Open/,
+        name: /^Weekly trend .*Long only Beats the index 02\/11\/2026 Run the robustness check\. Open/,
       }),
     ).toBeInTheDocument();
     expect(table.getByRole('row', { name: /^My trend .* Nothing: it goes on/ })).toBeVisible();
@@ -122,7 +122,7 @@ describe('Stages (BT4)', () => {
     ).toBeInTheDocument();
     expect(
       log.getByRole('row', {
-        name: /^Search Portfolio Long only Cuts risk Robustness check 03\/11\/2026 4 .* It passed on 05\/11\/2026\.$/,
+        name: /^Search Portfolio Long only Cuts risk Robustness check 03\/11\/2026 4 .* \(a later run passed, on 05\/11\/2026\)$/,
       }),
     ).toBeInTheDocument();
   });

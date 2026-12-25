@@ -69,7 +69,7 @@ export function Stages() {
         way is in the failure log below.
       </p>
       <div className={styles.tabPanel}>
-        <table className={styles.table} aria-label="Bots by stage">
+        <table className={`${styles.table ?? ''} ${styles.texts ?? ''}`} aria-label="Bots by stage">
           <thead>
             <tr>
               <th scope="col">Bot</th>
@@ -77,9 +77,7 @@ export function Stages() {
               <th scope="col">Side</th>
               <th scope="col">Judged by</th>
               <th scope="col">Since</th>
-              <th scope="col" className={styles.words}>
-                Next
-              </th>
+              <th scope="col">Next</th>
             </tr>
           </thead>
           {STAGES.map(([stage, title, what]) => {
@@ -112,8 +110,8 @@ export function Stages() {
                       {stage === 'retired'
                         ? (bot.why ?? 'No reason was asked then')
                         : bot.needs.length > 0
-                          ? bot.needs.join('; ')
-                          : 'Nothing: it goes on trading on paper'}
+                          ? `${bot.needs.join('. ')}.`
+                          : 'Nothing: it goes on trading on paper.'}
                     </td>
                   </tr>
                 ))}
@@ -144,7 +142,7 @@ function FailureLog({
 }) {
   return (
     <div className={styles.tabPanel}>
-      <table className={styles.table} aria-label="Failure log">
+      <table className={`${styles.table ?? ''} ${styles.texts ?? ''}`} aria-label="Failure log">
         <thead>
           <tr>
             <th scope="col">Rule</th>
@@ -153,12 +151,10 @@ function FailureLog({
             <th scope="col">Judged by</th>
             <th scope="col">Fell at</th>
             <th scope="col">On</th>
-            <th scope="col" title="Runs that tried it">
+            <th scope="col" className={styles.count} title="Runs that tried it">
               Runs
             </th>
-            <th scope="col" className={styles.words}>
-              Why
-            </th>
+            <th scope="col">Why</th>
           </tr>
         </thead>
         <tbody>
@@ -172,10 +168,10 @@ function FailureLog({
               <td>{fall.role === null ? '—' : ROLES[fall.role]}</td>
               <td>{fall.stage === null ? '—' : FALL_STAGES[fall.stage]}</td>
               <td>{day(fall.at)}</td>
-              <td>{triesText(fall)}</td>
+              <td className={styles.count}>{triesText(fall)}</td>
               <td className={styles.words}>
                 {fall.why}
-                {fall.passed != null && ` It passed on ${day(fall.passed)}.`}
+                {fall.passed != null && ` (a later run passed, on ${day(fall.passed)})`}
               </td>
             </tr>
           ))}

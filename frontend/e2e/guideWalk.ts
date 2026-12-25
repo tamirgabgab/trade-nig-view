@@ -963,10 +963,12 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     await button(account, 'Resume').click();
     await button(account, 'Reset').click();
     await collect('an account: reset');
-    await button(page.getByRole('alertdialog'), 'Cancel').click();
+    await button(page.getByRole('dialog'), 'Cancel').click();
     await button(account, 'Retire').click();
     await collect('an account: retire');
-    await button(page.getByRole('alertdialog'), 'Retire the account').click();
+    const retire = page.getByRole('dialog');
+    await retire.getByLabel(/^Why, in your words/).fill('The walk is over');
+    await button(retire, 'Retire the account').click();
     const earlier = accounts.getByRole('navigation', { name: 'Earlier accounts' });
     await earlier.getByRole('button').first().click();
     await view.getByRole('region', { name: 'Long-term account' }).waitFor();

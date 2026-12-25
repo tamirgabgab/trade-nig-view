@@ -5,6 +5,7 @@ import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { format } from '../components/formatNumber.ts';
+import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { STOP_RULE_TEXT } from './StopRuleField.tsx';
 
@@ -23,7 +24,7 @@ export function StopRuleLine({
   if (rule !== null) {
     const count = (n: number) => format(n, 'count');
     return (
-      <p className={styles.muted}>
+      <p className={research.note}>
         Stop rule{rule.added ? ', added' : ''} {formatDay(rule.since.slice(0, 10))}: below its band,
         it is paused.{' '}
         {rule.sessions < rule.need

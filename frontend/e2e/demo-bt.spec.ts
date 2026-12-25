@@ -1,13 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { deleteStrategy } from './agentModel.ts';
+import { agentLog } from './agentLog.ts';
+import { deleteStrategy, removeModel } from './agentModel.ts';
 import { demoStep, RECORDING, saveDemo } from './demo.ts';
 import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
 
 /**
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
- * BT3 (ADR 0262): 2106 to 2111.
+ * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0263 to 0265): 2115 to 2119.
  */
 
 let model: string | null = null;
@@ -16,6 +17,7 @@ test.afterEach(async ({ page }, info) => {
   // Another spec saves the profile's v1 too.
   if (model !== null) await deleteStrategy(page.request, model);
   model = null;
+  await removeModel(page.request, null); // the trend portfolio's account
   await saveDemo({ page }, info);
 });
 
@@ -155,8 +157,8 @@ test('interest on idle cash', async ({ page }) => {
   );
 });
 
-test('one account of many assets, and its robustness', async ({ page }) => {
-  test.setTimeout(RECORDING ? 600_000 : 240_000);
+test('one account of many assets, its robustness, and its life on paper', async ({ page }) => {
+  test.setTimeout(RECORDING ? 600_000 : 300_000);
   await freshStart(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   const tab = await strategyTab(page);
@@ -252,6 +254,116 @@ test('one account of many assets, and its robustness', async ({ page }) => {
       await expect(keep).toHaveValue('50');
       await keep.scrollIntoViewIfNeeded();
       await page.keyboard.press('Escape');
+    },
+  );
+
+  const agents = page.getByRole('region', { name: 'Agents' });
+  const account = agents.getByRole('region', { name: 'My trend' });
+  await demoStep(
+    page,
+    '2115',
+    'Open a paper account on a row: its name, the amount and the stop rule; what the row lacks is ticked first',
+    async () => {
+      await board.getByRole('button', { name: 'Open a paper account' }).click();
+      const dialog = page.getByRole('dialog', { name: /^Open a paper account: / });
+      await dialog.getByLabel('Name').fill('My trend');
+      await expect(dialog.getByLabel(/^Pause it when its record falls below/)).toBeChecked();
+      const seen = dialog.getByLabel('I have seen this');
+      if ((await seen.count()) > 0) await seen.check();
+      await expectAccessible(page, 'Open a paper account');
+      await page.screenshot({ path: 'test-results/bt-open-account.png' });
+      await dialog.getByRole('button', { name: 'Open the account' }).click();
+      await expect(account).toContainText('Flat until its first session', { timeout: 60_000 });
+      await expect(account).toContainText(/Checked from 60 sessions on; it has 0\./);
+      await expect(account.getByRole('tab')).toHaveText(['Assets', 'Journal', 'Track record']);
+      await page.screenshot({ path: 'test-results/bt-trend-account.png' });
+    },
+  );
+
+  const bots = agents.getByRole('table', { name: 'Bots by stage' });
+  await demoStep(
+    page,
+    '2116',
+    'Agents › Stages: every bot by its stage, from an idea to a paper account, with what it lacks to move on',
+    async () => {
+      await agents.getByRole('tab', { name: 'Stages' }).click();
+      await expect(bots.getByRole('row', { name: /^My trend/ })).toContainText(
+        '60 more sessions before its record can be judged',
+      );
+      await expectAccessible(page, 'Stages');
+      await expectUncut(page, agents);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.screenshot({ path: 'test-results/bt-stages.png' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2117',
+    'An account is retired only with a reason, and its rule goes into the failure log',
+    async () => {
+      await bots.getByRole('button', { name: 'My trend' }).click();
+      await account.getByRole('button', { name: 'Retire' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Retire the account' });
+      const retire = dialog.getByRole('button', { name: 'Retire the account' });
+      await expect(retire).toBeDisabled();
+      await dialog.getByLabel(/^Why, in your words/).fill('It trades more than I want');
+      await retire.click();
+      await expect(dialog).toBeHidden();
+      await agents.getByRole('tab', { name: 'Stages' }).click();
+      const log = agents.getByRole('table', { name: 'Failure log' });
+      await expect(
+        log.getByRole('row').filter({ hasText: 'It trades more than I want' }),
+      ).toContainText('Paper account');
+      await log.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: 'test-results/bt-failures.png' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2118',
+    'Back on its board, the row says that this rule fell before',
+    async () => {
+      await page.getByRole('button', { name: 'Chart', exact: true }).click();
+      await expect(rows).toContainText('Fell before: paper account');
+      await rows.scrollIntoViewIfNeeded();
+    },
+  );
+});
+
+test("the research agent's proposal as a strategy", async ({ page }) => {
+  test.setTimeout(RECORDING ? 600_000 : 120_000);
+  await freshStart(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // No condition survives on the E2E data: the agent's log is served.
+  const log = agentLog();
+  await page.route('**/api/research/agent/log', (route) => route.fulfill({ json: log }));
+  await page.route('**/api/research/agent/proposals/p1/test', (route) => {
+    Object.assign(log.proposals[0] ?? {}, { tested: 'research_p1' });
+    return route.fulfill({ json: log.proposals[0] });
+  });
+
+  await demoStep(
+    page,
+    '2119',
+    'Sectors › Agent: Test as a strategy puts a proposal on the Position leaderboard, beside Approve and Dismiss',
+    async () => {
+      await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+      const research = page.getByRole('region', { name: 'Sectors', exact: true });
+      await research.getByRole('tab', { name: 'Agent' }).click();
+      const card = research.getByRole('article', { name: 'Proposal: RSI(14) below 30' });
+      await expect(card.getByRole('button', { name: 'Approve' })).toBeVisible();
+      await expect(card.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+      await card.getByRole('button', { name: 'Test as a strategy' }).click();
+      const go = card.getByRole('button', { name: 'Open the Position leaderboard' });
+      await expect(go).toBeVisible();
+      await go.scrollIntoViewIfNeeded();
+      await expectAccessible(page, 'a proposal');
+      await page.screenshot({ path: 'test-results/bt-proposal.png' });
+      await go.click();
+      const board = page.getByRole('region', { name: 'Leaderboard', exact: true });
+      await expect(board.getByRole('radio', { name: 'Position' })).toBeChecked();
     },
   );
 });

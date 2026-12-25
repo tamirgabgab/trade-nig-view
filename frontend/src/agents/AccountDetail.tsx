@@ -164,8 +164,8 @@ export function AccountDetail({
           {account.symbols.map(symbolName).join(', ')}
         </span>
       </header>
-      {account.models.some(cutsRisk) && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
-      {trend !== null && <p className={styles.muted}>{trendNotes(trend)}</p>}
+      {account.models.some(cutsRisk) && <p className={research.note}>{CUTS_RISK_NOTE}</p>}
+      {trend !== null && <p className={research.note}>{trendNotes(trend)}</p>}
       {passports.map((m) => (
         <details key={m.name}>
           <summary>
@@ -387,7 +387,11 @@ export function AccountDetail({
               </tbody>
             </table>
           ) : (
-            <p className={research.note}>No position open.</p>
+            <p className={research.note}>
+              {trend === null
+                ? 'No position open.'
+                : 'Nothing held yet. Its row on the Leaderboard’s Portfolio shows its shares at the newest close.'}
+            </p>
           ))}
         {tab === 'orders' &&
           (v && v.pending.length > 0 ? (

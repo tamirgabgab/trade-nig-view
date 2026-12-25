@@ -172,8 +172,9 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await page.screenshot({ path: 'test-results/agents-accounts.png' });
     await expectAccessible(page, 'Accounts');
     await account.getByRole('button', { name: 'Retire' }).click();
-    const retire = page.getByRole('alertdialog');
+    const retire = page.getByRole('dialog');
     await expect(retire).toContainText('Long-term account');
+    await retire.getByLabel(/^Why, in your words/).fill('The test is over');
     await retire.getByRole('button', { name: 'Retire the account' }).click();
     await expect(accounts).toContainText('No Long-term account yet');
     await expect(accounts.getByRole('navigation', { name: 'Earlier accounts' })).toContainText(
@@ -196,7 +197,9 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await expect(portfolio).toContainText('equal weights');
     await expect(accounts.getByRole('button', { name: /^Portfolio / })).toContainText('1 running');
     await portfolio.getByRole('button', { name: 'Retire' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Retire the account' }).click();
+    const over = page.getByRole('dialog');
+    await over.getByLabel(/^Why, in your words/).fill('The test is over');
+    await over.getByRole('button', { name: 'Retire the account' }).click();
     await expect(accounts).toContainText('No portfolio yet');
   }
 });
