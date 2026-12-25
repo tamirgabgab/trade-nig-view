@@ -148,49 +148,51 @@ export function AgentsHome() {
   const none = stopped.length + ready.length + orders.length === 0 && proposal === undefined;
   const left = new Map(bots.map((b) => [b.id, b.left ?? null]));
   return (
-    <div className={research.page}>
+    <div className={`${research.page ?? ''} ${styles.home ?? ''}`}>
       <h2 className={research.subhead}>Waiting for you</h2>
-      <ul className={styles.waits} aria-label="Waiting for you">
-        {stopped.map((b) => (
-          <Wait
-            key={b.id}
-            name={b.name}
-            text={`${b.needs.at(-1) ?? ''}.`}
-            go={() => {
-              openBot(b);
-            }}
-          />
-        ))}
-        {ready.map((b) => (
-          <Wait
-            key={`${b.board ?? ''} ${b.id}`}
-            name={b.name}
-            text="passed its board and its robustness check: open a paper account on it."
-            go={() => {
-              openBot(b);
-            }}
-          />
-        ))}
-        {proposal !== undefined && (
-          <Wait
-            name={more.length === 0 ? proposal.name : plural(more.length + 1, 'proposal')}
-            text="of the research agent: approve, dismiss or test as a strategy."
-            go={() => {
-              openBot(proposal);
-            }}
-          />
-        )}
-        {orders.map(({ account, text }) => (
-          <Wait
-            key={`orders ${account.id}`}
-            name={account.name}
-            text={text}
-            go={() => {
-              openAccount(account.id);
-            }}
-          />
-        ))}
-      </ul>
+      {!none && (
+        <ul className={styles.waits} aria-label="Waiting for you">
+          {stopped.map((b) => (
+            <Wait
+              key={b.id}
+              name={b.name}
+              text={`${b.needs.at(-1) ?? ''}.`}
+              go={() => {
+                openBot(b);
+              }}
+            />
+          ))}
+          {ready.map((b) => (
+            <Wait
+              key={`${b.board ?? ''} ${b.id}`}
+              name={b.name}
+              text="passed its board and its robustness check: open a paper account on it."
+              go={() => {
+                openBot(b);
+              }}
+            />
+          ))}
+          {proposal !== undefined && (
+            <Wait
+              name={more.length === 0 ? proposal.name : plural(more.length + 1, 'proposal')}
+              text="of the research agent: approve, dismiss or test as a strategy."
+              go={() => {
+                openBot(proposal);
+              }}
+            />
+          )}
+          {orders.map(({ account, text }) => (
+            <Wait
+              key={`orders ${account.id}`}
+              name={account.name}
+              text={text}
+              go={() => {
+                openAccount(account.id);
+              }}
+            />
+          ))}
+        </ul>
+      )}
       {reading ? (
         <p className={research.note} role="status">
           Reading the accounts’ orders…

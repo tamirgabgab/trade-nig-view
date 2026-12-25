@@ -172,7 +172,8 @@
 }
 
 /* A row of buttons over an account (Start a portfolio, BT5). */
-.actions + .detail {
+.actions + .detail,
+.split + .costs {
   margin-top: var(--space-4);
 }
 
@@ -425,7 +426,12 @@
   font-weight: 600;
 }
 
-/* Home (BT5): what waits for the user, a line each. */
+/* Home (BT5): its sections apart from each other; what waits for the user, a line each. */
+.home > h2:not(:first-child),
+.home > details {
+  margin-top: calc(1.5 * var(--space-4));
+}
+
 .waits {
   display: grid;
   gap: var(--space-1);
