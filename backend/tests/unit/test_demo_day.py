@@ -48,6 +48,7 @@ OLD_NAME = f"{SECRET_SYMBOL} before DEF6"
 OLD_RESEARCH = f"/research/{q(OLD_NAME)}"
 RANKING, UNIVERSE, RELATIONS = "/ranking", "/research-universe", "/relations"
 #: A tracked plan's name is yours: never printed.
+YAHOO_DOLLAR = "/settings/status?fx_source=yahoo"
 TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
@@ -548,9 +549,12 @@ def _good() -> dict[str, Any]:
                     "general": {"strip": {"show": True, "symbols": ["AAPL", "SPY", "GONE"]}},
                     "planner": {"gains_tax_pct": 25.0, "dividend_tax_pct": 25.0},
                     "calculations": {"risk_free_pct": 2.0, "cash_interest": True},
+                    "market_data": {"fx_source": "boi"},
                 },
             },
         ),
+        "/settings/status?fx_source=boi": (200, {"usd_ils": {"day": "2026-12-23", "rate": 3.2}}),
+        YAHOO_DOLLAR: (200, {"usd_ils": {"day": "2026-12-24", "rate": 3.216}}),
         BOARD: (200, _board("beat", {"strategy": {}}, passes=False)),
         f"{BOARDS}/long_term": (200, _board(None, None, passes=None)),
         f"{BOARDS}/swing": (200, {"run": None}),
@@ -1695,6 +1699,8 @@ CASES: list[tuple[str, Change, str, str]] = [
     ),
     ("2092 [BT1]", _set(BOARD, "run", "rows", 0, "passes", to=None), "FAIL", "a row's judgement"),
     ("2092 [BT1]", _set(BOARD, "run", to=None), "PASS", "last runs read: 1; idle cash earns 2%"),
+    ("2122 [WV3]", _set(YAHOO_DOLLAR, "usd_ils", to=None), "FAIL", "no dollar rate yet from yahoo"),
+    ("2122 [WV3]", _set(YAHOO_DOLLAR, "usd_ils", "rate", to=0.32), "FAIL", "90.00% apart"),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

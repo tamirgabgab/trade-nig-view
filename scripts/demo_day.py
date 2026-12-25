@@ -91,6 +91,8 @@ AAPL_GAP, TEVA_GAP = 0.005, (0.1, 0.3)
 OIL, MFI_DAY, MFI_VALUE = "CL=F", "2020-04-20", 39.83
 MFI_SPAN = (1_585_699_200, 1_588_204_800)  # 2020-04-01 and 2020-04-30, UTC
 FACTOR_STOCKS = ("AAPL", "MSFT", "JPM")
+#: The dollar of the Bank of Israel and of Yahoo, a day or two between them, at most this apart.
+RATES_APART = 0.05
 #: The leaderboard's profiles, and its ready list of diversified ETFs (BT1).
 LEADERBOARDS, DIVERSIFIED = ("position", "long_term", "swing", "day"), 20
 PLANNER = REPO / ".claude" / "skills" / "chartlab-planner" / "run.py"
@@ -1389,6 +1391,26 @@ def _find(api: Api) -> str:
     )
 
 
+def _dollar(api: Api) -> str:
+    """Ctrl+K's calculator reads the dollar from the source of Settings: both sources have one and
+    they agree, whichever is chosen."""
+    chosen = api.get("/settings")["settings"]["market_data"]["fx_source"]
+    rates = {s: api.get(f"/settings/status?fx_source={s}")["usd_ils"] for s in ("boi", "yahoo")}
+    missing = [s for s, rate in rates.items() if rate is None]
+    need(not missing, f"no dollar rate yet from {', '.join(missing)}: again later")
+    boi, yahoo = rates["boi"]["rate"], rates["yahoo"]["rate"]
+    apart = abs(yahoo / boi - 1)
+    need(
+        apart <= RATES_APART,
+        f"the Bank of Israel's {fmt(boi, 'fx')} and Yahoo's {fmt(yahoo, 'fx')} are "
+        f"{fmt(100 * apart, 'percent')} apart",
+    )
+    return (
+        f"the calculator's dollar is {fmt(rates[chosen]['rate'], 'fx')} of {rates[chosen]['day']} "
+        f"({chosen}); the two sources are {fmt(100 * apart, 'percent')} apart"
+    )
+
+
 def _yardstick(api: Api) -> str:
     """The leaderboard's ready list has your bars, and each last run is read by its own yardstick:
     one from before the roles has no account, a later one is judged by its account."""
@@ -1954,6 +1976,7 @@ CHECKS: list[Check] = [
     Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),
     Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
     Check("2111 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
+    Check("2122 [WV3]", "Ctrl+K's calculator: the dollar from both sources", _dollar),
 ]
 
 
