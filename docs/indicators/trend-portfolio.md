@@ -149,7 +149,8 @@ falls to 0.20 when it acts a bar late keeps 31 %: not passed, and what it earned
 - The check moves the row's numbers one at a time, not together, and does not choose again on the shuffled copies.
 - Shuffled prices need daily or longer bars and symbols that trade on the same days. Where they cannot run, the test says
   why and is not counted.
-- An estimate for study, not advice. The portfolio has no paper account yet.
+- An estimate for study, not advice. To see it on days that have not happened yet, open [a paper
+  account](learn:guide-agents#a-trend-portfolio) on a row.
 
 ## Where it comes from
 

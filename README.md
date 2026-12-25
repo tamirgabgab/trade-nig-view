@@ -458,6 +458,11 @@ user's machine.
   bar late, moved numbers, later starts, without the best part and against shuffled prices. It never reads the holdout, it is
   kept with the row and its saved models, and a paper account on a model without it, or with a failed test, starts after you
   tick that you have seen it.
+- **A bot's life, from an idea to its end** (BT4, ADRs 0264 to 0266): any row of the Portfolio board can trade on paper, with
+  what the next open buys and sells; a new account is paused when its record falls below what its past expected, from 60
+  sessions on; **Agents › Stages** shows every rule by its stage with what it still lacks, and under it a log of the rules
+  that fell, at which stage, why and in how many runs; ending an account or dismissing a rule asks why, in your words; and
+  a proposal of the research agent can be tested as a strategy on the leaderboard.
 - Backtests by sector: a watchlist run split by sector (what each sector added to the one portfolio, and its
   stocks alone on the full capital against buy-and-hold of its ETF), and the leaderboard read on one sector's
   symbols or filled with a sector's stocks.
