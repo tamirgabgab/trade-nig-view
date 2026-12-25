@@ -8,7 +8,7 @@ Computed and returned, nothing more: no endpoint here writes a trade, and nothin
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, replace
 from datetime import date
 from typing import Self
@@ -228,12 +228,25 @@ class Desk:
         sold = self.counted(sales.values(), self.day).sold
         return sales, self.base.added(self.day.year, sold).tax
 
-    def need_dollars(self) -> None:
-        """Refuses when a dollar of the portfolio has no rate."""
+    def sale_notes(self, sales: Mapping[tuple[int, str], tuple[Seller, Sale]]) -> list[str]:
+        """What to know of the tax of ``sell_all``."""
+        partly = {key[1] for key, sold in sales.items() if not taxed_whole(*sold)}
+        risky = [
+            key[1]
+            for key, sold in sales.items()
+            if taxed_whole(*sold) and self.counted([sold], self.day).at_risk > 0
+        ]
+        return [*self.no_index, *no_cost(partly), *risk_note(risky, self.ground.backs.rule)]
+
+    def lacks_dollars(self) -> bool:
+        """Whether a dollar of the portfolio has no rate."""
         in_dollars = any(p.currency == "USD" for p in self.today.lines)
-        if (in_dollars and not self.today.market.known) or any(
+        return (in_dollars and not self.today.market.known) or any(
             self.dollars_unknown(k) for k in self.sellers
-        ):
+        )
+
+    def need_dollars(self) -> None:
+        if self.lacks_dollars():
             raise LedgerRefusedError("No Bank of Israel dollar rate: dollars need it to be sold")
 
     def dollars_unknown(self, key: tuple[int, str], *, typed: bool = False) -> bool:
@@ -412,19 +425,11 @@ def if_sold(
     after it. A fund and a holding with no price stay at their whole value, and are listed."""
     desk = Desk(store, universe, service, macro, settings)
     lines: list[LedgerIfSoldLine] = []
-    risky: list[str] = []
     desk.need_dollars()
     everything, together = desk.sell_all()
-    partly: set[str] = set()
     for key, (seller, sale) in everything.items():
         line = desk.lines[key]
-        whole_tax = taxed_whole(seller, sale)
-        if not whole_tax:
-            partly.add(key[1])
         cost = seller.held.cost_ils
-        owed = desk.taxes(seller, sale, desk.day)
-        if whole_tax and owed.at_risk > 0:
-            risky.append(key[1])
         lines.append(
             LedgerIfSoldLine(
                 account_id=key[0],
@@ -432,7 +437,7 @@ def if_sold(
                 value=line.value,
                 gain=None if cost is None else line.value - cost,
                 fee=sale.fee_ils,
-                tax=owed.tax if whole_tax else None,
+                tax=desk.taxes(seller, sale, desk.day).tax if taxed_whole(seller, sale) else None,
             )
         )
     value = sum(p.value for p in desk.today.lines)
@@ -444,12 +449,6 @@ def if_sold(
         if not p.tradable and (p.account_id, p.symbol) not in desk.lines
     }
     whole += sorted(desk.today.names[a] for a in funds)
-    warnings = [
-        *desk.today.warnings,
-        *desk.no_index,
-        *no_cost(partly),
-        *risk_note(risky, desk.ground.backs.rule),
-    ]
     return LedgerIfSold(
         value=value,
         fees=fees,
@@ -458,5 +457,5 @@ def if_sold(
         holdings=lines,
         whole=whole,
         not_modelled=not_modelled(desk.base),
-        warnings=warnings,
+        warnings=[*desk.today.warnings, *desk.sale_notes(everything)],
     )

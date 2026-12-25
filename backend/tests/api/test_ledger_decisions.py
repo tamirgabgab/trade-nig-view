@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from app.api.ledger_allocation import israel_today
 from app.errors import DataUnavailableError
 from app.macro.service import CachedSeries, MacroService
+from app.planner.data import USD_ILS_BOI
 
 
 def account(client: TestClient, name: str, kind: str = "brokerage", currency: str = "USD") -> int:
@@ -128,6 +129,47 @@ def test_losses_leave_no_tax_and_an_unknown_cost_is_said(e2e_client: TestClient)
     assert [w for w in got if "cost" in w] == want  # once
 
 
+def test_the_way_says_what_net_worth_says_of_a_loss_bought_again(e2e_client: TestClient) -> None:
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "deposit", "2024-02-05", amount=100_000)
+    add(e2e_client, usd, "buy", "2024-02-05", symbol="AAPL", units=100, price=900)
+    other = account(e2e_client, "Second")
+    today = israel_today().isoformat()
+    add(e2e_client, other, "deposit", today, amount=2000)
+    add(e2e_client, other, "buy", today, symbol="AAPL", units=100, price=20)
+    said = e2e_client.get("/api/ledger/if-sold").json()["warnings"]
+    want = [w for w in said if w.startswith("AAPL: bought again")]
+    assert want
+    got = read(e2e_client, period="ytd")["warnings"]
+    assert [w for w in got if w.startswith("AAPL: bought again")] == want
+
+
+def test_a_portfolio_in_shekels_needs_no_dollar_rate_for_the_sales_tax(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ils = account(e2e_client, "Bank", currency="ILS")
+    add(e2e_client, ils, "deposit", "2024-06-03", amount=50_000, currency="ILS")
+    add(e2e_client, ils, "buy", "2024-06-03", symbol="TEVA.TA", units=10, price=1, currency="ILS")
+    get = MacroService.get
+
+    def no_rate(self: MacroService, series: str) -> CachedSeries:
+        if series == USD_ILS_BOI:
+            raise DataUnavailableError("not here")
+        return get(self, series)
+
+    monkeypatch.setattr(MacroService, "get", no_rate)
+    sold = e2e_client.get("/api/ledger/if-sold")
+    assert sold.status_code == 200, sold.text
+    assert sold.json()["tax"] > 0
+    assert read(e2e_client)["way"]["sale_tax"] == pytest.approx(-sold.json()["tax"])
+    assert read(e2e_client, currency="USD")["way"]["sale_tax"] is None
+    # A dollar with no rate: Net worth refuses, and the way ends at the value.
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "deposit", "2024-02-05", amount=100)
+    assert e2e_client.get("/api/ledger/if-sold").status_code == 422
+    assert read(e2e_client)["way"]["sale_tax"] is None
+
+
 def test_the_index_and_the_portfolio_left_untouched(e2e_client: TestClient) -> None:
     _, _, fund = held(e2e_client)
     got = read(e2e_client)
@@ -208,7 +250,9 @@ def test_after_tax_says_there_is_no_cpi(
         return get(self, series)
 
     monkeypatch.setattr(MacroService, "get", no_cpi)
-    assert "No CPI (not here): shekel gains nominal" in read(e2e_client)["warnings"]
+    for period in ("all", "ytd"):  # the way's tax too, in every period (WV5)
+        warnings = read(e2e_client, period=period)["warnings"]
+        assert warnings.count("No CPI (not here): shekel gains nominal") == 1
 
 
 def test_a_loss_the_exempt_account_bought_too_counts_when_both_are_sold(

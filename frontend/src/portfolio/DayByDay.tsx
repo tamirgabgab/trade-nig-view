@@ -52,7 +52,9 @@ export function DayByDay({
   const up = ranked.filter((d) => d.ret > 0).length;
   const summary =
     best === undefined || worst === undefined
-      ? 'No day moved'
+      ? only.cells.some((c) => c.day.ret)
+        ? 'Only a day with a typed balance moved'
+        : 'No day moved'
       : `Days up ${format(up, 'count')}, down ${format(ranked.length - up, 'count')}; best ${percent(best.ret)} on ${best.on}, worst ${percent(worst.ret)} on ${worst.on}`;
   const byMonth = months.flatMap((r, m) =>
     r === null ? [] : [`${MONTHS[m] ?? ''} ${percent(r)}`],

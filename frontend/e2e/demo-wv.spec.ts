@@ -551,30 +551,30 @@ test('the days of the portfolio, and the way of its money (WV5)', async ({ page 
   await demoStep(
     page,
     '2148',
-    'Performance, Day by day: a square a day by its return, and each month under its own',
+    'Performance, Day by day, the year 2025: a square a day by its return, and each month’s under it',
     async () => {
       await page.goto('/#/portfolio/performance');
       await expect(days.locator('rect').first()).toBeVisible();
       await days.scrollIntoViewIfNeeded();
-      expect(await days.locator('rect').count()).toBeGreaterThan(200);
+      // A whole year, whatever today is.
+      await days.getByRole('combobox', { name: 'Year' }).selectOption('2025');
+      expect(await days.locator('rect').count()).toBeGreaterThan(250);
       await expect(days).toContainText(/Days up \d+, down \d+; best \+[\d.]+% on /);
-      // Under January to the last month, a return each.
-      expect(await days.locator('text[data-dir]').count()).toBeGreaterThan(9);
+      await expect(days.locator('text[data-dir]')).toHaveCount(12);
     },
   );
 
   await demoStep(
     page,
     '2149',
-    'Another year: the day a fund’s balance was typed has a frame, and is not the best day',
+    'The day a fund’s balance was typed has a frame, and is not the best day',
     async () => {
-      await days.getByRole('combobox', { name: 'Year' }).selectOption('2025');
       const framed = days.locator('rect[data-marked]');
       await expect(framed).toHaveCount(1);
       await expect(framed.locator('title')).toHaveText(
         /^31\/12\/2025: .* \(.*₪.*\), with what a balance typed on this day corrected$/,
       );
-      await expect(days).not.toContainText('best +2.82% on 31/12/2025');
+      await expect(days).not.toContainText(/% on 31\/12\/2025/);
       await expect(days).toContainText('A framed day had a balance typed in');
     },
   );

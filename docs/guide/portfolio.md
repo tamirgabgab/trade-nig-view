@@ -412,8 +412,8 @@ money stands; a green or a red one is what a cause added or took. A step that mo
 - **Dividends** and **Interest**, before tax; **Fees**: every commission, what conversions lost against the Bank of
   Israel's rate and the accounts' fees; **Tax paid**: withheld from dividends and interest, and the tax rows you typed. The
   table below takes a holding's tax and commission off its own line, so its columns differ and its total does not.
-- **Value**, and past it the **tax if all were sold today**, the commissions of that sale and what is **left after** it: the numbers of
-  [Net worth](#net-worth), an estimate and not tax advice. They need every real account together (the tax of one account
+- **Value**, and past it the **tax if all were sold today**, the commissions of that sale and what is **left after** it: worked out
+  as on [Net worth](#net-worth) (which also counts a transaction typed ahead), an estimate and not tax advice. They need every real account together (the tax of one account
   depends on the losses of the others), so an account alone ends at its value.
 
 ### What made the profit

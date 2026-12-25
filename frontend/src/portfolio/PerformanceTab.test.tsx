@@ -169,6 +169,24 @@ describe('Day by day (WV5)', () => {
     expect(days).not.toHaveTextContent('A framed day');
   });
 
+  it('says that only a typed balance moved a fund with no basket', async () => {
+    stubApi({
+      '/api/ledger/performance': {
+        body: {
+          ...YEARS,
+          days: ['2025-12-30', '2025-12-31'],
+          value: [50_000, 61_000],
+          invested: [50_000, 50_000],
+          growth: [1, 1.22],
+          benchmark_growth: [1, 1],
+          anchors: [{ ...PERFORMANCE.anchors[0], day: '2025-12-31' }],
+        },
+      },
+    });
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    expect(await section()).toHaveTextContent('Only a day with a typed balance moved.');
+  });
+
   it('hides a day’s amount with Hide amounts, and keeps its percent', async () => {
     setAmountsHidden(true);
     stubApi({ '/api/ledger/performance': { body: YEARS } });

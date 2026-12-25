@@ -45,7 +45,7 @@ export function ValueWay({
             ? 'The tax of selling everything is not computed without the dollar’s rate.'
             : way.sale_tax === 0
               ? 'Selling everything today would add no tax.'
-              : 'The tax if all were sold today is Net worth’s: an estimate on top of this year’s sales, not tax advice.'}
+              : 'The tax if all were sold today is worked out as on Net worth, without a transaction typed ahead: an estimate on top of this year’s sales, not tax advice.'}
       </p>
     </section>
   );

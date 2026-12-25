@@ -28,7 +28,7 @@ from app.api.ledger_allocation import (
     not_modelled,
 )
 from app.api.ledger_performance import Market, days_of, engine_accounts, from_bars, market
-from app.api.ledger_sale import Desk, no_cost, taxed_whole
+from app.api.ledger_sale import Desk, no_cost
 from app.data.issuers import Issuer, issuer_of
 from app.ledger import decisions as dec
 from app.ledger import performance as perf
@@ -399,13 +399,14 @@ def _way(c: _Compared, a: int, desk: Desk | None) -> tuple[LedgerWay, list[str]]
     way = LedgerWay(
         **asdict(dec.way(c.whole.values, c.balances, c.txns, c.days, c.m.x, c.currency, a))
     )
-    if desk is None or not c.m.known:
+    # A portfolio in shekels alone needs no rate, but to be read in dollars.
+    if desk is None or desk.lacks_dollars() or (c.currency == "USD" and not c.m.known):
         return way, []
     sales, owed = desk.sell_all()
     view = 1.0 if c.currency == "ILS" else 1.0 / float(c.m.x[-1])
     way.sale_tax = -max(owed, 0.0) * view
     way.sale_fees = -sum(sale.fee_ils for _, sale in sales.values()) * view
-    return way, no_cost({key[1] for key, sold in sales.items() if not taxed_whole(*sold)})
+    return way, desk.sale_notes(sales)
 
 
 def _after_tax(

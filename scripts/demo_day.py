@@ -1158,17 +1158,21 @@ def _value_way(api: Api) -> str:
         "the steps do not end at the value",
     )
     seen = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    # Performance and Net worth count a row typed ahead too; Decisions ends today.
+    today = seen["days"].index(got["days"][-1])
     need(
-        math.isclose(seen["value"][-1] - seen["invested"][-1], got["profit"], abs_tol=AGORA),
+        math.isclose(seen["value"][today] - seen["invested"][today], got["profit"], abs_tol=AGORA),
         "the days do not add up to the profit",
     )
     sold = "the sale's tax not computed (no dollar rate)"
-    if way["sale_tax"] is not None:
+    if today + 1 < len(seen["days"]):
+        sold = "the sale's tax not compared (a row typed ahead)"
+    elif way["sale_tax"] is not None:
         tax = private(api, "/ledger/if-sold", "The value if sold")["tax"]
         need(math.isclose(-way["sale_tax"], max(tax, 0), abs_tol=AGORA), "not Net worth's tax")
         sold = "the last step is Net worth's tax"
     drawn = sum(abs(way[k] or 0.0) >= AGORA / 2 for k in causes)
-    return f"{drawn} causes and {len(seen['days'])} days make the profit; {sold}"
+    return f"{drawn} causes and {today + 1} days make the profit; {sold}"
 
 
 def _past_sales(api: Api) -> str:

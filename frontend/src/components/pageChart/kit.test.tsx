@@ -156,6 +156,11 @@ describe('the page chart kit (UT6)', () => {
     expect(copy.querySelector('[data-png="skip"]')).toBeNull();
     expect(copy.getAttribute('xmlns')).toBe('http://www.w3.org/2000/svg');
     expect(copy.querySelectorAll('path[data-series]')).toHaveLength(2);
+    // The halo of a name stays behind its letters.
+    const name = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    name.style.setProperty('paint-order', 'stroke');
+    svg.append(name);
+    expect(standalone(svg).lastElementChild?.getAttribute('paint-order')).toBe('stroke');
     // The page's SVG keeps its own.
     expect(svg.querySelector('[data-png="skip"]')).not.toBeNull();
   });

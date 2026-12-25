@@ -1090,7 +1090,7 @@ def _good() -> dict[str, Any]:
         "/ledger/performance?benchmark=": (
             200,
             {
-                "days": ["2024-01-02"],
+                "days": ["2026-01-06"],
                 "benchmark": None,
                 "benchmark_growth": [],
                 "periods": [{"name": "Since start", "profit": SECRET_AMOUNT - 100.0}],
@@ -1776,6 +1776,12 @@ CASES: list[tuple[str, Change, str, str]] = [
         _set("/ledger/performance?benchmark=", "invested", to=[0.0]),
         "FAIL",
         "the days do not add up",
+    ),
+    (
+        "2153 [WV5]",
+        _set("/ledger/performance?benchmark=", "days", to=["2026-01-06", "2026-02-01"]),
+        "PASS",
+        "a row typed ahead",
     ),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
