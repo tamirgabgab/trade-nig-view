@@ -37,7 +37,7 @@ ledger the Portfolio reads (every real account, by units), in the currency of th
 words. `GET /api/wall` knows nothing of the ledger.
 
 **A list is named, not copied.** The wall keeps where its list comes from (a watchlist, the holdings, the screener's result, a market's movers), so it follows
-the list; only rows picked by hand are kept as symbols. The screener's result moved from its page to its store for that. The choices are kept
+the list; only rows picked by hand, and a table of holdings with a Model portfolio's among them (in no list of their own), are kept as symbols. The screener's result moved from its page to its store for that. The choices are kept
 in the browser, as the look of a page and not a setting.
 
 - *Not chosen:* a mode of the grid of charts (four engines, each with its own symbol and bars); a tab of the side panel (three cards wide at best); a
@@ -49,5 +49,5 @@ in the browser, as the look of a page and not a setting.
 - A list that wants a wall adds a `WallButton` with its source.
 - `usePolledOverview` gives the markets' overview with no live price, for what must not be put in order anew at each trade.
 - **Known limits:** a list is cut at its first 200 symbols, and the page says so. The average cost is not adjusted for dividends and the chart is, so on a
-  long range they are not of one kind; the guide says it. A pair can be at or below zero: it is drawn as it is, with no change, and on the common scale
-  its card says why it is empty.
+  long range they are not of one kind; the guide says it. A pair can be at or below zero, by its price or by its adjusted one: it is
+  drawn as it is, with no change, it does not stretch the common scale, and on that scale its card says why it is empty.

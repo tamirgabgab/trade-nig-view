@@ -1363,7 +1363,7 @@ symbol by symbol.
   by the prices as they are read (**Watchlist prices every**, in Settings), not at each trade, so a card does not move from under the pointer.
 - **Same scale:** off, each chart fills its card, so a quiet symbol and a wild one look as high. On, every chart is drawn in percent
   from the range's start (the dashed line) on one scale, the widest of the list's: how much each one moved can then be compared by
-  eye.
+  eye. A pair whose price reached zero or less has no percent, and its card says so.
 - **Card size:** **Small**, **Medium** or **Large**: about 30, 20 or 12 cards on a screen of 1920 × 1080, fewer in a narrow
   window.
 - The list, the range, the order, the scale and the size are kept in this browser. A list is cut at its first 200 symbols, and
