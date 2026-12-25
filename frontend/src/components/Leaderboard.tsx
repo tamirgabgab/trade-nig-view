@@ -16,7 +16,7 @@ export function Leaderboard() {
   const { profile, setProfile, portfolio, showPortfolio } = useProfileStore();
   return (
     // A section: a board's Run waits on a refused value anywhere in it (`heldBy`).
-    <section className={`${f.section} ${t.board}`} aria-label="Leaderboard">
+    <section className={`${f.section} ${t.board}`}>
       <ProfilePicker
         label="Profile"
         value={profile}

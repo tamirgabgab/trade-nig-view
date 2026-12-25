@@ -2185,7 +2185,8 @@ export interface paths {
         /**
          * Put Strategy
          * @description Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409. A saved
-         *     model keeps its data while only its description changes: other rules are another model.
+         *     model keeps its data while only its description changes: other rules are another model, and
+         *     are refused while an account trades the first.
          */
         put: operations["put_strategy_api_strategies__name__put"];
         post?: never;
@@ -6553,8 +6554,8 @@ export interface paths {
         /**
          * Remove Family
          * @description Remove a family Claude or the research agent proposed, and its rows from the last run (its
-         *     trials stay counted: they were tried, and the failure log keeps why). Refused while a run is
-         *     alive: it may be walking the family.
+         *     trials stay counted: they were tried, and the failure log keeps why). A research agent's
+         *     proposal is an idea again. Refused while a run is alive: it may be walking the family.
          */
         delete: operations["remove_family_api_leaderboard__profile__families__family__delete"];
         options?: never;
@@ -7148,6 +7149,11 @@ export interface components {
             symbol: string | null;
             /** Price */
             price: number;
+            /**
+             * Part
+             * @description A trend portfolio's buy or sale of a part, not a trade
+             */
+            part: boolean;
         };
         /**
          * AccountIn
@@ -37351,6 +37357,11 @@ export interface components {
              * @description Its last close
              */
             price: number;
+            /**
+             * Ended
+             * @description Its last bar's day, once it stopped trading: at its last price, sold at it at the next rebalance
+             */
+            ended: string | null;
         };
         /** TrendLine */
         TrendLine: {
@@ -37433,6 +37444,11 @@ export interface components {
              * @description Its row passed every robustness test it ran (BT3); null: they were not run
              */
             robust: boolean | null;
+            /**
+             * Holdout
+             * @description Its row did its role on the holdout too; null: it was not run there, or not kept (an account opened before BT6)
+             */
+            holdout?: boolean | null;
         };
         /** TrendPoint */
         TrendPoint: {

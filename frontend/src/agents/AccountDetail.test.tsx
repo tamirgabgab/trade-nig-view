@@ -218,8 +218,8 @@ describe('AccountDetail', () => {
       decided: '2026-10-30',
       next: '2026-11-30',
       legs: [
-        { symbol: 'IEF', share: 40, target: 55.5, units: 12.5, move: 4.25, price: 95 },
-        { symbol: 'SPY', share: 60, target: 30, units: 3, move: -1.5, price: 600 },
+        { symbol: 'IEF', share: 40, target: 55.5, units: 12.5, move: 4.25, price: 95, ended: null },
+        { symbol: 'SPY', share: 60, target: 30, units: 3, move: -1.5, price: 600, ended: null },
       ],
     };
     stubApi({ '/api/accounts/acc1': { body: { ...VIEW, ...trend, now } } });
@@ -243,5 +243,83 @@ describe('AccountDetail', () => {
       'Track record',
     ]);
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('still fills at the next open');
+    expect(screen.getByRole('button', { name: 'Resume' })).toHaveAttribute(
+      'title',
+      'Buys again from its next rebalance',
+    );
+    expect(screen.queryByText(/stopped trading/)).not.toBeInTheDocument();
+  });
+
+  it('a trend portfolio says what failed on the holdout and what stopped trading (BT6)', async () => {
+    const trend: Account = {
+      ...ACCOUNT,
+      portfolio: true,
+      trend: {
+        way: 'fixed',
+        symbols: ['SPY', 'IEF'],
+        lines: [],
+        until: '2016-09-30',
+        record: 'r',
+        role: 'risk',
+        passes: true,
+        holdout: false,
+        robust: true,
+      },
+    };
+    const leg = { share: 40, target: null, move: 0, price: 95, ended: '2026-10-05' };
+    const now = {
+      decided: '2026-10-30',
+      next: '2026-11-30',
+      legs: [
+        { ...leg, symbol: 'IEF', units: 12.5 },
+        { ...leg, symbol: 'GLD', units: 0 },
+      ],
+    };
+    stubApi({ '/api/accounts/acc1': { body: { ...VIEW, ...trend, now } } });
+    renderWithQuery(<AccountDetail account={trend} onRetired={vi.fn()} />);
+    expect(await screen.findByText(/^IEF stopped trading/)).toHaveTextContent(
+      'its last bar is of 05/10/2026. It stays at its last price and is sold at it at the next rebalance.',
+    );
+    expect(screen.getByText(/^GLD stopped trading/)).toHaveTextContent(
+      'It is out of the account for good.',
+    );
+    expect(screen.getByText(/^On the holdout its row did not cut risk/)).toBeInTheDocument();
+    expect(screen.queryByText(/a better Sharpe and a smaller fall/)).not.toBeInTheDocument();
+  });
+
+  it('a retired trend portfolio was sold, and a stopped account takes no stop rule (BT6)', async () => {
+    const trend = {
+      way: 'fixed',
+      symbols: ['SPY'],
+      lines: [],
+      until: '2016-09-30',
+      record: 'r',
+      role: 'risk',
+      passes: true,
+      holdout: null,
+      robust: true,
+    } as const;
+    const retired: Account = {
+      ...ACCOUNT,
+      portfolio: true,
+      status: 'retired',
+      trend: { ...trend, symbols: ['SPY'], lines: [] },
+    };
+    stubApi({ '/api/accounts/acc1': { body: { ...VIEW, ...retired, positions: [], now: null } } });
+    const { unmount } = renderWithQuery(<AccountDetail account={retired} onRetired={vi.fn()} />);
+    expect(screen.queryByText(/^Nothing held/)).not.toBeInTheDocument(); // not read yet
+    expect(
+      await screen.findByText('Nothing held: it was sold when it was retired.'),
+    ).toBeInTheDocument();
+    unmount();
+    renderWithQuery(
+      <AccountDetail
+        account={{ ...ACCOUNT, status: 'stopped', stop_rule: null }}
+        onRetired={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(/The kill switch stopped it/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add the stop rule' })).not.toBeInTheDocument();
   });
 });

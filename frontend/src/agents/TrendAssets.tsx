@@ -2,6 +2,7 @@ import type { TrendNow } from '../api/accounts.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { SymbolButton } from '../components/SymbolButton.tsx';
+import { symbolName } from '../components/symbolName.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { price, unitsNumber } from './ticketText.ts';
@@ -10,6 +11,7 @@ import { price, unitsNumber } from './ticketText.ts';
  *  and sells (BT4). */
 export function TrendAssets({ now }: { now: TrendNow }) {
   const trades = now.legs.some((leg) => leg.move !== 0);
+  const ended = now.legs.filter((leg) => leg.ended !== null);
   return (
     <>
       <p className={research.note}>
@@ -18,6 +20,14 @@ export function TrendAssets({ now }: { now: TrendNow }) {
           : `Nothing to buy or sell since its rebalance of ${formatDay(now.decided)}.`}{' '}
         Its next rebalance is decided at the close of {formatDay(now.next)}.
       </p>
+      {ended.map((leg) => (
+        <p key={leg.symbol} className={research.note}>
+          {symbolName(leg.symbol)} stopped trading: its last bar is of {formatDay(leg.ended ?? '')}.{' '}
+          {leg.units > 0
+            ? 'It stays at its last price and is sold at it at the next rebalance.'
+            : 'It is out of the account for good.'}
+        </p>
+      ))}
       <table className={styles.table} aria-label="Assets of the account">
         <thead>
           <tr>

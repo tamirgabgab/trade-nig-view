@@ -199,7 +199,8 @@ export function CalculationsSettings() {
           The held-out share is the last part of the history that Ideas and a new leaderboard run
           never fit on; each run records the values it used. A model passes as &quot;Cuts risk&quot;
           when its account falls at most this share of holding&apos;s deepest fall, with a better
-          Sharpe, and passes a robustness check that leaves at least the last share of its Sharpe.
+          Sharpe. The robustness check is a test of its own, before an account: what it changes must
+          leave at least the last share of the model&apos;s Sharpe.
         </p>
       </fieldset>
     </>

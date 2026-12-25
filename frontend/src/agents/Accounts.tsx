@@ -120,6 +120,7 @@ export function Accounts() {
     models !== undefined && !models.some((m) => m.edge)
       ? `No ${label(shared)} model beats buy-and-hold or cuts risk: save one from its leaderboard.`
       : null;
+  const taken = profile !== 'portfolio' && live(profile) !== undefined;
 
   return (
     <div className={styles.agents}>
@@ -288,6 +289,7 @@ export function Accounts() {
           profile={profile}
           model={model}
           label={label(profile)}
+          taken={taken}
           onClose={close}
           onStarted={(started: Account) => {
             setPicked(started.id);

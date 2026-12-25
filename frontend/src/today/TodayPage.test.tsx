@@ -35,6 +35,16 @@ const DAY = {
           side: 1,
           symbol: 'MSFT',
           price: 410.5,
+          part: false,
+        },
+        {
+          seq: 8,
+          time: 1_797_040_000,
+          action: 'exit',
+          side: 1,
+          symbol: 'IEF',
+          price: 95.5,
+          part: true,
         },
       ],
     },
@@ -92,6 +102,8 @@ test('shows each block with its rows and goes where an item lives', async () => 
   useUiStore.getState().setView('today');
   expect(asked).toEqual(['']);
 
+  // A trend portfolio sells a part: not an exit (BT6).
+  expect(screen.getByRole('button', { name: /Sell IEF/ })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Entry MSFT/ }));
   expect(useUiStore.getState().view).toBe('agents');
   expect(useUiStore.getState().rowGo).toMatchObject({ place: 'account', id: 'acc', row: 7 });

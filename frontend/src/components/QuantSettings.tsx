@@ -486,13 +486,14 @@ export function QuantSettings() {
           </label>
         </div>
         <p className={styles.hint}>
-          Research › Agent: each run searches that many conditions on the bars before the holdout
-          (the last share of the set&apos;s bars), sends the best to the holdout and proposes those
-          that pass every gate: the family&apos;s FDR over every candidate the holdout has judged,
-          StepM, a positive net at double costs and most years positive. A candidate joins up to
-          that many conditions: every single one first, then pairs take their share of the rest and
-          larger ones what is left. The nightly run (long, this horizon) starts after a
-          session&apos;s close; its new proposals go to Telegram when the switch is on.
+          Agents › Research agent: each run searches that many conditions on the bars before the
+          holdout (the last share of the set&apos;s bars), sends the best to the holdout and
+          proposes those that pass every gate: the family&apos;s FDR over every candidate the
+          holdout has judged, StepM, a positive net at double costs and most years positive. A
+          candidate joins up to that many conditions: every single one first, then pairs take their
+          share of the rest and larger ones what is left. The nightly run (long, this horizon)
+          starts after a session&apos;s close; its new proposals go to Telegram when the switch is
+          on.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

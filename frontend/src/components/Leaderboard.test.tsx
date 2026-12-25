@@ -202,6 +202,31 @@ describe('Leaderboard', () => {
     expect(screen.getByText(/the holdout from 03\/01\/2017 is seen only/)).toBeInTheDocument();
   }, 10_000);
 
+  it('holds the run on a number it refused (BT6)', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    stubApi({
+      '/api/leaderboard/long_term': () => jsonResponse(board(null)),
+      '/api/leaderboard/long_term/run': () => {
+        asked.push('run');
+        return jsonResponse(done());
+      },
+    });
+    renderWithQuery(<Leaderboard />);
+    const run = await screen.findByRole('button', { name: 'Run' });
+    const slippage = screen.getByLabelText('Slippage, bps');
+    await user.clear(slippage);
+    await user.type(slippage, '-5');
+    await user.click(run);
+    expect(slippage).toHaveFocus();
+    expect(asked).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Defaults' }));
+    await user.click(run);
+    await waitFor(() => {
+      expect(asked).toEqual(['run']);
+    });
+  });
+
   it('judges a row by its account and the role chosen before the run (BT1)', async () => {
     const user = userEvent.setup();
     const account = (cagr: number, drawdown: number) => ({
@@ -642,7 +667,7 @@ describe('LeaderboardClaude', () => {
     expect(screen.queryByText(/below 30, 10 days \(3 points\)/)).not.toBeInTheDocument();
     const rows = within(screen.getByRole('table', { name: 'Leaderboard rows' }));
     expect(rows.getByRole('rowheader', { name: /^weekly_trend/ })).toHaveTextContent(
-      /Fell before: robustness check, 02\/11\/2026, in 3 runs$/,
+      /Fell before: robustness check, 02\/11\/2026, tried in 3 runs$/,
     );
     expect(rows.getByRole('rowheader', { name: /^research_p1/ })).toHaveTextContent(
       /it had already seen these days/,

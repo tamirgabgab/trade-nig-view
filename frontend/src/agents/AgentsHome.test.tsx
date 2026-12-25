@@ -129,12 +129,21 @@ describe('Every rule by its stage, and the failure log (BT4)', () => {
           tries: 4,
           passed: '2026-11-05T10:00:00Z',
         },
+        {
+          ...FALL,
+          board: 'account',
+          name: 'My account',
+          role: null,
+          stage: 'paper',
+          why: 'Retired',
+          tries: 0,
+        },
       ],
     });
     // Folded: how many fell, and when the last one did (BT5).
     const table = screen.getByRole('table', { name: 'Failure log', hidden: true });
     expect(table).not.toBeVisible();
-    await user.click(screen.getByText('Failure log: 2 rules fell, the last on 03/11/2026'));
+    await user.click(screen.getByText('Failure log: 3 rules fell, the last on 03/11/2026'));
     expect(table).toBeVisible();
     const log = within(table);
     expect(
@@ -144,9 +153,12 @@ describe('Every rule by its stage, and the failure log (BT4)', () => {
     ).toBeInTheDocument();
     expect(
       log.getByRole('row', {
-        name: /^Search Portfolio Long only Cuts risk Robustness check 03\/11\/2026 4 .* \(a later run passed, on 05\/11\/2026\)$/,
+        name: /^Search Portfolio Long only Cuts risk Robustness check 03\/11\/2026 4 .* \(a later run passed out of sample, on 05\/11\/2026\)$/,
       }),
     ).toBeInTheDocument();
+    // An account is not a board's run (BT6).
+    const account = log.getByRole('row', { name: /^My account Paper account/ });
+    expect(account).not.toHaveTextContent('Never run');
   });
 });
 

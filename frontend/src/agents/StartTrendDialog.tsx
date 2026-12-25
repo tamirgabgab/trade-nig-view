@@ -40,12 +40,11 @@ export function StartTrendDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const first = useRef<HTMLInputElement>(null);
+  const fails = role === 'beat' ? 'beat holding the same assets' : 'cut risk against holding them';
+  const onHoldout = row.holdout?.passes; // the top row only; undefined: not run there
   const warnings = [
-    ...(row.passes
-      ? []
-      : [
-          `${short}: out of sample it does not ${role === 'beat' ? 'beat holding the same assets' : 'cut risk against holding the same assets'}.`,
-        ]),
+    ...(row.passes ? [] : [`${short}: out of sample it does not ${fails}.`]),
+    ...(onHoldout === false ? [`${short}: on the holdout it does not ${fails}.`] : []),
     ...passportWarnings([{ name: short, passport: row.passport ?? null }]),
   ];
   const blocked = name.trim() === '' ? 'Name the account.' : unseen(warnings, seen);
@@ -109,7 +108,9 @@ export function StartTrendDialog({
           onCommit={setCapital}
         />
         <StopRuleField on={stopRule} onChange={setStopRule} />
-        {role === 'risk' && row.passes && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
+        {role === 'risk' && row.passes && onHoldout !== false && (
+          <p className={styles.muted}>{CUTS_RISK_NOTE}</p>
+        )}
         <PassportWarning warnings={warnings} seen={seen} onSeen={setSeen} />
         <p className={styles.muted}>
           It buys its shares at the next session’s open, parts of a unit too, and trades again only

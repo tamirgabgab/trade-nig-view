@@ -210,7 +210,11 @@ describe('PortfolioBoard (BT2)', () => {
     expect(sent).toEqual([]);
     await user.clear(times());
     await user.type(times(), '1');
+    const slippage = () => screen.getByLabelText('Slippage, bps');
+    await user.clear(slippage());
+    await user.type(slippage(), '-5');
     await user.click(screen.getByRole('button', { name: 'Defaults' }));
+    expect(slippage()).toBeValid();
     expect(symbols()).toHaveValue('SPY, IEF, GLD');
     expect(symbols()).toBeValid();
     expect(times()).toHaveValue('5, 21, 63, 252');
@@ -285,6 +289,20 @@ describe('PortfolioBoard (BT2)', () => {
     });
     expect(useUiStore.getState().view).toBe('agents');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('tells before an account that the row failed on the holdout (BT6)', async () => {
+    const fixed = row('fixed', {
+      holdout: { first: '2016-10-03', account: row('fixed').account, passes: false },
+    });
+    answer = board({ run: { ...RUN, rows: [fixed] } });
+    const user = await opened();
+    await user.click(screen.getByRole('button', { name: 'Open a paper account' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Open a paper account: Fixed' }));
+    expect(dialog.getByRole('note', { name: 'Robustness warning' })).toHaveTextContent(
+      'Fixed: on the holdout it does not cut risk against holding them.',
+    );
+    expect(dialog.queryByText(/not expected to beat holding/)).not.toBeInTheDocument();
   });
 
   it('says on its row that a rule fell before (BT4)', async () => {

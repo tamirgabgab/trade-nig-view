@@ -149,7 +149,7 @@ export function PortfolioBoard() {
           Search and Average read these choices. Fixed never does: 1, 3, 6 and 12 months, every
           month. A time above 252 starts all three later, when it can be read.
         </p>
-        <div className={styles.actions}>
+        <div className={styles.actions} key={`numbers ${String(resets)}`}>
           <NumberField
             label="Times together, at most"
             kind="count"

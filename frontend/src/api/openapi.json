@@ -6202,7 +6202,7 @@
           "strategies"
         ],
         "summary": "Put Strategy",
-        "description": "Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409. A saved\nmodel keeps its data while only its description changes: other rules are another model.",
+        "description": "Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409. A saved\nmodel keeps its data while only its description changes: other rules are another model, and\nare refused while an account trades the first.",
         "operationId": "put_strategy_api_strategies__name__put",
         "parameters": [
           {
@@ -18025,7 +18025,7 @@
           "leaderboard"
         ],
         "summary": "Remove Family",
-        "description": "Remove a family Claude or the research agent proposed, and its rows from the last run (its\ntrials stay counted: they were tried, and the failure log keeps why). Refused while a run is\nalive: it may be walking the family.",
+        "description": "Remove a family Claude or the research agent proposed, and its rows from the last run (its\ntrials stay counted: they were tried, and the failure log keeps why). A research agent's\nproposal is an idea again. Refused while a run is alive: it may be walking the family.",
         "operationId": "remove_family_api_leaderboard__profile__families__family__delete",
         "parameters": [
           {
@@ -19267,6 +19267,11 @@
           "price": {
             "type": "number",
             "title": "Price"
+          },
+          "part": {
+            "type": "boolean",
+            "title": "Part",
+            "description": "A trend portfolio's buy or sale of a part, not a trade"
           }
         },
         "type": "object",
@@ -19276,7 +19281,8 @@
           "action",
           "side",
           "symbol",
-          "price"
+          "price",
+          "part"
         ],
         "title": "AccountFill"
       },
@@ -86010,6 +86016,19 @@
             "type": "number",
             "title": "Price",
             "description": "Its last close"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended",
+            "description": "Its last bar's day, once it stopped trading: at its last price, sold at it at the next rebalance"
           }
         },
         "type": "object",
@@ -86019,7 +86038,8 @@
           "target",
           "units",
           "move",
-          "price"
+          "price",
+          "ended"
         ],
         "title": "TrendLeg",
         "description": "An asset of a trend portfolio at its last close."
@@ -86157,6 +86177,18 @@
             ],
             "title": "Robust",
             "description": "Its row passed every robustness test it ran (BT3); null: they were not run"
+          },
+          "holdout": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout",
+            "description": "Its row did its role on the holdout too; null: it was not run there, or not kept (an account opened before BT6)"
           }
         },
         "type": "object",

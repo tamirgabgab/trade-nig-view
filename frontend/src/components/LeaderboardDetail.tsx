@@ -4,7 +4,7 @@ import { FamilyVerdict } from './FamilyVerdict.tsx';
 import f from './ForecastPanel.module.css';
 import { formatFraction } from './formatNumber.ts';
 import t from './Leaderboard.module.css';
-import { ratio } from './leaderboardText.ts';
+import { ratio, waitingText } from './leaderboardText.ts';
 import type { ModelRole } from './modelRole.ts';
 import { PassportSection } from './PassportSection.tsx';
 import { datesIn } from './calendar.ts';
@@ -40,6 +40,7 @@ export function LeaderboardDetail({
 }) {
   const last = row.values;
   const h = row.holdout;
+  const waits = waitingText(row);
   return (
     <div aria-label={`Details of ${row.name}`}>
       <p className={f.note}>
@@ -67,6 +68,7 @@ export function LeaderboardDetail({
             passes={row.passes}
             holdout={h}
           />
+          {row.account && waits !== null && <p className={f.note}>{waits}</p>}
           <PassportSection
             name={row.name}
             passport={row.passport}

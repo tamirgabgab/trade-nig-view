@@ -56,11 +56,12 @@ type Tab = (typeof TABS)[number][0];
 const TREND_TABS: readonly Tab[] = ['positions', 'journal', 'evaluation'];
 
 /** What a trend portfolio's row lacked when its account opened, told beside it for good. */
-const trendNotes = ({ passes, robust, role }: NonNullable<Account['trend']>): string =>
+const trendNotes = ({ passes, holdout, robust, role }: NonNullable<Account['trend']>): string =>
   [
-    passes
-      ? role === 'risk' && CUTS_RISK_NOTE
-      : `Out of sample its row did not ${role === 'risk' ? 'cut risk' : 'beat holding'}.`,
+    passes && holdout !== false && role === 'risk' && CUTS_RISK_NOTE,
+    !passes && `Out of sample its row did not ${role === 'risk' ? 'cut risk' : 'beat holding'}.`,
+    holdout === false &&
+      `On the holdout its row did not ${role === 'risk' ? 'cut risk' : 'beat holding'}.`,
     robust === null
       ? 'Its robustness was not checked before it opened.'
       : robust
@@ -189,7 +190,11 @@ export function AccountDetail({
           ) : (
             <Button
               disabled={busy}
-              title="Entries again from the next close"
+              title={
+                trend === null
+                  ? 'Entries again from the next close'
+                  : 'Buys again from its next rebalance'
+              }
               onClick={() => {
                 control('resume');
               }}
@@ -219,7 +224,7 @@ export function AccountDetail({
           )}
         </div>
       )}
-      {account.status !== 'retired' && (
+      {account.status !== 'retired' && (account.status !== 'stopped' || account.stop_rule) && (
         <StopRuleLine
           account={account}
           busy={busy}
@@ -230,8 +235,8 @@ export function AccountDetail({
       )}
       {account.paused_by_rule && (
         <p className={styles.caution} role="note">
-          Its stop rule paused it: its record is below its expected band. It still sells, and buys
-          nothing. Resume it or retire it.
+          Its stop rule paused it: its record is below its expected band. What it had decided at
+          that close still fills at the next open; since then it only sells. Resume it or retire it.
         </p>
       )}
       {account.retired_why !== null && (
@@ -387,11 +392,15 @@ export function AccountDetail({
               </tbody>
             </table>
           ) : (
-            <p className={research.note}>
-              {trend === null
-                ? 'No position open.'
-                : 'Nothing held yet. Its row on the Leaderboard’s Portfolio shows its shares at the newest close.'}
-            </p>
+            v !== undefined && (
+              <p className={research.note}>
+                {trend === null
+                  ? 'No position open.'
+                  : account.status === 'retired'
+                    ? 'Nothing held: it was sold when it was retired.'
+                    : 'Nothing held yet. Its row on the Leaderboard’s Portfolio shows its shares at the newest close.'}
+              </p>
+            )
           ))}
         {tab === 'orders' &&
           (v && v.pending.length > 0 ? (

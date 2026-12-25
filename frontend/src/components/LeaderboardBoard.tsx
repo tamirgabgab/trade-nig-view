@@ -55,7 +55,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const board = useLeaderboard(profile, sector);
   const client = useQueryClient();
   const [draft, setDraft] = useState<LeaderboardConfig | null>(null);
-  /** Defaults renders the symbols' field anew, without what was typed and refused. */
+  /** Defaults renders the fields anew, without what was typed and refused. */
   const [resets, setResets] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
@@ -84,16 +84,15 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const run = data.run;
   const config = draft ?? run?.config ?? data.defaults;
   // and Settings › Quant's tests on a family (QB3) with the Calculations' draws and seed.
-  const asking = (c: LeaderboardConfig): LeaderboardConfig => ({
-    ...c,
-    settings: { ...c.settings, calc: interestOf(calculations) },
+  const asked: LeaderboardConfig = {
+    ...config,
+    settings: { ...config.settings, calc: interestOf(calculations) },
     holdout_pct,
     min_trades,
     family: familyFrom(quant, calculations),
-    role: c.role ?? 'beat', // a run from before the roles had none
+    role: config.role ?? 'beat', // a run from before the roles had none
     risk_fall_pct,
-  });
-  const asked = asking(config);
+  };
   // One leaderboard runs at a time: another profile's run holds this one's buttons too.
   const running = run?.status === 'running' || (data.running ?? null) !== null;
   const resume = run !== null && run.status !== 'done' && !running && sameWalk(run.config, asked);
@@ -176,7 +175,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         </p>
         <LeaderboardClaude profile={profile} families={data.families} running={running} />
         <SymbolsField
-          key={resets}
+          key={`symbols ${String(resets)}`}
           symbols={config.symbols}
           least={1}
           most={MAX_SYMBOLS}
@@ -235,7 +234,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
             the same rows again from their kept returns, walking nothing.
           </p>
         )}
-        <div className={styles.actions}>
+        <div className={styles.actions} key={`numbers ${String(resets)}`}>
           <NumberField
             label="Commission %"
             text="Commission"
@@ -329,7 +328,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           )}
           <Button
             size="sm"
-            disabled={running || sameWalk(asked, asking(data.defaults))}
+            disabled={running}
             onClick={() => {
               setDraft(data.defaults);
               setResets(resets + 1);

@@ -402,7 +402,8 @@ class AgentService:
         if paused:
             body = (
                 "Its record is below the band its models' records expected, the rule set for it: "
-                "it buys nothing more, and its exits go on. Resume it or retire it in Agents."
+                "what it had decided at this close still fills at the next open, and after that it "
+                "only sells. Resume it or retire it in Agents."
             )
             return [_note("account", f"{name}: paused by its stop rule", body, profile, agent_id)]
         if state == before:
@@ -410,7 +411,7 @@ class AgentService:
         if state == "below":
             body = (
                 "Its record went below the band its models' records expected: an edge that may "
-                "be gone. The Evaluation tab shows how far."
+                "be gone. The Track record tab shows how far."
             )
             return [_note("account", f"{name}: below its band", body, profile, agent_id)]
         if before == "below":

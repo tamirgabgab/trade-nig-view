@@ -145,11 +145,16 @@ export function FailureLog({ failures }: { failures: readonly Fall[] }) {
                 <td>{fall.stage === null ? '—' : FALL_STAGES[fall.stage]}</td>
                 <td>{day(fall.at)}</td>
                 <td className={styles.count}>
-                  {fall.tries === 0 ? 'Never run' : format(fall.tries, 'count')}
+                  {fall.board === 'account'
+                    ? '—'
+                    : fall.tries === 0
+                      ? 'Never run'
+                      : format(fall.tries, 'count')}
                 </td>
                 <td className={styles.words}>
                   {fall.why}
-                  {fall.passed != null && ` (a later run passed, on ${day(fall.passed)})`}
+                  {fall.passed != null &&
+                    ` (a later run passed out of sample, on ${day(fall.passed)})`}
                 </td>
               </tr>
             ))}

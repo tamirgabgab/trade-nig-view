@@ -43,6 +43,7 @@ export function StartAccountPanel({
   profile,
   label,
   model: wanted = null,
+  taken = false,
   onStarted,
   onClose,
 }: {
@@ -50,6 +51,8 @@ export function StartAccountPanel({
   label: string;
   /** The model to start on (a saved model's Start an account, UX6); null: the newest. */
   model?: string | null;
+  /** The profile has a live account: one at a time. */
+  taken?: boolean;
   onStarted: (account: Account) => void;
   onClose: () => void;
 }) {
@@ -85,8 +88,9 @@ export function StartAccountPanel({
   const warnings = passportWarnings(model === null ? [] : [model]);
   const [seen, setSeen] = useState('');
   // Why it cannot start (UX6): beside the disabled button, before the click.
-  const blocked =
-    model === null
+  const blocked = taken
+    ? `The ${label} profile has its account: retire it first.`
+    : model === null
       ? `No ${label} model of this side beats buy-and-hold or cuts risk: save one from its leaderboard.`
       : unseen(warnings, seen);
   const start = () => {

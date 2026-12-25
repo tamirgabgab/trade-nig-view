@@ -43,6 +43,10 @@ const money = (value: number | null, currency: string, signed = true) =>
   format(value, 'money', { signed, currency: SIGN[currency] ?? currency });
 const pct = (value: number | null) => format(value, 'percent', { signed: true });
 
+/** A trend portfolio's fill is a part bought or sold, not a trade opened or closed. */
+const fillName = ({ part, action }: Today['accounts'][number]['fills'][number]) =>
+  action === 'entry' ? (part ? 'Buy' : 'Entry') : part ? 'Sell' : 'Exit';
+
 interface BlockProps {
   title: string;
   count: number;
@@ -206,7 +210,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
                 }}
               >
                 <span className={styles.main}>
-                  {f.action === 'entry' ? 'Entry' : 'Exit'} {symbolName(f.symbol ?? '')}
+                  {fillName(f)} {symbolName(f.symbol ?? '')}
                 </span>
                 <span>{format(f.price, 'price')}</span>
                 <EventTime time={f.time} />

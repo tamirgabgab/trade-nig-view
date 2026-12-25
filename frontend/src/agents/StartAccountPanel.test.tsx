@@ -39,11 +39,12 @@ beforeEach(() => {
   useSettingsStore.setState({ agents: AGENTS_DEFAULTS });
 });
 
-function panel(onStarted = vi.fn()) {
+function panel(onStarted = vi.fn(), taken = false) {
   renderWithQuery(
     <StartAccountPanel
       profile="position"
       label="Position"
+      taken={taken}
       onStarted={onStarted}
       onClose={() => undefined}
     />,
@@ -72,6 +73,17 @@ describe('StartAccountPanel (AG2)', () => {
     expect(screen.getByRole('button', { name: 'Start the account' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Start the account' })).toHaveAccessibleDescription(
       'No Position model of this side beats buy-and-hold or cuts risk: save one from its leaderboard.',
+    );
+  });
+
+  it('does not start beside the live account of its profile (BT6)', async () => {
+    stub();
+    panel(vi.fn(), true);
+    await screen.findByLabelText('Model');
+    const start = screen.getByRole('button', { name: 'Start the account' });
+    expect(start).toBeDisabled();
+    expect(start).toHaveAccessibleDescription(
+      'The Position profile has its account: retire it first.',
     );
   });
 
