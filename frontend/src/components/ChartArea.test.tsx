@@ -62,6 +62,7 @@ beforeEach(() => {
   requested.length = 0;
   localStorage.clear();
   useChartStore.setState(useChartStore.getInitialState());
+  useReplayStore.setState(useReplayStore.getInitialState());
   useSettingsStore.setState({ heatmap: 'off' }); // rows are found by their symbol's text
 });
 
@@ -875,6 +876,29 @@ describe('ChartArea', () => {
 
       act(() => {
         liveEngine().scrollTo({ from: 3, to: 14 });
+      });
+      expect(screen.queryByRole('button', { name: 'Scroll to the latest bar' })).toBeNull();
+    });
+
+    it('a replay that jumps back stands on its latest bar: no jump is offered', async () => {
+      stubPaged(days(20), 20);
+      renderWithQuery(<ChartArea />);
+      await waitFor(() => {
+        expect(liveEngine().calls.at(-1)?.bars).toHaveLength(20);
+      });
+      // As the library does: the range is reported while the bars are being set.
+      const engine = liveEngine();
+      const setBars = engine.setBars.bind(engine);
+      engine.setBars = (bars, options) => {
+        setBars(bars, options);
+        engine.scrollTo({ from: 0, to: bars.length - 0.5 });
+      };
+      act(() => {
+        useReplayStore.getState().start('AAPL');
+        useReplayStore.getState().setCursor(days(20)[8]?.time ?? '', true);
+      });
+      await waitFor(() => {
+        expect(engine.calls.at(-1)?.bars).toHaveLength(9);
       });
       expect(screen.queryByRole('button', { name: 'Scroll to the latest bar' })).toBeNull();
     });

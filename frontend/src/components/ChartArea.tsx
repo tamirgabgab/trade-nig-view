@@ -462,8 +462,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       }),
     [slot],
   );
+  // Set before ChartView's effects too: the engine reports its range while it takes the bars, and a
+  // replay that jumped back left "Scroll to the latest bar" on, read against the old count (WV1).
   const shownCount = useRef(bars.length);
-  // Before ChartView's effects give the chart its bars: the range they report is read by this count.
   useLayoutEffect(() => {
     shownCount.current = bars.length;
     barsRef.current = bars;
