@@ -274,7 +274,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Lists and menus | `↑` `↓` | Move the selection |
 | Lists and menus | `Enter` | Pick the selected item |
 | Lists and menus | `Tab` | Move to the next control |
-| Lists and menus | `Ctrl+click` `Ctrl+Space` | Pick a row for one action on several symbols (`Ctrl+Space` in the watchlist) |
+| Lists and menus | `Ctrl+click` `Ctrl+Space` | Pick a row for one action on several symbols (Ctrl+Space in the watchlist) |
 | Lists and menus | `Shift+click` | Pick the rows from the last one picked to this |
 | Tabs | `←` `→` | The previous or next tab |
 | Tabs | `Home` `End` | The first or last tab |
