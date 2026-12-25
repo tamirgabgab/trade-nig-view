@@ -289,11 +289,14 @@ export interface UiState {
 }
 
 /** A marker's row (LP2): a decision of the journal (Trade plan › Journal), a paper account's
- *  journal row (Agents › Accounts), or the calendar's month ('YYYY-MM'). */
+ *  journal row (Agents › Accounts), or the calendar's month ('YYYY-MM'). From Ctrl+K (WV3): a
+ *  watcher of the Alerts tab, or a section of a Portfolio tab. */
 export type RowTarget =
   | { place: 'journal'; id: string }
   | { place: 'account'; id: string; row: number }
-  | { place: 'calendar'; id: string };
+  | { place: 'calendar'; id: string }
+  | { place: 'watcher'; id: string }
+  | { place: 'portfolio'; id: string; tab: string };
 export type RowGo = RowTarget & { seq: number };
 
 /** Agents' next place: Recommendations on a model, or Accounts with its start panel on one. */
@@ -515,16 +518,19 @@ export const useUiStore = create<UiState>()(
       openRow: (go) => {
         set((s) => {
           const rowGo: RowGo = { ...go, seq: s.goSeq + 1 };
-          if (go.place === 'journal') {
+          if (go.place === 'journal' || go.place === 'watcher') {
             return { goSeq: rowGo.seq, rowGo, view: 'chart' };
           }
           const [view, tabs] =
             go.place === 'account'
               ? (['agents', { ...s.pageTabs, agents: 'accounts' }] as const)
-              : (['calendar', s.pageTabs] as const);
+              : go.place === 'portfolio'
+                ? (['portfolio', { ...s.pageTabs, portfolio: go.tab }] as const)
+                : (['calendar', s.pageTabs] as const);
           return { goSeq: rowGo.seq, rowGo, view, pageTabs: tabs, learnFor: null };
         });
         if (go.place === 'journal') useUiStore.getState().openSidebar('tradeplan');
+        if (go.place === 'watcher') useUiStore.getState().openSidebar('alerts');
       },
       recentCommands: [],
       noteCommand: (id) => {

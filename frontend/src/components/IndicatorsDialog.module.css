@@ -104,6 +104,14 @@ li.option {
   font-size: var(--text-small);
 }
 
+/* The palette's calculator: the prices and the rate a result used, under it, never cut. */
+.used {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  white-space: normal;
+}
+
 .line {
   overflow: hidden;
   color: var(--color-text-muted);

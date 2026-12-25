@@ -1,4 +1,4 @@
-import { filterCommands, MAX_RESULTS, type Command } from './commands.ts';
+import { filterCommands, MAX_LATER, MAX_RESULTS, type Command } from './commands.ts';
 
 const command = (label: string, extra: Partial<Command> = {}): Command => ({
   id: label,
@@ -35,6 +35,34 @@ describe('filterCommands', () => {
   it('caps a broad query', () => {
     const many = Array.from({ length: MAX_RESULTS + 5 }, (_, i) => command(`c${String(i)}`));
     expect(filterCommands(many, 'c')).toHaveLength(MAX_RESULTS);
+  });
+});
+
+describe('the later groups (WV3)', () => {
+  it('follow the symbols and the actions, each ranked and capped by itself', () => {
+    const commands = [
+      command('Commission a fill', { group: 'Settings' }),
+      command('Low commission', { group: 'Notes' }),
+      command('Broker commission', { group: 'Settings' }),
+      command('Add Volume', { keywords: 'commission' }),
+    ];
+    expect(filterCommands(commands, 'commission').map((c) => c.label)).toEqual([
+      'Add Volume',
+      'Commission a fill',
+      'Broker commission',
+      'Low commission',
+    ]);
+    // A broad word fills neither: the saved things are still there.
+    const broad = [
+      ...Array.from({ length: MAX_RESULTS + 5 }, (_, i) => command(`c${String(i)}`)),
+      ...Array.from({ length: MAX_LATER + 5 }, (_, i) =>
+        command(`cs${String(i)}`, { group: 'Settings' }),
+      ),
+      command('c note', { group: 'Notes' }),
+    ];
+    const found = filterCommands(broad, 'c');
+    expect(found).toHaveLength(MAX_RESULTS + MAX_LATER + 1);
+    expect(found.at(-1)?.label).toBe('c note');
   });
 });
 

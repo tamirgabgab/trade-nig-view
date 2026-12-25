@@ -26,6 +26,8 @@ interface SearchDialogProps<T> {
   initialQuery?: string;
   /** Applied to what is typed (symbol search upper-cases tickers). */
   normalize?: (query: string) => string;
+  /** Told of what is typed (a calculation needs prices the list does not). */
+  onQuery?: (query: string) => void;
   /** Results for a query, grouped; arrows move through them in display order. Keep it stable
    *  (useCallback over its data): the dialog re-runs it only when it or the query changes. */
   search: (query: string) => readonly SearchGroup<T>[];
@@ -74,6 +76,7 @@ export function SearchDialog<T>({
   placeholder,
   initialQuery = '',
   normalize = (query) => query,
+  onQuery,
   search,
   itemKey,
   renderItem,
@@ -218,7 +221,9 @@ export function SearchDialog<T>({
           spellCheck={false}
           value={query}
           onChange={(event) => {
-            setQuery(normalize(event.target.value));
+            const next = normalize(event.target.value);
+            setQuery(next);
+            onQuery?.(next);
             setActive({ key: null, index: 0 });
           }}
           onKeyDown={move}

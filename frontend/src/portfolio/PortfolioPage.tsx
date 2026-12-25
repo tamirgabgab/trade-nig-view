@@ -1,5 +1,5 @@
 import { WalletCards } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -58,6 +58,7 @@ import { RiskTab } from './RiskTab.tsx';
 import { SectionJumps } from './SectionJumps.tsx';
 import { StressTab } from './StressTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
+import { useSectionGo } from './useSectionGo.ts';
 import { Theses } from './Theses.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
 import { Transactions } from './Transactions.tsx';
@@ -114,6 +115,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const read = holdings.isFetched && transactions.isFetched && overview.isFetched;
   const chosen = byAccount && filter !== null ? named.get(filter) : undefined;
 
+  const page = useRef<HTMLElement>(null);
+  useSectionGo(page);
+
   const removeTxn = (t: LedgerTransaction) => {
     removeWithUndo(
       `Deleted the ${transactionName(t)}`,
@@ -151,7 +155,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   };
 
   return (
-    <section className={[planner.shell, className].join(' ')} aria-label="Portfolio">
+    <section ref={page} className={[planner.shell, className].join(' ')} aria-label="Portfolio">
       <PageHeader
         title="Portfolio"
         guide="guide-portfolio"

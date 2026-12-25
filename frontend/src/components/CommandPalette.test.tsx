@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../App.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import {
@@ -16,6 +17,7 @@ import {
   stubApi,
   SYMBOLS,
 } from '../test/render.tsx';
+import { setAmountsHidden } from './formatNumber.ts';
 import { opensPalette } from './keyTarget.ts';
 
 vi.mock('../chart/ChartEngine.ts', () => import('../test/fakeChartEngine.ts'));
@@ -25,6 +27,7 @@ beforeEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
   useThemeStore.setState({ theme: 'dark' });
   useIndicatorStore.setState({ instances: [], seq: 0 });
+  useSettingsStore.setState(useSettingsStore.getInitialState());
   stubApi({
     '/api/health': { body: HEALTH_OK },
     '/api/symbols': { body: SYMBOLS },
@@ -216,6 +219,49 @@ describe('CommandPalette', () => {
     expect(within(recent).getAllByRole('option')[0]).toBe(screen.getAllByRole('option')[0]);
     await user.keyboard('{Enter}');
     expect(useThemeStore.getState().theme).toBe('dark');
+  });
+
+  it('works out what is typed, says what it used, and Enter copies it (WV3)', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    useSettingsStore.setState((s) => ({ privacy: { ...s.privacy, hide_amounts: true } }));
+    setAmountsHidden(true); // nothing here is the user's amount
+    renderWithQuery(<App />);
+    await screen.findByText('Apple Inc. · 1D · NASDAQ');
+    const symbol = useChartStore.getState().symbol;
+    const type = async (text: string) => {
+      await user.keyboard('{Control>}k{/Control}');
+      await user.keyboard(text);
+      return screen.getByRole('dialog', { name: 'Command palette' });
+    };
+
+    let palette = await type('23.56*100');
+    expect(within(palette).getAllByRole('option')[0]).toHaveTextContent('= 2,356.00');
+    await user.keyboard('{Enter}');
+    expect(writeText).toHaveBeenLastCalledWith('2356');
+    expect(useUiStore.getState().toast?.message).toBe('Copied 2356');
+    expect(useUiStore.getState().recentCommands).toEqual([]);
+
+    palette = await type('aapl*2 in ₪');
+    const row = await within(palette).findByRole('option', { name: /^= ₪2,543\.17/ });
+    expect(row).toHaveTextContent(
+      'AAPL $342.56 on 20/11/2026 · ₪/$ 3.712 on 04/12/2026 (Bank of Israel)',
+    );
+    await user.keyboard('{Escape}');
+
+    palette = await type('1/300');
+    expect(within(palette).getAllByRole('option')[0]).toHaveTextContent('= 0.003333');
+    await user.keyboard('{Escape}');
+
+    palette = await type('tsla*2');
+    expect(await within(palette).findByText(/^No price for TSLA/)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    // A ticker alone is a symbol, and a finished text runs nothing on the chart.
+    palette = await type('brk');
+    expect(within(palette).queryByText(/^=/)).not.toBeInTheDocument();
+    expect(useChartStore.getState().symbol).toBe(symbol);
+    setAmountsHidden(false);
   });
 
   it('says when nothing matches and closes with Esc', async () => {

@@ -1,4 +1,10 @@
-import { chainOf, known, useSettingsStatus, waitsForRestart } from '../api/dataSettings.ts';
+import {
+  chainOf,
+  known,
+  RATE_SOURCES,
+  useSettingsStatus,
+  waitsForRestart,
+} from '../api/dataSettings.ts';
 import {
   FIRST_YEAR,
   FX_SOURCES,
@@ -30,7 +36,6 @@ const FX_NAMES: Record<MarketData['fx_source'], string> = {
   boi: 'Bank of Israel (Yahoo after its last day)',
   yahoo: 'Yahoo (Bank of Israel before Yahoo’s first day)',
 };
-const SOURCE_NAMES = { boi: 'Bank of Israel', yahoo: 'Yahoo' } as const;
 
 /**
  * Settings › Market data (DEF5, ADR 0129): where the bars come from and how fresh they are
@@ -297,7 +302,7 @@ export function MarketDataSettings() {
         <p className={styles.hint} role="status">
           {rate === null
             ? 'USD/ILS: no rate kept yet.'
-            : `USD/ILS ${format(rate.rate, 'fx')} on ${formatDay(rate.day)} (${SOURCE_NAMES[rate.source]})`}
+            : `USD/ILS ${format(rate.rate, 'fx')} on ${formatDay(rate.day)} (${RATE_SOURCES[rate.source]})`}
         </p>
         <p className={styles.hint}>
           A plan never edited follows it; a plan takes it on its first edit and keeps it (one saved

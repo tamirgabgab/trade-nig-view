@@ -29,12 +29,16 @@ function parseCleared(body: unknown): Cleared {
   return body as Cleared;
 }
 
+/** The dollar rate's source, as Settings and Ctrl+K's calculator name it. */
+export const RATE_SOURCES = { boi: 'Bank of Israel', yahoo: 'Yahoo' } as const;
+
 /** Read with the screen's dollar source, so the rate's line follows it before it is saved. */
-export function useSettingsStatus() {
+export function useSettingsStatus(enabled = true) {
   const fx = useSettingsStore((s) => s.marketData.fx_source);
   return useQuery({
     queryKey: [...STATUS_KEY, fx],
     queryFn: ({ signal }) => apiGet(`/settings/status?fx_source=${fx}`, parse, { signal }),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }

@@ -7,7 +7,7 @@ import { captureDownloads } from '../test/downloads.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
-import { useScreenerDraft } from '../store/screenerDraftStore.ts';
+import { openScreen, useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { READY_SCREENS } from './readyScreens.ts';
 import { ScreenerPage } from './ScreenerPage.tsx';
@@ -446,5 +446,27 @@ describe('ScreenerPage', () => {
       modal: 'watcher',
       watcherSeed: { title: 'Movers', filters: SAVED.filters, scope: { watchlist: 'Default' } },
     });
+  });
+
+  it('shows a saved screen opened from Ctrl+K with its name and last result (WV3)', async () => {
+    screens = [SAVED];
+    openScreen(SAVED); // before the page was ever drawn
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    expect(screen.getByLabelText('Screen name')).toHaveValue('Movers');
+    await waitFor(() => {
+      expect(screen.getByLabelText('Saved screens')).toHaveValue('Movers');
+    });
+    expect(screen.getByRole('button', { name: /^MSFT/ })).toBeInTheDocument();
+    // Rows from a chat proposal: neither the name nor the result is theirs.
+    act(() => {
+      useScreenerDraft.getState().load(fromFilters(SAVED.filters), SAVED.source);
+    });
+    expect(screen.getByLabelText('Screen name')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: /^MSFT/ })).not.toBeInTheDocument();
+    act(() => {
+      openScreen(SAVED); // while it is drawn
+    });
+    expect(screen.getByLabelText('Screen name')).toHaveValue('Movers');
+    expect(screen.getByRole('button', { name: /^MSFT/ })).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { goToHeading } from './goToHeading.ts';
 import styles from './Sections.module.css';
 
 /** A section of the page: its name in the row and its heading, null while it is not drawn. */
@@ -85,11 +86,7 @@ export function AnchorRow({
             setInView(anchor.title);
             // After the unfolded section has rendered.
             requestAnimationFrame(() => {
-              const heading = anchor.heading();
-              heading?.scrollIntoView({ block: 'start' });
-              const button = heading?.querySelector('button');
-              if (button == null) heading?.setAttribute('tabindex', '-1');
-              (button ?? heading)?.focus({ preventScroll: true });
+              goToHeading(anchor.heading());
             });
           }}
         >
