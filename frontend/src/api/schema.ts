@@ -11376,7 +11376,7 @@ export interface components {
             indexes: components["schemas"]["DayMove"][];
             /**
              * Movers
-             * @description The largest moves first
+             * @description The largest moves first, without the indexes
              */
             movers: components["schemas"]["DayMove"][];
             /**

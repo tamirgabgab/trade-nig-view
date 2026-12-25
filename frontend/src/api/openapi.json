@@ -28671,7 +28671,7 @@
             },
             "type": "array",
             "title": "Movers",
-            "description": "The largest moves first"
+            "description": "The largest moves first, without the indexes"
           },
           "watched": {
             "type": "integer",

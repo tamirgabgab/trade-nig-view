@@ -6,11 +6,23 @@
   font-weight: 600;
 }
 
-.grid {
+/* Two columns read one after the other; one under the other where they do not fit. */
+.columns {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   gap: var(--space-4);
   align-items: start;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* The gap between them is the grid's. */
+.column > * {
+  margin: 0;
 }
 
 .made {

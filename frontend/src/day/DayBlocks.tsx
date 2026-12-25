@@ -22,58 +22,11 @@ import { Row } from '../today/Row.tsx';
 import today from '../today/Today.module.css';
 import styles from './Day.module.css';
 
-const percent = (value: number) => format(value, 'percent', { signed: true });
 const rText = (r: number | null) =>
   r === null ? '—' : `${format(r, 'number', { signed: true })}R`;
 const openDecision = (id: string) => () => {
   useUiStore.getState().openRow({ place: 'journal', id });
 };
-
-function Moves({ moves, day }: { moves: Day['movers']; day: string }) {
-  return (
-    <ul className={today.rows}>
-      {moves.map((m) => (
-        <Row
-          key={m.symbol}
-          title={`Open ${symbolName(m.symbol)} on the chart at this day`}
-          symbol={m.symbol}
-          go={() => {
-            openOnChart(m.symbol, day);
-          }}
-        >
-          <span className={today.main}>{symbolName(m.symbol)}</span>
-          <span className={today.change}>
-            <Gain value={m.change_pct} text={percent(m.change_pct)} />
-          </span>
-        </Row>
-      ))}
-    </ul>
-  );
-}
-
-function Market({ data }: { data: Day }) {
-  return (
-    <>
-      <p className={styles.note}>
-        {data.markets.map((m) => `${m.name} ${m.open ? 'was open' : 'was closed'}`).join(', ')}.
-      </p>
-      <Moves moves={data.indexes} day={data.day} />
-      {data.movers.length > 0 && (
-        <>
-          <h3 className={styles.sub}>Largest moves</h3>
-          <Moves moves={data.movers} day={data.day} />
-        </>
-      )}
-      {data.watched > 0 && (
-        <p className={styles.note}>
-          Of the symbols in your watchlists today, {format(data.with_bar, 'count')} of{' '}
-          {format(data.watched, 'count')} have a close of this day. Each against the close before
-          it.
-        </p>
-      )}
-    </>
-  );
-}
 
 /** What fired, or why nothing is shown: a quiet day, or one the notification centre let go. */
 function Fired({ data }: { data: Day }) {
@@ -222,7 +175,7 @@ function Note({ day }: { day: string }) {
   );
 }
 
-/** What the app has of the day beside the portfolio (WV6), always in the same order. */
+/** What the app has of the day beside the portfolio and the market (WV6), always in one order. */
 export function DayBlocks({
   data,
   transactions,
@@ -234,7 +187,6 @@ export function DayBlocks({
     n === 0 ? title : `${title} · ${format(n, 'count')}`;
   const did = transactions.length + data.decisions.length + data.closed.length;
   const cards: [title: string, body: ReactNode][] = [
-    ['The market', <Market key="market" data={data} />],
     [count('What fired', data.fired.length), <Fired key="fired" data={data} />],
     [count('What you did', did), <Did key="did" data={data} transactions={transactions} />],
     ['Events and headlines', <Events key="events" data={data} />],

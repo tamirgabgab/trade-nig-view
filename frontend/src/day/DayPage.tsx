@@ -19,6 +19,7 @@ import today from '../today/Today.module.css';
 import styles from './Day.module.css';
 import { DayBlocks } from './DayBlocks.tsx';
 import { DayFolds } from './DayFolds.tsx';
+import { DayMarket } from './DayMarket.tsx';
 import { DayPortfolio } from './DayPortfolio.tsx';
 
 const FIRST_DAY = '1990-01-01';
@@ -85,16 +86,21 @@ export function DayPage({ className }: { className: string | undefined }) {
             {live && ' · so far'}
           </h2>
           <Failed error={query.error} what="The day could not be read" />
-          <div className={styles.grid}>
-            <DayPortfolio
-              accounts={accounts}
-              account={account}
-              data={ledger.data}
-              error={ledger.error}
-            />
-            {data !== undefined && (
-              <DayBlocks data={data} transactions={ledger.data?.transactions ?? []} />
-            )}
+          <div className={styles.columns}>
+            <div className={styles.column}>
+              <DayPortfolio
+                accounts={accounts}
+                account={account}
+                data={ledger.data}
+                error={ledger.error}
+              />
+              {data !== undefined && <DayMarket data={data} />}
+            </div>
+            <div className={styles.column}>
+              {data !== undefined && (
+                <DayBlocks data={data} transactions={ledger.data?.transactions ?? []} />
+              )}
+            </div>
           </div>
           {data === undefined && !query.isError && <Skeleton label="Reading the day…" />}
           {data !== undefined && <DayFolds key={day} data={data} />}

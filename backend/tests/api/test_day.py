@@ -187,6 +187,7 @@ def test_only_a_bar_of_the_day_moves_and_the_largest_come_first(e2e_client: Test
     assert len(moves) <= 8
     assert len(moves) <= got["with_bar"] <= got["watched"]
     first = got["movers"][0]
+    assert not {m["symbol"] for m in got["movers"]} & {m["symbol"] for m in got["indexes"]}
     asked = {"symbol": first["symbol"], "interval": "1D", "adjusted": False}
     bars = _ok(e2e_client, "/api/bars", **asked)["bars"]
     i = next(k for k, b in enumerate(bars) if b["time"] == "2026-11-19")

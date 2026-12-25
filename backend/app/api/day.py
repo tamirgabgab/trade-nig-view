@@ -133,7 +133,7 @@ class DayResponse(BaseModel):
     next: date | None = Field(description="The nearest after, up to today")
     markets: list[DayMarket]
     indexes: list[DayMove]
-    movers: list[DayMove] = Field(description="The largest moves first")
+    movers: list[DayMove] = Field(description="The largest moves first, without the indexes")
     watched: int = Field(description="Symbols of today's watchlists")
     with_bar: int = Field(description="Those with a bar of the day")
     fired: list[Message] = Field(description="Oldest first")
@@ -329,12 +329,15 @@ def get_day(
     watched = list(dict.fromkeys(s for w in lists for c in w.sections for s in c.symbols))
     known = {s: i for s in watched if (i := universe.resolve(s)) is not None}
     moves = [m for s, i in known.items() if (m := _move(s, daily.get(i), day)) is not None]
-    movers = sorted(moves, key=lambda m: -abs(m.change_pct))[:MOVERS]
     indexes = [
         m
         for s, _ in TILES
         if (i := universe.resolve(s)) is not None
         and (m := _move(i.symbol, daily.get(i), day)) is not None
+    ]
+    shown = {m.symbol for m in indexes}
+    movers = sorted((m for m in moves if m.symbol not in shown), key=lambda m: -abs(m.change_pct))[
+        :MOVERS
     ]
 
     txns = ledger.transactions()
