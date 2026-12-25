@@ -33,7 +33,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from app.models.bars import FloatArray
+from app.models.bars import FloatArray, IntArray
 from app.models.calc import Calc
 
 from .cash import YEAR_SECONDS
@@ -80,30 +80,37 @@ def account_of(shares: Sequence[Share], capital: float, calc: Calc) -> AgainstHo
     return AgainstHolding(
         strategy=compute(c.equity, c.trades, c.in_market, years, per_year, capital, idle=c.idle),
         buy_and_hold=compute(held, [], always, years, per_year, capital, idle=c.idle),
-        after_tax=_annual(after_tax(c) / capital, years),
-        hold_after_tax=_annual((float(held[-1]) - TAX * max(gain, 0.0)) / capital, years),
+        after_tax=annual(after_tax(c) / capital, years),
+        hold_after_tax=annual((float(held[-1]) - TAX * max(gain, 0.0)) / capital, years),
     )
 
 
 def after_tax(c: Combined) -> float:
-    """The account's money at the end, the yearly tax paid on the way (module docstring)."""
+    """``taxed`` of the shared account: a trade's gain is realised when it closes."""
     realised = c.interest.copy()
     for t in c.trades:
         realised[t.exit_index] += t.pnl
-    year = c.times.astype("datetime64[s]").astype("datetime64[Y]").astype(np.int64)
+    return taxed(c.times, c.equity, realised)
+
+
+def taxed(times: IntArray, equity: FloatArray, realised: FloatArray) -> float:
+    """An account's money at the end, the yearly tax on what each bar ``realised`` paid on the way
+    (module docstring)."""
+    year = times.astype("datetime64[s]").astype("datetime64[Y]").astype(np.int64)
     ends = np.flatnonzero(np.append(np.diff(year) != 0, True))
     left, loss, start = 1.0, 0.0, 0
     for end in ends.tolist():
         gain = left * float(realised[start : end + 1].sum()) - loss
-        worth = float(c.equity[end])
+        worth = float(equity[end])
         loss = max(-gain, 0.0)
         if gain > 0 and worth > 0:
             left = max(left - TAX * gain / worth, 0.0)
         start = end + 1
-    return left * float(c.equity[-1])
+    return left * float(equity[-1])
 
 
-def _annual(growth: float, years: float) -> float | None:
+def annual(growth: float, years: float) -> float | None:
+    """The return a year of a ``growth`` over ``years``; None: nothing left."""
     return growth ** (1 / years) - 1 if growth > 0 else None
 
 

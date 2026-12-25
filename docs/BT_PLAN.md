@@ -1,6 +1,7 @@
 # Phase BT — Bots that stand up to a test (plan)
 
-- Status: **BT0 and BT1 done** (2026-12-24, ADR [0259](adr/0259-a-fair-yardstick-for-a-model.md)). BT2 to BT6 are proposals: each starts only when the user asks for it.
+- Status: **BT0 and BT1 done** (2026-12-24, ADR [0259](adr/0259-a-fair-yardstick-for-a-model.md)). BT2 and BT3 started on
+  2026-12-25, together. BT4 to BT6 are proposals: each starts only when the user asks for it.
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
 - **Safety, unchanged** (CLAUDE.md §10): paper only. No order, no broker, no credential. Claude never sees a holdout
@@ -66,3 +67,67 @@ See ADR 0259. In one line each:
 - **Beats the index:** the account's return a year is above the basket's in both. **Cuts risk:** the Sharpe is above the
   basket's and the deepest fall is at most the run's share of the basket's, in both.
 - **After tax:** 25% of each year's realised gains, losses carried forward, against holding, which is taxed once at the end.
+
+## BT2 and BT3 — the user's answers (2026-12-25)
+Asked after a measurement on the 20 diversified ETFs, stopped at October 2016 (the holdout untouched): 810 combinations of one to
+four trend times (5 days to 12 months) and five rebalance rhythms.
+
+| Rhythm | Mean Sharpe, four times | Turnover a year |
+|---|---|---|
+| Every day | 0.42 | 21 times the capital |
+| Every week | 0.53 | 9 |
+| Every two weeks | 0.69 | 5.5 |
+| Every month | 0.59 | 3.2 |
+| Every quarter | 0.68 | 1.4 |
+
+Moving the start day alone moves a 21-day rhythm's Sharpe between 0.59 and 0.72, so two weeks, a month and a quarter cannot be told
+apart. Choosing again every year gave 0.85, the average of every combination 0.84 and the fixed formula 0.83; the choice jumped from
+year to year.
+
+- **How the times are chosen:** three rows beside each other. **Fixed** (1, 3, 6 and 12 months, monthly), **Search** (chooses how many
+  times, which, and the rhythm, again in every window) and **Average** (every combination at once).
+- **The search's range:** edited in the form. At first: 5 days to 12 months, one to four together; a week, two weeks, a month or a
+  quarter. A day's rhythm can be ticked.
+- **Where:** a fifth choice in the Leaderboard, **Portfolio**, with the 20 ETFs and **Cuts risk** at first. The four profiles do not
+  change.
+- **A paper account on it:** not in this round (BT4).
+- **Limits:** none. No cap for an asset and no smallest trade.
+- **Passing a passport's test:** at least half of the Sharpe is left (a field in Settings, kept in each passport), and beside it
+  whether the model still does what its role asks.
+- **A model that failed, or has no passport:** its account opens after a warning that has to be ticked. Nothing is blocked.
+- **When the passport runs:** when its button on a row is pressed.
+
+Said and not asked: the bot is judged as BT1 judges a model (holding the same assets in equal parts), and a 60/40 of SPY and IEF
+stands beside it for information.
+
+## BT2 — the design
+- **Pure engine** (`app/backtest/trend_portfolio.py`), daily bars, one grid: the days on which every symbol that has started trades.
+- **Decision**, at the close of the rhythm's last trading day. For each asset with a year of bars: its trend score is the share of
+  the times over which it returned more than cash; its base share is $\sigma_i^{-1} / \sum_j \sigma_j^{-1}$ with the deviation of its
+  last 63 daily returns; its share is the product. The rest is cash, at BT1's interest.
+- **Fills** at the next open, at the commission and the slippage, every difference traded, in fractions of a unit.
+- **Average.** Over all the sets of one to $k$ times the mean of the scores is, by symmetry, the mean over the times themselves, so
+  the row is every time at once, its target the mean of what each rhythm decided last.
+- **The walk:** 5 years in sample, 1 out. The holdout starts where the other boards' does. Each point's run is one pass over the
+  history before the holdout; a window's in-sample Sharpe is read on its part of it. Out of sample is one account that follows the
+  chosen point and moves to it at the window's first open, so a change of numbers pays its costs.
+- **Deflated Sharpe:** each row by what was tried to get it: the search by every point in every window, the other two by the lists they
+  were run on. The top row alone is run on the holdout, as on the other boards.
+- **Job:** the boards' background runner, one at a time. Its last run is a document beside theirs; no schema change.
+
+## BT3 — the design
+One passport for a row of any board, on its account out of sample, never on the holdout: the same choices traded again.
+
+| Test | What changes | What is read |
+|---|---|---|
+| Double costs | Every cost twice | The Sharpe |
+| A bar late | Every order one bar later | The Sharpe |
+| Shifted numbers | Each tuned number by −50% to +50%, one at a time | The middle Sharpe, and the worst |
+| Another start | Three later starts, spread over a window (a rule) or a rebalance period (the portfolio) | The middle Sharpe, and the worst |
+| Without its best part | The record in four equal parts, the best one taken out | The Sharpe of the rest |
+| Shuffled prices | 50 copies, days shuffled in blocks of 21, together for all the symbols | The share of copies it beats, 95% needed |
+
+- The first five pass when at least the set share of the Sharpe is left. The sixth is a test against chance.
+- A test that cannot run says why and is not counted: Day and Swing have no shuffled copies (the copies are daily).
+- Which shifted number did better is not shown, so nothing can be chosen by it and the trials do not grow.
+- It is kept in the row, and in the models saved from it.
