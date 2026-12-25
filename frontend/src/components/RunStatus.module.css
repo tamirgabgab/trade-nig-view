@@ -21,6 +21,13 @@
   border-color: var(--color-accent);
 }
 
+/* On the chart, below 1680px, the bar has no room for the name (WV2). */
+@media (max-width: 1679px) {
+  .name {
+    display: none;
+  }
+}
+
 .spinner {
   width: 10px;
   height: 10px;

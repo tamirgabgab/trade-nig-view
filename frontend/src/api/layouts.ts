@@ -13,7 +13,8 @@ import {
   stylesOf,
   type IndicatorInstance,
 } from '../store/indicatorStore.ts';
-import { backdropOf, sanitizeCompare } from '../store/chartStore.ts';
+import { backdropOf, sanitizeCompare, sanitizePeriods } from '../store/chartStore.ts';
+import type { Period } from '../chart/barsByTime.ts';
 import type { SavedRange } from '../chart/visibleRange.ts';
 import type { Backdrop } from '../store/settingsStore.ts';
 import {
@@ -44,6 +45,8 @@ export interface ChartLayout {
   visibleRange: SavedRange | null;
   /** Symbols drawn as % lines over the chart. */
   compare: string[];
+  /** Earlier periods of the symbol over the chart (WV2). */
+  periods: Period[];
   /** The Equity compare panel (ES3a); null: not used. */
   equityCompare: EquityCompare | null;
   /** This chart's own background (ER5); null: Settings' background. */
@@ -99,6 +102,7 @@ function chartBody(state: ChartLayout): Record<string, unknown> {
     auto_scale: state.autoScale,
     adjusted: state.adjusted,
     compare: state.compare,
+    periods: state.periods,
     equity_compare: state.equityCompare,
     backdrop: state.backdrop,
     indicators: state.indicators.map((i) => ({
@@ -170,6 +174,7 @@ function parseChart(body: Record<string, unknown>): ChartLayout {
     stretches,
     visibleRange: from === null || to === null ? null : { from, to, ahead },
     compare: sanitizeCompare(body['compare']),
+    periods: sanitizePeriods(body['periods']),
     equityCompare: sanitizeEquityCompare(body['equity_compare']),
     backdrop: backdropOf(body['backdrop']),
   };

@@ -90,6 +90,7 @@ describe('Add alert on a drawing', () => {
         decimals={2}
         alert={null}
         live
+        bar={null}
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}

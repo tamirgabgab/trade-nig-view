@@ -33,12 +33,12 @@ describe('RunStatus (UX6)', () => {
   });
 
   it('shows a run with its share done; a click goes to its screen', async () => {
-    renderWithQuery(<RunStatus />);
+    renderWithQuery(<RunStatus short={false} />);
     act(() => {
       useJobStore.getState().track(run(false));
     });
     const chip = screen.getByRole('button', { name: 'Compare 34% done: show it' });
-    expect(chip).toHaveAttribute('title', 'About 12 s left: click to see it');
+    expect(chip).toHaveAttribute('title', 'Compare. About 12 s left: click to see it');
     await userEvent.setup().click(chip);
     expect(useUiStore.getState()).toMatchObject({
       view: 'planner',
@@ -47,7 +47,7 @@ describe('RunStatus (UX6)', () => {
   });
 
   it('says "done" with Show only when its screen is not the one looked at', () => {
-    renderWithQuery(<RunStatus />);
+    renderWithQuery(<RunStatus short={false} />);
     act(() => {
       useJobStore.getState().track(run(true));
       useJobStore.getState().end('planner:compare', 'Compare done');
@@ -80,7 +80,7 @@ describe('RunStatus (UX6)', () => {
         }),
     });
     useUiStore.setState({ view: 'markets', sidebarTab: 'watchlist' });
-    renderWithQuery(<RunStatus />);
+    renderWithQuery(<RunStatus short={false} />);
     await userEvent.setup().click(await screen.findByRole('button', { name: /^Backfill 50%/ }));
     expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'quality' });
   });
@@ -110,7 +110,7 @@ describe('RunStatus (UX6)', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <RunStatus />
+        <RunStatus short={false} />
       </QueryClientProvider>,
     );
     expect(await screen.findByRole('button', { name: /^Leaderboard 50% done/ })).toBeVisible();
@@ -153,7 +153,7 @@ describe('RunStatus (UX6)', () => {
       '/api/backfill': () => jsonResponse({ running: false, current: null, rows: [] }),
     });
     useUiStore.setState({ view: 'markets', sidebarTab: 'watchlist' });
-    const { client } = renderWithQuery(<RunStatus />);
+    const { client } = renderWithQuery(<RunStatus short={false} />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /^Portfolio 50% done/ }));
     expect(useProfileStore.getState()).toMatchObject({ portfolio: true, profile: 'position' });

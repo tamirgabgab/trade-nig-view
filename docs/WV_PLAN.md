@@ -1,6 +1,6 @@
 # Phase WV — Find it, see it whole, know where it came from (plan)
 
-- Status: **WV1 done** (2026-12-24, ADR 0258). Next: WV2.
+- Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260). Next: WV3.
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.
@@ -77,9 +77,28 @@ button that jumps to it (a practice: the pause alone); besides an expression, th
 bars; **Run until a condition** on the replay's bar; the four faults. Of F1, measured again: the board fits its column, and the one table
 that does not (the symbols of an opened row) scrolls in its own frame.
 
+## WV2 — two cursors, and a period over another
+**Built** (ADR [0260](adr/0260-two-cursors-and-an-earlier-period.md)).
+
+The user's answers (2026-12-25), which bind:
+- **The cursors' table is in the Data window:** every value at A, at B and B − A.
+- **The cursors stay on their dates** when the symbol or the interval changes: one pair for the app, on every chart of the grid. They go when
+  they are removed or the app is loaded again, as Find does.
+- **Periods are lined up by session:** the first bar on the first, the 50th on the 50th.
+- **On the main chart,** opened from the same `+` as Compare.
+- **The old period is picked** by a year, from A over B, or by exact dates (day, month, year).
+- **At most two** old periods at once.
+- **Past the chart's last bar the old line goes on, dashed:** what happened next then, not a forecast. In a replay it shows no bar after the replay's.
+- **The small fault of the top bar** (at 1280 px, with a job running, "Unnamed" stands on the bell) is fixed in this round.
+
+How it is built:
+- The old line is read from the chart's own bars and drawn in the chart's own prices: `old[k] × chart[start] / old[0]`. So it starts on the
+  chart's price on every scale (normal, log, %, indexed), and the replay, ADJ and ETH are the chart's.
+- A cursor keeps a day or an instant, never a bar's number. A day is matched to a day, so a Tel Aviv bar does not become New York's day before.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
-- **WV2:** where A and B are set and shown; whether a cursor stays when the symbol changes; periods lined up by session or by calendar day.
+- **WV2:** asked and answered (above).
 - **WV3:** what is searched first; the calculator's currency rate; which lists get the selection.
 - **WV4:** the sizes, the range and the scale of the wall; whether it is a page or a view of a list.
 - **WV5:** the calendar in percent or in shekels; tax due shown as a step or beside.

@@ -17,6 +17,7 @@ import {
   Undo2,
 } from 'lucide-react';
 
+import { MAX_PERIODS } from '../chart/barsByTime.ts';
 import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -59,7 +60,9 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const display = symbolName(symbol);
   const openModal = useUiStore((s) => s.openModal);
   const theme = useShownTheme();
-  const compareFull = useChartStore((s) => s.compare.length >= MAX_COMPARE);
+  const compareFull = useChartStore(
+    (s) => s.compare.length >= MAX_COMPARE && s.periods.length >= MAX_PERIODS,
+  );
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const fullscreen = useFullscreen();
   const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
@@ -166,7 +169,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
       )}
       {strip && !chart ? <MarketStrip /> : <span className={styles.spacer} />}
       {/* On every view (UX5): the backend's state is not the chart's. */}
-      <RunStatus />
+      <RunStatus short={chart} />
       <HealthBadge />
       {chart && <ChartLayoutMenu />}
       {chart && (

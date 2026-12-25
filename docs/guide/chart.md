@@ -92,7 +92,33 @@ ones only. **Settings › General › Market strip** picks the symbols, or turns
   percentage line, and the chart switches to the percent scale so both start at 0 %. Up to three symbols; the
   button is disabled at three. Each compared symbol has a line under the legend with a button that removes it. On a
   minute interval a synthetic symbol has no bars and is listed as such (a pair has its legs' minute bars). On the
-  indexed scale, the chart stays on it: every line starts at 100.
+  indexed scale, the chart stays on it: every line starts at 100. **An earlier period of …** in its footer draws the
+  symbol's own past over the chart (next).
+
+### An earlier period over the chart
+
+![AAPL's 2025 over its 2026: a pink line from the first session of the year, dashed past the last bar, and its legend row](img/period.png)
+
+Is this year going like the last one? Draw an earlier period of the same symbol over its chart (WV2), up to two of them.
+
+- **Open it:** `+` in the toolbar, then **An earlier period of AAPL…** at the foot of the search; or **Draw an earlier period
+  over the chart…** in the command palette; or **Draw A over B** under the [cursors](#data-window), with no dialog.
+- **Period:** a year (drawn from 1 January of the chart's last year), **Cursors** when both stand on the chart (the earlier one over
+  the later), or **Exact dates:** the **First day**, the **Last day** (optional: without one it ends where it is drawn from) and
+  the day it is **Drawn from**. **Draw the period** draws it. On minute bars only the years the chart can load are in the list; with none it
+  opens on last month over this one.
+- **How the two are laid:** by trading session. Its first bar stands on the first bar from that day on, its second on the next, and
+  so on; a day the market was closed is no gap. On minute bars a half day has fewer bars, so after one the hour drifts.
+- **Its height** is scaled, so that it starts at the close of the bar it is drawn from, and the distance between the two lines is the
+  difference in what they made since. A point on it is not a price the symbol traded at.
+- **Its row** under the legend, at the bar under the crosshair: the real date of the old bar drawn there, its change since the
+  period began, and **now**, the chart's own change since the same start. A dash where the period has no bar.
+- **Past the chart's last bar** it goes on, dashed: what came next that time. It says nothing about what comes next now. In a [bar
+  replay](#bar-replay) the period, like the chart, has no bar after the replay's.
+- **Older bars** load by themselves until its first day is in, up to 100,000 bars: about a year of 1-minute bars, five of 5-minute ones.
+  Past that its row says **too far back for this interval**: take a longer one. ADJ, ETH and the line source are the chart's.
+- It stays with the chart and its [layout](#layouts), on another symbol and interval too. The cross on its row (**Remove the period
+  2025**) takes it off.
 
 ### A Tel Aviv security from Yahoo
 
@@ -690,7 +716,7 @@ to each one.
     new chart opens with (Settings › Chart); **Undo** in the message takes it back. **Reset default chart** (once
     one is saved) goes back to the app's default.
 - **What a layout holds:** the grid, the active chart and the sync options; for each chart its symbol, interval,
-  type, scales (%, log, auto, ADJ), compared symbols, indicators with their settings, pane heights and visible
+  type, scales (%, log, auto, ADJ), compared symbols, earlier periods, indicators with their settings, pane heights and visible
   range. Not the drawings (kept per symbol), ETH and SPR, Gaps and Forecast, the theme or the settings.
   A chart left on its newest bar opens on its newest bar again, with the same zoom and the same room after it; one
   scrolled back opens on the bars it showed. With **Sync time range** the other charts follow the active one.
@@ -702,7 +728,7 @@ to each one.
   [leaderboard](learn:guide-strategies#the-leaderboard) or a [robustness
   check](learn:guide-strategies#the-robustness-check) runs, a long run of the Planner's Compare or Withdraw tab (it
   goes on when you leave the Planner) or the [backfill](learn:guide-data#the-backfill), a chip with its name and its
-  share done ("Leaderboard 34%"), the time left in its tooltip once known. A click goes to its screen (the
+  share done ("Leaderboard 34%"; on the chart, under 1,680 px, the share alone), its name and the time left in its tooltip. A click goes to its screen (the
   backfill's: the chart's Data quality tab). When it ends while you are on another screen, a toast says it is done,
   with **Show**, which goes to its results.
 - **The API dot**, on every view: green when the backend answers (it is named **API**, or **API offline data** when
@@ -858,7 +884,7 @@ background: see [Settings](learn:guide-settings#chart).
 - **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
   the drawing when it can have one): **Create alert at** the price under the pointer, or on an alert's line **Edit**,
   **Pause** and **Delete** it ([Alerts](#alerts)), **Simulate a sale of** the symbol while a real account holds it ([Simulating a
-  sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Find a condition** ([Find](#find-a-condition)), **Forecast from this bar** (the
+  sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Find a condition** ([Find](#find-a-condition)), **Place cursor A here** and **B here** ([the cursors](#data-window); **Remove the cursors** while one stands), **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Background of this
   chart…** (below), **Copy chart image**,
@@ -1023,8 +1049,20 @@ does, on the maps' tiles and on the market strip.
 
 ### Data window
 
+![The Data window with cursors A and B on AAPL's chart: 75 bars between them, and each value at A, at B and B − A](img/cursors.png)
+
 - The bar under the crosshair (or the last bar): its time, open, high, low, close, change and volume, then every
-  indicator's values. No controls: it is for reading exact numbers.
+  indicator's values.
+- **Two cursors, A and B** (WV2), as on an oscilloscope: **Place cursors A and B** puts them on the bars in view, a quarter
+  in from each side; **Place cursor A here** and **B here** in the chart's right-click menu put one on the bar under the pointer (it also
+  opens this tab); **Place the cursors A and B** is in the command palette.
+  - **The table:** every value above at A, at B, and **B − A**: a price also in percent, a value in percent in points (`pp`).
+    Over it, the two dates, the bars between them and the time.
+  - **Move one:** drag its line on the chart (it goes from bar to bar, and the chart does not pan), type its date, or use the arrows
+    beside it (**Cursor A one bar back**, **forward**).
+  - **Draw A over B** draws the time from A to B again, from B on: [an earlier period](#an-earlier-period-over-the-chart).
+  - They stay on their dates on another symbol, on another interval and in every chart of a grid; one whose date has no bar there says so. **Remove the
+    cursors** (here, or in the right-click menu) takes them off, and so does a reload.
 
 ### Object tree
 
@@ -1305,7 +1343,8 @@ The numbers do not change: the frame only draws the same series.
   views and the chart's actions. **Search commands** finds, as you type:
   - the indicators on the chart (edit, learn, hide, remove);
   - chart commands: every interval (seconds included), chart type (Baseline too), grid and sync, range, scale
-    (%, indexed to 100, log, auto) and ADJ, Create alert and Find a condition on the chart;
+    (%, indexed to 100, log, auto) and ADJ, Create alert, Find a condition on the chart, Place the cursors A and B and
+    Draw an earlier period over the chart;
   - view commands: the theme, every sidebar tab, the other views (and each page **in a new window**), the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and

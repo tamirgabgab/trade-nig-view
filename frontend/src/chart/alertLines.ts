@@ -39,6 +39,9 @@ export interface AlertLinesChart {
 }
 
 export class AlertLines implements ISeriesPrimitive, PaneGrip {
+  readonly pointer = 'ns-resize';
+  readonly locks = true;
+
   private onMoved: (id: string, level: number) => void = () => undefined;
   private lines: readonly AlertLine[] = [];
   private views: readonly ISeriesPrimitiveAxisView[] = [];

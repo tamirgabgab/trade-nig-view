@@ -120,7 +120,11 @@ test('the line’s own menu edits, pauses and deletes its alert', async ({ page 
   await paused.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(async () => (await alerts(page))[0]?.active).toBe(true);
 
-  await (await menuItem(page, 150, 'Delete alert at')).click();
+  // The page reads the alerts again after the server has changed them: the line comes back then.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await (await menuItem(page, 150, 'Delete alert at')).click({ timeout: 500 });
+  }).toPass();
   await expect(page.getByRole('status').filter({ hasText: 'Deleted alert' })).toBeVisible();
   expect(await alerts(page)).toEqual([]);
 });

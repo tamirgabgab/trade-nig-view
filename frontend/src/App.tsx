@@ -37,6 +37,7 @@ import { QuickLook } from './components/QuickLook.tsx';
 import { SymbolMenu } from './components/SymbolMenu.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
 import { ChartBackdropDialog } from './components/ChartBackdropDialog.tsx';
+import { PeriodDialog } from './components/PeriodDialog.tsx';
 import { TaseSearchDialog } from './components/TaseSearchDialog.tsx';
 import { ServerDown } from './components/ServerDown.tsx';
 import { Toast } from './components/Toast.tsx';
@@ -330,6 +331,7 @@ export function App() {
       <SymbolMenu />
       <QuickLook />
       <ChartBackdropDialog />
+      <PeriodDialog />
       <TaseSearchDialog />
       <IndicatorsDialog />
       <IntervalDialog />

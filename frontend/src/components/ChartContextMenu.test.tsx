@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { parseAlerts, type Alert } from '../api/alerts.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useCursorStore } from '../store/cursorStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
@@ -23,6 +24,7 @@ describe('ChartContextMenu', () => {
           decimals={2}
           alert={alert}
           live={live}
+          bar={null}
           forecastBar={null}
           attrs={{ 'data-closing': undefined, inert: false }}
           onClose={() => undefined}
@@ -108,6 +110,7 @@ describe('ChartContextMenu', () => {
         decimals={2}
         alert={null}
         live
+        bar={null}
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
@@ -126,6 +129,7 @@ describe('ChartContextMenu', () => {
         decimals={2}
         alert={null}
         live
+        bar={null}
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
@@ -145,6 +149,7 @@ describe('ChartContextMenu', () => {
           decimals={2}
           alert={null}
           live
+          bar={null}
           forecastBar={null}
           attrs={{ 'data-closing': undefined, inert: false }}
           onClose={() => undefined}
@@ -176,6 +181,7 @@ describe('ChartContextMenu', () => {
         decimals={2}
         alert={null}
         live
+        bar={null}
         forecastBar={null}
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
@@ -185,6 +191,39 @@ describe('ChartContextMenu', () => {
     );
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Indexed to 100 scale' }));
     expect(useChartStore.getState().scaleMode).toBe('indexed');
+  });
+
+  it('places a cursor on the bar under the click and opens the Data window (WV2)', () => {
+    useCursorStore.getState().clear();
+    const menu = (bar: string | null) => {
+      const { unmount } = renderWithQuery(
+        <ChartContextMenu
+          at={{ x: 10, y: 10, price: null }}
+          decimals={2}
+          alert={null}
+          live
+          bar={bar}
+          forecastBar={null}
+          attrs={{ 'data-closing': undefined, inert: false }}
+          onClose={() => undefined}
+          onResetView={() => undefined}
+          slot={0}
+        />,
+      );
+      return unmount;
+    };
+    let close = menu(null);
+    expect(screen.queryByRole('menuitem', { name: /cursor/ })).toBeNull();
+    close();
+    close = menu('2026-03-10');
+    expect(screen.queryByRole('menuitem', { name: 'Remove the cursors' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Place cursor B here' }));
+    expect(useCursorStore.getState()).toMatchObject({ A: null, B: '2026-03-10' });
+    expect(useUiStore.getState().sidebarTab).toBe('data');
+    close();
+    menu('2026-03-10');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove the cursors' }));
+    expect(useCursorStore.getState()).toMatchObject({ A: null, B: null });
   });
 
   it('simulates a sale of the shown symbol only while it is held (RM1)', async () => {
@@ -204,6 +243,7 @@ describe('ChartContextMenu', () => {
           decimals={2}
           alert={null}
           live
+          bar={null}
           forecastBar={null}
           attrs={{ 'data-closing': undefined, inert: false }}
           onClose={() => undefined}

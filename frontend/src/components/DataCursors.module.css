@@ -1,0 +1,81 @@
+.place {
+  margin: 0 0 var(--space-3);
+}
+
+.cursors {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h3 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.cursor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 0;
+}
+
+.name {
+  width: 1.5em;
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  margin: var(--space-2) 0;
+  color: var(--color-text-strong);
+}
+
+.draw {
+  margin-bottom: var(--space-2);
+}
+
+.note {
+  margin: var(--space-1) 0;
+  color: var(--color-text-muted);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table :is(th, td) {
+  padding: 2px 0 2px var(--space-2);
+  font-weight: 400;
+  text-align: end;
+  vertical-align: baseline;
+}
+
+.table :is(th, td):first-child {
+  padding-inline-start: 0;
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+/* A narrow panel breaks "+30.00 (+6.00%)" at its space, never inside a number. */
+.table td {
+  overflow-wrap: normal;
+}
+
+.table th[colspan] {
+  padding-top: var(--space-2);
+  color: var(--color-text-strong);
+}

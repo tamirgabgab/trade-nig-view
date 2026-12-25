@@ -92,6 +92,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const LAST_YEAR = { start: '2025-01-01', end: '2025-12-31', over: '2026-01-01' };
+
 describe('layout sync', () => {
   it('loads the open layout, saves the chart, and after a save elsewhere (409) saves on top', async () => {
     const revisions = { Unnamed: 3 };
@@ -199,6 +201,7 @@ describe('layout sync', () => {
           stretches: { 'ema-7': 0.5 },
           visibleRange: null,
           compare: ['SPY'],
+          periods: [LAST_YEAR],
           equityCompare: null,
           backdrop: 'topo',
         },
@@ -211,6 +214,7 @@ describe('layout sync', () => {
         chartType: 'line',
         lineSource: 'high',
         compare: ['SPY'],
+        periods: [LAST_YEAR],
         backdrop: 'topo',
       },
     ]);

@@ -27,6 +27,9 @@ export interface ChartTheme {
   compare1: string;
   compare2: string;
   compare3: string;
+  /** The lines of the earlier periods over the chart (WV2). */
+  period1: string;
+  period2: string;
   /** Strategy signals: both entries on one bar. */
   warning: string;
   /** The Logic analyzer (LK9b): a condition's line, and what is undecided. */
@@ -55,6 +58,8 @@ export const FALLBACK_THEME: ChartTheme = {
   compare1: '#ff9800',
   compare2: '#ab47bc',
   compare3: '#00bcd4',
+  period1: '#ec407a',
+  period2: '#9ccc65',
   warning: '#f7a600',
   wave: '#2ebd59',
   error: '#f23645',
@@ -81,6 +86,8 @@ const TOKENS: Record<keyof ChartTheme, string> = {
   compare1: '--color-compare-1',
   compare2: '--color-compare-2',
   compare3: '--color-compare-3',
+  period1: '--color-period-1',
+  period2: '--color-period-2',
   warning: '--color-warning',
   wave: '--color-wave',
   error: '--color-error',

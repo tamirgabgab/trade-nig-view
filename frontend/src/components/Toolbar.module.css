@@ -82,9 +82,9 @@
   }
 }
 
-/* Below 1280px, and from 1440 (every button is back in the bar) to 1500, the symbol button gives its
+/* Below 1280px, and from 1440 (every button is back in the bar) to 1560, the symbol button gives its
    spare width to the toolbar's buttons. */
-@media (max-width: 1279px), (min-width: 1440px) and (max-width: 1499px) {
+@media (max-width: 1279px), (min-width: 1440px) and (max-width: 1559px) {
   .symbolButton {
     min-width: 96px;
   }

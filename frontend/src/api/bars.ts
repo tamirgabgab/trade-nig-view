@@ -247,6 +247,8 @@ export interface BarHistory {
   hasOlder: boolean;
   loadOlder: () => void;
   isLoadingOlder: boolean;
+  /** The last older page asked for failed (`loadOlder` tries it again). */
+  olderFailed: boolean;
   /** Loading a new data set (first load or another symbol/interval/setting). */
   isLoading: boolean;
   isError: boolean;
@@ -333,6 +335,7 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
       });
     },
     isLoadingOlder: result.isFetchingNextPage,
+    olderFailed: result.isFetchNextPageError,
     isLoading:
       result.isFetching &&
       !result.isFetchingNextPage &&

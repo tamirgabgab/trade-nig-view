@@ -287,6 +287,20 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await visit('command palette', () => page.keyboard.press('Control+k'));
   await visit('interval', () => page.keyboard.press(','));
   await visit('replay', click('Replay'), click('Exit replay'));
+  // The cursors and an earlier period (WV2).
+  await click(/^Show data window$/i)();
+  await click('Place cursors A and B')();
+  await collect('data window: the cursors');
+  await click('Draw A over B')();
+  await collect('an earlier period on the chart');
+  await visit('an earlier period', click('Compare with another symbol'), async () => {
+    await click(/^An earlier period of /)();
+    await collect('an earlier period: the dialog');
+    await page.keyboard.press('Escape');
+  });
+  await click(/^Remove the period /)();
+  await click('Remove the cursors')();
+  await click('Show watchlist')();
   // Find, and a replay that runs until its condition (WV1).
   await visit('find', () => page.keyboard.press('Control+f'));
   await click('Replay')();

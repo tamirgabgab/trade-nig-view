@@ -172,8 +172,9 @@ function BackfillRun() {
 /**
  * The long runs in the top bar (UX6): a leaderboard, the Planner's runs and the backfill, each a
  * chip with its name and share done (the time left in its tooltip); a click goes to its screen.
+ * `short`: in a narrow window its name is in its tooltip alone (WV2).
  */
-export function RunStatus() {
+export function RunStatus({ short }: { short: boolean }) {
   const runs = useJobStore((s) => s.runs);
   return (
     <>
@@ -190,12 +191,12 @@ export function RunStatus() {
             key={run.id}
             type="button"
             className={styles.chip}
-            title={`${left}: click to see it`}
+            title={`${run.label}. ${left}: click to see it`}
             aria-label={`${run.label}${pct} done: show it`}
             onClick={run.show}
           >
             <span className={styles.spinner} aria-hidden="true" />
-            {run.label}
+            <span className={short ? styles.name : undefined}>{run.label}</span>
             {pct}
           </button>
         );

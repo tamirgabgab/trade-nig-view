@@ -702,6 +702,9 @@ user's machine.
   over the symbol's whole history, and Enter takes the chart from one to the next; a watcher's firings too. A bar replay
   runs until it: Play pauses on the bar where it becomes true, or a button goes straight there, and nothing on the
   screen says whether it comes later.
+- Two cursors, A and B, and an earlier period over the chart (WV2, ADR 0260): the cursors stand on two bars, dragged as an
+  oscilloscope's, and the Data window has every value at A, at B and B − A; last year (or 2022, or A over B, or exact dates) is
+  drawn over this one, session on session, and goes on dashed past the last bar.
 - The Logic analyzer (LK9, ADR 0221): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
   chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
   to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or

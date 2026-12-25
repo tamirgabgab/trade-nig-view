@@ -32,6 +32,8 @@ interface FakePane {
   getStretchFactor: () => number;
   getHeight: () => number;
   getHTMLElement: () => HTMLElement | null;
+  primitives: unknown[];
+  attachPrimitive: (primitive: unknown) => void;
 }
 
 const lwc = vi.hoisted(() => {
@@ -82,6 +84,10 @@ const lwc = vi.hoisted(() => {
       // 600 px shared by the panes' stretch factors, as the library lays them out.
       getHeight: () => (600 * self.stretch) / state.panes.reduce((sum, p) => sum + p.stretch, 0),
       getHTMLElement: () => element,
+      primitives: [],
+      attachPrimitive: (primitive) => {
+        self.primitives.push(primitive);
+      },
     };
     return self;
   };
@@ -580,6 +586,52 @@ describe('ChartEngine', () => {
     chart.alertLines.move({ x: 0, y: 200.257 });
     chart.alertLines.drop(true);
     expect(moved).toHaveBeenCalledWith('a', 799.74);
+  });
+
+  it('draws the cursors on every pane once, a new indicator’s too (WV2)', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    chart.setIndicatorLines([
+      { ...EMA_LINE, key: 'rsi-1:rsi', group: 'rsi-1', output: 'rsi', ownPane: true },
+    ]);
+    for (const frame of frames.splice(0)) frame(0);
+    chart.setIndicatorLines([]);
+    chart.setIndicatorLines([
+      { ...EMA_LINE, key: 'rsi-1:rsi', group: 'rsi-1', output: 'rsi', ownPane: true },
+    ]);
+    for (const frame of frames.splice(0)) frame(0);
+    expect(lwc.state.panes.map((pane) => pane.primitives.length)).toEqual([1, 1]);
+  });
+
+  it('draws an earlier period up to the last bar, and past it in the room it makes (WV2)', () => {
+    const { engine: chart, candles } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    const last = BARS.length - 1;
+    const tails = () =>
+      (lwc.state.series.find((s) => s.kind !== 'Histogram')?.primitives ?? []).filter(
+        (p): p is LeadTail => p instanceof LeadTail,
+      );
+    const range = (tail: LeadTail | undefined) =>
+      tail?.autoscaleInfo(0 as Logical, 500 as Logical)?.priceRange;
+    expect(candles.primitives).toEqual(expect.arrayContaining(tails()));
+
+    // From the bar before the last on: two values on bars, then forty more, the last ones higher.
+    const values = [100, 110, ...Array.from({ length: 40 }, (_, i) => 120 + i)];
+    chart.setPeriods([{ values, over: last - 1 }]);
+    const [line, ahead, second] = tails();
+    expect(range(line)).toEqual({ minValue: 100, maxValue: 110 });
+    expect(range(ahead)).toEqual({ minValue: 110, maxValue: 159 }); // it goes on from the last bar
+    expect(range(second)).toBeUndefined();
+    expect(lwc.state.rightOffset).toBe(33);
+
+    chart.setChartType('line');
+    expect(range(tails()[0])).toEqual({ minValue: 100, maxValue: 110 });
+
+    // One that ended before the last bar takes no room; none takes the lines off.
+    chart.setPeriods([{ values: [100], over: 0 }]);
+    expect(lwc.state.rightOffset).toBe(5);
+    chart.setPeriods([]);
+    expect(tails().map(range)).toEqual([undefined, undefined, undefined, undefined]);
   });
 
   it('swaps the main series for another chart type and re-renders the same bars', () => {

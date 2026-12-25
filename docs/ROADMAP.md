@@ -1185,7 +1185,7 @@ Asked for by the user on 2026-12-24 after a second review, which also ran the le
 Picked by the user on 2026-12-24 out of 14 proposals ([WV_PLAN.md](WV_PLAN.md)): twelve of them, and four small faults.
 No calculated number moves. The models, the efforts and the questions of each round are in the plan.
 - [x] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults (2026-12-24, ADR 0258)
-- [ ] WV2 — Two cursors with the difference between them; one period of a symbol over another
+- [x] WV2 — Two cursors with the difference between them; one period of a symbol over another; the top bar with a run in it (2026-12-25, ADR 0260)
 - [ ] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols
 - [ ] WV4 — A wall of small charts for a watchlist, the Screener's results or Holdings
 - [ ] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { clearLedger, freshStart, openTab } from './fixtures.ts';
+import { clearLedger, freshStart, openTab, reload } from './fixtures.ts';
 import { seedLedger } from './ledgerSeed.ts';
 
 /** Phase QW (docs/QW_PLAN.md): the gains' and the losses' own colours (QW1, ADR 0248), and the
@@ -139,21 +139,36 @@ test('an alert’s error keeps the form where it was, so the click is not lost',
   await expect(form).toBeHidden();
 });
 
-/** The widest any button of the top bar passes the window's right edge, in px (0: none does). */
+/** The widest any button of the top bar passes the next one's left edge, or the last the window's
+ *  right edge, in px (0: none does). */
 const overflow = (page: Page) =>
   page.evaluate(() => {
-    const right = window.innerWidth;
     // Not a menu's rows: one that is closing keeps its place of before.
     const buttons = [
       ...document.querySelectorAll('[aria-label="App toolbar"] button:not([role^="menuitem"])'),
     ];
-    return Math.max(0, ...buttons.map((b) => Math.round(b.getBoundingClientRect().right - right)));
+    const boxes = buttons.map((b) => b.getBoundingClientRect()).filter((box) => box.width > 0);
+    return Math.max(
+      0,
+      ...boxes.map((box, i) => Math.round(box.right - (boxes[i + 1]?.left ?? window.innerWidth))),
+    );
   });
 
-test('no button of the top bar leaves the window, from 1280 to 1920, long layout name or not', async ({
+test('no button of the top bar leaves the window or covers another, from 1280 to 1920: long layout name or not, a run or not', async ({
   page,
 }) => {
   test.slow();
+  let run = false; // a backfill at 42%: its chip is in the bar (WV2)
+  await page.route('**/api/backfill', async (route) => {
+    const body = (await (await route.fetch()).json()) as object;
+    const running = {
+      running: true,
+      current: { symbol: 'AAPL', series: '5m' },
+      done_days: 42,
+      total_days: 100,
+    };
+    await route.fulfill({ json: run ? { ...body, ...running } : body });
+  });
   await page.goto('/');
   const layout = page.getByRole('button', { name: /^Layout: / });
   await layout.waitFor();
@@ -176,6 +191,12 @@ test('no button of the top bar leaves the window, from 1280 to 1920, long layout
   await rename.getByRole('textbox').press('Enter');
   await expect(layout).toHaveAccessibleName(/^Layout: Swing trades/);
   await walk('long');
+  run = true;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await reload(page);
+  await expect(page.getByRole('button', { name: 'Backfill 42% done: show it' })).toBeVisible();
+  await expect(layout).toHaveAccessibleName(/^Layout: Swing trades/);
+  await walk('long, with a run');
   expect(bad).toEqual([]);
 });
 

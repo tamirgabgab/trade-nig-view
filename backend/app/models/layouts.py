@@ -12,6 +12,7 @@ chart alone in the one-chart grid (``layout_v1_to_v2``).
 from __future__ import annotations
 
 import unicodedata
+from datetime import date
 from typing import Annotated, Literal, cast
 
 from pydantic import (
@@ -232,6 +233,26 @@ class EquityCompareSettings(BaseModel):
     sweep: EquitySweepSettings = Field(default_factory=EquitySweepSettings)
 
 
+#: Earlier periods a chart draws over itself at most.
+MAX_PERIODS = 2
+
+
+class LayoutPeriod(BaseModel):
+    """An earlier period of the symbol, drawn over its chart (WV2, ADR 0260). A time is a day, or
+    a bar's instant in UTC epoch seconds."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: int | date = Field(description="Its first bar is the first one on or after this")
+    end: date | None = Field(description="Its last day; null: up to the bar it is drawn from")
+    over: int | date = Field(description="The chart's bar its first bar is drawn on")
+
+
+def omit_empty(value: list[object]) -> bool:
+    """Left out when empty, so a document saved before the field reads as it did."""
+    return not value
+
+
 class LayoutChart(BaseModel):
     """One chart of a layout (a whole v1 layout)."""
 
@@ -254,6 +275,12 @@ class LayoutChart(BaseModel):
         default_factory=list[str],
         max_length=MAX_COMPARE,
         description="Symbols drawn as % lines over the chart (Compare)",
+    )
+    periods: list[LayoutPeriod] = Field(
+        default_factory=list[LayoutPeriod],
+        max_length=MAX_PERIODS,
+        description="Earlier periods of the symbol drawn over the chart",
+        exclude_if=omit_empty,
     )
     equity_compare: EquityCompareSettings | None = None
     backdrop: Backdrop | None = Field(

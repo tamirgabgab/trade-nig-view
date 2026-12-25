@@ -107,6 +107,7 @@ export type SidebarTab = (typeof SIDEBAR_TABS)[number];
 export type Modal =
   | 'symbols'
   | 'compare'
+  | 'period'
   | 'indicators'
   | 'interval'
   | 'shortcuts'
