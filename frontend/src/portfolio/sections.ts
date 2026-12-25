@@ -1,6 +1,6 @@
 import type { PageTab } from '../routes.ts';
 
-/** The headed sections of the Portfolio's tabs that Ctrl+K goes to (WV3, ADR 0261), each by its
+/** The headed sections of the Portfolio's tabs that Ctrl+K goes to (WV3, ADR 0263), each by its
  *  `aria-label`, with the words its heading does not say. `sections.test.ts` keeps the names. */
 export const PORTFOLIO_SECTIONS: readonly (readonly [PageTab<'portfolio'>, string, string])[] = [
   ['holdings', 'Employer’s shares', 'rsu espp awards vesting section 102'],

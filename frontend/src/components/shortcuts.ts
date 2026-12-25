@@ -13,7 +13,11 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
   {
     title: 'Every view',
     shortcuts: [
-      { keys: ['Ctrl+K'], action: 'Open the command palette (symbols, indicators, actions)' },
+      {
+        keys: ['Ctrl+K'],
+        action:
+          'Open the command palette (symbols, actions, settings, what you saved, a calculator)',
+      },
       { keys: ['Ctrl+/'], action: 'Open or close the Claude chat' },
       { keys: ['?'], action: 'Show keyboard shortcuts' },
       {
@@ -61,6 +65,11 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['↑', '↓'], action: 'Move the selection' },
       { keys: ['Enter'], action: 'Pick the selected item' },
       { keys: ['Tab'], action: 'Move to the next control' },
+      {
+        keys: ['Ctrl+click', 'Ctrl+Space'],
+        action: 'Pick a row for one action on several symbols (Ctrl+Space in the watchlist)',
+      },
+      { keys: ['Shift+click'], action: 'Pick the rows from the last one picked to this' },
     ],
   },
   {

@@ -25,7 +25,7 @@ function compareWith(symbols: readonly string[]): void {
 }
 
 /**
- * What to do with the rows picked in a list (WV3, ADR 0261), under it: compare them with the
+ * What to do with the rows picked in a list (WV3, ADR 0263), under it: compare them with the
  * chart's symbol, add them to a watchlist, create an alert on each. They stay picked after it.
  */
 export function PickBar({ picks }: { picks: RowPicks }) {

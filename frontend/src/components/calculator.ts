@@ -2,7 +2,7 @@ import type { SymbolInfo } from '../api/market.ts';
 import { DOLLARS, SHEKELS } from './formatNumber.ts';
 
 /**
- * Ctrl+K's calculator (WV3, ADR 0261). A text is read by the small grammar below and worked out
+ * Ctrl+K's calculator (WV3, ADR 0263). A text is read by the small grammar below and worked out
  * from its tree: it is never run as code.
  *
  *     calculation := sum [("in" | "to") currency] ["="]

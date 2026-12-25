@@ -7,7 +7,7 @@ import { atTick } from './formatNumber.ts';
 import { numbering, type Ref } from './ruleDraft.ts';
 import { symbolName } from './symbolName.ts';
 
-/** The alert that each symbol picked in a list gets (WV3, ADR 0261). */
+/** The alert that each symbol picked in a list gets (WV3, ADR 0263). */
 export type EachAlert =
   /** A move from yesterday's close, in %. */
   | { kind: 'move'; way: MoveWay; pct: string }

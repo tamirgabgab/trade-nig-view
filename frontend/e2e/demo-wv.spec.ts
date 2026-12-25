@@ -8,7 +8,7 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
- * WV3 (ADR 0261): 2106 to 2112.
+ * WV3 (ADR 0263): 2115 to 2121.
  */
 
 test.afterEach(saveDemo);
@@ -313,7 +313,7 @@ test('Ctrl+K reaches what you saved, and works a sum out (WV3)', async ({ page }
 
   await demoStep(
     page,
-    '2106',
+    '2115',
     'Ctrl+K, a tab of the Portfolio: Enter opens the page on it',
     async () => {
       await look('stress');
@@ -329,7 +329,7 @@ test('Ctrl+K reaches what you saved, and works a sum out (WV3)', async ({ page }
 
   await demoStep(
     page,
-    '2107',
+    '2116',
     'What you saved, each kind under its own heading: your note on a symbol opens',
     async () => {
       await page.request.put('/api/symbol-notes/MSFT', { data: { note: 'cloud margin' } });
@@ -347,7 +347,7 @@ test('Ctrl+K reaches what you saved, and works a sum out (WV3)', async ({ page }
 
   await demoStep(
     page,
-    '2108',
+    '2117',
     'A sum in Ctrl+K: 100 shares of AAPL in shekels, with the price and the rate it used',
     async () => {
       await look('aapl*100 in ₪');
@@ -368,7 +368,7 @@ test('one action on several symbols (WV3)', async ({ page }) => {
 
   await demoStep(
     page,
-    '2109',
+    '2118',
     'Ctrl+click picks a row, Shift+click a range; the chart stays where it was',
     async () => {
       await expect(row('SPY')).toContainText('330.51'); // the prices are in: the rows stand still
@@ -385,7 +385,7 @@ test('one action on several symbols (WV3)', async ({ page }) => {
 
   await demoStep(
     page,
-    '2110',
+    '2119',
     'Compare: the picked ones against the chart’s symbol, instead of the lines before',
     async () => {
       await bar.getByRole('button', { name: 'Compare' }).click();
@@ -396,7 +396,7 @@ test('one action on several symbols (WV3)', async ({ page }) => {
     },
   );
 
-  await demoStep(page, '2111', 'Add to…: a new watchlist of them, which opens', async () => {
+  await demoStep(page, '2120', 'Add to…: a new watchlist of them, which opens', async () => {
     await bar.getByRole('button', { name: 'Add to…' }).click();
     await page.getByRole('menuitem', { name: 'New watchlist…' }).click();
     const dialog = page.getByRole('dialog', { name: /^Create a watchlist of/ });
@@ -407,7 +407,7 @@ test('one action on several symbols (WV3)', async ({ page }) => {
 
   await demoStep(
     page,
-    '2112',
+    '2121',
     'Alerts…: 3% above each one’s own price, created together; Undo takes all of them off',
     async () => {
       await row('SPY').click({ modifiers: ['Control'] });

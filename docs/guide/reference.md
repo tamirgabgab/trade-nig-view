@@ -247,7 +247,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 
 | Where | Keys | Action |
 |---|---|---|
-| Every view | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
+| Every view | `Ctrl+K` | Open the command palette (symbols, actions, settings, what you saved, a calculator) |
 | Every view | `Ctrl+/` | Open or close the Claude chat |
 | Every view | `?` | Show keyboard shortcuts |
 | Every view | `Alt+Shift+1–9` | Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board or the Portfolio |
@@ -274,6 +274,8 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Lists and menus | `↑` `↓` | Move the selection |
 | Lists and menus | `Enter` | Pick the selected item |
 | Lists and menus | `Tab` | Move to the next control |
+| Lists and menus | `Ctrl+click` `Ctrl+Space` | Pick a row for one action on several symbols (`Ctrl+Space` in the watchlist) |
+| Lists and menus | `Shift+click` | Pick the rows from the last one picked to this |
 | Tabs | `←` `→` | The previous or next tab |
 | Tabs | `Home` `End` | The first or last tab |
 | Toolbars | `↑` `↓` | Move along the drawing toolbar or the sidebar's icons |

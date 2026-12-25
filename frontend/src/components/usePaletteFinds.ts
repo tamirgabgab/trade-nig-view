@@ -55,7 +55,7 @@ const TAB_WORDS: Record<string, string> = {
   'portfolio/goals': 'target amount date monthly saving',
 };
 
-/** Where Ctrl+K can go beside the actions (WV3, ADR 0261): the pages' tabs and the Portfolio's
+/** Where Ctrl+K can go beside the actions (WV3, ADR 0263): the pages' tabs and the Portfolio's
  *  sections, every setting, then what the user saved. */
 export function usePaletteFinds(): Command[] {
   const client = useQueryClient();

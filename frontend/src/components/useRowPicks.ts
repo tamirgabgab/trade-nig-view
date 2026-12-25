@@ -27,7 +27,7 @@ const picks = (event: MouseEvent) =>
   !(event.target as Element).closest('input, button:not([data-symbol-menu])');
 
 /**
- * Rows picked in a list (WV3, ADR 0261), the same in the watchlist, the screener's result, the
+ * Rows picked in a list (WV3, ADR 0263), the same in the watchlist, the screener's result, the
  * holdings and the movers. `rows`: as shown, in their order; one that is not shown is not picked.
  * `list`: another one starts with nothing picked.
  */

@@ -28,7 +28,7 @@ function shownAmount({ value, currency }: Amount): string {
     : format(value, 'money', { currency, yours: false });
 }
 
-/** `text` worked out for Ctrl+K (WV3, ADR 0261), or null when it is not a calculation. A price is
+/** `text` worked out for Ctrl+K (WV3, ADR 0263), or null when it is not a calculation. A price is
  *  asked for once the typing rests: a quote puts its symbol at the head of the backfill queue. */
 export function useCalculation(text: string): Answer | null {
   const symbols = useSymbols().data ?? NONE;

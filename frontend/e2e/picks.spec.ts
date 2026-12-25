@@ -4,9 +4,9 @@ import { freshStart, openTab } from './fixtures.ts';
 import { seedLedger } from './ledgerSeed.ts';
 
 /**
- * Picking several rows (WV3, ADR 0261) means the same in the four lists: Ctrl+click adds a row,
+ * Picking several rows (WV3, ADR 0263) means the same in the four lists: Ctrl+click adds a row,
  * the checkboxes show, the bar under the list acts on them, and no row moves. The watchlist's own
- * steps are the demo's (demo-wv.spec.ts 2109 to 2112).
+ * steps are the demo's (demo-wv.spec.ts 2118 to 2121).
  */
 
 const bar = (page: Page) => page.getByRole('toolbar', { name: 'Selected symbols' });

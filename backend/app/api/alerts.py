@@ -2,7 +2,7 @@
 runs (``app.data.alerts``): list them with the log of their firings, create one, change a price
 alert in place (QW3), pause or resume it, delete it, clear the log. The page polls the list and
 shows each new firing (``seq``). DT7 (ADR 0127): a plan's three alerts in one call, and deleting
-the expired dated alerts. WV3 (ADR 0261): one alert each for several symbols in one call.
+the expired dated alerts. WV3 (ADR 0263): one alert each for several symbols in one call.
 """
 
 from __future__ import annotations

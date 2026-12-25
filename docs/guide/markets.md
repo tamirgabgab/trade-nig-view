@@ -60,6 +60,7 @@ One market at a time, five stocks.
   card's period; **Volume** ignores the period and ranks the last bar's volume against the mean of the 20 bars
   before it ("so far" while the day's bar is still forming: a partial day against full days).
 - **A symbol** in the table: charts it. Beside it, a line of its last 20 daily closes, whatever the period.
+- `Ctrl`+click rows, or tick their boxes, for [one action on several symbols](learn:guide-chart#several-symbols).
 
 ## Breadth
 

@@ -39,7 +39,7 @@ const RSI: Ref = {
 };
 const BARS = INTERVALS.filter((i) => !isSecondInterval(i));
 
-/** Create alerts on the symbols picked in a list (WV3, ADR 0261): one each, all or none. */
+/** Create alerts on the symbols picked in a list (WV3, ADR 0263): one each, all or none. */
 export function PickedAlertsDialog() {
   const symbols = useUiStore((s) => (s.modal === 'pickedAlerts' ? s.pickedSymbols : null));
   const { shown, attrs, key } = usePresence(symbols);
