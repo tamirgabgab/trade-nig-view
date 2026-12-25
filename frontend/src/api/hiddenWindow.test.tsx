@@ -18,7 +18,7 @@ function Asks() {
   useAccountNotes();
   useSymbolQuote('AAPL', true);
   useShownQuotes();
-  return <RunStatus />;
+  return <RunStatus short={false} />;
 }
 
 afterEach(() => {

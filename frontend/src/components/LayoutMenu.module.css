@@ -1,6 +1,7 @@
 /* The bar's one part that gives way (QW2): a long name shortens, so no button leaves the window. */
 .room {
   min-width: 0;
+  max-width: 100%;
 }
 
 .button {
