@@ -59,7 +59,8 @@ nothing is sent: each line is read from the accounts, the boards, the saved mode
   place.
   - an account that its [stop rule](#the-stop-rule) or the [kill switch](#limits-and-the-kill-switch) stopped: resume it
     or retire it. An account you paused yourself is not here;
-  - a rule or a saved model that passed its board and its robustness check and has no paper account yet;
+  - a rule or a saved model that passed its board and its robustness check and has no paper account yet.
+    One whose profile already runs an account is not here: its line below says to retire that account first;
   - the [research agent](#research-agent)'s proposals you have not answered;
   - what each account buys and sells at its next open, or at the price its order waits for.
   
