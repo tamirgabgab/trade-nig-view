@@ -204,13 +204,24 @@ describe('Ranking (QB8)', () => {
     expect(screen.getByText(/BH over its own 2 horizons/)).toBeInTheDocument();
   });
 
-  it('says not tested, not fails, for a test with days but no p', async () => {
+  it('says in one line why tests did not run, in place of their rows (BT5)', async () => {
     const base = summary(false);
-    stub({ ...base, tests: [{ ...test('beta', 10, false), p: null, q: null, days: 1 }] });
+    const none = { p: null, q: null };
+    const empty = { ...test('composite', 5, false), ...none, ic: null, days: 0 };
+    const short = { ...test('beta', 5, false), ...none, days: 1 };
+    stub({ ...base, stocks: 4, composite: [empty], tests: [test('momentum', 10, false), short] });
     renderWithQuery(<Ranking />);
+    // Some of them: the rows that ran, and the line.
     const table = await screen.findByRole('table', { name: 'Feature tests' });
-    expect(within(table).getByText('Not tested')).toBeInTheDocument();
-    expect(within(table).queryByText('Fails')).toBeNull();
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(
+      screen.getByText('1 of 2 not tested: too few days, or no spread between them.'),
+    ).toBeInTheDocument();
+    // None: no table.
+    expect(screen.queryByRole('table', { name: 'Composite tests' })).toBeNull();
+    expect(
+      screen.getByText('Not tested: a day needs 30 stocks, and 4 have bars.'),
+    ).toBeInTheDocument();
   });
 });
 

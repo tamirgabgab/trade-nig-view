@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import type { DrawdownPeriod } from '../api/backtest.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
@@ -91,6 +91,7 @@ export function EquityChart({
   const [ref, width] = useChartWidth();
   const textScale = useSettingsStore((s) => s.textScale);
   const [axis, setAxis] = useState<Scale>('auto');
+  const reason = useId();
   const n = equity.length;
   const last = Math.max(n - 1, 0);
   const dd = useMemo(() => drawdown(equity, capital), [equity, capital]);
@@ -138,7 +139,9 @@ export function EquityChart({
     const ticks = (logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map(
       (t) => [t, format(t, 'money')] as const,
     );
-    const ddTicks = showDd ? [0, ddLow / 2, ddLow].map((t) => [t, formatFraction(t)] as const) : [];
+    const ddTicks = showDd
+      ? niceTicks(ddLow, 0, 3).map((t) => [t, formatFraction(t)] as const)
+      : [];
     return { lo, hi, ddLow, ticks, ddTicks };
   };
   const view = usePageChart({
@@ -241,14 +244,19 @@ export function EquityChart({
       controls={
         controls && (
           <div className={styles.scale}>
+            {/* Auto's rule is the field's tooltip (BT5); a Log that cannot be drawn is said. */}
             {why !== null && (
-              <span className={styles.why} title={why}>
+              <span id={reason} className={axis === 'log' ? styles.why : 'visually-hidden'}>
                 {why}
               </span>
             )}
-            <label className={`${fieldStyles.field} ${fieldStyles.inline}`}>
+            <label
+              className={`${fieldStyles.field} ${fieldStyles.inline}`}
+              title={why ?? undefined}
+            >
               Scale
               <select
+                aria-describedby={why === null ? undefined : reason}
                 value={axis}
                 onChange={(event) => {
                   setAxis(event.target.value as Scale);
@@ -272,7 +280,7 @@ export function EquityChart({
               </text>
             </g>
           ))}
-          {/* The drawdown's own % scale: 0, the middle and the deepest. */}
+          {/* The drawdown's own % scale, at round numbers from 0 down. */}
           {ddTicks.map(([t, text]) => (
             <g key={`d${String(t)}`}>
               <line className={styles.grid} x1={left} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />

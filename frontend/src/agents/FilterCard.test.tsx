@@ -121,15 +121,35 @@ describe('FilterCard (AG6)', () => {
         'Not enough yet (0 of 20 trades taken by a fitted filter): no verdict.',
       ),
     ).toBeInTheDocument();
+    // The statistics with enough behind them, and one line on the others (BT5).
     const table = screen.getByRole('table', { name: 'With and without the filter' });
-    expect(within(table).getAllByText('Not enough yet (30 of 60 daily returns)')).toHaveLength(4);
-    const refits = screen.getByRole('table', { name: 'Refits' });
-    expect(within(refits).getAllByText('No filter: Not enough yet (12 of 50 events)')).toHaveLength(
-      2,
-    );
-    expect(within(refits).getByText('Now (the recommendations’)')).toBeInTheDocument();
+    expect(
+      within(table)
+        .getAllByRole('rowheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Hit rate', 'Average win and loss', 'Trades']);
+    expect(
+      screen.getByText('Sharpe, a year, Deflated Sharpe: not enough yet (30 of 60 daily returns).'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Refits' })).toBeNull();
+    expect(
+      screen.getByText('No filter in 2 of its 2 fits; now: Not enough yet (12 of 50 events).'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Not enough yet (12 of 100 independent outcomes)')).toBeInTheDocument();
     expect(screen.getByText('No filter')).toBeInTheDocument(); // the trade's: no model then
+  });
+
+  it('has no table when no statistic has enough behind it (BT5)', async () => {
+    const few = side(null, null);
+    few.trades.enough = { have: 4, need: 20, ok: false };
+    const none = { ...YOUNG, unfiltered_stats: few, filtered_stats: few };
+    stubFetchJson(200, ready({ ...none, total: 4, taken: 4 }));
+    renderWithQuery(<FilterCard profile="position" model="M" zone="UTC" waiting={false} />);
+    expect(await screen.findByText('4 trades: 4 taken, 0 passed on.')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'With and without the filter' })).toBeNull();
+    expect(
+      screen.getByText('Hit rate, Average win and loss: not enough yet (4 of 20 trades).'),
+    ).toBeInTheDocument();
   });
 
   it('shows its edge against the null, both sides, the refits and the curves', async () => {
