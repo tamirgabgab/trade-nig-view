@@ -1724,9 +1724,9 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2092 [BT1]", _set(BOARD, "run", to=None), "PASS", "last runs read: 1; idle cash earns 2%"),
     ("2122 [WV3]", _set(YAHOO_DOLLAR, "usd_ils", to=None), "FAIL", "no dollar rate yet from yahoo"),
     ("2122 [WV3]", _set(YAHOO_DOLLAR, "usd_ils", "rate", to=0.32), "FAIL", "90.00% apart"),
-    ("2133 [WV4]", _set(WALL, 1, "change", to=0.03), "FAIL", "over 1Y: MSFT"),
+    ("2143 [WV4]", _set(WALL, 1, "change", to=0.03), "FAIL", "over 1Y: MSFT"),
     (
-        "2133 [WV4]",
+        "2143 [WV4]",
         _set(WALL, to=(200, [{"symbol": "AAPL", "change": None}])),
         "SKIP",
         "a year of daily",

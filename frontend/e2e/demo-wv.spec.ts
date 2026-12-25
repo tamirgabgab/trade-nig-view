@@ -8,7 +8,7 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
- * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0264): 2127 to 2132.
+ * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0267): 2137 to 2142.
  */
 
 test.afterEach(saveDemo);
@@ -443,7 +443,7 @@ test('the wall: every symbol of a list as a small chart (WV4)', async ({ page })
 
   await demoStep(
     page,
-    '2127',
+    '2137',
     'Wall, above the watchlist: each of its symbols as a small chart, with today and six months',
     async () => {
       await page.getByRole('button', { name: 'Wall', exact: true }).click();
@@ -456,7 +456,7 @@ test('the wall: every symbol of a list as a small chart (WV4)', async ({ page })
 
   await demoStep(
     page,
-    '2128',
+    '2138',
     'The range is of all the cards: candles at 3M, a line again at 1Y',
     async () => {
       const bodies = card('AAPL').locator('path[data-body]');
@@ -471,7 +471,7 @@ test('the wall: every symbol of a list as a small chart (WV4)', async ({ page })
 
   await demoStep(
     page,
-    '2129',
+    '2139',
     'Change over 1Y puts the strongest first; Same scale sets them all on one scale of percent',
     async () => {
       await page.getByRole('combobox', { name: 'Sort' }).selectOption('Change over 1Y');
@@ -485,7 +485,7 @@ test('the wall: every symbol of a list as a small chart (WV4)', async ({ page })
     },
   );
 
-  await demoStep(page, '2130', 'Large, Medium, Small: fewer cards a row, or more', async () => {
+  await demoStep(page, '2140', 'Large, Medium, Small: fewer cards a row, or more', async () => {
     const width = async () => (await cards.first().boundingBox())?.width ?? 0;
     const wide: number[] = [];
     for (const size of ['Large', 'Medium', 'Small']) {
@@ -499,7 +499,7 @@ test('the wall: every symbol of a list as a small chart (WV4)', async ({ page })
 
   await demoStep(
     page,
-    '2131',
+    '2141',
     'All holdings on the wall, with the average cost on each; Hide amounts takes it off',
     async () => {
       await page.getByRole('combobox', { name: 'List' }).selectOption('All holdings');
@@ -513,7 +513,7 @@ test('the wall: every symbol of a list as a small chart (WV4)', async ({ page })
 
   await demoStep(
     page,
-    '2132',
+    '2142',
     'Ctrl+click two cards and Wall: those two alone; a click on one opens its daily chart',
     async () => {
       await page.getByRole('combobox', { name: 'List' }).selectOption('Default');

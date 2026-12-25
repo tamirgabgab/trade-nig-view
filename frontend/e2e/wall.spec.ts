@@ -4,7 +4,7 @@ import { adjusted, dailyRows, freshStart, openTab } from './fixtures.ts';
 import { seedLedger } from './ledgerSeed.ts';
 
 /**
- * The wall of charts (WV4, ADR 0264): every list opens it, only the cards on the screen ask for
+ * The wall of charts (WV4, ADR 0267): every list opens it, only the cards on the screen ask for
  * their charts, in one request, and a card's numbers are the bars'. The steps a person would watch
  * are the demo's (demo-wv.spec.ts).
  */

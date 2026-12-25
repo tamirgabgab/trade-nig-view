@@ -1,4 +1,4 @@
-# ADR 0264 — The wall: every symbol of a list as a small chart
+# ADR 0267 — The wall: every symbol of a list as a small chart
 
 - Status: Accepted (2026-12-25)
 - Round: WV4 (`docs/WV_PLAN.md`). Builds on the period returns of Sectors (ADR

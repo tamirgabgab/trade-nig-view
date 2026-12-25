@@ -81,7 +81,7 @@ function emptyOf(source: WallSource): { text: string; label: string; go: () => v
 }
 
 /**
- * The wall of charts (WV4, ADR 0264): every symbol of a list as a small chart of its daily bars.
+ * The wall of charts (WV4, ADR 0267): every symbol of a list as a small chart of its daily bars.
  * The cards on the screen ask for their charts together, in one request; a sort by the range's
  * change and Same scale read the numbers of the whole list, so nothing moves while scrolling.
  */

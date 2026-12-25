@@ -1993,7 +1993,7 @@ CHECKS: list[Check] = [
     Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
     Check("2111 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
     Check("2122 [WV3]", "Ctrl+K's calculator: the dollar from both sources", _dollar),
-    Check("2133 [WV4]", "the wall's change over a year against Sectors", _wall),
+    Check("2143 [WV4]", "the wall's change over a year against Sectors", _wall),
 ]
 
 
