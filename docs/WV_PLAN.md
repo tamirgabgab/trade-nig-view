@@ -1,6 +1,6 @@
 # Phase WV — Find it, see it whole, know where it came from (plan)
 
-- Status: **WV1 done** (2026-12-24, ADR 0258). Next: WV2.
+- Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260). Next: WV3.
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.
@@ -78,6 +78,8 @@ bars; **Run until a condition** on the replay's bar; the four faults. Of F1, mea
 that does not (the symbols of an opened row) scrolls in its own frame.
 
 ## WV2 — two cursors, and a period over another
+**Built** (ADR [0260](adr/0260-two-cursors-and-an-earlier-period.md)).
+
 The user's answers (2026-12-25), which bind:
 - **The cursors' table is in the Data window:** every value at A, at B and B − A.
 - **The cursors stay on their dates** when the symbol or the interval changes: one pair for the app, on every chart of the grid. They go when
