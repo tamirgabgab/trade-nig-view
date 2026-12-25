@@ -33,6 +33,7 @@ from tests.conftest import Budget
 
 URL = "/api/leaderboard"
 _SMA = {"indicator": 0, "output": "ma"}
+WHY = {"reason": "not worth its place"}
 _lt = {"left": {"price": "close"}, "op": "lt", "right": _SMA}
 _gt = {"left": {"price": "close"}, "op": "gt", "right": _SMA}
 
@@ -630,12 +631,19 @@ def test_claude_proposes_a_family_that_a_resumed_run_walks(
     assert {r["family"] for r in run["rows"]} >= {proposed["id"]}
 
     # Removed: off the families and the run, its trials still counted.
-    gone = client.delete(f"{URL}/long_term/families/{proposed['id']}")
-    assert gone.status_code == 204
+    path = f"{URL}/long_term/families/{proposed['id']}"
+    for nothing in ({}, {"reason": " "}):  # why is asked (BT4)
+        assert client.delete(path, params=nothing).status_code == 422
+    assert client.delete(path, params={"reason": "too close to the first"}).status_code == 204
+    fell = client.get("/api/lifecycle").json()["failures"]
+    mine = [f for f in fell if f["name"] == "Above the EMA"]
+    assert sorted((f["side"], f["stage"], f["why"], f["tries"]) for f in mine) == [
+        (side, "dismissed", "too close to the first", 1) for side in ("both", "long")
+    ]
     board = client.get(f"{URL}/long_term").json()
     assert all(not f["claude"] for f in board["families"])
     assert all(r["family"] != proposed["id"] for r in board["run"]["rows"])
-    assert client.delete(f"{URL}/long_term/families/weekly_trend").status_code == 404
+    assert client.delete(f"{URL}/long_term/families/weekly_trend", params=WHY).status_code == 404
 
 
 def test_a_family_sized_by_the_har_rv_forecast_is_sent_back(
@@ -745,7 +753,7 @@ def test_a_family_is_not_removed_while_a_run_may_use_it(
     store = cast("DocumentStore", client.app.state.leaderboard)  # type: ignore[attr-defined]
     kept: Document = {"schema_version": 1, "families": [{"id": "claude_1"}]}
     store.put("day:claude", 0, kept)
-    r = client.delete(f"{URL}/day/families/claude_1")
+    r = client.delete(f"{URL}/day/families/claude_1", params=WHY)
     assert r.status_code == 409
     assert r.json()["detail"] == "A leaderboard run is using this family; stop it first"
     assert store.get("day:claude")[:2] == (1, kept)  # pyright: ignore[reportOptionalSubscript]
@@ -769,4 +777,4 @@ def test_a_run_reads_as_running_until_its_thread_ends(
     client.post(f"{URL}/long_term/run", json=long_term(symbols))
     assert finish(client, "long_term")["run"]["status"] != "running"
     # Not 409 (busy): the run is over, and there is no such family.
-    assert client.delete(f"{URL}/long_term/families/weekly_trend").status_code == 404
+    assert client.delete(f"{URL}/long_term/families/weekly_trend", params=WHY).status_code == 404

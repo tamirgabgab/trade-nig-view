@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.agent import accounts as acc
 from app.agent.service import AgentService, describe
+from app.api import failures
 from app.api import trend_portfolio as board
 from app.api.agents import Desk
 from app.backtest.market import close_times
@@ -56,7 +57,12 @@ def _board(api: TestClient, **changes: Any) -> dict[str, Any]:
 @pytest.fixture
 def run(api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """The board's run of that Friday."""
+
+    def then() -> str:
+        return "2026-10-30T20:00:00+00:00"
+
     monkeypatch.setattr(board, "date", Friday)
+    monkeypatch.setattr(failures, "now_text", then)
     return _board(api)
 
 

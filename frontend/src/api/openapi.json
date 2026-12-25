@@ -7690,7 +7690,7 @@
           "research"
         ],
         "summary": "Decide Proposal",
-        "description": "Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted), or an\napproved one back to proposed, its watcher deleted (the chat's Undo, XY11).",
+        "description": "Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted, with the\nuser's reason in the failure log), or an approved one back to proposed, its watcher deleted\n(the chat's Undo, XY11).",
         "operationId": "decide_proposal_api_research_agent_proposals__proposal_id__put",
         "parameters": [
           {
@@ -7723,6 +7723,55 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "No such proposal (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/agent/proposals/{proposal_id}/test": {
+      "post": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Test Proposal",
+        "description": "Test as a strategy (BT4): the proposal's rule among the Position board's, for its next run\nto walk.",
+        "operationId": "test_proposal_api_research_agent_proposals__proposal_id__test_post",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A leaderboard or a passport is running"
           },
           "404": {
             "description": "No such proposal (problem+json)"
@@ -10457,6 +10506,54 @@
         }
       }
     },
+    "/api/accounts/trend": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Start Trend",
+        "description": "A new account on a row of the Portfolio board (module docstring): it decides at the last\nclose before the next session, and buys at that session's open. Any row may be tried on\npaper; what its evidence lacks is the page's warning.",
+        "operationId": "start_trend_api_accounts_trend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrendAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A leaderboard or a passport is running"
+          },
+          "404": {
+            "description": "The Portfolio board has no such row (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/limits": {
       "get": {
         "tags": [
@@ -11007,14 +11104,14 @@
         }
       }
     },
-    "/api/accounts/{agent_id}/retire": {
+    "/api/accounts/{agent_id}/rule": {
       "post": {
         "tags": [
           "accounts"
         ],
-        "summary": "Retire Account",
-        "description": "Sold at this moment and stopped for good; it stays in the history.",
-        "operationId": "retire_account_api_accounts__agent_id__retire_post",
+        "summary": "Rule Account",
+        "description": "The stop rule from now on (BT4), dated in the journal; it stays.",
+        "operationId": "rule_account_api_accounts__agent_id__rule_post",
         "parameters": [
           {
             "name": "agent_id",
@@ -11045,6 +11142,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{agent_id}/retire": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Retire Account",
+        "description": "Sold at this moment and stopped for good; it stays in the history with why (BT4), and its\nrule in the failure log.",
+        "operationId": "retire_account_api_accounts__agent_id__retire_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__accounts__RetireIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lifecycle": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Get Lifecycle",
+        "operationId": "get_lifecycle_api_lifecycle_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lifecycle"
                 }
               }
             }
@@ -17739,7 +17912,7 @@
           "leaderboard"
         ],
         "summary": "Remove Family",
-        "description": "Remove a family Claude proposed, and its rows from the last run (its trials stay counted:\nthey were tried). Refused while a run is alive: it may be walking the family.",
+        "description": "Remove a family Claude or the research agent proposed, and its rows from the last run (its\ntrials stay counted: they were tried, and the failure log keeps why). Refused while a run is\nalive: it may be walking the family.",
         "operationId": "remove_family_api_leaderboard__profile__families__family__delete",
         "parameters": [
           {
@@ -17758,6 +17931,19 @@
               "type": "string",
               "title": "Family"
             }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Why, for the failure log (BT4)",
+              "title": "Reason"
+            },
+            "description": "Why, for the failure log (BT4)"
           }
         ],
         "responses": {
@@ -17768,7 +17954,7 @@
             "description": "A leaderboard or a passport is running"
           },
           "404": {
-            "description": "No family of Claude's with this id"
+            "description": "No added family with this id"
           },
           "422": {
             "description": "Validation Error",
@@ -19488,8 +19674,19 @@
             },
             "type": "array",
             "maxItems": 50,
-            "minItems": 1,
-            "title": "Strategies"
+            "title": "Strategies",
+            "description": "At least one; none for a trend portfolio's account"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A trend portfolio's account (BT4), in place of strategies"
           },
           "currency": {
             "type": "string",
@@ -19573,6 +19770,12 @@
               }
             ],
             "description": "The risk limits (AG4); null: none"
+          },
+          "stop_below_band": {
+            "type": "boolean",
+            "title": "Stop Below Band",
+            "description": "The stop rule (BT4), set before it opened: its record under its expected band pauses it",
+            "default": false
           }
         },
         "type": "object",
@@ -20033,6 +20236,17 @@
               }
             ],
             "description": "Its limits now (AG4); null: none"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendNow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A trend portfolio's account (BT4)"
           }
         },
         "type": "object",
@@ -22710,7 +22924,7 @@
               }
             ],
             "title": "State",
-            "description": "Its last final session against the band; null: none yet"
+            "description": "Its last final session against the band; null: under 60 sessions"
           }
         },
         "type": "object",
@@ -23953,6 +24167,118 @@
           "telegram"
         ],
         "title": "BoardSnapshot"
+      },
+      "Bot": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "tested",
+              "paper",
+              "retired"
+            ],
+            "title": "Stage"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "proposal",
+              "rule",
+              "model",
+              "account"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The proposal's or the account's; a rule's row on its board; a model's name"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileId"
+              },
+              {
+                "type": "string",
+                "const": "portfolio"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board",
+            "description": "Where its rule is run"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beat",
+                  "risk"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs",
+            "description": "What it lacks to move on, in words"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "When it was found, opened or retired"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "Why it was retired, in the user's words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "kind",
+          "id",
+          "board",
+          "name",
+          "side",
+          "role",
+          "needs"
+        ],
+        "title": "Bot"
       },
       "BoundOut": {
         "properties": {
@@ -34708,6 +35034,103 @@
         ],
         "title": "FactorRow"
       },
+      "Fall": {
+        "properties": {
+          "board": {
+            "type": "string",
+            "title": "Board",
+            "description": "A board's name, research (a proposal) or account"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side",
+            "description": "null: it never ran"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beat",
+                  "risk"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "out_of_sample",
+                  "holdout",
+                  "robustness",
+                  "paper",
+                  "dismissed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage",
+            "description": "null: it never fell, its runs are counted"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "at": {
+            "type": "string",
+            "title": "At",
+            "description": "When (UTC, ISO 8601)"
+          },
+          "tries": {
+            "type": "integer",
+            "title": "Tries",
+            "description": "Runs that tried it"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed",
+            "description": "When a run of it after that passed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "board",
+          "name",
+          "side",
+          "role",
+          "stage",
+          "why",
+          "at",
+          "tries"
+        ],
+        "title": "Fall"
+      },
       "Family": {
         "properties": {
           "candidates": {
@@ -34844,6 +35267,12 @@
             "type": "boolean",
             "title": "Claude",
             "description": "Proposed by Claude (it can be removed)",
+            "default": false
+          },
+          "research": {
+            "type": "boolean",
+            "title": "Research",
+            "description": "Found by the research agent, on days this board scores (BT4; removable)",
             "default": false
           }
         },
@@ -41525,7 +41954,8 @@
               "resume",
               "retire",
               "block",
-              "kill"
+              "kill",
+              "rule"
             ],
             "title": "Kind"
           },
@@ -41626,7 +42056,7 @@
               }
             ],
             "title": "Action",
-            "description": "order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit; block: blocked, trimmed or stop (AG4)"
+            "description": "order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit; block: blocked, trimmed or stop (AG4); a trend portfolio's order or fill: buy or sell (BT4)"
           },
           "side": {
             "anyOf": [
@@ -41649,7 +42079,8 @@
                 "type": "null"
               }
             ],
-            "title": "Reason"
+            "title": "Reason",
+            "description": "A decision's; a pause's: below_band, its stop rule (BT4)"
           },
           "units": {
             "anyOf": [
@@ -41698,7 +42129,7 @@
               }
             ],
             "title": "Detail",
-            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`"
+            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`"
           }
         },
         "type": "object",
@@ -43806,6 +44237,14 @@
               }
             ],
             "description": "The last passport asked for since the app started (BT3)"
+          },
+          "fallen": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Fall"
+            },
+            "type": "object",
+            "title": "Fallen",
+            "description": "Rules that fell before the last run (BT4), by their row there (`<family>:<side>`), judged by its role"
           }
         },
         "type": "object",
@@ -52736,6 +53175,31 @@
         ],
         "title": "Level"
       },
+      "Lifecycle": {
+        "properties": {
+          "bots": {
+            "items": {
+              "$ref": "#/components/schemas/Bot"
+            },
+            "type": "array",
+            "title": "Bots"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/Fall"
+            },
+            "type": "array",
+            "title": "Failures",
+            "description": "Every rule that fell, the newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bots",
+          "failures"
+        ],
+        "title": "Lifecycle"
+      },
       "LimitMath": {
         "properties": {
           "id": {
@@ -53234,9 +53698,12 @@
             "enum": [
               "open",
               "close",
-              "reverse"
+              "reverse",
+              "buy",
+              "sell"
             ],
-            "title": "Action"
+            "title": "Action",
+            "description": "buy and sell: a trend portfolio's, a part of a position (BT4)"
           },
           "side": {
             "type": "integer",
@@ -60540,6 +61007,12 @@
               }
             ],
             "description": "null: the profile's (AG4)"
+          },
+          "stop_below_band": {
+            "type": "boolean",
+            "title": "Stop Below Band",
+            "description": "The stop rule (BT4): its record under its band, from 60 sessions on, pauses it",
+            "default": true
           }
         },
         "type": "object",
@@ -60756,6 +61229,45 @@
             ],
             "title": "Dollar",
             "description": "What the dollar's move made: E_0 (X_t - X_0)"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A trend portfolio's (BT4): its models' place"
+          },
+          "stop_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StopRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: it has none (BT4)"
+          },
+          "paused_by_rule": {
+            "type": "boolean",
+            "title": "Paused By Rule",
+            "description": "Paused now, by its stop rule"
+          },
+          "retired_why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired Why",
+            "description": "The user's words (BT4); null: none were asked"
           }
         },
         "type": "object",
@@ -60784,7 +61296,11 @@
           "equity",
           "profit",
           "trading",
-          "dollar"
+          "dollar",
+          "trend",
+          "stop_rule",
+          "paused_by_rule",
+          "retired_why"
         ],
         "title": "PaperAccountOut"
       },
@@ -60996,6 +61512,45 @@
             "title": "Dollar",
             "description": "What the dollar's move made: E_0 (X_t - X_0)"
           },
+          "trend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A trend portfolio's (BT4): its models' place"
+          },
+          "stop_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StopRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: it has none (BT4)"
+          },
+          "paused_by_rule": {
+            "type": "boolean",
+            "title": "Paused By Rule",
+            "description": "Paused now, by its stop rule"
+          },
+          "retired_why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired Why",
+            "description": "The user's words (BT4); null: none were asked"
+          },
           "time": {
             "items": {
               "type": "integer"
@@ -61095,6 +61650,17 @@
               }
             ],
             "description": "Its limits now (AG4); null: none"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendNow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A trend portfolio's assets and next rebalance (BT4)"
           }
         },
         "type": "object",
@@ -61124,6 +61690,10 @@
           "profit",
           "trading",
           "dollar",
+          "trend",
+          "stop_rule",
+          "paused_by_rule",
+          "retired_why",
           "time",
           "curve",
           "held",
@@ -61135,7 +61705,8 @@
           "trades",
           "journal",
           "late",
-          "risk"
+          "risk",
+          "now"
         ],
         "title": "PaperAccountView"
       },
@@ -61807,9 +62378,12 @@
             "enum": [
               "open",
               "close",
-              "reverse"
+              "reverse",
+              "buy",
+              "sell"
             ],
-            "title": "Action"
+            "title": "Action",
+            "description": "buy and sell: a trend portfolio's, a part of a position (BT4)"
           },
           "side": {
             "type": "integer",
@@ -62768,6 +63342,12 @@
               }
             ],
             "description": "null: the strictest of its models' profiles'"
+          },
+          "stop_below_band": {
+            "type": "boolean",
+            "title": "Stop Below Band",
+            "description": "The stop rule (BT4): its record under its band, from 60 sessions on, pauses it",
+            "default": true
           }
         },
         "type": "object",
@@ -64464,6 +65044,30 @@
             ],
             "title": "Decided"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why the user dismissed it (BT4)"
+          },
+          "tested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tested",
+            "description": "Its rule on the Position board (`Test as a strategy`, BT4)"
+          },
           "watcher": {
             "anyOf": [
               {
@@ -64512,6 +65116,20 @@
             ],
             "title": "State",
             "description": "proposed: an approved proposal back (its watcher deleted): Undo (XY11)"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it is dismissed: asked then"
           }
         },
         "additionalProperties": false,
@@ -68503,47 +69121,6 @@
         ],
         "title": "ResponseRequest"
       },
-      "RetireIn": {
-        "properties": {
-          "birth": {
-            "type": "string",
-            "format": "date",
-            "title": "Birth",
-            "description": "The plan's ages"
-          },
-          "early_pct": {
-            "type": "number",
-            "exclusiveMaximum": 100.0,
-            "minimum": 0.0,
-            "title": "Early Pct",
-            "description": "A study fund's tax on all it gives before its lock",
-            "default": 47.0
-          },
-          "provident": {
-            "type": "string",
-            "enum": [
-              "lump_sum",
-              "annuity"
-            ],
-            "title": "Provident",
-            "description": "A provident fund as a lump sum (25% of its real gain at any age) or as an annuity (untaxed from 60)",
-            "default": "lump_sum"
-          },
-          "retirement_age": {
-            "type": "integer",
-            "maximum": 75.0,
-            "minimum": 60.0,
-            "title": "Retirement Age",
-            "description": "A study fund is free 3 years in from this age",
-            "default": 67
-          }
-        },
-        "type": "object",
-        "required": [
-          "birth"
-        ],
-        "title": "RetireIn"
-      },
       "RetireRequest": {
         "properties": {
           "method": {
@@ -68766,7 +69343,7 @@
             "default": false
           },
           "retire": {
-            "$ref": "#/components/schemas/RetireIn"
+            "$ref": "#/components/schemas/app__api__withdraw_retire__RetireIn"
           },
           "uncertain_mean": {
             "type": "boolean",
@@ -78890,6 +79467,38 @@
         ],
         "title": "StopFlipOut"
       },
+      "StopRule": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "title": "Since",
+            "description": "When it was set (UTC, ISO 8601)"
+          },
+          "added": {
+            "type": "boolean",
+            "title": "Added",
+            "description": "To an account that was already running"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions",
+            "description": "Sessions its record has"
+          },
+          "need": {
+            "type": "integer",
+            "title": "Need",
+            "description": "Those it is checked from",
+            "default": 60
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "added",
+          "sessions"
+        ],
+        "title": "StopRule"
+      },
       "Stopped": {
         "properties": {
           "stopped": {
@@ -84826,6 +85435,52 @@
         ],
         "title": "Translation"
       },
+      "TrendAccountIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "way": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "search",
+              "average"
+            ],
+            "title": "Way"
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital",
+            "description": "Shekels; null: Settings > Agents'"
+          },
+          "stop_below_band": {
+            "type": "boolean",
+            "title": "Stop Below Band",
+            "description": "The stop rule (BT4): its record under its band, from 60 sessions on, pauses it",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "way"
+        ],
+        "title": "TrendAccountIn",
+        "description": "An account on a row of the Portfolio board (BT4), as its last run left it."
+      },
       "TrendBoard": {
         "properties": {
           "defaults": {
@@ -84862,6 +85517,21 @@
               }
             ],
             "description": "The last passport asked for (BT3)"
+          },
+          "fallen": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Fall"
+            },
+            "propertyNames": {
+              "enum": [
+                "fixed",
+                "search",
+                "average"
+              ]
+            },
+            "type": "object",
+            "title": "Fallen",
+            "description": "Rows that fell before the last run, judged by its role (BT4)"
           }
         },
         "type": "object",
@@ -84869,7 +85539,8 @@
           "defaults",
           "run",
           "running",
-          "passport"
+          "passport",
+          "fallen"
         ],
         "title": "TrendBoard"
       },
@@ -85028,6 +85699,205 @@
           "passes"
         ],
         "title": "TrendHoldout"
+      },
+      "TrendLeg": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Of the account, %"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "The share decided at that close, %; null: nothing was decided there"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "move": {
+            "type": "number",
+            "title": "Move",
+            "description": "Units the next open buys (sells, under 0), an estimate at that close"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Its last close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "share",
+          "target",
+          "units",
+          "move",
+          "price"
+        ],
+        "title": "TrendLeg",
+        "description": "An asset of a trend portfolio at its last close."
+      },
+      "TrendLine": {
+        "properties": {
+          "times": {
+            "items": {
+              "type": "integer",
+              "maximum": 504.0,
+              "minimum": 2.0
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Times",
+            "description": "Trading days"
+          },
+          "rhythm": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "two_weeks",
+              "month",
+              "quarter"
+            ],
+            "title": "Rhythm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "times",
+          "rhythm"
+        ],
+        "title": "TrendLine"
+      },
+      "TrendNow": {
+        "properties": {
+          "decided": {
+            "type": "string",
+            "format": "date",
+            "title": "Decided",
+            "description": "The close of its last rebalance"
+          },
+          "next": {
+            "type": "string",
+            "format": "date",
+            "title": "Next",
+            "description": "The close the next one is decided at"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/TrendLeg"
+            },
+            "type": "array",
+            "title": "Legs",
+            "description": "The largest share first, the decided one before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decided",
+          "next",
+          "legs"
+        ],
+        "title": "TrendNow",
+        "description": "What a trend portfolio's account holds, and what it does next (BT4)."
+      },
+      "TrendPlan": {
+        "properties": {
+          "way": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "search",
+              "average"
+            ],
+            "title": "Way"
+          },
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 2,
+            "title": "Symbols"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/TrendLine"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Lines",
+            "description": "Traded side by side, each on an equal part of the capital: one, or the average's one a rhythm"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until",
+            "description": "The last day of the data its row read: in-sample"
+          },
+          "record": {
+            "type": "string",
+            "title": "Record",
+            "description": "Its row's daily returns, among the models' records"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "beat",
+              "risk"
+            ],
+            "title": "Role",
+            "description": "The role its row was judged by"
+          },
+          "passes": {
+            "type": "boolean",
+            "title": "Passes",
+            "description": "Its row did what that role asks, out of sample"
+          },
+          "robust": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Robust",
+            "description": "Its row passed every robustness test it ran (BT3); null: they were not run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "way",
+          "symbols",
+          "lines",
+          "until",
+          "record",
+          "role",
+          "passes",
+          "robust"
+        ],
+        "title": "TrendPlan",
+        "description": "What a trend portfolio's account trades (BT4), as its row on the Portfolio board stood\nwhen it opened."
       },
       "TrendPoint": {
         "properties": {
@@ -90061,6 +90931,21 @@
         ],
         "title": "TrackOut"
       },
+      "app__api__accounts__RetireIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "RetireIn"
+      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -90422,6 +91307,47 @@
           "cash"
         ],
         "title": "AccountOut"
+      },
+      "app__api__withdraw_retire__RetireIn": {
+        "properties": {
+          "birth": {
+            "type": "string",
+            "format": "date",
+            "title": "Birth",
+            "description": "The plan's ages"
+          },
+          "early_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Early Pct",
+            "description": "A study fund's tax on all it gives before its lock",
+            "default": 47.0
+          },
+          "provident": {
+            "type": "string",
+            "enum": [
+              "lump_sum",
+              "annuity"
+            ],
+            "title": "Provident",
+            "description": "A provident fund as a lump sum (25% of its real gain at any age) or as an annuity (untaxed from 60)",
+            "default": "lump_sum"
+          },
+          "retirement_age": {
+            "type": "integer",
+            "maximum": 75.0,
+            "minimum": 60.0,
+            "title": "Retirement Age",
+            "description": "A study fund is free 3 years in from this age",
+            "default": 67
+          }
+        },
+        "type": "object",
+        "required": [
+          "birth"
+        ],
+        "title": "RetireIn"
       },
       "app__assistant__chat__ScreenIndicator": {
         "properties": {

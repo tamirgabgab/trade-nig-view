@@ -427,7 +427,7 @@ def _on_models(
             data = None if found is None else found[1].get("model")
             if found is None or data is None:
                 break
-            if not _same_walk(SavedModel.model_validate(data), row, document):
+            if not same_walk(SavedModel.model_validate(data), row, document):
                 break
             cast("Any", data)["evidence"]["passport"] = done.model_dump(mode="json")
             try:
@@ -437,7 +437,7 @@ def _on_models(
                 continue
 
 
-def _same_walk(model: SavedModel, row: RowOut, document: Document) -> bool:
+def same_walk(model: SavedModel, row: RowOut, document: Document) -> bool:
     w, e = model.walk, model.evidence
     if w is None or e is None or (w.family, e.side) != (row.family, row.side):
         return False

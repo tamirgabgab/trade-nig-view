@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
 
+from app.api import failures
 from app.api import trials as tr
 from app.api.backtest import BacktestSettings, engine_settings
 from app.api.deps import (
@@ -62,7 +63,16 @@ from app.backtest.account import AgainstHolding, Role, Share, account_of, passes
 from app.backtest.cash import since
 from app.backtest.engine import Settings
 from app.backtest.evaluation import Moments
-from app.backtest.families import SIDE_LABELS, SIDES, Axis, Family, Side, families_of, variant
+from app.backtest.families import (
+    SIDE_LABELS,
+    SIDES,
+    Axis,
+    Family,
+    Side,
+    families_of,
+    side_of,
+    variant,
+)
 from app.backtest.family_returns import FamilyReturns, Series, daily_excess, on_symbol
 from app.backtest.holdout import annual_return
 from app.backtest.metrics import Metrics, excess_returns
@@ -77,6 +87,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, RevisionConflictError
+from app.models.agent import Reason
 from app.models.bars import Interval
 from app.models.calc import (
     HOLDOUT_PCT,
@@ -207,6 +218,10 @@ class FamilyOut(BaseModel):
     axes: list[AxisOut]
     points: int
     claude: bool = Field(default=False, description="Proposed by Claude (it can be removed)")
+    research: bool = Field(
+        default=False,
+        description="Found by the research agent, on days this board scores (BT4; removable)",
+    )
 
 
 class ProposeRequest(ClaudeChoice):
@@ -363,6 +378,11 @@ class LeaderboardOut(BaseModel):
     )
     passport: PassportRun | None = Field(
         default=None, description="The last passport asked for since the app started (BT3)"
+    )
+    fallen: dict[str, failures.Fall] = Field(
+        default_factory=dict[str, failures.Fall],
+        description="Rules that fell before the last run (BT4), by their row there "
+        "(`<family>:<side>`), judged by its role",
     )
 
 
@@ -849,11 +869,17 @@ def run_listings(
     return listings, skipped
 
 
+#: The id of a family the research agent found (BT4, ``app.api.agent.strategy_of``).
+RESEARCH = "research_"
+#: What its saved model says of itself: the days that score it are not new to its rule.
+SEEN = " The research agent found its rule on these same days."
+
+
 def _claude_name(profile: ProfileId) -> str:
     return f"{profile.value}:claude"
 
 
-def _claude_families(store: DocumentStore, profile: ProfileId) -> list[Family]:
+def added_families(store: DocumentStore, profile: ProfileId) -> list[Family]:
     found = store.get(_claude_name(profile))
     stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
     # The axes as they were walked: a later change of an indicator's numbers must not move them.
@@ -870,8 +896,8 @@ def _claude_families(store: DocumentStore, profile: ProfileId) -> list[Family]:
 
 
 def families(store: DocumentStore, profile: ProfileId) -> list[Family]:
-    """The profile's built-in families and the ones Claude proposed."""
-    return families_of(profile) + _claude_families(store, profile)
+    """The profile's built-in families, the ones Claude proposed and the research agent's."""
+    return families_of(profile) + added_families(store, profile)
 
 
 def axes_of(strategy: RulesStrategy) -> tuple[Axis, ...]:
@@ -894,11 +920,18 @@ def _walks(family: Family, side: Side) -> bool:
     return side != "short" or bool(family.strategy.short.entry)
 
 
+def _sides(family: Family, config: LeaderboardConfig) -> list[Side]:
+    """The sides a run walks a family on: the config's, a research proposal's only its own."""
+    if family.id.startswith(RESEARCH):
+        return [side_of(family.strategy)]
+    return [d for d in config.sides if _walks(family, d)]
+
+
 def _parts(
     store: DocumentStore, profile: ProfileId, config: LeaderboardConfig
 ) -> list[tuple[Family, Side]]:
     """The run's families, each side it walks."""
-    return [(f, d) for f in families(store, profile) for d in config.sides if _walks(f, d)]
+    return [(f, d) for f in families(store, profile) for d in _sides(f, config)]
 
 
 def rows_of(document: Document) -> dict[str, RowOut]:
@@ -1063,6 +1096,19 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         logger.exception("Leaderboard %s: the run's end could not be saved", profile)
 
 
+def seen_in(profile: ProfileId, document: Document) -> list[failures.Seen]:
+    """What a run says of its rules (BT4): the rows whose account a role judged."""
+    config = LeaderboardConfig.model_validate(document["config"])
+    role, fall = config.role, config.risk_fall_pct
+    return [
+        failures.seen_of(profile, key, row.side, row, role, fall, document).model_copy(
+            update={"name": row.name.removesuffix(f", {SIDE_LABELS[row.side]}")}
+        )
+        for key, row in rows_of(document).items()
+        if role is not None and row.passes is not None
+    ]
+
+
 def _model(row: RowOut, profile: ProfileId, store: DocumentStore) -> RulesStrategy:
     family = next((f for f in families(store, profile) if f.id == row.family), None)
     if family is None or row.values is None:
@@ -1100,6 +1146,7 @@ def _family_out(f: Family) -> FamilyOut:
         axes=[AxisOut(what=a.what, values=list(a.values)) for a in f.axes],
         points=math.prod(len(a.values) for a in f.axes),
         claude=f.id.startswith("claude_"),
+        research=f.id.startswith(RESEARCH),
     )
 
 
@@ -1181,13 +1228,16 @@ def get_board(
         return sector_of(symbol) == sector
 
     keep = None if sector is None else in_sector
+    run = (
+        None
+        if document is None
+        else _run_out(document, running == profile, jobs.progress(profile), keep)
+    )
     return LeaderboardOut(
         profile=profile,
         families=[_family_out(f) for f in families(store, profile)],
         defaults=DEFAULTS[profile],
-        run=None
-        if document is None
-        else _run_out(document, running == profile, jobs.progress(profile), keep),
+        run=run,
         sectors=[
             SectorChoice(
                 sector=name,
@@ -1200,6 +1250,7 @@ def get_board(
         saved=[name for _, name in saved_models(strategies, profile)],
         running=running,
         passport=jobs.passport_run(),
+        fallen={} if run is None else failures.fallen(store, profile, run.config.role),
     )
 
 
@@ -1240,11 +1291,14 @@ def start_run(
                 "schema_version": SCHEMA_VERSION,
                 "config": config,
                 "until": (date.today() - timedelta(days=1)).isoformat(),
+                "started": failures.now_text(),
                 "rows": {},
             }
         )
         document["status"], document["error"] = "running", None
         write_run(store, profile, revision, document)
+        if last is not None and not resume:
+            failures.keep(store, seen_in(profile, last))
         jobs.start(
             profile,
             lambda job: run_job(job, profile, store, trials, service, profiles, returns),
@@ -1333,6 +1387,7 @@ def save_model(
         "buy-and-hold on "
         f"{row.beat} of {row.scored} symbols; holdout from {held.first}: beat it on {held.beat} of "
         f"{len(held.symbols)}. Data to {document['until']}."
+        + (SEEN if row.family.startswith(RESEARCH) else "")
         + _account_text(row, role)
         + ("" if good else FAILS[role or "beat"])
     )
@@ -1456,7 +1511,10 @@ def propose_families(
         "families": body.count,
         "goal": body.goal,
         "on_the_leaderboard": [
-            {"name": f.name, "description": f.strategy.description} for f in known
+            {"name": f.name, "description": f.strategy.description}
+            for f in known
+            # The agent's are there because its holdout kept them: Claude sees no holdout's result.
+            if not f.id.startswith(RESEARCH)
         ],
     }
     blocks: list[BetaTextBlockParam] = [
@@ -1474,28 +1532,35 @@ def propose_families(
     "/leaderboard/{profile}/families/{family}",
     status_code=HTTPStatus.NO_CONTENT,
     response_class=Response,
-    responses={**BUSY, 404: {"description": "No family of Claude's with this id"}},
+    responses={**BUSY, 404: {"description": "No added family with this id"}},
 )
 def remove_family(
     profile: ProfileId,
     family: str,
+    reason: Annotated[Reason, Query(description="Why, for the failure log (BT4)")],
     store: Annotated[DocumentStore, Depends(get_leaderboard)],
     jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
 ) -> None:
-    """Remove a family Claude proposed, and its rows from the last run (its trials stay counted:
-    they were tried). Refused while a run is alive: it may be walking the family."""
+    """Remove a family Claude or the research agent proposed, and its rows from the last run (its
+    trials stay counted: they were tried, and the failure log keeps why). Refused while a run is
+    alive: it may be walking the family."""
     with jobs.idle("A leaderboard run is using this family; stop it first"):
         found = store.get(_claude_name(profile))
         stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
-        if found is None or all(f["id"] != family for f in stored):
-            raise RowNotFoundError(f"No family of Claude's named {family!r}")
+        gone = next((f for f in stored if f["id"] == family), None)
+        if found is None or gone is None:
+            raise RowNotFoundError(f"No added family named {family!r}")
         doc: Document = {
             "schema_version": SCHEMA_VERSION,
             "families": [f for f in stored if f["id"] != family],
         }
         store.put(_claude_name(profile), found[0], doc)
         revision, run = read_run(store, profile)
+        walked: list[failures.Seen] = []
         if run is not None:
             rows = cast("dict[str, Any]", run.get("rows") or {})
-            run["rows"] = {k: v for k, v in rows.items() if not k.startswith(f"{family}:")}
+            mine = {k: v for k, v in rows.items() if k.startswith(f"{family}:")}
+            walked = seen_in(profile, run | {"rows": mine})
+            run["rows"] = {k: v for k, v in rows.items() if k not in mine}
             write_run(store, profile, revision, run)
+        failures.dismiss(store, walked, profile, family, str(gone["name"]), reason)

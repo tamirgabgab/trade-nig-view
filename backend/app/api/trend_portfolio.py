@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from app.agent.definition import TrendLine, TrendPlan
 from app.agent.record import ModelRecord
+from app.api import failures
 from app.api import trials as tr
 from app.api.deps import get_bar_service, get_leaderboard, get_leaderboard_jobs, get_trials
 from app.api.ideas import why
@@ -204,6 +205,9 @@ class TrendBoard(BaseModel):
     run: TrendRun | None
     running: RunKey | None = Field(description="The board or passport running (one at a time)")
     passport: PassportRun | None = Field(description="The last passport asked for (BT3)")
+    fallen: dict[Way, failures.Fall] = Field(
+        description="Rows that fell before the last run, judged by its role (BT4)"
+    )
 
 
 # --- The run --------------------------------------------------------------------------------------
@@ -281,6 +285,15 @@ def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str
 def rows_of(document: Document) -> dict[Way, TrendRow]:
     rows = cast("dict[Way, Any]", document.get("rows") or {})
     return {way: TrendRow.model_validate(r) for way, r in rows.items()}
+
+
+def seen_in(document: Document) -> list[failures.Seen]:
+    """What a run says of its rows (BT4)."""
+    c = TrendConfig.model_validate(document["config"])
+    return [
+        failures.seen_of(NAME, way, "long", row, c.role, c.risk_fall_pct, document)
+        for way, row in rows_of(document).items()
+    ]
 
 
 def _point(p: Point) -> TrendPoint:
@@ -557,6 +570,9 @@ def get_trend_portfolio(
         run=run,
         running=running,
         passport=jobs.passport_run(),
+        fallen={}
+        if run is None
+        else cast("dict[Way, failures.Fall]", failures.fallen(store, NAME, run.config.role)),
     )
 
 
@@ -573,10 +589,14 @@ def start_trend_portfolio(
         "schema_version": SCHEMA_VERSION,
         "config": body.model_dump(mode="json"),
         "until": (date.today() - timedelta(days=1)).isoformat(),
+        "started": failures.now_text(),
         "status": "running",
     }
     with jobs.idle():
-        store.put(NAME, read_run(store)[0], document)
+        revision, last = read_run(store)
+        store.put(NAME, revision, document)
+        if last is not None:
+            failures.keep(store, seen_in(last))
         jobs.start(NAME, lambda job: run_job(job, store, trials, service))
     return _run_out(document, True, (0, 0))
 

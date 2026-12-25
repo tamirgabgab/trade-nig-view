@@ -36,7 +36,7 @@ from typing import Annotated, Literal, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import (
     Status,
@@ -74,6 +74,7 @@ from app.agent.journal import JournalRow
 from app.agent.runner import AgentRun, run_agent
 from app.agent.service import AgentService, Notes, StepOut, StoredBoard
 from app.analysis import lessons as ls
+from app.api import failures
 from app.api.agents import (
     AgentNotFoundError,
     AgentStartedError,
@@ -102,14 +103,25 @@ from app.api.deps import (
     get_macro_service,
     get_universe,
 )
-from app.api.leaderboard import BUSY, DEFAULTS, NO_EDGE, Jobs, RowNotFoundError, saved_models
+from app.api.leaderboard import (
+    BUSY,
+    DEFAULTS,
+    NO_EDGE,
+    Jobs,
+    RowNotFoundError,
+    families,
+    saved_models,
+)
 from app.api.recommendations import ModelChoice, choices, models_of
 from app.api.relations import FactorExposure, exposure, last_per_day
 from app.api.sectors import Daily
-from app.api.strategies import StrategyNotFoundError, model_of
+from app.api.strategies import SavedModel, StrategyNotFoundError, model_of
+from app.api.trend_portfolio import NAME as PORTFOLIO
+from app.api.trend_portfolio import NAMES as WAYS
 from app.api.trend_portfolio import read_run as read_portfolio
 from app.api.trend_portfolio import rows_of as portfolio_rows
 from app.api.trend_portfolio import trend_plan
+from app.backtest.account import Role
 from app.backtest.families import Side, side_of
 from app.backtest.passport import Passport
 from app.backtest.portfolio import Limits
@@ -124,6 +136,7 @@ from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
+from app.models.agent import Reason
 from app.models.bars import SECONDS_PER_DAY, BarFrame, IntArray, Interval
 from app.models.calc import Calc
 from app.models.layouts import DocumentName
@@ -213,7 +226,7 @@ class TrendAccountIn(BaseModel):
 
 
 class RetireIn(BaseModel):
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    reason: Reason
 
 
 class StopRule(BaseModel):
@@ -1020,10 +1033,48 @@ def retire_account(
     desk: Annotated[Desk, Depends(get_desk)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     now: Annotated[datetime, Depends(clock)],
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
 ) -> PaperAccountOut:
-    """Sold at this moment and stopped for good; it stays in the history with why (BT4)."""
+    """Sold at this moment and stopped for good; it stays in the history with why (BT4), and its
+    rule in the failure log."""
     _control(desk, agent_id, "retire", now, {"reason": body.reason})
-    return _summary(desk, agent_id, _series(macro), now)
+    out = _summary(desk, agent_id, _series(macro), now)
+    at = now.isoformat(timespec="seconds")
+    rule = rule_of(desk, store, out)
+    seen = rule.model_copy(update={"stage": "paper", "why": body.reason, "at": at})
+    failures.keep(store, [seen])
+    return out
+
+
+def rule_of(desk: Desk, store: DocumentStore, account: PaperAccountOut) -> failures.Seen:
+    """The rule an account runs, as the failure log knows it: its board's row; the account itself
+    when it has several models, or one saved without its row."""
+    if account.trend is not None:
+        t = account.trend
+        return _rule(PORTFOLIO, t.way, WAYS[t.way], account.side, t.role)
+    if len(account.models) == 1:
+        found = desk.strategies.get(account.model)
+        data = None if found is None else model_of(account.model, found[1])
+        rule = None if data is None else rule_of_model(store, account.profile, account.model, data)
+        if rule is not None:
+            return rule
+    return _rule("account", account.id, account.name, account.side, None)
+
+
+def rule_of_model(
+    store: DocumentStore, profile: ProfileId, name: str, data: SavedModel
+) -> failures.Seen | None:
+    """The board's row a saved model comes from (None: saved before its row was kept)."""
+    if data.walk is None or data.evidence is None:
+        return None
+    family, side = data.walk.family, data.evidence.side
+    named = next((f.name for f in families(store, profile) if f.id == family), name)
+    return _rule(profile, f"{family}:{side}", named, side, data.evidence.role)
+
+
+def _rule(board: str, row: str, name: str, side: str, role: Role | None) -> failures.Seen:
+    key = failures.key_of(board, row, role)
+    return failures.Seen(key=key, board=board, name=name, side=side, role=role, at="", tried=0)
 
 
 @dataclass(frozen=True, slots=True)

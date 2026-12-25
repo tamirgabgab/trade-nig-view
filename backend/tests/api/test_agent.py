@@ -207,6 +207,9 @@ def _proposal(pid: str, study_set: StudySet, expression: str = "rsi(14) < 30") -
     )  # fmt: skip
 
 
+NO = {"state": "dismissed", "reason": "one good year only"}
+
+
 def _store(client: TestClient, *proposals: Proposal) -> None:
     store = cast("DocumentStore", client.app.state.agent_runs)  # type: ignore[attr-defined]
     for p in proposals:
@@ -237,11 +240,17 @@ def test_approve_makes_a_watcher_linked_to_the_holdout_and_dismiss_keeps_the_pro
         assert alert["follow_up"] == {**alert["follow_up"], "side": "long", "horizon": 10}
         link = alert["research"]
         assert (link["n"], link["low"], link["high"]) == (40, 0.001, 0.007)
-        again = e2e_client.put(url + "p1", json={"state": "dismissed"})
+        again = e2e_client.put(url + "p1", json=NO)
         assert again.status_code == 422  # decided once
         assert "already approved" in again.json()["detail"]
-        dismissed = e2e_client.put(url + "p2", json={"state": "dismissed"})
-        assert dismissed.json()["state"] == "dismissed"
+        for nothing in ({}, {"reason": " "}):  # why is asked (BT4)
+            silent = e2e_client.put(url + "p2", json={"state": "dismissed", **nothing})
+            assert silent.status_code == 422
+        dismissed = e2e_client.put(url + "p2", json=NO).json()
+        assert (dismissed["state"], dismissed["reason"]) == ("dismissed", NO["reason"])
+        (line,) = e2e_client.get("/api/lifecycle").json()["failures"]
+        assert (line["board"], line["stage"]) == ("research", "dismissed")
+        assert (line["name"], line["why"]) == (dismissed["title"], NO["reason"])
         refused = e2e_client.put(url + "p3", json={"state": "approved"})
         assert refused.status_code == 422
         assert "watchlist" in refused.json()["detail"]
@@ -616,7 +625,7 @@ def test_undo_sets_an_approved_proposal_back_and_deletes_its_watcher(
         refused = e2e_client.put(url + "u2", json={"state": "proposed"})  # nothing to undo
         assert refused.status_code == 422
         assert "Only an approved proposal" in refused.json()["detail"]
-        e2e_client.put(url + "u2", json={"state": "dismissed"})
+        e2e_client.put(url + "u2", json=NO)
         assert e2e_client.put(url + "u2", json={"state": "proposed"}).status_code == 422
     finally:
         for w in (watcher, again):
