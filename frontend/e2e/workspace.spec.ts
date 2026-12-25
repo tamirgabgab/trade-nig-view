@@ -43,6 +43,8 @@ test("a reload opens this browser's chart before the stored layout is read (ER5)
 
 test('a reload keeps the free space right of the last bar (QW7-9)', async ({ page }) => {
   await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
+  // The stored layout is read: its view, arriving later, would undo the pull below.
+  await expect(layoutButton(page)).toHaveAccessibleName(/, saved$/i);
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');
   const close = legend(page).locator('[data-field="C"]');
