@@ -27,13 +27,14 @@ def test_messages_are_listed_newest_first_with_the_unread_count(tmp_path: Path) 
         inbox.add([NewMessage(kind="alert", title="AAPL above 200", link=Link(symbol="AAPL"))])
         clock.now += 60
         inbox.add([NewMessage(kind="app", title="Could not save", body="Try again")])
-        messages, unread = inbox.list()
+        messages, unread, more = inbox.list()
         assert [m.title for m in messages] == ["Could not save", "AAPL above 200"]
         assert unread == 2
         assert messages[1].link == Link(symbol="AAPL")
         assert messages[0].link is None
         assert messages[0].body == "Try again"
-        assert inbox.list(limit=1)[0] == messages[:1]
+        assert inbox.list(limit=1) == (messages[:1], unread, True)
+        assert not more
 
         inbox.mark_read([messages[1].id])
         assert inbox.list()[1] == 1
@@ -42,7 +43,7 @@ def test_messages_are_listed_newest_first_with_the_unread_count(tmp_path: Path) 
         assert inbox.list()[1] == 0
 
         inbox.clear()
-        assert inbox.list() == ([], 0)
+        assert inbox.list() == ([], 0, False)
     finally:
         inbox.close()
 
@@ -70,7 +71,7 @@ def test_messages_older_than_the_setting_are_deleted(tmp_path: Path) -> None:
         clock.now += 2 * DAY  # "Old" is 31 days old: gone at the next read
         assert [m.title for m in inbox.list()[0]] == ["New"]
         days[0] = 1  # a shorter setting applies at once
-        assert inbox.list() == ([], 0)
+        assert inbox.list() == ([], 0, False)
     finally:
         inbox.close()
 

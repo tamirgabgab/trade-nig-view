@@ -18,7 +18,8 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /**
  * A year of days (G3; the portfolio's, WV5): a column a week and a square a day, green up and red
  * down, stronger for a bigger day (full at `full`); a square's tooltip is its `title`. With
- * `months`, each month's return stands under its columns.
+ * `months`, each month's return stands under its columns. `onPick`: a click on a square, a shortcut
+ * of the pointer: whoever passes it also has a field for the keyboard.
  */
 export function YearSquares<T extends { day: number }>({
   year: y,
@@ -29,6 +30,7 @@ export function YearSquares<T extends { day: number }>({
   value,
   title,
   marked,
+  onPick,
   months,
   caption = y.year,
 }: {
@@ -42,6 +44,7 @@ export function YearSquares<T extends { day: number }>({
   title: (day: T) => string;
   /** A square with a frame around it. */
   marked?: (day: T) => boolean;
+  onPick?: ((day: T) => void) | undefined;
   /** Each month's return, January first (null: none). */
   months?: readonly (number | null)[];
   /** Over the squares: the year, or its picker. */
@@ -101,6 +104,10 @@ export function YearSquares<T extends { day: number }>({
                 key={day.day}
                 className={styles[tone]}
                 data-marked={marked?.(day) === true ? '' : undefined}
+                data-pick={onPick === undefined ? undefined : ''}
+                onClick={() => {
+                  onPick?.(day);
+                }}
                 fillOpacity={tone === 'none' ? 1 : 0.2 + 0.8 * strength}
                 x={LEFT + column * STEP}
                 y={TOP + row * STEP}

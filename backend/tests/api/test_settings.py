@@ -210,6 +210,23 @@ def test_a_saved_v5_start_tab_moves_to_the_agents_home_once(client: TestClient) 
     assert again["general"]["start_tabs"]["agents"] == "recommendations"
 
 
+def test_a_saved_v6_thirty_days_of_notifications_become_a_year_once(client: TestClient) -> None:
+    """WV6 (schema v7): a saved 30 (the old default, never told from a pick) reads as 365, which a
+    day's page needs; another pick stays, and so does a 30 picked again."""
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    for saved, read in ((30, 365), (90, 90)):
+        v6 = AppSettings().model_dump(mode="json")
+        v6["notifications"]["inbox_days"] = saved
+        store.put("app", store.revision("app"), {"schema_version": 6, **v6})
+        got = client.get("/api/settings").json()
+        assert got["settings"]["notifications"]["inbox_days"] == read
+    got["settings"]["notifications"]["inbox_days"] = 30
+    body = {"revision": got["revision"], "settings": got["settings"]}
+    assert client.put("/api/settings", json=body).status_code == 200
+    again = client.get("/api/settings").json()["settings"]
+    assert again["notifications"]["inbox_days"] == 30
+
+
 def test_follow_windows_takes_a_preset_of_its_family(client: TestClient) -> None:
     """ER3: the day's preset is a light one and the night's a dark one."""
     for field, wrong in (("day_theme", "midnight"), ("night_theme", "paper")):

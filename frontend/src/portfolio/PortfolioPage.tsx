@@ -35,6 +35,7 @@ import { Tabs } from '../components/Tabs.tsx';
 import planner from '../planner/Planner.module.css';
 import { PAGE_TABS, usePageTab, type PageTab } from '../routes.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { AccountDialog } from './AccountDialog.tsx';
 import { AllocationTab } from './AllocationTab.tsx';
@@ -92,7 +93,10 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const splits = useLedgerSplits(checkSplits);
   const employer = useEmployer();
   const said = [...(splits.data?.warnings ?? []), ...(splits.data?.employer ?? [])];
-  const [filter, setFilter] = useState<number | null>(null);
+  const filter = usePortfolioScope((s) => s.account);
+  const setFilter = (account: number | null) => {
+    usePortfolioScope.setState({ account });
+  };
   const [open, setOpen] = useState<Open | null>(null);
   const tab = usePageTab('portfolio');
   const baskets = useLedgerBaskets();

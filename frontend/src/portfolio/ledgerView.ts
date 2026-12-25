@@ -4,6 +4,7 @@ import type {
   LedgerAccount,
   LedgerAward,
   LedgerAwardIn,
+  LedgerCause,
   LedgerCurrency,
   LedgerGoal,
   LedgerGoalIn,
@@ -43,6 +44,18 @@ export const partText = ({ symbol, how, beta, last }: LedgerStressHolding['parts
   `${symbol}${beta === null ? '' : ` at a beta of ${format(beta, 'stat')}`}${
     how === 'hedged' ? ', hedged' : ''
   }, to ${formatDay(last)}`;
+
+/** What made money, as Decisions and a day's page name it. */
+export function causeName(
+  c: { kind: LedgerCause['kind']; name: string; account_id: number | null },
+  accounts: readonly LedgerAccount[],
+): string {
+  if (c.kind === 'holding') return c.name;
+  if (c.kind === 'cash') return 'Cash, conversions and interest';
+  if (c.kind === 'costs') return 'Account fees and taxes';
+  if (c.kind === 'dollar') return 'The dollar’s move';
+  return accounts.find((a) => a.id === c.account_id)?.name ?? 'Fund';
+}
 
 /** A half-year's months (RM3). */
 export const halfText = (half: 1 | 2) => (half === 1 ? 'January–June' : 'July–December');

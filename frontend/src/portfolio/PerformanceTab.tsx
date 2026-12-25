@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useLedgerPerformance, type LedgerAccount, type LedgerCurrency } from '../api/ledger.ts';
+import { useLedgerPerformance, type LedgerAccount } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { formatFraction } from '../components/formatNumber.ts';
@@ -8,6 +8,7 @@ import { Gain } from '../components/Gain.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
+import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import planner from '../planner/Planner.module.css';
 import { DayByDay } from './DayByDay.tsx';
 import { CURRENCIES, gainMoney, money } from './ledgerView.ts';
@@ -35,7 +36,7 @@ export function PerformanceTab({
   account: number | null;
   accounts: readonly LedgerAccount[];
 }) {
-  const [currency, setCurrency] = useState<LedgerCurrency>('ILS');
+  const currency = usePortfolioScope((s) => s.currency);
   const [benchmark, setBenchmark] = useState(DEFAULT_BENCHMARK);
   const [typed, setTyped] = useState(DEFAULT_BENCHMARK);
   const [chart, setChart] = useState<Chart>('value');
@@ -64,7 +65,9 @@ export function PerformanceTab({
           label="Currency"
           options={CURRENCIES.map((c) => ({ value: c, label: c }))}
           value={currency}
-          onChange={setCurrency}
+          onChange={(next) => {
+            usePortfolioScope.setState({ currency: next });
+          }}
         />
         <label className={styles.field}>
           Benchmark

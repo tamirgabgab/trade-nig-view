@@ -438,7 +438,7 @@ export function usePaletteCommands(): Command[] {
       },
     },
     // A page beside the chart, on a second screen (FL1, ADR 0245): this window stays where it is.
-    ...VIEW_ORDER.filter((view) => view !== 'chart').map((view) => ({
+    ...VIEW_ORDER.filter((view) => view !== 'chart' && view !== 'day').map((view) => ({
       id: `window-${view}`,
       group: 'New window',
       label: `Open ${view === 'today' ? 'Today' : VIEW_NAME[view].toLowerCase()} in a new window`,

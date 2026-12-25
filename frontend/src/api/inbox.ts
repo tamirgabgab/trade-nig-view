@@ -16,13 +16,16 @@ const KEY = ['inbox'];
 const POLL_MS = 10_000;
 const none = () => undefined;
 
-export const useInbox = () =>
+/** The newest messages, of every kind or of one. */
+export const useInbox = (kind: InboxKind | 'all' = 'all') =>
   useQuery({
-    queryKey: KEY,
+    queryKey: [...KEY, kind],
     queryFn: ({ signal }) =>
-      apiGet('/inbox', (b) => checked(b, 'messages', 'inbox') as Schemas['InboxList'], {
-        signal,
-      }),
+      apiGet(
+        kind === 'all' ? '/inbox' : `/inbox?kind=${kind}`,
+        (b) => checked(b, 'messages', 'inbox') as Schemas['InboxList'],
+        { signal },
+      ),
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: true, // the title counts the unread while the window is hidden
     refetchOnWindowFocus: true,

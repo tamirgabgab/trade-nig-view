@@ -29,6 +29,7 @@ import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
+import { Row } from './Row.tsx';
 import styles from './Today.module.css';
 
 const ui = useUiStore.getState;
@@ -73,33 +74,6 @@ function Block({ title, count, open, lead, rows }: BlockProps) {
         {rows}
       </ul>
     </Card>
-  );
-}
-
-/** A row that goes where its item lives; `symbol`: its right-click opens that symbol's menu. */
-function Row({
-  go,
-  title,
-  symbol,
-  children,
-}: {
-  go: () => void;
-  title: string;
-  symbol?: string;
-  children: ReactNode;
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        className={styles.row}
-        data-symbol-menu={symbol}
-        title={title}
-        onClick={go}
-      >
-        {children}
-      </button>
-    </li>
   );
 }
 
@@ -516,6 +490,16 @@ export function TodayPage({ className }: { className: string | undefined }) {
         <span className={styles.since}>
           Since <EventTime time={day.since} />
         </span>
+      )}
+      {day !== undefined && (
+        <Button
+          title="Open the page of the last New York session that closed"
+          onClick={() => {
+            ui().openPage('day', day.session);
+          }}
+        >
+          Last session: {formatDay(day.session)}
+        </Button>
       )}
       <Button
         disabled={day === undefined}

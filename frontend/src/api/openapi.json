@@ -12706,6 +12706,35 @@
         ],
         "summary": "List Inbox",
         "operationId": "list_inbox_api_inbox_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "alert",
+                    "watcher",
+                    "follow_up",
+                    "account",
+                    "portfolio",
+                    "backup",
+                    "app"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: every kind",
+              "title": "Kind"
+            },
+            "description": "None: every kind"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12713,6 +12742,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InboxList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -12726,14 +12765,14 @@
         "summary": "Add Message",
         "operationId": "add_message_api_inbox_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AppMessage"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "204": {
@@ -12833,6 +12872,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TodayResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/day": {
+      "get": {
+        "tags": [
+          "day"
+        ],
+        "summary": "Get Day",
+        "description": "What the app's stores hold of ``day`` (module docstring).",
+        "operationId": "get_day_api_day_get",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayResponse"
                 }
               }
             }
@@ -14468,6 +14551,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LedgerGuardChecked"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/day": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "One Day",
+        "description": "What ``day`` made and what moved it, of an account or of every real one.",
+        "operationId": "one_day_api_ledger_day_get",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: every real account",
+              "title": "Account Id"
+            },
+            "description": "None: every real account"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ILS",
+                "USD"
+              ],
+              "type": "string",
+              "default": "ILS",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -28207,6 +28366,97 @@
         "title": "Dates",
         "description": "How dates and times are written (DEF2, ADR 0121); display only, values stay ISO / UTC."
       },
+      "DayAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fills": {
+            "items": {
+              "$ref": "#/components/schemas/AccountFill"
+            },
+            "type": "array",
+            "title": "Fills"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "fills"
+        ],
+        "title": "DayAccount"
+      },
+      "DayDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "entered": {
+            "type": "boolean",
+            "title": "Entered"
+          },
+          "confidence": {
+            "type": "integer",
+            "title": "Confidence"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added",
+            "description": "Notes of the same day"
+          },
+          "void": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Void",
+            "description": "Voided on the same day: why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "symbol",
+          "side",
+          "entered",
+          "confidence",
+          "note",
+          "added",
+          "void"
+        ],
+        "title": "DayDecision",
+        "description": "A decision as it was recorded, with what was added to it on its own day."
+      },
       "DayEntry": {
         "properties": {
           "symbol": {
@@ -28313,6 +28563,247 @@
           "units"
         ],
         "title": "DayEntryIn"
+      },
+      "DayHeadline": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "Of the ones asked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "headline",
+          "source",
+          "url",
+          "symbols"
+        ],
+        "title": "DayHeadline"
+      },
+      "DayMarket": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "open"
+        ],
+        "title": "DayMarket"
+      },
+      "DayMove": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "change_pct": {
+            "type": "number",
+            "title": "Change Pct",
+            "description": "The day's close against the one before it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "change_pct"
+        ],
+        "title": "DayMove"
+      },
+      "DayResponse": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous",
+            "description": "The nearest day before with a session, a transaction, a decision or a note"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next",
+            "description": "The nearest after, up to today"
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/DayMarket"
+            },
+            "type": "array",
+            "title": "Markets"
+          },
+          "indexes": {
+            "items": {
+              "$ref": "#/components/schemas/DayMove"
+            },
+            "type": "array",
+            "title": "Indexes"
+          },
+          "movers": {
+            "items": {
+              "$ref": "#/components/schemas/DayMove"
+            },
+            "type": "array",
+            "title": "Movers",
+            "description": "The largest moves first, without the indexes"
+          },
+          "watched": {
+            "type": "integer",
+            "title": "Watched",
+            "description": "Symbols of today's watchlists"
+          },
+          "with_bar": {
+            "type": "integer",
+            "title": "With Bar",
+            "description": "Those with a bar of the day"
+          },
+          "fired": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "title": "Fired",
+            "description": "Oldest first"
+          },
+          "kept_from": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept From",
+            "description": "When the oldest message still kept was written (UTC s); null: none is"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/DayDecision"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "description": "Recorded on the day, oldest first"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedDecision"
+            },
+            "type": "array",
+            "title": "Closed",
+            "description": "Ended on the day, whenever recorded"
+          },
+          "later": {
+            "items": {
+              "$ref": "#/components/schemas/LaterDecision"
+            },
+            "type": "array",
+            "title": "Later"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/DayAccount"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "description": "The paper accounts that traded"
+          },
+          "calendar": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEventOut"
+            },
+            "type": "array",
+            "title": "Calendar"
+          },
+          "headlines": {
+            "items": {
+              "$ref": "#/components/schemas/DayHeadline"
+            },
+            "type": "array",
+            "title": "Headlines",
+            "description": "Of what was held and of the movers, the newest first"
+          },
+          "no_headlines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Headlines",
+            "description": "Of them, those not downloaded for the day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "previous",
+          "next",
+          "markets",
+          "indexes",
+          "movers",
+          "watched",
+          "with_bar",
+          "fired",
+          "kept_from",
+          "decisions",
+          "closed",
+          "later",
+          "accounts",
+          "calendar",
+          "headlines",
+          "no_headlines"
+        ],
+        "title": "DayResponse"
       },
       "DayTrading": {
         "properties": {
@@ -40888,12 +41379,18 @@
             "type": "integer",
             "title": "Unread",
             "description": "Unread messages of every kind"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More",
+            "description": "Older ones are kept and not listed"
           }
         },
         "type": "object",
         "required": [
           "messages",
-          "unread"
+          "unread",
+          "more"
         ],
         "title": "InboxList"
       },
@@ -43677,6 +44174,71 @@
         ],
         "title": "LastEntry"
       },
+      "LaterDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "outcome",
+              "note",
+              "void"
+            ],
+            "title": "Kind"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "An outcome's: target, stop, neither or not_filled"
+          },
+          "r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "symbol",
+          "day",
+          "kind",
+          "code",
+          "r",
+          "text"
+        ],
+        "title": "LaterDecision",
+        "description": "What a later day added to a decision of this one."
+      },
       "LayoutChart": {
         "properties": {
           "symbol": {
@@ -45811,6 +46373,78 @@
         ],
         "title": "LedgerCash"
       },
+      "LedgerCause": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "fund",
+              "cash",
+              "costs",
+              "dollar"
+            ],
+            "title": "Kind",
+            "description": "cash: what conversions cost and interest; costs: the accounts' fees and taxes; dollar: its move on everything held in dollars (shekels only)"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A holding's symbol"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id",
+            "description": "A fund's account"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "In the view's currency; they add up to the day's `made`"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share",
+            "description": "Of the day's return: they add up to `ret`"
+          },
+          "move": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move",
+            "description": "The holding's own close against the one before it, a fraction, in its currency; null: no bar of the day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "account_id",
+          "amount",
+          "share",
+          "move"
+        ],
+        "title": "LedgerCause"
+      },
       "LedgerChangeIn": {
         "properties": {
           "transaction": {
@@ -46322,6 +46956,111 @@
         },
         "type": "object",
         "title": "LedgerCosts"
+      },
+      "LedgerDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "The first row's day; null: no row"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "At the day's end; null: nothing was held yet"
+          },
+          "put_in": {
+            "type": "number",
+            "title": "Put In",
+            "description": "Deposits less withdrawals",
+            "default": 0.0
+          },
+          "made": {
+            "type": "number",
+            "title": "Made",
+            "description": "The value's change less what was put in",
+            "default": 0.0
+          },
+          "ret": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ret",
+            "description": "Time-weighted, a fraction"
+          },
+          "balance": {
+            "type": "boolean",
+            "title": "Balance",
+            "description": "A fund's balance typed on it: it can hold months of gain",
+            "default": false
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerCause"
+            },
+            "type": "array",
+            "title": "Causes",
+            "description": "The largest first",
+            "default": []
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerTransaction"
+            },
+            "type": "array",
+            "title": "Transactions"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "currency",
+          "since",
+          "value",
+          "transactions"
+        ],
+        "title": "LedgerDay"
       },
       "LedgerDayChange": {
         "properties": {
@@ -58510,7 +59249,7 @@
             "maximum": 365.0,
             "minimum": 1.0,
             "title": "Inbox Days",
-            "default": 30
+            "default": 365
           }
         },
         "additionalProperties": false,
@@ -84372,6 +85111,12 @@
             "type": "number",
             "title": "Now"
           },
+          "session": {
+            "type": "string",
+            "format": "date",
+            "title": "Session",
+            "description": "The last New York session that closed (WV6's link)"
+          },
           "fired": {
             "items": {
               "$ref": "#/components/schemas/Message"
@@ -84433,6 +85178,7 @@
         "required": [
           "since",
           "now",
+          "session",
           "fired",
           "accounts",
           "journal",

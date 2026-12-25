@@ -74,3 +74,19 @@ it('unedited, a note read after the day was opened is shown and saved on its rev
   await user.click(screen.getByRole('button', { name: 'Save note' }));
   expect(sent[0]).toEqual({ revision: 3, text: 'Read later!' });
 });
+
+it('text not saved is there after another day and back, until it is saved (WV6)', async () => {
+  const user = userEvent.setup();
+  const first = setUp(note('Old', 1));
+  await user.type(screen.getByRole('textbox'), ' and more');
+  first.unmount();
+  const second = setUp(note('Old', 1));
+  expect(screen.getByRole('textbox')).toHaveValue('Old and more');
+  await user.click(screen.getByRole('button', { name: 'Save note' }));
+  expect(sent[0]).toEqual({ revision: 1, text: 'Old and more' });
+  await screen.findByText('Saved');
+  second.unmount();
+  setUp(note('Old and more', 2));
+  expect(screen.getByRole('textbox')).toHaveValue('Old and more');
+  expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
+});

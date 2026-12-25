@@ -93,7 +93,7 @@ export const NOTIFICATION_DEFAULTS: NotificationSettings = {
   board_price_s: 2,
   money: true,
   follow_up: FOLLOW_UP_DEFAULTS,
-  inbox_days: 30,
+  inbox_days: 365,
 };
 
 type Ranged =

@@ -29,6 +29,7 @@ from app.models.settings import (
     settings_v3_to_v4,
     settings_v4_to_v5,
     settings_v5_to_v6,
+    settings_v6_to_v7,
 )
 from app.storage.backup import BARS_PERIODS, Policy
 from app.storage.documents import DocumentStore
@@ -45,6 +46,7 @@ STEPS = (
     settings_v3_to_v4,
     settings_v4_to_v5,
     settings_v5_to_v6,
+    settings_v6_to_v7,
 )
 GB = 1e9
 

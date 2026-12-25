@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '../api/client.ts';
 import { useSaveJournalDay, type JournalDay } from '../api/journal.ts';
+import { useNoteDrafts, type NoteDrafts } from '../store/noteDraftStore.ts';
 import { Button } from './Button.tsx';
 import { datesIn } from './calendar.ts';
 import own from './DayNote.module.css';
@@ -13,7 +14,8 @@ const MAX_NOTE = 2_000;
  * A day's note in the journal (XY4, ADR 0175): a few lines, saved to `app.db` with Save note;
  * saved empty, the note is deleted. `focus` changes when the Day note button asks for it. A save
  * is on the revision of the text it started from: a newer one saved elsewhere meanwhile is a 409,
- * never written over; unedited, the newer one is shown.
+ * never written over; unedited, the newer one is shown. Text not saved yet is kept while the app
+ * is open, so another day and back does not lose it.
  */
 export function DayNote({
   day,
@@ -26,9 +28,10 @@ export function DayNote({
   focus: number;
 }) {
   const save = useSaveJournalDay();
+  const [kept] = useState(() => useNoteDrafts.getState()[day]);
   // The saved note the text started from (its revision is the one a save sends).
-  const [base, setBase] = useState(note);
-  const [text, setText] = useState(note?.text ?? '');
+  const [base, setBase] = useState(kept === undefined ? note : kept.base);
+  const [text, setText] = useState(kept?.text ?? note?.text ?? '');
   const saved = base?.text ?? '';
   if (note !== undefined && note.revision !== base?.revision && text.trim() === saved) {
     setBase(note); // read later, or saved elsewhere: unedited, show it
@@ -43,6 +46,9 @@ export function DayNote({
     box.current?.focus();
   }, [focus]);
   const changed = text.trim() !== saved;
+  const keep = (draft: NoteDrafts[string]) => {
+    useNoteDrafts.setState({ [day]: draft });
+  };
   return (
     <div className={own.note} role="group" aria-label={`Note of ${day}`}>
       <label className={own.stack}>
@@ -54,8 +60,10 @@ export function DayNote({
           maxLength={MAX_NOTE}
           rows={3}
           onChange={(event) => {
-            setText(event.target.value);
+            const typed = event.target.value;
+            setText(typed);
             setStatus(null);
+            keep(typed.trim() === saved ? undefined : { base, text: typed });
           }}
         />
       </label>
@@ -67,14 +75,17 @@ export function DayNote({
             setBusy(true);
             save(day, base?.revision ?? 0, text).then(
               (got) => {
+                keep(undefined);
                 setBase(got);
                 setText(got.text);
                 setStatus(got.text === '' ? 'Deleted' : 'Saved');
                 setBusy(false);
               },
               (error: unknown) => {
+                const newer = error instanceof ApiError && error.status === 409;
+                if (newer) keep(undefined); // reopened, the day shows the newer version
                 setStatus(
-                  error instanceof ApiError && error.status === 409
+                  newer
                     ? 'Changed in another window: reopen the day to see that version.'
                     : `Not saved: ${error instanceof Error ? error.message : String(error)}`,
                 );

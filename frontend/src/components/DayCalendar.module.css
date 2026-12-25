@@ -45,6 +45,15 @@
   stroke-width: 1.5;
 }
 
+/* A square that opens its day (WV6). */
+.year rect[data-pick] {
+  cursor: pointer;
+}
+
+.year rect[data-pick]:hover {
+  stroke: var(--color-text-strong);
+}
+
 .month {
   fill: var(--color-text);
   font-size: var(--text-caption);

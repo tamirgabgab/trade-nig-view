@@ -122,6 +122,7 @@ from app.api import (
     withdraw_study,
 )
 from app.api import agent as agent_research
+from app.api import day as day_api
 from app.api import follow_ups as follow_ups_api
 from app.api import inbox as inbox_api
 from app.api import ledger as ledger_api
@@ -131,6 +132,7 @@ from app.api import ledger_decisions as ledger_decisions_api
 from app.api import ledger_employer as ledger_employer_api
 from app.api import ledger_goals as ledger_goals_api
 from app.api import ledger_guard as ledger_guard_api
+from app.api import ledger_one_day as ledger_one_day_api
 from app.api import ledger_overview as ledger_overview_api
 from app.api import ledger_papers as ledger_papers_api
 from app.api import ledger_performance as ledger_performance_api
@@ -1043,12 +1045,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         withdraw_risk.router,
         inbox_api.router,
         today_api.router,
+        day_api.router,
         ledger_api.router,
         ledger_performance_api.router,
         ledger_allocation_api.router,
         ledger_costs_api.router,
         ledger_decisions_api.router,
         ledger_guard_api.router,
+        ledger_one_day_api.router,
         ledger_overview_api.router,
         ledger_papers_api.router,
         ledger_sale_api.router,

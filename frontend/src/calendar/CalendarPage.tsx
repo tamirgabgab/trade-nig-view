@@ -12,6 +12,7 @@ import { useWatchlists } from '../api/watchlists.ts';
 import { formatDay } from '../components/calendar.ts';
 import { localDate } from '../components/formatClock.ts';
 import { format } from '../components/formatNumber.ts';
+import { openOnChart } from '../components/openOnChart.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { symbolName } from '../components/symbolName.ts';
@@ -19,8 +20,6 @@ import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { useNow } from '../components/useNow.ts';
 import { useRowFocus } from '../components/useRowFocus.ts';
 import planner from '../planner/Planner.module.css';
-import { useChartDataStore } from '../store/chartDataStore.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { ICS_MONTHS } from '../components/dateSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -44,13 +43,22 @@ function monthName(month: string): string {
   return `${MONTHS[Number(m) - 1] ?? ''} ${y}`;
 }
 
-/** A symbol's event opens its symbol on the chart at its day (Go to date's scroll); the market's
- *  opens the chart's symbol there. */
-function openOnChart(event: CalendarEvent) {
-  const chart = useChartStore.getState();
-  if (event.symbol !== null && chart.symbol !== event.symbol) chart.setSymbol(event.symbol);
-  useChartDataStore.getState().focusDay(event.date);
-  useUiStore.getState().setView('chart');
+/** The day's number or date, opening its page (WV6); of a day ahead, only its text. */
+function DayLink({ day, today, text }: { day: string; today: string; text: string }) {
+  if (day > today) return text;
+  return (
+    <button
+      type="button"
+      className={styles.link}
+      aria-label={`Open the page of ${formatDay(day)}`}
+      title="Open this day's page"
+      onClick={() => {
+        useUiStore.getState().openPage('day', day);
+      }}
+    >
+      {text}
+    </button>
+  );
 }
 
 function EventButton({ event }: { event: CalendarEvent }) {
@@ -64,7 +72,7 @@ function EventButton({ event }: { event: CalendarEvent }) {
       title={`${text} · ${source} · Open on the chart`}
       aria-label={`${text} (${source}): open on the chart`}
       onClick={() => {
-        openOnChart(event);
+        openOnChart(event.symbol, event.date);
       }}
     >
       <span className={styles.text}>{text}</span>
@@ -77,7 +85,7 @@ function EventButton({ event }: { event: CalendarEvent }) {
  * The calendar (LP1, ADR 0150): a month grid or an agenda of the market's days off, the Bank of
  * Israel's decisions and the watchlists' earnings, dividends and splits, each with its source;
  * today marked. Filters by kind and by watchlist. A click opens the event's symbol on the chart
- * at its day. Information, not advice.
+ * at its day; a click on a day up to today opens its page (WV6). Information, not advice.
  */
 export function CalendarPage({ className }: { className: string | undefined }) {
   const zone = useDisplayTimeZone();
@@ -264,7 +272,13 @@ export function CalendarPage({ className }: { className: string | undefined }) {
                       data-today={day === today ? '' : undefined}
                       aria-current={day === today ? 'date' : undefined}
                     >
-                      <span className={styles.day}>{format(Number(day.slice(8)), 'count')}</span>
+                      <span className={styles.day}>
+                        <DayLink
+                          day={day}
+                          today={today}
+                          text={format(Number(day.slice(8)), 'count')}
+                        />
+                      </span>
                       {(byDay.get(day) ?? []).map((e) => (
                         <EventButton key={`${e.kind} ${e.symbol ?? ''} ${e.date}`} event={e} />
                       ))}
@@ -286,7 +300,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
                 aria-current={day === today ? 'date' : undefined}
               >
                 <h3 className={styles.agendaDay}>
-                  {formatDay(day)}
+                  <DayLink day={day} today={today} text={formatDay(day)} />
                   {day === today ? ' · Today' : ''}
                 </h3>
                 {(byDay.get(day) ?? []).map((e) => (

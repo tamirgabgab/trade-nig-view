@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal, cast
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
@@ -42,6 +43,7 @@ from app.api.ledger import _no_rate, get_ledger  # pyright: ignore[reportPrivate
 from app.api.watchlists import list_watchlists
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService, Quote
+from app.data.trading_calendar import nyse_last_close
 from app.data.universe import Universe
 from app.ledger import book
 from app.macro.series import MacroSeries
@@ -157,6 +159,7 @@ class PortfolioDay(BaseModel):
 class TodayResponse(BaseModel):
     since: float = Field(description="The boundary used (UTC s): `since`, or a day ago")
     now: float
+    session: date = Field(description="The last New York session that closed (WV6's link)")
     fired: list[Message] = Field(
         description="Alerts, watchers, follow-ups and the portfolio's rules after `since`"
     )
@@ -353,6 +356,7 @@ def get_today(
     return TodayResponse(
         since=boundary,
         now=now,
+        session=datetime.fromtimestamp(nyse_last_close(now), ZoneInfo("America/New_York")).date(),
         fired=[m for m in messages if m.kind in FIRED_KINDS],
         accounts=[_account(desk, a, series, boundary, moment) for a in ids],
         journal=_journal(decisions, boundary),

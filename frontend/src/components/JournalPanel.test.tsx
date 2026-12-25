@@ -443,6 +443,7 @@ describe('the daily note (XY4)', () => {
     renderWithQuery(<JournalPanel />);
     const lessons = await screen.findByRole('region', { name: 'Lessons' });
     await user.click(screen.getByRole('button', { name: 'Day note' }));
+    expect(screen.getByRole('button', { name: 'Open the day’s page' })).toBeInTheDocument();
     expect(noteBox(localToday())).toHaveFocus();
     await user.click(within(lessons).getByRole('button', { name: 'Previous month' }));
     const day = within(lessons).getAllByRole('button', {

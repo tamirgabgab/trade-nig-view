@@ -8,6 +8,9 @@ their commission, less its sales' net and its dividends after tax), each day at 
 funds', the cash's (the dollar's move on it, and what a conversion cost against the Bank of
 Israel's rate) and the accounts' fees and taxes, they add up to ``performance.Period.profit``.
 
+**A day's causes** (:func:`causes`, WV6). The same lines with the dollar's move taken out of each
+and put in one of its own, so nothing is counted twice and they still add up to the profit.
+
 **The way to the value** (:func:`way`, WV5). The same profit by its causes, after the value before
 the period and the money put in: the prices, the dollar, the dividends before their tax, the
 interest before its tax, the fees (every commission, what the conversions lost against the Bank of
@@ -95,6 +98,8 @@ MONTHS = 12
 PAID_WITHIN = 60
 #: Below 0 by more than this: withdrawals took more than there was.
 CENT = 0.01
+#: A day's cause below this is the rounding of large values.
+ROUNDING = 1e-6
 
 
 # Contributions
@@ -194,6 +199,29 @@ def contributions(
         zero = 0.0 if view == "ILS" else None
         out.append(Contribution("costs", "", None, 0.0, costs, zero, zero, 0.0, costs))
     return out
+
+
+@dataclass(frozen=True, slots=True)
+class Cause:
+    """One line of what made a profit, in the view's currency (module docstring): a contribution
+    without the dollar's move on it, or that move on all of them."""
+
+    kind: Literal["holding", "fund", "cash", "costs", "dollar"]
+    name: str
+    account_id: int | None
+    amount: float
+
+
+def causes(lines: Iterable[Contribution]) -> list[Cause]:
+    """``lines`` with the dollar apart, the largest first; what made nothing is left out."""
+    out: list[Cause] = []
+    dollar = 0.0
+    for c in lines:
+        moved = c.dollar or 0.0
+        dollar += moved
+        out.append(Cause(c.kind, c.name, c.account_id, c.total - moved))
+    out.append(Cause("dollar", "", None, dollar))
+    return sorted((c for c in out if abs(c.amount) > ROUNDING), key=lambda c: -abs(c.amount))
 
 
 @dataclass(frozen=True, slots=True)

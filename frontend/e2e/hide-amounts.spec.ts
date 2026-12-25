@@ -135,6 +135,11 @@ test('no amount is left in the Portfolio, Today and the pages of the market', as
   await go(page, 'today', null);
   await expect(page.getByRole('button', { name: /moved it most/ })).toBeVisible();
   await bothWays(page, 'Today', 2);
+  // WV6: the day of the seeded sale: the day's amount, its causes and the sale.
+  const day = await go(page, 'day', '2026-01-07');
+  await day.getByRole('group', { name: 'What you did · 1' }).waitFor();
+  await day.getByRole('table', { name: 'What moved it' }).waitFor();
+  await bothWays(page, 'Day', 5, market);
   for (const view of ['markets', 'research', 'screener', 'calendar', 'board', 'wall'] as const) {
     await go(page, view, null);
     await bothWays(page, VIEW_NAME[view], 0);

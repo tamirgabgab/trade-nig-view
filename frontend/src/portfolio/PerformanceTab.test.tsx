@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { setAmountsHidden } from '../components/formatNumber.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
 import { PerformanceTab } from './PerformanceTab.tsx';
@@ -142,6 +143,27 @@ describe('Day by day (WV5)', () => {
     anchors: [{ ...PERFORMANCE.anchors[0], day: '2026-01-05' }],
   };
   const section = () => screen.findByRole('region', { name: 'Day by day' });
+
+  it('opens a day by a click or by its date, and keeps the picked year (WV6)', async () => {
+    const user = userEvent.setup();
+    useUiStore.setState(useUiStore.getInitialState());
+    stubApi({ '/api/ledger/performance': { body: YEARS } });
+    const shown = renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    const days = await section();
+    const square = within(days)
+      .getByText(/^02\/01\/2026: −2/)
+      .closest('rect');
+    if (square === null) throw new Error('no square');
+    await user.click(square);
+    expect(useUiStore.getState()).toMatchObject({ view: 'day', pageTabs: { day: '2026-01-02' } });
+    await user.type(within(days).getByRole('textbox', { name: 'Open a day' }), '31/12/2025{Enter}');
+    expect(useUiStore.getState().pageTabs.day).toBe('2025-12-31');
+    // Back from the day: the tab is drawn anew, on the year it was left on.
+    await user.selectOptions(within(days).getByRole('combobox', { name: 'Year' }), '2025');
+    shown.unmount();
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    expect(within(await section()).getByRole('combobox', { name: 'Year' })).toHaveValue('2025');
+  });
 
   it('shows the newest year and the others by the picker', async () => {
     const user = userEvent.setup();

@@ -1,0 +1,88 @@
+/* A day's page (WV6); its rows and links are Today's. */
+.name {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-strong);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+/* Two columns read one after the other; one under the other where they do not fit. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* The gap between them is the grid's. */
+.column > * {
+  margin: 0;
+}
+
+.made {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-strong);
+  font-size: var(--text-page);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.pickers select {
+  max-width: 100%;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.under {
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.headline {
+  padding: var(--space-1) var(--space-2);
+}
+
+.fold {
+  margin-top: var(--space-4);
+}
+
+.fold > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.fold > summary:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}

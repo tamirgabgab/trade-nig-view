@@ -5,6 +5,8 @@ import { afterEach } from 'vitest';
 import { setSymbolNames } from '../components/symbolName.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDeskStore } from '../store/deskStore.ts';
+import { useNoteDrafts } from '../store/noteDraftStore.ts';
+import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 
 // findBy and waitFor give up after a second by default. A query that retries after a second, or
 // the first load of a lazy panel, then races that limit, and a slow CI runner (Windows) loses.
@@ -16,6 +18,10 @@ afterEach(() => {
   useChartDataStore.setState(useChartDataStore.getInitialState());
   // A tab's choices the Desk shares: each test starts from the defaults.
   useDeskStore.setState(useDeskStore.getInitialState());
+  // The Portfolio's account, currency and year, kept for the session (WV6).
+  usePortfolioScope.setState(usePortfolioScope.getInitialState());
+  // The day notes typed and not saved (WV6).
+  useNoteDrafts.setState({}, true);
   // The names last read from /api/symbols are a module value (FL1).
   setSymbolNames([]);
 });

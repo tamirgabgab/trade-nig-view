@@ -284,7 +284,8 @@ a worked example: [The real portfolio's returns](learn:portfolio-returns).
   chart. A split missing from the ledger makes the days before it wrong: **Check splits** on the Holdings tab.
 - **Day by day**: a year of squares, a column a week, each coloured by that day's time-weighted return, so a deposit
   or a withdrawal colours nothing. Green is up and red is down, full at 2%. Hover a square for its day, its percent and
-  its amount. Under the squares stands each month's return, and below them the days up and down and the best and the
+  its amount; click it, or type a date in **Open a day**, for [the page of that day](learn:guide-chart#a-day) and what
+  moved it. Under the squares stands each month's return, and below them the days up and down and the best and the
   worst day. **Year** (at the top, when there is more than one) goes to an earlier year. A framed square is a day you
   typed a fund's balance: it can hold the gain of months, so it is never the best or the worst. Weekends show only when
   one of them moved. The **Day's change** at the top of the page counts each holding from its own last session, so it can differ

@@ -29,7 +29,7 @@ const MESSAGES = [
 
 function stub(sent: { path: string; body: unknown }[]) {
   stubApi({
-    '/api/inbox': { body: { messages: MESSAGES, unread: 1 } },
+    '/api/inbox': { body: { messages: MESSAGES, unread: 1, more: false } },
     '/api/inbox/read': (url, init) => {
       sent.push({ path: url.pathname, body: JSON.parse(init?.body as string) });
       return Promise.resolve(new Response(null, { status: 204 }));
@@ -75,6 +75,27 @@ describe('InboxButton (UT4)', () => {
     expect(useChartStore.getState().symbol).toBe('AAPL');
     expect(useUiStore.getState().view).toBe('chart');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks for one kind’s own list when older messages are kept, and says they are (WV6)', async () => {
+    const older = { ...MESSAGES[1], id: 0, title: 'An older failure' };
+    stubApi({
+      '/api/inbox': (url) =>
+        Promise.resolve(
+          Response.json(
+            url.searchParams.get('kind') === 'backup'
+              ? { messages: [MESSAGES[1], older], unread: 2, more: false }
+              : { messages: MESSAGES, unread: 2, more: true },
+          ),
+        ),
+    });
+    renderWithQuery(<InboxButton />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }));
+    expect(screen.getByText(/^Only the newest are listed/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'backup' } });
+    expect(screen.getByText('The backup of app.db failed: disk full')).toBeInTheDocument();
+    expect(await screen.findByText('An older failure')).toBeInTheDocument();
+    expect(screen.queryByText(/^Only the newest are listed/)).toBeNull();
   });
 
   it('filters by kind, marks all read and opens a Settings section', async () => {
