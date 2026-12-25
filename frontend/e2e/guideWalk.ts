@@ -1072,6 +1072,20 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     await stop.waitFor({ state: 'hidden', timeout: 180_000 });
     await board.getByText('is seen only by the chosen model').waitFor();
     await collect('leaderboard');
+    // The Portfolio board (BT2), and a row's robustness check (BT3).
+    await board.getByRole('radio', { name: 'Portfolio' }).click();
+    await board.getByLabel('Symbols', { exact: true }).fill('SPY, XLK, XLF, JPM');
+    await board.getByLabel('In sample, years').fill('1');
+    await board.getByLabel('Out of sample, years').fill('0.5');
+    await board.getByLabel('Out of sample, years').blur();
+    await board.getByRole('button', { name: 'Run', exact: true }).click();
+    await stop.waitFor();
+    await stop.waitFor({ state: 'hidden', timeout: 120_000 });
+    await board.getByRole('button', { name: 'Check robustness', exact: true }).click();
+    await board
+      .getByRole('button', { name: 'Check robustness again' })
+      .waitFor({ timeout: 60_000 });
+    await collect('the Portfolio board');
   } finally {
     // Also after a failure, so a retry or the specs after it see no idea card of the walk's.
     for (const [key, revision] of await stored(page)) {

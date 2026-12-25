@@ -227,6 +227,12 @@ that evidence the plan is to hold the index, so the model gives no recommendatio
 for "(does not cut risk)", in a run whose models are to [cut risk](learn:guide-strategies#the-leaderboard). **Start an
 account** is then disabled, with its reason under it and as its tooltip.
 
+### Why must I tick a warning before an account starts?
+
+The model's [robustness](learn:guide-strategies#the-robustness-check) was not checked, or it failed a test. Run **Check
+robustness** on its row in the Leaderboard: the result is kept with the models saved from that run too. The warning
+blocks nothing: tick **I have seen this** to start anyway.
+
 ### Why is there no reset in place?
 
 An account's journal is never changed, so that its record stays what it was when each decision was made. **Reset**

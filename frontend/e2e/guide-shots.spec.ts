@@ -1105,6 +1105,29 @@ test('leaderboard', async ({ page }) => {
   await page
     .getByRole('complementary', { name: 'Watchlist and details' })
     .screenshot(shot('leaderboard'));
+
+  // The Portfolio board (BT2) and a row's robustness check (BT3).
+  await board.getByRole('radio', { name: 'Portfolio' }).click();
+  await board.getByRole('textbox', { name: 'Symbols' }).fill('SPY, XLK, XLF, JPM');
+  await board.getByLabel('In sample, years').fill('1');
+  await board.getByLabel('Out of sample, years').fill('0.5');
+  await board.getByLabel('Out of sample, years').blur();
+  await board.getByRole('button', { name: 'Run', exact: true }).click();
+  await board.getByText('is seen only by the chosen model').waitFor({ timeout: 120_000 });
+  const panel = page.getByRole('complementary', { name: 'Watchlist and details' });
+  await page
+    .getByRole('navigation', { name: 'Strategy sections' })
+    .getByRole('button', { name: 'Leaderboard' })
+    .click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await panel.screenshot(shot('leaderboard-portfolio'));
+  await board.getByRole('button', { name: 'Check robustness' }).click();
+  const robust = board.getByRole('table', { name: /^Robustness of / });
+  await robust.waitFor({ timeout: 120_000 });
+  await robust.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await panel.screenshot(shot('leaderboard-robustness'));
 });
 
 test('markets and research', async ({ page }) => {

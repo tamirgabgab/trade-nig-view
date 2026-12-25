@@ -34,7 +34,7 @@ export function PortfolioDetail({
         <strong>{name}.</strong>{' '}
         {row.way === 'average'
           ? 'It trades every choice at once, one equal part of the account for each rhythm.'
-          : `It trades ${row.model.map(pointText).join(' and ')} now.`}{' '}
+          : `Its choice now: ${row.model.map(pointText).join(' and ')}.`}{' '}
         Out of sample {datesIn(run.first ?? '')} to {datesIn(run.last ?? '')}:{' '}
         {formatFraction(row.invested)} of the account in the assets on average,{' '}
         {format(row.turnover, 'ratio')} times the account bought and sold a year,{' '}

@@ -64,13 +64,25 @@ STRIP = "/quotes?symbols=AAPL%2CSPY"
 #: The leaderboard's boards and its 20 diversified ETFs (BT1).
 BOARDS = "/leaderboard"
 BOARD = f"{BOARDS}/position"
+TREND = "/trend-portfolio"
 ETFS = [f"E{k}" for k in range(20)]
 
 
 def _board(role: str | None, account: Any, *, passes: bool | None) -> dict[str, Any]:
     """A leaderboard whose last run has one row."""
-    row = {"name": SECRET_NAME, "account": account, "passes": passes}
+    row = {"name": SECRET_NAME, "account": account, "passes": passes, "passport": None}
     return {"diversified": list(ETFS), "run": {"config": {"role": role}, "rows": [row]}}
+
+
+def _portfolio_board() -> dict[str, Any]:
+    """The Portfolio board with one row, checked: one test by its Sharpe, one by another rule."""
+    tests = [
+        {"id": "costs", "passed": True, "kept": 0.5},
+        {"id": "shuffled", "passed": False, "kept": None},
+    ]
+    shares = [{"symbol": "SPY", "share": 0.6}, {"symbol": "IEF", "share": 0.4}]
+    row = {"way": "fixed", "shares": shares, "passport": {"keep_pct": 50, "tests": tests}}
+    return {"defaults": {"symbols": list(ETFS)}, "run": {"rows": [row]}}
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
@@ -543,6 +555,7 @@ def _good() -> dict[str, Any]:
         f"{BOARDS}/long_term": (200, _board(None, None, passes=None)),
         f"{BOARDS}/swing": (200, {"run": None}),
         f"{BOARDS}/day": (200, {"run": None}),
+        TREND: (200, _portfolio_board()),
         **{f"/bars?symbol={s}&interval=1D&limit=1": (200, {"bars": [{}]}) for s in ETFS},
         "/research": (
             200,
@@ -1682,6 +1695,20 @@ CASES: list[tuple[str, Change, str, str]] = [
     ),
     ("2092 [BT1]", _set(BOARD, "run", "rows", 0, "passes", to=None), "FAIL", "a row's judgement"),
     ("2092 [BT1]", _set(BOARD, "run", to=None), "PASS", "last runs read: 1; idle cash earns 2%"),
+    ("2101 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
+    ("2101 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
+    (
+        "2101 [BT3]",
+        _set(TREND, "run", "rows", 0, "shares", 0, "share", to=0.7),
+        "FAIL",
+        "more than the account",
+    ),
+    (
+        "2101 [BT3]",
+        _set(TREND, "run", "rows", 0, "passport", "tests", 0, "kept", to=0.4),
+        "FAIL",
+        "not its threshold's",
+    ),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (
         "1913 [RM9]",

@@ -463,7 +463,8 @@ The **Leaderboard** walks a profile's families of rules forward on several symbo
 they did out of sample, after correcting for every try.
 
 - **Profile:** the leaderboard to show: Day, Swing, Position or Long-term, the profile the Agents tabs show too (a pick
-  of the tab's **trader profile** sets it as well).
+  of the tab's **trader profile** sets it as well); or **Portfolio**, one account of many assets
+  ([The Portfolio board](#the-portfolio-board)).
 - **Families:** built in per profile (Position: moving-average trend, channel breakout, pullback in a trend,
   forecast, and the pullback by a limit and the breakout by a stop; Long-term, Swing and Day have their own), each
   walked **long only** and **long and short**, and **short only** too when **Short only too** is on (a family
@@ -510,6 +511,8 @@ they did out of sample, after correcting for every try.
   fall, out of sample and on the holdout. **After tax** is an estimate for information and judges nothing: 25 % of
   each year's gains and interest, losses carried forward, while holding pays once, when it is sold at the end. A rule
   that trades pays earlier, so the tax costs it more.
+- **Robust,** in the rows, and **Check robustness,** in the detail: how many of six tests the row passed
+  ([The robustness check](#the-robustness-check)).
 - **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long+short, or short
   only). When its account does what the models are for both out of sample and on the holdout, a model that cuts risk
   ends with "· cuts risk"; when it does not, the name says "(does not beat buy-and-hold)" or "(does not cut risk)".
@@ -528,6 +531,64 @@ they did out of sample, after correcting for every try.
   and **Ask Claude for families** add families of Claude's for the next run; Claude sees no data and no results.
   **Remove** deletes one (its tries stay counted).
 - Day and Swing need the intraday history of the [backfill](learn:guide-data#the-backfill).
+
+### The Portfolio board
+
+![One account of many assets, three ways beside each other](img/leaderboard-portfolio.png)
+
+**Portfolio** runs one account over many assets instead of a rule on each symbol: at the end of every period it holds
+each asset by the share of its **trend times** whose return is above cash, 0 to 1, gives the calmer ones more, and keeps
+the rest in cash at Settings › Calculations' rate. The formulas and an example: [A trend
+portfolio](learn:trend-portfolio).
+
+- **Three ways, three rows:**
+  - **Fixed:** 1, 3, 6 and 12 months, every month. It reads none of the choices below.
+  - **Search:** chooses how many times, which and how often to trade, again in every window, by the years before it.
+  - **Average:** every choice at once, an equal part of the account for each rhythm.
+- **Symbols** (2 to 40; the 20 Diversified ETFs at first), all in one currency and with the same trading days: one that
+  differs is left out, with the reason. An asset joins when it has a year of bars.
+- **What the models are for:** as on the other boards, **Cuts risk** at first.
+- **Trend times to choose from, trading days:** up to eight, each 2 to 504; the line under the field says them in weeks
+  and months.
+- **How often it may trade:** **Every day**, **Every week**, **Every two weeks**, **Every month** and **Every quarter**.
+  A day's rhythm is off at first: it trades many times more, and the costs eat the difference.
+- **Times together, at most** (1 to 4), **Commission %**, **Slippage, bps**, **In sample, years** and **Out of sample,
+  years** (5 and 1 at first). **Defaults** puts them back. A larger choice makes **Search**'s Deflated Sharpe stricter.
+- **Run** and **Stop:** some seconds, in the background like the other boards, one at a time with them. A stopped run
+  starts from the beginning.
+- **Portfolio rows:** ranked by the Deflated Sharpe; **Passes** and **The account against holding** as on the other
+  boards. The top row alone is run on the holdout. A row's detail also says how much of the account was in the assets,
+  how much it traded, a 60% SPY and 40% IEF portfolio over the same days (for information), **Its shares at the close
+  of** its last decision, and, for **Search**, **What it chose in each window**.
+- **Download CSV:** the three rows as a [CSV file](learn:guide-chart#csv-files).
+- It is a board only: the portfolio cannot be saved as a model, and no paper account runs it yet.
+
+### The robustness check
+
+![The six tests of a row](img/leaderboard-robustness.png)
+
+**Check robustness,** in the detail of any row of any board, trades the row's account again with one thing changed at a
+time, on the days before the holdout, and says how much of its Sharpe is left:
+
+| Test | What changes |
+|---|---|
+| **Costs doubled** | every cost is twice as large |
+| **A bar late** | every order goes out one bar later |
+| **Its numbers moved** | each number it chose, by 10, 25 and 50 % down and up |
+| **A later start** | three later first trades |
+| **Without its best part** | the best quarter of the days is taken out |
+| **Against shuffled prices** | the days in another order: is it better than 95 % of 50 such histories? |
+
+- A test **passes** when at least half of the Sharpe is left (Settings › Calculations' **Robustness check: Sharpe
+  left**; the middle run, when a test has several). **Role kept** counts the runs whose account still does what the
+  models are for.
+- A test that cannot run on the row says why and is not counted: Day and Swing have no shuffled prices.
+- It takes seconds to minutes, in the background: the top bar shows a **Robustness check** chip, and **Stop the check**
+  ends it. **Check robustness again** replaces the last one.
+- Nothing is chosen again, the moved numbers are not named and no try is counted: it is a check, not a search for better
+  numbers.
+- The result is kept with the row and with the models saved from it: before a paper account starts on a model that was
+  not checked, or failed a test, [a warning](learn:guide-agents#starting-an-account) has to be ticked.
 
 ## Ideas
 

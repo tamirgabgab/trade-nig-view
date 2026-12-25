@@ -19,6 +19,7 @@ import { trendPortfolio } from './csvTables.ts';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction } from './formatNumber.ts';
 import t from './Leaderboard.module.css';
+import { LearnLink } from './LearnLink.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
 import { passText, ratio, runningText } from './leaderboardText.ts';
 import { ROLES, type ModelRole } from './modelRole.ts';
@@ -80,7 +81,8 @@ export function PortfolioBoard() {
       <div>
         <p className={f.note}>
           One account of many assets. Each asset is held by the share of its trend times whose
-          return is above cash, 0 to 1, and more of the calmer ones; the rest is cash.
+          return is above cash, 0 to 1, and more of the calmer ones; the rest is cash.{' '}
+          <LearnLink target="trend-portfolio">How it works</LearnLink>
         </p>
         <label className={styles.stack}>
           Symbols

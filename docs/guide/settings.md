@@ -487,6 +487,9 @@ computed with …"). Each run records the values it used, so a saved research or
   - **Cuts risk: fall against holding's** (%, 50 at first, 10 to 100): the deepest fall a model that "cuts risk" may
     have, as a share of holding's ([the leaderboard](learn:guide-strategies#the-leaderboard)). A run keeps the share
     it started with: a change judges the next run, never the rows already seen.
+  - **Robustness check: Sharpe left** (%, 50 at first, 10 to 100): how much of its Sharpe a leaderboard row must keep to
+    pass a test of [the robustness check](learn:guide-strategies#the-robustness-check). A check keeps the share it was
+    made with.
 
 ## Backtests
 

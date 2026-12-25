@@ -156,7 +156,7 @@ describe('PortfolioBoard (BT2)', () => {
     expect(rows.getByRole('row', { name: /^1 Fixed.* 0\.99 Yes 6\.00% —/ })).toBeInTheDocument();
     expect(rows.getByRole('row', { name: /^2 Search.* No 6\.00% 4 of 5/ })).toBeInTheDocument();
     const fixed = screen.getByLabelText('Details of Fixed');
-    expect(fixed).toHaveTextContent('It trades 1 month, 3 months; every month now.');
+    expect(fixed).toHaveTextContent('Its choice now: 1 month, 3 months; every month.');
     expect(fixed).toHaveTextContent('60% SPY and 40% IEF over the same days: 7.00% a year');
     const account = within(within(fixed).getByRole('table', { name: 'Account of Fixed' }));
     expect(account.getByRole('row', { name: 'Deepest fall −7.00% −42.00%' })).toBeInTheDocument();
