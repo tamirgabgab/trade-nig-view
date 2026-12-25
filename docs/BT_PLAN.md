@@ -1,8 +1,8 @@
 # Phase BT — Bots that stand up to a test (plan)
 
 - Status: **BT0 and BT1 done** (2026-12-24, ADR [0259](adr/0259-a-fair-yardstick-for-a-model.md)); **BT2 and BT3 done**
-  (2026-12-25, ADR [0261](adr/0261-one-account-of-many-assets.md) and [0262](adr/0262-a-robustness-check-before-an-account.md)). BT4
-  to BT6 are proposals: each starts only when the user asks for it.
+  (2026-12-25, ADR [0261](adr/0261-one-account-of-many-assets.md) and [0262](adr/0262-a-robustness-check-before-an-account.md)); **BT4 in progress**
+  (2026-12-25). BT5 and BT6 are proposals: each starts only when the user asks for it.
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
 - **Safety, unchanged** (CLAUDE.md §10): paper only. No order, no broker, no credential. Claude never sees a holdout
@@ -140,3 +140,62 @@ One passport for a row of any board, on its account out of sample, never on the 
   numbers are not chosen again on a copy.
 - Which shifted number did better is not shown, so nothing can be chosen by it and the trials do not grow.
 - It is kept in the row, and in the models saved from it.
+
+## BT4 — the user's answers (2026-12-25)
+- **An account on which rows of the Portfolio board:** every row (Fixed, Average, Search), several accounts at once, to compare
+  them live. A row whose robustness check failed or was not run shows the warning that must be ticked, as in BT3.
+- **What the stop rule checks:** the account is below its expected band, checked every day, only from 60 trading days on.
+- **What happens when it fires:** the account is paused: exits and sales go on, nothing is bought (a trend portfolio's
+  rebalances only sell); a notification; the user resumes it or retires it.
+- **Mandatory?** On by default in a new account and turned off only before it opens. A running account has a button that adds
+  the rule from that day, dated in its journal. Once set it is not removed.
+- **The failure log:** every rule that fell, one line a rule, side and role: at which stage it fell, why, when, and how many
+  times it was tried. A repeated run updates the line; a rule that fell before says so on its board's row.
+- **A reason in the user's words:** required, when an account is retired and when a rule or a proposal is dismissed.
+- **The research agent's path:** a separate button, **Test as a strategy**, beside Approve and Dismiss: it adds the proposal to
+  the Position leaderboard. The alert only, the test only or both; an approved proposal too. It is marked that the agent
+  already saw the same period.
+- **Conditions on weekdays and months:** they stay on in the research agent; nothing changes.
+
+## What the stop rule's 60 days are worth
+The band was checked daily, as the app does, on block-bootstrapped copies of the out-of-sample records (2026-12-25; no
+holdout). The share of accounts stopped:
+
+| Record | Checked from | Healthy, year 1 | Healthy, 5 years | No edge, 5 years | Loses 5% a year, year 1 |
+|---|---|---|---|---|---|
+| Trend portfolio, Fixed | day 1 | 12.7% | 13.9% | | |
+| Trend portfolio, Fixed | day 60 | 3.1% | 4.6% | 27.8% | 43.6% |
+| Position, two families | day 1 | 11 to 14% | | | |
+| Position, two families | day 60 | 3 to 5% | | | 18 to 25% |
+
+- Checked from the first day, one healthy account in eight is stopped in its first year; from 60 days, one in twenty to thirty.
+- **The rule catches a bot that loses, not one that merely has no edge**: at most 29% of those are stopped in five years.
+
+## BT4 — the design
+- **The account** is one of the live accounts (AG2): the same journal, shekels, band and controls. Its definition holds a
+  `trend` block in place of strategies: the way, the symbols that loaded, what it trades (`lines`: one choice, or the average's
+  one a rhythm), the last day its row read, and the key of its record. All of it is frozen and hashed when it opens; a new
+  Run of the board changes nothing in it.
+- **Its run** is `trend_portfolio.follow` from its first session, on the bars closed by the cursor. The decision days come from
+  the exchange's calendar, so the last trading day of a month is known at its own close. The first decision is at the last
+  close before the first session, so the first purchases are listed before that session opens.
+- **The journal** has an `order` row (action `buy` or `sell`) for each asset at each decision and a `fill` row at the next open,
+  with the asset's share of the account before and after. A dividend rescales past prices and units but not the shares, so
+  two rows are the same decision when their shares agree to 0.05 points.
+- **What does not apply to it:** the reconciliation (it trades on final daily bars; what the data changed later is in the run
+  rows), the trades and the forecast's calibration of the Evaluation tab, and the risk limits (the user's BT2 answer: none).
+- **The band** of a trend account is drawn from its row's own account walked again when it opens: out of sample, and the
+  holdout only when the board already read it.
+- **The stop rule** is decided by the service, on final bars, after each session: below the band, from 60 sessions, on an account
+  that is live. It writes one `pause` row (`reason` `below_band`), so the status, Resume and the notes are the existing ones. After
+  Resume it fires again only once the record has been back inside its band. The rule itself is part of the definition, or a
+  dated `rule` row for an account that was already running.
+- **The existing "below its band" note** waits for 60 sessions too, and so does the state the Evaluation tab shows.
+- **The failure log** keeps what a Run erases: each row's tries, and the stage, the reason and the day of its last fall, in one
+  document beside the boards (no new table). Retired accounts and dismissed proposals are read from their own journals and
+  records. A rule that later passes keeps its line, marked with the day it passed.
+- **The life cycle** is read, not stored: an idea waits for a test, a tested rule waits for its holdout, its save, its
+  robustness check or an account, a paper account shows its sessions and its rule, and a retired one its reason.
+- **Test as a strategy** makes a family with one number, the bars held (the proposal's horizon, moved by half to one and a
+  half), on the side the proposal is for, with the proposal's condition as its entry. Its row, and a model saved from it, say
+  that the agent already saw these days and how many rules it tried there.
