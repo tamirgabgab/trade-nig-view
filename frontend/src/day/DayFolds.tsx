@@ -8,6 +8,7 @@ import { Gain } from '../components/Gain.tsx';
 import { OUTCOMES } from '../components/journalView.ts';
 import { symbolName } from '../components/symbolName.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { fillName } from '../today/fillName.ts';
 import { Row } from '../today/Row.tsx';
 import today from '../today/Today.module.css';
 import styles from './Day.module.css';
@@ -49,7 +50,7 @@ export function DayFolds({ data }: { data: Day }) {
                 }}
               >
                 <span className={today.main}>
-                  {a.name}: {f.action === 'entry' ? 'Entry' : 'Exit'} {symbolName(f.symbol ?? '')}
+                  {a.name}: {fillName(f)} {symbolName(f.symbol ?? '')}
                 </span>
                 <span>{format(f.price, 'price')}</span>
                 <EventTime time={f.time} />

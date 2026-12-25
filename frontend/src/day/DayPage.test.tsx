@@ -87,6 +87,21 @@ const DAY: Day = {
         { seq: 7, time: at('2026-11-19'), action: 'entry', side: 1, symbol: 'MSFT', price: 410.5 },
       ],
     },
+    {
+      id: 'trend',
+      name: 'Trend',
+      fills: [
+        {
+          seq: 9,
+          time: at('2026-11-19'),
+          action: 'exit',
+          side: 1,
+          symbol: 'IEF',
+          price: 95,
+          part: true,
+        },
+      ],
+    },
   ],
   calendar: [],
   headlines: [
@@ -200,10 +215,12 @@ test('the portfolio first, then each part in its place, what came later folded l
   expect(did).not.toHaveTextContent('Target');
   const folds = screen.getAllByRole('group').filter((g) => g.tagName === 'DETAILS');
   expect(folds.map((f) => f.querySelector('summary')?.textContent)).toEqual([
-    'Paper accounts’ trades · 1',
+    'Paper accounts’ trades · 2',
     'Known later · 2',
   ]);
   expect(folds.every((f) => !(f as HTMLDetailsElement).open)).toBe(true);
+  expect(folds[0]).toHaveTextContent('Swing: Entry MSFT');
+  expect(folds[0]).toHaveTextContent('Trend: Sell IEF'); // a part of a position, not an exit (BT6)
   expect(folds[1]).toHaveTextContent('24/11/2026AAPL, Target+2.00R');
   expect(folds[1]).toHaveTextContent('25/11/2026AAPL, Note: too early');
 

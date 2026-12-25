@@ -29,6 +29,7 @@ import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
+import { fillName } from './fillName.ts';
 import { Row } from './Row.tsx';
 import styles from './Today.module.css';
 
@@ -43,10 +44,6 @@ const SIGN: Record<string, string> = { USD: '$', ILS: '₪' };
 const money = (value: number | null, currency: string, signed = true) =>
   format(value, 'money', { signed, currency: SIGN[currency] ?? currency });
 const pct = (value: number | null) => format(value, 'percent', { signed: true });
-
-/** A trend portfolio's fill is a part bought or sold, not a trade opened or closed. */
-const fillName = ({ part, action }: Today['accounts'][number]['fills'][number]) =>
-  action === 'entry' ? (part ? 'Buy' : 'Entry') : part ? 'Sell' : 'Exit';
 
 interface BlockProps {
   title: string;
