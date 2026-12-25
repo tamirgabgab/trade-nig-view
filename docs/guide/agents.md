@@ -69,7 +69,7 @@ nothing is sent: each line is read from the accounts, the boards, the saved mode
   - **Bought and held:** what the same symbols, bought once at the start, made over the same sessions.
   - **Its record:** a small curve of its worth since it started.
   - **Against its band:** **Inside**, **Above** or **Below** what its rule's past expected ([Track record](#track-record));
-    "Not judged yet" under 60 sessions, "No band" when its rule has none.
+    "Not judged yet" under 60 sessions or until their bars arrive, "No band" when its rule has none.
   - **Sessions to 60:** the sessions left until the record can be judged, or "Reached". An account that was
     stopped shows a dash.
 
