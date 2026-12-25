@@ -51,6 +51,7 @@
 
 .panelHeader {
   display: flex;
+  flex: none; /* a long list under it scrolls: it took a few px of the header (WV3) */
   align-items: center;
   justify-content: space-between;
   height: 40px;

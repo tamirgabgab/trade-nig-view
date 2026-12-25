@@ -1,6 +1,6 @@
 # Phase WV — Find it, see it whole, know where it came from (plan)
 
-- Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260). Next: WV3.
+- Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260), **WV3 done** (2026-12-25, ADR 0263). Next: WV4.
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.
@@ -96,10 +96,27 @@ How it is built:
   chart's price on every scale (normal, log, %, indexed), and the replay, ADJ and ETH are the chart's.
 - A cursor keeps a day or an instant, never a bar's number. A day is matched to a day, so a Tel Aviv bar does not become New York's day before.
 
+## WV3 — Ctrl+K reaches everything, and several symbols at once
+The user's answers (2026-12-25), which bind:
+- **Order of the results:** symbols and actions first, as today; then tabs and settings; then what the user saved, each kind under its own
+  heading.
+- **What is searched, besides what the proposal names** (tabs, settings, symbol notes with their text, watchers, saved screens and runs):
+  layouts, watchlists and saved expressions. Not the decision journal and not the theses.
+- **The calculator** does arithmetic, percents (`15% of 2400`), a symbol's last price (`aapl*100`) and ₪/$ (`500$ in ₪`); beside the result
+  stand the price and the rate it was computed with, and their dates. Enter copies the result. It never runs text as code.
+- **The rate** is the source of Settings › Market data (Bank of Israel or Yahoo), as in the rest of the app.
+- **Selection** in four lists: the watchlist, the Screener's results, Holdings and Movers. It means the same in all of them.
+- **Picking rows:** `Ctrl`+click adds a row, `Shift`+click a range; a checkbox shows on hover, and on every row while something is picked. A plain
+  click opens the chart, as today.
+- **Alerts on the picked symbols:** one each: a move in percent from yesterday's close, a distance in percent from each symbol's price, or one
+  condition on an indicator for all. At most 100 alerts in the app, as today.
+- **Compare** adds the picked symbols to the chart as it is: its symbol stays, the picked ones are compared with it, up to three, and the
+  earlier comparisons are replaced.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
 - **WV2:** asked and answered (above).
-- **WV3:** what is searched first; the calculator's currency rate; which lists get the selection.
+- **WV3:** asked and answered (above).
 - **WV4:** the sizes, the range and the scale of the wall; whether it is a page or a view of a list.
 - **WV5:** the calendar in percent or in shekels; tax due shown as a step or beside.
 - **WV6, WV7:** what stands on the page and in which order; from where it opens.

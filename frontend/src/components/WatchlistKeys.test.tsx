@@ -252,4 +252,21 @@ describe('Flipping through the watchlist (FL1)', () => {
     expect(tile).toHaveAttribute('data-symbol-menu', 'TSLA');
     expect(screen.getByRole('button', { name: /^AAPL/ })).not.toHaveAttribute('aria-current');
   });
+
+  it('Ctrl+Space picks the row the keyboard is on, for one action on several (WV3)', async () => {
+    await show('AAPL');
+    fireEvent.click(row('TSLA'), { ctrlKey: true });
+    expect(charted()).toBe('AAPL');
+    row('AAPL').focus();
+    expect(press(' ', { ctrlKey: true })).toBe(true);
+    wait(5000);
+    expect(charted()).toBe('AAPL');
+    expect(screen.getByRole('toolbar', { name: 'Selected symbols' })).toHaveTextContent('2');
+    // The list is still one Tab stop.
+    for (const box of screen.getAllByRole('checkbox'))
+      expect(box).toHaveAttribute('tabindex', '-1');
+    press(' ', { ctrlKey: true });
+    expect(screen.getByRole('checkbox', { name: 'Select AAPL' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select TSLA' })).toBeChecked();
+  });
 });

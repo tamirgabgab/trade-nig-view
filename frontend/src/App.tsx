@@ -14,6 +14,8 @@ import { useAccountNotes } from './api/accounts.ts';
 import { useBackupWarning } from './api/backups.ts';
 import { useAlertFirings } from './api/alerts.ts';
 import { AlertDialog } from './components/AlertDialog.tsx';
+import { PickedAlertsDialog } from './components/PickedAlertsDialog.tsx';
+import { PickedListDialog } from './components/PickedListDialog.tsx';
 import { WatcherDialog } from './components/WatcherDialog.tsx';
 import { BacktestPanel } from './components/BacktestPanel.tsx';
 import { BottomBar } from './components/BottomBar.tsx';
@@ -345,6 +347,8 @@ export function App() {
       <LearnIndexDialog />
       <AlertDialog />
       <WatcherDialog />
+      <PickedAlertsDialog />
+      <PickedListDialog />
       <OnceOpened modals={['sale']}>
         <SaleDialog />
       </OnceOpened>

@@ -46,6 +46,7 @@ import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import { DayTradingSettings } from './DayTradingSettings.tsx';
 import { DatesSettings } from './DatesSettings.tsx';
+import { plain } from './commands.ts';
 import { sayFullNumbers } from './csv.ts';
 import { downloadBlob } from './downloadBlob.ts';
 import { GeneralSettings } from './GeneralSettings.tsx';
@@ -204,8 +205,6 @@ export function SettingsDialog() {
   const changed = INDEX.filter(([, , ...paths]) => differs(paths, now, app));
   const here = changed.filter(([, at]) => at === section).length;
   const resettable = RESETTABLE.find((s) => s === section.replace('-', '_'));
-  // A typed ' finds a ’ and the other way round.
-  const plain = (text: string) => text.toLowerCase().replaceAll('’', "'");
   const asked = query.trim();
   const found = (changedOnly ? changed : INDEX).filter(([name]) =>
     plain(name).includes(plain(asked)),

@@ -134,6 +134,8 @@ more than one.
 
 - A click on a header sorts by it, a second click turns it over and a third returns to the ledger's order. **Day** sorts
   by its shekels.
+- `Ctrl`+click rows, or tick their boxes, for [one action on several symbols](learn:guide-chart#several-symbols):
+  compare them, add them to a watchlist or create alerts.
 - The button at the table's corner, **Holdings columns**, picks the columns. The costs, the lots and the tax if sold are
   off at first. **Reset columns** puts the first ones back. The columns and the sort are kept.
 - **Average cost** and **Cost** are in the transaction's currency, and again in shekels at each lot's buy day's Bank of

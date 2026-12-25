@@ -369,6 +369,10 @@ export function inColor(text: string): string {
 /** A price at its symbol's tick, to store or to type: a number, not display text. */
 export const atTick = (price: number, decimals: number): number => Number(price.toFixed(decimals));
 
+/** A computed number to copy: whole, without the noise of its last binary digits
+ *  (0.1 + 0.2 is 0.3). */
+export const toCopy = (value: number): string => String(Number(value.toPrecision(14)));
+
 /** A price with its symbol's digits, e.g. (6910.39, 2) -> "6,910.39". */
 export function formatPrice(value: number, decimals: number): string {
   return format(value, 'price', { decimals });

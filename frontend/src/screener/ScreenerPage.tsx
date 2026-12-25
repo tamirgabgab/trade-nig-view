@@ -31,17 +31,11 @@ import { addSymbol } from '../components/watchlistEdit.ts';
 import planner from '../planner/Planner.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
-import { useScreenerDraft } from '../store/screenerDraftStore.ts';
+import { openScreen, useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { READY_SCREENS } from './readyScreens.ts';
 import { RuleGroups } from './RuleGroups.tsx';
-import {
-  fieldOptions,
-  fromFilters,
-  newGroup,
-  toFilters,
-  withSavedWrittenOut,
-} from './screenDraft.ts';
+import { fieldOptions, toFilters, withSavedWrittenOut } from './screenDraft.ts';
 import { ScreenResults } from './ScreenResults.tsx';
 import styles from './Screener.module.css';
 
@@ -80,22 +74,20 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const saved = useScreens().data ?? [];
   const watchlists = useWatchlists().data ?? [];
   const editor = useWatchlistEditor();
-  const { groups, setGroups, source, setSource, loads } = useScreenerDraft();
-  const [loaded, setLoaded] = useState<SavedScreen | null>(null);
-  const [name, setName] = useState('');
-  const [result, setResult] = useState<ScreenResult | null>(null);
+  const { groups, setGroups, source, setSource, loaded, setLoaded, loads } = useScreenerDraft();
+  const [name, setName] = useState(loaded?.name ?? '');
+  const [result, setResult] = useState<ScreenResult | null>(loaded?.result ?? null);
   // The saved screen the result is of (in its files' names); null: a draft's run.
-  const [resultOf, setResultOf] = useState<string | null>(null);
+  const [resultOf, setResultOf] = useState<string | null>(loaded?.name ?? null);
   const [pct, setPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // A draft loaded from outside (a chat proposal, its Undo): no saved screen, no result.
+  // Loaded: a saved screen with its name and last result, or rows alone (a chat proposal, its Undo).
   const [seenLoads, setSeenLoads] = useState(loads);
   if (seenLoads !== loads) {
     setSeenLoads(loads);
-    setLoaded(null);
-    setName('');
-    setResult(null);
-    setResultOf(null);
+    setName(loaded?.name ?? '');
+    setResult(loaded?.result ?? null);
+    setResultOf(loaded?.name ?? null);
     setError(null);
   }
   const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
@@ -120,16 +112,6 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
         : errorText(e),
     );
     void client.invalidateQueries({ queryKey: SCREENS_KEY });
-  };
-
-  const load = (screen: SavedScreen | null) => {
-    setLoaded(screen);
-    setName(screen?.name ?? '');
-    setGroups(screen === null ? [newGroup()] : fromFilters(screen.filters));
-    setSource(screen?.source ?? { universe: 'trading' });
-    setResult(screen?.result ?? null);
-    setResultOf(screen?.name ?? null);
-    setError(null);
   };
 
   const run = () => {
@@ -241,7 +223,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     try {
       await deleteScreen(gone.name, gone.revision);
       refresh(saved.filter((s) => s.name !== gone.name));
-      load(null);
+      openScreen(null);
       ui().showToast(`Deleted ${gone.name}.`, () => {
         void importScreens([gone]).then(refresh, failed);
       });
@@ -260,7 +242,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
           aria-label="Saved screens"
           value={loaded?.name ?? NEW}
           onChange={(e) => {
-            load(saved.find((s) => s.name === e.target.value) ?? null);
+            openScreen(saved.find((s) => s.name === e.target.value) ?? null);
           }}
         >
           <option value={NEW}>New screen</option>

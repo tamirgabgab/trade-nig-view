@@ -705,6 +705,12 @@ user's machine.
 - Two cursors, A and B, and an earlier period over the chart (WV2, ADR 0260): the cursors stand on two bars, dragged as an
   oscilloscope's, and the Data window has every value at A, at B and B − A; last year (or 2022, or A over B, or exact dates) is
   drawn over this one, session on session, and goes on dashed past the last bar.
+- `Ctrl+K` reaches everything (WV3, ADR 0263): tabs, the Portfolio's sections, every setting, and what you saved (notes, watchers,
+  screens, runs, layouts, watchlists, expressions). It works sums out too: `15% of 2400`, `aapl*100 in ₪`, with the price, the
+  rate and their dates beside the result; Enter copies it.
+- One action on several symbols (WV3, ADR 0263): `Ctrl`+click or a checkbox picks rows in the watchlist, the screener's result,
+  the holdings and the movers, `Shift`+click a range; the bar under the list compares them on the chart, adds them to a
+  watchlist, or creates an alert on each, all or none.
 - The Logic analyzer (LK9, ADR 0221): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
   chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
   to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or

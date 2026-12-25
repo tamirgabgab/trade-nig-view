@@ -2,7 +2,7 @@
 runs (``app.data.alerts``): list them with the log of their firings, create one, change a price
 alert in place (QW3), pause or resume it, delete it, clear the log. The page polls the list and
 shows each new firing (``seq``). DT7 (ADR 0127): a plan's three alerts in one call, and deleting
-the expired dated alerts.
+the expired dated alerts. WV3 (ADR 0263): one alert each for several symbols in one call.
 """
 
 from __future__ import annotations
@@ -14,7 +14,16 @@ from fastapi import APIRouter, Depends, Path, Response
 from pydantic import BaseModel, ConfigDict
 
 from app.api.deps import get_alerts
-from app.data.alerts import Alert, AlertIn, Alerts, AlertService, PlanAlerts, PlanAlertsIn
+from app.data.alerts import (
+    Alert,
+    AlertBatch,
+    AlertBatchIn,
+    AlertIn,
+    Alerts,
+    AlertService,
+    PlanAlerts,
+    PlanAlertsIn,
+)
 
 router = APIRouter(tags=["alerts"])
 
@@ -45,6 +54,19 @@ def list_alerts(service: Annotated[AlertService, Depends(get_alerts)]) -> Alerts
 def create_alert(body: AlertIn, service: Annotated[AlertService, Depends(get_alerts)]) -> Alert:
     """A new alert, armed from the price and the bar of now: history never fires it."""
     return service.create(body)
+
+
+@router.post(
+    "/alerts/batch",
+    response_model=AlertBatch,
+    status_code=HTTPStatus.CREATED,
+    responses={422: {"description": "One of them is refused, or over 100 (problem+json)"}},
+)
+def create_alerts(
+    body: AlertBatchIn, service: Annotated[AlertService, Depends(get_alerts)]
+) -> AlertBatch:
+    """One alert each for several symbols: all or none."""
+    return service.create_batch(body)
 
 
 @router.post(

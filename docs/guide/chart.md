@@ -1013,6 +1013,33 @@ background: see [Settings](learn:guide-settings#chart).
   state and exchange, and where the price sits in the day's range and the 52-week range; then your note with the
   day it was last changed, and **Add note** or **Edit note**.
 
+### Several symbols
+
+One action on several symbols at once, the same in four lists: the watchlist, the [screener's](#the-screener) result,
+the [Movers](learn:guide-markets#movers) and the Portfolio's [holdings](learn:guide-portfolio#holdings-and-cost).
+
+- **Pick:** `Ctrl`+click a row to add it, or to let it go again; `Shift`+click picks every row from the last one you
+  picked to it. A row's checkbox (**Select AAPL**) shows when the pointer is on the row, and on every row while one is
+  picked. In the watchlist `Ctrl+Space` picks the row the keyboard is on. A plain click still opens the chart.
+- **Selected symbols**, the bar under the list, says how many are picked. It opens under the rows, so none of them
+  moves. After an action the rows stay picked for the next one; **Clear the selection** lets them go, and so does
+  another list. A symbol held in two accounts counts once, and a holding with no bars cannot be picked.
+  - **Compare** draws them against the chart's own symbol, up to three, in place of the lines that were there. **Undo**
+    in the message brings those back.
+  - **Add to…** puts them at the end of one of your watchlists, or in a **New watchlist…**, which then opens. A list
+    that has them all is off (**already there**); one that has some gets the others.
+  - **Alerts…** creates one [alert](#alerts) on each, together: all of them or, when one is refused, none. **Undo** in
+    the message deletes them all.
+    - **% move from yesterday's close:** a **Move %** and its **Direction**, each symbol from its own close.
+    - **% from the price now:** a level at the same **Distance** above or below each symbol's price. The table shows the
+      price now and the level each one rings at; the levels are fixed when you create the alerts.
+    - **One condition for all:** one indicator condition, such as RSI 14 crosses below 30, on the **Bars** you pick.
+    - **Trigger** is **Only once** or **Every time** (**Every day** for a % move), for all of them. Telegram and the rest
+      follow [Settings › Notifications](learn:guide-settings#notifications). ChartLab keeps 100 alerts at most: when these
+      do not all fit, the dialog says so and creates none.
+
+    ![Create alerts on several symbols: % from the price now, with the level each one rings at](img/several-alerts.png)
+
 ### The symbol menu
 
 A right-click on a symbol opens the same menu in every list: the watchlist, Today, Markets, Sectors, the Screener, the
@@ -1349,4 +1376,17 @@ The numbers do not change: the frame only draws the same series.
   - view commands: the theme, every sidebar tab, the other views (and each page **in a new window**), the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and
-    Save indicators as template.
+    Save indicators as template;
+  - after those, **Tabs** (the tabs of Sectors, Planner, Agents and the Portfolio, and the Portfolio's sections) and
+    **Settings** (every section and every setting; Enter opens Settings on it);
+  - then what you saved, each kind under its own heading, ten of each at most: **Notes** on symbols (found by their
+    text too), **Watchers**, **Saved screens**, **Saved runs**, **Layouts**, **Watchlists** and **Saved expressions**.
+    Your decision journal and your theses are not searched.
+- **The calculator** in the palette: type a sum and the first line is its result, which `Enter` copies.
+  - Arithmetic with brackets and powers, and percents: `15% of 2400`, `250 + 17%` (292.50), `(120 - 95) / 95`.
+  - A symbol is its last price: `aapl*100`, `5000$/tsla`. Beside the result are the price it used and its date.
+  - Shekels and dollars: `500$ in ₪`, `aapl*100 in ₪`. The rate is the one of
+    [Settings › Market data](learn:guide-settings#market-data), the Bank of Israel's or Yahoo's, and it is shown with
+    its date.
+  - A sum it cannot work out says why, such as dollars and shekels together with no currency asked for. What you type is
+    read as a sum and never run as code.

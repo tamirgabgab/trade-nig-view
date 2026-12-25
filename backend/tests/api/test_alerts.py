@@ -65,6 +65,30 @@ def test_an_indicator_alert_is_armed_on_the_last_closed_bar(client: TestClient) 
     assert alert["fired"] == 0
 
 
+def test_several_alerts_are_created_all_or_none(client: TestClient) -> None:
+    move = {"kind": "move", "pct": 5, "direction": "either"}
+    two = [
+        {"symbol": "aaa", "title": "AAA moves 5%", "rule": move},
+        {**PRICE, "title": "AAA crossing 900", "rule": {"kind": "price", "level": 900}},
+    ]
+    made = client.post("/api/alerts/batch", json={"alerts": two})
+    assert made.status_code == 201
+    assert [a["title"] for a in made.json()["alerts"]] == ["AAA moves 5%", "AAA crossing 900"]
+    assert len(client.get("/api/alerts").json()["alerts"]) == 2
+
+    # One unknown symbol, or one over the 100: none of them is kept, and the reason names it.
+    unknown = client.post(
+        "/api/alerts/batch", json={"alerts": [PRICE, {**PRICE, "symbol": "ZZZZ"}]}
+    )
+    assert unknown.status_code == 422
+    assert unknown.json()["detail"].startswith("ZZZZ: ")
+    over = client.post("/api/alerts/batch", json={"alerts": [PRICE] * 99})
+    assert over.status_code == 422
+    assert over.json()["code"] == "too_many_alerts"
+    assert client.post("/api/alerts/batch", json={"alerts": []}).status_code == 422
+    assert len(client.get("/api/alerts").json()["alerts"]) == 2
+
+
 def test_problems(client: TestClient) -> None:
     missing = client.put("/api/alerts/nope", json={"active": False})
     assert missing.status_code == 404

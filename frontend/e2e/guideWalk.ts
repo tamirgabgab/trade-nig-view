@@ -301,6 +301,20 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await click(/^Remove the period /)();
   await click('Remove the cursors')();
   await click('Show watchlist')();
+  // One action on several symbols (WV3): the bar, its lists and the three kinds of alerts.
+  await page.locator('tr[data-symbol="MSFT"]').click({ modifiers: ['Control'] });
+  await visit('several symbols: add to', click('Add to…'));
+  await visit('several symbols: a new list', async () => {
+    await click('Add to…')();
+    await page.getByRole('menuitem', { name: 'New watchlist…' }).click();
+  });
+  await click('Alerts…')();
+  for (const kind of await page.locator('#picked-kind option').all()) {
+    await page.locator('#picked-kind').selectOption((await kind.getAttribute('value')) ?? '');
+    await collect(`several symbols: alerts, ${(await kind.textContent()) ?? ''}`);
+  }
+  await page.keyboard.press('Escape');
+  await click('Clear the selection')();
   // Find, and a replay that runs until its condition (WV1).
   await visit('find', () => page.keyboard.press('Control+f'));
   await click('Replay')();

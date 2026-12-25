@@ -37,6 +37,10 @@ import { Sparkline } from './Sparkline.tsx';
 import { usePriceFlash } from './usePriceFlash.ts';
 import { datesIn } from './calendar.ts';
 import { SortHead } from './SortHead.tsx';
+import { PickBar } from './PickBar.tsx';
+import { PickBox } from './PickBox.tsx';
+import rowPicks from './Picks.module.css';
+import { useRowPicks } from './useRowPicks.ts';
 import own from './Watchlist.module.css';
 import {
   columnOf,
@@ -156,7 +160,8 @@ type MenuAt = { x: number; y: number } & (
 
 /**
  * The shown watchlist (R6): its sections and symbols, prices from GET /api/quotes. Drag a row
- * to reorder or to another section; right-click a row or a section title for its menu.
+ * to reorder or to another section; right-click a row or a section title for its menu; pick
+ * several rows for one action on them (WV3).
  */
 export function Watchlist() {
   const activeSymbol = useChartStore((s) => s.symbol);
@@ -202,27 +207,6 @@ export function Watchlist() {
     [menuAt],
   );
 
-  if (symbolsQuery.isPending || editor.query.isPending) {
-    return <p className={styles.status}>Loading the watchlist…</p>;
-  }
-  const error = symbolsQuery.error ?? editor.query.error;
-  if (error !== null) {
-    return (
-      <div className={styles.status} role="alert">
-        <p>Could not load the watchlist: {error.message}</p>
-        <button
-          type="button"
-          className={styles.retry}
-          onClick={() => {
-            void symbolsQuery.refetch();
-            void editor.query.refetch();
-          }}
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
   const sections = editor.active?.sections ?? [];
   // While sorted the order is the sort's: a drag would move nothing the user sees.
   const sorted = view.sort !== null;
@@ -250,6 +234,32 @@ export function Watchlist() {
     rows: sortedSymbols(section.symbols, view.sort, valueOf).flatMap((s) => universe.get(s) ?? []),
   }));
   const order = shown.flatMap((section) => section.rows.map((info) => info.symbol));
+  const picks = useRowPicks(
+    order.map((symbol) => ({ id: symbol, symbol })),
+    editor.active?.name ?? '',
+  );
+
+  if (symbolsQuery.isPending || editor.query.isPending) {
+    return <p className={styles.status}>Loading the watchlist…</p>;
+  }
+  const error = symbolsQuery.error ?? editor.query.error;
+  if (error !== null) {
+    return (
+      <div className={styles.status} role="alert">
+        <p>Could not load the watchlist: {error.message}</p>
+        <button
+          type="button"
+          className={styles.retry}
+          onClick={() => {
+            void symbolsQuery.refetch();
+            void editor.query.refetch();
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
   // One Tab stop, the arrows go on from it; in a replay they are off and every row is a stop.
   const stop = order.includes(marked) ? marked : order[0];
   const columns = view.columns.map(columnOf);
@@ -368,7 +378,12 @@ export function Watchlist() {
         <p className={styles.status}>This list is empty. Use + to add a symbol.</p>
       )}
       <div className={own.frame}>
-        <table className={styles.table} role="grid" aria-label={editor.active?.name}>
+        <table
+          className={`${styles.table} ${rowPicks.list}`}
+          role="grid"
+          aria-label={editor.active?.name}
+          data-picking={picks.symbols.length > 0 ? '' : undefined}
+        >
           <thead>
             <tr>
               {header('symbol', 'Symbol', 'symbol')}
@@ -411,6 +426,7 @@ export function Watchlist() {
                   return (
                     <tr
                       key={symbol}
+                      {...picks.row(symbol)}
                       className={[styles.row, symbol === marked ? styles.active : '']
                         .filter(Boolean)
                         .join(' ')}
@@ -452,6 +468,9 @@ export function Watchlist() {
                         if (event.key === 'Enter') {
                           event.preventDefault();
                           setSymbol(symbol);
+                        } else if (event.key === ' ' && (event.ctrlKey || event.metaKey)) {
+                          event.preventDefault();
+                          picks.pick(symbol);
                         }
                       }}
                     >
@@ -472,6 +491,7 @@ export function Watchlist() {
                         )}
                         <EquityBadge symbol={symbol} />
                         <SymbolNoteBadge note={notes?.get(symbol)?.note} />
+                        <PickBox picks={picks} id={symbol} name={info.display} stop />
                       </td>
                       <QuoteCells
                         info={info}
@@ -491,6 +511,7 @@ export function Watchlist() {
           </tbody>
         </table>
       </div>
+      <PickBar picks={picks} />
       {heatmap !== 'off' && (
         <WatchlistHeatmap
           strength={heatmap}

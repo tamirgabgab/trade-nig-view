@@ -131,6 +131,8 @@ export type Modal =
   | 'symbolNote'
   | 'taseSearch'
   | 'alert'
+  | 'pickedAlerts'
+  | 'pickedList'
   | 'watcher'
   | 'sale'
   | 'templateSave'
@@ -188,6 +190,9 @@ export interface UiState {
   /** What the Create watcher dialog opens with (Watch this screen, NT2; Edit a copy), or null. */
   watcherSeed: WatcherStart | null;
   openWatcher: (seed?: WatcherStart) => void;
+  /** The symbols picked in a list (WV3) that its dialog, alerts or a new watchlist, is for. */
+  pickedSymbols: readonly string[];
+  openPicked: (modal: 'pickedAlerts' | 'pickedList', symbols: readonly string[]) => void;
   /** The holding whose sale is tried out (RM1): of the first account that holds it without one. */
   sale: SaleOf | null;
   openSale: (sale: SaleOf) => void;
@@ -289,11 +294,14 @@ export interface UiState {
 }
 
 /** A marker's row (LP2): a decision of the journal (Trade plan › Journal), a paper account's
- *  journal row (Agents › Accounts; null: the account itself, BT4), or the calendar's month ('YYYY-MM'). */
+ *  journal row (Agents › Accounts; null: the account itself, BT4), or the calendar's month
+ *  ('YYYY-MM'). From Ctrl+K (WV3): a watcher of the Alerts tab, or a section of a Portfolio tab. */
 export type RowTarget =
   | { place: 'journal'; id: string }
   | { place: 'account'; id: string; row: number | null }
-  | { place: 'calendar'; id: string };
+  | { place: 'calendar'; id: string }
+  | { place: 'watcher'; id: string }
+  | { place: 'portfolio'; id: string; tab: string };
 export type RowGo = RowTarget & { seq: number };
 
 /** Agents' next place: Recommendations on a model, or Accounts with its start panel on one. */
@@ -331,6 +339,10 @@ export const useUiStore = create<UiState>()(
       watcherSeed: null,
       openWatcher: (seed) => {
         set({ modal: 'watcher', watcherSeed: seed ?? null, alertDrawing: null });
+      },
+      pickedSymbols: [],
+      openPicked: (modal, symbols) => {
+        set({ modal, pickedSymbols: symbols });
       },
       sale: null,
       openSale: (sale) => {
@@ -515,16 +527,19 @@ export const useUiStore = create<UiState>()(
       openRow: (go) => {
         set((s) => {
           const rowGo: RowGo = { ...go, seq: s.goSeq + 1 };
-          if (go.place === 'journal') {
+          if (go.place === 'journal' || go.place === 'watcher') {
             return { goSeq: rowGo.seq, rowGo, view: 'chart' };
           }
           const [view, tabs] =
             go.place === 'account'
               ? (['agents', { ...s.pageTabs, agents: 'accounts' }] as const)
-              : (['calendar', s.pageTabs] as const);
+              : go.place === 'portfolio'
+                ? (['portfolio', { ...s.pageTabs, portfolio: go.tab }] as const)
+                : (['calendar', s.pageTabs] as const);
           return { goSeq: rowGo.seq, rowGo, view, pageTabs: tabs, learnFor: null };
         });
         if (go.place === 'journal') useUiStore.getState().openSidebar('tradeplan');
+        if (go.place === 'watcher') useUiStore.getState().openSidebar('alerts');
       },
       recentCommands: [],
       noteCommand: (id) => {

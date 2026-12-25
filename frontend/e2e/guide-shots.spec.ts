@@ -950,6 +950,18 @@ test('alert line', async ({ page }) => {
   for (const a of await alerts()) await page.request.delete(`/api/alerts/${a.id}`);
 });
 
+// WV3's picture: three symbols picked, and an alert on each at the same distance from its price.
+test('several symbols', async ({ page }) => {
+  await freshStart(page);
+  await page.locator('tr[data-symbol="SPY"]').click({ modifiers: ['Control'] });
+  await page.locator('tr[data-symbol="NVDA"]').click({ modifiers: ['Shift'] });
+  await page.getByRole('button', { name: 'Alerts…' }).click();
+  await page.locator('#picked-kind').selectOption('distance');
+  await page.getByRole('table', { name: 'Levels' }).getByText('340.43').waitFor();
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('several-alerts'));
+});
+
 test('indicators and analysis', async ({ page }) => {
   test.setTimeout(180_000);
   await chartWithIndicators(page);

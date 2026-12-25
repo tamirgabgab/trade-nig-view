@@ -156,7 +156,14 @@
     "^Portfolio › Goals › [^›]+ › (?:Edit|Delete) [^›]+$": "guide-portfolio#goals",
     "^Portfolio › Goals › [^›]+ › (?:Show|Hide) the way to [^›]+$": "guide-portfolio#goals",
     "^Portfolio › Goals › [^›]+ › Average growth of [^›]+ › (?:By history|Cautious)$": "guide-portfolio#goals",
-    "^(?:Add a goal|Edit Home) › ": "guide-portfolio#goals"
+    "^(?:Add a goal|Edit Home) › ": "guide-portfolio#goals",
+    "^Watchlist and details › Watchlist › Select \\S+$": "guide-chart#several-symbols",
+    "^Watchlist and details › Watchlist › Selected symbols › Add to a watchlist › (?!New watchlist…$)[^›]+$": "guide-chart#several-symbols",
+    "^Create a watchlist of [^›]+ › (?:Close|List name|Cancel|Create list)$": "guide-chart#several-symbols",
+    "^Create alerts on [^›]+ › .+$": "guide-chart#several-symbols",
+    "^Screener › Select \\S+$": "guide-chart#several-symbols",
+    "^Portfolio › Holdings › Holdings › Select [^›]+$": "guide-chart#several-symbols",
+    "^Markets › Movers › Select \\S+$": "guide-chart#several-symbols"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -2201,7 +2208,12 @@
     "Planner › Track › Put down a balance › Accounts to read": "guide-planner#track",
     "Planner › Track › Put down a balance › Save balance": "guide-planner#track",
     "Planner › Track › Put down a balance › Read from my portfolio": "guide-planner#track",
-    "Planner › Track › Download CSV: tracked balances": "guide-planner#track"
+    "Planner › Track › Download CSV: tracked balances": "guide-planner#track",
+    "Watchlist and details › Watchlist › Selected symbols › Compare": "guide-chart#several-symbols",
+    "Watchlist and details › Watchlist › Selected symbols › Add to…": "guide-chart#several-symbols",
+    "Watchlist and details › Watchlist › Selected symbols › Add to a watchlist › New watchlist…": "guide-chart#several-symbols",
+    "Watchlist and details › Watchlist › Selected symbols › Alerts…": "guide-chart#several-symbols",
+    "Watchlist and details › Watchlist › Selected symbols › Clear the selection": "guide-chart#several-symbols"
   },
   "manual": {
     "Settings › Appearance › Theme › Terminal mode": "guide-settings#appearance",

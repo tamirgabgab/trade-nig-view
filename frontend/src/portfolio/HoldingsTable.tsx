@@ -12,9 +12,13 @@ import { toggledColumn } from '../components/columns.ts';
 import { ColumnsMenu } from '../components/ColumnsMenu.tsx';
 import { format } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
+import { PickBar } from '../components/PickBar.tsx';
+import { PickBox } from '../components/PickBox.tsx';
+import rowPicks from '../components/Picks.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { SortHead } from '../components/SortHead.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
+import { useRowPicks } from '../components/useRowPicks.ts';
 import planner from '../planner/Planner.module.css';
 import { sortBy } from '../screener/screenValues.ts';
 import {
@@ -116,7 +120,7 @@ function cell(r: Row, column: HoldingColumn): ReactNode {
 
 /**
  * The holdings as a table (QW4, ADR 0253): the columns chosen in its menu, sorted by a click on a
- * header, and a total; or as a map (QW5); all kept in the settings. The numbers of today are
+ * header, and a total, its rows picked for one action on several (WV3); or as a map (QW5); all kept in the settings. The numbers of today are
  * `/api/ledger/overview`'s; the tax if sold is asked for only while its column shows.
  */
 export function HoldingsTable({
@@ -168,6 +172,11 @@ export function HoldingsTable({
       ? rows
       : sortBy(rows, (r) => (by === 'day' ? r.day?.amount : r[by]), !view.sort.descending);
   const sums = total(rows);
+  // Picked by the holding (two accounts may hold one symbol); one with no bars has no chart symbol.
+  const picks = useRowPicks(
+    sorted.filter((r) => r.has_bars).map((r) => ({ id: holdingId(r), symbol: r.chart_symbol })),
+    accounts.map((a) => a.id).join(),
+  );
   const head = (column: HoldingSort['column'], label: string, className?: string) => (
     <SortHead
       key={column}
@@ -229,7 +238,11 @@ export function HoldingsTable({
         <HoldingsMap rows={rows} overview={overview} accounts={accounts} onPrices={onPrices} />
       ) : (
         <div className={styles.preview}>
-          <table className={planner.table} aria-label="Holdings">
+          <table
+            className={`${planner.table} ${rowPicks.list}`}
+            aria-label="Holdings"
+            data-picking={picks.symbols.length > 0 ? '' : undefined}
+          >
             <thead>
               <tr>
                 {head('symbol', 'Symbol')}
@@ -240,10 +253,17 @@ export function HoldingsTable({
             </thead>
             <tbody>
               {sorted.map((r) => (
-                <tr key={holdingId(r)}>
+                <tr key={holdingId(r)} {...(r.has_bars && picks.row(holdingId(r)))}>
                   <td title={r.name ?? undefined}>
                     {r.has_bars ? (
-                      <SymbolButton symbol={r.chart_symbol} text={r.symbol} />
+                      <>
+                        <SymbolButton symbol={r.chart_symbol} text={r.symbol} />
+                        <PickBox
+                          picks={picks}
+                          id={holdingId(r)}
+                          name={accountOf === null ? r.symbol : `${r.symbol}, ${r.account}`}
+                        />
+                      </>
                     ) : (
                       <>
                         {r.symbol}{' '}
@@ -303,6 +323,7 @@ export function HoldingsTable({
           </table>
         </div>
       )}
+      {!mapped && <PickBar picks={picks} />}
     </section>
   );
 }

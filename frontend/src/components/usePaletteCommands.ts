@@ -24,8 +24,9 @@ import { useTemplates } from '../api/templates.ts';
 import { INTERVALS, MINUTE_INTERVALS, SECOND_INTERVALS } from './intervals.ts';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery.ts';
 import { useLearnIndex } from '../api/lab.ts';
+import { usePaletteFinds } from './usePaletteFinds.ts';
 
-/** Everything the Ctrl+K palette can do, built from the current state (first match wins). */
+/** Everything the Ctrl+K palette can do and find, built from the current state. */
 export function usePaletteCommands(): Command[] {
   // Subscribe only to what the labels show; actions read the stores when they run.
   const chart = useChartStore(
@@ -54,6 +55,7 @@ export function usePaletteCommands(): Command[] {
   const symbols = useSymbols().data ?? [];
   const specs = useIndicatorList().data ?? [];
   const templates = useTemplates().data ?? [];
+  const finds = usePaletteFinds();
 
   const commands: Command[] = [];
   for (const instance of instances) {
@@ -492,7 +494,7 @@ export function usePaletteCommands(): Command[] {
     ['On the chart', 'Chart', 'Symbols', 'Add indicator', 'Templates'].includes(c.group) ||
     c.id.startsWith('sidebar-');
   // Before anything is typed (UX5): the views, the learn index and the chart's actions.
-  return commands.map((c) => ({
+  const actions = commands.map((c) => ({
     ...c,
     run: onChart(c)
       ? () => {
@@ -505,4 +507,5 @@ export function usePaletteCommands(): Command[] {
       c.id === 'learn-index' ||
       (c.group === 'Chart' && !c.id.startsWith('interval-')),
   }));
+  return [...actions, ...finds];
 }

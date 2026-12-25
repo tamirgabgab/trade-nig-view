@@ -10,7 +10,7 @@ import {
   Radar,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useAlertActions, useAlerts, type Alert } from '../api/alerts.ts';
 import { errorText } from '../api/client.ts';
@@ -39,6 +39,7 @@ import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
 import styles from './AlertsPanel.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { useRowFocus } from './useRowFocus.ts';
 import { Button } from './Button.tsx';
 
 const ICON = 15;
@@ -106,6 +107,14 @@ export function AlertsPanel() {
   const openWatcher = useUiStore((s) => s.openWatcher);
   const [tab, setTab] = useState<Tab>('alerts');
   const watchers = tab === 'watchers';
+  // Picked in Ctrl+K (WV3).
+  const list = useRef<HTMLUListElement>(null);
+  const focus = useRowFocus((go) => (go.place === 'watcher' ? go.id : null), {
+    box: list,
+    onTake: () => {
+      setTab('watchers');
+    },
+  });
   const showToast = useUiStore((s) => s.showToast);
   const setSymbol = useChartStore((s) => s.setSymbol);
   const openPage = useUiStore((s) => s.openPage);
@@ -200,12 +209,13 @@ export function AlertsPanel() {
                     : 'Be told when a price crosses a level or an indicator meets a condition.'}
                 </EmptyState>
               ) : (
-                <ul className={tree.list}>
+                <ul ref={list} className={tree.list}>
                   {listed.map((a) => (
                     <li
                       key={a.id}
                       className={`${tree.row} ${styles.row}`}
                       data-paused={!a.active || undefined}
+                      data-focused={a.id === focus || undefined}
                     >
                       <button
                         type="button"
