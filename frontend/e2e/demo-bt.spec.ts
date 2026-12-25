@@ -372,8 +372,8 @@ test("the research agent's proposal as a strategy", async ({ page }) => {
 
 test("Agents' Home, and how far a recommendation is proven", async ({ page }) => {
   test.setTimeout(RECORDING ? 600_000 : 300_000);
-  model = await saveEdgeModel(page.request); // before the account: it needs a clean list
-  await pastTrendAccount(page.request);
+  await pastTrendAccount(page.request); // first: it deletes the model's symbols
+  model = await saveEdgeModel(page.request);
   // No condition survives on the E2E data: the agent's log is served, and so is what it asks for.
   await page.route('**/api/research/agent/log', (route) => route.fulfill({ json: agentLog() }));
   await page.route('**/api/lifecycle', async (route) => {
@@ -425,7 +425,7 @@ test("Agents' Home, and how far a recommendation is proven", async ({ page }) =>
         location.hash = '#/sectors/agent';
       });
       await expect(card).toBeVisible();
-      await expect(page).toHaveURL(/#\/agents\/research$/);
+      await expect(page).toHaveURL(/#\/agents\/research-agent$/);
     },
   );
 
