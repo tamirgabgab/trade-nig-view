@@ -30,7 +30,9 @@ remainder, and a test holds its causes to the contributions and to the yearly co
 
 **The chart goes on past the value.** The user chose the tax not paid yet as the last step, over a line beside the chart. The value stays
 a bar of its own, so the number at the top of the page is still in the picture. The tax and the commissions are `/if-sold`'s
-(`Desk.sell_all`, used by both), for every real account together: the tax of one account depends on the losses of the others.
+(`Desk.sell_all`, used by both), for every real account together: the tax of one account depends on the losses of the others. The notes of that tax (no CPI, no cost, a loss
+bought again) are said with it (`Desk.sale_notes`). `/if-sold` and `/ledger/performance` count a transaction typed ahead, and Decisions does not
+(RM11), so with one the numbers differ. A portfolio in shekels alone needs no dollar rate for it.
 
 **One year of squares and one waterfall.** `YearSquares` draws the backtest's calendar and the portfolio's; `WaterfallChart` the Planner's way
 to an end value and this one, with a total drawn from zero anywhere on the way.
