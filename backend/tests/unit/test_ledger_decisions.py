@@ -14,7 +14,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from app.data.issuers import Issuer
-from app.ledger import book, tax
+from app.ledger import book, costs, tax
 from app.ledger import decisions as dec
 from app.ledger import performance as perf
 from app.ledger.book import Currency, Kind, Txn, normalize
@@ -140,6 +140,72 @@ def test_the_contributions_add_up_to_the_profit_of_performance(view: perf.View) 
                 apart = (c.price or 0.0) + (c.dollar or 0.0) + c.dividends + c.fees
                 assert apart == pytest.approx(c.total, abs=1e-9)
     assert seen == {"holding", "fund", "cash", "costs"}
+
+
+@pytest.mark.parametrize("view", ["ILS", "USD"])
+def test_the_way_to_the_value_has_the_contributions_and_the_costs(view: perf.View) -> None:
+    """The steps reach the value of ``performance``, and each is what the other tables say: the
+    prices and the dollar the contributions' own, the fees those of What it costs."""
+    rng = np.random.default_rng(71)
+    for _ in range(60):
+        n = int(rng.integers(12, 50))
+        days = _days(n)
+        x = _walk(rng, n, 3.6, 0.006)
+        prices = {
+            "AAA": _prices(_walk(rng, n, 100)),
+            "BBB": _prices(_walk(rng, n, 90)),
+            "OLD": _prices(_walk(rng, n, 60), "ILS"),
+        }
+        txns = _random_ledger(rng, n)
+        accounts = [BROKER, SECOND, FUND]
+        parts = {a.id: perf.values(a, txns, days, prices.get, x) for a in accounts}
+        whole = perf.together(parts.values(), n)
+        value, flow = perf.in_view(whole, x, view)
+        first = perf.first_index(value, flow)
+        assert first is not None
+        for a in (first, int(rng.integers(first, n))):
+            got = dec.way(whole, frozenset({3}), txns, days, x, view, a)
+            lines = dec.contributions(parts, frozenset({3}), txns, days, x, view, a)
+            steps = got.prices + (got.dollar or 0) + got.dividends + got.interest
+            steps += got.fees + got.tax
+            assert got.start + got.put_in + steps == pytest.approx(value[-1], abs=1e-7)
+            assert got.value == value[-1]
+            assert got.start == (value[a - 1] if a else 0.0)
+            assert steps == pytest.approx(sum(c.total for c in lines), abs=1e-7)
+            assert got.fees <= 0 <= min(got.dividends, got.interest)
+            if view == "USD":
+                assert got.dollar is None
+                continue
+            own = [c.price or 0.0 for c in lines if c.kind in ("holding", "fund")]
+            assert got.prices == pytest.approx(sum(own), abs=1e-7)
+            assert got.dollar == pytest.approx(sum(c.dollar or 0.0 for c in lines), abs=1e-7)
+            if a == first:
+                years = costs.by_year(days, x, accounts, parts, txns, {})
+                paid = sum(y.commissions + y.conversions + y.account_fees for y in years)
+                assert got.fees == pytest.approx(-paid, abs=1e-7)
+
+
+def test_the_way_to_the_value_by_hand() -> None:
+    """In shekels at 3.5 then 3.6: 1,005 dollars in, 10 bought at $100 with $5, a $20 dividend less
+    $5, $4 of interest less $1, a $3 account fee and $2 of tax; $110 at the end."""
+    txns = [
+        _t(0, "deposit", amount=1005),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000, fee=5),
+        _t(1, "dividend", symbol="AAA", amount=20, tax=5),
+        _t(1, "interest", amount=4, tax=1),
+        _t(1, "fee", amount=3),
+        _t(1, "tax", amount=2),
+    ]
+    days, x = _days(2), np.array([3.5, 3.6])
+    v = perf.values(BROKER, txns, days, {"AAA": _prices(np.array([100.0, 110.0]))}.get, x)
+    got = dec.way(v, frozenset(), txns, days, x, "ILS", 0)
+    assert (got.start, got.put_in) == (0.0, pytest.approx(3517.5))
+    assert got.prices == pytest.approx(360)
+    assert got.dollar == pytest.approx(100)
+    assert (got.dividends, got.interest) == (pytest.approx(72), pytest.approx(14.4))
+    assert got.fees == pytest.approx(-(5 * 3.5 + 3 * 3.6))
+    assert got.tax == pytest.approx(-(5 + 1 + 2) * 3.6)
+    assert got.value == pytest.approx((1100 + 15 + 3 - 3 - 2) * 3.6)
 
 
 def test_a_holdings_contribution_by_hand() -> None:

@@ -217,6 +217,17 @@ class Desk:
             else got.tax,
         )
 
+    def sell_all(self) -> tuple[dict[tuple[int, str], tuple[Seller, Sale]], float]:
+        """Every holding with a price sold whole today, and the tax of selling them all together,
+        on top of the year's sales (below 0: saved)."""
+        sales = {
+            key: (seller, seller.sell(seller.held.units, price))
+            for key, seller in self.sellers.items()
+            if (price := self.lines[key].price) is not None
+        }
+        sold = self.counted(sales.values(), self.day).sold
+        return sales, self.base.added(self.day.year, sold).tax
+
     def need_dollars(self) -> None:
         """Refuses when a dollar of the portfolio has no rate."""
         in_dollars = any(p.currency == "USD" for p in self.today.lines)
@@ -403,14 +414,10 @@ def if_sold(
     lines: list[LedgerIfSoldLine] = []
     risky: list[str] = []
     desk.need_dollars()
-    everything: list[tuple[Seller, Sale]] = []
+    everything, together = desk.sell_all()
     partly: set[str] = set()
-    for key, seller in desk.sellers.items():
+    for key, (seller, sale) in everything.items():
         line = desk.lines[key]
-        if line.price is None:
-            continue
-        sale = seller.sell(seller.held.units, line.price)
-        everything.append((seller, sale))
         whole_tax = taxed_whole(seller, sale)
         if not whole_tax:
             partly.add(key[1])
@@ -430,7 +437,6 @@ def if_sold(
         )
     value = sum(p.value for p in desk.today.lines)
     fees = sum(x.fee for x in lines)
-    together = desk.base.added(desk.day.year, desk.counted(everything, desk.day).sold).tax
     whole = [f"{s} (no price)" for (_, s), p in desk.lines.items() if p.price is None]
     funds = {
         p.account_id

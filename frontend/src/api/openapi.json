@@ -46420,6 +46420,17 @@
             "title": "Contributions",
             "default": []
           },
+          "way": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerWay"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: nothing yet"
+          },
           "days": {
             "items": {
               "type": "string",
@@ -52869,6 +52880,99 @@
           "units"
         ],
         "title": "LedgerVest"
+      },
+      "LedgerWay": {
+        "properties": {
+          "start": {
+            "type": "number",
+            "title": "Start",
+            "description": "The value before the period"
+          },
+          "put_in": {
+            "type": "number",
+            "title": "Put In",
+            "description": "Deposits less withdrawals"
+          },
+          "prices": {
+            "type": "number",
+            "title": "Prices",
+            "description": "In dollars, with the exchange rate's move"
+          },
+          "dollar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dollar",
+            "description": "The dollar's move; shekels only"
+          },
+          "dividends": {
+            "type": "number",
+            "title": "Dividends",
+            "description": "Before their tax"
+          },
+          "interest": {
+            "type": "number",
+            "title": "Interest",
+            "description": "Before its tax"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees",
+            "description": "Commissions, the conversions' loss against the official rate, account fees"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "Paid: withheld from dividends and interest, and the tax rows"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "sale_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Tax",
+            "description": "Of selling everything today, below 0 (0: none, or the losses save some); null: an account alone, or no dollar rate"
+          },
+          "sale_fees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Fees",
+            "description": "That sale's commissions, below 0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "put_in",
+          "prices",
+          "dollar",
+          "dividends",
+          "interest",
+          "fees",
+          "tax",
+          "value"
+        ],
+        "title": "LedgerWay",
+        "description": "From the money put in to the value, by cause, in the view's currency (WV5): ``start`` and\nthe steps up to ``tax`` add up to ``value``."
       },
       "LedgerYearEnd": {
         "properties": {

@@ -28,7 +28,7 @@ from app.api.ledger_allocation import (
     not_modelled,
 )
 from app.api.ledger_performance import Market, days_of, engine_accounts, from_bars, market
-from app.api.ledger_sale import Desk, no_cost
+from app.api.ledger_sale import Desk, no_cost, taxed_whole
 from app.data.issuers import Issuer, issuer_of
 from app.ledger import decisions as dec
 from app.ledger import performance as perf
@@ -56,6 +56,29 @@ class LedgerContribution(BaseModel):
     dollar: float | None = Field(description="Of it, the dollar's move; shekels only")
     dividends: float = Field(description="Of it, dividends after their tax")
     fees: float = Field(description="Of it, the commissions, below 0")
+
+
+class LedgerWay(BaseModel):
+    """From the money put in to the value, by cause, in the view's currency (WV5): ``start`` and
+    the steps up to ``tax`` add up to ``value``."""
+
+    start: float = Field(description="The value before the period")
+    put_in: float = Field(description="Deposits less withdrawals")
+    prices: float = Field(description="In dollars, with the exchange rate's move")
+    dollar: float | None = Field(description="The dollar's move; shekels only")
+    dividends: float = Field(description="Before their tax")
+    interest: float = Field(description="Before its tax")
+    fees: float = Field(
+        description="Commissions, the conversions' loss against the official rate, account fees"
+    )
+    tax: float = Field(description="Paid: withheld from dividends and interest, and the tax rows")
+    value: float
+    sale_tax: float | None = Field(
+        default=None,
+        description="Of selling everything today, below 0 (0: none, or the losses save some); "
+        "null: an account alone, or no dollar rate",
+    )
+    sale_fees: float | None = Field(default=None, description="That sale's commissions, below 0")
 
 
 class LedgerSame(BaseModel):
@@ -106,6 +129,7 @@ class LedgerDecisions(BaseModel):
     has_funds: bool = Field(description="An account valued by its balances is among them")
     profit: float = 0.0
     contributions: list[LedgerContribution] = []
+    way: LedgerWay | None = Field(default=None, description="Null: nothing yet")
     days: list[date] = Field(default=[], description="The period's")
     ahead_index: list[float] = Field(default=[], description="Each day; empty: not known")
     ahead_untouched: list[float] = []
@@ -331,10 +355,18 @@ def decisions(
             raise LedgerRefusedError(f"The period starts after the last day, {days[last]}")
         a = max(first, (start - days[0]).days)
     i, u = c.to_index(a, last), c.to_untouched(a, last)
+    # Every real account's, as the rest of the page: with no row typed ahead.
+    desk = (
+        Desk(store, universe, service, macro, settings, israel_today())
+        if account_id is None
+        else None
+    )
+    out.way, notes = _way(c, a, desk)
     out.warnings = [
         *m.warnings,
         *dict.fromkeys(whole.values.warnings),
         *c.notes(index, compared=i is not None),
+        *notes,
     ]
     out.days = days[a:]
     out.profit = perf.period("", days, whole.values, m.x, currency, None, a).profit
@@ -347,22 +379,33 @@ def decisions(
     out.to_index, out.to_untouched = _same(i), _same(u)
     if u is not None:
         out.ahead_untouched = (c.traded.value[a:] - u.path).tolist()
-    if c.index is None:
-        return out
-    out.index = c.index.name
-    if i is None:
+    out.index = None if c.index is None else c.index.name
+    if c.index is None or i is None:
         return out
     out.ahead_index = (whole.value[a:] - i.path).tolist()
     mine = dec.invested_returns(whole.value, whole.flow)[a:]
     out.evidence_index = _evidence(dec.evidence(dec.monthly(days, a, mine, i.returns)))
-    if account_id is None and a == first:
-        # As the rest of the page: with no row typed ahead.
-        desk = Desk(store, universe, service, macro, settings, israel_today())
+    if desk is not None and a == first:
         issuer = issuer_of(c.index.info, universe.resolve)
         out.after_tax, notes = _after_tax(desk, c, c.index, issuer)
-        out.warnings += notes
+        out.warnings += [n for n in notes if n not in out.warnings]
         out.not_modelled = not_modelled(desk.base)
     return out
+
+
+def _way(c: _Compared, a: int, desk: Desk | None) -> tuple[LedgerWay, list[str]]:
+    """The way to the value from the index ``a``, and past it to what selling everything today
+    would leave: ``/if-sold``'s own tax and commissions."""
+    way = LedgerWay(
+        **asdict(dec.way(c.whole.values, c.balances, c.txns, c.days, c.m.x, c.currency, a))
+    )
+    if desk is None or not c.m.known:
+        return way, []
+    sales, owed = desk.sell_all()
+    view = 1.0 if c.currency == "ILS" else 1.0 / float(c.m.x[-1])
+    way.sale_tax = -max(owed, 0.0) * view
+    way.sale_fees = -sum(sale.fee_ils for _, sale in sales.values()) * view
+    return way, no_cost({key[1] for key, sold in sales.items() if not taxed_whole(*sold)})
 
 
 def _after_tax(

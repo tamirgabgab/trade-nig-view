@@ -19560,6 +19560,8 @@ export interface components {
              * @default []
              */
             contributions: components["schemas"]["LedgerContribution"][];
+            /** @description Null: nothing yet */
+            way?: components["schemas"]["LedgerWay"] | null;
             /**
              * Days
              * @description The period's
@@ -22510,6 +22512,65 @@ export interface components {
             day: string;
             /** Units */
             units: number;
+        };
+        /**
+         * LedgerWay
+         * @description From the money put in to the value, by cause, in the view's currency (WV5): ``start`` and
+         *     the steps up to ``tax`` add up to ``value``.
+         */
+        LedgerWay: {
+            /**
+             * Start
+             * @description The value before the period
+             */
+            start: number;
+            /**
+             * Put In
+             * @description Deposits less withdrawals
+             */
+            put_in: number;
+            /**
+             * Prices
+             * @description In dollars, with the exchange rate's move
+             */
+            prices: number;
+            /**
+             * Dollar
+             * @description The dollar's move; shekels only
+             */
+            dollar: number | null;
+            /**
+             * Dividends
+             * @description Before their tax
+             */
+            dividends: number;
+            /**
+             * Interest
+             * @description Before its tax
+             */
+            interest: number;
+            /**
+             * Fees
+             * @description Commissions, the conversions' loss against the official rate, account fees
+             */
+            fees: number;
+            /**
+             * Tax
+             * @description Paid: withheld from dividends and interest, and the tax rows
+             */
+            tax: number;
+            /** Value */
+            value: number;
+            /**
+             * Sale Tax
+             * @description Of selling everything today, below 0 (0: none, or the losses save some); null: an account alone, or no dollar rate
+             */
+            sale_tax?: number | null;
+            /**
+             * Sale Fees
+             * @description That sale's commissions, below 0
+             */
+            sale_fees?: number | null;
         };
         /** LedgerYearEnd */
         LedgerYearEnd: {

@@ -76,6 +76,58 @@ def test_the_profit_is_performances_and_the_lines_add_up_to_it(
     assert kinds == {"holding", "fund", "cash", "costs"}
 
 
+STEPS = ("put_in", "prices", "dollar", "dividends", "interest", "fees", "tax")
+
+
+@pytest.mark.parametrize("currency", ["ILS", "USD"])
+def test_the_way_ends_at_the_value_and_goes_on_to_what_a_sale_leaves(
+    e2e_client: TestClient, currency: str
+) -> None:
+    usd, _, fund = held(e2e_client)
+    add(e2e_client, usd, "buy", "2024-03-04", symbol="SPY", units=400, price=50)  # a gain waits
+    add(e2e_client, usd, "dividend", "2025-05-05", symbol="SPY", amount=80, tax=20)
+    sold = e2e_client.get("/api/ledger/if-sold").json()
+    value = e2e_client.get("/api/ledger/performance", params={"currency": currency}).json()["value"]
+    for asked in ({}, {"period": "ytd"}, {"start": "2025-01-01"}):
+        got = read(e2e_client, currency=currency, **asked)
+        way = got["way"]
+        assert way["start"] + sum(way[k] or 0 for k in STEPS) == pytest.approx(way["value"])
+        assert way["value"] == pytest.approx(value[-1])
+        assert way["value"] - way["start"] - way["put_in"] == pytest.approx(got["profit"])
+        assert (way["start"] == 0) == (not asked)
+        # The tax waiting is today's whatever the period, and Net worth's own.
+        view = way["value"] / sold["value"]
+        assert way["sale_tax"] == pytest.approx(-sold["tax"] * view)
+        assert way["sale_fees"] == pytest.approx(-sold["fees"] * view)
+        assert way["value"] + way["sale_tax"] + way["sale_fees"] == pytest.approx(
+            sold["after_tax"] * view
+        )
+    assert sold["tax"] > 0
+    # Without the funds the same tax waits: none of it is theirs.
+    alone = read(e2e_client, currency=currency, funds=False)["way"]
+    assert alone["sale_tax"] == pytest.approx(way["sale_tax"])
+    assert alone["value"] < way["value"]
+    # An account alone: its tax depends on the others' losses, so none is said.
+    for one in (usd, fund):
+        alone = read(e2e_client, currency=currency, account_id=one)["way"]
+        assert alone["sale_tax"] is None
+        assert alone["sale_fees"] is None
+    assert read(e2e_client, account_id=fund)["way"]["fees"] == 0
+
+
+def test_losses_leave_no_tax_and_an_unknown_cost_is_said(e2e_client: TestClient) -> None:
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "deposit", "2024-02-05", amount=100_000)
+    add(e2e_client, usd, "buy", "2024-02-05", symbol="AAPL", units=100, price=900)
+    assert e2e_client.get("/api/ledger/if-sold").json()["tax"] <= 0
+    assert read(e2e_client)["way"]["sale_tax"] == 0
+    add(e2e_client, usd, "opening_lot", "2010-01-04", symbol="AAPL", units=5, price=5)
+    want = [w for w in e2e_client.get("/api/ledger/if-sold").json()["warnings"] if "cost" in w]
+    got = read(e2e_client)["warnings"]
+    assert want
+    assert [w for w in got if "cost" in w] == want  # once
+
+
 def test_the_index_and_the_portfolio_left_untouched(e2e_client: TestClient) -> None:
     _, _, fund = held(e2e_client)
     got = read(e2e_client)

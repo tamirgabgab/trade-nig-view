@@ -8,6 +8,14 @@ their commission, less its sales' net and its dividends after tax), each day at 
 funds', the cash's (the dollar's move on it, and what a conversion cost against the Bank of
 Israel's rate) and the accounts' fees and taxes, they add up to ``performance.Period.profit``.
 
+**The way to the value** (:func:`way`, WV5). The same profit by its causes, after the value before
+the period and the money put in: the prices, the dollar, the dividends before their tax, the
+interest before its tax, the fees (every commission, what the conversions lost against the Bank of
+Israel's rate and the accounts' fees, as ``costs`` has them) and the tax paid (withheld from
+dividends and interest, and the ledger's ``tax`` rows). A fund's own are inside its price. The
+prices are what is left, so the steps add up to the value; the tests hold them against the
+contributions' own.
+
 **The same money in an index.** With :math:`f_t` the period's external flows, :math:`V_{s-1}` the
 value before it and :math:`I_t` the index with its dividends back in it,
 
@@ -116,6 +124,11 @@ def cash_of(v: Values) -> Values:
     )
 
 
+def _rate(currency: Currency, view: View, x: float) -> float:
+    """What one of ``currency`` is worth in the view's, at ``x`` shekels per dollar."""
+    return 1.0 if currency == view else x if view == "ILS" else 1.0 / x
+
+
 def contributions(
     parts: Mapping[int, Values],
     funds: frozenset[int],
@@ -136,7 +149,7 @@ def contributions(
         i = (t.day - days[0]).days
         if t.account_id in funds or not a <= i <= end:
             continue
-        at = (x[i] if t.currency == "USD" else 1.0) / (1.0 if view == "ILS" else x[i])
+        at = _rate(t.currency, view, float(x[i]))
         symbol = t.symbol or ""
         if t.kind == "dividend":
             net = ((t.amount or 0.0) - t.tax) * at
@@ -181,6 +194,66 @@ def contributions(
         zero = 0.0 if view == "ILS" else None
         out.append(Contribution("costs", "", None, 0.0, costs, zero, zero, 0.0, costs))
     return out
+
+
+@dataclass(frozen=True, slots=True)
+class Way:
+    """The way to the value (module docstring), in the view's currency: every step but the first
+    and the last is a change."""
+
+    #: The value before the period.
+    start: float
+    put_in: float
+    #: In dollars, with the exchange rate's move.
+    prices: float
+    #: Only in shekels.
+    dollar: float | None
+    dividends: float
+    interest: float
+    fees: float
+    tax: float
+    value: float
+
+
+def way(
+    whole: Values,
+    funds: frozenset[int],
+    txns: Iterable[Txn],
+    days: Sequence[date],
+    x: FloatArray,
+    view: View,
+    a: int,
+) -> Way:
+    """From the value before the index ``a`` to the last day's; ``funds`` the accounts of
+    balances."""
+    end = len(days) - 1
+    dividends = interest = fees = tax = 0.0
+    for t in txns:
+        i = (t.day - days[0]).days
+        if t.account_id in funds or not a <= i <= end:
+            continue
+        rate = float(x[i])
+        at = _rate(t.currency, view, rate)
+        amount = (t.amount or 0.0) * at
+        fees -= t.fee * at
+        tax -= t.tax * at
+        if t.kind == "dividend":
+            dividends += amount
+        elif t.kind == "interest":
+            interest += amount
+        elif t.kind == "fee":
+            fees -= amount
+        elif t.kind == "tax":
+            tax -= amount
+        elif t.kind == "fx":
+            fees += (t.to_amount or 0.0) * _rate(t.to_currency or t.currency, view, rate) - amount
+    value, flow = perf.in_view(whole, x, view)
+    start = float(value[a - 1]) if a > 0 else 0.0
+    put_in = float(flow[a : end + 1].sum())
+    now = float(value[end])
+    dollar = perf.split(whole, x, a, end)[1] if view == "ILS" else None
+    prices = now - start - put_in - (dollar or 0.0) - dividends - interest - fees - tax
+    return Way(start, put_in, prices, dollar, dividends, interest, fees, tax, now)
 
 
 # The same money elsewhere
