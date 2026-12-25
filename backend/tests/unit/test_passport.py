@@ -138,7 +138,7 @@ def test_a_test_that_cannot_run_says_why_and_a_poor_sharpe_has_no_passport() -> 
     assert (t["numbers"].passed, t["numbers"].why) == (None, "Nothing of it could be changed")
     assert t["costs"].roles is None
     for poor in (daily(-1), np.zeros(100)):
-        with pytest.raises(pp.NothingToKeepError, match="not above zero"):
+        with pytest.raises(ValueError, match="not above zero"):
             made(lambda _, x=poor: replayed(x))
 
 

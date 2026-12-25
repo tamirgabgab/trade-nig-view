@@ -118,7 +118,8 @@ def assets_of(listed: Sequence[tuple[SymbolInfo, BarFrame]]) -> Assets:
     """The symbols' bars on the days every symbol that has started trades."""
     days = np.unique(np.concatenate([f.time for _, f in listed]))
     for _, f in listed:
-        days = days[(days < f.time[0]) | np.isin(days, f.time)]
+        if len(f):  # none before a holdout: its column stays NaN, never ready
+            days = days[(days < f.time[0]) | np.isin(days, f.time)]
     opens, closes = (np.full((len(days), len(listed)), np.nan) for _ in range(2))
     frames: list[BarFrame] = []
     for i, (_, f) in enumerate(listed):
@@ -304,6 +305,11 @@ def scaled(n: int, by: float) -> int:
     return max(2, round(n * by))
 
 
+def shifted(rhythm: Rhythm, by: float) -> int:
+    """Trading days in the part ``by`` of the rhythm's period (a whole one moves nothing)."""
+    return round(by * RHYTHM_DAYS[rhythm]) % RHYTHM_DAYS[rhythm]
+
+
 def rhythms_of(menu: Sequence[Point]) -> list[Rhythm]:
     used = {p.rhythm for p in menu}
     return [r for r in RHYTHM_DAYS if r in used]
@@ -340,8 +346,7 @@ def walked(
         days: list[IntArray] = []
         for k, p in enumerate(moved):
             until = starts[k + 1] - 1 if k + 1 < len(starts) else end
-            later = round(tweak.shift * RHYTHM_DAYS[p.rhythm])
-            own = decision_days(a.times, p.rhythm, later)
+            own = decision_days(a.times, p.rhythm, shifted(p.rhythm, tweak.shift))
             days.append(own[(own >= starts[k] - 1) & (own < until)])
             if k and p != moved[k - 1]:  # the new numbers take over at the window's first open
                 days.append(np.array([starts[k] - 1]))

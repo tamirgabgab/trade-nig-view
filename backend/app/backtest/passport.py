@@ -9,7 +9,8 @@ still do what the row's role asks are shown beside:
 * ``costs``: every cost doubled (no costs: one default commission).
 * ``late``: every signal acts one bar later.
 * ``numbers``: each number the row chose moved by 10, 25 and 50% down and up, one at a time.
-* ``start``: three later starts, a quarter, a half and three quarters of a period later.
+* ``start``: the windows, or the portfolio's decision days, a quarter, a half and three quarters
+  of a period later.
 * ``best_part``: the account's days without the best of their four equal parts (the one that made
   the most above cash).
 
@@ -95,10 +96,6 @@ class Replayed:
     idle: FloatArray | None
 
 
-class NothingToKeepError(ValueError):
-    """The account's Sharpe is not above zero: a share of it means nothing."""
-
-
 #: The changes of the tests that replay (``best_part`` cuts the row's own account), or why not.
 Plan = Mapping[TestId, Sequence[Change] | str]
 SHUFFLES = [Change(seed=k) for k in range(COPIES)]
@@ -133,7 +130,7 @@ def passport(
     base = replay(Change())
     sharpe = None if base is None else base.account.strategy.sharpe
     if base is None or sharpe is None or sharpe <= 0:
-        raise NothingToKeepError("Its Sharpe out of sample is not above zero: nothing to keep")
+        raise ValueError("Its Sharpe out of sample is not above zero: nothing to keep")
     tests: list[PassportTest] = []
     for name, changes in plan.items():
         if isinstance(changes, str):

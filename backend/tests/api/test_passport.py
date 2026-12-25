@@ -204,3 +204,114 @@ def test_one_at_a_time_stop_and_a_failure_is_told(
     assert ask().status_code == 200
     ended = finish(api, PORTFOLIO)["passport"]
     assert (ended["status"], ended["error"]) == ("failed", "no bars")
+
+
+def refused(client: TestClient, url: str, body: dict[str, Any]) -> str:
+    """Why the passport asked for failed."""
+    assert client.post(f"{url}/passport", json=body).status_code == 200
+    ended = finish(client, url)["passport"]
+    assert ended["status"] == "failed", ended
+    return ended["error"]
+
+
+@pytest.mark.usefixtures("one_family")
+def test_symbols_that_join_after_the_holdout_or_ended_before_it(client: TestClient) -> None:
+    """The first has no bar to copy, and none in the account; the second has no copy as long as
+    the account."""
+    state = cast("FastAPI", client.app).state
+    old = [synthetic(client, f"V{k}", "regimes", k, bars=4000) for k in range(2)]
+    young = synthetic(client, "VY", "regimes", 7, bars=600, first="1993-01-04")
+    ended = synthetic(client, "VE", "regimes", 8, bars=2000)
+    for symbols, last in (([*old, young], None), ([*old, ended], ended)):
+        body = rules_config(symbols, in_sample_years=3, out_of_sample_years=1)
+        assert client.post(f"{BOARD}/run", json=body).status_code == 200
+        run = finish_rules(client, "long_term")["run"]
+        assert run["holdout"] < "1993"
+        document = state.leaderboard.get("long_term")[1]
+        row = api_module.RowOut.model_validate(run["rows"][0])
+        family = next(f for f in families_of(ProfileId.LONG_TERM) if f.id == row.family)
+        replay, plan, _ = passport_api.row_replays(
+            ProfileId.LONG_TERM,
+            row,
+            family,
+            document,
+            state.bar_service,
+            state.spread_profiles,
+            lambda: False,
+        )
+        shuffled = plan["shuffled"]
+        if last is not None:
+            assert str(shuffled).startswith(f"{last} stopped trading")
+            continue
+        assert len(shuffled) == 50
+        mine, copy = replay(passport_api.Change()), replay(passport_api.Change(seed=1))
+        assert mine is not None
+        assert copy is not None
+        assert mine.times.tolist() == copy.times.tolist()
+        assert mine.account.strategy.sharpe != copy.account.strategy.sharpe
+
+
+@pytest.mark.usefixtures("one_family")
+def test_families_added_meanwhile_keep_it_and_an_older_history_asks_for_a_run(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    symbols = [synthetic(client, f"X{k}", "regimes", k, bars=3000) for k in range(2)]
+    body = rules_config(symbols, in_sample_years=3, out_of_sample_years=1)
+    client.post(f"{BOARD}/run", json=body)
+    row = finish_rules(client, "long_term")["run"]["rows"][0]
+    ask = {"family": row["family"], "side": row["side"]}
+    store = cast("FastAPI", client.app).state.leaderboard
+    real = passport_api.row_replays
+
+    def meanwhile(*a: Any) -> Any:
+        replay, plan, capital = real(*a)
+        extra = replace(families_of(ProfileId.LONG_TERM)[1], id="claude-1")
+        api_module.add_families(store, ProfileId.LONG_TERM, [extra])
+        return replay, {"costs": plan["costs"]}, capital
+
+    monkeypatch.setattr(passport_api, "row_replays", meanwhile)
+    assert client.post(f"{BOARD}/passport", json=ask).status_code == 200
+    board = finish(client, BOARD)
+    assert board["passport"]["status"] == "done", board["passport"]
+    assert board["run"]["status"] == "stopped"  # the new family is still to walk
+    assert board["run"]["rows"][0]["passport"]["tests"][0]["id"] == "costs"
+
+    monkeypatch.setattr(passport_api, "row_replays", real)
+    revision, document = store.get("long_term")[:2]
+    document["first_ts"] += 86_400
+    revision = store.put("long_term", revision, document)[0]
+    assert "run the board again" in refused(client, BOARD, ask)
+    del document["first_ts"]  # a run from before it was kept: by its windows' days
+    document["rows"][f"{row['family']}:{row['side']}"]["windows"][0]["first"] = "1984-06-01"
+    store.put("long_term", revision, document)
+    assert "run the board again" in refused(client, BOARD, ask)
+
+
+def test_the_portfolios_rows_with_a_new_asset_every_day_and_an_older_history(
+    api: TestClient,
+) -> None:
+    state = cast("FastAPI", api.app).state
+    old = [synthetic(api, f"W{k}", "uptrend", k, bars=3000) for k in range(3)]
+    young = synthetic(api, "WY", "uptrend", 9, bars=388, first="1990-01-01")
+    run = ran(api, config([*old, young], rhythms=["day"]))
+    assert run["status"] == "done", run["error"]
+    assert run["holdout"] < "1990"
+    revision, document = state.leaderboard.get("portfolio")[:2]
+    rows = {r["way"]: r for r in run["rows"]}
+
+    def replays(way: Any) -> Any:
+        return passport_api.way_replays(way, document, state.bar_service, lambda: False)[0]
+
+    later = [passport_api.Change(start=s) for s in (0.25, 0.5, 0.75)]
+    for way in ("fixed", "average"):
+        replay = replays(way)
+        same = replay(passport_api.Change()).account
+        want = rows[way]["account"]
+        assert same.strategy.sharpe == pytest.approx(want["strategy"]["sharpe"], rel=1e-12)
+        assert same.buy_and_hold.cagr == pytest.approx(want["buy_and_hold"]["cagr"], rel=1e-12)
+        assert replay(passport_api.Change(seed=1)).account != same
+        # Fixed trades every month; every day has no other day to trade on.
+        assert [replay(c) is None for c in later] == [way == "average"] * 3
+    document["first"] = "1984-01-02"
+    state.leaderboard.put("portfolio", revision, document)
+    assert "run the board again" in refused(api, PORTFOLIO, {"way": "fixed"})

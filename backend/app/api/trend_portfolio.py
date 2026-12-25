@@ -249,9 +249,10 @@ def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str
         raise LeaderboardError("A portfolio needs two assets that trade together")
     assets = tp.assets_of([(x.info, x.frame) for x in kept])
     settings = config.settings()
-    # Holding starts an asset when the fixed times can score it, whatever the search reads.
-    ready = tp.Trend(assets, settings.calc, [*tp.FIXED.times, *config.times]).ready
-    start = tp.start_of(ready) + 1
+    # The three rows start together, when every time can score; after that holding buys an asset
+    # when the fixed times can score it, whatever the search reads.
+    ready = tp.Trend(assets, settings.calc, tp.FIXED.times).ready
+    start = tp.start_of(tp.Trend(assets, settings.calc, config.times).ready) + 1
     times = assets.times
     holdout = lb.holdout_start(kept, config.holdout_pct)
     if start >= len(times):

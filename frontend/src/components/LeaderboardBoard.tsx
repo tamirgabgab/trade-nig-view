@@ -328,7 +328,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           >
             {resume ? 'Resume' : 'Run'}
           </Button>
-          {running && data.running !== 'passport' && (
+          {data.running === profile && (
             <Button
               size="sm"
               onClick={() => {

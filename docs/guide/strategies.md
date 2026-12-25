@@ -553,7 +553,8 @@ portfolio](learn:trend-portfolio).
 - **How often it may trade:** **Every day**, **Every week**, **Every two weeks**, **Every month** and **Every quarter**.
   A day's rhythm is off at first: it trades many times more, and the costs eat the difference.
 - **Times together, at most** (1 to 4), **Commission %**, **Slippage, bps**, **In sample, years** and **Out of sample,
-  years** (5 and 1 at first). **Defaults** puts them back. A larger choice makes **Search**'s Deflated Sharpe stricter.
+  years** (5 and 1 at first). **Defaults** puts them back. A larger choice makes **Search**'s Deflated Sharpe stricter,
+  and a time above 252 starts all three rows later, when it can be read.
 - **Run** and **Stop:** some seconds, in the background like the other boards, one at a time with them. A stopped run
   starts from the beginning.
 - **Portfolio rows:** ranked by the Deflated Sharpe; **Passes** and **The account against holding** as on the other
@@ -575,14 +576,16 @@ time, on the days before the holdout, and says how much of its Sharpe is left:
 | **Costs doubled** | every cost is twice as large |
 | **A bar late** | every order goes out one bar later |
 | **Its numbers moved** | each number it chose, by 10, 25 and 50 % down and up |
-| **A later start** | three later first trades |
+| **A later start** | the windows start later, by a quarter, a half and three quarters of one; on Portfolio, the days it trades on |
 | **Without its best part** | the best quarter of the days is taken out |
 | **Against shuffled prices** | the days in another order: is it better than 95 % of 50 such histories? |
 
 - A test **passes** when at least half of the Sharpe is left (Settings › Calculations' **Robustness check: Sharpe
   left**; the middle run, when a test has several). **Role kept** counts the runs whose account still does what the
   models are for.
-- A test that cannot run on the row says why and is not counted: Day and Swing have no shuffled prices.
+- A test that cannot run on the row says why and is not counted: Day and Swing have no shuffled prices, and neither has
+  a board with a symbol that stopped trading.
+- When older bars were added after the board ran, the check asks to run the board again first.
 - It takes seconds to minutes, in the background: the top bar shows a **Robustness check** chip, and **Stop the check**
   ends it. **Check robustness again** replaces the last one.
 - Nothing is chosen again, the moved numbers are not named and no try is counted: it is a check, not a search for better

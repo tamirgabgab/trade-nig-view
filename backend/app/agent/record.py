@@ -294,10 +294,13 @@ class Background:
         self._store.close()
 
     def stamp(self, name: str) -> str | None:
-        """The saved model's fingerprint: a name deleted and saved again is another model."""
+        """The saved model's fingerprint: a name deleted and saved again is another model, and a
+        robustness check of it (BT3) is not."""
         found = self._strategies.get(name)
         if found is None:
             return None
+        model = cast("Document", found[1].get("model") or {})
+        cast("Document", model.get("evidence") or {}).pop("passport", None)
         return hashlib.sha1(json.dumps(found[1], sort_keys=True).encode()).hexdigest()  # noqa: S324 - a name
 
     def key(self, name: str) -> str:

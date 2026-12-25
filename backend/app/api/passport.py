@@ -9,12 +9,11 @@ the replays end where it starts, and the shuffled copies are made of the bars be
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
 from datetime import date
-from functools import partial
+from functools import cache, partial
 from http import HTTPStatus
-from typing import Annotated, cast
+from typing import Annotated, Any, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Response
@@ -45,10 +44,9 @@ from app.api.leaderboard import (
     saved_models,
     shares_of,
     walk_of,
-    write_run,
 )
 from app.api.strategies import HISTORY_LIMIT, SavedModel
-from app.api.trend_portfolio import NAME, TrendConfig, load, points_in
+from app.api.trend_portfolio import ENDED, NAME, TrendConfig, load, points_in
 from app.api.trend_portfolio import read_run as read_portfolio
 from app.api.trend_portfolio import rows_of as portfolio_rows
 from app.backtest import leaderboard as lb
@@ -87,6 +85,7 @@ router = APIRouter(tags=["leaderboard"])
 logger = logging.getLogger(__name__)
 
 KEY = "passport"
+CHANGED = "Older bars were added since the board ran, and its windows moved: run the board again"
 _ANSWERS = {**BUSY, 404: {"description": "No such row (problem+json)"}}
 
 
@@ -141,18 +140,21 @@ def row_replays(
     first = min(int(x.frame.time[0]) for x in listings)
     chosen = {w.first: w.values for w in row.windows}
     spans = [(s, chosen.get(lb.day_of(s[1]))) for s in lb.windows(first, holdout, inside, outside)]
+    found = sum(values is not None for _, values in spans)
+    if document.get("first_ts", first) != first or found != len(chosen):
+        raise LeaderboardError(CHANGED)
     begin = next(s[1] for s, values in spans if values is not None)
     points = list(family.points(row.side))
     at = partial(family.at, row.side)
 
     until = date.fromisoformat(str(document["until"]))
-    copies = _Copies(profile, listings, begin, holdout, until, service)
+    days = cache(partial(_shared_days, listings, holdout, until, service))
 
     def replay(c: Change) -> Replayed | None:
         if stopped():
             raise lb.Stopped
         used = doubled(settings) if c.costs else settings
-        on = listings if c.seed is None else copies.at(c.seed)
+        on = listings if c.seed is None else _copies(profile, days(), interval, begin, c.seed)
         if c.start:
             runs = lb.walk(
                 points,
@@ -193,54 +195,49 @@ def row_replays(
         )
 
     axes = [k for k, a in enumerate(family.axes) if a.moves(SIDE_DROPS.get(row.side))]
-    return replay, plan_of(axes, _shuffles(family, listings, interval)), settings.capital
+    return replay, plan_of(axes, _shuffles(family, listings, interval, holdout)), settings.capital
 
 
-def _shuffles(family: Family, listings: list[lb.Listing], interval: Interval) -> list[Change] | str:
+def _shuffles(
+    family: Family, listings: list[lb.Listing], interval: Interval, holdout: int
+) -> list[Change] | str:
     if interval.is_intraday:
         return "The copies are of daily bars: not on 5-minute or hourly rules"
     if any(get_spec(i.id).with_peers is not None for i in family.strategy.indicators):
         return "Its indicator reads other symbols' bars, which the copies do not have"
     if len({calendar_for(x.info) for x in listings}) > 1:
         return "Its symbols trade on different days: no one order fits them all"
+    ended = [x.info.symbol for x in listings if int(x.frame.time[-1]) < holdout - ENDED]
+    if ended:
+        return f"{', '.join(ended)} stopped trading: the copies would end there, the account not"
     return SHUFFLES
 
 
-@dataclass(slots=True)
-class _Copies:
-    """The shuffled copies of ``listings``: the days from ``begin`` to the holdout in one new order
-    for all of them, on the days they share."""
+def _shared_days(
+    listings: Sequence[lb.Listing], holdout: int, until: date, service: BarService
+) -> tp.Assets:
+    """The daily bars before the holdout, on the days they share, of the symbols that have any."""
+    pairs: list[tuple[SymbolInfo, BarFrame]] = []
+    for x in listings:
+        f = service.get_bars(x.info.symbol, Interval.D1, until=until, limit=HISTORY_LIMIT).frame
+        before = f.take(f.time < holdout)
+        if len(before):
+            pairs.append((x.info, before))
+    return tp.assets_of(pairs)
 
-    profile: ProfileId
-    listings: list[lb.Listing]
-    begin: int
-    holdout: int
-    until: date
-    service: BarService
-    _days: tp.Assets | None = None
 
-    def at(self, seed: int) -> list[lb.Listing]:
-        if self._days is None:
-            self._days = self._load()
-        days, prof = self._days, PROFILES[self.profile]
-        interval = self.listings[0].source.interval
-        first = max(1, int(np.searchsorted(days.times, self.begin)))
-        out: list[lb.Listing] = []
-        frames = shuffled_together(days.frames, first, BLOCK_DAYS, seed)
-        for info, f in zip(days.infos, frames, strict=True):
-            bars, context = partial(resample, f), prof.context_for(interval)
-            source = IndicatorSource(bars(interval), interval, bars, context, info)
-            out.append(lb.Listing(info, source))
-        return out
-
-    def _load(self) -> tp.Assets:
-        pairs: list[tuple[SymbolInfo, BarFrame]] = []
-        for x in self.listings:
-            f = self.service.get_bars(
-                x.info.symbol, Interval.D1, until=self.until, limit=HISTORY_LIMIT
-            ).frame
-            pairs.append((x.info, f.take(f.time < self.holdout)))
-        return tp.assets_of(pairs)
+def _copies(
+    profile: ProfileId, days: tp.Assets, interval: Interval, begin: int, seed: int
+) -> list[lb.Listing]:
+    """The symbols with their ``days`` from ``begin`` on in one new order for all of them."""
+    first = max(1, int(np.searchsorted(days.times, begin)))
+    context = PROFILES[profile].context_for(interval)
+    out: list[lb.Listing] = []
+    frames = shuffled_together(days.frames, first, BLOCK_DAYS, seed)
+    for info, f in zip(days.infos, frames, strict=True):
+        bars = partial(resample, f)
+        out.append(lb.Listing(info, IndicatorSource(bars(interval), interval, bars, context, info)))
+    return out
 
 
 # --- The portfolio's row --------------------------------------------------------------------------
@@ -253,16 +250,20 @@ def way_replays(
     the days its volatility is read on."""
     config = TrendConfig.model_validate(document["config"])
     x, _ = load(document, service)
+    if x.dates(x.starts[0]).isoformat() != document["first"]:
+        raise LeaderboardError(CHANGED)
     menu = config.menu
     chosen = points_in(portfolio_rows(document)[way], len(x.starts), menu)
-    before = tp.assets_of(
-        [(i, f.take(f.time < x.assets.times[x.end])) for i, f in _pairs(x.assets)]
-    )
+    pairs = zip(x.assets.infos, x.assets.frames, strict=True)
+    before = tp.assets_of([(i, f.take(f.time < x.assets.times[x.end])) for i, f in pairs])
     ready = x.ready[: x.end]
+    rhythms = tp.rhythms_of([p for line in tp.held_points(way, chosen, menu) for p in line])
 
     def replay(c: Change) -> Replayed | None:
         if stopped():
             raise lb.Stopped
+        if c.start and not any(tp.shifted(r, c.start) for r in rhythms):
+            return None  # every day: no other day to trade on
         used = doubled(x.settings) if c.costs else x.settings
         assets = before
         if c.seed is not None:
@@ -280,10 +281,6 @@ def way_replays(
         return Replayed(account, run.times, run.equity[:, 0], held, run.idle)
 
     return replay, plan_of([0, 1], SHUFFLES), x.settings.capital
-
-
-def _pairs(a: tp.Assets) -> list[tuple[SymbolInfo, BarFrame]]:
-    return list(zip(a.infos, a.frames, strict=True))
 
 
 # --- The job --------------------------------------------------------------------------------------
@@ -343,7 +340,7 @@ def start_row_passport(
     from it."""
     key = f"{body.family}:{body.side}"
     with jobs.idle():
-        revision, document = read_run(store, profile)
+        _, document = read_run(store, profile)
         row = None if document is None else rows_of(document).get(key)
         family = next((f for f in families(store, profile) if f.id == body.family), None)
         if document is None or row is None or family is None:
@@ -352,9 +349,7 @@ def start_row_passport(
         config = LeaderboardConfig.model_validate(document["config"])
 
         def save(done: Passport) -> None:
-            rows = cast("dict[str, dict[str, object]]", document["rows"])
-            rows[key]["passport"] = done.model_dump(mode="json")
-            write_run(store, profile, revision, document)
+            _keep(store, profile, key, done)
             _on_models(strategies, profile, row, document, done)
 
         return _start(
@@ -377,18 +372,12 @@ def start_portfolio_passport(
 ) -> PassportRun:
     """Run the robustness tests of one of the portfolio's rows; kept with it."""
     with jobs.idle():
-        revision, document = read_portfolio(store)
+        _, document = read_portfolio(store)
         row = None if document is None else portfolio_rows(document).get(body.way)
         if document is None or row is None:
             raise RowNotFoundError(f"No {body.way} row in the last run")
         _worth(row.account)
         config = TrendConfig.model_validate(document["config"])
-
-        def save(done: Passport) -> None:
-            rows = cast("dict[str, dict[str, object]]", document["rows"])
-            rows[body.way]["passport"] = done.model_dump(mode="json")
-            store.put(NAME, revision, document)
-
         return _start(
             jobs,
             PassportRun(board=NAME, row=body.way, status="running"),
@@ -396,7 +385,7 @@ def start_portfolio_passport(
             config.role,
             config.risk_fall_pct,
             body.keep_pct,
-            save,
+            partial(_keep, store, NAME, body.way),
         )
 
 
@@ -412,6 +401,22 @@ def _worth(account: AgainstHolding | None) -> None:
         raise LeaderboardError("Its Sharpe out of sample is not above zero: nothing to keep")
 
 
+def _keep(store: DocumentStore, board: str, row: str, done: Passport) -> None:
+    """The passport on the ``row`` of the board's run, as it is now: families of Claude's may have
+    been added while the tests ran, which leaves its rows as they were."""
+    while True:
+        found = store.get(board)
+        if found is None:
+            raise RowNotFoundError(f"The run of {board} is not there any more")
+        rows = cast("dict[str, dict[str, object]]", found[1]["rows"])
+        rows[row]["passport"] = done.model_dump(mode="json")
+        try:
+            store.put(board, found[0], found[1])
+            break
+        except RevisionConflictError:
+            continue
+
+
 def _on_models(
     strategies: DocumentStore, profile: ProfileId, row: RowOut, document: Document, done: Passport
 ) -> None:
@@ -422,13 +427,11 @@ def _on_models(
             data = None if found is None else found[1].get("model")
             if found is None or data is None:
                 break
-            model = SavedModel.model_validate(data)
-            if not _same_walk(model, row, document) or model.evidence is None:
+            if not _same_walk(SavedModel.model_validate(data), row, document):
                 break
-            evidence = model.evidence.model_copy(update={"passport": done})
-            model = model.model_copy(update={"evidence": evidence})
+            cast("Any", data)["evidence"]["passport"] = done.model_dump(mode="json")
             try:
-                strategies.put(name, found[0], {**found[1], "model": model.model_dump(mode="json")})
+                strategies.put(name, found[0], found[1])
                 break
             except RevisionConflictError:
                 continue

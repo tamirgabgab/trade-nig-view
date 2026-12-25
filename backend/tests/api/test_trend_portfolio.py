@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import time
 from datetime import date
+from types import SimpleNamespace
 from typing import Any, cast
 
+import numpy as np
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -187,3 +189,27 @@ def test_a_symbol_of_other_days_or_money(monkeypatch: pytest.MonkeyPatch) -> Non
         "B": "In ILS, not in USD as the first",
         "C": "Trades on other days than A",
     }
+
+
+def test_a_longer_time_does_not_move_when_holding_buys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An asset that joins later is bought when Fixed can score it, whatever the search reads; the
+    rows start when every time can be read."""
+    made = frames(2, 3_500, [0, 0, 0, 1_600])
+    listed = [
+        Listing(info(f"L{k}"), cast("Any", SimpleNamespace(frame=f))) for k, f in enumerate(made)
+    ]
+
+    def loaded(*_: object) -> tuple[list[Listing], dict[str, str]]:
+        return listed, {}
+
+    monkeypatch.setattr(api_module, "listings_of", loaded)
+
+    def at(times: list[int]) -> api_module.Loaded:
+        body = config([x.info.symbol for x in listed], times=times)
+        until = date(2024, 1, 1).isoformat()
+        return api_module.load({"config": body, "until": until}, cast("Any", None))[0]
+
+    short, long = at([21, 126]), at([21, 504])
+    assert np.argmax(short.ready, axis=0).tolist() == [252, 252, 252, 1_852]
+    np.testing.assert_array_equal(short.ready, long.ready)
+    assert (short.start, long.start) == (253, 505)

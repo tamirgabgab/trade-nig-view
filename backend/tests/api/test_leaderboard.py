@@ -43,14 +43,21 @@ def api_client(api: TestClient) -> TestClient:
     return api
 
 
-def synthetic(client: TestClient, name: str, scenario: str, seed: int, bars: int = 2500) -> str:
+def synthetic(
+    client: TestClient,
+    name: str,
+    scenario: str,
+    seed: int,
+    bars: int = 2500,
+    first: str = "1980-01-01",
+) -> str:
     definition = {
         "kind": "scenario",
         "name": name,
         "full_name": f"{scenario} {seed}",
         "scenario": scenario,
         "seed": seed,
-        "first_date": "1980-01-01",
+        "first_date": first,
         "first_price": 100.0,
         "bars": bars,
         "currency": "USD",

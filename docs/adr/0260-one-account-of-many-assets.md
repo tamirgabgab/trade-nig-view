@@ -31,7 +31,8 @@ their costs from the account. No cap and no smallest trade (the user's answers).
 **The walk** is the Leaderboard's: windows in sample and out, 5 years and 1 at first, the last 30% of the history from one
 date held out, and the top row alone run on it. The date is the longest history's, as on the other boards, so the same
 symbols have the same holdout everywhere. The first decision waits until half the assets (two at least) have a year of
-bars; holding starts on the same day and buys each asset when it is ready.
+bars, or as many as the longest trend time; holding starts on the same day and buys each asset when it has a year of bars,
+whatever times the search reads.
 
 **The Deflated Sharpe** charges each row with what was tried to get it: **Search** with every point in every window, the
 other two with one try a list of assets, summed over every run so far.

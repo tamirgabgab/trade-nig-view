@@ -6,7 +6,10 @@ export const PASSPORT_TESTS: Record<PassportTest['id'], readonly [string, string
   costs: ['Costs doubled', 'Commission, slippage and borrow, each twice what the run paid'],
   late: ['A bar late', 'Every decision acts one bar later'],
   numbers: ['Its numbers moved', 'Each number by 10, 25 and 50% down and up, one at a time'],
-  start: ['A later start', 'The windows start a quarter, a half and three quarters of one later'],
+  start: [
+    'A later start',
+    'Its windows, or the days a portfolio trades on, a quarter, a half and three quarters of a period later',
+  ],
   best_part: ['Without its best part', 'The best quarter of its days taken out'],
   shuffled: [
     'Against shuffled prices',

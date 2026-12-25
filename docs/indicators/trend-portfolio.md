@@ -89,7 +89,7 @@ $$
 | Costs doubled | every commission and slippage is twice as large | 1 |
 | A bar late | every order goes out one bar later | 1 |
 | Its numbers moved | each number the row chose, 10, 25 and 50 % down and up, one at a time | 6 a number |
-| A later start | the first trade a quarter, a half and three quarters of a period later | 3 |
+| A later start | every trading day of the rhythm a quarter, a half and three quarters of a period later (none to move when it trades every day) | 3 |
 | Without its best part | the days are split into four equal parts and the one that made the most is taken out | 1 |
 | Against shuffled prices | the days come in another order, in blocks of 21, the same order for every symbol | 50 |
 

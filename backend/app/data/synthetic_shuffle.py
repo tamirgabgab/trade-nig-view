@@ -219,13 +219,15 @@ def shuffled_together(
     they still move together as they did; the bars before it keep their place. A new block order
     starts where a frame does: no copy needs a move from before its first bar."""
     n = max(map(len, frames))
-    joined = {n - len(f) + 1 for f in frames}
+    joined = {n - len(f) + 1 for f in frames if len(f)}
     cuts = sorted({begin, n, *(k for k in joined if k > begin)})
     order = np.arange(n - 1)  # the grid's moves 1 to n-1, from 0
     for k, (a, b) in enumerate(pairwise(cuts)):
         if b - a > block_days:  # else one block: nothing to shuffle
             order[a - 1 : b - 1] = a - 2 + block_order(b - a, block_days, seed * len(cuts) + k)
-    return [rebuild(f, order[n - len(f) :] - (n - len(f)), None)[0] for f in frames]
+    return [
+        rebuild(f, order[n - len(f) :] - (n - len(f)), None)[0] if len(f) else f for f in frames
+    ]
 
 
 def rebuild(

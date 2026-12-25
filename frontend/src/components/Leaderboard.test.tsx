@@ -627,6 +627,8 @@ describe('Leaderboard while another profile runs', () => {
     renderWithQuery(<Leaderboard />);
     expect(await screen.findByText(/The day leaderboard is running/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
+    // It is stopped where it runs: here Stop would stop nothing.
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask Claude for families' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Save as v/ })).toBeDisabled();
   });

@@ -99,7 +99,6 @@ _LARGE = ["SPY", "QQQ", "IWM", "DIA", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "
 _RUNNING = "A leaderboard or a passport is running"
 BUSY: dict[int | str, dict[str, Any]] = {409: {"description": _RUNNING}}
 
-
 #: What a background run belongs to: a profile's board, the portfolio's (BT2) or a passport (BT3).
 type RunKey = ProfileId | Literal["portfolio", "passport"]
 
@@ -999,6 +998,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         interval = listings[0].source.interval
         settings = engine_settings(config.settings, prof, profiles)
         first = min(int(x.frame.time[0]) for x in listings)
+        document.setdefault("first_ts", first)  # a passport's windows are the ones walked here
         count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
         parts = _parts(store, profile, config)
         job.total = count * len(parts)
@@ -1301,9 +1301,7 @@ def save_model(
     """Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN ·
     <side>"."""
     if jobs.running() is not None:
-        raise LeaderboardBusyError(
-            "A leaderboard or a passport is running: save when it has finished"
-        )
+        raise LeaderboardBusyError(f"{_RUNNING}: save when it has finished")
     revision, document = read_run(store, profile)
     rows = {} if document is None else rows_of(document)
     row = rows.get(f"{body.family}:{body.side}")

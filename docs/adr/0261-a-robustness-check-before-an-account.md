@@ -19,14 +19,17 @@ time and nothing chosen again:
 | Costs | every cost doubled | the share of the Sharpe is left |
 | Late | every order a bar later | the same |
 | Numbers | each number the row chose, by 10, 25 and 50% down and up | the middle run has it left |
-| Start | three later starts | the middle run has it left |
+| Start | three later starts: of the windows, or of the days the portfolio trades on in each period | the middle run has it left |
 | Best part | the best of four equal parts of the days taken out | the share is left |
 | Shuffled | the days in another order, in blocks of 21, one order for all the symbols, 50 times | above 95% of the copies |
 
 - **The share** is Settings › Calculations' **Robustness check: Sharpe left**, 50% at first, kept in each check. Beside it, how
   many of the runs still do what the row's role asks; that is shown and does not decide.
-- **A test that cannot run says why and is not counted:** intraday boards, and symbols on different calendars, have no
-  shuffled copies.
+- **A test that cannot run says why and is not counted:** intraday boards, symbols on different calendars and a symbol that
+  stopped trading before the holdout have no shuffled copies, and a portfolio that trades every day has no later start.
+- **It replays the windows the board walked.** Older bars that were added since move them, so the check asks for a new run.
+- **It is not a part of the model.** A model's record and meta-label filter are kept by its fingerprint, which leaves the
+  check out: checking a model does not make them stale.
 - **It is not a search.** The moved numbers are not named, so none can be picked, and no run is counted as a try.
 - **It never reads the holdout,** so it can be asked for any row, not only the top one.
 - **It runs when its button is pressed,** in the boards' one background runner, and is kept with the row and with the
