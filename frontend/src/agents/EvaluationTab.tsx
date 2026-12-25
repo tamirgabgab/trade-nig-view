@@ -11,7 +11,8 @@ import { signedPercent } from './ticketText.ts';
 
 const MONTH = 21; // sessions
 
-function bandText(band: Band, sessions: number): string {
+/** `need`: the sessions a record is judged from (ADR 0264). */
+function bandText(band: Band, sessions: number, need: number): string {
   if (band.status === 'computing')
     return 'Its models’ records are being walked again, once, in the background: the band follows in a minute or two.';
   if (band.status !== 'ready') return `No band: ${band.note ?? 'its models have no record'}.`;
@@ -24,7 +25,9 @@ function bandText(band: Band, sessions: number): string {
     case 'inside':
       return `Inside the band ${after}: as its models’ records would be.`;
     default:
-      return 'No final session yet: the band starts at its first close.';
+      return sessions === 0
+        ? 'No final session yet: the band starts at its first close.'
+        : `Not judged yet: ${String(sessions)} of ${String(need)} final sessions. Before that a weak record says little.`;
   }
 }
 
@@ -58,7 +61,7 @@ export function EvaluationTab({ id, trend = false }: { id: string; trend?: boole
   return (
     <div className={styles.reconciliation}>
       <p className={research.note} role="status">
-        {bandText(e.band, e.sessions)}
+        {bandText(e.band, e.sessions, e.forward.enough.need)}
         {e.band.status === 'ready' &&
           ` Drawn from ${String(e.band.returns)} daily returns of its models (out of sample and holdout), in month-long blocks.`}
         {e.band.status === 'ready' && !e.band.exact && ` ${e.band.note ?? ''}.`}

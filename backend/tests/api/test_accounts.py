@@ -489,6 +489,8 @@ def test_an_account_has_its_profile_s_limits_and_a_portfolio_the_strictest(
     assert core["symbols"] == SYMBOLS  # AAPL once
     assert core["limits"] == acc.strictest([ProfileId.POSITION, ProfileId.SWING]).model_dump()
     assert core["limits"]["daily_loss_pct"] == 3  # the Swing profile's: Position has none
+    # Both models trade in an account: neither waits for one (BT4).
+    assert {b["stage"] for b in api.get("/api/lifecycle").json()["bots"]} == {"paper"}
     again = api.post("/api/accounts/portfolio", json=body)
     assert (again.status_code, again.json()["code"]) == (409, "account_exists")
     twice = body | {"name": "Twice", "models": [body["models"][0], body["models"][0]]}
@@ -528,6 +530,8 @@ def test_the_kill_switch_stops_an_account_for_good(
     assert (view["positions"], view["pending"]) == ([], [])
     assert view["risk"]["killed"] == kill["known_at"]
     assert api.post(f"/api/accounts/{account}/pause").status_code == 409
+    (bot,) = api.get("/api/lifecycle").json()["bots"]
+    assert bot["needs"] == ["Stopped by its kill switch: retire it, or reset it"]
     notes = api.get("/api/accounts/notes").json()["log"]
     assert [n["title"] for n in notes if "kill switch" in n["title"]] == [
         "Position account: kill switch"

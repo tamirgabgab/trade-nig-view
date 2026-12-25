@@ -166,6 +166,7 @@ def test_an_account_on_a_saved_model_without_its_row_has_a_line_of_its_own(
     (saved,) = _bots(api, "tested")
     assert (saved["kind"], saved["id"], saved["board"]) == ("model", model, "position")
     account = live._open(api)  # pyright: ignore[reportPrivateUsage]
+    assert _bots(api, "tested") == []  # it runs: no more waiting for an account
     api.post(f"/api/accounts/{account['id']}/retire", json=WHY)
     (line,) = _life(api)["failures"]
     assert (line["board"], line["name"], line["stage"]) == ("account", account["name"], "paper")
@@ -210,6 +211,14 @@ def test_a_proposal_is_tested_as_a_rule_of_the_position_board(api: TestClient, s
     rows = boards.finish(api)["run"]["rows"]
     assert [(r["family"], r["side"]) for r in rows] == [("research_p1", side)]  # its own side only
     assert rows[0]["trades"] > 0
+    # Its account does its role on too few trades to be ranked: that is what it lacks.
+    store = _state(api).leaderboard
+    revision, document = store.get("position")[:2]
+    (row,) = document["rows"].values()
+    row["passes"], row["holdout"], row["note"] = True, None, "Not enough trades: 4 out of sample"
+    store.put("position", revision, document)
+    (tested,) = _bots(api, "tested")
+    assert tested["needs"] == ["Not enough trades: 4 out of sample"]
     saved = api.post(
         "/api/leaderboard/position/save", json={"family": "research_p1", "side": side}
     ).json()

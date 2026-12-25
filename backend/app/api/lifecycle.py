@@ -89,21 +89,29 @@ def get_lifecycle(
     way_rows = {} if trend is None else portfolio.rows_of(trend)
     lines = fold(read_lines(store)[1], [*chain(*seen.values()), *ways])
     # The rules past their boards: a live account runs them, or they fell and passed no run since.
-    past = {rule_of(desk, store, a).key for a in accounts if a.status != "retired"}
+    live = [a for a in accounts if a.status != "retired"]
+    traded = {name for a in live for name in a.models}
+    past = {rule_of(desk, store, a).key for a in live if a.trend is not None}
     past |= {k for k, v in lines.items() if v.stage is not None and v.passed is None}
 
     bots = [_proposal(p) for p in agent.log().proposals if p.state != "dismissed" and not p.tested]
     for profile, run in runs.items():
         rows = {} if run is None else rows_of(run)
         bots += _waiting(store, profile, {r.family for r in rows.values() if r.passes is not None})
-        models = _models(desk, store, profile)
+        saved = _saved(desk, store, profile)
+        past |= {key for key, name, _ in saved if name in traded}
+        models: dict[str, tuple[str, SavedModel]] = {}  # the newest of each rule
+        for key, name, data in saved:
+            if not name.endswith(NO_EDGE):
+                models.setdefault(key, (name, data))
         for s in seen[profile]:
             row = rows[s.row]
             model = models.pop(s.key, None)
             if s.key not in past:
-                saved = model is not None and run is not None and same_walk(model[1], row, run)
                 needs = _checks(row.passport)
-                bots.append(_rule(s, profile, needs if saved else [SAVE, *needs]))
+                if model is None or run is None or not same_walk(model[1], row, run):
+                    needs = [SAVE, *needs]
+                bots.append(_rule(s, profile, needs if row.note is None else [row.note]))
         for key, (name, data) in models.items():
             if key not in past:
                 bots.append(_model(profile, name, data))
@@ -148,18 +156,18 @@ def _rule(s: Seen, board: Board, needs: list[str]) -> Bot:
     )  # fmt: skip
 
 
-def _models(
+def _saved(
     desk: Desk, store: DocumentStore, profile: ProfileId
-) -> dict[str, tuple[str, SavedModel]]:
-    """The newest saved model of each rule that did its role, by the rule's key (its own name:
-    one saved before its row was kept)."""
-    out: dict[str, tuple[str, SavedModel]] = {}
+) -> list[tuple[str, str, SavedModel]]:
+    """The profile's saved models, the newest first: the key of each one's rule (its own name: one
+    saved before its row was kept), its name and itself."""
+    out: list[tuple[str, str, SavedModel]] = []
     for _, name in saved_models(desk.strategies, profile):
         found = desk.strategies.get(name)
         data = None if found is None else model_of(name, found[1])
-        if data is not None and not name.endswith(NO_EDGE):
+        if data is not None:
             rule = rule_of_model(store, profile, name, data)
-            out.setdefault(name if rule is None else rule.key, (name, data))
+            out.append((name if rule is None else rule.key, name, data))
     return out
 
 
@@ -174,7 +182,9 @@ def _model(profile: ProfileId, name: str, data: SavedModel) -> Bot:
 
 def _account(desk: Desk, a: PaperAccountOut) -> Bot:
     needs: list[str] = []
-    if a.status != "retired":
+    if a.status == "stopped":
+        needs.append("Stopped by its kill switch: retire it, or reset it")
+    elif a.status != "retired":
         more = MIN_RETURNS - (0 if a.cursor is None else sessions_since(a.start, a.cursor))
         if more > 0:
             needs.append(f"{plural(more, 'more session')} before its record can be judged")
