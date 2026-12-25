@@ -8,6 +8,7 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
+ * WV3 (ADR 0261): 2106 to 2112.
  */
 
 test.afterEach(saveDemo);
@@ -296,6 +297,132 @@ test('an earlier period over the chart (WV2)', async ({ page }) => {
       await expect(periods.getByRole('listitem')).toHaveCount(2);
       await periods.getByRole('button', { name: 'Remove the period 2025' }).click();
       await expect(periods.getByRole('listitem')).toHaveCount(1);
+    },
+  );
+});
+
+test('Ctrl+K reaches what you saved, and works a sum out (WV3)', async ({ page }) => {
+  await freshStart(page);
+  await seedLedger(page);
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  const field = palette.getByRole('combobox', { name: 'Search commands' });
+  const look = async (text: string) => {
+    await page.keyboard.press('Control+k');
+    await field.fill(text);
+  };
+
+  await demoStep(
+    page,
+    '2106',
+    'Ctrl+K, a tab of the Portfolio: Enter opens the page on it',
+    async () => {
+      await look('stress');
+      await expect(palette.getByRole('option').first()).toHaveText('Portfolio › Stress');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/#\/portfolio\/stress$/);
+      await expect(page.getByRole('tab', { name: 'Stress' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    },
+  );
+
+  await demoStep(
+    page,
+    '2107',
+    'What you saved, each kind under its own heading: your note on a symbol opens',
+    async () => {
+      await page.request.put('/api/symbol-notes/MSFT', { data: { note: 'cloud margin' } });
+      await page.reload();
+      await look('cloud margin');
+      await expect(palette.getByRole('group', { name: 'Notes' })).toBeVisible();
+      await page.keyboard.press('Enter');
+      const note = page.getByRole('dialog', { name: /MSFT/ });
+      await expect(note.getByRole('textbox')).toHaveValue('cloud margin');
+      await page.request.delete('/api/symbol-notes/MSFT'); // the e2e backend is shared
+      await page.keyboard.press('Escape');
+      await expect(note).toBeHidden();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2108',
+    'A sum in Ctrl+K: 100 shares of AAPL in shekels, with the price and the rate it used',
+    async () => {
+      await look('aapl*100 in ₪');
+      const answer = palette.getByRole('option').first();
+      await expect(answer).toContainText(/= ₪[\d,]+\.\d\d/);
+      await expect(answer).toContainText(/AAPL \$23\.56/);
+      await expect(answer).toContainText('Enter copies it');
+      await page.keyboard.press('Escape');
+    },
+  );
+});
+
+test('one action on several symbols (WV3)', async ({ page }) => {
+  await freshStart(page);
+  const row = (symbol: string) => page.locator(`tr[data-symbol="${symbol}"]`);
+  const bar = page.getByRole('toolbar', { name: 'Selected symbols' });
+  const count = bar.getByRole('status');
+
+  await demoStep(
+    page,
+    '2109',
+    'Ctrl+click picks a row, Shift+click a range; the chart stays where it was',
+    async () => {
+      await expect(row('SPY')).toContainText('330.51'); // the prices are in: the rows stand still
+      const before = await row('MSFT').boundingBox();
+      await row('SPY').click({ modifiers: ['Control'] });
+      await row('MSFT').click({ modifiers: ['Shift'] });
+      await expect(count).toHaveText('4 selected');
+      expect(await row('MSFT').boundingBox()).toEqual(before);
+      await row('AAPL').click({ modifiers: ['Control'] });
+      await expect(count).toHaveText('3 selected');
+      await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2110',
+    'Compare: the picked ones against the chart’s symbol, instead of the lines before',
+    async () => {
+      await bar.getByRole('button', { name: 'Compare' }).click();
+      const compared = page.getByRole('list', { name: 'Compared symbols' });
+      await expect(compared.getByRole('listitem')).toHaveCount(3);
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await expect(compared).toHaveCount(0);
+    },
+  );
+
+  await demoStep(page, '2111', 'Add to…: a new watchlist of them, which opens', async () => {
+    await bar.getByRole('button', { name: 'Add to…' }).click();
+    await page.getByRole('menuitem', { name: 'New watchlist…' }).click();
+    const dialog = page.getByRole('dialog', { name: /^Create a watchlist of/ });
+    await dialog.getByRole('textbox').fill('Picked');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('grid', { name: 'Picked' }).getByRole('checkbox')).toHaveCount(3);
+  });
+
+  await demoStep(
+    page,
+    '2112',
+    'Alerts…: 3% above each one’s own price, created together; Undo takes all of them off',
+    async () => {
+      await row('SPY').click({ modifiers: ['Control'] });
+      await row('MSFT').click({ modifiers: ['Shift'] });
+      await bar.getByRole('button', { name: 'Alerts…' }).click();
+      const dialog = page.getByRole('dialog', { name: /^Create alerts on SPY/ });
+      await dialog.getByRole('combobox', { name: 'Alert' }).selectOption('distance');
+      await expect(dialog.getByRole('row', { name: /^SPY / })).toContainText('340.43');
+      await dialog.getByRole('button', { name: 'Create 3 alerts' }).click();
+      const saved = async () =>
+        ((await (await page.request.get('/api/alerts')).json()) as { alerts: unknown[] }).alerts
+          .length;
+      await expect.poll(saved).toBe(3);
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await expect.poll(saved).toBe(0);
     },
   );
 });
