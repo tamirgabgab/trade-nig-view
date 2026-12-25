@@ -135,8 +135,9 @@ def remove_symbol(
             uses.append("its drawings")
         for _, _, _, document in agents.list():
             definition = cast("dict[str, object]", document.get("definition", {}))
-            strategies = cast("list[dict[str, object]]", definition.get("strategies", []))
-            if any(key in cast("list[str]", s.get("symbols", [])) for s in strategies):
+            parts = list(cast("list[dict[str, object]]", definition.get("strategies", [])))
+            parts.append(cast("dict[str, object]", definition.get("trend") or {}))
+            if any(key in cast("list[str]", x.get("symbols", [])) for x in parts):
                 uses.append(f"the paper agent “{document.get('name', '')}”")
         for _, d in synthetic.all():
             if isinstance(d, PairDefinition) and key in (d.a.upper(), d.b.upper()):

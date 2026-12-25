@@ -104,6 +104,11 @@ class TrendPlan(BaseModel):
     robust: bool | None = Field(
         description="Its row passed every robustness test it ran (BT3); null: they were not run"
     )
+    holdout: bool | None = Field(
+        default=None,
+        description="Its row did its role on the holdout too; null: it was not run there, or not "
+        "kept (an account opened before BT6)",
+    )
 
     @property
     def name(self) -> str:
@@ -244,6 +249,8 @@ def digest(definition: AgentDefinition, frozen: list[Frozen], spreads: Spreads =
         _drop(s, weight=None)
     if dumped.get("account") is not None:
         _drop(dumped["account"], portfolio=False)
+    if dumped.get("trend") is not None:
+        _drop(dumped["trend"], holdout=None)
     settings = cast("dict[str, dict[str, object]]", dumped["settings"])
     _drop(settings["calc"], cash_interest=False)
     _drop(

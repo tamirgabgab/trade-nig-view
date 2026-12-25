@@ -294,9 +294,12 @@ TOOLS: dict[str, Tool] = {
             RunParams,
             "GET /backtest/runs/{run_id}",
             cuts={"answer.response.trades": "first"},
-            drop=tuple(
-                f"answer.response.{k}"
-                for k in ("time", "equity", "buy_and_hold_equity", "days", "rolling")
+            drop=(
+                "answer.request.strategy.description",  # a saved model's names its holdout
+                *(
+                    f"answer.response.{k}"
+                    for k in ("time", "equity", "buy_and_hold_equity", "days", "rolling")
+                ),
             ),
             numbers=METRICS,
         ),
@@ -354,6 +357,7 @@ TOOLS: dict[str, Tool] = {
             "equity and the profit split into the trading and the dollar's move, in shekels.",
             NoParams,
             "GET /accounts",
+            drop=("answer.*.trend.holdout",),  # Claude sees no holdout (ADR 0043)
             numbers={  # as the account's screen: the capital at the start, the profit signed
                 "capital": Num("money", currency="₪"),
                 "equity": SHEKELS,

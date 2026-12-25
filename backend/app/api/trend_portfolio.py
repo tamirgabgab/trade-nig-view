@@ -31,6 +31,7 @@ from app.api.deps import get_bar_service, get_leaderboard, get_leaderboard_jobs,
 from app.api.ideas import why
 from app.api.leaderboard import (
     BUSY,
+    CHANGED,
     DIVERSIFIED_ETFS,
     Job,
     Jobs,
@@ -70,9 +71,6 @@ logger = logging.getLogger(__name__)
 
 #: The run's document, beside the profiles' boards.
 NAME: Literal["portfolio"] = "portfolio"
-#: A symbol whose last bar is this much older than the newest one's has ended: it is left out, or
-#: the days the assets share would end with it.
-ENDED = 10 * SECONDS_PER_DAY
 #: The best-known simple portfolio, for information: stocks and bonds, every month.
 SIXTY_FORTY = {"SPY": 0.6, "IEF": 0.4}
 NAMES: dict[Way, str] = {
@@ -232,7 +230,8 @@ class Loaded:
 
 
 def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str]]:
-    """The run's assets (those that loaded when it ran) on their shared days, and those skipped."""
+    """The run's assets (those that loaded when it ran) on their shared days, and those skipped;
+    of a run that ran, on its own holdout and windows, whatever bars were added since."""
     config = TrendConfig.model_validate(document["config"])
     until = date.fromisoformat(str(document["until"]))
     loaded = cast("list[str]", document.get("loaded") or [])
@@ -241,7 +240,7 @@ def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str
     newest = max((int(x.frame.time[-1]) for x in listings), default=0)
     for x in listings:
         head = (kept or [x])[0].info
-        if int(x.frame.time[-1]) < newest - ENDED:
+        if int(x.frame.time[-1]) < newest - tp.ENDED:  # the shared days would end with it
             skipped[x.info.symbol] = f"Its bars end on {lb.day_of(int(x.frame.time[-1]))}"
         elif x.info.currency != head.currency:
             skipped[x.info.symbol] = f"In {x.info.currency}, not in {head.currency} as the first"
@@ -260,7 +259,11 @@ def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str
     ready = tp.Trend(assets, settings.calc, tp.FIXED.times).ready
     start = tp.start_of(tp.Trend(assets, settings.calc, config.times).ready) + 1
     times = assets.times
-    holdout = lb.holdout_start(kept, config.holdout_pct)
+    ran = document.get("holdout")  # its first day: the same bars before it as the moment computed
+    if ran is None:
+        holdout = lb.holdout_start(kept, config.holdout_pct)
+    else:
+        holdout = (date.fromisoformat(str(ran)) - date(1970, 1, 1)).days * SECONDS_PER_DAY
     if start >= len(times):
         raise LeaderboardError("Too short: half the assets need a year of bars together")
     windows = lb.windows(
@@ -279,7 +282,11 @@ def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str
     end = at[-1][2]
     spans, starts = [(a, b) for a, b, _ in at], [b for _, b, _ in at]
     left = days - len(times)
-    return Loaded(assets, settings, ready, start, end, spans, starts, left, until), skipped
+    out = Loaded(assets, settings, ready, start, end, spans, starts, left, until)
+    first = out.dates(starts[0]).isoformat()
+    if document.get("first", first) != first:
+        raise LeaderboardError(CHANGED)
+    return out, skipped
 
 
 def rows_of(document: Document) -> dict[Way, TrendRow]:
@@ -409,6 +416,7 @@ def trend_plan(
         role=config.role,
         passes=row.passes,
         robust=None if row.passport is None else passed(row.passport),
+        holdout=None if row.holdout is None else row.holdout.passes,
     )
     return config, plan, record
 

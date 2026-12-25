@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis.agent_space import ATOMS
-from app.api import agent, failures, leaderboard
+from app.api import agent, failures, leaderboard, lifecycle
 from app.api.failures import Fall, Seen, fold
 from app.backtest.passport import Passport
 from app.backtest.profiles import ProfileId
@@ -116,6 +116,19 @@ def test_a_run_counts_once_however_often_it_is_read_and_the_next_board_says_who_
     assert {r for _, r in roles} >= {"risk"}
 
 
+PASSED = Passport(made=date(2026, 11, 20), keep_pct=50, sharpe=1, tests=[]).model_dump(
+    mode="json"
+) | {"tests": [{"id": "costs", "passed": True, "kept": 0.9}]}
+
+
+def _robust(client: TestClient, way: str) -> None:
+    """The last portfolio run's ``way`` as one that passed its robustness check."""
+    store = _state(client).leaderboard
+    revision, document = store.get("portfolio")[:2]
+    document["rows"][way]["passport"] = PASSED
+    store.put("portfolio", revision, document)
+
+
 def _passing(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """Every row of the last portfolio run as one that passed."""
     store = _state(client).leaderboard
@@ -168,13 +181,7 @@ def test_a_rule_waits_for_the_user_once_all_it_lacks_is_an_account(
     api: TestClient, run: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _passing(api, monkeypatch)
-    store = _state(api).leaderboard
-    revision, document = store.get("portfolio")[:2]
-    test = {"id": "costs", "passed": True, "kept": 0.9}
-    document["rows"]["fixed"]["passport"] = Passport(
-        made=date(2026, 11, 20), keep_pct=50, sharpe=1, tests=[]
-    ).model_dump(mode="json") | {"tests": [test]}
-    store.put("portfolio", revision, document)
+    _robust(api, "fixed")
     assert [(b["id"], b["waiting"]) for b in _bots(api, "tested")] == [
         ("fixed", True),
         ("search", False),
@@ -182,6 +189,36 @@ def test_a_rule_waits_for_the_user_once_all_it_lacks_is_an_account(
     ]
     _start(api, "fixed")
     assert not any(b["waiting"] for b in _life(api)["bots"])
+
+
+def test_a_live_rule_is_no_candidate_by_another_role(
+    api: TestClient, run: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same rule on the same assets: its account runs, whatever the board judges now (BT6)."""
+    _start(api, "fixed")
+    _board(api, role="beat")
+    _passing(api, monkeypatch)
+    assert {(b["id"], b["role"]) for b in _bots(api, "tested")} == {
+        ("search", "beat"),
+        ("average", "beat"),
+    }
+
+
+def test_an_account_s_robustness_line_goes_once_its_row_passes(
+    api: TestClient, run: dict[str, Any]
+) -> None:
+    """It opened before the check was run (BT6); a run on other assets says nothing of it."""
+    lacks = "Its rule has not passed a robustness check"
+    account = _start(api, "fixed")
+    assert account["trend"]["robust"] is None
+    assert lacks in _bots(api, "paper")[0]["needs"]
+    _robust(api, "fixed")
+    assert lacks not in _bots(api, "paper")[0]["needs"]
+    store = _state(api).leaderboard
+    revision, document = store.get("portfolio")[:2]
+    document["loaded"] = document["loaded"][:2]
+    store.put("portfolio", revision, document)
+    assert lacks in _bots(api, "paper")[0]["needs"]
 
 
 def test_a_proposal_waits_until_it_is_decided(client: TestClient) -> None:
@@ -276,6 +313,48 @@ def test_a_proposal_is_tested_as_a_rule_of_the_position_board(api: TestClient, s
     ).json()
     text = api.get(f"/api/strategies/{saved['name']}").json()["strategy"]["description"]
     assert "found its rule on these same days" in text
+
+
+@pytest.mark.usefixtures("own_only")
+def test_a_rule_ready_for_an_account_is_its_saved_model_and_an_idea_again_once_removed(
+    api: TestClient,
+) -> None:
+    where = StudySet(kind="universe")
+    _store(api, _proposal("p1", where, "rsi(14) < 45 and close > sma(200)"), _proposal("p2", where))
+    url = "/api/research/agent/proposals/p1/test"
+    api.post(url)
+    symbols = [boards.synthetic(api, "ready", "random_walk", 3)]
+    api.post("/api/leaderboard/position/run", json=boards.config(symbols))
+    (walked,) = boards.finish(api)["run"]["rows"]
+    choice = {"family": walked["family"], "side": walked["side"]}
+    api.post("/api/leaderboard/position/save", json=choice)  # its holdout is run
+    store = _state(api).leaderboard
+    # Checked, passed on the holdout and saved: only an account is left, and a saved model is where
+    # it opens (BT6). Another run of the board, on other settings, is another walk.
+    revision, document = store.get("position")[:2]
+    (row,) = document["rows"].values()
+    row["passes"] = row["holdout"]["passes"] = True
+    row["note"], row["passport"] = None, PASSED
+    revision = store.put("position", revision, document)[0]
+    (tested,) = _bots(api, "tested")
+    assert (tested["kind"], tested["needs"]) == (
+        "rule",
+        [lifecycle.SAVE, "Open a paper account"],
+    )
+    good = api.post("/api/leaderboard/position/save", json=choice).json()["name"]
+    (tested,) = _bots(api, "tested")
+    assert (tested["kind"], tested["id"], tested["waiting"]) == ("model", good, True)
+    assert tested["role"] == "beat"
+    document["config"]["settings"]["cost_pct"] = 0.5
+    store.put("position", revision, document)
+    (tested,) = _bots(api, "tested")
+    assert (tested["kind"], tested["needs"][0]) == ("rule", lifecycle.SAVE)
+
+    # Removed from the board: an idea again, to test once more (BT6).
+    gone = f"/api/leaderboard/position/families/research_p1?reason={WHY['reason']}"
+    assert api.delete(gone).status_code == 204
+    assert {b["id"] for b in _bots(api, "idea")} == {"p1", "p2"}
+    assert api.post(url).json()["tested"] == "research_p1"
 
 
 def test_a_dismissed_proposal_is_not_tested_and_none_while_a_board_runs(

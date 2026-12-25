@@ -434,6 +434,18 @@ class ResearchAgent:
             )
         return p
 
+    def untest(self, proposal_id: str) -> None:
+        """Its rule was removed from the board (BT6): the proposal is an idea again."""
+        name = PROPOSAL + proposal_id
+        with self._deciding:
+            found = self._store.get(name)
+            if found is None:
+                return  # pruned from the log meanwhile
+            p = Proposal.model_validate(found[1]["proposal"]).model_copy(update={"tested": None})
+            self._store.put(
+                name, found[0], {"schema_version": SCHEMA_VERSION, "proposal": _dump(p)}
+            )
+
     def _watch(self, p: Proposal, alerts: AlertService) -> str:
         if p.set.kind == "symbols" and len(p.set.symbols) > 1:
             raise AgentError(
@@ -933,7 +945,7 @@ def telegram_text(run: AgentRun, proposals: Sequence[Proposal]) -> str:
         f"{fmt(p.evidence.holdout.n, 'count')}, q {fmt(p.evidence.q, 'stat')}"
         for p in proposals
     ]
-    return "\n".join([head, *lines, "", "Review them in Research > Agent. Paper only."])
+    return "\n".join([head, *lines, "", "Review them in Agents > Research agent. Paper only."])
 
 
 def market_bars(service: BarService, universe: Universe) -> Callable[[], BarFrame | None]:

@@ -34,12 +34,15 @@ from app.storage.synthetic import SyntheticSymbols
 LARGEST = 1e15
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import anthropic
 
     from app.agent.meta_filter import Filters
     from app.agent.reconcile import Tape
     from app.agent.record import Records
     from app.agent.service import AgentService
+    from app.api.agent import ResearchAgent
     from app.api.leaderboard import Jobs
     from app.assistant.meter import Ledger
     from app.models.settings import Agents, Equity, Planner
@@ -205,6 +208,16 @@ def get_backups(request: Request) -> BackupService:
 
 def get_agent_service(request: Request) -> AgentService:
     return cast("AgentService", request.app.state.agent_service)
+
+
+def get_running(request: Request) -> Callable[[str], str | None]:
+    """The accounts' ``running``, for the strategies, which they import."""
+    return get_agent_service(request).running
+
+
+def get_untest(request: Request) -> Callable[[str], None]:
+    """The research agent's ``untest``, for the boards, which it imports."""
+    return cast("ResearchAgent", request.app.state.research_agent).untest
 
 
 def get_records(request: Request) -> Records:

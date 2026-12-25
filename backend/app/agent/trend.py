@@ -11,6 +11,11 @@ close before the first session: the opening purchases are known before that sess
 **A pause** (``runner``'s: the closes after a ``pause`` row's cursor, to its ``resume``'s) makes
 each rebalance decided in it sell only; what was decided before it fills as decided.
 
+**An asset that stops trading** (``tp.ENDED`` with no bar while the others trade, ADR 0270) keeps
+its last price; it is worth nothing in the next decision, which sells it at that price, and the
+others share its part. It stays out, also if its bars come back: a run on other days than the
+journal's would be another account. One the universe no longer knows is read from what is stored.
+
 **Events.** Each asset a decision moves is an ``order`` row (``buy`` or ``sell``), known at that
 close, and a ``fill`` row at the next open, known when that bar closed. The lines are netted into
 one row an asset. A row's ``from_pct`` and ``to_pct`` are the asset's shares of the whole account:
@@ -20,7 +25,7 @@ an order's at its close, a fill's at its open. An order's units are an estimate 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Literal
 
@@ -32,9 +37,11 @@ from app.backtest.engine import BoolArray, Settings
 from app.backtest.market import close_times
 from app.backtest.portfolio import Combined
 from app.backtest.runs import TooFewBarsError
-from app.data.bar_service import BarService
+from app.data.adjust import dividend_adjust
+from app.data.bar_service import BarService, BarsResult
 from app.data.sessions import session_days
 from app.data.trading_calendar import hours_of, nyse_hours
+from app.errors import SymbolNotFoundError
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
@@ -60,6 +67,7 @@ class Leg:
     share: float  # of the account, 0 to 1
     target: float | None  # the share decided at the last close; None: nothing was decided
     move: float  # units to buy (or sell, negative) at the next open, at the last close's price
+    ended: date | None  # its last bar's day, once it stopped trading
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +103,71 @@ def last_close(info: SymbolInfo, cursor: int) -> int:
     return int(closes[closes <= cursor][-1])
 
 
+def infos_of(service: BarService, symbols: Sequence[str]) -> tuple[list[SymbolInfo], set[str]]:
+    """The assets, and those among them the universe no longer knows: read as the others are, whose
+    money and calendar they share."""
+    known: dict[str, SymbolInfo] = {}
+    lost: SymbolNotFoundError | None = None
+    for s in symbols:
+        try:
+            known[s] = service.resolve(s)
+        except SymbolNotFoundError as e:
+            lost = e
+    if lost is not None and not known:
+        raise lost
+    like = next(iter(known.values()))
+    gone = {s for s in symbols if s not in known}
+    named = [{"symbol": s, "display": s, "name": s} for s in symbols]
+    return [known.get(n["symbol"]) or like.model_copy(update=n) for n in named], gone
+
+
+def stored(service: BarService, info: SymbolInfo) -> BarsResult:
+    """The daily bars the cache holds of an asset the universe no longer knows."""
+    held = service.cached(info, Interval.D1)
+    if held is None:
+        raise SymbolNotFoundError(f"Unknown symbol '{info.symbol}', and none of its bars is stored")
+    frame = dividend_adjust(held.frame)
+    return BarsResult(info, Interval.D1, True, frame, False, held.source, stale=True)
+
+
+def _ended(listed: Sequence[tuple[SymbolInfo, BarFrame]], first: int) -> dict[int, int]:
+    """The last bar of each asset (by its place) that stopped trading: the first gap over
+    ``tp.ENDED`` in its bars, or to the others' newest, that ends after the day ``first``."""
+    newest = max((int(f.time[-1]) for _, f in listed if len(f)), default=0)
+    out: dict[int, int] = {}
+    for i, (_, f) in enumerate(listed):
+        after = np.append(f.time[1:], newest)[: len(f)]
+        gaps = np.flatnonzero((after - f.time > tp.ENDED) & (after >= first * SECONDS_PER_DAY))
+        if len(gaps):
+            out[i] = int(gaps[0])
+    return out
+
+
+def _assets(
+    listed: list[tuple[SymbolInfo, BarFrame]], first: int
+) -> tuple[tp.Assets, dict[int, date]]:
+    """The assets on the days they share, and the last day of each one that stopped trading: its
+    last price from there on."""
+    ended = _ended(listed, first)
+    if not ended:
+        return tp.assets_of(listed), {}
+    days = np.unique(np.concatenate([f.time for _, f in listed]))
+    ends: dict[int, int] = {}  # each one's last bar
+    for i, at in ended.items():
+        info, frame = listed[i]
+        ends[i] = int(frame.time[at])
+        more = days[days > ends[i]]
+        flat = np.full(len(more), frame.close[at])
+        rest = BarFrame.from_columns(more, flat, flat, flat, flat)
+        listed[i] = info, BarFrame.concat([frame.take(slice(0, at + 1)), rest])
+    a = tp.assets_of(listed)
+    until = [ends.get(i, int(a.times[-1])) for i in range(len(listed))]
+    last = np.searchsorted(a.times, np.array(until, dtype=np.int64), side="right") - 1
+    return replace(a, last=last), {
+        i: EPOCH + timedelta(days=t // SECONDS_PER_DAY) for i, t in ends.items()
+    }
+
+
 def run_trend(
     definition: AgentDefinition,
     cursor: int,
@@ -105,21 +178,25 @@ def run_trend(
     """The account to ``cursor`` (module docstring); ``live``: with the newest bars."""
     plan = definition.trend
     assert plan is not None  # noqa: S101 - the caller's choice of this run
+    infos, gone = infos_of(service, plan.symbols)
     results = [
-        service.get_bars(
-            symbol,
+        stored(service, info)
+        if info.symbol in gone
+        else service.get_bars(
+            info.symbol,
             Interval.D1,
-            until=None if live else session_of(service.resolve(symbol), cursor),
+            until=None if live else session_of(info, cursor),
             limit=HISTORY_LIMIT,
         )
-        for symbol in plan.symbols
+        for info in infos
     ]
     listed: list[tuple[SymbolInfo, BarFrame]] = []
     for r in results:
         n = np.searchsorted(close_times(r.frame.time, Interval.D1, r.symbol), cursor, side="right")
         listed.append((r.symbol, r.frame.take(slice(0, int(n)))))
-    a = tp.assets_of(listed)
-    n, first = len(a.times), (definition.start - EPOCH).days
+    first = (definition.start - EPOCH).days
+    a, ended = _assets(listed, first)
+    n = len(a.times)
     if n == 0:
         raise TooFewBarsError("None of its assets has a bar yet")
     days, _, _ = hours_of(a.infos[0])
@@ -142,7 +219,7 @@ def run_trend(
     grid = np.append(a.times, ahead[0])
     lines = [_line(a, x, start, grid, settings, len(plan.lines), stopped) for x in plan.lines]
     rows = {r.symbol.symbol: (r.source, r.provisional_from) for r in results}
-    book = _Book(a, start, closes, settings, lines, plan, rows)
+    book = _Book(a, start, closes, settings, lines, plan, rows, ended)
     decided = max(day for x in lines for day in x.decided)
     state = TrendState(
         plan=plan,
@@ -259,6 +336,7 @@ class _Book:
     lines: list[_Line]
     plan: TrendPlan
     rows: Mapping[str, tuple[str, int | None]]  # each asset's source and first provisional bar
+    ended: Mapping[int, date]  # the last day of each asset that stopped trading, by its place
 
     def units(self, line: _Line, day: int) -> FloatArray:
         """Held at a bar's close (before the start: nothing)."""
@@ -363,6 +441,7 @@ class _Book:
         now, then = self.at_close(last)
         decided = any(last in x.decided for x in self.lines)
         units = sum((self.units(x, last) for x in self.lines), np.zeros(len(price)))
+        units = np.where(np.abs(units * price) < NOTHING * self.worth(last), 0.0, units)
         paid = sum(
             (x.run.units[0] * x.run.basis[0] for x in self.lines if x.run is not None),
             np.zeros(len(price)),
@@ -383,6 +462,7 @@ class _Book:
                     share=float(now[i]),
                     target=float(then[i]) if decided else None,
                     move=float(move[i] / price[i]) if price[i] > 0 else 0.0,
+                    ended=self.ended.get(i),
                 )
             )
         return out

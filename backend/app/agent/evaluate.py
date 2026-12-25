@@ -69,6 +69,7 @@ MIN_BIN = 10
 MIN_SESSIONS = 5
 ROLLING = 63
 MONTH = 21  # sessions
+USUAL_S = 390 * 60  # a session's length but a half day's, 09:30 to 16:00
 
 
 class Enough(BaseModel):
@@ -191,10 +192,17 @@ class EvaluationOut(BaseModel):
 # --- The record -----------------------------------------------------------------------------------
 
 
+def session_at(times: IntArray) -> IntArray:
+    """The NYSE session each point belongs to: the first that ends at it or later. A half day ends
+    at the usual hour here, where its daily bar's point is (``close_times``)."""
+    _, opens, closes = nyse_hours()
+    return np.searchsorted(np.maximum(closes, opens + USUAL_S), times, side="left")
+
+
 def sessions(times: IntArray, equity: FloatArray, upto: int) -> tuple[IntArray, FloatArray]:
     """(close, equity) at the last point of each NYSE session that closed by ``upto``."""
     closes = nyse_hours()[2]
-    at = np.searchsorted(closes, times, side="left")  # the session each point belongs to
+    at = session_at(times)
     ok = times <= upto
     at, equity_ok = at[ok], equity[ok]
     if len(at) == 0:
@@ -422,10 +430,9 @@ def band_of(
         return source, None
     closes = nyse_hours()[2]
     after = int(np.searchsorted(closes, forward_from(ran), side="right"))
-    first = (
-        max(int(np.searchsorted(closes, int(times[0]), side="left")), after) if len(times) else 0
-    )
-    point = np.searchsorted(closes, times, side="left") - first + 1
+    own_session = session_at(times)
+    first = max(int(own_session[0]), after) if len(times) else 0
+    point = own_session - first + 1
     money = rates if rates is not None else np.ones(len(times))
     exact = all(s.record is not None and s.record.exact for s, _ in states)
     last = float(equity[-1] / base) if t else None

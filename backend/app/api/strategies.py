@@ -7,6 +7,7 @@ would enter and leave (long and short), shown as markers on the chart.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from http import HTTPStatus
@@ -16,7 +17,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.api.deps import get_bar_service, get_python_strategies, get_strategies
+from app.api.deps import get_bar_service, get_python_strategies, get_running, get_strategies
 from app.backtest.account import AgainstHolding, Role
 from app.backtest.examples import EXAMPLES
 from app.backtest.passport import Passport
@@ -61,6 +62,11 @@ _NOT_FOUND: dict[int | str, dict[str, Any]] = {
 class StrategyNotFoundError(ChartLabError):
     status = HTTPStatus.NOT_FOUND
     code = "strategy_not_found"
+
+
+class ModelInUseError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "model_in_use"
 
 
 class InvalidStrategyError(ChartLabError):
@@ -345,9 +351,11 @@ def put_strategy(
     name: DocumentName,
     body: StrategyUpdate,
     store: Annotated[DocumentStore, Depends(get_strategies)],
+    running: Annotated[Callable[[str], str | None], Depends(get_running)],
 ) -> StrategyDocument:
     """Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409. A saved
-    model keeps its data while only its description changes: other rules are another model."""
+    model keeps its data while only its description changes: other rules are another model, and
+    are refused while an account trades the first."""
     document: Document = {
         "schema_version": SCHEMA_VERSION,
         "strategy": body.strategy.model_dump(mode="json"),
@@ -355,12 +363,20 @@ def put_strategy(
     found = store.get(name)
     model = None if found is None else model_of(name, found[1])
     if model is not None and found is not None and _rules(found[1]) != _rules(document):
+        _free(name, running)
         model = None
     document["model"] = None if model is None else model.model_dump(mode="json")
     revision, updated_at = store.put(name, body.revision, document)
     return StrategyDocument(
         name=name, revision=revision, updated_at=updated_at, strategy=body.strategy, model=model
     )
+
+
+def _free(name: str, running: Callable[[str], str | None]) -> None:
+    """No account not retired trades ``name``: its band and its stop rule read the model (BT6)."""
+    account = running(name)
+    if account is not None:
+        raise ModelInUseError(f"{account} trades {name}: retire the account first")
 
 
 def _rules(document: Document) -> Strategy:
@@ -380,7 +396,9 @@ def delete_strategy(
     name: DocumentName,
     revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
     store: Annotated[DocumentStore, Depends(get_strategies)],
+    running: Annotated[Callable[[str], str | None], Depends(get_running)],
 ) -> None:
+    _free(name, running)
     store.delete(name, revision)
 
 

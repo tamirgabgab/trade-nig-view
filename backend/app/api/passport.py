@@ -30,6 +30,7 @@ from app.api.deps import (
 from app.api.ideas import why
 from app.api.leaderboard import (
     BUSY,
+    CHANGED,
     Job,
     Jobs,
     LeaderboardConfig,
@@ -46,7 +47,7 @@ from app.api.leaderboard import (
     walk_of,
 )
 from app.api.strategies import HISTORY_LIMIT, SavedModel
-from app.api.trend_portfolio import ENDED, NAME, TrendConfig, load, points_in
+from app.api.trend_portfolio import NAME, TrendConfig, load, points_in
 from app.api.trend_portfolio import read_run as read_portfolio
 from app.api.trend_portfolio import rows_of as portfolio_rows
 from app.backtest import leaderboard as lb
@@ -85,7 +86,6 @@ router = APIRouter(tags=["leaderboard"])
 logger = logging.getLogger(__name__)
 
 KEY = "passport"
-CHANGED = "Older bars were added since the board ran, and its windows moved: run the board again"
 _ANSWERS = {**BUSY, 404: {"description": "No such row (problem+json)"}}
 
 
@@ -207,7 +207,7 @@ def _shuffles(
         return "Its indicator reads other symbols' bars, which the copies do not have"
     if len({calendar_for(x.info) for x in listings}) > 1:
         return "Its symbols trade on different days: no one order fits them all"
-    ended = [x.info.symbol for x in listings if int(x.frame.time[-1]) < holdout - ENDED]
+    ended = [x.info.symbol for x in listings if int(x.frame.time[-1]) < holdout - tp.ENDED]
     if ended:
         return f"{', '.join(ended)} stopped trading: the copies would end there, the account not"
     return SHUFFLES
@@ -250,8 +250,6 @@ def way_replays(
     the days its volatility is read on."""
     config = TrendConfig.model_validate(document["config"])
     x, _ = load(document, service)
-    if x.dates(x.starts[0]).isoformat() != document["first"]:
-        raise LeaderboardError(CHANGED)
     menu = config.menu
     chosen = points_in(portfolio_rows(document)[way], len(x.starts), menu)
     pairs = zip(x.assets.infos, x.assets.frames, strict=True)

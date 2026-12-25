@@ -33,6 +33,7 @@ from app.models.bars import SECONDS_PER_DAY
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import ShuffleDefinition
 from app.storage.added_symbols import MAX_ADDED, AddedSymbols
+from app.storage.documents import DocumentStore
 from app.storage.synthetic import SyntheticSymbols
 from tests.conftest import FIXTURES_DIR, IsolatedSettings
 from tests.unit.data.test_tase_funds import JERUSALEM
@@ -289,6 +290,19 @@ def test_removing_a_used_symbol_is_refused_with_where_it_is_used(tase: TestClien
         "ESLT.TA is used by the watchlist “Holdings”, its drawings: remove it from them first"
     )
     assert tase.get("/api/symbols", params={"query": "ESLT"}).json() != []
+
+
+@pytest.mark.parametrize("part", ["strategies", "trend"])
+def test_a_symbol_a_paper_account_trades_is_not_removed(tase: TestClient, part: str) -> None:
+    tase.post("/api/symbols/added", json={"symbol": "ESLT.TA"})
+    trades = {"symbols": ["ESLT.TA", "SPY"]}
+    definition: dict[str, object] = {"strategies": [], "trend": None}
+    definition[part] = [trades] if part == "strategies" else trades
+    agents = cast(DocumentStore, cast(Any, tase.app).state.agents)
+    agents.put("a1", 0, {"name": "Trend", "definition": definition})
+    r = tase.delete("/api/symbols/added/ESLT.TA")
+    assert r.status_code == 409
+    assert "the paper agent “Trend”" in r.json()["detail"]
 
 
 def test_an_unused_added_symbol_is_removed_and_its_name_freed(tase: TestClient) -> None:

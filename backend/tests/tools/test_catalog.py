@@ -189,6 +189,25 @@ def test_a_saved_run_without_its_curves_and_with_its_first_trades(
     assert len(catalog.render(result)) < len(json.dumps(saved)) / 10
 
 
+def test_no_holdout_reaches_claude_in_a_run_or_an_account(send: Send) -> None:
+    """A saved model's description names its holdout's return, and a trend portfolio's account
+    says whether its row held there: both stay out (ADR 0043, 0098; BT6)."""
+    told = "holdout 4.00% a year against 9.00% holding"
+    strategy = {"kind": "rules", "description": told}
+    answers: dict[str, Any] = {
+        "/backtest/runs/1": {"request": {"strategy": strategy}, "response": {"trades": []}},
+        "/accounts": [{"trend": {"way": "fixed", "holdout": False}}, {"trend": None}],
+    }
+
+    def answered(method: str, url: str, body: Mapping[str, Any] | None) -> tuple[int, Any]:
+        return (200, answers[url]) if url in answers else send(method, url, body)
+
+    run = catalog.call("backtest_run", {"run_id": 1}, answered)["answer"]
+    assert run["request"]["strategy"] == {"kind": "rules"}
+    accounts = catalog.call("paper_accounts", {}, answered)["answer"]
+    assert accounts == [{"trend": {"way": "fixed"}}, {"trend": None}]
+
+
 def test_limits_are_kept_and_capped(api: TestClient, send: Send) -> None:
     assert len(catalog.call("alerts", {"limit": 1}, send)["answer"]["alerts"]) == 1
     assert len(catalog.call("bars", {"symbol": "AAPL", "limit": 7}, send)["answer"]["bars"]) == 7

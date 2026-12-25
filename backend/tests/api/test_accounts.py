@@ -16,6 +16,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.agent import accounts as acc
+from app.agent import service as service_module
 from app.agent.definition import AgentDefinition
 from app.agent.journal import JournalRow
 from app.agent.runner import run_agent
@@ -23,6 +24,7 @@ from app.agent.service import AgentService, board_change, describe
 from app.api import accounts as accounts_api
 from app.api import agents as agents_api
 from app.api.agents import Desk, started_of
+from app.api.leaderboard import DEFAULTS
 from app.backtest.profiles import ProfileId
 from app.data.bar_service import BarService, BarsResult
 from app.data.trading_calendar import nyse_hours
@@ -509,6 +511,103 @@ def test_an_account_has_its_profile_s_limits_and_a_portfolio_the_strictest(
     assert [s["weight"] for s in found[1]["definition"]["strategies"]] == [40, 40]
     listed = api.get("/api/accounts").json()
     assert sorted(a["portfolio"] for a in listed) == [False, True, True]
+
+
+def test_an_account_trades_at_its_run_s_costs_and_interest(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    """Its band is computed at them (ADR 0270): not at today's Settings, nor at the profile's
+    defaults. A portfolio's are its costliest model's."""
+    swing = _swing_model(api)
+    store = cast(DocumentStore, _state(api).strategies)
+
+    def saved(**costs: Any) -> None:
+        config = DEFAULTS[ProfileId.POSITION].model_dump(mode="json")
+        config["settings"] |= costs
+        found = store.get(model)
+        assert found is not None
+        walk = {"family": "ma_trend", "symbols": SYMBOLS, "config": config, "holdout": 0}
+        block = {**cast("dict[str, object]", found[1]["model"]), "walk": walk}
+        store.put(model, found[0], {**found[1], "model": block})
+
+    def settings(account: dict[str, Any]) -> dict[str, Any]:
+        found = _state(api).agents.get(account["id"])
+        return cast(dict[str, Any], found[1]["definition"]["settings"])
+
+    def portfolio(name: str) -> dict[str, Any]:
+        models = [{"profile": "position", "model": model}, {"profile": "swing", "model": swing}]
+        r = api.post("/api/accounts/portfolio", json={"name": name, "models": models})
+        assert r.status_code == 200, r.text
+        return settings(r.json())
+
+    calc = {"cash_interest": True, "risk_free_pct": 3.5}
+    saved(cost_pct=0.3, slippage_bps=40, calc=calc)
+    for got in (settings(_open(api)), portfolio("Dear")):
+        assert (got["cost_pct"], got["slippage_bps"]) == (0.3, 40)
+        assert got["calc"]["risk_free_pct"] == 3.5
+    saved(cost_pct=0.3, slippage_bps=0, calc=calc)
+    today = api.get("/api/settings").json()["settings"]["calculations"]["risk_free_pct"]
+    got = portfolio("Cheap")
+    assert got["slippage_bps"] == DEFAULTS[ProfileId.SWING].settings.slippage_bps > 0
+    assert got["calc"]["risk_free_pct"] == today != 3.5
+
+
+def test_a_model_an_account_trades_is_neither_deleted_nor_changed(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its band and its stop rule read the model (BT6); its record is asked for at the start."""
+    asked: list[str] = []
+    monkeypatch.setattr(_state(api).records, "get", asked.append)
+    account = _open(api)
+    assert asked == [MODEL]
+    url = f"/api/strategies/{MODEL}"
+    saved = api.get(url).json()
+    other = {**saved["strategy"], "max_trades": 3}
+    for answer in (
+        api.delete(url, params={"revision": saved["revision"]}),
+        api.put(url, json={"revision": saved["revision"], "strategy": other}),
+    ):
+        assert (answer.status_code, answer.json()["code"]) == (409, "model_in_use")
+        assert "Position account trades" in answer.json()["detail"]
+    same = {**saved["strategy"], "description": "mine"}
+    kept = api.put(url, json={"revision": saved["revision"], "strategy": same})
+    assert (kept.status_code, kept.json()["model"]) == (200, saved["model"])
+    assert api.post(f"/api/accounts/{account['id']}/retire", json=WHY).status_code == 200
+    assert api.delete(url, params={"revision": kept.json()["revision"]}).status_code == 204
+
+
+def test_an_account_that_fails_stops_no_other(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An error of any kind in one account's run or judgement is its own (BT6)."""
+    body = {"name": "Second", "models": [{"profile": "position", "model": MODEL}]}
+    ids = sorted([_open(api)["id"], api.post("/api/accounts/portfolio", json=body).json()["id"]])
+
+    def broken(real: Any) -> Any:
+        def run(desk: Desk, agent_id: str, *rest: Any) -> Any:
+            if agent_id == ids[0]:
+                raise ZeroDivisionError
+            return real(desk, agent_id, *rest)
+
+        return run
+
+    def ran() -> list[int]:
+        return [sum(r["kind"] == "run" for r in _journal(api, i)) for i in ids]
+
+    service = _service(api, clock)
+    first, second = _closes(date(2026, 11, 2), date(2026, 11, 3))
+    clock.now = _at(first + acc.FINAL_S)
+    with monkeypatch.context() as m:
+        m.setattr(service_module, "advance", broken(service_module.advance))
+        assert service.step().accounts == 1
+    assert ran() == [0, 1]
+    clock.now = _at(second + acc.FINAL_S)
+    assert service.step().accounts == 2
+    with monkeypatch.context() as m:
+        m.setattr(service_module, "reconcile", broken(service_module.reconcile))
+        assert service.reconcile_due() == 1
+    assert service.reconcile_due() == 1  # the one that failed is still due
+    assert ran() == [1, 2]
 
 
 def test_the_kill_switch_stops_an_account_for_good(

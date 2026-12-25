@@ -72,6 +72,8 @@ from .runs import hold
 READY = 252
 #: Daily returns of the deviation that shares the capital: three months.
 VOL = 63
+#: No bar for this long: the asset stopped trading.
+ENDED = 10 * SECONDS_PER_DAY
 #: Relative change of :math:`V'` at which its solution has settled.
 SETTLED = 1e-13
 
@@ -111,6 +113,7 @@ class Assets:
     open: FloatArray  # (days, symbols)
     close: FloatArray
     frames: tuple[BarFrame, ...]  # each symbol's own bars on the grid's days
+    last: IntArray | None = None  # the last day each may be held for (an account's; None: any)
 
     @property
     def first(self) -> IntArray:
@@ -170,6 +173,8 @@ class Trend:
         self.ready = np.arange(len(c))[:, None] >= a.first + back
         sigma = _deviation(r, vol)
         self.ready &= sigma > TINY
+        if a.last is not None:
+            self.ready &= np.arange(len(c))[:, None] <= a.last
         inverse = np.where(self.ready, 1 / np.where(self.ready, sigma, 1.0), 0.0)
         total = inverse.sum(axis=1, keepdims=True)
         self.base = np.divide(inverse, total, out=np.zeros_like(inverse), where=total > 0)

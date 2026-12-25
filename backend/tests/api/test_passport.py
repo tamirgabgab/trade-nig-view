@@ -146,6 +146,9 @@ def test_the_portfolios_passport(
     holdout_moved(monkeypatch, run["holdout"])
     again = passports(api, PORTFOLIO, {"way": way})
     assert next(r["passport"] for r in again["run"]["rows"] if r["way"] == way) == paper
+    # Its progress line is the last run's: a new run of the board clears it (BT6).
+    assert ran(api, config(symbols))["status"] == "done"
+    assert api.get(PORTFOLIO).json()["passport"] is None
 
 
 def test_refusals(api: TestClient) -> None:

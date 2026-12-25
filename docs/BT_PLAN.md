@@ -228,3 +228,15 @@ the account's title; no number, rule of trading or judgement changes.
 - **Additions:** none. The review, its fixes, the guide and the demo.
 - **The demo:** one route of at most five steps, in the order a bot lives. What an automatic check already covers moves to the
   demo archive.
+
+After the review, on what changes a number or a rule:
+- **Capital waiting in cash on the profile boards** (a symbol joins with its first out-of-sample window, in the account and in
+  holding alike): the calculation stays. The board and the guide say from which day half of the symbols are in.
+- **An asset of a trend portfolio's account that stops trading:** ten days after its last bar (the board's own limit) it is
+  sold at its last price, and the account goes on with the others.
+- **Five small inaccuracies:** all fixed. A half day counts as a session of its own in a paper account's record; an account
+  on a saved model takes its run's interest and costs (one already running keeps its own); the return a year after tax spans
+  the same years as the CAGR; no window of Search reads a later window's times; on Long-term the shuffled copies cover the
+  row's own days.
+- **A buy decided at the close that sets off the stop rule** still fills at the next open, as after the user's own Pause. The
+  words say so; the rule stays.

@@ -231,6 +231,10 @@ class TrendLeg(BaseModel):
         description="Units the next open buys (sells, under 0), an estimate at that close"
     )
     price: float = Field(description="Its last close")
+    ended: date | None = Field(
+        description="Its last bar's day, once it stopped trading: at its last price, sold at it at "
+        "the next rebalance"
+    )
 
 
 class TrendNow(BaseModel):
@@ -978,6 +982,7 @@ def _trend_now(state: TrendState) -> TrendNow:
             units=x.units,
             move=x.move,
             price=x.price,
+            ended=x.ended,
         )
         for x in state.legs
     ]

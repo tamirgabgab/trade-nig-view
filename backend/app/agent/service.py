@@ -45,9 +45,11 @@ from typing import Literal, cast
 import numpy as np
 from pydantic import BaseModel, Field
 
-from app.api.agents import Desk, advance, reconcile, started_of
+from app.api.agents import Advanced, Desk, advance, reconcile, started_of
 from app.api.evaluation import band_state
 from app.api.recommendations import BoardOut, get_recommendations, models_of
+from app.backtest import trend_portfolio as tp
+from app.backtest.leaderboard import midnight
 from app.backtest.market import close_times
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.runs import TooFewBarsError
@@ -58,7 +60,7 @@ from app.errors import ChartLabError
 from app.models.agents import POLL_S
 from app.models.bars import Interval
 from app.models.settings import Agents
-from app.storage.documents import SCHEMA_VERSION, DocumentStore
+from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 from .accounts import (
     BELOW_BAND,
@@ -73,7 +75,7 @@ from .accounts import (
 from .definition import AgentDefinition
 from .journal import JournalChangedError, JournalRow
 from .reconcile import Report
-from .trend import last_close
+from .trend import infos_of, last_close, stored
 
 logger = logging.getLogger(__name__)
 
@@ -254,32 +256,35 @@ class AgentService:
                 out.append((agent_id, str(document["name"]), definition, rows, profiles))
         return out
 
+    def running(self, model: str) -> str | None:
+        """The name of an account not retired that trades the saved ``model`` (None: none does)."""
+        return next(
+            (
+                name
+                for _, name, d, _, _ in self._live()
+                if model in {s.strategy for s in d.strategies}
+            ),
+            None,
+        )
+
     def _accounts(
         self, now: datetime, notes: list[Note]
     ) -> tuple[int, dict[str, list[JournalRow]]]:
         ran, behind = 0, dict[str, list[JournalRow]]()
-        for agent_id, name, definition, rows, profiles in self._live():
-            last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
-            since = _midnight(definition.start) if last is None else last
-            cursor = cursor_now(definition.profile, now)
-            if definition.trend is not None:
-                due = [self._trend_due(agent_id, name, definition, last, cursor, notes)]
-            else:
-                due = [
-                    self._closed(s.symbols, p, since, cursor)
-                    for s, p in zip(definition.strategies, profiles, strict=True)
-                ]  # each refreshes its symbols' bars
-            if not any(due):
-                continue
+        for account in self._live():
             try:
-                done = advance(self._desk, agent_id, None, now)
-            except TooFewBarsError:  # its first session has no closed bar yet
-                continue
+                done = self._advance(*account, now, notes)
             except (ChartLabError, ValueError) as e:
                 if not isinstance(e, JournalChangedError):  # Update now ran it meanwhile
-                    logger.warning("Account %s did not run: %s", name, e)
+                    logger.warning("Account %s did not run: %s", account[1], e)
+                continue
+            except Exception:  # its own: the accounts after it run
+                logger.exception("Account %s did not run", account[1])
+                continue
+            if done is None:
                 continue
             ran += 1
+            agent_id, name, definition = account[:3]
             events = [r for r in done.appended if r.kind in ("order", "fill")]
             fresh = [r for r in events if not late(r, now)]
             if len(fresh) < len(events):
@@ -293,41 +298,75 @@ class AgentService:
             ]
         return ran, behind
 
+    def _advance(
+        self,
+        agent_id: str,
+        name: str,
+        definition: AgentDefinition,
+        rows: list[JournalRow],
+        profiles: list[ProfileId],
+        now: datetime,
+        notes: list[Note],
+    ) -> Advanced | None:
+        """One account's run up to now; None: no bar of its models closed since its last."""
+        last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
+        since = _midnight(definition.start) if last is None else last
+        cursor = cursor_now(definition.profile, now)
+        if definition.trend is not None:
+            due = [self._trend_due(agent_id, name, definition, last, cursor, notes)]
+        else:
+            due = [
+                self._closed(s.symbols, p, since, cursor)
+                for s, p in zip(definition.strategies, profiles, strict=True)
+            ]  # each refreshes its symbols' bars
+        if not any(due):
+            return None
+        try:
+            return advance(self._desk, agent_id, None, now)
+        except TooFewBarsError:  # its first session has no closed bar yet
+            return None
+
     def reconcile_due(self) -> int:
         """Reconcile each account due (module docstring): the thread's, after its step, outside
         the lock (Update now never waits on it). One that fails is logged and waits for the next
         session (Reconcile now runs it at once)."""
         now = self._clock()
         made = 0
-        notes: list[Note] = []
-        reach = int(now.timestamp()) - FINAL_S
         for agent_id, _, _, document in sorted(self._desk.store.list(), key=lambda r: r[0]):
-            definition = AgentDefinition.model_validate(document["definition"])
-            done = self._reconciled.get(agent_id)
-            if definition.account is None or (
-                done is not None and not _session_closed(done, reach)
-            ):
-                continue  # nothing can be due: its journal is not read
-            rows = self._desk.journal.rows(agent_id)
-            runs = [r.known_at or 0 for r in rows if r.kind == "run"]
-            if not runs:
-                continue
-            if done is None:
-                held = self._desk.journal.report(agent_id)
-                done = -1 if held is None else Report.model_validate_json(held).cursor
-            upto = min(max(runs), reach)
-            if _session_closed(max(done, _midnight(definition.start)), upto):
-                if definition.trend is None:  # its bars are final when it decides
-                    try:
-                        reconcile(self._desk, agent_id, now)
-                        made += 1
-                    except (ChartLabError, ProviderError, ValueError) as e:
-                        logger.warning("Account %s was not reconciled: %s", document["name"], e)
-                notes += self._band(agent_id, str(document["name"]), definition, now)
-            # Nothing due up to ``upto`` now; a retired account never runs again.
-            self._reconciled[agent_id] = sys.maxsize if status_of(rows) == "retired" else upto
-        with self.lock:
-            self._add(notes, now)
+            try:
+                made += self._reconcile(agent_id, document, now)
+            except Exception:  # its own: the accounts after it are judged
+                logger.exception("Account %s was not judged", document["name"])
+        return made
+
+    def _reconcile(self, agent_id: str, document: Document, now: datetime) -> int:
+        """One account's report and band when a session closed since they were read; the number
+        of reports made."""
+        definition = AgentDefinition.model_validate(document["definition"])
+        reach = int(now.timestamp()) - FINAL_S
+        done, made = self._reconciled.get(agent_id), 0
+        if definition.account is None or (done is not None and not _session_closed(done, reach)):
+            return 0  # nothing can be due: its journal is not read
+        rows = self._desk.journal.rows(agent_id)
+        runs = [r.known_at or 0 for r in rows if r.kind == "run"]
+        if not runs:
+            return 0
+        if done is None:
+            held = self._desk.journal.report(agent_id)
+            done = -1 if held is None else Report.model_validate_json(held).cursor
+        upto = min(max(runs), reach)
+        if _session_closed(max(done, _midnight(definition.start)), upto):
+            if definition.trend is None:  # its bars are final when it decides
+                try:
+                    reconcile(self._desk, agent_id, now)
+                    made = 1
+                except (ChartLabError, ProviderError, ValueError) as e:
+                    logger.warning("Account %s was not reconciled: %s", document["name"], e)
+            notes = self._band(agent_id, str(document["name"]), definition, now)
+            with self.lock:
+                self._add(notes, now)
+        # Nothing due up to ``upto`` now; a retired account never runs again.
+        self._reconciled[agent_id] = sys.maxsize if status_of(rows) == "retired" else upto
         return made
 
     def _band(  # noqa: PLR0911 - one state, one note
@@ -485,20 +524,32 @@ class AgentService:
         notes: list[Note],
     ) -> bool:
         """Whether a session closed since a trend portfolio's ``last`` run (none yet: since the
-        close before its start, which decides its opening purchases) and every asset has its bar;
-        each one's bars are downloaded again as ``_closed`` does."""
-        service, behind = self._desk.service, list[str]()
+        close before its start, which decides its opening purchases) and every asset has its bar,
+        or stopped trading (``app.agent.trend``); each one's bars are downloaded again as
+        ``_closed`` does."""
+        service, behind, ended = self._desk.service, list[str](), dict[str, int]()
         try:
-            infos = [service.resolve(s) for s in definition.symbols]
+            infos, gone = infos_of(service, definition.symbols)
             newest = last_close(infos[0], cursor)
             opening = last_close(infos[0], _midnight(definition.start))
             if newest < opening or (last is not None and newest <= last):
                 return False
             for info in infos:
-                final = float(newest + wait_of(definition.profile))
-                service.history(info, Interval.D1, fresh_after=final)
-                bars = service.get_bars(info.symbol, Interval.D1, limit=3)
-                if newest not in close_times(bars.frame.time, Interval.D1, bars.symbol):
+                failed = False
+                if info.symbol in gone:
+                    bars = stored(service, info)
+                else:
+                    final = float(newest + wait_of(definition.profile))
+                    failed = service.history(info, Interval.D1, fresh_after=final).stale
+                    bars = service.get_bars(info.symbol, Interval.D1, limit=3)
+                times = bars.frame.time
+                if newest in close_times(times, Interval.D1, info):
+                    continue
+                # A download that failed says nothing; a wrong empty answer is put right by the
+                # next one: the account is run from its start again.
+                if len(times) and midnight(newest) - int(times[-1]) > tp.ENDED and not failed:
+                    ended[info.symbol] = int(times[-1])
+                else:
                     behind.append(info.symbol)
         except (ChartLabError, ValueError) as e:
             logger.warning("The bars of %s could not be checked: %s", name, e)
@@ -513,7 +564,22 @@ class AgentService:
             )
             title = f"{name}: waits for an asset"
             notes.append(_note("account", title, body, definition.profile, agent_id))
-        return not behind
+        if behind or len(ended) == len(infos):  # all of them: the bars, not the assets
+            return False
+        seen = 0 if last is None else midnight(last_close(infos[0], last))
+        fresh = [
+            f"{s} (last bar {datetime.fromtimestamp(t, UTC):%Y-%m-%d})"
+            for s, t in ended.items()
+            if seen <= t  # no run since: this one says it
+        ]
+        if fresh:
+            body = (
+                f"No bar for over ten days of {', '.join(fresh)}. What is held of it is sold at "
+                "its last price at the next rebalance, and the account goes on with the others."
+            )
+            title = f"{name}: an asset stopped trading"
+            notes.append(_note("account", title, body, definition.profile, agent_id))
+        return True
 
     def _read_notes(self) -> tuple[int, Notes]:
         found = self._notes.get(DOCUMENT)

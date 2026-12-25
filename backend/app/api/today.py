@@ -69,6 +69,7 @@ class AccountFill(BaseModel):
     side: int = Field(description="1 long, -1 short")
     symbol: str | None
     price: float
+    part: bool = Field(description="A trend portfolio's buy or sale of a part, not a trade")
 
 
 class AccountDay(BaseModel):

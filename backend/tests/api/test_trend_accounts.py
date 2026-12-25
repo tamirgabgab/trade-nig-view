@@ -13,13 +13,16 @@ from fastapi.testclient import TestClient
 
 from app.agent import accounts as acc
 from app.agent.service import AgentService, describe
+from app.agent.trend import HISTORY_LIMIT
 from app.api import failures
 from app.api import trend_portfolio as board
 from app.api.agents import Desk
 from app.backtest.market import close_times
 from app.data.bar_service import BarService
 from app.data.trading_calendar import nyse_hours
+from app.errors import SymbolNotFoundError
 from app.models.bars import Interval
+from app.models.symbols import SymbolInfo
 from app.tools import catalog
 from tests.api import test_accounts as live
 from tests.api.test_accounts import WHY, Clock
@@ -276,6 +279,75 @@ def test_it_waits_for_every_asset_s_bar(
     rows = _journal(api, account["id"])
     fills = [r for r in rows if r["kind"] == "fill"]
     assert {r["known_at"] for r in fills} == {monday}  # Monday's, once its last bar came
+
+
+def test_an_account_keeps_whether_its_row_passed_on_the_holdout(
+    api: TestClient, clock: Clock, run: dict[str, Any]
+) -> None:
+    held = {r["way"]: r["holdout"] and r["holdout"]["passes"] for r in run["rows"]}
+    assert {way: _start(api, way)["trend"]["holdout"] for way in held} == held
+    assert [v is not None for v in held.values()].count(True) == 1  # only the top row is run on it
+
+
+def test_an_asset_that_stopped_trading_does_not_stop_the_account(
+    api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0270: ten days with no bar, and the account goes on without it; the page and Retire read
+    it also once the universe no longer has it."""
+    monkeypatch.setattr(board, "date", Friday)
+    _board(api, rhythms=["week"])
+    account = _start(api, "average")["id"]
+    service = _service(api, clock)
+    service.step()
+    closes = _closes(FIRST, date(2026, 11, 20))  # the fixtures' last
+    last = (date(2026, 11, 5) - date(1970, 1, 1)).days * 86_400
+    bars = cast(BarService, _state(api).bar_service)
+    real, resolve, cached = bars.get_bars, bars.resolve, bars.cached
+
+    def upto(out: Any) -> Any:
+        n = int(np.searchsorted(out.frame.time, last, side="right"))
+        return live.replace(out, frame=out.frame.take(slice(0, n)))
+
+    def ended(symbol: str, interval: Any, limit: int = 1, **kwargs: Any) -> Any:
+        if symbol != "JPM":
+            return real(symbol, interval, limit=limit, **kwargs)
+        out = upto(real(symbol, interval, limit=HISTORY_LIMIT, **kwargs))
+        return live.replace(out, frame=out.frame.take(slice(-limit, None)))
+
+    def unknown(symbol: str) -> Any:
+        if symbol == "JPM":
+            raise SymbolNotFoundError("Unknown symbol 'JPM' (not in the universe)")
+        return resolve(symbol)
+
+    monkeypatch.setattr(bars, "get_bars", ended)
+    ran = [_step(service, clock, close) for close in closes[:-1]]
+    days = [_at(c).date().isoformat() for c, n in zip(closes, ran, strict=False) if n == 0]
+    assert (days[0], days[-1]) == ("2026-11-06", "2026-11-13")  # the 16th: eleven days
+    said = [n for n in service.notes().log if "stopped trading" in n.title]
+    assert len(said) == 1  # once, a restart or not
+    assert "JPM (last bar 2026-11-05)" in said[0].body
+    rows = _journal(api, account)
+    assert not any(r["detail"]["diverged"] for r in rows if r["kind"] == "run")
+    view = api.get(f"/api/accounts/{account}").json()
+    assert {x["symbol"]: x["ended"] for x in view["now"]["legs"] if x["ended"]} == {
+        "JPM": "2026-11-05"
+    }
+    assert "JPM" not in {p["symbol"] for p in view["positions"]}  # a Friday sold it
+
+    monkeypatch.setattr(bars, "resolve", unknown)
+
+    def kept(info: SymbolInfo, base: Interval) -> Any:
+        return upto(cached(info, base))
+
+    monkeypatch.setattr(bars, "cached", kept)
+    again = api.get(f"/api/accounts/{account}")
+    assert again.status_code == 200, again.text
+    assert again.json()["curve"] == pytest.approx(view["curve"])
+    assert _step(_service(api, clock), clock, closes[-1]) == 1
+    assert len([n for n in service.notes().log if "stopped trading" in n.title]) == 1
+    done = api.post(f"/api/accounts/{account}/retire", json=WHY)
+    assert (done.status_code, done.json()["status"]) == (200, "retired")
+    assert api.get(f"/api/accounts/{account}").status_code == 200
 
 
 def test_retired_it_is_sold_and_says_why(

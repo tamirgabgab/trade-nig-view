@@ -47,6 +47,7 @@ from app.api.deps import (
     get_strategies,
     get_trials,
     get_universe,
+    get_untest,
 )
 from app.api.evaluate import WALK_STEPS
 from app.api.family import FamilyParams, FamilyTestRow, FamilyTests, family
@@ -108,6 +109,8 @@ logger = logging.getLogger(__name__)
 
 _LARGE = ["SPY", "QQQ", "IWM", "DIA", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META"]
 _RUNNING = "A leaderboard or a passport is running"
+#: A stored run whose windows cannot be read again as they were.
+CHANGED = "Older bars were added since the board ran, and its windows moved: run the board again"
 BUSY: dict[int | str, dict[str, Any]] = {409: {"description": _RUNNING}}
 
 #: What a background run belongs to: a profile's board, the portfolio's (BT2) or a passport (BT3).
@@ -750,6 +753,8 @@ class Jobs:
     def start(self, key: RunKey, target: Callable[[Job], None]) -> None:
         """Start ``key``'s run: called inside ``idle()``, after its document is written."""
         job = Job()
+        if self.passport is not None and self.passport.board == key:
+            self.passport = None  # of a row this run walks again (BT6)
 
         def body(j: Job) -> None:
             try:
@@ -1539,10 +1544,11 @@ def remove_family(
     reason: Annotated[Reason, Query(description="Why, for the failure log (BT4)")],
     store: Annotated[DocumentStore, Depends(get_leaderboard)],
     jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+    untest: Annotated[Callable[[str], None], Depends(get_untest)],
 ) -> None:
     """Remove a family Claude or the research agent proposed, and its rows from the last run (its
-    trials stay counted: they were tried, and the failure log keeps why). Refused while a run is
-    alive: it may be walking the family."""
+    trials stay counted: they were tried, and the failure log keeps why). A research agent's
+    proposal is an idea again. Refused while a run is alive: it may be walking the family."""
     with jobs.idle("A leaderboard run is using this family; stop it first"):
         found = store.get(_claude_name(profile))
         stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
@@ -1563,3 +1569,5 @@ def remove_family(
             run["rows"] = {k: v for k, v in rows.items() if k not in mine}
             write_run(store, profile, revision, run)
         failures.dismiss(store, walked, profile, family, str(gone["name"]), reason)
+        if family.startswith(RESEARCH):
+            untest(family.removeprefix(RESEARCH))

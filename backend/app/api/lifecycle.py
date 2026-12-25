@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.agent.accounts import sessions_since
+from app.agent.definition import TrendLine, TrendPlan
 from app.agent.evaluate import MIN_RETURNS
 from app.api import trend_portfolio as portfolio
 from app.api.accounts import PaperAccountOut, clock, list_accounts, rule_of, rule_of_model
@@ -34,7 +35,7 @@ from app.api.leaderboard import (
     seen_in,
 )
 from app.api.passport import same_walk
-from app.api.strategies import SavedModel, model_of
+from app.api.strategies import Evidence, SavedModel, model_of
 from app.backtest.account import Role
 from app.backtest.families import side_of
 from app.backtest.passport import Passport, passed
@@ -42,7 +43,7 @@ from app.backtest.profiles import PROFILES, ProfileId
 from app.display import plural
 from app.macro.service import MacroService
 from app.models.agent import Proposal
-from app.storage.documents import DocumentStore
+from app.storage.documents import Document, DocumentStore
 
 router = APIRouter(tags=["accounts"])
 
@@ -99,19 +100,23 @@ def get_lifecycle(
     ways = [] if trend is None else portfolio.seen_in(trend)
     way_rows = {} if trend is None else portfolio.rows_of(trend)
     lines = fold(read_lines(store)[1], [*chain(*seen.values()), *ways])
-    # The rules past their boards: a live account runs them, or they fell and passed no run since.
+    # The rules past their boards: a live account runs them, whatever role they were judged by, or
+    # they fell and passed no run since.
     live = [a for a in accounts if a.status != "retired"]
     traded = {name for a in live for name in a.models}
     busy = {a.profile for a in live if not a.portfolio}
-    past = {rule_of(desk, store, a).key for a in live if a.trend is not None}
-    past |= {k for k, v in lines.items() if v.stage is not None and v.passed is None}
+    running = {_row(rule_of(desk, store, a).key) for a in live if a.trend is not None}
+    fell = {k for k, v in lines.items() if v.stage is not None and v.passed is None}
+
+    def past(key: str) -> bool:
+        return key in fell or _row(key) in running
 
     bots = [_proposal(p) for p in agent.log().proposals if p.state != "dismissed" and not p.tested]
     for profile, run in runs.items():
         rows = {} if run is None else rows_of(run)
         bots += _waiting(store, profile, {r.family for r in rows.values() if r.passes is not None})
         saved = _saved(desk, store, profile)
-        past |= {key for key, name, _ in saved if name in traded}
+        running |= {_row(key) for key, name, _ in saved if name in traded}
         models: dict[str, tuple[str, SavedModel]] = {}  # the newest of each rule
         for key, name, data in saved:
             if not name.endswith(NO_EDGE):
@@ -120,22 +125,34 @@ def get_lifecycle(
         for s in seen[profile]:
             row = rows[s.row]
             model = models.pop(s.key, None)
-            if s.key not in past:
-                needs = _checks(row.passport, opens)
-                if model is None or run is None or not same_walk(model[1], row, run):
-                    needs = [SAVE, *needs]
-                needs = needs if row.note is None else [row.note]
-                bots.append(_rule(s, profile, needs, row.passport))
+            if past(s.key):
+                continue
+            needs = _checks(row.passport, opens)
+            saved_as = None
+            if model is not None and run is not None and same_walk(model[1], row, run):
+                saved_as = model[0]
+            else:
+                needs = [SAVE, *needs]
+            needs = needs if row.note is None else [row.note]
+            bot = _rule(s, profile, needs, row.passport)
+            if saved_as is not None and needs == [opens]:  # nothing is left to do on the board
+                bot = bot.model_copy(update={"kind": "model", "id": saved_as})
+            bots.append(bot)
         for key, (name, data) in models.items():
-            if key not in past:
+            if not past(key):
                 bots.append(_model(profile, name, data, opens))
     by_way = {s.row: s for s in ways}
     for way, row in way_rows.items():
-        if by_way[way].key not in past:
+        if not past(by_way[way].key):
             bots.append(_rule(by_way[way], portfolio.NAME, _checks(row.passport), row.passport))
-    bots += [_account(desk, a) for a in accounts]
-    fell = [f for f in lines.values() if f.stage is not None]
-    return Lifecycle(bots=bots, failures=sorted(fell, key=lambda f: f.at, reverse=True))
+    bots += [_account(desk, a, trend) for a in accounts]
+    failures = [f for f in lines.values() if f.stage is not None]
+    return Lifecycle(bots=bots, failures=sorted(failures, key=lambda f: f.at, reverse=True))
+
+
+def _row(key: str) -> str:
+    """A rule's key without the role; a model's saved without its row, its own name, as it is."""
+    return key.rpartition("/")[0] or key
 
 
 def _checks(passport: Passport | None, opens: str = OPEN) -> list[str]:
@@ -201,9 +218,13 @@ def _model(profile: ProfileId, name: str, data: SavedModel, opens: str) -> Bot:
     )  # fmt: skip
 
 
-def _account(desk: Desk, a: PaperAccountOut) -> Bot:
+def _account(desk: Desk, a: PaperAccountOut, board: Document | None) -> Bot:
     needs: list[str] = []
     left = None
+    evidence = _evidence(desk, a)
+    roles: set[Role | None] = {None if e is None else e.role for e in evidence}
+    if a.trend is not None:
+        roles = {a.trend.role}
     if a.status == "stopped":
         needs.append("Stopped by its kill switch: retire it, or reset it")
     elif a.status != "retired":
@@ -212,7 +233,7 @@ def _account(desk: Desk, a: PaperAccountOut) -> Bot:
             needs.append(f"{plural(left, 'more session')} before its record can be judged")
         if a.stop_rule is None:
             needs.append("Add the stop rule")
-        if not _robust(desk, a):
+        if not (_trend_robust(a.trend, board) if a.trend else _robust(evidence)):
             needs.append("Its rule has not passed a robustness check")
         if a.status == "paused":
             by = "its stop rule" if a.paused_by_rule else "you"
@@ -221,16 +242,29 @@ def _account(desk: Desk, a: PaperAccountOut) -> Bot:
     return Bot(
         stage="retired" if a.status == "retired" else "paper", kind="account", id=a.id,
         board=portfolio.NAME if a.trend is not None else a.profile, name=a.name, side=a.side,
-        role=None if a.trend is None else a.trend.role, needs=needs, since=retired or a.created,
+        role=roles.pop() if len(roles) == 1 else None, needs=needs, since=retired or a.created,
         why=a.retired_why, waiting=a.status == "stopped" or a.paused_by_rule, left=left,
     )  # fmt: skip
 
 
-def _robust(desk: Desk, a: PaperAccountOut) -> bool:
-    """Every rule it runs passed its robustness check."""
-    if a.trend is not None:
-        return a.trend.robust is True
+def _evidence(desk: Desk, a: PaperAccountOut) -> list[Evidence | None]:
+    """What each of its models was saved with (None: deleted since, or saved without)."""
     found = [(m, desk.strategies.get(m)) for m in a.models]
     data = [None if d is None else model_of(m, d[1]) for m, d in found]
-    checks = [None if d is None or d.evidence is None else d.evidence.passport for d in data]
+    return [None if d is None else d.evidence for d in data]
+
+
+def _robust(evidence: list[Evidence | None]) -> bool:
+    """Every rule it runs passed its robustness check."""
+    checks = [None if e is None else e.passport for e in evidence]
     return all(c is not None and passed(c) for c in checks)
+
+
+def _trend_robust(plan: TrendPlan, board: Document | None) -> bool:
+    """Its row passed its check: before it opened, or since, while it is still what it trades."""
+    if plan.robust or board is None:
+        return plan.robust is True
+    row = portfolio.rows_of(board).get(plan.way)
+    lines = [] if row is None else [TrendLine(times=p.times, rhythm=p.rhythm) for p in row.model]
+    same = lines == plan.lines and board.get("loaded") == plan.symbols
+    return bool(same and row and row.passport and passed(row.passport))

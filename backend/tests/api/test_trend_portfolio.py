@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api import trend_portfolio as api_module
+from app.api.leaderboard import LeaderboardError
 from app.backtest.leaderboard import Listing
 from tests.api.test_leaderboard import synthetic
 from tests.unit.test_trend_portfolio import frames, info
@@ -213,3 +214,34 @@ def test_a_longer_time_does_not_move_when_holding_buys(monkeypatch: pytest.Monke
     assert np.argmax(short.ready, axis=0).tolist() == [252, 252, 252, 1_852]
     np.testing.assert_array_equal(short.ready, long.ready)
     assert (short.start, long.start) == (253, 505)
+
+
+def test_a_run_is_read_again_on_its_own_days_whatever_bars_came_since(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A replay or an account opened on a row (BT6) reads the run's holdout and windows: not the
+    ones a longer history, or a bar that came late, would give a new run."""
+    made = frames(3, 3_000, [0, 400, 400])
+    now: list[Any] = []
+
+    def loaded(*_: object) -> tuple[list[Listing], dict[str, str]]:
+        parts = zip("ABC", now, strict=True)
+        return [Listing(info(k), cast("Any", SimpleNamespace(frame=f))) for k, f in parts], {}
+
+    monkeypatch.setattr(api_module, "listings_of", loaded)
+    document = {"config": config(["A", "B", "C"]), "until": "2030-01-01"}
+
+    def read(stored: dict[str, Any]) -> list[Any]:
+        x = api_module.load({**document, **stored}, cast("Any", None))[0]
+        return [x.dates(k) for k in (*x.starts, x.end)]
+
+    now = [made[0].take(slice(300, 2_999)), *(f.take(slice(0, -1)) for f in made[1:])]
+    then = read({})
+    stored = {"first": then[0].isoformat(), "holdout": then[-1].isoformat(), "loaded": list("ABC")}
+    assert read(stored) == then
+    now = made  # a year more of A's, and everyone's last bar
+    assert read({}) != then
+    assert read(stored) == then
+    now = [made[0], made[0], made[0]]  # half of them can be read earlier: other windows
+    with pytest.raises(LeaderboardError, match="run the board again"):
+        read(stored)

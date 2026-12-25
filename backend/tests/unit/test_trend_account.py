@@ -189,6 +189,82 @@ def test_a_paused_account_sells_and_never_buys_until_it_is_resumed() -> None:
     ]
 
 
+def test_what_is_sold_whole_leaves_no_position() -> None:
+    """The arithmetic's own noise (1e-14 units) read as one the account holds (BT6)."""
+    ran = _run(_definition([([10, 21], "week")]), 449, _frames(1))
+    assert ran.trend is not None
+    held = {x.info.symbol: x.units for x in ran.trend.legs if x.since is not None}
+    assert "S3" not in held
+    assert all(u > 1e-6 for u in held.values())
+
+
+def _cut(frame: BarFrame, last: int, back: int = N) -> BarFrame:
+    """``frame`` with no bar after ``last``, until bar ``back``."""
+    k = np.arange(N)
+    return frame.take(np.flatnonzero((k <= last) | (k >= back)))
+
+
+@pytest.mark.parametrize("lines", [ONE, SEVERAL])
+def test_an_asset_that_stopped_trading_is_sold_at_its_last_price_and_the_rest_goes_on(
+    lines: list[tuple[list[int], str]],
+) -> None:
+    """ADR 0270. The days share no bar of it any more: the account would stand still for good."""
+    definition, whole = _definition(lines), _frames()
+    end = START + 25
+    gone = whole | {"S0": _cut(whole["S0"], end)}
+    price = float(whole["S0"].close[end])
+    before = _run(definition, end, whole)
+    assert before.trend is not None
+    assert next(x for x in before.trend.legs if x.info.symbol == "S0").units > 0
+    # Not ten days yet: the account is where the last shared day left it.
+    waits = _run(definition, end + 4, gone)
+    assert (waits.events, len(waits.account.equity)) == (before.events, 26)
+
+    ran = _run(definition, N - 1, gone)
+    assert len(ran.account.equity) == N - START
+    assert np.isfinite(ran.account.equity).all()
+    assert ran.events[: len(before.events)] == before.events  # what was journaled stands
+    after = [e for e in ran.events[len(before.events) :] if e.symbol == "S0"]
+    assert {e.action for e in after} == {"sell"}
+    fills = [e for e in after if e.kind == "fill"]
+    assert fills
+    assert [e.price for e in fills] == pytest.approx([price * (1 - 0.0002)] * len(fills))
+    assert cast(Any, fills[-1].detail)["to_pct"] == pytest.approx(0, abs=1e-9)
+    assert ran.trend is not None
+    (leg,) = [x for x in ran.trend.legs if x.info.symbol == "S0"]
+    assert (leg.units, leg.since, leg.price) == (0, None, price)
+    assert leg.ended == date(1970, 1, 1) + timedelta(days=int(TIMES[end]) // DAY)
+    assert [x.ended for x in ran.trend.legs].count(None) == 3
+    # The others share its part, as three assets that never had it do.
+    three = definition.model_copy(
+        update={"trend": cast(Any, definition.trend).model_copy(
+            update={"symbols": ["S1", "S2", "S3"]}
+        )}
+    )  # fmt: skip
+    rebalanced = max(cast(int, e.bar_time) for e in ran.events if e.kind == "order")
+    k = int(np.searchsorted(TIMES, rebalanced))
+    mine, theirs = _run(definition, k, gone).trend, _run(three, k, whole).trend
+    assert mine is not None
+    assert theirs is not None
+    if len(lines) == 1:  # one line decides: every share is decided anew
+        wanted = {x.info.symbol: x.target for x in mine.legs if x.info.symbol != "S0"}
+        assert wanted == pytest.approx({x.info.symbol: x.target for x in theirs.legs})
+        assert sum(x or 0 for x in wanted.values()) > 0
+
+    # Its bars came back after the halt: it stays out, or the journal would be another account's.
+    back = _run(definition, N - 1, whole | {"S0": _cut(whole["S0"], end, end + 20)})
+    assert back.events == ran.events
+    np.testing.assert_array_equal(back.account.equity, ran.account.equity)
+
+
+def test_an_asset_that_ended_before_the_account_opened_is_never_bought() -> None:
+    frames = _frames()
+    frames["S0"] = _cut(frames["S0"], START - 20)
+    ran = _run(_definition(ONE), START + 60, frames)
+    assert "S0" not in {e.symbol for e in ran.events}
+    assert {"S1", "S2", "S3"} & {e.symbol for e in ran.events}
+
+
 def test_a_dividend_moves_prices_and_units_and_no_share() -> None:
     """A dividend at bar 450 rescales every bar before it: the same decisions, their shares to the
     arithmetic."""
@@ -240,6 +316,9 @@ def test_a_definition_is_strategies_or_a_trend_and_hashes_as_before_it() -> None
     }
     # The hash of a definition from before BT4 (computed on the commit before it).
     assert digest(AgentDefinition.model_validate(old), []) == OLD_HASH
+    # And one of a trend portfolio from before its holdout was kept (BT6), the same way.
+    assert digest(_definition(ONE), []) == OLD_TREND_HASH
 
 
+OLD_TREND_HASH = "83000eddef68f571dd3e09f537f0d16f7799284375536a8938345e934feda779"
 OLD_HASH = "7f48b1322dd6d6634946c055b37c92ec2371ab7d4fe458b78bba3309177ee7e5"

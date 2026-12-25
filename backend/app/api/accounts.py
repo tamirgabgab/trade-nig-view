@@ -14,8 +14,12 @@ marked there). The layer does not size a new entry: its units come with the engi
 > Agents', ``app.models.agents.LIMITS`` by default) unless the start sets others. A **portfolio**
 (the Portfolio card's: several, each named) trades several saved models, of one profile or several,
 at equal, fixed or risk parity weights, under the strictest of their profiles' limits by default, at
-the costs of the costliest (the highest slippage), and decides at the cursor of its quickest profile
-(a Day or Swing model: at each close, on the newest bars, its Position models' too).
+the costs of the costliest model (the highest slippage), and decides at the cursor of its quickest
+profile (a Day or Swing model: at each close, on the newest bars, its Position models' too).
+
+**Costs and interest (ADR 0270).** An account trades at its model's own run's, the ones its band
+is computed at; on a model saved before a run was kept with it, at the profile's costs and
+Settings' interest.
 
 **A trend portfolio (BT4, ADR 0264)** opens on a row of the leaderboard's Portfolio board as it
 stands: its choices, its assets, its costs and its interest are frozen with the account, and its
@@ -108,6 +112,7 @@ from app.api.leaderboard import (
     DEFAULTS,
     NO_EDGE,
     Jobs,
+    LeaderboardConfig,
     RowNotFoundError,
     families,
     saved_models,
@@ -423,7 +428,16 @@ def start_account(
     """A new account of the profile on one of its saved models, flat until the next session."""
     with service.lock:  # two starts at once: one account
         agent_id = _start(body, desk, macro, now, agents, interest)
+    _judged(desk, [body.model])
     return _summary(desk, agent_id, _series(macro), now)
+
+
+def _judged(desk: Desk, models: list[str]) -> None:
+    """Start each model's record now, while its rule is still on the board: what the account's band
+    and its stop rule read."""
+    if desk.records is not None:
+        for model in models:
+            desk.records.get(model)
 
 
 def _start(
@@ -440,19 +454,27 @@ def _start(
         live = status_of(rows) != "retired"
         if live and definition.profile == body.profile and not shekels.portfolio:
             raise AccountExistsError(f"The {label} profile has an account: retire it first")
-    symbols = _symbols(desk, body.profile, body.model)
+    symbols, run = _validated(desk, body.profile, body.model)
     limits = agents.limits_of()[body.profile] if body.limits is None else body.limits
     capital = agents.account_capital if body.capital is None else body.capital
     strategies = [AgentStrategy(strategy=body.model, symbols=symbols)]
     definition = _definition(
-        macro, now, body.profile, DEFAULTS[body.profile].settings, capital, interest,
+        macro, now, body.profile, run or _today(body.profile, interest), capital,
         strategies=strategies, limits=limits, stop_below_band=body.stop_below_band,
     )  # fmt: skip
     return start_agent(desk, f"{label} account", definition, now).id
 
 
-def _symbols(desk: Desk, profile: ProfileId, model: str) -> list[str]:
-    """A saved model of ``profile`` that beats buy-and-hold: the symbols it was validated on."""
+def _today(profile: ProfileId, interest: Calc) -> BacktestSettings:
+    """The costs and interest of an account on a model saved before its run's were kept (AG5)."""
+    return DEFAULTS[profile].settings.model_copy(update={"calc": interest})
+
+
+def _validated(
+    desk: Desk, profile: ProfileId, model: str
+) -> tuple[list[str], BacktestSettings | None]:
+    """A saved model of ``profile`` that beats buy-and-hold: the symbols it was validated on, and
+    its run's costs and interest, which its band is computed at too (ADR 0270)."""
     label = PROFILES[profile].label
     if model not in [n for _, n in saved_models(desk.strategies, profile)]:
         raise StrategyNotFoundError(f"{model!r} is not a saved model of the {label} profile")
@@ -462,7 +484,9 @@ def _symbols(desk: Desk, profile: ProfileId, model: str) -> list[str]:
     data = None if found is None else model_of(model, found[1])
     if data is None or not data.symbols:
         raise StrategyNotFoundError(f"{model!r} has no symbols it was validated on")
-    return data.symbols
+    walk = data.walk
+    run = None if walk is None else LeaderboardConfig.model_validate(walk.config).settings
+    return data.symbols, run
 
 
 def _definition(
@@ -471,16 +495,15 @@ def _definition(
     profile: ProfileId,
     costs: BacktestSettings,
     capital: float,
-    interest: Calc,
     portfolio: bool = False,
     **rest: object,
 ) -> AgentDefinition:
     """A live account flat until the next session, its shekels in dollars at the BoI's rate
-    before it, at ``costs``, its idle cash earning ``interest``; one the definition refuses
+    before it, at ``costs`` (its idle cash's interest too); one the definition refuses
     (fixed weights over 100%, too many sleeves) is a 422."""
     start = first_session(now)
     rate, day = rate_before(_usd_ils(macro), start)
-    settings = costs.model_copy(update={"capital": capital / rate, "calc": interest})
+    settings = costs.model_copy(update={"capital": capital / rate})
     try:
         return AgentDefinition.model_validate(
             {
@@ -520,27 +543,35 @@ def start_portfolio(
         names = [m.model for m in body.models]
         if len(set(names)) < len(names):
             raise InvalidAgentError("A model twice: each model once")
+        validated = [_validated(desk, m.profile, m.model) for m in body.models]
         strategies = [
             AgentStrategy(
                 strategy=m.model,
-                symbols=_symbols(desk, m.profile, m.model),
+                symbols=symbols,
                 weight=m.weight if body.weighting == "fixed" else None,
             )
-            for m in body.models
+            for m, (symbols, _) in zip(body.models, validated, strict=True)
         ]
+        costliest = max(
+            (
+                run or _today(m.profile, interest)
+                for m, (_, run) in zip(body.models, validated, strict=True)
+            ),
+            key=lambda s: (s.slippage_bps, s.cost_pct),
+        )
         profiles = list(dict.fromkeys(m.profile for m in body.models))
         quickest = min(profiles, key=lambda p: (wait_of(p), list(ProfileId).index(p)))
-        costliest = max(profiles, key=lambda p: DEFAULTS[p].settings.slippage_bps)
         limits = strictest(profiles, agents.limits_of()) if body.limits is None else body.limits
         definition = _definition(
-            macro, now, quickest, DEFAULTS[costliest].settings,
-            agents.account_capital if body.capital is None else body.capital, interest, True,
+            macro, now, quickest, costliest,
+            agents.account_capital if body.capital is None else body.capital, True,
             strategies=strategies, limits=limits, stop_below_band=body.stop_below_band,
             weighting=body.weighting,
             target_volatility_pct=agents.target_volatility_pct
             if body.target_volatility_pct is None else body.target_volatility_pct,
         )  # fmt: skip
         agent_id = start_agent(desk, body.name, definition, now).id
+    _judged(desk, names)
     return _summary(desk, agent_id, _series(macro), now)
 
 
@@ -569,11 +600,15 @@ def start_trend(
             raise RowNotFoundError(f"No {body.way} row in the Portfolio board's last run")
         config, plan, record = trend_plan(run, row[body.way], desk.service)
     costs = DEFAULTS[ProfileId.POSITION].settings.model_copy(
-        update={"cost_pct": config.cost_pct, "slippage_bps": config.slippage_bps}
+        update={
+            "cost_pct": config.cost_pct,
+            "slippage_bps": config.slippage_bps,
+            "calc": config.calc,
+        }
     )
     capital = agents.account_capital if body.capital is None else body.capital
     definition = _definition(
-        macro, now, ProfileId.POSITION, costs, capital, config.calc, True,
+        macro, now, ProfileId.POSITION, costs, capital, True,
         strategies=[], trend=plan, stop_below_band=body.stop_below_band,
     )  # fmt: skip
     if desk.records is not None:

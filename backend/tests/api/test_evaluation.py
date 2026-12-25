@@ -18,8 +18,12 @@ from app.agent.record import ModelRecord, Records, RecordState
 from app.agent.runner import cursor_of
 from app.agent.service import AgentService
 from app.api.agents import Desk
+from app.backtest.market import close_times
+from app.data.trading_calendar import nyse_hours
+from app.models.bars import SECONDS_PER_DAY, Interval
 from tests.api import test_accounts as live
 from tests.api.test_accounts import Clock
+from tests.unit.test_trend_portfolio import info
 
 _at = live._at  # pyright: ignore[reportPrivateUsage]
 _closes = live._closes  # pyright: ignore[reportPrivateUsage]
@@ -37,6 +41,24 @@ def test_the_band_has_no_state_before_60_sessions() -> None:
         one = np.ones(1)
         b = evaluate.band_out(source, True, t, np.array([t]), one, 0.5, one)
         assert (b.state, b.status) == (state, "ready")
+
+
+def test_a_half_day_is_a_session_of_its_own() -> None:
+    """Its daily bar's point is at the usual 16:00, three hours after it closed (BT6): it is that
+    day's, not the next's, and the count is the one the accounts' screen counts down."""
+    first, last = date(2026, 11, 2), date(2027, 1, 28)  # Thanksgiving's Friday, Christmas Eve
+    days = nyse_hours()[0]
+    lo, hi = ((d - date(1970, 1, 1)).days for d in (first, last))
+    bars = days[(days >= lo) & (days <= hi)] * SECONDS_PER_DAY
+    times = close_times(bars, Interval.D1, info("SPY"))
+    got, equity = sessions(times, np.arange(1.0, len(times) + 1), int(times[-1]))
+    assert len(got) == len(times) == acc.sessions_since(first, int(times[-1])) == 60
+    assert equity.tolist() == list(range(1, 61))
+    early = got[got < times]
+    assert [str(np.datetime64(int(t), "s")) for t in early] == [
+        "2026-11-27T18:00:00",
+        "2026-12-24T18:00:00",
+    ]
 
 
 def _ready(daily: float, n: int = 300) -> RecordState:
