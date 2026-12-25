@@ -91,6 +91,7 @@ from app.api.relations import FactorExposure, exposure, last_per_day
 from app.api.sectors import Daily
 from app.api.strategies import StrategyNotFoundError, model_of
 from app.backtest.families import Side, side_of
+from app.backtest.passport import Passport
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.runs import TooFewBarsError
@@ -128,6 +129,12 @@ class AccountStateError(ChartLabError):
 class NoEdgeError(ChartLabError):
     status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "no_edge"
+
+
+class AccountModel(ModelChoice):
+    """A saved model an account may start on, with what its robustness tests found."""
+
+    passport: Passport | None = Field(description="Its robustness tests (BT3); null: not run")
 
 
 class PaperAccountIn(BaseModel):
@@ -481,12 +488,17 @@ def stored_board(
     return service.board(profile)
 
 
-@router.get("/accounts/models/{profile}", response_model=list[ModelChoice])
+@router.get("/accounts/models/{profile}", response_model=list[AccountModel])
 def account_models(
     profile: ProfileId, desk: Annotated[Desk, Depends(get_desk)]
-) -> list[ModelChoice]:
+) -> list[AccountModel]:
     """The profile's saved models with their side, newest first: an account's choice."""
-    return choices(models_of(desk.strategies, profile))
+    models = models_of(desk.strategies, profile)
+    evidence = {name: data.evidence for name, (_, data) in models.items()}
+    return [
+        AccountModel(**c.model_dump(), passport=e.passport if (e := evidence[c.name]) else None)
+        for c in choices(models)
+    ]
 
 
 class PaperFill(BaseModel):

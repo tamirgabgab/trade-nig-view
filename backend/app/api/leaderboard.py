@@ -66,6 +66,7 @@ from app.backtest.families import SIDE_LABELS, SIDES, Axis, Family, Side, famili
 from app.backtest.family_returns import FamilyReturns, Series, daily_excess, on_symbol
 from app.backtest.holdout import annual_return
 from app.backtest.metrics import Metrics, excess_returns
+from app.backtest.passport import Passport
 from app.backtest.portfolio import Sleeve
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.research import moved, numbers
@@ -95,7 +96,11 @@ router = APIRouter(tags=["leaderboard"])
 logger = logging.getLogger(__name__)
 
 _LARGE = ["SPY", "QQQ", "IWM", "DIA", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META"]
-_BUSY: dict[int | str, dict[str, Any]] = {409: {"description": "A leaderboard is running"}}
+_RUNNING = "A leaderboard or a passport is running"
+BUSY: dict[int | str, dict[str, Any]] = {409: {"description": _RUNNING}}
+
+#: What a background run belongs to: a profile's board, the portfolio's (BT2) or a passport (BT3).
+type RunKey = ProfileId | Literal["portfolio", "passport"]
 
 
 class LeaderboardError(ChartLabError):
@@ -303,6 +308,9 @@ class RowOut(BaseModel):
     )
     note: str | None = None
     holdout: HoldoutOut | None = None
+    passport: Passport | None = Field(
+        default=None, description="Its robustness tests (BT3); null: not run on this row"
+    )
     rank: int | None = None
 
 
@@ -348,9 +356,25 @@ class LeaderboardOut(BaseModel):
         description="The ready list of ETFs of many kinds, those in the universe (BT1)"
     )
     saved: list[str] = Field(description="The profile's saved models, newest first")
-    running: ProfileId | None = Field(
-        default=None, description="The profile whose leaderboard is running (one at a time)"
+    running: RunKey | None = Field(
+        default=None,
+        description="The profile whose leaderboard is running, the portfolio's "
+        "(BT2) or a passport (BT3): one runs at a time",
     )
+    passport: PassportRun | None = Field(
+        default=None, description="The last passport asked for since the app started (BT3)"
+    )
+
+
+class PassportRun(BaseModel):
+    """A row's robustness tests in the background (BT3)."""
+
+    board: ProfileId | Literal["portfolio"]
+    row: str = Field(description="`<family>:<side>`, or the portfolio's way")
+    status: Status
+    error: str | None = None
+    done: int = 0
+    total: int = 0
 
 
 class SaveRequest(BaseModel):
@@ -510,6 +534,17 @@ def judged(
     runs: Sequence[lb.SymbolRun | lb.Held],
 ) -> dict[str, Any]:
     """The account of ``runs`` and whether it does what the run's role asks (BT1)."""
+    account = account_of(shares_of(listings, runs), settings.capital, settings.calc)
+    if config.role is None or account is None:
+        return {"account": account, "passes": None}
+    good = passes(config.role, config.risk_fall_pct, account)
+    return {"account": account, "passes": good}
+
+
+def shares_of(
+    listings: Sequence[lb.Listing], runs: Sequence[lb.SymbolRun | lb.Held]
+) -> list[Share]:
+    """Each symbol's run as a share of the account."""
     times = {x.info.symbol: x.frame.time for x in listings}
     shares: list[Share] = []
     for r in runs:
@@ -522,11 +557,7 @@ def judged(
         ]
         at = t[r.start : r.start + len(r.equity)]
         shares.append(Share(Sleeve(at, r.equity, trades, since=since(t, r.start)), r.held_equity))
-    account = account_of(shares, settings.capital, settings.calc)
-    if config.role is None or account is None:
-        return {"account": account, "passes": None}
-    good = passes(config.role, config.risk_fall_pct, account)
-    return {"account": account, "passes": good}
+    return shares
 
 
 def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
@@ -545,6 +576,7 @@ def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
             "median_dsr": _median([s.deflated_sharpe for s in symbols if s.strategy is not None]),
             "account": None,
             "passes": None,
+            "passport": None,
             "holdout": None
             if held is None
             else _held_over(held.first, [h for h in held.symbols if keep(h.symbol)]),
@@ -606,6 +638,7 @@ def evidence_of(row: RowOut, role: Role | None = None) -> Evidence:
         role=role,
         account=row.account,
         holdout_account=None if held is None else held.account,
+        passport=row.passport,
     )
 
 
@@ -647,7 +680,7 @@ def _account_text(row: RowOut, role: Role | None) -> str:
 
 
 @dataclass(slots=True)
-class _Job:
+class Job:
     stop: threading.Event = field(default_factory=threading.Event)
     thread: threading.Thread | None = None
     done: int = 0
@@ -662,24 +695,32 @@ class _Job:
 class Jobs:
     """The background runs (one at a time: they share the machine)."""
 
-    _jobs: dict[ProfileId, _Job] = field(default_factory=dict[ProfileId, _Job])
+    _jobs: dict[RunKey, Job] = field(default_factory=dict[RunKey, Job])
     _lock: threading.Lock = field(default_factory=threading.Lock)
     #: Profiles whose run resumes when the one running ends (AG7's hypotheses), in order.
     _queued: list[ProfileId] = field(default_factory=list[ProfileId])
     _closed: bool = False
     #: Resumes a profile's last run (the app sets it: ``resume_run`` with its stores).
     resume: Callable[[ProfileId], None] | None = None
+    #: The last passport asked for (BT3): its result is on its row.
+    passport: PassportRun | None = None
 
-    def running(self) -> ProfileId | None:
+    def passport_run(self) -> PassportRun | None:
+        if self.passport is None or self.running() != "passport":
+            return self.passport
+        done, total = self.progress("passport") or (0, 0)
+        return self.passport.model_copy(update={"status": "running", "done": done, "total": total})
+
+    def running(self) -> RunKey | None:
         with self._lock:
             return next((p for p, j in self._jobs.items() if j.alive), None)
 
-    def progress(self, profile: ProfileId) -> tuple[int, int] | None:
-        job = self._jobs.get(profile)
+    def progress(self, key: RunKey) -> tuple[int, int] | None:
+        job = self._jobs.get(key)
         return None if job is None else (job.done, job.total)
 
     @contextmanager
-    def idle(self, busy: str = "A leaderboard is running: stop it first") -> Generator[None]:
+    def idle(self, busy: str = f"{_RUNNING}: stop it first") -> Generator[None]:
         """No run alive (409 ``busy`` otherwise), and none starts until the block ends: a check
         and the writes after it are one step (V4)."""
         with self._lock:
@@ -687,11 +728,11 @@ class Jobs:
                 raise LeaderboardBusyError(busy)
             yield
 
-    def start(self, profile: ProfileId, target: Callable[[_Job], None]) -> None:
-        """Start ``profile``'s run: called inside ``idle()``, after its document is written."""
-        job = _Job()
+    def start(self, key: RunKey, target: Callable[[Job], None]) -> None:
+        """Start ``key``'s run: called inside ``idle()``, after its document is written."""
+        job = Job()
 
-        def body(j: _Job) -> None:
+        def body(j: Job) -> None:
             try:
                 target(j)
             finally:  # the next queued run starts once this thread has ended
@@ -699,9 +740,9 @@ class Jobs:
                 threading.Thread(target=self._next, args=(ended,), daemon=True).start()
 
         job.thread = threading.Thread(
-            target=body, args=(job,), daemon=True, name=f"leaderboard-{profile}"
+            target=body, args=(job,), daemon=True, name=f"leaderboard-{key}"
         )
-        self._jobs[profile] = job
+        self._jobs[key] = job
         job.thread.start()
 
     def walk(self, profile: ProfileId) -> bool:
@@ -742,11 +783,11 @@ class Jobs:
                 continue
             return
 
-    def stop(self, profile: ProfileId) -> None:
-        """Stop ``profile``'s run; the runs queued behind it are dropped too (Run walks them)."""
+    def stop(self, key: RunKey) -> None:
+        """Stop ``key``'s run; the runs queued behind it are dropped too (Run walks them)."""
         with self._lock:
             self._queued.clear()
-        job = self._jobs.get(profile)
+        job = self._jobs.get(key)
         if job is not None:
             job.stop.set()
 
@@ -791,7 +832,7 @@ def listings_of(
     return out, skipped
 
 
-def _run_listings(
+def run_listings(
     profile: ProfileId, document: Document, service: BarService
 ) -> tuple[list[lb.Listing], dict[str, str]]:
     """The run's symbols: as the config says when it starts; after that, exactly the ones that
@@ -914,7 +955,7 @@ def tested(
 
 
 def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflate, holdout
-    job: _Job,
+    job: Job,
     profile: ProfileId,
     store: DocumentStore,
     trials: DocumentStore,
@@ -941,7 +982,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
     try:
         config = LeaderboardConfig.model_validate(document["config"])
         min_trades = config.min_trades
-        listings, skipped = _run_listings(profile, document, service)
+        listings, skipped = run_listings(profile, document, service)
         if "loaded" not in document:
             document["skipped"] = skipped
             if not listings:
@@ -957,6 +998,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         interval = listings[0].source.interval
         settings = engine_settings(config.settings, prof, profiles)
         first = min(int(x.frame.time[0]) for x in listings)
+        document.setdefault("first_ts", first)  # a passport's windows are the ones walked here
         count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
         parts = _parts(store, profile, config)
         job.total = count * len(parts)
@@ -1123,8 +1165,8 @@ def get_board(
     """The profile's families, its defaults, its last run (ranked) and its saved models. With
     ``sector`` (E4), the run's rows are read on the sector's symbols and ranked again; nothing
     runs and nothing stored changes."""
+    running = jobs.running()  # before the rows: what a run writes as it ends is read, or read again
     _, document = read_run(store, profile)
-    alive = jobs.running() == profile
     names, place = placed(universe)
 
     def sector_of(symbol: str) -> str:
@@ -1143,7 +1185,9 @@ def get_board(
         profile=profile,
         families=[_family_out(f) for f in families(store, profile)],
         defaults=DEFAULTS[profile],
-        run=None if document is None else _run_out(document, alive, jobs.progress(profile), keep),
+        run=None
+        if document is None
+        else _run_out(document, running == profile, jobs.progress(profile), keep),
         sectors=[
             SectorChoice(
                 sector=name,
@@ -1154,11 +1198,12 @@ def get_board(
         ],
         diversified=[s for s in DIVERSIFIED_ETFS if universe.resolve(s) is not None],
         saved=[name for _, name in saved_models(strategies, profile)],
-        running=jobs.running(),
+        running=running,
+        passport=jobs.passport_run(),
     )
 
 
-@router.post("/leaderboard/{profile}/run", response_model=RunOut, responses=_BUSY)
+@router.post("/leaderboard/{profile}/run", response_model=RunOut, responses=BUSY)
 def start_run(
     profile: ProfileId,
     body: LeaderboardConfig,
@@ -1183,7 +1228,7 @@ def start_run(
         resume = (
             last is not None
             and was_json is not None
-            and _walk_of(was_json) == _walk_of(config)
+            and walk_of(was_json) == walk_of(config)
             and (last.get("status") != "done" or was_json["family"] != config["family"])
         )
         if last is not None and resume:
@@ -1207,7 +1252,7 @@ def start_run(
     return _run_out(document, True, (0, 0))
 
 
-def _walk_of(config: dict[str, Any]) -> dict[str, Any]:
+def walk_of(config: dict[str, Any]) -> dict[str, Any]:
     """A run's config without the tests on its family: what its walk depends on."""
     return {k: v for k, v in config.items() if k != "family"}
 
@@ -1242,7 +1287,7 @@ def stop_run(profile: ProfileId, jobs: Annotated[Jobs, Depends(get_leaderboard_j
 @router.post(
     "/leaderboard/{profile}/save",
     response_model=SaveOut,
-    responses={**_BUSY, 404: {"description": "No such row (problem+json)"}},
+    responses={**BUSY, 404: {"description": "No such row (problem+json)"}},
 )
 def save_model(
     profile: ProfileId,
@@ -1256,7 +1301,7 @@ def save_model(
     """Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN ·
     <side>"."""
     if jobs.running() is not None:
-        raise LeaderboardBusyError("A leaderboard is running: save when it has finished")
+        raise LeaderboardBusyError(f"{_RUNNING}: save when it has finished")
     revision, document = read_run(store, profile)
     rows = {} if document is None else rows_of(document)
     row = rows.get(f"{body.family}:{body.side}")
@@ -1265,7 +1310,7 @@ def save_model(
     model = _model(row, profile, store)
     if row.holdout is None:
         config = LeaderboardConfig.model_validate(document["config"])
-        listings, _ = _run_listings(profile, document, service)
+        listings, _ = run_listings(profile, document, service)
         if not listings:
             raise LeaderboardError("No symbol could be loaded for the holdout")
         holdout = int(cast("int", document["holdout_ts"]))
@@ -1375,7 +1420,7 @@ def add_families(store: DocumentStore, profile: ProfileId, new: Sequence[Family]
 
 
 @router.post(
-    "/leaderboard/{profile}/propose", response_model=ProposeOut, responses={**ERRORS, **_BUSY}
+    "/leaderboard/{profile}/propose", response_model=ProposeOut, responses={**ERRORS, **BUSY}
 )
 def propose_families(
     profile: ProfileId,
@@ -1390,7 +1435,7 @@ def propose_families(
     result), each with its first two numbers as axes; added to the profile's families, and the
     last run left to resume (Run walks the new ones only)."""
     if jobs.running() is not None:
-        raise LeaderboardBusyError("A leaderboard is running: stop it first")
+        raise LeaderboardBusyError(f"{_RUNNING}: stop it first")
     known = families(store, profile)
 
     def accept(text: str, last: bool) -> list[Family]:
@@ -1429,7 +1474,7 @@ def propose_families(
     "/leaderboard/{profile}/families/{family}",
     status_code=HTTPStatus.NO_CONTENT,
     response_class=Response,
-    responses={**_BUSY, 404: {"description": "No family of Claude's with this id"}},
+    responses={**BUSY, 404: {"description": "No family of Claude's with this id"}},
 )
 def remove_family(
     profile: ProfileId,

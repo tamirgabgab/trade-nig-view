@@ -37,7 +37,7 @@ SIDE_LABELS: dict[Side, str] = {
     "short": "short only",
 }
 #: The side each variant drops.
-_DROPS: dict[Side, str] = {"long": "short", "short": "long"}
+SIDE_DROPS: dict[Side, str] = {"long": "short", "short": "long"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +65,7 @@ class Family:
         """The strategy of ``side`` with the axes' numbers set to ``values`` (a limit's distance
         of 0: a market order at the next open)."""
         s = variant(self.strategy, side)
-        drops = _DROPS.get(side)
+        drops = SIDE_DROPS.get(side)
         for a, v in zip(self.axes, values, strict=True):
             if a.path == _LIMIT and v == 0:
                 s = s.model_copy(update={"entry": EntryOrder()})
@@ -80,7 +80,7 @@ class Family:
     def points(self, side: Side) -> Iterator[tuple[list[float], RulesStrategy]]:
         """Every point of the grid (the first axis outer) as the strategy of ``side``; an axis of
         the side it drops stays at its first number (a forecast's thresholds, short only)."""
-        drops = _DROPS.get(side)
+        drops = SIDE_DROPS.get(side)
         grid = (a.values if a.moves(drops) else a.values[:1] for a in self.axes)
         for values in itertools.product(*grid):
             yield list(values), self.at(side, values)
@@ -89,7 +89,7 @@ class Family:
 def variant(strategy: RulesStrategy, side: Side) -> RulesStrategy:
     """``strategy`` long only (its short side dropped), short only (its long side dropped), or as
     it is."""
-    drops = _DROPS.get(side)
+    drops = SIDE_DROPS.get(side)
     return strategy if drops is None else strategy.model_copy(update={drops: SideRules()})
 
 

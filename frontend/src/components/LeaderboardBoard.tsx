@@ -6,6 +6,7 @@ import { errorText } from '../api/client.ts';
 import {
   saveLeaderboardModel,
   startLeaderboard,
+  startPassport,
   stopLeaderboard,
   useLeaderboard,
   type LeaderboardConfig,
@@ -29,9 +30,11 @@ import t from './Leaderboard.module.css';
 import { LeaderboardClaude } from './LeaderboardClaude.tsx';
 import { LeaderboardDetail } from './LeaderboardDetail.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
-import { nextVersion, passText, ratio, same, sameWalk } from './leaderboardText.ts';
+import { nextVersion, passText, ratio, runningText, same, sameWalk } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
-import { CUTS_RISK_NOTE, cutsRisk, noEdgeText, ROLES, type ModelRole } from './modelRole.ts';
+import { CUTS_RISK_NOTE, cutsRisk, noEdgeText } from './modelRole.ts';
+import { RoleField } from './RoleField.tsx';
+import { SymbolsField } from './SymbolsField.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
@@ -62,7 +65,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   // and the risk role's fall (BT1),
   const calculations = useSettingsStore((s) => s.calculations);
   const quant = useSettingsStore((s) => s.quant);
-  const { holdout_pct, min_trades, risk_fall_pct } = calculations;
+  const { holdout_pct, min_trades, risk_fall_pct, passport_keep_pct } = calculations;
   const data = board.data;
   if (board.isError) {
     return (
@@ -91,7 +94,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   // One leaderboard runs at a time: another profile's run holds this one's buttons too.
   const running = run?.status === 'running' || (data.running ?? null) !== null;
   const resume = run !== null && run.status !== 'done' && !running && sameWalk(run.config, asked);
-  const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard', profile] });
+  // Every board's (the top bar reads the shared profile's).
+  const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard'] });
   const edit = (change: Partial<LeaderboardConfig>) => {
     setDraft({ ...config, ...change });
   };
@@ -168,22 +172,14 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           )}
         </p>
         <LeaderboardClaude profile={profile} families={data.families} running={running} />
-        <label className={styles.stack}>
-          Symbols
-          <input
-            className={styles.wideInput}
-            defaultValue={config.symbols.join(', ')}
-            key={config.symbols.join()}
-            aria-label="Symbols"
-            onBlur={(event) => {
-              const symbols = event.target.value
-                .split(/[\s,]+/)
-                .map((s) => s.trim().toUpperCase())
-                .filter((s) => s !== '');
-              if (symbols.length > 0) edit({ symbols: symbols.slice(0, MAX_SYMBOLS) });
-            }}
-          />
-        </label>
+        <SymbolsField
+          symbols={config.symbols}
+          least={1}
+          most={MAX_SYMBOLS}
+          onChange={(symbols) => {
+            edit({ symbols });
+          }}
+        />
         <label className={f.field}>
           Fill with a ready list
           <select
@@ -211,21 +207,12 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
               ))}
           </select>
         </label>
-        <label className={f.field}>
-          What the models are for
-          <select
-            value={asked.role ?? 'beat'}
-            onChange={(event) => {
-              edit({ role: event.target.value as ModelRole });
-            }}
-          >
-            {Object.entries(ROLES).map(([role, name]) => (
-              <option key={role} value={role}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <RoleField
+          role={asked.role ?? 'beat'}
+          onChange={(role) => {
+            edit({ role });
+          }}
+        />
         <p className={f.note}>
           {asked.role === 'risk'
             ? `A row passes when its account has a better Sharpe than holding and falls at most ${format(risk_fall_pct, 'count')}% as far (Settings › Calculations), out of sample and on the holdout.`
@@ -326,7 +313,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           >
             {resume ? 'Resume' : 'Run'}
           </Button>
-          {running && (
+          {data.running === profile && (
             <Button
               size="sm"
               onClick={() => {
@@ -349,7 +336,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         {run !== null && <LeaderboardStatus run={run} />}
         {data.running && data.running !== profile && (
           <p className={f.note} role="status">
-            The {data.running.replace('_', '-')} leaderboard is running: one runs at a time.
+            {runningText(data.running)}
           </p>
         )}
         {error !== null && (
@@ -472,6 +459,15 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                             role={run?.config.role ?? null}
                             version={version}
                             disabled={running || row.values === null}
+                            check={
+                              data.passport?.board === profile && data.passport.row === key
+                                ? data.passport
+                                : null
+                            }
+                            busy={running}
+                            onCheck={() => {
+                              act(startPassport(profile, row.family, row.side, passport_keep_pct));
+                            }}
                             onSave={() => {
                               save(row);
                             }}

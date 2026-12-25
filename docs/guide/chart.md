@@ -725,7 +725,8 @@ to each one.
 ### The right end of the toolbar
 
 - **A long run's chip**, on every view, left of the API dot: while a
-  [leaderboard](learn:guide-strategies#the-leaderboard) runs, a long run of the Planner's Compare or Withdraw tab (it
+  [leaderboard](learn:guide-strategies#the-leaderboard) or a [robustness
+  check](learn:guide-strategies#the-robustness-check) runs, a long run of the Planner's Compare or Withdraw tab (it
   goes on when you leave the Planner) or the [backfill](learn:guide-data#the-backfill), a chip with its name and its
   share done ("Leaderboard 34%"; on the chart, under 1,680 px, the share alone), its name and the time left in its tooltip. A click goes to its screen (the
   backfill's: the chart's Data quality tab). When it ends while you are on another screen, a toast says it is done,

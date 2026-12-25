@@ -21,6 +21,20 @@
   }
 }
 
+/* The portfolio's rhythms (BT2): the ticks side by side under their heading. */
+.set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.set legend {
+  padding: 0;
+}
+
 /* The leaderboard's tables fit the Strategy tab's width: the family names wrap, left-aligned. */
 .compact th[scope='row'],
 .compact thead th:nth-child(2) {
@@ -67,9 +81,13 @@
   align-items: center;
 }
 
-/* A symbol's family verdict (QB3) is words: it wraps in the tab's width, left-aligned. */
-.compact .verdict {
-  min-width: 10rem;
+/* Words in a cell (a family's verdict, QB3; a test's result, BT3): they wrap, left-aligned. */
+.compact .verdict,
+.compact .words {
   white-space: normal;
   text-align: start;
+}
+
+.compact .verdict {
+  min-width: 10rem;
 }

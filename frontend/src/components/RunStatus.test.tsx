@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useJobStore } from '../store/jobStore.ts';
+import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { RunStatus } from './RunStatus.tsx';
@@ -22,6 +23,7 @@ const run = (here: boolean) => ({
 describe('RunStatus (UX6)', () => {
   beforeEach(() => {
     useJobStore.setState({ runs: [] });
+    useProfileStore.setState({ profile: 'position', portfolio: false });
     useUiStore.setState({ toast: null, view: 'chart', pageTabs: {} });
     stubApi({
       '/api/leaderboard/position': () =>
@@ -124,4 +126,55 @@ describe('RunStatus (UX6)', () => {
     await act(() => client.invalidateQueries({ queryKey: ['leaderboard', 'position'] }));
     expect(await screen.findByRole('button', { name: /^Leaderboard 50% done/ })).toBeVisible();
   }, 10_000);
+
+  it("shows the portfolio's run and a robustness check; a click goes to their board (BT3)", async () => {
+    let running: string | null = 'portfolio';
+    let status = 'running';
+    stubApi({
+      '/api/leaderboard/position': () =>
+        jsonResponse({
+          families: [],
+          run: null,
+          running,
+          passport:
+            running === 'portfolio'
+              ? null
+              : { board: 'swing', row: 'ma:long', status, done: 3, total: 12 },
+          saved: [],
+          sectors: [],
+        }),
+      '/api/trend-portfolio': () =>
+        jsonResponse({
+          defaults: {},
+          run: { status: running === 'portfolio' ? 'running' : 'done', done: 4, total: 8 },
+          running,
+          passport: null,
+        }),
+      '/api/backfill': () => jsonResponse({ running: false, current: null, rows: [] }),
+    });
+    useUiStore.setState({ view: 'markets', sidebarTab: 'watchlist' });
+    const { client } = renderWithQuery(<RunStatus short={false} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /^Portfolio 50% done/ }));
+    expect(useProfileStore.getState()).toMatchObject({ portfolio: true, profile: 'position' });
+    expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'strategy' });
+    useUiStore.setState({ view: 'markets' });
+    running = 'passport';
+    await act(() => client.invalidateQueries({ queryKey: ['leaderboard'] }));
+    expect(await screen.findByRole('button', { name: /^Robustness check 25% done/ })).toBeVisible();
+    expect(useUiStore.getState().toast?.message).toBe('Portfolio leaderboard done');
+    // Ended: what an account starts on is read again, and Show goes to the row's board.
+    const readAgain = vi.spyOn(client, 'invalidateQueries');
+    running = null;
+    status = 'done';
+    await act(() => client.invalidateQueries({ queryKey: ['leaderboard'] }));
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Robustness check done');
+    });
+    expect(readAgain).toHaveBeenCalledWith({ queryKey: ['accounts'] });
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    expect(useProfileStore.getState()).toMatchObject({ portfolio: false, profile: 'swing' });
+  });
 });

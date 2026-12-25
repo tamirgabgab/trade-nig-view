@@ -19,6 +19,9 @@ stitching): one set of numbers for every symbol, so the model is one strategy.
 
 Each symbol's in-sample Sharpes of every point in every window are its trials (``sharpes``); the
 caller records them and deflates the stitched out-of-sample Sharpe by them.
+
+**Replay** (BT3): the same windows with the choices already made, so nothing is searched: with
+nothing changed it is the walk's own account; the robustness passport changes one thing at a time.
 """
 
 from __future__ import annotations
@@ -43,7 +46,7 @@ from .market import YEAR_SECONDS
 from .metrics import Metrics, compute
 from .profiles import TraderProfile
 from .runs import hold, trade
-from .signals import IndicatorSource, Signals, rule_signals, session_opening
+from .signals import SIGNAL_NAMES, IndicatorSource, Signals, rule_signals, session_opening
 from .strategy import RulesStrategy
 
 #: A symbol's first bar may come this long after a window's in-sample start.
@@ -167,7 +170,7 @@ class Walked:
     values: list[float] | None
 
 
-def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then trade
+def walk(
     points: Sequence[Point],
     listings: Sequence[Listing],
     profile: TraderProfile,
@@ -178,10 +181,12 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
     outside: float,
     key: Callable[[RulesStrategy], str],
     tick: Callable[[], bool] = lambda: False,
+    later: float = 0,
 ) -> Walked:
     """The family's points walked forward (module docstring); ``key`` names a configuration among
-    the trials; ``tick`` is called after each window and stops the walk when it returns True."""
-    first = min(int(x.frame.time[0]) for x in listings)
+    the trials; ``tick`` is called after each window and stops the walk when it returns True;
+    ``later``: the first window starts this many years later (another start, BT3)."""
+    first = min(int(x.frame.time[0]) for x in listings) + round(later * YEAR_SECONDS)
     spans = windows(first, holdout, inside, outside)
     tracks = [_Track(settings.capital) for _ in listings]
     cache: dict[tuple[int, int], Signals | None] = {}
@@ -196,21 +201,8 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
 
     chosen: list[Chosen] = []
     model: Point | None = None
-    for t_in, t_begin, t_end in spans:
-        # (symbol, a, b, e, the first bar of the in-sample run, its bars)
-        taking: list[tuple[int, int, int, int, int, BarFrame]] = []
-        for s, x in enumerate(listings):
-            times = x.frame.time
-            a, b, e = (
-                session_opening(x.frame.session, int(np.searchsorted(times, t)))
-                for t in (t_in, t_begin, t_end)
-            )
-            if int(times[0]) <= t_in + JOIN_SLACK and b - a >= 2 and e - b >= 2:  # noqa: PLR2004
-                a0 = _cut(x.frame, a)
-                taking.append((s, a, b, e, a0, x.frame.take(slice(a0, b))))
-            elif tracks[s].first is not None:  # joined, but a gap in its bars: flat here
-                tracks[s].flat(times, tracks[s].end, e, settings.calc)
-                tracks[s].end = e
+    for span in spans:
+        taking = _taking(listings, tracks, span, settings.calc)
         if not taking:
             if tick():
                 raise Stopped
@@ -218,8 +210,10 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
         # The symbols outer: the forecast a volatility sizing reads is built once per symbol and
         # window, not once per point (its cache holds a few frames, V1a-5).
         scores: list[list[float]] = [[] for _ in points]
-        for s, a, b, _, a0, inside_bars in taking:
+        for s, a, b, _ in taking:
             x = listings[s]
+            a0 = _cut(x.frame, a)
+            inside_bars = x.frame.take(slice(a0, b))
             window = f"{day_of(x.frame.time[a])}-{day_of(x.frame.time[b])}"
             for p, (_, strategy) in enumerate(points):
                 sig = signals(p, s)
@@ -247,43 +241,126 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                 best = (statistics.median(got), p)
         if best is not None:
             model = points[best[1]]
-            chosen.append(Chosen(day_of(t_begin), day_of(t_end - 1), model[0], len(taking)))
-        for s, _, b, e, _, _ in taking:
-            track, x = tracks[s], listings[s]
-            track.first = b if track.first is None else track.first
-            track.end = e
+            chosen.append(Chosen(day_of(span[1]), day_of(span[2] - 1), model[0], len(taking)))
+        for s, _, b, e in taking:
             sig = None if best is None else signals(best[1], s)
-            o, b0 = None, _cut(x.frame, b)
-            if sig is not None and model is not None and track.equity > 0:
-                try:
-                    o = trade(
-                        x.frame.take(slice(b0, e)),
-                        interval,
-                        profile,
-                        x.info,
-                        sig.between(b0, e),
-                        model[1],
-                        replace(settings, capital=track.equity),
-                        b - b0,
-                    )
-                except (ChartLabError, ValueError):
-                    o = None  # flat in this window
-            if o is None:
-                track.flat(x.frame.time, b, e, settings.calc)
-            else:
-                track.curve += o.result.equity.tolist()
-                track.in_market += o.result.in_market.tolist()
-                track.trades += o.result.trades
-                track.placed += [
-                    replace(t, entry_index=t.entry_index + b0, exit_index=t.exit_index + b0)
-                    for t in o.result.trades
-                ]
-                track.equity = float(o.result.equity[-1])
+            strategy = None if model is None else model[1]
+            _outside(listings[s], tracks[s], b, e, strategy, sig, profile, interval, settings)
         if tick():
             raise Stopped
     runs = [_finish(x, tr, settings) for x, tr in zip(listings, tracks, strict=True)]
     return Walked(
         chosen, runs, None if model is None else model[1], None if model is None else model[0]
+    )
+
+
+def _taking(
+    listings: Sequence[Listing], tracks: Sequence[_Track], span: tuple[int, int, int], calc: Calc
+) -> list[tuple[int, int, int, int]]:
+    """(symbol, a, b, e) of the symbols that take part in the window ``span``: in sample from bar
+    ``a``, out of sample from ``b`` to ``e``. One that joined and has a gap here stays flat."""
+    out: list[tuple[int, int, int, int]] = []
+    for s, x in enumerate(listings):
+        times = x.frame.time
+        a, b, e = (session_opening(x.frame.session, int(np.searchsorted(times, t))) for t in span)
+        if int(times[0]) <= span[0] + JOIN_SLACK and b - a >= 2 and e - b >= 2:  # noqa: PLR2004
+            out.append((s, a, b, e))
+        elif tracks[s].first is not None:
+            tracks[s].flat(times, tracks[s].end, e, calc)
+            tracks[s].end = e
+    return out
+
+
+def _outside(
+    x: Listing,
+    track: _Track,
+    b: int,
+    e: int,
+    strategy: RulesStrategy | None,
+    sig: Signals | None,
+    profile: TraderProfile,
+    interval: Interval,
+    settings: Settings,
+) -> None:
+    """``strategy`` traded on the bars ``b`` to ``e`` from the equity ``track`` holds (flat: it, or
+    its signals ``sig``, is None, or it cannot run on them)."""
+    track.first = b if track.first is None else track.first
+    track.end = e
+    o, b0 = None, _cut(x.frame, b)
+    if sig is not None and strategy is not None and track.equity > 0:
+        try:
+            o = trade(
+                x.frame.take(slice(b0, e)),
+                interval,
+                profile,
+                x.info,
+                sig.between(b0, e),
+                strategy,
+                replace(settings, capital=track.equity),
+                b - b0,
+            )
+        except (ChartLabError, ValueError):
+            o = None
+    if o is None:
+        track.flat(x.frame.time, b, e, settings.calc)
+        return
+    track.curve += o.result.equity.tolist()
+    track.in_market += o.result.in_market.tolist()
+    track.trades += o.result.trades
+    track.placed += [
+        replace(t, entry_index=t.entry_index + b0, exit_index=t.exit_index + b0)
+        for t in o.result.trades
+    ]
+    track.equity = float(o.result.equity[-1])
+
+
+def replay(
+    choices: Sequence[tuple[tuple[int, int, int], RulesStrategy | None]],
+    listings: Sequence[Listing],
+    profile: TraderProfile,
+    interval: Interval,
+    settings: Settings,
+    late: int = 0,
+) -> list[SymbolRun]:
+    """The out-of-sample runs of ``choices`` (each window's span and strategy; None: no choice
+    there), nothing searched; ``late``: every signal acts this many bars later."""
+    tracks = [_Track(settings.capital) for _ in listings]
+    kept: dict[tuple[str, int], Signals | None] = {}
+
+    def signals(strategy: RulesStrategy | None, s: int) -> Signals | None:
+        if strategy is None:
+            return None
+        key = strategy.model_dump_json(), s
+        if key not in kept:
+            try:
+                sig = rule_signals(strategy, listings[s].source)
+                kept[key] = _later(sig, late, listings[s].frame, profile) if late else sig
+            except (ChartLabError, ValueError):
+                kept[key] = None
+        return kept[key]
+
+    for span, strategy in choices:
+        for s, _, b, e in _taking(listings, tracks, span, settings.calc):
+            sig = signals(strategy, s)
+            _outside(listings[s], tracks[s], b, e, strategy, sig, profile, interval, settings)
+    return [_finish(x, tr, settings) for x, tr in zip(listings, tracks, strict=True)]
+
+
+def _later(sig: Signals, by: int, frame: BarFrame, profile: TraderProfile) -> Signals:
+    """``sig`` ``by`` bars later; for a profile flat at the close, not into the next session."""
+    n = len(frame)
+    at = np.maximum(np.arange(n) - by, 0)
+    kept = np.arange(n) >= by
+    if not profile.overnight and frame.session is not None:
+        kept &= frame.session[at] == frame.session
+
+    def base(x: FloatArray | None) -> FloatArray | None:
+        return None if x is None else np.where(kept, x[at], np.nan)
+
+    return Signals(
+        *(getattr(sig, name)[at] & kept for name in SIGNAL_NAMES),
+        long_at=base(sig.long_at),
+        short_at=base(sig.short_at),
     )
 
 

@@ -48,6 +48,9 @@ HOLDOUT_RANGE = (10, 50)
 #: A "cuts risk" model's deepest fall, at most this % of holding's (BT1).
 RISK_FALL_PCT = 50
 RISK_FALL_RANGE = (10, 100)
+#: The share of its Sharpe a row keeps in a test of its robustness passport to pass it, % (BT3).
+PASSPORT_KEEP_PCT = 50
+PASSPORT_KEEP_RANGE = (10, 100)
 #: The out-of-sample trades a leaderboard row needs.
 MIN_TRADES = 30
 MIN_TRADES_RANGE = (10, 200)
@@ -88,6 +91,7 @@ Draws = Annotated[int, AfterValidator(_draws)]
 Seed = Annotated[int, Field(ge=0, le=SEED_MAX)]
 HoldoutPct = Annotated[int, Field(ge=HOLDOUT_RANGE[0], le=HOLDOUT_RANGE[1])]
 RiskFallPct = Annotated[int, Field(ge=RISK_FALL_RANGE[0], le=RISK_FALL_RANGE[1])]
+PassportKeepPct = Annotated[int, Field(ge=PASSPORT_KEEP_RANGE[0], le=PASSPORT_KEEP_RANGE[1])]
 MinTrades = Annotated[int, Field(ge=MIN_TRADES_RANGE[0], le=MIN_TRADES_RANGE[1])]
 
 

@@ -6457,6 +6457,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trend-portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trend Portfolio
+         * @description The portfolio's defaults and its last run, its rows ranked.
+         */
+        get: operations["get_trend_portfolio_api_trend_portfolio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trend-portfolio/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Trend Portfolio
+         * @description Run it in the background, in place of the last run.
+         */
+        post: operations["start_trend_portfolio_api_trend_portfolio_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trend-portfolio/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Trend Portfolio */
+        post: operations["stop_trend_portfolio_api_trend_portfolio_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/passport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Row Passport
+         * @description Run the row's robustness tests; the passport is kept with the row and the models saved
+         *     from it.
+         */
+        post: operations["start_row_passport_api_leaderboard__profile__passport_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trend-portfolio/passport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Portfolio Passport
+         * @description Run the robustness tests of one of the portfolio's rows; kept with it.
+         */
+        post: operations["start_portfolio_passport_api_trend_portfolio_passport_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passport/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Passport */
+        post: operations["stop_passport_api_passport_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -6969,6 +7084,27 @@ export interface components {
              *     }
              */
             taxes: components["schemas"]["TaxesIn"];
+        };
+        /**
+         * AccountModel
+         * @description A saved model an account may start on, with what its robustness tests found.
+         */
+        AccountModel: {
+            /** Name */
+            name: string;
+            /**
+             * Edge
+             * @description False: it does not do what its role asks (no ticket)
+             */
+            edge: boolean;
+            /**
+             * Side
+             * @description The side its rules trade (AG2)
+             * @enum {string}
+             */
+            side: "long" | "both" | "short";
+            /** @description Its robustness tests (BT3); null: not run */
+            passport: components["schemas"]["Passport"] | null;
         };
         /**
          * AccumulatedOut
@@ -9494,6 +9630,12 @@ export interface components {
              * @default 50
              */
             risk_fall_pct: number;
+            /**
+             * Passport Keep Pct
+             * @description The share of its Sharpe a row keeps to pass a passport's test, % (BT3)
+             * @default 50
+             */
+            passport_keep_pct: number;
         };
         /** CalendarEventOut */
         CalendarEventOut: {
@@ -13724,6 +13866,8 @@ export interface components {
             account?: components["schemas"]["AgainstHolding"] | null;
             /** @description The same on the holdout */
             holdout_account?: components["schemas"]["AgainstHolding"] | null;
+            /** @description Its robustness tests (BT3); null: they were not run */
+            passport?: components["schemas"]["Passport"] | null;
         };
         /** EvidenceOut */
         EvidenceOut: {
@@ -18214,8 +18358,10 @@ export interface components {
              * @description The profile's saved models, newest first
              */
             saved: string[];
-            /** @description The profile whose leaderboard is running (one at a time) */
-            running?: components["schemas"]["ProfileId"] | null;
+            /** @description The profile whose leaderboard is running, the portfolio's (BT2) or a passport (BT3): one runs at a time */
+            running?: components["schemas"]["RunKey"] | null;
+            /** @description The last passport asked for since the app started (BT3) */
+            passport?: components["schemas"]["PassportRun"] | null;
         };
         /** LearnIndex */
         LearnIndex: {
@@ -26222,6 +26368,96 @@ export interface components {
             /** Seed */
             seed: number;
         };
+        /** Passport */
+        Passport: {
+            /**
+             * Made
+             * Format: date
+             */
+            made: string;
+            /**
+             * Keep Pct
+             * @description The share of the Sharpe a test needed, %
+             */
+            keep_pct: number;
+            /**
+             * Sharpe
+             * @description The account's Sharpe, as replayed
+             */
+            sharpe: number;
+            /** Tests */
+            tests: components["schemas"]["PassportTest"][];
+        };
+        /**
+         * PassportRun
+         * @description A row's robustness tests in the background (BT3).
+         */
+        PassportRun: {
+            /** Board */
+            board: components["schemas"]["ProfileId"] | "portfolio";
+            /**
+             * Row
+             * @description `<family>:<side>`, or the portfolio's way
+             */
+            row: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "stopped" | "done" | "failed";
+            /** Error */
+            error?: string | null;
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** PassportTest */
+        PassportTest: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "costs" | "late" | "numbers" | "start" | "best_part" | "shuffled";
+            /**
+             * Passed
+             * @description null: it could not run (`why`)
+             */
+            passed: boolean | null;
+            /** Why */
+            why?: string | null;
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Kept
+             * @description The median run's share of the Sharpe
+             */
+            kept?: number | null;
+            /**
+             * Worst
+             * @description The worst run's
+             */
+            worst?: number | null;
+            /**
+             * Roles
+             * @description Runs that still do what the row's role asks; null: no role
+             */
+            roles?: number | null;
+            /**
+             * Beaten
+             * @description shuffled: the share of the copies its Sharpe is above
+             */
+            beaten?: number | null;
+        };
         /**
          * PathOut
          * @description One realization along the plan (TY8): a world of Simulate or a window of Run history.
@@ -30178,8 +30414,25 @@ export interface components {
             /** Note */
             note?: string | null;
             holdout?: components["schemas"]["HoldoutOut"] | null;
+            /** @description Its robustness tests (BT3); null: not run on this row */
+            passport?: components["schemas"]["Passport"] | null;
             /** Rank */
             rank?: number | null;
+        };
+        /** RowPassportRequest */
+        RowPassportRequest: {
+            /**
+             * Keep Pct
+             * @default 50
+             */
+            keep_pct: number;
+            /** Family */
+            family: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "both" | "short";
         };
         /**
          * RsuDefaults
@@ -30526,6 +30779,7 @@ export interface components {
              */
             filters?: components["schemas"]["Condition"][][];
         };
+        RunKey: components["schemas"]["ProfileId"] | ("portfolio" | "passport");
         /** RunOut */
         RunOut: {
             config: components["schemas"]["LeaderboardConfig"];
@@ -36581,6 +36835,281 @@ export interface components {
             python: components["schemas"]["DraftPython"] | null;
             run: components["schemas"]["DraftRun"];
         };
+        /** TrendBoard */
+        TrendBoard: {
+            defaults: components["schemas"]["TrendConfig"];
+            run: components["schemas"]["TrendRun"] | null;
+            /** @description The board or passport running (one at a time) */
+            running: components["schemas"]["RunKey"] | null;
+            /** @description The last passport asked for (BT3) */
+            passport: components["schemas"]["PassportRun"] | null;
+        };
+        /** TrendConfig */
+        TrendConfig: {
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Times
+             * @description The trend times the search and the average read, in trading days
+             * @default [
+             *       5,
+             *       10,
+             *       21,
+             *       42,
+             *       63,
+             *       126,
+             *       189,
+             *       252
+             *     ]
+             */
+            times: number[];
+            /**
+             * Together
+             * @description At most this many of them at once
+             * @default 4
+             */
+            together: number;
+            /**
+             * Rhythms
+             * @default [
+             *       "week",
+             *       "two_weeks",
+             *       "month",
+             *       "quarter"
+             *     ]
+             */
+            rhythms: ("day" | "week" | "two_weeks" | "month" | "quarter")[];
+            /**
+             * Cost Pct
+             * @description Commission a fill, %
+             * @default 0.05
+             */
+            cost_pct: number;
+            /**
+             * Slippage Bps
+             * @default 1
+             */
+            slippage_bps: number;
+            /**
+             * In Sample Years
+             * @default 5
+             */
+            in_sample_years: number;
+            /**
+             * Out Of Sample Years
+             * @default 1
+             */
+            out_of_sample_years: number;
+            /**
+             * Holdout Pct
+             * @default 30
+             */
+            holdout_pct: number;
+            /**
+             * Role
+             * @default risk
+             * @enum {string}
+             */
+            role: "beat" | "risk";
+            /**
+             * Risk Fall Pct
+             * @default 50
+             */
+            risk_fall_pct: number;
+            /**
+             * @default {
+             *       "annualisation": "measured",
+             *       "risk_free_pct": 0,
+             *       "sigma": "sample",
+             *       "cash_interest": false
+             *     }
+             */
+            calc: components["schemas"]["Calc"];
+        };
+        /** TrendHoldout */
+        TrendHoldout: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            account: components["schemas"]["AgainstHolding"];
+            /** Passes */
+            passes: boolean;
+        };
+        /** TrendPoint */
+        TrendPoint: {
+            /**
+             * Times
+             * @description Trading days
+             */
+            times: number[];
+            /**
+             * Rhythm
+             * @enum {string}
+             */
+            rhythm: "day" | "week" | "two_weeks" | "month" | "quarter";
+        };
+        /** TrendRow */
+        TrendRow: {
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "fixed" | "search" | "average";
+            /** Name */
+            name: string;
+            /**
+             * Model
+             * @description What it trades now: one choice, or the average's one a rhythm with every time
+             */
+            model: components["schemas"]["TrendPoint"][];
+            /**
+             * Windows
+             * @description The search's choice in each window
+             */
+            windows: components["schemas"]["TrendWindow"][];
+            /** @description Out of sample, beside holding the same assets */
+            account: components["schemas"]["AgainstHolding"];
+            /**
+             * Passes
+             * @description Its account does what the run's role asks
+             */
+            passes: boolean;
+            /**
+             * Invested
+             * @description The mean share of the account in the assets
+             */
+            invested: number;
+            /**
+             * Turnover
+             * @description Bought and sold a year, over the account's worth
+             */
+            turnover: number;
+            /** Rebalances */
+            rebalances: number;
+            returns: components["schemas"]["Moments"];
+            /** Bars Per Year */
+            bars_per_year: number;
+            /**
+             * Trials
+             * @default 0
+             */
+            trials: number;
+            /**
+             * Benchmark
+             * @description SR0, a bar
+             */
+            benchmark?: number | null;
+            /** Deflated Sharpe */
+            deflated_sharpe?: number | null;
+            /**
+             * Decided
+             * Format: date
+             * @description The close its newest shares were decided at
+             */
+            decided: string;
+            /**
+             * Shares
+             * @description Those shares, the largest first
+             */
+            shares: components["schemas"]["TrendShare"][];
+            holdout?: components["schemas"]["TrendHoldout"] | null;
+            /** @description Its robustness tests (BT3) */
+            passport?: components["schemas"]["Passport"] | null;
+            /** Rank */
+            rank?: number | null;
+        };
+        /** TrendRun */
+        TrendRun: {
+            config: components["schemas"]["TrendConfig"];
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "stopped" | "done" | "failed";
+            /** Error */
+            error: string | null;
+            /** Skipped */
+            skipped: {
+                [key: string]: string;
+            };
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+            /**
+             * Rows
+             * @description Ranked first, by the Deflated Sharpe
+             */
+            rows: components["schemas"]["TrendRow"][];
+            /**
+             * Points
+             * @description Choices the search and the average have
+             */
+            points: number;
+            /**
+             * First
+             * @description The out-of-sample account's first day
+             */
+            first?: string | null;
+            /** Last */
+            last?: string | null;
+            /** Holdout */
+            holdout?: string | null;
+            /**
+             * Symbols
+             * @description Those that loaded
+             */
+            symbols?: string[];
+            /**
+             * Left Out
+             * @description Trading days left out because one of the assets had no bar
+             * @default 0
+             */
+            left_out: number;
+            /** @description 60% SPY and 40% IEF every month at the same costs and interest over the same days, for information; null: not enough history */
+            sixty_forty?: components["schemas"]["Metrics"] | null;
+        };
+        /** TrendShare */
+        TrendShare: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Score
+             * @description The share of its trend times above cash, 0 to 1
+             */
+            score: number;
+            /**
+             * Base
+             * @description Its share before the trend: the inverse of its volatility
+             */
+            base: number;
+            /**
+             * Share
+             * @description Of the account; the rest is cash
+             */
+            share: number;
+        };
+        /** TrendWindow */
+        TrendWindow: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            choice: components["schemas"]["TrendPoint"];
+        };
         /** Tried */
         Tried: {
             params: components["schemas"]["ForecastParams"];
@@ -37795,6 +38324,19 @@ export interface components {
             end_real: number[];
             stats: components["schemas"]["StatsOut"];
             stats_real: components["schemas"]["StatsOut"];
+        };
+        /** WayPassportRequest */
+        WayPassportRequest: {
+            /**
+             * Keep Pct
+             * @default 50
+             */
+            keep_pct: number;
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "fixed" | "search" | "average";
         };
         /** WhyOut */
         WhyOut: {
@@ -45913,7 +46455,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ModelChoice"][];
+                    "application/json": components["schemas"]["AccountModel"][];
                 };
             };
             /** @description Validation Error */
@@ -50737,7 +51279,7 @@ export interface operations {
                     "application/json": components["schemas"]["RunOut"];
                 };
             };
-            /** @description A leaderboard is running */
+            /** @description A leaderboard or a passport is running */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -50815,7 +51357,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A leaderboard is running */
+            /** @description A leaderboard or a passport is running */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -50864,7 +51406,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A leaderboard is running */
+            /** @description A leaderboard or a passport is running */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -50927,7 +51469,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A leaderboard is running */
+            /** @description A leaderboard or a passport is running */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -50942,6 +51484,198 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_trend_portfolio_api_trend_portfolio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendBoard"];
+                };
+            };
+        };
+    };
+    start_trend_portfolio_api_trend_portfolio_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrendConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendRun"];
+                };
+            };
+            /** @description A leaderboard or a passport is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_trend_portfolio_api_trend_portfolio_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    start_row_passport_api_leaderboard__profile__passport_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RowPassportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassportRun"];
+                };
+            };
+            /** @description No such row (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leaderboard or a passport is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_portfolio_passport_api_trend_portfolio_passport_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WayPassportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassportRun"];
+                };
+            };
+            /** @description No such row (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leaderboard or a passport is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_passport_api_passport_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

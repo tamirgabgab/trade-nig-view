@@ -1408,6 +1408,27 @@ def _yardstick(api: Api) -> str:
     return f"{DIVERSIFIED} ETFs with daily bars; last runs read: {len(runs)}; idle cash {paid}"
 
 
+def _portfolio_board(api: Api) -> str:
+    """The Portfolio board's defaults; its last run's rows, whose newest shares never pass the
+    whole account; and every robustness check kept with a row, by its own threshold."""
+    board = api.get("/trend-portfolio")
+    need(len(board["defaults"]["symbols"]) == DIVERSIFIED, "it does not open on the 20 ETFs")
+    portfolio = (board["run"] or {}).get("rows", [])
+    for row in portfolio:
+        need(sum(s["share"] for s in row["shares"]) <= 1 + 1e-9, "shares of more than the account")
+    runs = [api.get(f"/leaderboard/{p}")["run"] for p in LEADERBOARDS]
+    rows = [*portfolio, *(row for run in runs if run is not None for row in run["rows"])]
+    checks = [row["passport"] for row in rows if row["passport"] is not None]
+    for check in checks:
+        for test in check["tests"]:
+            if test["passed"] is not None and test["kept"] is not None:
+                kept = test["kept"] >= check["keep_pct"] / 100
+                need(test["passed"] == kept, "a robustness test's answer is not its threshold's")
+    if not portfolio:
+        raise Skip("no Portfolio run yet: Strategy > Leaderboard > Portfolio > Run")
+    return f"{len(portfolio)} ways ranked; robustness checks kept on the boards: {len(checks)}"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1932,6 +1953,7 @@ CHECKS: list[Check] = [
     Check("2069 [QW6]", "the market strip: a price and a change for each symbol", _strip),
     Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),
     Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
+    Check("2111 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
 ]
 
 

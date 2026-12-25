@@ -13,12 +13,14 @@ import type { ProfileId } from '../api/strategies.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { CUTS_RISK_NOTE, cutsRisk } from '../components/modelRole.ts';
 import { NumberField } from '../components/NumberField.tsx';
+import { passportWarnings, unseen } from '../components/passportText.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { AGENTS_DEFAULTS, DEFAULT_LIMITS } from '../store/agentSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
 import { LimitsFields } from './LimitsFields.tsx';
+import { PassportWarning } from './PassportWarning.tsx';
 import { Button } from '../components/Button.tsx';
 import { useEscape } from '../components/useEscape.ts';
 import { heldBy } from '../components/useHeldSubmit.ts';
@@ -32,7 +34,8 @@ const SIDES: readonly [Side, string][] = [
 /**
  * "Start an account" (AG2): a side, a saved model of that side (its newest by default), the
  * shekels and its limits (AG4: the profile's by default); a model that does not do what its role
- * asks (BT1) cannot be chosen, and one that cuts risk says so. The account starts flat at the
+ * asks (BT1) cannot be chosen, and one that cuts risk says so; one whose robustness was not
+ * checked or failed a test starts after its warning is ticked (BT3). The account starts flat at the
  * next session: its first entry is a new signal.
  */
 export function StartAccountPanel({
@@ -76,11 +79,14 @@ export function StartAccountPanel({
   const mine = (models.data ?? []).filter((m) => m.side === side);
   const model = mine.find((m) => m.name === picked) ?? mine.find((m) => m.edge) ?? null;
 
+  // Its robustness (BT3): not checked, or a test failed, is told and ticked before a start.
+  const warnings = passportWarnings(model === null ? [] : [model]);
+  const [seen, setSeen] = useState('');
   // Why it cannot start (UX6): beside the disabled button, before the click.
   const blocked =
     model === null
       ? `No ${label} model of this side beats buy-and-hold or cuts risk: save one from its leaderboard.`
-      : null;
+      : unseen(warnings, seen);
   const start = () => {
     if (model === null) return;
     setBusy(true);
@@ -139,6 +145,7 @@ export function StartAccountPanel({
           </select>
         </label>
         {cutsRisk(model?.name) && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
+        <PassportWarning warnings={warnings} seen={seen} onSeen={setSeen} />
         <NumberField
           label="Amount ₪"
           text="Amount"

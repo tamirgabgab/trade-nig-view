@@ -2,11 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { deleteStrategy } from './agentModel.ts';
 import { demoStep, RECORDING, saveDemo } from './demo.ts';
-import { freshStart } from './fixtures.ts';
+import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
 
 /**
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
- * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091.
+ * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
+ * BT3 (ADR 0262): 2106 to 2111.
  */
 
 let model: string | null = null;
@@ -150,6 +151,107 @@ test('interest on idle cash', async ({ page }) => {
       await panel.getByRole('tab', { name: 'Performance' }).click({ timeout: 30_000 });
       await expect(panel).toContainText('Idle cash earns 2.00% a year', { timeout: 30_000 });
       await page.screenshot({ path: 'test-results/bt-interest.png' });
+    },
+  );
+});
+
+test('one account of many assets, and its robustness', async ({ page }) => {
+  test.setTimeout(RECORDING ? 600_000 : 240_000);
+  await freshStart(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const tab = await strategyTab(page);
+  await tab
+    .getByRole('navigation', { name: 'Strategy sections' })
+    .getByRole('button', { name: 'Leaderboard' })
+    .click();
+  const board = tab.getByRole('region', { name: 'Leaderboard', exact: true });
+  const rows = board.getByRole('table', { name: 'Portfolio rows' });
+
+  await demoStep(
+    page,
+    '2106',
+    'Leaderboard › Portfolio: one account of many assets, with the trend times and how often it may trade',
+    async () => {
+      await board.getByRole('radio', { name: 'Portfolio' }).click();
+      await expect(board.getByRole('textbox', { name: 'Symbols' })).toHaveValue(/^SPY, /);
+      await expect(board.getByLabel('What the models are for')).toHaveValue('risk');
+      await expect(board).toContainText('1 week, 2 weeks, 1 month, 2 months, 3 months');
+      await expect(board.getByRole('checkbox', { name: 'Every day' })).not.toBeChecked();
+      await expect(board.getByRole('checkbox', { name: 'Every two weeks' })).toBeChecked();
+    },
+  );
+
+  // The e2e data's funds and JPM share their days, from 2021: shorter windows fit them.
+  await board.getByRole('textbox', { name: 'Symbols' }).fill('SPY, XLK, XLF, JPM');
+  await board.getByLabel('In sample, years').fill('1');
+  await board.getByLabel('Out of sample, years').fill('0.5');
+  await board.getByLabel('Out of sample, years').blur();
+
+  await demoStep(
+    page,
+    '2107',
+    'Three ways side by side: fixed times, times searched again in every window, and all of them at once',
+    async () => {
+      const started = page.waitForResponse((r) => r.url().endsWith('/trend-portfolio/run'));
+      await board.getByRole('button', { name: 'Run', exact: true }).click();
+      await started;
+      await expect(board).toContainText('is seen only by the chosen model', { timeout: 120_000 });
+      for (const way of ['Fixed', 'Search', 'Average']) {
+        await expect(rows.getByRole('button', { name: new RegExp(`^${way}: `) })).toBeVisible();
+      }
+      await rows.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: 'test-results/bt-portfolio.png' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2108',
+    'The open row: its account against holding, 60/40 for information, and its shares at the newest close',
+    async () => {
+      const account = board.getByRole('table', { name: /^Account of / });
+      await expect(account.getByRole('row', { name: 'Deepest fall' })).toContainText(/\d%/);
+      await board.getByText('Its shares at the close of').click();
+      const shares = board.getByRole('table', { name: /^Shares of / });
+      await expect(shares.getByRole('row', { name: /^Cash/ })).toContainText('%');
+      await shares.scrollIntoViewIfNeeded();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2109',
+    'Check robustness: six tests of the account, one thing changed at a time',
+    async () => {
+      const check = board.getByRole('button', { name: 'Check robustness' });
+      await check.click();
+      const robust = board.getByRole('table', { name: /^Robustness of / });
+      await expect(robust).toBeVisible({ timeout: 120_000 });
+      await expect(robust.getByRole('row')).toHaveCount(7);
+      await expect(robust.getByRole('row', { name: /^Against shuffled prices/ })).toContainText(
+        'of 50 copies',
+      );
+      await robust.scrollIntoViewIfNeeded();
+      await expect(rows).toContainText(/\d of 6/);
+      await page.screenshot({ path: 'test-results/bt-robustness.png' });
+    },
+  );
+  await expectAccessible(page, 'the Portfolio board');
+  await expectUncut(page, board);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await demoStep(
+    page,
+    '2110',
+    'Settings › Calculations: how much of its Sharpe a row must keep to pass a test, half at first',
+    async () => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      await dialog.getByRole('tab', { name: 'Calculations' }).click();
+      const keep = dialog.getByLabel('Robustness check: Sharpe left (%)');
+      await expect(keep).toHaveValue('50');
+      await keep.scrollIntoViewIfNeeded();
+      await page.keyboard.press('Escape');
     },
   );
 });

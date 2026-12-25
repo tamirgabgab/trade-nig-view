@@ -187,6 +187,7 @@ XY_PAGES: set[str] = {
     "portfolio-returns",
     "portfolio-risk-tax",
     "portfolio-goals",
+    "trend-portfolio",  # Phase BT's (BT2 and BT3)
 }
 #: XY5's and XY6's indicator pages (the user's request before XY5): LP's template too.
 XY_INDICATOR_PAGES: set[str] = {

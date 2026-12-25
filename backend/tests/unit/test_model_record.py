@@ -96,3 +96,17 @@ def test_a_name_saved_again_is_another_model_and_a_record_before_the_stamp_is_ke
     kept = records.get("M").record
     assert kept is not None
     assert kept.returns == [2.0]
+
+
+def test_a_robustness_check_leaves_the_model_the_same(tmp_path: Path) -> None:
+    """BT3: a model's record and filter are of its rules, not of what was measured on it since."""
+    strategies = DocumentStore(tmp_path / "app.db", "strategies", ChartLabError)
+    unused = cast("Any", None)
+    records = Records(strategies, strategies, strategies, unused, unused, thread=False)
+    stamps: list[str | None] = []
+    for revision, evidence in enumerate(
+        ({"dsr": 1}, {"dsr": 1, "passport": None}, {"dsr": 1, "passport": {"a": 1}}, {"dsr": 2})
+    ):
+        strategies.put("M", revision, {"schema_version": 1, "model": {"evidence": evidence}})
+        stamps.append(records.stamp("M"))
+    assert stamps[0] == stamps[1] == stamps[2] != stamps[3]

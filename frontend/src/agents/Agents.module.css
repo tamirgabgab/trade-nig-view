@@ -383,3 +383,17 @@
 .models p {
   margin: 0;
 }
+
+/* What must be read and ticked before an account starts (BT3). */
+.caution {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+}
+
+.caution p {
+  margin: 0;
+}

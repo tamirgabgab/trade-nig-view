@@ -1,14 +1,15 @@
-"""The leaderboard's four profiles on your own bars, beside the board (BT0, BT1, ADR 0259).
+"""The leaderboard's boards on your own bars, beside the board (BT0 to BT3, ADR 0259 to 0262).
 
 Run on the user's machine, from ``backend/``, ChartLab running or not::
 
-    uv run python ../scripts/bt_real_run.py                        # every profile
-    uv run python ../scripts/bt_real_run.py position long_term     # some of them
+    uv run python ../scripts/bt_real_run.py                        # every board
+    uv run python ../scripts/bt_real_run.py portfolio long_term    # some of them
 
-Each profile walks forward twice, on its default symbols and on the Diversified ETFs, with
-Settings > Calculations' rate on idle cash and its share of holding's fall. Every row is then read
-by both roles: does its account beat holding's return, and does it cut risk (a better Sharpe with
-a smaller fall)?
+The Portfolio (BT2) runs once, on the Diversified ETFs, with the robustness check of its three
+rows (BT3; its share of the Sharpe is Settings > Calculations'). Each profile walks forward twice,
+on its default symbols and on the Diversified ETFs, with Settings > Calculations' rate on idle cash
+and its share of holding's fall. Every row is then read by both roles: does its account beat
+holding's return, and does it cut risk (a better Sharpe with a smaller fall)?
 
 It runs on a copy of the board that is deleted at the end: the last run on the screen, the saved
 models and the accounts stay as they are. What it does write is the count of configurations tried
@@ -29,8 +30,11 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from app.api import leaderboard as lb
+from app.api import passport as rp
+from app.api import trend_portfolio as pf
 from app.backtest.account import AgainstHolding, passes
 from app.backtest.family_returns import FamilyReturns
 from app.backtest.profiles import PROFILES, ProfileId
@@ -44,12 +48,14 @@ from app.display import fmt
 from app.errors import ChartLabError
 from app.main import build_providers
 from app.models.calc import Calc
+from app.models.settings import Calculations
 from app.settings_live import started
 from app.storage.added_symbols import script_universe
 from app.storage.documents import DocumentStore
 
 OUT = Path(__file__).resolve().parents[1] / "data" / "bt-real-run.txt"
 POLL_SECONDS = 5.0
+PORTFOLIO = pf.NAME
 #: The quickest first: daily and weekly bars, then hourly, then 5-minute.
 ORDER = (ProfileId.LONG_TERM, ProfileId.POSITION, ProfileId.SWING, ProfileId.DAY)
 
@@ -91,6 +97,45 @@ def walk(
             board.close()
 
 
+def portfolio(
+    config: pf.TrendConfig,
+    keep_pct: int,
+    sources: Sources,
+    say: Callable[[str], None],
+    poll: float = POLL_SECONDS,
+) -> pf.TrendRun:
+    """One run of the portfolio with its rows' robustness checks, on a board of its own, deleted
+    at the end."""
+    with tempfile.TemporaryDirectory(prefix="chartlab-bt-") as folder:
+        board = DocumentStore(Path(folder) / "board.db", "leaderboard", ChartLabError)
+        jobs = lb.Jobs()
+
+        def ended(key: lb.RunKey, what: str) -> None:
+            while jobs.running() is not None:
+                done, total = jobs.progress(key) or (0, 0)
+                say(f"{what}: {done} of {total}")
+                time.sleep(poll)
+
+        def ran() -> pf.TrendRun:
+            return cast("pf.TrendRun", pf.get_trend_portfolio(board, jobs).run)
+
+        try:
+            pf.start_trend_portfolio(config, board, jobs, sources.trials, sources.service)
+            ended(PORTFOLIO, "its rows")
+            for row in ran().rows:
+                body = rp.WayPassportRequest(way=row.way, keep_pct=keep_pct)
+                try:
+                    rp.start_portfolio_passport(body, board, jobs, sources.service)
+                except ChartLabError as e:  # nothing to keep: its Sharpe is not above zero
+                    say(f"{row.name}: {e.detail}")
+                    continue
+                ended(rp.KEY, f"{row.way}'s robustness")
+            return ran()
+        finally:
+            jobs.stop_all()
+            board.close()
+
+
 def _yes(value: bool) -> str:
     return "yes" if value else "no"
 
@@ -111,11 +156,11 @@ def account_cells(a: AgainstHolding, fall_pct: int) -> list[str]:
     ]
 
 
-HEAD = [
-    *("#", "Row", "DSR", "Survives", "Trades"),
+ACCOUNT = [
     *("Return a year / holding", "After tax / holding", "Sharpe / holding", "Fall / holding"),
     *("Beats", "Cuts risk"),
 ]
+HEAD = ["#", "Row", "DSR", "Survives", "Trades", *ACCOUNT]
 
 
 def table(rows: Sequence[Sequence[str]]) -> list[str]:
@@ -157,6 +202,50 @@ def report(run: lb.RunOut) -> list[str]:
     ]
 
 
+def portfolio_report(run: pf.TrendRun) -> list[str]:
+    """The portfolio in the report: out of sample only, and no share of now (it reads the
+    holdout's bars)."""
+    lines = [
+        *(f"  not loaded: {s} ({why})" for s, why in run.skipped.items()),
+        f"  read up to {run.holdout or 'none'}, where the holdout starts",
+    ]
+    if run.status != "done":
+        return [*lines, f"  SKIP: {run.error or run.status}"]
+    cells: list[list[str]] = []
+    failed: list[str] = []
+    for r in run.rows:
+        tests = r.passport.tests if r.passport else []
+        passed = [t for t in tests if t.passed]
+        cells.append(
+            [
+                fmt(r.rank, "count"),
+                r.name,
+                fmt(r.deflated_sharpe, "ratio"),
+                fmt(r.trials, "count"),
+                *account_cells(r.account, run.config.risk_fall_pct),
+                f"{len(passed)} of {sum(t.passed is not None for t in tests)}" if tests else "-",
+            ]
+        )
+        failed += [f"  {r.way} did not pass: {t.id}" for t in tests if t.passed is False]
+    other = run.sixty_forty
+    mixed = (
+        f"{fmt(other.cagr, 'fraction')} a year, Sharpe {fmt(other.sharpe, 'ratio')}, deepest fall "
+        f"{fmt(other.max_drawdown, 'fraction')}"
+        if other
+        else "not enough history"
+    )
+    return [
+        *lines,
+        *(f"  {x}" for x in table([["#", "Way", "DSR", "Tries", *ACCOUNT, "Robust"], *cells])),
+        *failed,
+        f"  60% SPY and 40% IEF, for information: {mixed}",
+    ]
+
+
+def portfolio_config(c: Calculations, etfs: Sequence[str]) -> pf.TrendConfig:
+    return pf.TrendConfig(symbols=list(etfs), calc=c.interest(), risk_fall_pct=c.risk_fall_pct)
+
+
 def configs(
     profile: ProfileId, calc: Calc, fall_pct: int, etfs: Sequence[str]
 ) -> dict[str, lb.LeaderboardConfig]:
@@ -172,9 +261,10 @@ def configs(
 
 def main(argv: Sequence[str] | None = None) -> int:
     asked = list(sys.argv[1:] if argv is None else argv)
-    unknown = set(asked) - {p.value for p in ORDER}
+    known = [PORTFOLIO, *(p.value for p in ORDER)]
+    unknown = set(asked) - set(known)
     if unknown:
-        print(f"Unknown profile: {', '.join(sorted(unknown))}. Use {', '.join(ORDER)}.")
+        print(f"Unknown board: {', '.join(sorted(unknown))}. Use {', '.join(known)}.")
         return 2
     live, settings = started(get_settings())  # Settings as the app reads them
     data = settings.chartlab_data_dir
@@ -200,20 +290,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         "Tax is an estimate for information. The holdout is not in this file.",
     ]
     OUT.parent.mkdir(exist_ok=True)
+
+    def keep(title: str, clock: float, symbols: Sequence[str], found: list[str]) -> None:
+        seconds = time.monotonic() - clock
+        lines.extend(["", f"== {title} ({seconds:.0f} s): {', '.join(symbols)}", *found])
+        print("\n".join(found), flush=True)
+        OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def say(text: str) -> None:
+        print(f"  {text}", flush=True)
+
+    if not asked or PORTFOLIO in asked:
+        title, clock = "Portfolio, Diversified ETFs", time.monotonic()
+        print(f"\n{title}", flush=True)
+        config = portfolio_config(c, lb.DIVERSIFIED_ETFS)
+        found = portfolio_report(portfolio(config, c.passport_keep_pct, sources, say))
+        keep(title, clock, config.symbols, found)
     for profile in [p for p in ORDER if not asked or p.value in asked]:
         for name, config in configs(profile, calc, c.risk_fall_pct, lb.DIVERSIFIED_ETFS).items():
-            title = f"{PROFILES[profile].label}, {name}"
-            clock = time.monotonic()
+            title, clock = f"{PROFILES[profile].label}, {name}", time.monotonic()
             print(f"\n{title}", flush=True)
-            run = walk(profile, config, sources, lambda s: print(f"  {s}", flush=True))
-            found = [
-                "",
-                f"== {title} ({time.monotonic() - clock:.0f} s): {', '.join(config.symbols)}",
-                *report(run),
-            ]
-            print("\n".join(found[2:]), flush=True)
-            lines += found
-            OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            keep(title, clock, config.symbols, report(walk(profile, config, sources, say)))
     print(f"\nSaved to {OUT}")
     return 0
 

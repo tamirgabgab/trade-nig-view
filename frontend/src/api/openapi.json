@@ -10650,7 +10650,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ModelChoice"
+                    "$ref": "#/components/schemas/AccountModel"
                   },
                   "title": "Response Account Models Api Accounts Models  Profile  Get"
                 }
@@ -17600,7 +17600,7 @@
             }
           },
           "409": {
-            "description": "A leaderboard is running"
+            "description": "A leaderboard or a passport is running"
           },
           "422": {
             "description": "Validation Error",
@@ -17690,7 +17690,7 @@
             }
           },
           "409": {
-            "description": "A leaderboard is running"
+            "description": "A leaderboard or a passport is running"
           },
           "404": {
             "description": "No such row (problem+json)"
@@ -17763,7 +17763,7 @@
             "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
           },
           "409": {
-            "description": "A leaderboard is running"
+            "description": "A leaderboard or a passport is running"
           }
         }
       }
@@ -17800,7 +17800,7 @@
             "description": "Successful Response"
           },
           "409": {
-            "description": "A leaderboard is running"
+            "description": "A leaderboard or a passport is running"
           },
           "404": {
             "description": "No family of Claude's with this id"
@@ -17814,6 +17814,207 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/trend-portfolio": {
+      "get": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Get Trend Portfolio",
+        "description": "The portfolio's defaults and its last run, its rows ranked.",
+        "operationId": "get_trend_portfolio_api_trend_portfolio_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendBoard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trend-portfolio/run": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Start Trend Portfolio",
+        "description": "Run it in the background, in place of the last run.",
+        "operationId": "start_trend_portfolio_api_trend_portfolio_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrendConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendRun"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A leaderboard or a passport is running"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trend-portfolio/stop": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Stop Trend Portfolio",
+        "operationId": "stop_trend_portfolio_api_trend_portfolio_stop_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/leaderboard/{profile}/passport": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Start Row Passport",
+        "description": "Run the row's robustness tests; the passport is kept with the row and the models saved\nfrom it.",
+        "operationId": "start_row_passport_api_leaderboard__profile__passport_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RowPassportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportRun"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A leaderboard or a passport is running"
+          },
+          "404": {
+            "description": "No such row (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trend-portfolio/passport": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Start Portfolio Passport",
+        "description": "Run the robustness tests of one of the portfolio's rows; kept with it.",
+        "operationId": "start_portfolio_passport_api_trend_portfolio_passport_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WayPassportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportRun"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A leaderboard or a passport is running"
+          },
+          "404": {
+            "description": "No such row (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/passport/stop": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Stop Passport",
+        "operationId": "stop_passport_api_passport_stop_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           }
         }
       }
@@ -18872,6 +19073,49 @@
         "type": "object",
         "title": "AccountIn",
         "description": "The account's mix, fees and taxes. The mix may be empty: an assumed return does not use\nit."
+      },
+      "AccountModel": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "edge": {
+            "type": "boolean",
+            "title": "Edge",
+            "description": "False: it does not do what its role asks (no ticket)"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "both",
+              "short"
+            ],
+            "title": "Side",
+            "description": "The side its rules trade (AG2)"
+          },
+          "passport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Passport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its robustness tests (BT3); null: not run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "edge",
+          "side",
+          "passport"
+        ],
+        "title": "AccountModel",
+        "description": "A saved model an account may start on, with what its robustness tests found."
       },
       "AccumulatedOut": {
         "properties": {
@@ -24559,6 +24803,14 @@
             "minimum": 10.0,
             "title": "Risk Fall Pct",
             "description": "A cuts-risk model's deepest fall, at most this % of holding's (BT1)",
+            "default": 50
+          },
+          "passport_keep_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Passport Keep Pct",
+            "description": "The share of its Sharpe a row keeps to pass a passport's test, % (BT3)",
             "default": 50
           }
         },
@@ -33595,6 +33847,17 @@
               }
             ],
             "description": "The same on the holdout"
+          },
+          "passport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Passport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its robustness tests (BT3); null: they were not run"
           }
         },
         "type": "object",
@@ -43596,13 +43859,24 @@
           "running": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ProfileId"
+                "$ref": "#/components/schemas/RunKey"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The profile whose leaderboard is running (one at a time)"
+            "description": "The profile whose leaderboard is running, the portfolio's (BT2) or a passport (BT3): one runs at a time"
+          },
+          "passport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassportRun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last passport asked for since the app started (BT3)"
           }
         },
         "type": "object",
@@ -61320,6 +61594,198 @@
         "title": "ParametricDefinition",
         "description": "A synthetic symbol whose daily returns are drawn from the user's statistics (K2)."
       },
+      "Passport": {
+        "properties": {
+          "made": {
+            "type": "string",
+            "format": "date",
+            "title": "Made"
+          },
+          "keep_pct": {
+            "type": "integer",
+            "title": "Keep Pct",
+            "description": "The share of the Sharpe a test needed, %"
+          },
+          "sharpe": {
+            "type": "number",
+            "title": "Sharpe",
+            "description": "The account's Sharpe, as replayed"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/PassportTest"
+            },
+            "type": "array",
+            "title": "Tests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "made",
+          "keep_pct",
+          "sharpe",
+          "tests"
+        ],
+        "title": "Passport"
+      },
+      "PassportRun": {
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileId"
+              },
+              {
+                "type": "string",
+                "const": "portfolio"
+              }
+            ],
+            "title": "Board"
+          },
+          "row": {
+            "type": "string",
+            "title": "Row",
+            "description": "`<family>:<side>`, or the portfolio's way"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "stopped",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "default": 0
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "board",
+          "row",
+          "status"
+        ],
+        "title": "PassportRun",
+        "description": "A row's robustness tests in the background (BT3)."
+      },
+      "PassportTest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "costs",
+              "late",
+              "numbers",
+              "start",
+              "best_part",
+              "shuffled"
+            ],
+            "title": "Id"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed",
+            "description": "null: it could not run (`why`)"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs",
+            "default": 0
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept",
+            "description": "The median run's share of the Sharpe"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst",
+            "description": "The worst run's"
+          },
+          "roles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roles",
+            "description": "Runs that still do what the row's role asks; null: no role"
+          },
+          "beaten": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beaten",
+            "description": "shuffled: the share of the copies its Sharpe is above"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "passed"
+        ],
+        "title": "PassportTest"
+      },
       "PathOut": {
         "properties": {
           "paths": {
@@ -69695,6 +70161,17 @@
               }
             ]
           },
+          "passport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Passport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its robustness tests (BT3); null: not run on this row"
+          },
           "rank": {
             "anyOf": [
               {
@@ -69726,6 +70203,36 @@
           "median_hold_return"
         ],
         "title": "RowOut"
+      },
+      "RowPassportRequest": {
+        "properties": {
+          "keep_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Keep Pct",
+            "default": 50
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "both",
+              "short"
+            ],
+            "title": "Side"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "side"
+        ],
+        "title": "RowPassportRequest"
       },
       "RsuDefaults": {
         "properties": {
@@ -70363,6 +70870,20 @@
           "profile"
         ],
         "title": "RulesStrategy"
+      },
+      "RunKey": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "portfolio",
+              "passport"
+            ]
+          }
+        ]
       },
       "RunOut": {
         "properties": {
@@ -84376,6 +84897,583 @@
         ],
         "title": "Translation"
       },
+      "TrendBoard": {
+        "properties": {
+          "defaults": {
+            "$ref": "#/components/schemas/TrendConfig"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The board or passport running (one at a time)"
+          },
+          "passport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassportRun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last passport asked for (BT3)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "defaults",
+          "run",
+          "running",
+          "passport"
+        ],
+        "title": "TrendBoard"
+      },
+      "TrendConfig": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 2,
+            "title": "Symbols"
+          },
+          "times": {
+            "items": {
+              "type": "integer",
+              "maximum": 504.0,
+              "minimum": 2.0
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Times",
+            "description": "The trend times the search and the average read, in trading days",
+            "default": [
+              5,
+              10,
+              21,
+              42,
+              63,
+              126,
+              189,
+              252
+            ]
+          },
+          "together": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Together",
+            "description": "At most this many of them at once",
+            "default": 4
+          },
+          "rhythms": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "two_weeks",
+                "month",
+                "quarter"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Rhythms",
+            "default": [
+              "week",
+              "two_weeks",
+              "month",
+              "quarter"
+            ]
+          },
+          "cost_pct": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Cost Pct",
+            "description": "Commission a fill, %",
+            "default": 0.05
+          },
+          "slippage_bps": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "default": 1
+          },
+          "in_sample_years": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "In Sample Years",
+            "default": 5
+          },
+          "out_of_sample_years": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.25,
+            "title": "Out Of Sample Years",
+            "default": 1
+          },
+          "holdout_pct": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 10.0,
+            "title": "Holdout Pct",
+            "default": 30
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "beat",
+              "risk"
+            ],
+            "title": "Role",
+            "default": "risk"
+          },
+          "risk_fall_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Risk Fall Pct",
+            "default": 50
+          },
+          "calc": {
+            "$ref": "#/components/schemas/Calc",
+            "default": {
+              "annualisation": "measured",
+              "risk_free_pct": 0.0,
+              "sigma": "sample",
+              "cash_interest": false
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols"
+        ],
+        "title": "TrendConfig"
+      },
+      "TrendHoldout": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "account": {
+            "$ref": "#/components/schemas/AgainstHolding"
+          },
+          "passes": {
+            "type": "boolean",
+            "title": "Passes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "account",
+          "passes"
+        ],
+        "title": "TrendHoldout"
+      },
+      "TrendPoint": {
+        "properties": {
+          "times": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Times",
+            "description": "Trading days"
+          },
+          "rhythm": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "two_weeks",
+              "month",
+              "quarter"
+            ],
+            "title": "Rhythm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "times",
+          "rhythm"
+        ],
+        "title": "TrendPoint"
+      },
+      "TrendRow": {
+        "properties": {
+          "way": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "search",
+              "average"
+            ],
+            "title": "Way"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "model": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "type": "array",
+            "title": "Model",
+            "description": "What it trades now: one choice, or the average's one a rhythm with every time"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/TrendWindow"
+            },
+            "type": "array",
+            "title": "Windows",
+            "description": "The search's choice in each window"
+          },
+          "account": {
+            "$ref": "#/components/schemas/AgainstHolding",
+            "description": "Out of sample, beside holding the same assets"
+          },
+          "passes": {
+            "type": "boolean",
+            "title": "Passes",
+            "description": "Its account does what the run's role asks"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested",
+            "description": "The mean share of the account in the assets"
+          },
+          "turnover": {
+            "type": "number",
+            "title": "Turnover",
+            "description": "Bought and sold a year, over the account's worth"
+          },
+          "rebalances": {
+            "type": "integer",
+            "title": "Rebalances"
+          },
+          "returns": {
+            "$ref": "#/components/schemas/Moments"
+          },
+          "bars_per_year": {
+            "type": "number",
+            "title": "Bars Per Year"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "default": 0
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark",
+            "description": "SR0, a bar"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "decided": {
+            "type": "string",
+            "format": "date",
+            "title": "Decided",
+            "description": "The close its newest shares were decided at"
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/TrendShare"
+            },
+            "type": "array",
+            "title": "Shares",
+            "description": "Those shares, the largest first"
+          },
+          "holdout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendHoldout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Passport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its robustness tests (BT3)"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "way",
+          "name",
+          "model",
+          "windows",
+          "account",
+          "passes",
+          "invested",
+          "turnover",
+          "rebalances",
+          "returns",
+          "bars_per_year",
+          "decided",
+          "shares"
+        ],
+        "title": "TrendRow"
+      },
+      "TrendRun": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/TrendConfig"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "stopped",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Skipped"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TrendRow"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Ranked first, by the Deflated Sharpe"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "description": "Choices the search and the average have"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "The out-of-sample account's first day"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "holdout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "Those that loaded"
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out",
+            "description": "Trading days left out because one of the assets had no bar",
+            "default": 0
+          },
+          "sixty_forty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "60% SPY and 40% IEF every month at the same costs and interest over the same days, for information; null: not enough history"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config",
+          "until",
+          "status",
+          "error",
+          "skipped",
+          "done",
+          "total",
+          "rows",
+          "points"
+        ],
+        "title": "TrendRun"
+      },
+      "TrendShare": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "The share of its trend times above cash, 0 to 1"
+          },
+          "base": {
+            "type": "number",
+            "title": "Base",
+            "description": "Its share before the trend: the inverse of its volatility"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Of the account; the rest is cash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "score",
+          "base",
+          "share"
+        ],
+        "title": "TrendShare"
+      },
+      "TrendWindow": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/TrendPoint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "choice"
+        ],
+        "title": "TrendWindow"
+      },
       "Tried": {
         "properties": {
           "params": {
@@ -87086,6 +88184,31 @@
         ],
         "title": "WayOut",
         "description": "Hold's or diversify's over every realization."
+      },
+      "WayPassportRequest": {
+        "properties": {
+          "keep_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Keep Pct",
+            "default": 50
+          },
+          "way": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "search",
+              "average"
+            ],
+            "title": "Way"
+          }
+        },
+        "type": "object",
+        "required": [
+          "way"
+        ],
+        "title": "WayPassportRequest"
       },
       "WhyOut": {
         "properties": {

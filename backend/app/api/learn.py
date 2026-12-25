@@ -139,6 +139,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "backtest-vs-live": "Backtest vs live: why they differ",
     "risk-limits": "Risk limits and the kill switch",
     "meta-labeling": "Meta-labeling",
+    # The trend portfolio and the robustness check (Phase BT: BT2 and BT3, ADRs 0261 and 0262).
+    "trend-portfolio": "A trend portfolio, and is a model robust?",
     # Optimal weights (QB2a, ADR 0143).
     "portfolio-optimization": "Portfolio optimization",
     # Constrained portfolios and the ETF lab (QB2b, ADR 0145).

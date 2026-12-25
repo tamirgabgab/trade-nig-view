@@ -1,4 +1,5 @@
-"""``scripts/bt_real_run.py`` (BT0): a run beside the board, its report without the holdout."""
+"""``scripts/bt_real_run.py`` (BT0, BT2, BT3): runs beside the board, their report without the
+holdout."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from app.api import trials as tr
 from app.backtest.profiles import ProfileId
 from app.config import REPO_ROOT
 from app.models.calc import Calc
+from app.models.settings import Calculations
 from tests.api.test_leaderboard import AGAINST, URL, synthetic
 
 
@@ -77,6 +79,29 @@ def test_says_why_a_list_was_left_out(sources: Any) -> None:
     assert lines[-1].strip().startswith("SKIP: ")
 
 
-def test_an_unknown_profile_runs_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_portfolio_and_its_robustness_beside_the_board(client: TestClient) -> None:
+    state = cast("Any", client.app).state
+    sources = bt.Sources(state.bar_service, state.spread_profiles, state.trials)
+    symbols = [synthetic(client, f"BTP{k}", "uptrend", k, 6000) for k in (1, 2, 3)]
+    calc = Calculations(risk_free_pct=1, risk_fall_pct=40)
+    config = bt.portfolio_config(calc, symbols).model_copy(update={"times": [21, 252]})
+    assert (config.calc.risk_free_pct, config.risk_fall_pct, config.role) == (1, 40, "risk")
+    run = bt.portfolio(config, 60, sources, print, poll=0.05)
+    assert run.status == "done"
+    assert [r.passport.keep_pct for r in run.rows] == [60] * 3
+    assert client.get("/api/trend-portfolio").json()["run"] is None  # beside the board
+    text = "\n".join(bt.portfolio_report(run))
+    top = run.rows[0]
+    assert top.holdout is not None  # it ran, as on the board, and is not in the report
+    assert bt.fmt(top.holdout.account.strategy.cagr, "fraction") not in text
+    assert f"{bt.fmt(top.account.strategy.cagr, 'fraction')} / " in text
+    tests = top.passport.tests
+    assert f"{sum(bool(t.passed) for t in tests)} of {len(tests)}" in text
+    missed = [t.id for t in tests if t.passed is False]
+    assert all(f"{top.way} did not pass: {t}" in text for t in missed)
+    assert "60% SPY and 40% IEF, for information: " in text
+
+
+def test_an_unknown_board_runs_nothing(capsys: pytest.CaptureFixture[str]) -> None:
     assert bt.main(["weekly"]) == 2
-    assert "Unknown profile: weekly" in capsys.readouterr().out
+    assert "Unknown board: weekly" in capsys.readouterr().out

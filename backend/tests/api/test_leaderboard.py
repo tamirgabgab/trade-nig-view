@@ -43,14 +43,21 @@ def api_client(api: TestClient) -> TestClient:
     return api
 
 
-def synthetic(client: TestClient, name: str, scenario: str, seed: int, bars: int = 2500) -> str:
+def synthetic(
+    client: TestClient,
+    name: str,
+    scenario: str,
+    seed: int,
+    bars: int = 2500,
+    first: str = "1980-01-01",
+) -> str:
     definition = {
         "kind": "scenario",
         "name": name,
         "full_name": f"{scenario} {seed}",
         "scenario": scenario,
         "seed": seed,
-        "first_date": "1980-01-01",
+        "first_date": first,
         "first_price": 100.0,
         "bars": bars,
         "currency": "USD",
@@ -702,7 +709,7 @@ def day_running(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Iterator
     """A day run is alive, but a request checked before it started (the race window)."""
     jobs = cast("api.Jobs", client.app.state.leaderboard_jobs)  # type: ignore[attr-defined]
 
-    def wait(job: api._Job) -> None:  # pyright: ignore[reportPrivateUsage]
+    def wait(job: api.Job) -> None:
         job.stop.wait(10)
 
     def checked_before(_: api.Jobs) -> None:

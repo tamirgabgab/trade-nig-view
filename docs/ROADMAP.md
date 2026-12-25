@@ -1168,13 +1168,15 @@ additions that Phase QW does not have. No calculated number moves.
 
 ### Phase BT — Bots that stand up to a test (planned 2026-12-24)
 Asked for by the user on 2026-12-24 after a second review, which also ran the leaderboard's walk-forward on real data
-([BT_PLAN.md](BT_PLAN.md)). Paper only. BT2 to BT6 are proposals: each starts when the user asks for it.
+([BT_PLAN.md](BT_PLAN.md)). Paper only. BT4 to BT6 are proposals: each starts when the user asks for it.
 - [x] BT0 — The leaderboard's tables no longer cut at 1280 to 1600 px (Phase WV's F1 too), and a script that runs the four
   profiles on the user's real bars, beside the board and with no number of the holdout (2026-12-24, ADR 0259)
 - [x] BT1 — A fair yardstick: interest on idle cash, a row judged as one account by a role chosen before the run, the result
   after tax for information, a ready list of 20 diversified ETFs (2026-12-24, ADR 0259)
-- [ ] BT2 — A trend portfolio bot: one capital split between assets once a month
-- [ ] BT3 — A robustness passport for a rule
+- [x] BT2 — A trend portfolio: a fifth board with one account of many assets, three ways side by side: fixed times, times and
+  rhythm searched again in every window, every choice at once (2026-12-25, ADR 0261)
+- [x] BT3 — A robustness check of a leaderboard row: six tests before the holdout, kept with the row and its models, and a
+  warning to tick before an account on a model without it (2026-12-25, ADR 0262)
 - [ ] BT4 — A life cycle for a bot, with a stop rule set in advance
 - [ ] BT5 — A home screen for Agents, and the review's other findings about the look
 - [ ] BT6 — The close: a review, the guide, one demo

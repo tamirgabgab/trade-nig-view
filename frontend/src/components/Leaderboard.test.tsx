@@ -227,9 +227,16 @@ describe('Leaderboard', () => {
         sent.push(JSON.parse(init?.body as string) as Record<string, unknown>);
         return jsonResponse(done());
       },
+      '/api/leaderboard/long_term/passport': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string) as Record<string, unknown>);
+        return jsonResponse({ status: 'running' });
+      },
     });
     renderWithQuery(<Leaderboard />);
     const table = await screen.findByRole('table', { name: 'Leaderboard rows' });
+    // BT3: the open row's robustness check, with Settings › Calculations' share.
+    await user.click(screen.getByRole('button', { name: 'Check robustness' }));
+    expect(sent.splice(0)).toEqual([{ family: 'weekly_trend', side: 'long', keep_pct: 50 }]);
     expect(within(table).getByRole('columnheader', { name: 'Passes' })).toBeInTheDocument();
     const [first, , second] = bodyRows(table);
     expect(first).toHaveTextContent('0.97Yes40');
@@ -620,6 +627,8 @@ describe('Leaderboard while another profile runs', () => {
     renderWithQuery(<Leaderboard />);
     expect(await screen.findByText(/The day leaderboard is running/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
+    // It is stopped where it runs: here Stop would stop nothing.
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask Claude for families' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Save as v/ })).toBeDisabled();
   });

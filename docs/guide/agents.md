@@ -340,7 +340,8 @@ time what it made or lost. There is at most one live account a profile, and any 
   portfolio yet, the Portfolio card says so the same way, with **Start a portfolio**.
 - **The account:** its name, its status (Live, Paused, Stopped, Retired), its model (a portfolio's models and how
   they are weighted: equal weights, fixed weights or risk parity), its first session, its shekels at the rate of the
-  start, and its symbols; then the figures of [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve
+  start, and its symbols; its models' [robustness](learn:guide-strategies#the-robustness-check) (**Robustness: passed …
+  of … tests**; click it for the six); then the figures of [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve
   against buy-and-hold (**Scale:** **Auto**, **Linear** or **Log**) with its models' expectation band drawn on it
   ([Track record](#track-record)), its **Risk** card ([Limits and the kill switch](#limits-and-the-kill-switch)), its
   **Factor exposure** (its equity in dollars on the market and five long-only tilts, [learn
@@ -377,6 +378,9 @@ time what it made or lost. There is at most one live account a profile, and any 
    - **Side:** **Long only**, **Short only** or **Long and short**: the side the model's rules trade (at first, the
      side of the newest model that may run an account);
    - **Model:** the profile's saved models of that side, newest first;
+   - **The robustness warning,** when the model's [robustness check](learn:guide-strategies#the-robustness-check) was
+     never run or failed a test: it says which, and **I have seen this** has to be ticked before the start. It blocks
+     nothing, and another model's warning is ticked again;
    - **Amount ₪** (Settings › Agents' **Account capital**, 100,000 at first);
    - **Limits:** the profile's in Settings › Agents (see [Limits and the kill switch](#limits-and-the-kill-switch)),
      each on or off;
@@ -399,7 +403,9 @@ In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The pa
 
 - **Name:** each running portfolio has its own (a second one of the same name is refused while the first runs).
 - **Models:** every profile's saved models; check the ones it runs, each once (one that does not do what it is for
-  cannot be checked). It trades every symbol of each, a symbol of two models twice (once a model).
+  cannot be checked). It trades every symbol of each, a symbol of two models twice (once a model). A model whose
+  robustness was not checked, or failed a test, brings the warning of [an account](#starting-an-account), with **I have
+  seen this**.
 - **Weights:** how the capital splits:
   - **Equal: a share each:** every symbol of every model the same share;
   - **Fixed: a weight a model:** a **Weight of … %** for each model (an equal share at first), split equally over its

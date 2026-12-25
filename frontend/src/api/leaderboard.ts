@@ -14,7 +14,7 @@ export type LeaderboardRun = Schemas['RunOut'];
 export type LeaderboardRow = Schemas['RowOut'];
 export type LeaderboardSide = LeaderboardRow['side'];
 
-const POLL_MS = 1500;
+export const POLL_MS = 1500;
 
 const board = (body: unknown): Leaderboard => {
   if (!isRecord(body) || !('families' in body)) throw new Error('Unexpected leaderboard response');
@@ -54,6 +54,27 @@ export const saveLeaderboardModel = (profile: ProfileId, family: string, side: L
     if (!isRecord(body) || typeof body['name'] !== 'string') throw new Error('Unexpected save');
     return body as unknown as Schemas['SaveOut'];
   });
+
+export type Passport = Schemas['Passport'];
+export type PassportTest = Schemas['PassportTest'];
+export type PassportRun = Schemas['PassportRun'];
+/** The board or robustness check running. */
+export type Running = Schemas['RunKey'];
+
+export const passportRun = (body: unknown): PassportRun => {
+  if (!isRecord(body) || !('status' in body)) throw new Error('Unexpected passport response');
+  return body as unknown as PassportRun;
+};
+
+/** The row's robustness tests (BT3), in the background; kept with it and the models saved from it. */
+export const startPassport = (
+  profile: ProfileId,
+  family: string,
+  side: LeaderboardSide,
+  keep_pct: number,
+) => apiPost(`${path(profile)}/passport`, { family, side, keep_pct }, passportRun);
+
+export const stopPassport = () => apiPost('/passport/stop', {}, () => null);
 
 export type ProposeFamilies = Schemas['ProposeRequest'];
 
