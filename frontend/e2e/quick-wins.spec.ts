@@ -263,7 +263,7 @@ test('a server that does not answer: one note over every page, and it fills in b
   await expect(
     portfolio
       .getByRole('table', { name: 'Holdings' })
-      .getByRole('cell', { name: 'AAPL', exact: true }),
+      .getByRole('button', { name: 'AAPL', exact: true }),
   ).toBeVisible();
   // The layout changed meanwhile is saved by itself.
   await page.getByRole('button', { name: 'Chart', exact: true }).click();
