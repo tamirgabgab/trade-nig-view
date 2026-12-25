@@ -889,6 +889,16 @@ describe('ChartArea', () => {
       });
     });
 
+    it('loads nothing for a period too far back to reach, and says so (WV2)', async () => {
+      const all = days(70);
+      stubPaged(all, 20);
+      const over = String(all[60]?.time);
+      useChartStore.setState({ periods: [{ start: '1700-01-01', end: '1700-12-31', over }] });
+      renderWithQuery(<ChartArea />);
+      expect(await screen.findByText('too far back for this interval')).toBeInTheDocument();
+      expect(requested).toEqual(['1D none -']);
+    });
+
     it('stands the cursors on their dates, and moves one dragged on the chart (WV2)', async () => {
       const all = days(30);
       stubPaged(all, 30);
