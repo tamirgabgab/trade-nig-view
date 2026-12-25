@@ -111,8 +111,9 @@ from app.planner.vehicles import PRESETS, Kind
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
 #: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength; v4,
-#: ER3, made a saved blue accent the theme's own; v5, BT1, made a risk-free rate of 0 the new 2%).
-SCHEMA_VERSION = 5
+#: ER3, made a saved blue accent the theme's own; v5, BT1, made a risk-free rate of 0 the new
+#: 2%; v6, BT5, moved Agents' start tab to its Home).
+SCHEMA_VERSION = 6
 
 #: The light presets (Follow Windows' day) and the dark ones (its night).
 DayTheme = Literal["light", "paper"]
@@ -210,12 +211,11 @@ PageTabResearch = Literal[
     "relations",
     "universe",
     "events",
-    "agent",
     "last",
 ]
 PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "track", "last"]
 PageTabAgents = Literal[
-    "recommendations", "ranking", "accounts", "stages", "paper", "reviews", "last"
+    "home", "recommendations", "ranking", "accounts", "research", "paper", "reviews", "last"
 ]
 
 
@@ -226,7 +226,7 @@ class StartTabs(BaseModel):
 
     research: PageTabResearch = "returns"
     planner: PageTabPlanner = "market"
-    agents: PageTabAgents = "recommendations"
+    agents: PageTabAgents = "home"
 
 
 class Sounds(BaseModel):
@@ -712,6 +712,25 @@ def settings_v4_to_v5(document: dict[str, object]) -> dict[str, object]:
         return document
     calculations = {**calculations, "risk_free_pct": NEW_RISK_FREE_PCT}
     return {**document, "calculations": calculations}
+
+
+def settings_v5_to_v6(document: dict[str, object]) -> dict[str, object]:
+    """BT5: Agents opens on its new Home, which took Stages in (Recommendations was the default a
+    document could not tell from a pick); the research agent's tab left Sectors, so Sectors
+    opens on its first."""
+    general = document.get("general")
+    if not isinstance(general, dict):
+        return document
+    general = cast("dict[str, object]", general)
+    tabs = general.get("start_tabs")
+    if not isinstance(tabs, dict):
+        return document
+    tabs = {**cast("dict[str, object]", tabs)}
+    if tabs.get("agents") in ("recommendations", "stages"):
+        tabs["agents"] = "home"
+    if tabs.get("research") == "agent":
+        tabs["research"] = "returns"
+    return {**document, "general": {**general, "start_tabs": tabs}}
 
 
 class RiskDefaults(BaseModel):
