@@ -9,6 +9,7 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { NEWS_DEFAULTS } from './newsView.ts';
+import { useCursorStore } from '../store/cursorStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -27,6 +28,7 @@ import {
   stubApi,
   SYMBOLS,
 } from '../test/render.tsx';
+import { formatDay } from './calendar.ts';
 import { ChartArea, LOAD_OLDER_THRESHOLD } from './ChartArea.tsx';
 import { setPointerChart } from './chartSync.ts';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
@@ -786,6 +788,78 @@ describe('ChartArea', () => {
         expect(liveEngine().shownBar).toBe(5); // three pages back, the 6th bar of all
       });
       expect(requested).toHaveLength(4);
+    });
+
+    it('loads older pages until an earlier period is in, and draws it from its bar on (WV2)', async () => {
+      const all = days(70);
+      stubPaged(all, 20);
+      const day = (i: number) => String(all[i]?.time);
+      const [a, b, over] = [all[5]?.close ?? 0, all[8]?.close ?? 0, all[60]?.close ?? 0];
+      useChartStore.setState({ periods: [{ start: day(5), end: day(8), over: day(60) }] });
+      renderWithQuery(<ChartArea />);
+      await waitFor(() => {
+        expect(liveEngine().periods[0]?.values).toHaveLength(4);
+      });
+      expect(requested).toHaveLength(4);
+      expect(liveEngine().periods[0]?.over).toBe(60);
+      expect(liveEngine().periods[0]?.values[0]).toBeCloseTo(over, 9);
+      expect(liveEngine().periods[0]?.values[3]).toBeCloseTo((over * b) / a, 9);
+
+      // The bar under the crosshair names the old one drawn there; past its end it says so.
+      const legend = () => screen.getByRole('list', { name: 'Earlier periods' }).textContent;
+      act(() => {
+        liveEngine().hover(63);
+      });
+      expect(legend()).toContain(formatDay(day(8)));
+      expect(legend()).toMatch(/[+−]?\d+\.\d\d%, now [+−]?\d+\.\d\d%$/);
+      act(() => {
+        liveEngine().hover(59);
+      });
+      expect(legend()).toMatch(/—$/);
+
+      // A replay draws only what it has reached.
+      act(() => {
+        useReplayStore.getState().start('AAPL');
+        useReplayStore.getState().setCursor(day(59), true);
+      });
+      await waitFor(() => {
+        expect(liveEngine().periods).toEqual([{ values: [], over: 0 }]);
+      });
+      expect(legend()).toContain('no bar here yet to draw it from');
+      fireEvent.click(screen.getByRole('button', { name: /^Remove the period / }));
+      expect(useChartStore.getState().periods).toEqual([]);
+    });
+
+    it('asks once for the bars of a period from before the history (WV2)', async () => {
+      const all = days(30);
+      stubPaged(all, 20);
+      useChartStore.setState({
+        periods: [{ start: '2001-01-01', end: '2001-12-31', over: String(all[25]?.time) }],
+      });
+      renderWithQuery(<ChartArea />);
+      expect(await screen.findByText('no bars that far back')).toBeInTheDocument();
+      expect(requested).toHaveLength(2); // the newest page and the only older one
+      expect(liveEngine().periods[0]?.values).toEqual([]);
+    });
+
+    it('stands the cursors on their dates, and moves one dragged on the chart (WV2)', async () => {
+      const all = days(30);
+      stubPaged(all, 30);
+      const day = (i: number) => String(all[i]?.time);
+      useCursorStore.setState({ A: day(3), B: '2031-01-01' });
+      renderWithQuery(<ChartArea />);
+      await waitFor(() => {
+        expect(liveEngine().shownCursors).toEqual([{ name: 'A', index: 3 }]);
+      });
+      expect(useChartDataStore.getState().data?.cursors).toEqual({ A: 3, B: null });
+      act(() => {
+        liveEngine().dragCursor('A', 7);
+      });
+      expect(useCursorStore.getState().A).toBe(day(7));
+      expect(liveEngine().shownCursors).toEqual([{ name: 'A', index: 7 }]);
+      act(() => {
+        useCursorStore.getState().clear();
+      });
     });
 
     it('loads older pages until a range button is covered, then shows that range', async () => {

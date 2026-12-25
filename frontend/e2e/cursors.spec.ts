@@ -55,7 +55,6 @@ test('placed from the menu, dragged, stepped and typed; the table follows', asyn
   await date(page, 'A').fill(day);
   await date(page, 'A').press('Enter');
   expect(await row(page, 'Close')).toEqual([a, b, by]);
-  await page.screenshot({ path: process.env['CURSOR_SHOT'] ?? 'test-results/cursors.png' });
 
   await panel(page).getByRole('button', { name: 'Remove the cursors' }).click();
   await expect(panel(page)).toBeHidden();
@@ -84,4 +83,23 @@ test('stays on its date on another symbol and interval, and off a replay that ha
   await expect(panel(page)).toContainText(/, \d+ days/);
   await expect(date(page, 'B')).toHaveValue(b);
   await expect(panel(page)).toContainText(/\d+ bars, \d+ days/);
+
+  // A replay from two years before: neither has come yet, and both are back after it.
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
+  const replay = page.getByRole('toolbar', { name: 'Bar replay' });
+  await replay.getByRole('button', { name: /^Start date/ }).click();
+  const calendar = page.getByRole('dialog', { name: 'Start date' });
+  await calendar
+    .getByRole('combobox', { name: 'Year' })
+    .selectOption(String(Number(a.slice(-4)) - 2));
+  await calendar
+    .getByRole('button', { name: /^\d\d\/\d\d\/\d{4}$/, disabled: false })
+    .first()
+    .click();
+  await expect(panel(page)).toContainText('A is outside the bars shown.');
+  await expect(panel(page)).toContainText('B is outside the bars shown.');
+  await expect(panel(page).getByRole('table')).toBeHidden();
+  await replay.getByRole('button', { name: 'Exit replay' }).click();
+  await expect(panel(page)).toContainText(/\d+ bars, \d+ days/);
+  await expect(date(page, 'B')).toHaveValue(b);
 });

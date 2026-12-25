@@ -290,6 +290,16 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'chart-period',
+      group: 'Chart',
+      label: 'Draw an earlier period over the chart…',
+      keywords: 'compare period over period last year seasonality overlay history same symbol',
+      run: () => {
+        ui().setView('chart');
+        ui().openModal('period');
+      },
+    },
+    {
       id: 'alert-create',
       group: 'Chart',
       label: 'Create alert…',

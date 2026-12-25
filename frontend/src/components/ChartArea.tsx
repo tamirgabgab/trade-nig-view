@@ -92,6 +92,7 @@ import { NewsToggle } from './NewsToggle.tsx';
 import { ChartBackdrop } from './ChartBackdrop.tsx';
 import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { CompareLegend } from './CompareLegend.tsx';
+import { PeriodLegend } from './PeriodLegend.tsx';
 import { DrawingFloatToolbar } from './DrawingFloatToolbar.tsx';
 import { DrawingSettingsPanel } from './DrawingSettingsPanel.tsx';
 import { formatBarTime, localDate } from './formatClock.ts';
@@ -137,6 +138,7 @@ import { useChartSnapshot } from './useChartSnapshot.ts';
 import { useLiveBar } from './useLiveBar.ts';
 import { useAlertLines } from './useAlertLines.ts';
 import { useCursors } from './useCursors.ts';
+import { usePeriods } from './usePeriods.ts';
 import { useDrawingManager, useSymbolDrawings } from './useDrawings.ts';
 import { useDelayedFlag } from './useDelayedFlag.ts';
 import { altKey, stepsReplay } from './keyTarget.ts';
@@ -1087,6 +1089,19 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     if (replay.mode !== 'off' || !structure.forecast) setForecastOrigin(null);
   }, [replay.mode, structure.forecast, setForecastOrigin]);
 
+  // Earlier periods over the chart (WV2), from its own bars.
+  const lineField = drawsLine(chartType) ? lineSource : 'close';
+  const periods = usePeriods(
+    engine,
+    slot,
+    bars,
+    lineField,
+    barLength,
+    zone ?? DEFAULT_EXCHANGE_ZONE,
+    ownBars ? history : null,
+    theme,
+  );
+
   // The cursors A and B (WV2), on the bars shown: a replay's never past its bar.
   const cursors = useCursors(engine, bars, barLength, zone ?? DEFAULT_EXCHANGE_ZONE);
 
@@ -1242,6 +1257,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const folded = [
     priceViews.length > 0 ? plural(priceViews.length, 'indicator') : '',
     compared.length > 0 ? `${format(compared.length, 'count')} compared` : '',
+    periods.length > 0 ? plural(periods.length, 'period') : '',
   ]
     .filter(Boolean)
     .join(', ');
@@ -1503,7 +1519,15 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             <CompareLegend
               compare={compared}
               time={bars[hoverIndex ?? bars.length - 1]?.time}
-              field={drawsLine(chartType) ? lineSource : 'close'}
+              field={lineField}
+            />
+            <PeriodLegend
+              periods={periods}
+              bars={bars}
+              index={hoverIndex ?? bars.length - 1}
+              field={lineField}
+              zone={zone ?? DEFAULT_EXCHANGE_ZONE}
+              timeZone={timeZone}
             />
             <IndicatorLegend
               views={priceViews}

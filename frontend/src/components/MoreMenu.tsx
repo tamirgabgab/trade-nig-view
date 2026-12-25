@@ -1,5 +1,6 @@
 import { Ellipsis } from 'lucide-react';
 
+import { MAX_PERIODS } from '../chart/barsByTime.ts';
 import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
@@ -39,7 +40,9 @@ export function MoreMenu() {
   const fullscreen = useFullscreen();
   const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const status = useLayoutStore((s) => s.status);
-  const compareFull = useChartStore((s) => s.compare.length >= MAX_COMPARE);
+  const compareFull = useChartStore(
+    (s) => s.compare.length >= MAX_COMPARE && s.periods.length >= MAX_PERIODS,
+  );
   const replaying = useReplayStore((s) => s.mode !== 'off');
   const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
   if (!spacious) return null;

@@ -17879,6 +17879,11 @@ export interface components {
              * @description Symbols drawn as % lines over the chart (Compare)
              */
             compare?: string[];
+            /**
+             * Periods
+             * @description Earlier periods of the symbol drawn over the chart
+             */
+            periods?: components["schemas"]["LayoutPeriod"][];
             equity_compare?: components["schemas"]["EquityCompareSettings"] | null;
             /**
              * Backdrop
@@ -17967,6 +17972,28 @@ export interface components {
              * @description Newest first
              */
             layouts: components["schemas"]["LayoutSummary"][];
+        };
+        /**
+         * LayoutPeriod
+         * @description An earlier period of the symbol, drawn over its chart (WV2, ADR 0260). A time is a day, or
+         *     a bar's instant in UTC epoch seconds.
+         */
+        LayoutPeriod: {
+            /**
+             * Start
+             * @description Its first bar is the first one on or after this
+             */
+            start: number | string;
+            /**
+             * End
+             * @description Its last day; null: up to the bar it is drawn from
+             */
+            end: string | null;
+            /**
+             * Over
+             * @description The chart's bar its first bar is drawn on
+             */
+            over: number | string;
         };
         /**
          * LayoutStyle

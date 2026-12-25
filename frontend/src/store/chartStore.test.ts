@@ -17,6 +17,7 @@ const DEFAULTS = {
   extended: false,
   spread: false,
   compare: [],
+  periods: [],
   equityCompare: null,
   backdrop: null,
 };
@@ -34,6 +35,7 @@ describe('sanitizePersisted', () => {
       extended: true,
       spread: true,
       compare: ['SPY'],
+      periods: [{ start: '2025-01-01', end: '2025-12-31', over: '2026-01-01' }],
       equityCompare: { ...EQUITY_COMPARE_DEFAULTS, time: 1_700_000_000, unit: 'money' },
       backdrop: 'grain',
     };
@@ -135,6 +137,38 @@ describe('useChartStore', () => {
     store.selectRange('1Y');
     store.setInterval('1h');
     expect(useChartStore.getState()).toMatchObject({ range: null, rangeRequest: null });
+  });
+});
+
+describe('earlier periods (WV2)', () => {
+  const YEAR = { start: '2025-01-01', end: '2025-12-31', over: '2026-01-01' };
+  const FROM_A_TO_B = { start: 1_700_000_000, end: null, over: 1_710_000_000 };
+
+  it('holds two, kept on another symbol, and leaves the scale as it is', () => {
+    useChartStore.setState({ symbol: 'AAPL', periods: [], scaleMode: 'normal' });
+    const { addPeriod, removePeriod, setSymbol } = useChartStore.getState();
+    for (const period of [YEAR, FROM_A_TO_B, YEAR]) addPeriod(period);
+    setSymbol('MSFT');
+    expect(useChartStore.getState()).toMatchObject({
+      periods: [YEAR, FROM_A_TO_B],
+      scaleMode: 'normal',
+    });
+    removePeriod(0);
+    expect(useChartStore.getState().periods).toEqual([FROM_A_TO_B]);
+  });
+
+  it('reads only what is a period', () => {
+    const read = (periods: unknown) => sanitizePersisted({ periods }).periods;
+    const bad = [
+      null,
+      7,
+      {},
+      { ...YEAR, start: 'soon' },
+      { ...YEAR, end: 5 },
+      { ...YEAR, over: 1.5 },
+    ];
+    expect(read([...bad, FROM_A_TO_B, { ...YEAR, more: 1 }, YEAR])).toEqual([FROM_A_TO_B, YEAR]);
+    expect(read('2025')).toEqual([]);
   });
 });
 

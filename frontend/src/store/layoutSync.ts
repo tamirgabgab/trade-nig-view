@@ -94,6 +94,7 @@ function saved(
     autoScale: c.autoScale,
     adjusted: c.adjusted,
     compare: c.compare,
+    periods: c.periods,
     equityCompare: c.equityCompare,
     backdrop: c.backdrop,
   };

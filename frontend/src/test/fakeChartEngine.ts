@@ -7,6 +7,8 @@ import type { GapZone } from '../chart/gapLayer.ts';
 import type { LaneView } from '../chart/laneLayer.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
+import type { Cursor } from '../chart/cursorLayer.ts';
+import type { CursorName } from '../store/cursorStore.ts';
 import { atTick } from '../components/formatNumber.ts';
 import type { Anchor, DrawingView, Point } from '../drawings/types.ts';
 /**
@@ -104,6 +106,21 @@ export class FakeChartEngine {
   setCompare(compare: readonly CompareBars[]): void {
     this.compare = compare;
   }
+
+  periods: readonly { values: readonly number[]; over: number }[] = [];
+
+  setPeriods(periods: readonly { values: readonly number[]; over: number }[]): void {
+    this.periods = periods;
+  }
+
+  shownCursors: readonly Cursor[] = [];
+  dragCursor: (name: CursorName, index: number) => void = () => undefined;
+  readonly cursors = {
+    set: (cursors: readonly Cursor[], onMoved: (name: CursorName, index: number) => void) => {
+      this.shownCursors = cursors;
+      this.dragCursor = onMoved;
+    },
+  };
 
   pointerListener: PointerListener | null = null;
   clickListener: ((at: ChartPointer) => void) | null = null;
@@ -276,6 +293,7 @@ export class FakeChartEngine {
     text: String,
     colors: () => ({ line: '', background: '' }),
   });
+  readonly grips = [this.alertLines];
 
   readonly markerClicks = new Set<(id: string) => void>();
 

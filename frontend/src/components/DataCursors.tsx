@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
-import type { ChartData } from '../store/chartDataStore.ts';
+import { MAX_PERIODS } from '../chart/barsByTime.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
+import type { ChartData } from '../store/chartDataStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useCursorStore, type CursorName } from '../store/cursorStore.ts';
 import { barValues, outputValues, type BarValue } from './barValues.ts';
 import { Button } from './Button.tsx';
@@ -10,7 +12,7 @@ import { DateField } from './DateField.tsx';
 import { formatBarTime, localDate } from './formatClock.ts';
 import { plural } from './formatNumber.ts';
 import { IconButton } from './IconButton.tsx';
-import { CURSORS, placeCursors } from './useCursors.ts';
+import { CURSORS, cursorPeriod, placeCursors } from './useCursors.ts';
 
 /**
  * The cursors A and B in the Data window (WV2, ADR 0260): where each stands (a date, and one bar
@@ -18,6 +20,8 @@ import { CURSORS, placeCursors } from './useCursors.ts';
  */
 export function DataCursors({ data, timeZone }: { data: ChartData; timeZone: string }) {
   const cursors = useCursorStore();
+  const addPeriod = useChartStore((s) => s.addPeriod);
+  const full = useChartStore((s) => s.periods.length >= MAX_PERIODS);
   const { bars, zone = timeZone } = data;
   if (cursors.A === null && cursors.B === null) {
     return (
@@ -83,6 +87,7 @@ export function DataCursors({ data, timeZone }: { data: ChartData; timeZone: str
       </tr>
     );
   };
+  const drawable = cursorPeriod(cursors);
   const outside = CURSORS.filter((name) => cursors[name] !== null && at[name] === null);
 
   return (
@@ -112,6 +117,21 @@ export function DataCursors({ data, timeZone }: { data: ChartData; timeZone: str
             {plural(Math.abs(b - a), 'bar')}, {between(bars[a]?.time, bars[b]?.time)}
           </span>
         </p>
+      )}
+      {drawable !== null && (
+        <Button
+          size="sm"
+          className={styles.draw}
+          disabled={full}
+          title={
+            full ? `${String(MAX_PERIODS)} earlier periods at most: remove one first` : undefined
+          }
+          onClick={() => {
+            addPeriod(drawable.period);
+          }}
+        >
+          Draw {drawable.label}
+        </Button>
       )}
       {(a !== null || b !== null) && (
         <table className={styles.table}>

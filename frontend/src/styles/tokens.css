@@ -71,6 +71,8 @@
   --color-compare-1: #ff9800;
   --color-compare-2: #ab47bc;
   --color-compare-3: #00bcd4;
+  --color-period-1: #ec407a; /* an earlier period over the chart (WV2) */
+  --color-period-2: #9ccc65;
   --color-focus: var(--color-accent-text);
 
   --color-chart-grid: #1c1c1c;

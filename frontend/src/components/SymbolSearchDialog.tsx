@@ -5,11 +5,13 @@ import { useCallback, useMemo } from 'react';
 import { ADDED_GROUP } from '../api/addedSymbols.ts';
 import { symbolLine, useSymbols, type SymbolInfo } from '../api/market.ts';
 import { isPair, isSynthetic, pairName, parsePair, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
-import { useChartStore } from '../store/chartStore.ts';
+import { MAX_PERIODS } from '../chart/barsByTime.ts';
+import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { SearchDialog } from './SearchDialog.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
+import { symbolName } from './symbolName.ts';
 import { searchSymbols } from './symbolSearch.ts';
 import styles from './SymbolSearchDialog.module.css';
 import { usePresence } from './usePresence.ts';
@@ -52,6 +54,7 @@ export function SymbolSearchDialog() {
   );
   const compare = useChartStore((s) => s.compare);
   const addCompare = useChartStore((s) => s.addCompare);
+  const periodsFull = useChartStore((s) => s.periods.length >= MAX_PERIODS);
   const editor = useWatchlistEditor();
   const seed = useUiStore((s) => s.symbolSeed);
   const closeModal = useUiStore((s) => s.closeModal);
@@ -144,6 +147,11 @@ export function SymbolSearchDialog() {
           if (comparing && lock !== null) {
             // Compare lines start together on the % or indexed scale, which a lock turns off.
             useUiStore.getState().showToast(`No compare: ${lock}`);
+          } else if (comparing && compare.length >= MAX_COMPARE) {
+            // The dialog opens for an earlier period too, while there is room for one.
+            useUiStore
+              .getState()
+              .showToast(`${String(MAX_COMPARE)} compared symbols at most: remove one first`);
           } else if (comparing) {
             addCompare(symbol);
           } else if (adding) {
@@ -174,54 +182,69 @@ export function SymbolSearchDialog() {
       }}
       onClose={close}
       footer={(active) =>
-        shown.mode === 'symbols' && (
+        comparing ? (
           <div className={styles.footer}>
             <button
               type="button"
               className={styles.footerButton}
+              disabled={periodsFull}
               onClick={() => {
-                openModal('synthetic', '');
+                openModal('period');
               }}
             >
-              New synthetic symbol…
+              An earlier period of {symbolName(current)}…
             </button>
-            <button
-              type="button"
-              className={styles.footerButton}
-              onClick={() => {
-                openModal('taseSearch', '');
-              }}
-            >
-              Find a Tel Aviv security…
-            </button>
-            {recentSymbols.length > 0 && (
-              <button type="button" className={styles.footerButton} onClick={clearRecent}>
-                Clear recent
-              </button>
-            )}
-            {active?.group === ADDED_GROUP && (
-              <button
-                type="button"
-                className={styles.footerButton}
-                onClick={() => {
-                  void removeFromUniverse(client, active);
-                }}
-              >
-                Remove {active.display}
-              </button>
-            )}
-            {isSynthetic(active) && active !== undefined && (
-              <button
-                type="button"
-                className={styles.footerButton}
-                onClick={() => {
-                  openModal('synthetic', active.symbol);
-                }}
-              >
-                Edit {active.display}…
-              </button>
-            )}
           </div>
+        ) : (
+          shown.mode === 'symbols' && (
+            <div className={styles.footer}>
+              <button
+                type="button"
+                className={styles.footerButton}
+                onClick={() => {
+                  openModal('synthetic', '');
+                }}
+              >
+                New synthetic symbol…
+              </button>
+              <button
+                type="button"
+                className={styles.footerButton}
+                onClick={() => {
+                  openModal('taseSearch', '');
+                }}
+              >
+                Find a Tel Aviv security…
+              </button>
+              {recentSymbols.length > 0 && (
+                <button type="button" className={styles.footerButton} onClick={clearRecent}>
+                  Clear recent
+                </button>
+              )}
+              {active?.group === ADDED_GROUP && (
+                <button
+                  type="button"
+                  className={styles.footerButton}
+                  onClick={() => {
+                    void removeFromUniverse(client, active);
+                  }}
+                >
+                  Remove {active.display}
+                </button>
+              )}
+              {isSynthetic(active) && active !== undefined && (
+                <button
+                  type="button"
+                  className={styles.footerButton}
+                  onClick={() => {
+                    openModal('synthetic', active.symbol);
+                  }}
+                >
+                  Edit {active.display}…
+                </button>
+              )}
+            </div>
+          )
         )
       }
       status={(query, count) =>

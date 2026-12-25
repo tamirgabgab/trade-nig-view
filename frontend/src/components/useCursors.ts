@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
 
 import type { Bar } from '../api/bars.ts';
-import { barHolding } from '../chart/barsByTime.ts';
+import { barHolding, type Period } from '../chart/barsByTime.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
+import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useCursorStore, type CursorName } from '../store/cursorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -31,6 +32,19 @@ export function placeCursors(): void {
   for (const [name, bar] of [['A', on(0.25)] as const, ['B', on(0.75)] as const]) {
     if (bar !== undefined) placeCursor(name, bar.time);
   }
+}
+
+/** The bars from the earlier cursor up to the later one, as a period drawn from the later one. */
+export function cursorPeriod({
+  A,
+  B,
+}: Record<CursorName, Bar['time'] | null>): { label: string; period: Period } | null {
+  if (A === null || B === null || A === B) return null;
+  const forward = barSeconds(A) < barSeconds(B);
+  return {
+    label: forward ? 'A over B' : 'B over A',
+    period: { start: forward ? A : B, end: null, over: forward ? B : A },
+  };
 }
 
 /**

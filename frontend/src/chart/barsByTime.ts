@@ -55,6 +55,9 @@ export function barHolding(
   return barSeconds(t) < barSeconds(last.time) + length ? i - 1 : null;
 }
 
+/** Earlier periods a chart draws over itself at most (the backend's MAX_PERIODS). */
+export const MAX_PERIODS = 2;
+
 /** An earlier period drawn over the chart. */
 export interface Period {
   /** Its first bar: the first one on or after this time. */

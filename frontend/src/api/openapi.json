@@ -42891,6 +42891,15 @@
             "title": "Compare",
             "description": "Symbols drawn as % lines over the chart (Compare)"
           },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutPeriod"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Periods",
+            "description": "Earlier periods of the symbol drawn over the chart"
+          },
           "equity_compare": {
             "anyOf": [
               {
@@ -43102,6 +43111,58 @@
           "layouts"
         ],
         "title": "LayoutList"
+      },
+      "LayoutPeriod": {
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "title": "Start",
+            "description": "Its first bar is the first one on or after this"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Its last day; null: up to the bar it is drawn from"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "title": "Over",
+            "description": "The chart's bar its first bar is drawn on"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "over"
+        ],
+        "title": "LayoutPeriod",
+        "description": "An earlier period of the symbol, drawn over its chart (WV2, ADR 0260). A time is a day, or\na bar's instant in UTC epoch seconds."
       },
       "LayoutStyle": {
         "properties": {

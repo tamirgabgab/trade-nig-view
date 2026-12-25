@@ -212,6 +212,21 @@ def test_a_chart_s_own_background_is_saved_and_left_out_when_it_has_none(
     assert problem["code"] == "validation_error"
 
 
+def test_the_periods_over_a_chart_are_saved_and_left_out_when_it_has_none(
+    client: TestClient,
+) -> None:
+    assert "periods" not in put(client, "P", 0).json()["charts"][0]  # as saved before WV2
+    periods = [
+        {"start": "2025-01-01", "end": "2025-12-31", "over": "2026-01-01"},
+        {"start": 1_700_000_000, "end": None, "over": 1_710_000_000},
+    ]
+    assert put(client, "P", 1, periods=periods).json()["charts"][0]["periods"] == periods
+    assert client.get("/api/layouts/P").json()["charts"][0]["periods"] == periods
+    assert "periods" not in put(client, "P", 2, periods=[]).json()["charts"][0]
+    for bad in ([*periods, periods[0]], [{**periods[0], "start": "soon"}]):
+        assert put(client, "P", 3, periods=bad).json()["code"] == "validation_error"
+
+
 def test_four_charts_hidden_ones_kept_and_the_summary_names_the_active(
     client: TestClient,
 ) -> None:

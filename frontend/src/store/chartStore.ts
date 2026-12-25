@@ -16,6 +16,7 @@ import {
   type LineSource,
   type ScaleMode,
 } from '../chart/chartTypes.ts';
+import { MAX_PERIODS, type Period } from '../chart/barsByTime.ts';
 import { RANGE_INTERVAL, type RangeId } from '../chart/visibleRange.ts';
 import { useReplayStore } from './replayStore.ts';
 import { PANEL_FIELDS, PANEL_PATHS, withEquity } from './equityFollow.ts';
@@ -53,6 +54,10 @@ export interface ChartState {
   compare: string[];
   addCompare: (symbol: string) => void;
   removeCompare: (symbol: string) => void;
+  /** Earlier periods of the symbol drawn over the chart (WV2), at most MAX_PERIODS. */
+  periods: Period[];
+  addPeriod: (period: Period) => void;
+  removePeriod: (index: number) => void;
   /** The Equity compare panel's state (ES3a), saved with the chart; null until it is used. */
   equityCompare: EquityCompare | null;
   /** Change some of its fields (the rest from the defaults the first time); null clears it. */
@@ -89,6 +94,7 @@ export type ChartSettings = Pick<
   | 'extended'
   | 'spread'
   | 'compare'
+  | 'periods'
   | 'equityCompare'
   | 'backdrop'
 >;
@@ -103,6 +109,23 @@ export function sanitizeCompare(value: unknown): string[] {
     (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_SYMBOL_LENGTH,
   );
   return [...new Set(symbols)].slice(0, MAX_COMPARE);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** At most MAX_PERIODS well-formed periods (the browser's, or a layout's). */
+export function sanitizePeriods(value: unknown): Period[] {
+  if (!Array.isArray(value)) return [];
+  const isDay = (v: unknown): v is string => typeof v === 'string' && DAY.test(v);
+  const isTime = (v: unknown): v is string | number => isDay(v) || Number.isInteger(v);
+  return value
+    .flatMap((v: unknown) => {
+      const { start, end, over } = (v ?? {}) as Record<string, unknown>;
+      return isTime(start) && isTime(over) && (end === null || isDay(end))
+        ? [{ start, end, over }]
+        : [];
+    })
+    .slice(0, MAX_PERIODS);
 }
 
 /** A chart's own background, or null (Settings' background) for anything else. */
@@ -133,6 +156,7 @@ export function sanitizePersisted(persisted: unknown): ChartSettings {
     extended: record['extended'] === true,
     spread: record['spread'] === true,
     compare: sanitizeCompare(record['compare']),
+    periods: sanitizePeriods(record['periods']),
     equityCompare: sanitizeEquityCompare(record['equityCompare']),
     backdrop: backdropOf(record['backdrop']),
   };
@@ -151,6 +175,7 @@ export function chartSettings(state: ChartSettings): ChartSettings {
     extended: state.extended,
     spread: state.spread,
     compare: state.compare,
+    periods: state.periods,
     equityCompare: state.equityCompare,
     backdrop: state.backdrop,
   };
@@ -185,6 +210,7 @@ export const useChartStore = create<ChartState>()(
       extended: false,
       spread: false,
       compare: [],
+      periods: [],
       equityCompare: null,
       backdrop: null,
       range: null,
@@ -202,6 +228,12 @@ export const useChartStore = create<ChartState>()(
       },
       removeCompare: (symbol) => {
         set((s) => ({ compare: s.compare.filter((c) => c !== symbol) }));
+      },
+      addPeriod: (period) => {
+        set((s) => (s.periods.length >= MAX_PERIODS ? s : { periods: [...s.periods, period] }));
+      },
+      removePeriod: (index) => {
+        set((s) => ({ periods: s.periods.filter((_, i) => i !== index) }));
       },
       setEquityCompare: (changes) => {
         set((s) => ({

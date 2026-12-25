@@ -39,6 +39,7 @@ import type { OutputInfo } from '../api/indicators.ts';
 import { chartTickLabel, chartTimeLabel } from '../components/formatClock.ts';
 import { atTick, format as formatNumber } from '../components/formatNumber.ts';
 import { AlertLines } from './alertLines.ts';
+import { MAX_PERIODS } from './barsByTime.ts';
 import { CursorLayer } from './cursorLayer.ts';
 import { BandFill } from './bandFill.ts';
 import { LeadTail } from './leadTail.ts';
@@ -137,6 +138,8 @@ const MAX_TAPE_SHARE = 0.2;
 /** Height of an indicator pane relative to the price pane (stretch factor 1). */
 const PANE_STRETCH = 0.3;
 const LEVEL_ALPHA = 0.6;
+/** Bars of room at most for an earlier period past the last bar (the rest is a scroll away). */
+const PERIOD_ROOM = 30;
 
 const SCALE_MODES: Record<ScaleMode, PriceScaleMode> = {
   normal: PriceScaleMode.Normal,
@@ -428,6 +431,12 @@ export class ChartEngine {
   /** What the drawings' manager drags where no drawing is, first come first. */
   readonly grips = [this.cursors, this.alertLines];
   private readonly cursorPanes = new WeakSet<object>();
+  /** The earlier periods over the chart (WV2): each up to the last bar, and past it. */
+  private readonly periodLines = Array.from({ length: MAX_PERIODS }, () => ({
+    line: new LeadTail(),
+    ahead: new LeadTail(),
+  }));
+  private periodsAhead = 0;
   /** Session breaks (DEF4): a dashed line before each day's first bar. */
   private readonly breakLayer = new SessionBreakLayer(
     (index) => logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
@@ -604,6 +613,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.forecastLayer);
     this.main.attachPrimitive(this.equityLayer);
     this.main.attachPrimitive(this.replayLayer);
+    this.attachPeriods();
     this.attachCursors();
 
     this.hover = rafLatest((index) => {
@@ -1013,6 +1023,13 @@ export class ChartEngine {
     });
   };
 
+  private attachPeriods(): void {
+    for (const { line, ahead } of this.periodLines) {
+      this.main.attachPrimitive(line);
+      this.main.attachPrimitive(ahead);
+    }
+  }
+
   /** The cursors on each pane that has not got them yet; a removed pane takes its own along. */
   private attachCursors(): void {
     this.chart.panes().forEach((pane, i) => {
@@ -1370,6 +1387,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.forecastLayer);
     this.main.attachPrimitive(this.equityLayer);
     this.main.attachPrimitive(this.replayLayer);
+    this.attachPeriods();
     this.renderMain();
     this.renderMarkers();
     this.renderCostLines(); // the old series took its lines with it
@@ -1492,13 +1510,31 @@ export class ChartEngine {
     this.applyRightOffset();
   }
 
-  /** The right margin: Settings' bars, or room for a forecast past the last bar. Only a change:
+  /** Earlier periods over the chart (WV2), each in the chart's prices from bar `over` on: a line
+   *  up to the last bar and dashes past it, with some room for them. */
+  setPeriods(periods: readonly { values: readonly number[]; over: number }[]): void {
+    const last = this.bars.length - 1;
+    const colors = [this.theme.period1, this.theme.period2];
+    this.periodLines.forEach(({ line, ahead }, i) => {
+      const { values, over } = periods[i] ?? { values: [], over: 0 };
+      const color = colors[i] ?? '';
+      line.set(values.slice(0, last - over + 1), over, color, 2, undefined, true);
+      ahead.set(values.slice(Math.max(0, last - over)), last, color, 2, 'dashed', true);
+    });
+    const past = periods.map(({ values, over }) => over + values.length - 1 - last);
+    this.periodsAhead = Math.min(PERIOD_ROOM, Math.max(0, ...past));
+    this.applyRightOffset();
+  }
+
+  /** The right margin: Settings' bars, or room for a forecast or an earlier period past the last
+   *  bar. Only a change:
    *  applying the option scrolls to the latest bar, so a view scrolled back into the history, or
    *  pulled to more room than either margin gives, is put back afterwards (a restored view would be
    *  lost otherwise). */
   private applyRightOffset(): void {
     const margin = this.display.rightMargin;
-    const offset = this.forecastAhead > 0 ? Math.max(margin, this.forecastAhead + 3) : margin;
+    const past = Math.max(this.forecastAhead, this.periodsAhead);
+    const offset = past > 0 ? Math.max(margin, past + 3) : margin;
     const ts = this.chart.timeScale();
     const was = ts.options().rightOffset;
     if (offset === was) return;
