@@ -90,3 +90,29 @@ it('text not saved is there after another day and back, until it is saved (WV6)'
   expect(screen.getByRole('textbox')).toHaveValue('Old and more');
   expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
 });
+
+it.each([' and more', '{Backspace}{Backspace}{Backspace}{Backspace}'])(
+  'what is typed (%s) while a save is on its way is not lost to its answer (WV6)',
+  async (typed) => {
+    const user = userEvent.setup();
+    const quick = fetch;
+    let answer = () => {};
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const got = await quick(url, init);
+      if (init?.method === 'PUT') await new Promise<void>((resolve) => (answer = resolve));
+      return got;
+    });
+    const view = setUp(undefined);
+    await user.type(screen.getByRole('textbox'), 'Mine');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    await user.type(screen.getByRole('textbox'), typed);
+    // The saved note is read again before the answer is.
+    view.rerender(<DayNote day="2026-11-03" note={note('Mine', 1)} focus={0} />);
+    answer();
+    await screen.findByText('Saved');
+    const text = typed === ' and more' ? 'Mine and more' : '';
+    expect(screen.getByRole('textbox')).toHaveValue(text);
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(sent.at(-1)).toEqual({ revision: 1, text });
+  },
+);

@@ -31,14 +31,14 @@ export function DayNote({
   const [kept] = useState(() => useNoteDrafts.getState()[day]);
   // The saved note the text started from (its revision is the one a save sends).
   const [base, setBase] = useState(kept === undefined ? note : kept.base);
+  const [busy, setBusy] = useState(false);
   const [text, setText] = useState(kept?.text ?? note?.text ?? '');
   const saved = base?.text ?? '';
-  if (note !== undefined && note.revision !== base?.revision && text.trim() === saved) {
+  if (!busy && note !== undefined && note.revision !== base?.revision && text.trim() === saved) {
     setBase(note); // read later, or saved elsewhere: unedited, show it
     setText(note.text);
   }
   const [status, setStatus] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (focus === 0) return;
@@ -75,9 +75,12 @@ export function DayNote({
             setBusy(true);
             save(day, base?.revision ?? 0, text).then(
               (got) => {
-                keep(undefined);
+                // What was typed while the save was on its way stays, on the version just saved.
+                const draft = useNoteDrafts.getState()[day];
+                const more = draft !== undefined && draft.text !== text;
+                keep(more ? { base: got, text: draft.text } : undefined);
                 setBase(got);
-                setText(got.text);
+                setText((now) => (now === text ? got.text : now));
                 setStatus(got.text === '' ? 'Deleted' : 'Saved');
                 setBusy(false);
               },
