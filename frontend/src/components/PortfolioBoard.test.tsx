@@ -198,6 +198,28 @@ describe('PortfolioBoard (BT2)', () => {
     });
   });
 
+  it('holds the run on too few symbols, and Defaults clears what was refused (BT6)', async () => {
+    const user = await opened();
+    const symbols = () => screen.getByLabelText('Symbols');
+    const times = () => screen.getByLabelText('Trend times to choose from, trading days');
+    await user.clear(symbols());
+    await user.type(symbols(), 'spy');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(symbols()).toHaveAccessibleDescription('At least 2 symbols.');
+    expect(symbols()).toHaveFocus();
+    expect(sent).toEqual([]);
+    await user.clear(times());
+    await user.type(times(), '1');
+    await user.click(screen.getByRole('button', { name: 'Defaults' }));
+    expect(symbols()).toHaveValue('SPY, IEF, GLD');
+    expect(symbols()).toBeValid();
+    expect(times()).toHaveValue('5, 21, 63, 252');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ url: 'run', body: DEFAULTS }]);
+    });
+  });
+
   it("runs a row's robustness check, with its progress and Stop", async () => {
     const user = await opened();
     answer = board({

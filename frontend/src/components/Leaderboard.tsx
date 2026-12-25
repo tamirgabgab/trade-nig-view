@@ -15,7 +15,8 @@ import { ProfilePicker } from './ProfilePicker.tsx';
 export function Leaderboard() {
   const { profile, setProfile, portfolio, showPortfolio } = useProfileStore();
   return (
-    <div className={`${f.section} ${t.board}`}>
+    // A section: a board's Run waits on a refused value anywhere in it (`heldBy`).
+    <section className={`${f.section} ${t.board}`} aria-label="Leaderboard">
       <ProfilePicker
         label="Profile"
         value={profile}
@@ -24,6 +25,6 @@ export function Leaderboard() {
         onPortfolio={showPortfolio}
       />
       {portfolio ? <PortfolioBoard /> : <LeaderboardBoard key={profile} profile={profile} />}
-    </div>
+    </section>
   );
 }

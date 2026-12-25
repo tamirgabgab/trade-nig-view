@@ -55,6 +55,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const board = useLeaderboard(profile, sector);
   const client = useQueryClient();
   const [draft, setDraft] = useState<LeaderboardConfig | null>(null);
+  /** Defaults renders the symbols' field anew, without what was typed and refused. */
+  const [resets, setResets] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
   /** The row open under itself (UX6): null until one is clicked (the top one), '' none. */
@@ -174,6 +176,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         </p>
         <LeaderboardClaude profile={profile} families={data.families} running={running} />
         <SymbolsField
+          key={resets}
           symbols={config.symbols}
           least={1}
           most={MAX_SYMBOLS}
@@ -329,6 +332,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
             disabled={running || sameWalk(asked, asking(data.defaults))}
             onClick={() => {
               setDraft(data.defaults);
+              setResets(resets + 1);
             }}
           >
             Defaults

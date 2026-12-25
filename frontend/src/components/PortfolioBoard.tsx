@@ -46,6 +46,8 @@ export function PortfolioBoard() {
   const client = useQueryClient();
   const [draft, setDraft] = useState<TrendConfig | null>(null);
   const [badTimes, setBadTimes] = useState<string | null>(null);
+  /** Defaults empties the fields of what was typed and refused, too: it renders them anew. */
+  const [resets, setResets] = useState(0);
   const [error, setError] = useState<string | null>(null);
   /** The row open under itself: null until one is clicked (the top one), '' none. */
   const [shown, setShown] = useState<string | null>(null);
@@ -87,6 +89,7 @@ export function PortfolioBoard() {
           <LearnLink target="trend-portfolio">How it works</LearnLink>
         </p>
         <SymbolsField
+          key={`symbols ${String(resets)}`}
           symbols={config.symbols}
           least={2}
           most={MAX_SYMBOLS}
@@ -105,9 +108,10 @@ export function PortfolioBoard() {
           <input
             className={styles.wideInput}
             defaultValue={config.times.join(', ')}
-            key={config.times.join()}
+            key={[resets, ...config.times].join()}
             aria-label="Trend times to choose from, trading days"
             aria-invalid={badTimes !== null}
+            data-refused={badTimes === null ? undefined : ''}
             aria-describedby="trend-times-note"
             onBlur={(event) => {
               const times = timesIn(event.target.value);
@@ -207,7 +211,7 @@ export function PortfolioBoard() {
             size="sm"
             disabled={running}
             onClick={(e) => {
-              if (badTimes !== null || heldBy(e.currentTarget.closest('section'))) return;
+              if (heldBy(e.currentTarget.closest('section'))) return;
               // Settings › Calculations' holdout, fall and rate on idle cash, as on a profile.
               const asked = { ...config, holdout_pct, risk_fall_pct };
               act(startTrendPortfolio({ ...asked, calc: interestOf(calculations) }));
@@ -231,6 +235,7 @@ export function PortfolioBoard() {
             onClick={() => {
               setDraft(data.defaults);
               setBadTimes(null);
+              setResets(resets + 1);
             }}
           >
             Defaults
