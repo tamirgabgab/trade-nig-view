@@ -35,6 +35,9 @@ test('replay AAPL from 2024-01-02: step 5 bars, the legend shows bar 5 and nothi
     page.getByRole('group', { name: 'Interval' }).getByRole('button').first(),
   ).toBeDisabled();
 
+  // The chart stands on the start bar: no way back to it is offered.
+  await expect(page.getByRole('button', { name: 'Scroll to the latest bar' })).toBeHidden();
+
   // Five steps with Shift+→ (the chart has the focus, not a text field).
   await page.getByTestId('chart-canvas').click({ position: { x: 20, y: 20 } });
   for (let i = 0; i < 5; i += 1) await page.keyboard.press('Shift+ArrowRight');

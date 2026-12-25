@@ -463,7 +463,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     [slot],
   );
   const shownCount = useRef(bars.length);
-  useEffect(() => {
+  // Before ChartView's effects give the chart its bars: the range they report is read by this count.
+  useLayoutEffect(() => {
     shownCount.current = bars.length;
     barsRef.current = bars;
   });
