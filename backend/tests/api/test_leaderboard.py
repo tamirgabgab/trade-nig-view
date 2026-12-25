@@ -191,7 +191,9 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
         assert part["passes"] is True
         assert account["strategy"]["cagr"] > account["buy_and_hold"]["cagr"]
         assert account["after_tax"] < account["strategy"]["cagr"]
-        assert account["hold_after_tax"] < account["buy_and_hold"]["cagr"]
+        held, taxed = account["buy_and_hold"]["cagr"], account["hold_after_tax"]
+        # A loss pays no tax: the same return, over the same years (ADR 0271).
+        assert taxed < held if held > 0 else taxed == pytest.approx(held)
     assert all(r["holdout"] is None for r in rows[1:])  # only the chosen model sees it
     assert [s["symbol"] for s in top["symbols"]] == symbols
     assert top["values"] == top["windows"][-1]["values"]

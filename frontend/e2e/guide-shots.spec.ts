@@ -1177,9 +1177,9 @@ test('leaderboard', async ({ page }) => {
   await board.getByRole('button', { name: 'Run', exact: true }).click();
   await board.getByText('is seen only by the chosen model').waitFor({ timeout: 120_000 });
   const panel = page.getByRole('complementary', { name: 'Watchlist and details' });
-  await board
-    .getByRole('table', { name: 'Portfolio rows' })
-    .evaluate((table) => table.scrollIntoView({ block: 'start' }));
+  await board.getByRole('table', { name: 'Portfolio rows' }).evaluate((table) => {
+    table.scrollIntoView({ block: 'start' });
+  });
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
   await panel.screenshot(shot('leaderboard-portfolio'));
