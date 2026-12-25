@@ -170,12 +170,8 @@ def fold(lines: dict[str, Fall], seen: Iterable[Seen]) -> dict[str, Fall]:
     return out
 
 
-def read(store: DocumentStore) -> dict[str, Fall]:
-    """The document's lines: every run but the boards' last ones."""
-    return _read(store)[1]
-
-
-def _read(store: DocumentStore) -> tuple[int, dict[str, Fall]]:
+def read(store: DocumentStore) -> tuple[int, dict[str, Fall]]:
+    """The document's revision and its lines: every run but the boards' last ones."""
     found = store.get(NAME)
     if found is None:
         return 0, {}
@@ -187,7 +183,7 @@ def keep(store: DocumentStore, seen: Iterable[Seen]) -> None:
     """Fold ``seen`` into the document."""
     listed = list(seen)
     while listed:  # another line kept meanwhile: fold into it
-        revision, lines = _read(store)
+        revision, lines = read(store)
         document: Document = {
             "schema_version": SCHEMA_VERSION,
             "lines": {k: v.model_dump(mode="json") for k, v in fold(lines, listed).items()},
@@ -222,6 +218,6 @@ def fallen(store: DocumentStore, board: str, role: Role | None) -> dict[str, Fal
     head, tail = f"{board}/", f"/{role}"
     return {
         k.removeprefix(head).removesuffix(tail): v
-        for k, v in read(store).items()
+        for k, v in read(store)[1].items()
         if v.stage is not None and k.startswith(head) and k.endswith(tail)
     }

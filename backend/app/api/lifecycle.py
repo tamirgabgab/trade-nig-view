@@ -50,6 +50,8 @@ CHECK = "Run the robustness check"
 SAVE = "Save the model: its holdout is run then"
 OPEN = "Open a paper account"
 
+Board = ProfileId | Literal["portfolio"]
+
 
 class Bot(BaseModel):
     stage: Literal["idea", "tested", "paper", "retired"]
@@ -57,7 +59,7 @@ class Bot(BaseModel):
     id: str = Field(
         description="The proposal's or the account's; a rule's row on its board; a model's name"
     )
-    board: ProfileId | Literal["portfolio"] | None = Field(description="Where its rule is run")
+    board: Board | None = Field(description="Where its rule is run")
     name: str
     side: str
     role: Role | None
@@ -69,9 +71,6 @@ class Bot(BaseModel):
 class Lifecycle(BaseModel):
     bots: list[Bot]
     failures: list[Fall] = Field(description="Every rule that fell, the newest first")
-
-
-Board = ProfileId | Literal["portfolio"]
 
 
 @router.get("/lifecycle", response_model=Lifecycle)
@@ -88,7 +87,7 @@ def get_lifecycle(
     seen = {p: [] if d is None else seen_in(p, d) for p, d in runs.items()}
     ways = [] if trend is None else portfolio.seen_in(trend)
     way_rows = {} if trend is None else portfolio.rows_of(trend)
-    lines = fold(read_lines(store), [*chain(*seen.values()), *ways])
+    lines = fold(read_lines(store)[1], [*chain(*seen.values()), *ways])
     # The rules past their boards: a live account runs them, or they fell and passed no run since.
     past = {rule_of(desk, store, a).key for a in accounts if a.status != "retired"}
     past |= {k for k, v in lines.items() if v.stage is not None and v.passed is None}

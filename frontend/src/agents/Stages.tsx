@@ -2,7 +2,8 @@ import { useLifecycle, type Bot, type Fall } from '../api/accounts.ts';
 import { errorText } from '../api/client.ts';
 import { PROFILE_IDS, useProfiles } from '../api/strategies.ts';
 import { formatDay } from '../components/calendar.ts';
-import { FALL_STAGES, triesText } from '../components/fallText.ts';
+import { FALL_STAGES } from '../components/fallText.ts';
+import { format } from '../components/formatNumber.ts';
 import { ROLES } from '../components/modelRole.ts';
 import { showBoard } from '../components/showBoard.ts';
 import research from '../research/Research.module.css';
@@ -168,7 +169,9 @@ function FailureLog({
               <td>{fall.role === null ? '—' : ROLES[fall.role]}</td>
               <td>{fall.stage === null ? '—' : FALL_STAGES[fall.stage]}</td>
               <td>{day(fall.at)}</td>
-              <td className={styles.count}>{triesText(fall)}</td>
+              <td className={styles.count}>
+                {fall.tries === 0 ? 'Never run' : format(fall.tries, 'count')}
+              </td>
               <td className={styles.words}>
                 {fall.why}
                 {fall.passed != null && ` (a later run passed, on ${day(fall.passed)})`}
