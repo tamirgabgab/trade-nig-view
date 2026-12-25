@@ -702,7 +702,7 @@ def day_running(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Iterator
     """A day run is alive, but a request checked before it started (the race window)."""
     jobs = cast("api.Jobs", client.app.state.leaderboard_jobs)  # type: ignore[attr-defined]
 
-    def wait(job: api._Job) -> None:  # pyright: ignore[reportPrivateUsage]
+    def wait(job: api.Job) -> None:
         job.stop.wait(10)
 
     def checked_before(_: api.Jobs) -> None:

@@ -55,6 +55,10 @@ def assets(seed: int = 1, n: int = 700, starts: tuple[int, ...] = (0, 0, 40, 200
     return tp.assets_of([(info(f"S{k}"), f) for k, f in enumerate(made)])
 
 
+def spliced(x: FloatArray, y: FloatArray, k: int) -> FloatArray:
+    return np.concatenate((x[:k], y[k:]))
+
+
 def columns(x: FloatArray) -> list[list[float]]:
     return x.T.tolist()
 
@@ -223,20 +227,16 @@ def test_no_lookahead(seed: int, rhythm: tp.Rhythm, cut: int) -> None:
     mixed: list[BarFrame] = []
     for f, g in zip(made, other, strict=True):
         k = int(np.searchsorted(f.time, a.times[cut]))
-
-        def joined(x: FloatArray, y: FloatArray, k: int = k) -> FloatArray:
-            return np.concatenate((x[:k], y[k:]))
-
-        c = joined(f.close, g.close)
+        c = spliced(f.close, g.close, k)
         mixed.append(
             BarFrame.from_columns(
                 f.time,
-                joined(f.open, g.open),
-                joined(f.high, g.high),
-                joined(f.low, g.low),
+                spliced(f.open, g.open, k),
+                spliced(f.high, g.high, k),
+                spliced(f.low, g.low, k),
                 c,
                 c,
-                joined(f.volume, g.volume),
+                spliced(f.volume, g.volume, k),
             )
         )
     b = tp.assets_of([(info(f"S{k}"), f) for k, f in enumerate(mixed)])
