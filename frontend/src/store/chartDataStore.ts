@@ -5,7 +5,9 @@ import type { MarkGroup } from '../components/useChartMarks.ts';
 import type { Bar } from '../api/bars.ts';
 import type { Gap } from '../api/analysis.ts';
 import type { SeriesQuery } from '../api/indicators.ts';
+import type { LogicalRange } from '../chart/seriesData.ts';
 import type { IndicatorView } from '../components/useChartIndicators.ts';
+import type { CursorBars } from '../components/useCursors.ts';
 
 /** What the chart shows, for the panels outside it (Data Window, Gaps, the indicators dialog). */
 export interface ChartData {
@@ -18,6 +20,12 @@ export interface ChartData {
   gaps: readonly Gap[];
   /** The data set the bars come from (the indicators dialog's preview computes on it). */
   series?: SeriesQuery | null;
+  /** The exchange's time zone: a cursor's day is the exchange's. */
+  zone?: string;
+  /** The bars the cursors A and B stand on (WV2). */
+  cursors?: CursorBars;
+  /** The bars on screen now, as (fractional) indexes. */
+  visible?: () => LogicalRange | null;
 }
 
 export interface ChartDataState {

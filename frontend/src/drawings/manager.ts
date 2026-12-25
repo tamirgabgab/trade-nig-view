@@ -36,12 +36,16 @@ export interface ChartSurface {
   setDrawings(view: DrawingView): void;
   /** Fill the chart with the box between two pane points (the Zoom in tool). */
   zoomTo(a: Point, b: Point): void;
-  /** What else on the pane is dragged, where no drawing is (the alert lines). */
-  readonly alertLines?: PaneGrip;
+  /** What else on the pane is dragged, where no drawing is (the cursors, the alert lines). */
+  readonly grips?: readonly PaneGrip[];
 }
 
 /** Something on the price pane, not a drawing, that the pointer drags (QW3). */
 export interface PaneGrip {
+  /** The pointer over it. */
+  readonly pointer: 'ns-resize' | 'ew-resize';
+  /** Lock all drawings holds it too. */
+  readonly locks: boolean;
   /** Something at `p` drags. */
   grips(p: Point): boolean;
   /** Take it (false: nothing there drags). */
@@ -234,16 +238,16 @@ interface Dragging {
 /**
  * Drawing interaction on the chart: draw with the active tool (click-click or drag), hover,
  * select, move, resize by the handles, Shift for 45 degrees, the magnet, Del and Esc. Where no
- * drawing is, the alert lines are dragged (`PaneGrip`). The state lives in the drawing store; the
- * manager turns pointer and key events into store changes and shows the store (plus the drawing
- * being drawn) on the chart.
+ * drawing is, the cursors and the alert lines are dragged (`PaneGrip`). The state lives in the
+ * drawing store; the manager turns pointer and key events into store changes and shows the store
+ * (plus the drawing being drawn) on the chart.
  */
 export class DrawingManager {
   private creating: Creating | null = null;
   private dragging: Dragging | null = null;
   private zooming: Zooming | null = null;
   /** The surface's grip has the pointer, until its button is up (after Esc too: no pan starts). */
-  private gripping = false;
+  private held: PaneGrip | null = null;
   private shift = false;
   /** The primary button went down on the price pane (its release is ours). */
   private down = false;
@@ -412,8 +416,9 @@ export class DrawingManager {
     const found = this.hitAt(p);
     if (found === null) {
       if (s.selectedId !== null) s.select(null);
-      if (!s.lockAll && this.surface.alertLines?.grab(p) === true) {
-        this.gripping = true;
+      const grip = this.gripAt(p);
+      if (grip?.grab(p) === true) {
+        this.held = grip;
         this.surface.setPanZoom(false);
       }
       return;
@@ -449,8 +454,8 @@ export class DrawingManager {
       return;
     }
 
-    if (this.gripping) {
-      if (p !== null) this.surface.alertLines?.move(p);
+    if (this.held !== null) {
+      if (p !== null) this.held.move(p);
       return;
     }
 
@@ -481,13 +486,10 @@ export class DrawingManager {
     }
     const found = p === null ? null : this.hitAt(p);
     s.hover(found?.drawing.id ?? null);
-    const grips =
-      p !== null && s.pointerTool === null && !s.lockAll && this.surface.alertLines?.grips(p);
+    const grip = p === null || s.pointerTool !== null ? undefined : this.gripAt(p);
     el.style.cursor =
       found === null
-        ? grips === true
-          ? 'ns-resize'
-          : ''
+        ? (grip?.pointer ?? '')
         : s.pointerTool === 'eraser'
           ? 'pointer'
           : found.hit.kind === 'handle'
@@ -496,6 +498,12 @@ export class DrawingManager {
               ? 'default'
               : 'move';
   };
+
+  /** What drags at `p` where no drawing is: the first one that has something there. */
+  private gripAt(p: Point): PaneGrip | undefined {
+    const locked = this.store.getState().lockAll;
+    return this.surface.grips?.find((g) => !(locked && g.locks) && g.grips(p));
+  }
 
   /** Move the anchors not placed yet to `p`. */
   private follow(creating: Creating, p: Point): void {
@@ -579,9 +587,9 @@ export class DrawingManager {
   };
 
   private letGo(keep: boolean): void {
-    if (!this.gripping) return;
-    this.gripping = false;
-    this.surface.alertLines?.drop(keep);
+    if (this.held === null) return;
+    this.held.drop(keep);
+    this.held = null;
     this.surface.setPanZoom(true);
   }
 
@@ -620,8 +628,8 @@ export class DrawingManager {
     if (!isBareKeyOutsideField(event) || this.callbacks.blocked()) return;
     const s = this.store.getState();
     if (event.key === 'Escape') {
-      if (this.gripping) {
-        this.surface.alertLines?.drop(false);
+      if (this.held !== null) {
+        this.held.drop(false);
       } else if (this.creating !== null) {
         this.cancelCreating();
         this.render();

@@ -39,6 +39,7 @@ import type { OutputInfo } from '../api/indicators.ts';
 import { chartTickLabel, chartTimeLabel } from '../components/formatClock.ts';
 import { atTick, format as formatNumber } from '../components/formatNumber.ts';
 import { AlertLines } from './alertLines.ts';
+import { CursorLayer } from './cursorLayer.ts';
 import { BandFill } from './bandFill.ts';
 import { LeadTail } from './leadTail.ts';
 import { drawsLine, type ChartType, type LineSource, type ScaleMode } from './chartTypes.ts';
@@ -417,6 +418,16 @@ export class ChartEngine {
     text: (price) => formatNumber(price, 'price', { decimals: this.decimals }),
     colors: () => ({ line: this.theme.warning, background: this.theme.background }),
   });
+  /** The cursors A and B (WV2), over every pane. */
+  readonly cursors = new CursorLayer({
+    indexToX: (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
+    barAt: (x) => this.barAtX(x),
+    colors: () => ({ line: this.theme.text, background: this.theme.background }),
+    font: () => this.theme.fontFamily,
+  });
+  /** What the drawings' manager drags where no drawing is, first come first. */
+  readonly grips = [this.cursors, this.alertLines];
+  private readonly cursorPanes = new WeakSet<object>();
   /** Session breaks (DEF4): a dashed line before each day's first bar. */
   private readonly breakLayer = new SessionBreakLayer(
     (index) => logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
@@ -593,6 +604,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.forecastLayer);
     this.main.attachPrimitive(this.equityLayer);
     this.main.attachPrimitive(this.replayLayer);
+    this.attachCursors();
 
     this.hover = rafLatest((index) => {
       for (const listener of this.listeners) listener(index);
@@ -1001,7 +1013,17 @@ export class ChartEngine {
     });
   };
 
+  /** The cursors on each pane that has not got them yet; a removed pane takes its own along. */
+  private attachCursors(): void {
+    this.chart.panes().forEach((pane, i) => {
+      if (this.cursorPanes.has(pane)) return;
+      this.cursorPanes.add(pane);
+      pane.attachPrimitive(this.cursors.pane(i === 0));
+    });
+  }
+
   private emitPaneLayout(): void {
+    this.attachCursors();
     this.fitLanes(); // the chart's height may have changed
     this.applyMargins(); // the Ticker's band keeps its px
     if (this.watermark !== null && this.container.clientWidth !== this.watermarkWidth) {
@@ -1438,10 +1460,12 @@ export class ChartEngine {
 
   /** The bar under a pointer at `clientX` (page coordinates), clamped to the bars; null without. */
   barIndexAtClientX(clientX: number): number | null {
-    if (this.bars.length === 0) return null;
-    const x = clientX - this.container.getBoundingClientRect().left;
+    return this.barAtX(clientX - this.container.getBoundingClientRect().left);
+  }
+
+  private barAtX(x: number): number | null {
     const logical = this.chart.timeScale().coordinateToLogical(x);
-    return logical === null
+    return logical === null || this.bars.length === 0
       ? null
       : Math.min(Math.max(Math.round(logical), 0), this.bars.length - 1);
   }

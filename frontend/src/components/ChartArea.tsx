@@ -136,6 +136,7 @@ import { useLogicLanes } from './useLogicLanes.ts';
 import { useChartSnapshot } from './useChartSnapshot.ts';
 import { useLiveBar } from './useLiveBar.ts';
 import { useAlertLines } from './useAlertLines.ts';
+import { useCursors } from './useCursors.ts';
 import { useDrawingManager, useSymbolDrawings } from './useDrawings.ts';
 import { useDelayedFlag } from './useDelayedFlag.ts';
 import { altKey, stepsReplay } from './keyTarget.ts';
@@ -1086,6 +1087,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     if (replay.mode !== 'off' || !structure.forecast) setForecastOrigin(null);
   }, [replay.mode, structure.forecast, setForecastOrigin]);
 
+  // The cursors A and B (WV2), on the bars shown: a replay's never past its bar.
+  const cursors = useCursors(engine, bars, barLength, zone ?? DEFAULT_EXCHANGE_ZONE);
+
   // What the side panels (Data window, Gaps) show.
   const setChartData = useChartDataStore((s) => s.setData);
   useEffect(() => {
@@ -1098,9 +1102,25 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         views: indicators.views,
         gaps,
         series,
+        zone: zone ?? DEFAULT_EXCHANGE_ZONE,
+        cursors,
+        visible: () => engine?.visibleLogicalRange() ?? null,
       });
     }
-  }, [setChartData, bars, decimals, hasVolume, unit, indicators.views, gaps, series, active]);
+  }, [
+    setChartData,
+    bars,
+    decimals,
+    hasVolume,
+    unit,
+    indicators.views,
+    gaps,
+    series,
+    zone,
+    cursors,
+    engine,
+    active,
+  ]);
   // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once the bars
   // of the chart's symbol are here (a trade of another symbol switches the chart first). One older
   // than them loads older pages until it is in; a bar not found otherwise drops the request (each
@@ -1650,6 +1670,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           decimals={tick}
           alert={contextMenu.shown.alert}
           live={ownLive}
+          bar={contextMenu.shown.bar?.time ?? null}
           forecastBar={
             replay.mode === 'off' &&
             contextMenu.shown.bar !== null &&

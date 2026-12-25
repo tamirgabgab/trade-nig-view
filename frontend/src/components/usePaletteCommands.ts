@@ -13,6 +13,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useShownTheme } from './useShownTheme.ts';
+import { placeCursors } from './useCursors.ts';
 import { PAGE_PREFIX, showsTab, useUiStore, VIEW_ORDER } from '../store/uiStore.ts';
 import { formatRoute, VIEW_NAME } from '../routes.ts';
 import type { Command } from './commands.ts';
@@ -276,6 +277,16 @@ export function usePaletteCommands(): Command[] {
       run: () => {
         ui().setView('chart');
         useFindStore.getState().show(false);
+      },
+    },
+    {
+      id: 'chart-cursors',
+      group: 'Chart',
+      label: 'Place the cursors A and B',
+      keywords: 'cursor measure compare two bars difference delta markers data window',
+      run: () => {
+        ui().setView('chart');
+        placeCursors();
       },
     },
     {

@@ -8,6 +8,7 @@ import { ALERTABLE } from '../drawings/alertLine.ts';
 import { TOOL_LABELS } from '../drawings/manager.ts';
 import { sellable } from '../portfolio/ledgerView.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useCursorStore } from '../store/cursorStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useFindStore } from '../store/findStore.ts';
@@ -23,6 +24,7 @@ import { defaultChartItems } from './defaultChartActions.ts';
 import { atTick, formatPrice, priceDigits } from './formatNumber.ts';
 import { symbolName } from './symbolName.ts';
 import { usePastOrigin } from './useChartForecast.ts';
+import { CURSORS, placeCursor } from './useCursors.ts';
 import type { OverlayAttrs } from './usePresence.ts';
 
 interface ChartContextMenuProps {
@@ -32,6 +34,8 @@ interface ChartContextMenuProps {
   alert: Alert | null;
   /** The price under the click is the symbol's now: its own bars are shown, not a replay's. */
   live: boolean;
+  /** The bar under the click (null: no bars). */
+  bar: Bar['time'] | null;
   /** The past bar under the click a forecast can be made at (not the last bar, not in replay). */
   forecastBar: Bar['time'] | null;
   attrs: OverlayAttrs;
@@ -47,6 +51,7 @@ export function ChartContextMenu({
   decimals,
   alert,
   live,
+  bar,
   forecastBar,
   attrs,
   onClose,
@@ -56,6 +61,7 @@ export function ChartContextMenu({
   const symbol = useChartStore((s) => s.symbol);
   const symbols = useSymbols().data;
   const interval = useChartStore((s) => s.interval);
+  const cursorsPlaced = useCursorStore((s) => s.A !== null || s.B !== null);
   const pastOrigin = usePastOrigin();
   const setOrigin = useForecastOriginStore((s) => s.setOrigin);
   const scaleMode = useChartStore((s) => s.scaleMode);
@@ -142,6 +148,17 @@ export function ChartContextMenu({
         useFindStore.getState().show(false);
       },
     },
+    ...(bar === null
+      ? []
+      : CURSORS.map((name) => ({
+          label: `Place cursor ${name} here`,
+          onSelect: () => {
+            placeCursor(name, bar);
+          },
+        }))),
+    ...(cursorsPlaced
+      ? [{ label: 'Remove the cursors', onSelect: useCursorStore.getState().clear }]
+      : []),
     {
       label: 'Add indicator',
       shortcut: '/',

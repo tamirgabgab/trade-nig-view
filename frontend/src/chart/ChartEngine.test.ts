@@ -32,6 +32,8 @@ interface FakePane {
   getStretchFactor: () => number;
   getHeight: () => number;
   getHTMLElement: () => HTMLElement | null;
+  primitives: unknown[];
+  attachPrimitive: (primitive: unknown) => void;
 }
 
 const lwc = vi.hoisted(() => {
@@ -82,6 +84,10 @@ const lwc = vi.hoisted(() => {
       // 600 px shared by the panes' stretch factors, as the library lays them out.
       getHeight: () => (600 * self.stretch) / state.panes.reduce((sum, p) => sum + p.stretch, 0),
       getHTMLElement: () => element,
+      primitives: [],
+      attachPrimitive: (primitive) => {
+        self.primitives.push(primitive);
+      },
     };
     return self;
   };
@@ -580,6 +586,21 @@ describe('ChartEngine', () => {
     chart.alertLines.move({ x: 0, y: 200.257 });
     chart.alertLines.drop(true);
     expect(moved).toHaveBeenCalledWith('a', 799.74);
+  });
+
+  it('draws the cursors on every pane once, a new indicator’s too (WV2)', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    chart.setIndicatorLines([
+      { ...EMA_LINE, key: 'rsi-1:rsi', group: 'rsi-1', output: 'rsi', ownPane: true },
+    ]);
+    for (const frame of frames.splice(0)) frame(0);
+    chart.setIndicatorLines([]);
+    chart.setIndicatorLines([
+      { ...EMA_LINE, key: 'rsi-1:rsi', group: 'rsi-1', output: 'rsi', ownPane: true },
+    ]);
+    for (const frame of frames.splice(0)) frame(0);
+    expect(lwc.state.panes.map((pane) => pane.primitives.length)).toEqual([1, 1]);
   });
 
   it('swaps the main series for another chart type and re-renders the same bars', () => {

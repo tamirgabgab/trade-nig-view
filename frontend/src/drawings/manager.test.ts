@@ -4,8 +4,20 @@ import type { Anchor, DrawingView, Point } from './types.ts';
 
 /** An alert line at y = 300, as the chart's grip. */
 const grip = {
+  pointer: 'ns-resize',
+  locks: true,
   grips: vi.fn((p: Point) => Math.abs(p.y - 300) < 5),
   grab: vi.fn((p: Point) => Math.abs(p.y - 300) < 5),
+  move: vi.fn(),
+  drop: vi.fn(),
+} satisfies PaneGrip;
+
+/** A cursor at x = 500, which Lock all drawings does not hold. */
+const cursor = {
+  pointer: 'ew-resize',
+  locks: false,
+  grips: vi.fn((p: Point) => Math.abs(p.x - 500) < 5),
+  grab: vi.fn((p: Point) => Math.abs(p.x - 500) < 5),
   move: vi.fn(),
   drop: vi.fn(),
 } satisfies PaneGrip;
@@ -31,7 +43,7 @@ function surface(): ChartSurface & { view: DrawingView | null; panZoom: boolean 
       s.view = view;
     },
     zoomTo,
-    alertLines: grip,
+    grips: [cursor, grip],
   };
   return s;
 }
@@ -101,6 +113,21 @@ describe('DrawingManager', () => {
     expect(el.style.cursor).toBe('');
     click(el, 100, 300);
     expect(grip.grab).not.toHaveBeenCalled();
+    expect(chart.panZoom).toBe(true);
+  });
+
+  it('drags a cursor before an alert line under it, also while all is locked (WV2)', () => {
+    const el = chart.element();
+    store.getState().toggle('lockAll');
+    fire(el, 'pointermove', 501, 300);
+    expect(el.style.cursor).toBe('ew-resize');
+    fire(el, 'pointerdown', 501, 300);
+    fire(el, 'pointermove', 420, 300);
+    fire(window, 'pointerup', 420, 300);
+    expect(cursor.move).toHaveBeenCalledWith({ x: 420, y: 300 });
+    expect(cursor.drop.mock.calls).toEqual([[true]]);
+    expect(grip.grab).not.toHaveBeenCalled();
+    expect(store.getState().drawings).toEqual([]);
     expect(chart.panZoom).toBe(true);
   });
 
