@@ -129,12 +129,29 @@ The user's answers (2026-12-25), which bind:
 - **On the card** besides the name, the price and today's change: the change over the range, and a thin line at the average cost of a symbol
   that is held (hidden with Hide amounts). Not the earnings, alert or note marks.
 
+## WV5 — the portfolio's days, and the way to its value
+The user's answers (2026-12-25), before any code:
+
+- **The calendar's form:** a year of squares, a column a week, as the backtest's calendar, with each month's return in percent under its
+  columns.
+- **A day's colour:** by its percent; the amount is in the square's tooltip.
+- **Years:** one at a time, the newest first, with a picker.
+- **A day a fund's balance was typed in** (it can hold the gain of months): coloured with a frame, said in its tooltip, and never the
+  year's best or worst day.
+- **The steps of the way:** what was put in, the prices, the dollar, the dividends before tax, the interest, all the fees together, and all
+  the tax paid together. The table under it splits them otherwise; the sum is one.
+- **The tax not paid yet** (everything sold today): the last step, after the value, to what is left. For every account together.
+- **Place:** the calendar on Performance under the value's chart; the way on Decisions, over What made the profit, with its period.
+
+Decided without asking: Hide amounts hides the amounts and leaves the percents and the shapes (ADR 0254); deposits less withdrawals is one step;
+a click on a day waits for WV6.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
 - **WV2:** asked and answered (above).
 - **WV3:** asked and answered (above).
 - **WV4:** asked and answered (above).
-- **WV5:** the calendar in percent or in shekels; tax due shown as a step or beside.
+- **WV5:** asked and answered (above).
 - **WV6, WV7:** what stands on the page and in which order; from where it opens.
 - **WV8:** which numbers first; what opens it on a touch screen and from the keyboard.
 
