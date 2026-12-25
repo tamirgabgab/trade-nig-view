@@ -22,7 +22,8 @@ import t from './Leaderboard.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
 import { passText, ratio, runningText } from './leaderboardText.ts';
-import { ROLES, type ModelRole } from './modelRole.ts';
+import { RoleField } from './RoleField.tsx';
+import { SymbolsField } from './SymbolsField.tsx';
 import { NumberField } from './NumberField.tsx';
 import { passportScore } from './passportText.ts';
 import { PortfolioDetail } from './PortfolioDetail.tsx';
@@ -84,37 +85,20 @@ export function PortfolioBoard() {
           return is above cash, 0 to 1, and more of the calmer ones; the rest is cash.{' '}
           <LearnLink target="trend-portfolio">How it works</LearnLink>
         </p>
-        <label className={styles.stack}>
-          Symbols
-          <input
-            className={styles.wideInput}
-            defaultValue={config.symbols.join(', ')}
-            key={config.symbols.join()}
-            aria-label="Symbols"
-            onBlur={(event) => {
-              const symbols = event.target.value
-                .split(/[\s,]+/)
-                .map((s) => s.trim().toUpperCase())
-                .filter((s) => s !== '');
-              if (symbols.length > 1) edit({ symbols: symbols.slice(0, MAX_SYMBOLS) });
-            }}
-          />
-        </label>
-        <label className={f.field}>
-          What the models are for
-          <select
-            value={config.role}
-            onChange={(event) => {
-              edit({ role: event.target.value as ModelRole });
-            }}
-          >
-            {Object.entries(ROLES).map(([role, name]) => (
-              <option key={role} value={role}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SymbolsField
+          symbols={config.symbols}
+          least={2}
+          most={MAX_SYMBOLS}
+          onChange={(symbols) => {
+            edit({ symbols });
+          }}
+        />
+        <RoleField
+          role={config.role}
+          onChange={(role) => {
+            edit({ role });
+          }}
+        />
         <label className={styles.stack}>
           Trend times to choose from, trading days
           <input
@@ -158,7 +142,7 @@ export function PortfolioBoard() {
         </fieldset>
         <p className={f.note}>
           Search and Average read these choices. Fixed never does: 1, 3, 6 and 12 months, every
-          month.
+          month. A time above 252 starts all three later, when it can be read.
         </p>
         <div className={styles.actions}>
           <NumberField

@@ -32,7 +32,9 @@ import { LeaderboardDetail } from './LeaderboardDetail.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
 import { nextVersion, passText, ratio, runningText, same, sameWalk } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
-import { CUTS_RISK_NOTE, cutsRisk, noEdgeText, ROLES, type ModelRole } from './modelRole.ts';
+import { CUTS_RISK_NOTE, cutsRisk, noEdgeText } from './modelRole.ts';
+import { RoleField } from './RoleField.tsx';
+import { SymbolsField } from './SymbolsField.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
@@ -170,22 +172,14 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           )}
         </p>
         <LeaderboardClaude profile={profile} families={data.families} running={running} />
-        <label className={styles.stack}>
-          Symbols
-          <input
-            className={styles.wideInput}
-            defaultValue={config.symbols.join(', ')}
-            key={config.symbols.join()}
-            aria-label="Symbols"
-            onBlur={(event) => {
-              const symbols = event.target.value
-                .split(/[\s,]+/)
-                .map((s) => s.trim().toUpperCase())
-                .filter((s) => s !== '');
-              if (symbols.length > 0) edit({ symbols: symbols.slice(0, MAX_SYMBOLS) });
-            }}
-          />
-        </label>
+        <SymbolsField
+          symbols={config.symbols}
+          least={1}
+          most={MAX_SYMBOLS}
+          onChange={(symbols) => {
+            edit({ symbols });
+          }}
+        />
         <label className={f.field}>
           Fill with a ready list
           <select
@@ -213,21 +207,12 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
               ))}
           </select>
         </label>
-        <label className={f.field}>
-          What the models are for
-          <select
-            value={asked.role ?? 'beat'}
-            onChange={(event) => {
-              edit({ role: event.target.value as ModelRole });
-            }}
-          >
-            {Object.entries(ROLES).map(([role, name]) => (
-              <option key={role} value={role}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <RoleField
+          role={asked.role ?? 'beat'}
+          onChange={(role) => {
+            edit({ role });
+          }}
+        />
         <p className={f.note}>
           {asked.role === 'risk'
             ? `A row passes when its account has a better Sharpe than holding and falls at most ${format(risk_fall_pct, 'count')}% as far (Settings › Calculations), out of sample and on the holdout.`
