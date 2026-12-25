@@ -166,7 +166,8 @@ def settings_status(
 @router.post("/bars-cache/clear", response_model=ClearOut)
 def clear_bars_cache(service: Annotated[BarService, Depends(get_bar_service)]) -> ClearOut:
     """Move every series that can be downloaded again aside (Yahoo's intraday bars older than
-    Yahoo serves stay); strategies, accounts, settings and every other table are untouched."""
+    Yahoo serves and a stopped symbol's daily ones stay); strategies, accounts, settings and every
+    other table are untouched."""
     return ClearOut(bars=service.clear_cache(), can_undo=True)
 
 

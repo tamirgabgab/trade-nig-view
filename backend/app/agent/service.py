@@ -48,7 +48,6 @@ from pydantic import BaseModel, Field
 from app.api.agents import Advanced, Desk, advance, reconcile, started_of
 from app.api.evaluation import band_state
 from app.api.recommendations import BoardOut, get_recommendations, models_of
-from app.backtest import trend_portfolio as tp
 from app.backtest.leaderboard import midnight
 from app.backtest.market import close_times
 from app.backtest.profiles import PROFILES, ProfileId
@@ -58,7 +57,7 @@ from app.data.trading_calendar import nyse_hours
 from app.display import fmt
 from app.errors import ChartLabError
 from app.models.agents import POLL_S
-from app.models.bars import Interval
+from app.models.bars import ENDED, Interval
 from app.models.settings import Agents
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -75,7 +74,7 @@ from .accounts import (
 from .definition import AgentDefinition
 from .journal import JournalChangedError, JournalRow
 from .reconcile import Report
-from .trend import infos_of, last_close, stored
+from .trend import TrendState, answered, infos_of, last_close, session_of, stored
 
 logger = logging.getLogger(__name__)
 
@@ -322,9 +321,12 @@ class AgentService:
         if not any(due):
             return None
         try:
-            return advance(self._desk, agent_id, None, now)
+            done = advance(self._desk, agent_id, None, now)
         except TooFewBarsError:  # its first session has no closed bar yet
             return None
+        if done.ran.trend is not None:
+            notes += _ended_note(agent_id, name, definition.profile, done.ran.trend, last)
+        return done
 
     def reconcile_due(self) -> int:
         """Reconcile each account due (module docstring): the thread's, after its step, outside
@@ -355,6 +357,8 @@ class AgentService:
             held = self._desk.journal.report(agent_id)
             done = -1 if held is None else Report.model_validate_json(held).cursor
         upto = min(max(runs), reach)
+        # Nothing due up to ``upto`` from here, failed or not; a retired account never runs again.
+        self._reconciled[agent_id] = sys.maxsize if status_of(rows) == "retired" else upto
         if _session_closed(max(done, _midnight(definition.start)), upto):
             if definition.trend is None:  # its bars are final when it decides
                 try:
@@ -362,11 +366,11 @@ class AgentService:
                     made = 1
                 except (ChartLabError, ProviderError, ValueError) as e:
                     logger.warning("Account %s was not reconciled: %s", document["name"], e)
+                except Exception:  # its band is judged all the same
+                    logger.exception("Account %s was not reconciled", document["name"])
             notes = self._band(agent_id, str(document["name"]), definition, now)
             with self.lock:
                 self._add(notes, now)
-        # Nothing due up to ``upto`` now; a retired account never runs again.
-        self._reconciled[agent_id] = sys.maxsize if status_of(rows) == "retired" else upto
         return made
 
     def _band(  # noqa: PLR0911 - one state, one note
@@ -528,33 +532,38 @@ class AgentService:
         close before its start, which decides its opening purchases) and every asset has its bar,
         or stopped trading (``app.agent.trend``); each one's bars are downloaded again as
         ``_closed`` does."""
-        service, behind, ended = self._desk.service, list[str](), dict[str, int]()
+        service, behind, ended = self._desk.service, list[str](), 0
         try:
             infos, gone = infos_of(service, definition.symbols)
             newest = last_close(infos[0], cursor)
             opening = last_close(infos[0], _midnight(definition.start))
             if newest < opening or (last is not None and newest <= last):
                 return False
-            for info in infos:
-                failed = False
+        except (ChartLabError, ValueError) as e:
+            logger.warning("The bars of %s could not be checked: %s", name, e)
+            return False
+        for info in infos:
+            try:
                 if info.symbol in gone:
                     bars = stored(service, info)
                 else:
                     final = float(newest + wait_of(definition.profile))
-                    failed = service.history(info, Interval.D1, fresh_after=final).stale
+                    service.history(info, Interval.D1, fresh_after=final)
                     bars = service.get_bars(info.symbol, Interval.D1, limit=3)
-                times = bars.frame.time
-                if newest in close_times(times, Interval.D1, info):
-                    continue
-                # A download that failed says nothing; a wrong empty answer is put right by the
-                # next one: the account is run from its start again.
-                if len(times) and midnight(newest) - int(times[-1]) > tp.ENDED and not failed:
-                    ended[info.symbol] = int(times[-1])
-                else:
-                    behind.append(info.symbol)
-        except (ChartLabError, ValueError) as e:
-            logger.warning("The bars of %s could not be checked: %s", name, e)
-            return False
+            except (ChartLabError, ValueError) as e:  # none of its bars can be read
+                logger.warning("The bars of %s could not be checked: %s", name, e)
+                behind.append(info.symbol)
+                continue
+            times = bars.frame.time
+            if newest in close_times(times, Interval.D1, info):
+                continue
+            # A wrong empty answer is put right by the next one: the account is run from its
+            # start again.
+            asked = min(midnight(newest), answered(service, info, gone))
+            if len(times) and asked - int(times[-1]) > ENDED:
+                ended += 1
+            else:
+                behind.append(info.symbol)
         if behind and self._waiting.get(agent_id) != newest and cursor - newest > WAITS_S:
             self._waiting[agent_id] = newest
             more = " and more" if len(behind) > SHOWN else ""
@@ -565,22 +574,7 @@ class AgentService:
             )
             title = f"{name}: waits for an asset"
             notes.append(_note("account", title, body, definition.profile, agent_id))
-        if behind or len(ended) == len(infos):  # all of them: the bars, not the assets
-            return False
-        seen = 0 if last is None else midnight(last_close(infos[0], last))
-        fresh = [
-            f"{s} (last bar {datetime.fromtimestamp(t, UTC):%Y-%m-%d})"
-            for s, t in ended.items()
-            if seen <= t  # no run since: this one says it
-        ]
-        if fresh:
-            body = (
-                f"No bar for over ten days of {', '.join(fresh)}. What is held of it is sold at "
-                "its last price at the next rebalance, and the account goes on with the others."
-            )
-            title = f"{name}: an asset stopped trading"
-            notes.append(_note("account", title, body, definition.profile, agent_id))
-        return True
+        return not behind and ended < len(infos)  # all of them: the bars, not the assets
 
     def _read_notes(self) -> tuple[int, Notes]:
         found = self._notes.get(DOCUMENT)
@@ -640,6 +634,25 @@ def _account_note(agent_id: str, name: str, profile: ProfileId, rows: Sequence[J
     return _note(
         "account", f"{name}: {_counted(rows)}", body[:1].upper() + body[1:], profile, agent_id
     )
+
+
+def _ended_note(
+    agent_id: str, name: str, profile: ProfileId, trend: TrendState, last: int | None
+) -> list[Note]:
+    """The assets that stopped trading since the ``last`` run (none yet: all that did)."""
+    seen = date.min if last is None else session_of(trend.legs[0].info, last)
+    fresh = [
+        f"{x.info.symbol} (last bar {x.ended})"
+        for x in trend.legs
+        if x.ended is not None and seen <= x.ended
+    ]
+    if not fresh:
+        return []
+    body = (
+        f"No bar for over ten days of {', '.join(fresh)}. What is held of it is sold at its last "
+        "price at the next rebalance, and the account goes on with the others."
+    )
+    return [_note("account", f"{name}: an asset stopped trading", body, profile, agent_id)]
 
 
 def _stop_note(agent_id: str, name: str, profile: ProfileId, row: JournalRow) -> Note:

@@ -126,8 +126,16 @@ from which day half of its symbols are in.
 | 22 | medium | A saved run that Claude reads carried its model's description, with the holdout's result in it (ADR 0043: Claude never sees one) | **fixed:** left out, as is an account's own mark | `test_catalog.py` |
 | 23 | low | Eight places in the guide and the README: the research agent's old place, the default rate, a stopped account that "resumes", which test chooses its numbers again | **fixed** | read against the screens |
 
-**What the five corrected calculations moved,** on the same bars: Portfolio nothing; Long-term's return after tax by about 0.01
-points a year; no row's verdict and no robustness result.
+### The review of the fixes themselves
+| # | Severity | What | Now | Checked by |
+|---|---|---|---|---|
+| 24 | medium | Retire, or a run by hand, could sell an asset as one that stopped trading only because its downloads had failed for ten days | **fixed:** it stopped only when a provider answered after them | `test_trend_accounts.py` |
+| 25 | medium | **Clear the bars cache** took the daily bars of a stopped asset, which no provider has any more: the account stood still again | **fixed:** they stay | `test_bar_cache.py` |
+| 26 | low | A run that failed after an asset stopped sent the note about it again at every check | **fixed:** the note comes with the run | `test_trend_accounts.py` |
+| 27 | low | An account whose reconciliation failed on a bug was tried again every 30 seconds, and its stop rule was not checked | **fixed:** checked all the same, and tried at the next session | `test_accounts.py` |
+
+**What the five corrected calculations moved,** on the same bars: Portfolio nothing; the return a year after tax of Position
+and Long-term by about 0.01 points; no row's verdict and no robustness result.
 
 ## Known limits, left as they are
 - **A saved model's name says whether it passed, the holdout included.** Claude reads names, so it learns that one bit of the

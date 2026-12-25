@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agent import accounts as acc
+from app.agent import service as service_module
 from app.agent.service import AgentService, describe
 from app.agent.trend import HISTORY_LIMIT
 from app.api import failures
@@ -20,7 +21,7 @@ from app.api.agents import Desk
 from app.backtest.market import close_times
 from app.data.bar_service import BarService
 from app.data.trading_calendar import nyse_hours
-from app.errors import SymbolNotFoundError
+from app.errors import NoDataError, SymbolNotFoundError
 from app.models.bars import Interval
 from app.models.symbols import SymbolInfo
 from app.tools import catalog
@@ -37,6 +38,7 @@ clock = live.clock  # the fixture
 
 SYMBOLS = ["AAPL", "SPY", "MSFT", "JPM"]
 FIRST = date(2026, 11, 2)
+JPM_LAST = (date(2026, 11, 5) - date(1970, 1, 1)).days * 86_400  # the last bar of the one that ends
 
 
 def _closes(first: date, last: date) -> list[int]:
@@ -292,6 +294,65 @@ def test_an_account_keeps_whether_its_row_passed_on_the_holdout(
     assert [v is not None for v in held.values()].count(True) == 1  # only the top row is run on it
 
 
+def _upto(out: Any) -> Any:
+    n = int(np.searchsorted(out.frame.time, JPM_LAST, side="right"))
+    return live.replace(out, frame=out.frame.take(slice(0, n)))
+
+
+def _end_jpm(bars: BarService, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = bars.get_bars
+
+    def ended(symbol: str, interval: Any, limit: int = 1, **kwargs: Any) -> Any:
+        if symbol != "JPM":
+            return real(symbol, interval, limit=limit, **kwargs)
+        out = _upto(real(symbol, interval, limit=HISTORY_LIMIT, **kwargs))
+        return live.replace(out, frame=out.frame.take(slice(-limit, None)))
+
+    monkeypatch.setattr(bars, "get_bars", ended)
+
+
+def test_an_asset_whose_downloads_fail_is_not_sold_as_one_that_stopped(
+    api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0271: a download that failed says nothing about it. The account waits, and Retire sells
+    at the last close its assets share."""
+    monkeypatch.setattr(board, "date", Friday)
+    _board(api, rhythms=["week"])
+    account = _start(api, "average")["id"]
+    service = _service(api, clock)
+    service.step()
+    bars = cast(BarService, _state(api).bar_service)
+    coverage, history = bars.coverage, bars.history
+
+    def failing(symbol: SymbolInfo, base: Interval) -> Any:
+        held = coverage(symbol, base)
+        assert held is not None
+        return live.replace(held, fetched_at=JPM_LAST + 86_000) if symbol.symbol == "JPM" else held
+
+    def unread(symbol: SymbolInfo, *args: Any, **kwargs: Any) -> Any:
+        if symbol.symbol == "JPM":
+            raise NoDataError("No 1D data for JPM")
+        return history(symbol, *args, **kwargs)
+
+    _end_jpm(bars, monkeypatch)
+    monkeypatch.setattr(bars, "coverage", failing)
+    closes = _closes(FIRST, date(2026, 11, 20))
+    assert sum(_step(service, clock, close) for close in closes[:-1]) == 4  # to the 5th
+    clock.now = _at(closes[-1] + 7 * 3600)
+    with monkeypatch.context() as m:
+        m.setattr(bars, "history", unread)  # not one bar of it: the account says it waits
+        assert service.step().accounts == 0
+    said = [n for n in service.notes().log if "JPM" in n.body]
+    assert {n.title for n in said} == {"Trend average: waits for an asset"}
+    assert "2026-11-20" in said[-1].body
+    legs = api.get(f"/api/accounts/{account}").json()["now"]["legs"]
+    assert all(x["ended"] is None for x in legs)
+    done = api.post(f"/api/accounts/{account}/retire", json=WHY)
+    assert (done.status_code, done.json()["status"]) == (200, "retired")
+    rows = [r for r in _journal(api, account) if r["kind"] in ("order", "fill")]
+    assert max(r["known_at"] for r in rows) <= closes[3]
+
+
 def test_an_asset_that_stopped_trading_does_not_stop_the_account(
     api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -303,31 +364,29 @@ def test_an_asset_that_stopped_trading_does_not_stop_the_account(
     service = _service(api, clock)
     service.step()
     closes = _closes(FIRST, date(2026, 11, 20))  # the fixtures' last
-    last = (date(2026, 11, 5) - date(1970, 1, 1)).days * 86_400
     bars = cast(BarService, _state(api).bar_service)
-    real, resolve, cached = bars.get_bars, bars.resolve, bars.cached
-
-    def upto(out: Any) -> Any:
-        n = int(np.searchsorted(out.frame.time, last, side="right"))
-        return live.replace(out, frame=out.frame.take(slice(0, n)))
-
-    def ended(symbol: str, interval: Any, limit: int = 1, **kwargs: Any) -> Any:
-        if symbol != "JPM":
-            return real(symbol, interval, limit=limit, **kwargs)
-        out = upto(real(symbol, interval, limit=HISTORY_LIMIT, **kwargs))
-        return live.replace(out, frame=out.frame.take(slice(-limit, None)))
+    resolve, cached = bars.resolve, bars.cached
 
     def unknown(symbol: str) -> Any:
         if symbol == "JPM":
             raise SymbolNotFoundError("Unknown symbol 'JPM' (not in the universe)")
         return resolve(symbol)
 
-    monkeypatch.setattr(bars, "get_bars", ended)
+    _end_jpm(bars, monkeypatch)
+    advance, tries = service_module.advance, list[int]()
+
+    def flaky(*args: Any) -> Any:
+        if args[-1] >= _at(closes[-5]) and len(tries) < 2:
+            tries.append(1)
+            raise ZeroDivisionError  # the first two runs without it
+        return advance(*args)
+
+    monkeypatch.setattr(service_module, "advance", flaky)
     ran = [_step(service, clock, close) for close in closes[:-1]]
     days = [_at(c).date().isoformat() for c, n in zip(closes, ran, strict=False) if n == 0]
-    assert (days[0], days[-1]) == ("2026-11-06", "2026-11-13")  # the 16th: eleven days
+    assert (days[0], days[-1]) == ("2026-11-06", "2026-11-17")  # the 16th: eleven days
     said = [n for n in service.notes().log if "stopped trading" in n.title]
-    assert len(said) == 1  # once, a restart or not
+    assert len(said) == 1  # once, with the run that sells it; a restart or not
     assert "JPM (last bar 2026-11-05)" in said[0].body
     rows = _journal(api, account)
     assert not any(r["detail"]["diverged"] for r in rows if r["kind"] == "run")
@@ -340,7 +399,7 @@ def test_an_asset_that_stopped_trading_does_not_stop_the_account(
     monkeypatch.setattr(bars, "resolve", unknown)
 
     def kept(info: SymbolInfo, base: Interval) -> Any:
-        return upto(cached(info, base))
+        return _upto(cached(info, base))
 
     monkeypatch.setattr(bars, "cached", kept)
     again = api.get(f"/api/accounts/{account}")

@@ -205,6 +205,29 @@ def test_clear_keeps_only_what_cannot_be_downloaded_again_and_undo_restores(
     assert cache.undo_clear() == 0
 
 
+def test_clear_keeps_the_daily_bars_of_a_symbol_that_stopped_trading(tmp_path: Path) -> None:
+    """ADR 0271: no provider has them any more, and a paper account may still read them. One whose
+    downloads fail since its last bar, or that Alpaca serves, is downloaded again."""
+    cache = BarCache(tmp_path / "bars.db")
+    end = date_to_ts(DAYS[-1])
+    later = end + 11 * 86_400
+
+    def put(symbol: str, source: str, shift: int, fetched_at: int) -> None:
+        close = [1.0, 2.0, 3.0]
+        times = bars(DAYS, close).time + shift
+        frame = BarFrame.from_columns(times, close, close, close, close)
+        cache.store(symbol, "1D", frame, covered_start_ts=0, covered_end_ts=later,
+                    fetched_at=fetched_at, source=source)  # fmt: skip
+
+    put("LIVE", "yahoo", 11 * 86_400, later)
+    put("GONE", "yahoo", 0, later)
+    put("FAILS", "yahoo", 0, end)
+    put("PAST", "alpaca", 0, later)
+    assert cache.clear({}) == 9
+    assert [s for s in ("LIVE", "GONE", "FAILS", "PAST") if len(cache.read(s, "1D"))] == ["GONE"]
+    assert cache.coverage("GONE", "1D") is not None
+
+
 def test_a_clear_that_fails_halfway_leaves_every_bar_where_it_was(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

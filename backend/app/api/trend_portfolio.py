@@ -53,7 +53,7 @@ from app.backtest.profiles import ProfileId
 from app.backtest.trend_portfolio import Point, Rhythm, Way
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
-from app.models.bars import SECONDS_PER_DAY, FloatArray
+from app.models.bars import ENDED, SECONDS_PER_DAY, FloatArray
 from app.models.calc import (
     CAPITAL,
     COST_PCT,
@@ -240,7 +240,7 @@ def load(document: Document, service: BarService) -> tuple[Loaded, dict[str, str
     newest = max((int(x.frame.time[-1]) for x in listings), default=0)
     for x in listings:
         head = (kept or [x])[0].info
-        if int(x.frame.time[-1]) < newest - tp.ENDED:  # the shared days would end with it
+        if int(x.frame.time[-1]) < newest - ENDED:  # the shared days would end with it
             skipped[x.info.symbol] = f"Its bars end on {lb.day_of(int(x.frame.time[-1]))}"
         elif x.info.currency != head.currency:
             skipped[x.info.symbol] = f"In {x.info.currency}, not in {head.currency} as the first"

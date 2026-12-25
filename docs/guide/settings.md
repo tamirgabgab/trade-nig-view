@@ -859,8 +859,8 @@ field below applies at once.
 
 - **On disk:** the size of `app.db`, `bars.db` and the backups.
 - **Clear the bars cache:** the bars that can be downloaded again go; Yahoo's intraday bars older than Yahoo still
-  serves stay (only a [backup](learn:guide-data#backups) has them), and so do the strategies, accounts, settings,
-  order flow, auctions, news and every other table. It asks first (unless **Ask before** is **Never**), and
+  serves stay (only a [backup](learn:guide-data#backups) has them), and so do the daily bars of a symbol that stopped
+  trading, the strategies, accounts, settings, order flow, auctions, news and every other table. It asks first (unless **Ask before** is **Never**), and
   **Undo** in the message puts the bars back until ChartLab is restarted. `bars.db` keeps its size until the next
   start; the space then goes to new bars.
 - **Back app.db up:** **When a day old** at first, or once a day from an hour (**From 03:00**).

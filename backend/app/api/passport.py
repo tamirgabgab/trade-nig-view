@@ -77,7 +77,7 @@ from app.data.synthetic_shuffle import shuffled_together
 from app.data.trading_calendar import calendar_for
 from app.errors import RevisionConflictError
 from app.indicators.catalog import get_spec
-from app.models.bars import BarFrame, Interval
+from app.models.bars import ENDED, BarFrame, Interval
 from app.models.calc import PASSPORT_KEEP_PCT, PassportKeepPct
 from app.models.symbols import SymbolInfo
 from app.storage.documents import Document, DocumentStore
@@ -207,7 +207,7 @@ def _shuffles(
         return "Its indicator reads other symbols' bars, which the copies do not have"
     if len({calendar_for(x.info) for x in listings}) > 1:
         return "Its symbols trade on different days: no one order fits them all"
-    ended = [x.info.symbol for x in listings if int(x.frame.time[-1]) < holdout - tp.ENDED]
+    ended = [x.info.symbol for x in listings if int(x.frame.time[-1]) < holdout - ENDED]
     if ended:
         return f"{', '.join(ended)} stopped trading: the copies would end there, the account not"
     return SHUFFLES

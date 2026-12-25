@@ -121,7 +121,7 @@ export function StorageSettings() {
               {
                 title: 'Clear the bars cache?',
                 message:
-                  'The bars that can be downloaded again go; Yahoo’s old intraday bars, strategies, accounts and settings stay. Undo in the next message puts them back.',
+                  'The bars that can be downloaded again go; Yahoo’s old intraday bars, a stopped symbol’s daily ones, strategies, accounts and settings stay. Undo in the next message puts them back.',
                 confirmLabel: 'Clear the bars cache',
                 run: clear,
               },

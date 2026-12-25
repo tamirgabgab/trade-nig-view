@@ -603,10 +603,19 @@ def test_an_account_that_fails_stops_no_other(
     assert ran() == [0, 1]
     clock.now = _at(second + acc.FINAL_S)
     assert service.step().accounts == 2
+    judged: list[str] = []
+    band = service_module.band_state
+
+    def seen(desk: Desk, agent_id: str, now: datetime) -> Any:
+        judged.append(agent_id)
+        return band(desk, agent_id, now)
+
     with monkeypatch.context() as m:
         m.setattr(service_module, "reconcile", broken(service_module.reconcile))
+        m.setattr(service_module, "band_state", seen)
         assert service.reconcile_due() == 1
-    assert service.reconcile_due() == 1  # the one that failed is still due
+    assert judged == ids  # its band is judged all the same
+    assert service.reconcile_due() == 0  # it waits for the next session, not for the next poll
     assert ran() == [1, 2]
 
 

@@ -44,6 +44,8 @@ IntArray = npt.NDArray[np.int64]
 
 SECONDS_PER_MINUTE = 60
 SECONDS_PER_DAY = 86_400
+#: No bar for this long while other symbols have theirs: the symbol stopped trading.
+ENDED = 10 * SECONDS_PER_DAY
 
 
 class Interval(StrEnum):

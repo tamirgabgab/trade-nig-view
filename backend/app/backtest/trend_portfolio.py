@@ -72,8 +72,6 @@ from .runs import hold
 READY = 252
 #: Daily returns of the deviation that shares the capital: three months.
 VOL = 63
-#: No bar for this long: the asset stopped trading.
-ENDED = 10 * SECONDS_PER_DAY
 #: Relative change of :math:`V'` at which its solution has settled.
 SETTLED = 1e-13
 

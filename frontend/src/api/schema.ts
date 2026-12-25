@@ -7026,7 +7026,8 @@ export interface paths {
         /**
          * Clear Bars Cache
          * @description Move every series that can be downloaded again aside (Yahoo's intraday bars older than
-         *     Yahoo serves stay); strategies, accounts, settings and every other table are untouched.
+         *     Yahoo serves and a stopped symbol's daily ones stay); strategies, accounts, settings and every
+         *     other table are untouched.
          */
         post: operations["clear_bars_cache_api_bars_cache_clear_post"];
         delete?: never;

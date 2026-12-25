@@ -11,10 +11,11 @@ close before the first session: the opening purchases are known before that sess
 **A pause** (``runner``'s: the closes after a ``pause`` row's cursor, to its ``resume``'s) makes
 each rebalance decided in it sell only; what was decided before it fills as decided.
 
-**An asset that stops trading** (``tp.ENDED`` with no bar while the others trade, ADR 0271) keeps
-its last price; it is worth nothing in the next decision, which sells it at that price, and the
-others share its part. It stays out, also if its bars come back: a run on other days than the
-journal's would be another account. One the universe no longer knows is read from what is stored.
+**An asset that stops trading** (``ENDED`` with no bar while the others trade and a provider
+answers for it, ADR 0271) keeps its last price; it is worth nothing in the next decision, which
+sells it at that price, and the others share its part. It stays out, also if its bars come back: a
+run on other days than the journal's would be another account. One the universe no longer knows is
+read from what is stored.
 
 **Events.** Each asset a decision moves is an ``order`` row (``buy`` or ``sell``), known at that
 close, and a ``fill`` row at the next open, known when that bar closed. The lines are netted into
@@ -42,7 +43,7 @@ from app.data.bar_service import BarService, BarsResult
 from app.data.sessions import session_days
 from app.data.trading_calendar import hours_of, nyse_hours
 from app.errors import SymbolNotFoundError
-from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
+from app.models.bars import ENDED, SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
 from .definition import AgentDefinition, TrendLine, TrendPlan
@@ -130,25 +131,35 @@ def stored(service: BarService, info: SymbolInfo) -> BarsResult:
     return BarsResult(info, Interval.D1, True, frame, False, held.source, stale=True)
 
 
-def _ended(listed: Sequence[tuple[SymbolInfo, BarFrame]], first: int) -> dict[int, int]:
+def answered(service: BarService, info: SymbolInfo, gone: set[str]) -> float:
+    """When a provider last answered for an asset's daily bars: a download that failed since says
+    nothing about it. One the universe no longer knows is asked for no more."""
+    held = None if info.symbol in gone else service.coverage(info, Interval.D1)
+    return float("inf") if held is None else held.fetched_at
+
+
+def _ended(
+    listed: Sequence[tuple[SymbolInfo, BarFrame]], first: int, asked: Sequence[float]
+) -> dict[int, int]:
     """The last bar of each asset (by its place) that stopped trading: the first gap over
-    ``tp.ENDED`` in its bars, or to the others' newest, that ends after the day ``first``."""
+    ``ENDED`` in its bars, or to the others' newest as far as it was ``answered``, that ends
+    after the day ``first``."""
     newest = max((int(f.time[-1]) for _, f in listed if len(f)), default=0)
     out: dict[int, int] = {}
     for i, (_, f) in enumerate(listed):
-        after = np.append(f.time[1:], newest)[: len(f)]
-        gaps = np.flatnonzero((after - f.time > tp.ENDED) & (after >= first * SECONDS_PER_DAY))
+        after = np.append(f.time[1:], int(min(newest, asked[i])))[: len(f)]
+        gaps = np.flatnonzero((after - f.time > ENDED) & (after >= first * SECONDS_PER_DAY))
         if len(gaps):
             out[i] = int(gaps[0])
     return out
 
 
 def _assets(
-    listed: list[tuple[SymbolInfo, BarFrame]], first: int
+    listed: list[tuple[SymbolInfo, BarFrame]], first: int, asked: Sequence[float]
 ) -> tuple[tp.Assets, dict[int, date]]:
     """The assets on the days they share, and the last day of each one that stopped trading: its
     last price from there on."""
-    ended = _ended(listed, first)
+    ended = _ended(listed, first, asked)
     if not ended:
         return tp.assets_of(listed), {}
     days = np.unique(np.concatenate([f.time for _, f in listed]))
@@ -195,7 +206,7 @@ def run_trend(
         n = np.searchsorted(close_times(r.frame.time, Interval.D1, r.symbol), cursor, side="right")
         listed.append((r.symbol, r.frame.take(slice(0, int(n)))))
     first = (definition.start - EPOCH).days
-    a, ended = _assets(listed, first)
+    a, ended = _assets(listed, first, [answered(service, i, gone) for i in infos])
     n = len(a.times)
     if n == 0:
         raise TooFewBarsError("None of its assets has a bar yet")

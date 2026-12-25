@@ -59,7 +59,9 @@ def _service(frames: dict[str, BarFrame]) -> BarService:
             symbol=info(symbol), frame=frames[symbol], source="fixture", provisional_from=None
         )
 
-    return cast(BarService, SimpleNamespace(resolve=info, get_bars=get_bars))
+    def coverage(*_: Any) -> None: ...  # asked just now
+
+    return cast(BarService, SimpleNamespace(resolve=info, get_bars=get_bars, coverage=coverage))
 
 
 def _definition(lines: list[tuple[list[int], str]], start: int = START) -> AgentDefinition:

@@ -14,7 +14,9 @@ The cache is disposable: deleting the file is always safe.
 Settings > Storage's *Clear the bars cache* (DEF5, ADR 0129) renames the tables to
 ``cleared_bars`` and ``cleared_coverage`` and brings back only what cannot be downloaded again, so
 it can be undone until the next clear or the app's next start (``drop_cleared``). A series of
-Yahoo's intraday bars older than Yahoo still serves (``keep``) stays: nothing could bring it back.
+Yahoo's intraday bars older than Yahoo still serves (``keep``) stays, and so do the daily bars of a
+symbol that stopped trading (``ENDED``), which a paper account may still read (ADR 0271): nothing
+could bring them back.
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from app.models.bars import BarFrame
+from app.models.bars import ENDED, BarFrame
 
 SCHEMA_VERSION = 1
 
@@ -231,8 +233,9 @@ class BarCache:
         """Move every series but the ones ``keep`` protects aside; the bars moved.
 
         ``keep`` maps an interval to the oldest time Yahoo still serves it: a series of that
-        interval with a Yahoo bar before it stays. The tables are renamed, not copied (the file
-        does not grow); the last clear's side tables go first.
+        interval with a Yahoo bar before it stays. So does the daily one of a symbol that stopped
+        trading. The tables are renamed, not copied (the file does not grow); the last clear's
+        side tables go first.
         """
         with self._connect() as conn:
             # One transaction, DDL included (sqlite3 opens one only before DML): no reader sees
@@ -245,6 +248,14 @@ class BarCache:
                 "INSERT INTO kept SELECT DISTINCT symbol, interval FROM bars"
                 " WHERE interval = ? AND source = 'yahoo' AND ts < ?",
                 keep.items(),
+            )
+            conn.execute(
+                "INSERT INTO kept SELECT b.symbol, b.interval FROM bars b"
+                " JOIN coverage c ON c.symbol = b.symbol AND c.interval = b.interval"
+                " WHERE b.interval = '1D' AND b.source = 'yahoo' GROUP BY b.symbol HAVING"
+                " MIN((SELECT MAX(ts) FROM bars WHERE interval = '1D'), c.fetched_at)"
+                " - MAX(b.ts) > ?",
+                (ENDED,),
             )
             for statement in _CLEAR:
                 conn.execute(statement)

@@ -14,14 +14,17 @@ or read the wrong setting. Each changes a result or a trading rule, so the user 
 **An asset of a trend portfolio's account that stops trading** (the user's answer: sell and go on). The account decides on the
 days its assets share, so an asset with no more bars stopped it for good.
 
-- **Stopped** is no bar for more than ten days while the others trade, the limit the board already leaves a symbol out by. A
-  download that failed says nothing about it: the account waits.
+- **Stopped** is no bar for more than ten days while the others trade, the limit the board already leaves a symbol out by, and
+  a provider that answered after them. A download that failed says nothing about it: the account waits, and so do a run and
+  Retire by hand.
 - It keeps its last price, is worth nothing in the next decision, and is sold at that price at the next open after it. The
   others share its part. Before it is sold a merger's or a bankruptcy's real price is not known, so this is an assumption.
 - It stays out when its bars come back: the account is computed from its start on every run, and one that let it in again
   would no longer be the journal's.
 - One note says so, and the account's page names it. An asset the universe no longer has is read from the stored bars, and a
   symbol that an account trades is not removed (409, as for a watchlist).
+- **Clear the bars cache** (ADR [0129](0129-data-storage-and-memory.md)) keeps the daily bars of a symbol that stopped trading
+  by the same rule: no provider has them any more, and the account is computed from them on every run.
 - The days waited are decided when the account goes on, as after any day with no backend.
 
 **A saved model that a live account trades** is neither deleted nor given other rules (409 `model_in_use`): retire the account
