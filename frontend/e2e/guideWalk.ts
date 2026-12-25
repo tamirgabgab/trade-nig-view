@@ -1002,6 +1002,8 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     });
     expect(trend.ok(), await trend.text()).toBe(true);
     const { id } = (await trend.json()) as { id: string };
+    await button(accounts, 'Update now').click(); // the page did not open it: its list is read anew
+    await accounts.getByRole('button', { name: 'Portfolio 1 running' }).waitFor();
     await view.getByRole('tab', { name: 'Stages' }).click();
     await button(view, 'Guide trend').click();
     const portfolioAccount = view.getByRole('region', { name: 'Guide trend' });

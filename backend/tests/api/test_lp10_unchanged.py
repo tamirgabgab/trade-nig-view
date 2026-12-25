@@ -81,10 +81,13 @@ def test_a_paper_account_reads_as_before(
     # BT1's interest on idle cash is Settings', on at first: off here, as it was.
     off = {"calculations": {"risk_free_pct": 0, "cash_interest": False}}
     assert api.put("/api/settings", json={"revision": 0, "settings": off}).status_code == 200
-    account = _open(api)["id"]
+    account = _open(api, stop_below_band=False)["id"]  # BT4's rule is on at first: off, as it was
     service = _service(api, clock)
     for close in _closes(date(2026, 11, 2), date(2026, 11, 20)):
         clock.now = _at(close + FINAL_S)
         service.step()
     got = _stable(api.get(f"/api/accounts/{account}").json())
+    for new in ("trend", "stop_rule", "retired_why", "now"):  # BT4's: none here
+        assert got.pop(new) is None
+    assert got.pop("paused_by_rule") is False
     assert got == near(_before("account", got))
