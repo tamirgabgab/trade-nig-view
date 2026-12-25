@@ -6,8 +6,8 @@ import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
 
 /**
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
- * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0260) and
- * BT3 (ADR 0261): 2096 to 2101.
+ * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
+ * BT3 (ADR 0262): 2106 to 2111.
  */
 
 let model: string | null = null;
@@ -169,7 +169,7 @@ test('one account of many assets, and its robustness', async ({ page }) => {
 
   await demoStep(
     page,
-    '2096',
+    '2106',
     'Leaderboard › Portfolio: one account of many assets, with the trend times and how often it may trade',
     async () => {
       await board.getByRole('radio', { name: 'Portfolio' }).click();
@@ -189,7 +189,7 @@ test('one account of many assets, and its robustness', async ({ page }) => {
 
   await demoStep(
     page,
-    '2097',
+    '2107',
     'Three ways side by side: fixed times, times searched again in every window, and all of them at once',
     async () => {
       const started = page.waitForResponse((r) => r.url().endsWith('/trend-portfolio/run'));
@@ -206,7 +206,7 @@ test('one account of many assets, and its robustness', async ({ page }) => {
 
   await demoStep(
     page,
-    '2098',
+    '2108',
     'The open row: its account against holding, 60/40 for information, and its shares at the newest close',
     async () => {
       const account = board.getByRole('table', { name: /^Account of / });
@@ -220,7 +220,7 @@ test('one account of many assets, and its robustness', async ({ page }) => {
 
   await demoStep(
     page,
-    '2099',
+    '2109',
     'Check robustness: six tests of the account, one thing changed at a time',
     async () => {
       const check = board.getByRole('button', { name: 'Check robustness' });
@@ -242,7 +242,7 @@ test('one account of many assets, and its robustness', async ({ page }) => {
 
   await demoStep(
     page,
-    '2100',
+    '2110',
     'Settings › Calculations: how much of its Sharpe a row must keep to pass a test, half at first',
     async () => {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();

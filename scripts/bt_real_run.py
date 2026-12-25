@@ -1,4 +1,4 @@
-"""The leaderboard's boards on your own bars, beside the board (BT0 to BT3, ADR 0259 to 0261).
+"""The leaderboard's boards on your own bars, beside the board (BT0 to BT3, ADR 0259 to 0262).
 
 Run on the user's machine, from ``backend/``, ChartLab running or not::
 

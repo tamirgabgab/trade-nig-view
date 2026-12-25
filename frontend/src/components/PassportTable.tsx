@@ -6,7 +6,7 @@ import t from './Leaderboard.module.css';
 import { passText, ratio } from './leaderboardText.ts';
 import { PASSPORT_TESTS, testResult } from './passportText.ts';
 
-/** A robustness check's six tests (BT3, ADR 0261): passed or not, and what was left. */
+/** A robustness check's six tests (BT3, ADR 0262): passed or not, and what was left. */
 export function PassportTable({ passport: p, name }: { passport: Passport; name: string }) {
   const role = p.tests.some((x) => x.roles !== null && x.roles !== undefined);
   return (

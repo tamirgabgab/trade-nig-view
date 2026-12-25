@@ -451,10 +451,10 @@ user's machine.
   every row is judged by that as one account of its symbols, beside holding them, with the result after tax for
   information. A ready list has 20 diversified ETFs, and `scripts/bt_real_run.py` runs all four profiles and the portfolio on
   your own bars without touching the board.
-- **One account of many assets** (BT2, ADR 0260): a fifth board, **Portfolio**, holds each asset by how many of its trend times
+- **One account of many assets** (BT2, ADR 0261): a fifth board, **Portfolio**, holds each asset by how many of its trend times
   returned more than cash, more of the calmer ones, and the rest in cash. Three ways stand side by side: fixed times once a
   month, a search that chooses how many times, which and how often again in every window, and every choice at once.
-- **A robustness check of a model** (BT3, ADR 0261): on any leaderboard row, six tests of the same trades with doubled costs, a
+- **A robustness check of a model** (BT3, ADR 0262): on any leaderboard row, six tests of the same trades with doubled costs, a
   bar late, moved numbers, later starts, without the best part and against shuffled prices. It never reads the holdout, it is
   kept with the row and its saved models, and a paper account on a model without it, or with a failed test, starts after you
   tick that you have seen it.

@@ -1,4 +1,4 @@
-# ADR 0260 — One account of many assets: a trend portfolio, three ways side by side
+# ADR 0261 — One account of many assets: a trend portfolio, three ways side by side
 
 - Status: Accepted (2026-12-25)
 - Round: BT2 (`docs/BT_PLAN.md`). Builds on ADR [0050](0050-leaderboard-final-models.md) (walk forward, the holdout) and

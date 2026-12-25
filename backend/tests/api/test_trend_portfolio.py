@@ -1,4 +1,4 @@
-"""``/api/trend-portfolio`` (BT2, ADR 0260): the run in the background, its three rows, the gate,
+"""``/api/trend-portfolio`` (BT2, ADR 0261): the run in the background, its three rows, the gate,
 what is left out and why, the top row's holdout, one run at a time."""
 
 from __future__ import annotations

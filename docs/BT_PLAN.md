@@ -1,7 +1,7 @@
 # Phase BT — Bots that stand up to a test (plan)
 
 - Status: **BT0 and BT1 done** (2026-12-24, ADR [0259](adr/0259-a-fair-yardstick-for-a-model.md)); **BT2 and BT3 done**
-  (2026-12-25, ADR [0260](adr/0260-one-account-of-many-assets.md) and [0261](adr/0261-a-robustness-check-before-an-account.md)). BT4
+  (2026-12-25, ADR [0261](adr/0261-one-account-of-many-assets.md) and [0262](adr/0262-a-robustness-check-before-an-account.md)). BT4
   to BT6 are proposals: each starts only when the user asks for it.
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
@@ -84,7 +84,7 @@ four trend times (5 days to 12 months) and five rebalance rhythms.
 Moving the start day alone moves a 21-day rhythm's Sharpe between 0.59 and 0.72, so two weeks, a month and a quarter cannot be told
 apart. Choosing again every year gave 0.85, the average of every combination 0.84 and the fixed formula 0.83; the choice jumped from
 year to year. (A sketch before the engine, with the real short rate as cash. The engine as built, with cash at 2% and a walk that
-begins 19 months earlier: the search 0.53, the average 0.61, fixed 0.65; ADR 0260.)
+begins 19 months earlier: the search 0.53, the average 0.61, fixed 0.65; ADR 0261.)
 
 - **How the times are chosen:** three rows beside each other. **Fixed** (1, 3, 6 and 12 months, monthly), **Search** (chooses how many
   times, which, and the rhythm, again in every window) and **Average** (every combination at once).

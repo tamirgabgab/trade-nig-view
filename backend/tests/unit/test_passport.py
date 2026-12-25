@@ -1,4 +1,4 @@
-"""The robustness passport (BT3, ADR 0261): its tests by hand, the replay that is the walk's own
+"""The robustness passport (BT3, ADR 0262): its tests by hand, the replay that is the walk's own
 account, the shuffled copies."""
 
 from __future__ import annotations

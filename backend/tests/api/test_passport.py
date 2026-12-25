@@ -1,4 +1,4 @@
-"""The robustness passport's API (BT3, ADR 0261) on a profile's row and on the portfolio's: the six
+"""The robustness passport's API (BT3, ADR 0262) on a profile's row and on the portfolio's: the six
 tests, kept with the row and the models saved from it, nothing read of the holdout, the refusals."""
 
 from __future__ import annotations

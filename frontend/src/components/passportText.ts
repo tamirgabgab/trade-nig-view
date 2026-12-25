@@ -1,7 +1,7 @@
 import type { Passport, PassportTest } from '../api/leaderboard.ts';
 import { format, formatFraction } from './formatNumber.ts';
 
-/** Each test of a robustness check (BT3, ADR 0261): its name, and what it changes. */
+/** Each test of a robustness check (BT3, ADR 0262): its name, and what it changes. */
 export const PASSPORT_TESTS: Record<PassportTest['id'], readonly [string, string]> = {
   costs: ['Costs doubled', 'Commission, slippage and borrow, each twice what the run paid'],
   late: ['A bar late', 'Every decision acts one bar later'],

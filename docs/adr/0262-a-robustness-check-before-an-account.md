@@ -1,4 +1,4 @@
-# ADR 0261 — A robustness check of a row, and a warning before an account
+# ADR 0262 — A robustness check of a row, and a warning before an account
 
 - Status: Accepted (2026-12-25)
 - Round: BT3 (`docs/BT_PLAN.md`). Builds on ADR [0050](0050-leaderboard-final-models.md),
@@ -40,7 +40,7 @@ have seen this** has to be ticked. Nothing is blocked. The server does not refus
 person, not a rule of the data, and an account that exists is not touched. The check shows beside the account's name.
 
 ## What it measured, before the holdout
-The portfolio's rows (ADR 0260) on the 20 ETFs, at 50%: **Fixed** and **Average** passed all six. **Search** passed five and
+The portfolio's rows (ADR 0261) on the 20 ETFs, at 50%: **Fixed** and **Average** passed all six. **Search** passed five and
 was above 72% of the shuffled copies only.
 
 ## Consequences

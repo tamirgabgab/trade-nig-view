@@ -35,7 +35,7 @@ import { heldBy } from './useHeldSubmit.ts';
 const MAX_SYMBOLS = 40;
 
 /**
- * The trend portfolio (BT2, ADR 0260): one account of many assets, each held by the share of its
+ * The trend portfolio (BT2, ADR 0261): one account of many assets, each held by the share of its
  * trend times above cash. Three ways side by side: fixed times, times chosen again in every
  * window, and every choice at once; judged by the run's role as a profile's rows are (BT1).
  */

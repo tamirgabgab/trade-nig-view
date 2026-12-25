@@ -1174,9 +1174,9 @@ Asked for by the user on 2026-12-24 after a second review, which also ran the le
 - [x] BT1 — A fair yardstick: interest on idle cash, a row judged as one account by a role chosen before the run, the result
   after tax for information, a ready list of 20 diversified ETFs (2026-12-24, ADR 0259)
 - [x] BT2 — A trend portfolio: a fifth board with one account of many assets, three ways side by side: fixed times, times and
-  rhythm searched again in every window, every choice at once (2026-12-25, ADR 0260)
+  rhythm searched again in every window, every choice at once (2026-12-25, ADR 0261)
 - [x] BT3 — A robustness check of a leaderboard row: six tests before the holdout, kept with the row and its models, and a
-  warning to tick before an account on a model without it (2026-12-25, ADR 0261)
+  warning to tick before an account on a model without it (2026-12-25, ADR 0262)
 - [ ] BT4 — A life cycle for a bot, with a stop rule set in advance
 - [ ] BT5 — A home screen for Agents, and the review's other findings about the look
 - [ ] BT6 — The close: a review, the guide, one demo

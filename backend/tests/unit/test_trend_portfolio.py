@@ -1,4 +1,4 @@
-"""The trend portfolio (BT2, ADR 0260) against a model kept by hand, and its properties."""
+"""The trend portfolio (BT2, ADR 0261) against a model kept by hand, and its properties."""
 
 from __future__ import annotations
 

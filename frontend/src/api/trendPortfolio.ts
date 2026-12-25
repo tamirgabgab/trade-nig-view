@@ -4,7 +4,7 @@ import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 import { passportRun, POLL_MS } from './leaderboard.ts';
 
 /**
- * The trend portfolio's board (BT2, ADR 0260): one account of many assets, each held by the share
+ * The trend portfolio's board (BT2, ADR 0261): one account of many assets, each held by the share
  * of its trend times above cash; a background job, read again every second or two while it runs.
  */
 export type TrendBoard = Schemas['TrendBoard'];

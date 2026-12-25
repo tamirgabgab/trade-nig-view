@@ -1,5 +1,5 @@
 """``/api/leaderboard/{profile}/passport`` and ``/api/trend-portfolio/passport`` - a row's
-robustness passport (BT3, ADR 0261): the six tests of ``app.backtest.passport`` on the row's own
+robustness passport (BT3, ADR 0262): the six tests of ``app.backtest.passport`` on the row's own
 out-of-sample account, as a background job behind the leaderboards' gate (one runs at a time).
 
 The result is kept with the row, and with every model saved from it. No day of the holdout is read:

@@ -1,4 +1,4 @@
-"""``/api/trend-portfolio`` - one portfolio of many assets, weighted by their trend (BT2, ADR 0260).
+"""``/api/trend-portfolio`` - one portfolio of many assets, weighted by their trend (BT2, ADR 0261).
 
 Not a set of rules on each symbol, so not a profile's board: one account that shares its capital
 between the assets (``app.backtest.trend_portfolio``), judged as those boards judge theirs - walked

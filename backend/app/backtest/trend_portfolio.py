@@ -1,4 +1,4 @@
-r"""One capital split between assets by their trend, rebalanced on a rhythm (BT2, ADR 0260).
+r"""One capital split between assets by their trend, rebalanced on a rhythm (BT2, ADR 0261).
 
 **The grid.** Daily bars of :math:`N` symbols on the days every symbol that has started trades
 (``assets_of``), so each fill is on a real bar of its symbol.

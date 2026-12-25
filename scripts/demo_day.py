@@ -1953,7 +1953,7 @@ CHECKS: list[Check] = [
     Check("2069 [QW6]", "the market strip: a price and a change for each symbol", _strip),
     Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),
     Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
-    Check("2101 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
+    Check("2111 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
 ]
 
 
