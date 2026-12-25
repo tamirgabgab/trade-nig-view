@@ -96,7 +96,7 @@ def _paper(account: str, status: str, trend: Any, rule: Any) -> dict[str, Any]:
 
 def _life() -> dict[str, Any]:
     """Agents' Home: an idea, the two accounts and a rule that fell."""
-    bots = [
+    bots: list[dict[str, Any]] = [
         {"id": SECRET_NAME, "name": SECRET_NAME, "kind": kind, "stage": stage}
         | {"waiting": stage != "retired", "needs": [SECRET_NAME], "left": None}
         for kind, stage in (("proposal", "idea"), ("account", "paper"), ("account", "retired"))

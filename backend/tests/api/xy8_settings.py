@@ -70,6 +70,10 @@ def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
         assert added == (True, 50, 2)
         assert calc.pop("passport_keep_pct") == 50  # BT3: a robustness check's threshold
         calc["risk_free_pct"] = 0
+    if "general" in settings:  # BT5: Agents opens on Home, on Recommendations before it
+        tabs = settings["general"]["start_tabs"]
+        assert tabs["agents"] == "home"
+        tabs["agents"] = "recommendations"
     if "chart" in settings:  # XY16's real trades on the chart and QW3's alert lines
         marks = settings["chart"]["marks"]
         assert (marks.pop("ledger"), marks.pop("ledger_off")) == (True, [])

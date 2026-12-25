@@ -16,7 +16,8 @@ stage, and the failure log, folded under how many rules fell and when.
 
 - **What waits** is four kinds: an account that its stop rule or its kill switch stopped, a rule that passed its board and its
   robustness check and lacks only an account, the research agent's unanswered proposals, and what each account buys or sells
-  next. An account that the user paused is not one.
+  next. An account that the user paused is not one, nor a rule whose profile already has its one account: its line says to
+  retire that account first.
 - `GET /api/lifecycle` says it: `waiting` and `left` (the sessions until the record can be judged) on each bot, so no text is
   read back for its meaning. The orders come from each account's own view, as the Accounts tab reads them.
 - An account's evaluation is a full run of it, so Home asks for the band only from 60 sessions on, where it can be judged.
