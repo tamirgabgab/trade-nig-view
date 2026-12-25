@@ -76,7 +76,7 @@ click **Apply**.
 ### Watchers and paper agents
 
 Claude proposes watchers and changes to a paper agent through the same gates as the screens: a watcher is
-found by the research agent ([Research › Agent](learn:guide-research#agent)), and an agent's change is shown with
+found by the research agent ([Agents › Research agent](learn:guide-agents#research-agent)), and an agent's change is shown with
 its walk-forward and holdout before you apply it.
 
 - **"Find me a condition for…"** starts the research agent's run in the background, on the set Claude names

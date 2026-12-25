@@ -955,7 +955,7 @@
 1136. **[ממשק]** ‏[NT5] ‏Settings › **Quant** › ‏**Event studies**: ‏1, ‏5, ‏10 ו-21 נרות, ‏**Default horizon** = 10, ‏**Occurrences at least** = 20. ‏Sectors › ‏**Events**: ‏Title = `Mondays`, ‏Symbols = AAPL, ‏1D, ‏Long, ‏Weekdays = Mon, ‏**Run the study**: התקדמות עם Cancel, ואז "The study" ו-**Each horizon** (‏mean net, ‏median, ‏hit rate, ‏baseline, ‏edge, ‏p ו-q עם 3 ספרות, ‏Newey-West, ‏random times, ‏MFE / MAE). ריצה חוזרת מגיעה מה-cache.
 1137. **[ממשק]** ‏[NT5] ‏**Sweep** על `RSI(14) < 30` עם `25, 30, 35`: ‏Variant עם שלושה ערכים, וה-Tests סופר הכול כמשפחה אחת. ‏**Around an event**: ‏Earnings מ-0, ‏Holiday עד −20. ‏1h מוסיף **Hours**; ה-research universe נועל 1D ומוסיף הערת survivorship; סימבול בלי נתונים ב-**Left out**.
 1138. **[ממשק]** ‏[NT5] ‏**By year and by regime**, ‏**The average path**, ‏**Each symbol** ו-**Occurrences** (הקלקה פותחת את הגרף על הנר). ‏CSV של הסיכום ושל ה-occurrences, ו-**Save the study** / ‏**Delete the saved study**.
-1140. **[ממשק]** ‏[NT7] ‏Settings › **Quant** › ‏**Research agent**: ‏Holdout 30, ‏Candidates 1,000, ‏Finalists 20, ‏Proposals 5, ‏Horizon 10, ‏Run every night כבוי, ‏Nightly set = The research universe, ‏Telegram דלוק. ‏Sectors › ‏**Agent**: "No proposal to show: most runs propose nothing...".
+1140. **[ממשק]** ‏[NT7] ‏Settings › **Quant** › ‏**Research agent**: ‏Holdout 30, ‏Candidates 1,000, ‏Finalists 20, ‏Proposals 5, ‏Horizon 10, ‏Run every night כבוי, ‏Nightly set = The research universe, ‏Telegram דלוק. ‏Agents › ‏**Research agent**: "No proposal to show: most runs propose nothing...".
 1141. **[ממשק]** ‏[NT7] ‏Set = The trading universe, ‏Long, ‏Candidates = 300, ‏**Run the agent**: פס התקדמות עם Cancel, ושאר המסכים עובדים. ‏**The last run**: ‏Space, ‏Symbols, ‏Holdout ("…the last 30% of the bars; 1 run looked at it", ביחיד), ‏Candidates, וטבלת **The other finalists** עם Why not. ריצה חוזרת: ‏"2 runs looked at it", אותו תאריך, ו-"ever tried" גדל.
 1143. **[ידני]** ‏[NT7] עם מפתח Claude: ‏**Goal for Claude** = "short-term mean reversion after a drop": ‏"Claude narrowed the space toward the goal: ..." עם פחות atoms, רק מהתבניות המסומנות. ל-Claude נשלח רק הטקסט של המטרה, בלי נתוני שוק.
 1144. **[ממשק]** ‏[NT7] הצעה (אם יש; רוב הריצות לא מציעות כלום, וזו התשובה הכנה): כרטיס עם **Discovery and holdout**, ‏**Holdout tests**, ‏**Double costs**, ‏**Stability**, ‏**The follow-up**, ‏**Chosen from** ו-**Why this may be luck** (‏"1 run has looked at this holdout" ביחיד). ‏**Approve**: ‏toast "Created watcher: Agent: …", ו-**Dismiss** בכרטיס אחר: ‏"Dismissed (still counted)" תחת Show = All. הצעה על שני סימבולים מוקלדים: ‏Approve נדחה.
@@ -1570,7 +1570,7 @@
 2125. **[ידני]** ‏[WV3] ‏Ctrl+K וחישוב אמיתי שלך, למשל `100 * AAPL in ₪`, ליד מה שהברוקר מראה. לבדוק שהמחיר, השער והתאריכים שכתובים מתחת לתוצאה הם אלה שציפית להם.
 2126. **[ידני]** ‏[WV3] בשעות המסחר: לבחור שניים או שלושה סימולים, ‏**Alerts…**, תזוזה של אחוז קטן. לבדוק שכל סימול מצלצל פעם אחת, ושה-Undo מוחק את כולן.
 
-**מסלול Phase BT (‏BT0 עד BT4).** את השאר מראים הסרטונים (‏`.\scripts\demo-videos.ps1 BT`, צעדים 2085 עד 2091, ‏2106 עד 2110 ו-2127 עד 2131) ויום הדמו (‏2092, ‏2111 ו-2132).
+**מסלול Phase BT (‏BT0 עד BT5).** את השאר מראים הסרטונים (‏`.\scripts\demo-videos.ps1 BT`, צעדים 2085 עד 2091, ‏2106 עד 2110, ‏2127 עד 2131 ו-2137 עד 2140) ויום הדמו (‏2092, ‏2111, ‏2132 ו-2141).
 
 2093. **[ידני]** ‏[BT0, ‏BT2, ‏BT3] להריץ את תיק המגמה עם בדיקת העמידות שלו, ואחריו את ארבעת הפרופילים, על הנתונים שלך, ליד הלוח ובלי לגעת בו. הדוח נשמר אחרי כל ריצה, ואפשר לעצור ב-Ctrl+C. ‏Day ו-Swing צריכים את ה-backfill, ואם אין ברים כתוב למה דולגו. להדביק את `data\bt-real-run.txt` ב-session (אין בו סכומים, אחזקות או מספרים של ה-holdout).
      ```powershell
@@ -1585,8 +1585,10 @@
 2114. **[ידני]** ‏[BT3] ‏Agents › Accounts › **Start an account** על מודל ישן, שלא נבדק: לשפוט אם האזהרה והסימון **I have seen this** במקום, או שהם מפריעים. אפשר לצאת ב-**Cancel** בלי לפתוח חשבון.
 2133. **[ידני]** ‏[BT4] אחרי הריצה של צעד 2112: ‏**Open a paper account** על שורה אחת או יותר (למשל Fixed ו-Average, להשוואה). לשפוט אם ברור מה החשבון יקנה, מתי, ומה חסר לשורה. החשבון רץ לבד מהסשן הבא.
 2134. **[ידני]** ‏[BT4] אחרי הסשן הראשון של החשבון, ושוב אחרי סוף החודש: ‏Agents › Accounts › **Portfolio** › ‏**Assets**. לבדוק שהקניות והמכירות של הפתיחה הבאה מופיעות בערב שלפניה, ושהודעה על כך הופיעה באפליקציה (הודעות של חשבונות נייר לא נשלחות ל-Telegram).
-2135. **[ידני]** ‏[BT4] ‏Agents › **Stages**: לשפוט אם העמודה **Next** אומרת לך מה לעשות, ואם יומן הכישלונות מובן בלי הסבר. אם יש לך חשבון ישן, **Add the stop rule** מוסיף לו את כלל העצירה מהיום.
-2136. **[ידני]** ‏[BT4] ‏Sectors › Agent, על הצעה אמיתית: ‏**Test as a strategy**, ואז **Run** בלוח Position. לשפוט אם ההערה שהסוכן כבר ראה את הימים האלה ברורה מספיק.
+2135. **[ידני]** ‏[BT4] ‏Agents › **Home**, הטבלה של השלבים ויומן הכישלונות שמתחתיה: לשפוט אם העמודה **Next** אומרת לך מה לעשות, ואם יומן הכישלונות מובן בלי הסבר. אם יש לך חשבון ישן, **Add the stop rule** מוסיף לו את כלל העצירה מהיום.
+2136. **[ידני]** ‏[BT4] ‏Agents › **Research agent**, על הצעה אמיתית: ‏**Test as a strategy**, ואז **Run** בלוח Position. לשפוט אם ההערה שהסוכן כבר ראה את הימים האלה ברורה מספיק.
+2142. **[ידני]** ‏[BT5] לפתוח את Agents: הוא נפתח ב-**Home**. לשפוט אם **Waiting for you** אומר לך מה לעשות עכשיו, אם חסר שם משהו או שיש שם רעש, ואם שורת החשבון מספיקה בלי להיכנס אליו.
+2143. **[ידני]** ‏[BT5] ‏Agents › **Recommendations** על מודל שלך: לשפוט אם ארבעת המספרים בראש הכרטיס אומרים לך כמה לסמוך על ההמלצה, ואם גרף ההון נקרא טוב יותר עם מספרים עגולים בציר הירידות.
 
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
@@ -1649,7 +1651,7 @@
 - **המיזוג עם WV3:** ‏WV3 לקח קודם את ADR 0263 ואת צעדים 2115 עד 2126, ולכן הסבב עבר ל-ADR 0264 עד 0266 ולצעדים 2127 עד 2136.
 - **המספרים הפנויים הבאים:** ‏ADR 0267, צעד 2137.
 - **הבדיקות:** על הקוד הממוזג: כל ה-backend בשש חלוקות (‏21,758 עברו; בדיקה אחת ישנה הותאמה לכלל העצירה החדש, ובדיקת התמונות עברה אחרי שהן צולמו), כל ה-frontend (‏3,964 ב-467 קבצים), ‏E2E של המסכים שהשתנו (33), הסריקה של כל כפתור מול המדריך, ruff, ‏pyright, ‏ESLint, ‏Prettier ו-tsc. ה-E2E המלא וה-Windows רצים רק ב-CI.
-- **ה-CI:** ממתין לריצה של ה-push הזה.
+- **ה-CI:** ‏`347632d0` ירוק: ה-gates, ה-frontend, ששת ה-shards של pytest וה-E2E ב-Ubuntu וב-Windows, וה-Docs.
 
 ### 2026-12-25 — ‏Phase WV: ‏WV3, ‏Ctrl+K שמוצא הכול ומחשב, ופעולה אחת על כמה סימולים (‏ADR 0263)
 - **לפני הסבב:** שמונה שאלות בעברית. התשובות: סימולים ופעולות קודם, אחר כך לשוניות והגדרות, ובסוף מה ששמרת; גם layouts, ‏watchlists וביטויים שמורים; מחשבון עם אחוזים, מחיר אחרון והמרה בין ₪ ל-$; השער מהמקור שבהגדרות; בחירה בארבע רשימות, במקלדת ובתיבות; התראה לכל סימול לפי אחוז או לפי תנאי אחד לכולם; ‏Compare מוסיף לגרף הנוכחי.

@@ -62,9 +62,10 @@ once. More in [Tests on a family](learn:multiple-testing).
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
   **Breadth**, then under **Quant** **Residuals**, **Portfolio**, **ETF lab**, **Relations** and **Universe**, and under
-  **Studies** **Events** and **Agent** (a window narrower than 1280 px shows only the lines between the groups).
+  **Studies** **Events** (a window narrower than 1280 px shows only the lines between the groups). The research agent
+  is in Agents › [Research agent](learn:guide-agents#research-agent).
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
-  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab, Relations, Universe, Events and Agent. Against an index (TA35) both
+  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab, Relations, Universe and Events. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
@@ -384,62 +385,6 @@ net of costs, against the same symbols' other bars and against random times.
 - A study of the past, not a promise: each condition tried on a set is one more trial, and with enough of them one
   passes by chance. What followed a [state machine](learn:guide-chart#state-machines)'s states is measured the same way and
   counted among them. More in [Multiple testing](learn:multiple-testing).
-
-## Agent
-
-The research agent (NT7): it searches a closed space of conditions on a set, tests the best of them on the newest
-bars the search never saw, and proposes the few that survive, each with the evidence for and against. It runs as a
-background job in a process of its own, so the chart and the alerts carry on while it works. Paper research only: a
-proposal is a condition to watch, never an order.
-
-![Sectors › Agent: a run on the test data and its proposals](img/research-agent.png)
-
-- **Set:** the trading universe (the default), the research universe (its members point in time), **Symbols** (one
-  or several typed) or a watchlist, on daily bars. **Side:** long or short. **Horizon** (bars) and **Candidates** (50
-  to 10,000) start at Settings › Quant's [Research agent](learn:guide-settings#quant).
-- **Templates:** the space it draws from: **An output against a level** (RSI under 30), **An output against an
-  output** (a fast EMA over a slow one), **A cross**, **A z-score** (of the close or of RSI over a window), **Rising
-  or falling**, and **The time (weekday, month)** as a filter. Each candidate joins up to three of them, on a coarse
-  grid of parameters from the indicator registry. With fewer candidates than conditions, the single conditions are
-  drawn from every template in turn. **QB8's features** adds the ranking's features (momentum, value
-  against the market, volatility) as conditions.
-- **Goal for Claude (optional):** a goal in words narrows the space to the templates and indicator families Claude
-  picks for it, among the templates checked. Claude reads the goal only, never a symbol, a date or a bar. Without
-  Claude's key a goal is refused; leave it empty for the plain space.
-- **Run the agent:** a background job with its progress and **Cancel**. A symbol that fails is a note in **The run**,
-  not a stop. Every candidate is one trial in the registry, counted on this set, side and horizon for good.
-- **How it tests:** the newest share of the bars (Settings › Quant's **Holdout**, 30 % at first) is the holdout. Its
-  first day is set by the first run on a set, side and horizon and kept: later runs search only the bars before it,
-  and the days since join the holdout. The search ranks every candidate on the older bars only, with purged
-  walk-forward folds, net of the backtests' costs and again at double costs. The best (**Finalists to the holdout**) then meet the holdout once: Benjamini-Hochberg over
-  every candidate this holdout has ever judged, Romano-Wolf's StepM and Hansen's SPA against "no rule", and the
-  Deflated Sharpe with the true number tried. A finalist needs enough occurrences and a positive edge in at least 3
-  of the 4 purged folds; a survivor passes every gate on the holdout: enough occurrences, q, StepM, a positive mean at
-  double costs and a positive edge in most holdout years.
-- **The run:** how the space was chosen, the symbols studied, the holdout's first day and how many runs have looked
-  at it, the candidates of this run and of every run on this set, side and horizon, the notes, and **The other
-  finalists** with the gate each failed. Most runs propose nothing; that is the honest answer when nothing survives.
-- **Proposals:** each card has the rule in words and as an NT3 expression, its discovery and holdout numbers side by
-  side (occurrences, mean net with its interval, median, hit rate, edge, t), the holdout's tests, the double-cost
-  mean, the stability by fold, symbol, year and regime, what an NT4 follow-up would have recorded over the holdout,
-  how many candidates it was chosen from, and **Why this may be luck**. A rule already proposed for the set, side and
-  horizon is not proposed again. **Show** picks the proposals waiting and flagged, or all of them.
-- **Approve:** makes the rule an NT2 watcher (every turn) on the same symbol or watchlist, with an NT4 follow-up plan
-  at the horizon; a set of several typed symbols has to be saved as a watchlist first. Once its live record falls out
-  of the holdout's interval of the mean net, the card is **Flagged for review**.
-- **Test as a strategy:** adds the proposal's rule to the [Leaderboard](learn:guide-strategies#the-leaderboard) of the
-  Position profile, where the next **Run** walks it beside the board's own families; the button then becomes **Open
-  the Position leaderboard**. It can be used with **Approve**, without it, or after it. There the rule trades its own
-  side only, closes after a number of bars (the horizon, or near it) and has the sizes of the board's other rules. The
-  leaderboard runs it on its own symbols, over days the agent had already seen, so a good row there is not new
-  evidence; the paper account after it is.
-- **Dismiss:** asks why, in your words, and keeps the proposal in the log with the reason, still counted among the
-  tries. It also goes into the [failure log](learn:guide-agents#the-failure-log).
-- **Nightly:** with Settings › Quant's **Run every night** on, the backend runs the agent once a day after the close on
-  the **Nightly set**, and sends its new proposals to Telegram when **Telegram on new nightly proposals** is on.
-- What the agent cannot do: it finds conditions that held on these bars, among a closed list; the more candidates a
-  set has seen, the stricter the tests get, and a survivor can still be luck. More in
-  [Multiple testing](learn:multiple-testing).
 
 ## Survivorship
 

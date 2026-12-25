@@ -27,7 +27,7 @@ Paper only: ChartLab sends no order anywhere, and a message is a condition met, 
 5. **Study it first.** Sectors › [Events](learn:guide-research#events) answers "what happened after X?" on a set of
    symbols, after costs and against any bar, with a q over the whole run. **Watch this** turns the condition into a
    watcher whose follow-up trades as the study did.
-6. **Let the agent search.** Sectors › [Agent](learn:guide-research#agent) searches a closed space of conditions,
+6. **Let the agent search.** Agents › [Research agent](learn:guide-agents#research-agent) searches a closed space of conditions,
    tests the finalists on a holdout it never read, and proposes the few that pass every gate. **Approve** makes a
    watcher; its live record is compared with the holdout's interval and flagged when it falls out of it.
 

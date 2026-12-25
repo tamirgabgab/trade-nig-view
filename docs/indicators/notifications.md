@@ -15,7 +15,7 @@ Every step is paper only: ChartLab sends no order anywhere, and no message says 
 | 4. The board | How close is every watched symbol to firing, and what does Telegram send? | [Watchers](learn:watchers#how-to-read-it) | [The watch board](learn:guide-chart#the-watch-board) |
 | 5. The follow-up | Was the alert right, after costs, against buy-and-hold and a random entry? | [The follow-up](learn:follow-up) | [Follow-ups](learn:guide-chart#follow-ups) |
 | 6. The past | What happened after X on these symbols, and is it more than any bar gave? | [The event study](learn:event-study) | [Events](learn:guide-research#events) |
-| 7. The search | Among a thousand simple conditions, does one survive a holdout nobody fitted it to? | [The research agent](learn:research-agent) | [Agent](learn:guide-research#agent) |
+| 7. The search | Among a thousand simple conditions, does one survive a holdout nobody fitted it to? | [The research agent](learn:research-agent) | [Research agent](learn:guide-agents#research-agent) |
 
 Steps 6 and 7 come back to step 3: **Watch this** and **Approve** make a watcher whose follow-up trades as the study
 did, and its live record is compared with the study's interval.

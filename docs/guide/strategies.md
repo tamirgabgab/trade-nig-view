@@ -533,7 +533,7 @@ they did out of sample, after correcting for every try.
   and **Ask Claude for families** add families of Claude's for the next run; Claude sees no data and no results.
   **Remove** deletes one and asks why (its tries stay counted, and the reason goes into the failure log).
 - **The research agent's families:** a proposal sent here with [Test as a
-  strategy](learn:guide-research#agent) is listed beside Claude's, marked "Research agent", and walked with the rest.
+  strategy](learn:guide-agents#research-agent) is listed beside Claude's, marked "Research agent", and walked with the rest.
 - Day and Swing need the intraday history of the [backfill](learn:guide-data#the-backfill).
 
 ### The Portfolio board

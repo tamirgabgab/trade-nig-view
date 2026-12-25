@@ -558,7 +558,7 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   **63 bars**, 1, 5, 10 and 21 at first; one to six), **Default horizon** (10 bars: one of them, shown first and the one
   **Watch this** follows) and **Occurrences at least** (20; 2 to 1,000: under it a horizon shows its count only). The
   test uses the family's q and mean block above and Settings › Calculations' draws and seed.
-- **Research agent** (NT7, Sectors › [Agent](learn:guide-research#agent)): **Holdout** (30 % of the bars; 10 to 50: the
+- **Research agent** (NT7, Agents › [Research agent](learn:guide-agents#research-agent)): **Holdout** (30 % of the bars; 10 to 50: the
   newest bars the search never sees, set by the first run on a set, side and horizon and kept after), **Candidates a run** (1,000; 50 to 10,000), **Finalists to the holdout** (20; 2
   to 100), **Proposals a run at most** (5; 1 to 20), **Horizon** (10 bars; 1 to 252), **Conditions a candidate at
   most** (3; 1 to 4: every single condition first, then pairs, triples and fours) and **Pairs** (60 % of the
