@@ -30,7 +30,7 @@ const GUIDE = {
 } as const;
 
 /**
- * The Agents view (AG1b, ADR 0089): its Home (BT5, ADR 0267), each profile's recommendations as
+ * The Agents view (AG1b, ADR 0089): its Home (BT5, ADR 0268), each profile's recommendations as
  * order tickets, its live account in shekels (AG2, ADR 0090), the ranking across stocks (QB8, ADR
  * 0155), the research agent (NT7, ADR 0170), the paper agents (AG0) and Claude's reviews (AG7).
  * Paper only (CLAUDE.md §10): nothing here sends an order anywhere.

@@ -435,6 +435,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/wall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Wall
+         * @description Each symbol's daily history over ``range``, in the order asked, from the cache: one with no
+         *     bars yet is asked of the backfill queue and is ``pending``; per-symbol failures are in
+         *     ``error``.
+         */
+        get: operations["get_wall_api_wall_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spread": {
         parameters: {
             query?: never;
@@ -28724,7 +28746,7 @@ export interface components {
              */
             names: boolean;
             /** Pinned */
-            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane" | "schematic")[];
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane" | "schematic" | "wall")[];
         };
         /** RankingOut */
         RankingOut: {
@@ -38292,6 +38314,64 @@ export interface components {
             idea: components["schemas"]["IdeaOut"];
         };
         /**
+         * WallChart
+         * @description One symbol over the range, its prices in terms of the last one (dividends reinvested).
+         */
+        WallChart: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Base
+             * @description The close the change is counted from
+             */
+            base?: number | null;
+            /**
+             * Change
+             * @description As a fraction; null when its history does not reach the range's start, or a price is not positive
+             */
+            change?: number | null;
+            /**
+             * Since
+             * @description Its first day, when that is inside the range
+             */
+            since?: string | null;
+            /**
+             * Low
+             * @description The lowest price of the drawing
+             */
+            low?: number | null;
+            /**
+             * High
+             * @description The highest price of the drawing
+             */
+            high?: number | null;
+            /**
+             * Closes
+             * @description From 6M up, oldest first
+             * @default []
+             */
+            closes: number[];
+            /**
+             * Candles
+             * @description At 1M and 3M, oldest first: open, high, low, close
+             * @default []
+             */
+            candles: [
+                number,
+                number,
+                number,
+                number
+            ][];
+            /**
+             * Pending
+             * @description Its bars are downloading: ask again soon
+             * @default false
+             */
+            pending: boolean;
+            /** Error */
+            error?: string | null;
+        };
+        /**
          * WatchRow
          * @description One watcher x symbol, as its last check left it.
          */
@@ -40577,6 +40657,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_wall_api_wall_get: {
+        parameters: {
+            query: {
+                /** @description Comma-separated, e.g. 'AAPL,^GSPC' */
+                symbols: string;
+                range?: "1M" | "3M" | "6M" | "1Y" | "5Y";
+                /** @description False: each symbol's numbers alone, for a sort and one scale */
+                points?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WallChart"][];
                 };
             };
             /** @description Validation Error */

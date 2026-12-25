@@ -15,7 +15,6 @@ import {
   useScreenFields,
   useScreens,
   type SavedScreen,
-  type ScreenResult,
   type ScreenSource,
 } from '../api/screens.ts';
 import { useWatchlists } from '../api/watchlists.ts';
@@ -74,9 +73,9 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const saved = useScreens().data ?? [];
   const watchlists = useWatchlists().data ?? [];
   const editor = useWatchlistEditor();
-  const { groups, setGroups, source, setSource, loaded, setLoaded, loads } = useScreenerDraft();
+  const { groups, setGroups, source, setSource, loaded, setLoaded, loads, result, setResult } =
+    useScreenerDraft();
   const [name, setName] = useState(loaded?.name ?? '');
-  const [result, setResult] = useState<ScreenResult | null>(loaded?.result ?? null);
   // The saved screen the result is of (in its files' names); null: a draft's run.
   const [resultOf, setResultOf] = useState<string | null>(loaded?.name ?? null);
   const [pct, setPct] = useState<number | null>(null);
@@ -86,7 +85,6 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   if (seenLoads !== loads) {
     setSeenLoads(loads);
     setName(loaded?.name ?? '');
-    setResult(loaded?.result ?? null);
     setResultOf(loaded?.name ?? null);
     setError(null);
   }

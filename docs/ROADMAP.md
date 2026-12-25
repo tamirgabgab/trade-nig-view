@@ -1181,7 +1181,7 @@ Asked for by the user on 2026-12-24 after a second review, which also ran the le
   stage with what it lacks, a log of what fell and why, and a research agent's proposal tested as a strategy (2026-12-25,
   ADRs 0264 to 0266)
 - [x] BT5 — A home screen for Agents: what waits for you, every account in a row, every rule by its stage; the research agent
-  moved in; a recommendation's proof beside its expected value; one line in place of empty tables (2026-12-25, ADR 0267)
+  moved in; a recommendation's proof beside its expected value; one line in place of empty tables (2026-12-25, ADR 0268)
 - [ ] BT6 — The close: a review, the guide, one demo
 
 ### Phase WV — Find it, see it whole, know where it came from (planned 2026-12-24)
@@ -1190,7 +1190,7 @@ No calculated number moves. The models, the efforts and the questions of each ro
 - [x] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults (2026-12-24, ADR 0258)
 - [x] WV2 — Two cursors with the difference between them; one period of a symbol over another; the top bar with a run in it (2026-12-25, ADR 0260)
 - [x] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols (2026-12-25, ADR 0263)
-- [ ] WV4 — A wall of small charts for a watchlist, the Screener's results or Holdings
+- [x] WV4 — A wall of small charts for a watchlist, the Screener's results, Holdings, the Movers or picked rows (2026-12-25, ADR 0267)
 - [ ] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value
 - [ ] WV6 — A page for a day
 - [ ] WV7 — A page for a symbol

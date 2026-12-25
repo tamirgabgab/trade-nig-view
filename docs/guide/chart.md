@@ -52,8 +52,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   dialog or Agents panel first. Each view but the chart opens on its header: its title, its tabs, its `?`. Agents
   has seven tabs: **Home**, **Recommendations**, **Ranking**, **Accounts**, **Research agent**, **Paper agents** and
   **Reviews** (the Agents chapter).
-- **Page** (after the views, while one of the rail's pages is open: Today, Calendar, Screener, Watch board or
-  Portfolio): the open page's icon and name. A click opens a menu of the five pages; the open one is ticked.
+- **Page** (after the views, while one of the rail's pages is open: Today, Calendar, Screener, Watch board, Portfolio
+  or Wall): the open page's icon and name. A click opens a menu of the six pages; the open one is ticked.
 - **The window's title:** on the chart, the symbol with its last price and the day's change (`NVDA 834.34 +2.85% ·
   ChartLab`), so the price is seen on the taskbar and in Alt+Tab; on a page, the page's name. Unread notifications
   put their number in front (`(3) …`), as on the bell. It never holds an amount or a holding of yours.
@@ -1037,6 +1037,7 @@ the [Movers](learn:guide-markets#movers) and the Portfolio's [holdings](learn:gu
     - **Trigger** is **Only once** or **Every time** (**Every day** for a % move), for all of them. Telegram and the rest
       follow [Settings › Notifications](learn:guide-settings#notifications). ChartLab keeps 100 alerts at most: when these
       do not all fit, the dialog says so and creates none.
+  - **Wall** (the grid) shows them alone, as small charts, on [the wall](#the-wall).
 
     ![Create alerts on several symbols: % from the price now, with the level each one rings at](img/several-alerts.png)
 
@@ -1322,6 +1323,52 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   every column in full precision, as a [CSV file](#csv-files).
 - The prices move at most every **Board prices every (s)** seconds (Settings › Notifications, 2); the other columns
   move at each bar close. The board is kept in `app.db`, so it shows the last values at once after a restart.
+
+## The wall
+
+![The wall: each symbol of a list as a small chart, with its price, today's change and its change over the range](img/wall.png)
+
+Every symbol of a list as a small chart of its daily bars, side by side, so a list is looked over in a minute instead of
+symbol by symbol.
+
+### Opening the wall
+
+- **From a list:** the **Wall** button of the watchlist (a small grid above it), of the Portfolio's
+  [holdings](learn:guide-portfolio#holdings-and-cost), of the [screener's](#the-screener) result and of the
+  [Movers](learn:guide-markets#movers) opens the wall on that list. The **Wall** button of the bar under a list opens it
+  on the [rows you picked](#several-symbols) alone.
+- **By itself:** the rail's **More** menu, the page menu in the top bar, or `Ctrl+K` and **wall**. It opens on the list it was
+  left on, or the first time on the watchlist shown. Its address is `#/wall`.
+- **List** changes the list on the wall: your watchlists, each account's holdings and **All holdings**, the screener's
+  result, and the day's movers up and down in the US and Tel Aviv (30 of them; the card on Markets shows five).
+
+### Reading a card
+
+- **At the top:** the symbol, its last price (live where it streams) and **today's** change.
+- **Under it:** the company's name and the change over the range, from the last close at or before the day that far back to the
+  price now, with dividends reinvested. A symbol younger than the range says **Since** and its first day instead: a change over less
+  time would not be set beside the others.
+- **The chart:** candles at 1M and 3M; at 6M, 1Y and 5Y a line of the closes, in the colour of the change over the range. A
+  long line is drawn through some of its days, and its highest and lowest close are always among them.
+- **Cost:** a line at the average cost of a unit, over all your real accounts, on a symbol you hold. When the cost is beyond the
+  card's prices, **Cost ↑** or **Cost ↓** says on which side, so the chart is not squeezed for it. The cost is what you paid
+  and the chart is with dividends reinvested, so on a long range an old close can be under the price of that day. **Hide
+  amounts** hides the line. There is none on a Model portfolio, nor where the cost is known in another currency only.
+- A click opens the symbol's daily chart. A right-click opens [its menu](#the-symbol-menu) and resting on it [the quick
+  look](#the-quick-look), as in every list. `Ctrl`+click, or the box at the card's corner, [picks it](#several-symbols).
+
+### Range, order and scale
+
+- **Range:** 1M, 3M, 6M, 1Y or 5Y, for all the cards.
+- **Sort:** the list's own order, **Change today**, **Change over** the range (highest first) or **Name**. The cards are put in order
+  by the prices as they are read (**Watchlist prices every**, in Settings), not at each trade, so a card does not move from under the pointer.
+- **Same scale:** off, each chart fills its card, so a quiet symbol and a wild one look as high. On, every chart is drawn in percent
+  from the range's start (the dashed line) on one scale, the widest of the list's: how much each one moved can then be compared by
+  eye. A pair whose price reached zero or less has no percent, and its card says so.
+- **Card size:** **Small**, **Medium** or **Large**: about 30, 20 or 12 cards on a screen of 1920 × 1080, fewer in a narrow
+  window.
+- The list, the range, the order, the scale and the size are kept in this browser. A list is cut at its first 200 symbols, and
+  the page says so. Only the charts on the screen and just past it are read; the others are read as you scroll to them.
 
 ## CSV files
 

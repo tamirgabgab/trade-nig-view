@@ -962,6 +962,16 @@ test('several symbols', async ({ page }) => {
   await page.screenshot(shot('several-alerts'));
 });
 
+// WV4's picture: the watchlist on the wall, six months of each.
+test('the wall', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Wall', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Charts: Default' }).locator('svg')).toHaveCount(6);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('wall'));
+});
+
 test('indicators and analysis', async ({ page }) => {
   test.setTimeout(180_000);
   await chartWithIndicators(page);

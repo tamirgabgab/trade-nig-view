@@ -1,6 +1,7 @@
 # Phase WV — Find it, see it whole, know where it came from (plan)
 
-- Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260), **WV3 done** (2026-12-25, ADR 0263). Next: WV4.
+- Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260), **WV3 done** (2026-12-25, ADR 0263), **WV4
+  done** (2026-12-25, ADR 0267). Next: WV5.
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.
@@ -113,11 +114,26 @@ The user's answers (2026-12-25), which bind:
 - **Compare** adds the picked symbols to the chart as it is: its symbol stays, the picked ones are compared with it, up to three, and the
   earlier comparisons are replaced.
 
+## WV4 — the wall of charts
+The user's answers (2026-12-25), which bind:
+- **Place:** a page of its own, **Wall**, over the whole window, with the list picked at its top. A **Wall** button in each list opens it on that
+  list; Ctrl+K and its own address reach it too.
+- **What it shows:** any watchlist, the Screener's result, Holdings, the Movers of Markets, and the rows picked in a list (a **Wall** button in
+  WV3's bar).
+- **Size:** three to choose from, Small, Medium and Large: about 30, 20 or 12 cards on a screen of 1920. A longer list goes on by scrolling, and only
+  what is on the screen is loaded.
+- **Range:** daily bars, one range for all: 1M, 3M, 6M (the default), 1Y and 5Y. No minute bars.
+- **Scale:** each chart fills its card; **Same scale** draws them all in percent on one scale.
+- **Drawing:** candles at 1M and 3M, a line of closes at the longer ranges.
+- **Order:** the list's own, with a sort by today's change, the change over the range, or the name.
+- **On the card** besides the name, the price and today's change: the change over the range, and a thin line at the average cost of a symbol
+  that is held (hidden with Hide amounts). Not the earnings, alert or note marks.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
 - **WV2:** asked and answered (above).
 - **WV3:** asked and answered (above).
-- **WV4:** the sizes, the range and the scale of the wall; whether it is a page or a view of a list.
+- **WV4:** asked and answered (above).
 - **WV5:** the calendar in percent or in shekels; tax due shown as a step or beside.
 - **WV6, WV7:** what stands on the page and in which order; from where it opens.
 - **WV8:** which numbers first; what opens it on a touch screen and from the keyboard.

@@ -13,6 +13,7 @@ import styles from './Picks.module.css';
 import { useMenuButton } from './useMenuButton.ts';
 import type { RowPicks } from './useRowPicks.ts';
 import { useWatchlistEditor } from './useWatchlistEditor.ts';
+import { WallButton } from './WallButton.tsx';
 
 /** The chart's symbol against `symbols` alone, on the chart; Undo brings the earlier lines back. */
 function compareWith(symbols: readonly string[]): void {
@@ -30,7 +31,8 @@ function compareWith(symbols: readonly string[]): void {
 
 /**
  * What to do with the rows picked in a list (WV3, ADR 0263), under it: compare them with the
- * chart's symbol, add them to a watchlist, create an alert on each. They stay picked after it.
+ * chart's symbol, add them to a watchlist, create an alert on each, see them alone on the wall of
+ * charts (WV4). They stay picked after it.
  */
 export function PickBar({ picks }: { picks: RowPicks }) {
   return picks.symbols.length === 0 ? null : <Bar picks={picks} />;
@@ -123,6 +125,7 @@ function Bar({ picks: { symbols, clear } }: { picks: RowPicks }) {
       >
         Alerts…
       </Button>
+      <WallButton icon source={{ kind: 'symbols', name: 'Selected symbols', symbols }} />
       <IconButton label="Clear the selection" icon={<X size={14} />} onClick={clear} />
     </div>
   );

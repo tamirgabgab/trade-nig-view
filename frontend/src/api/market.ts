@@ -178,7 +178,7 @@ export function useSymbols() {
  *  backfill queue downloads it (E1), and the poll is quicker until none is. Keyed by the set, not
  *  its order: another symbol charted from the same list asks nothing again (FL1). `background`
  *  keeps it going while the window is hidden. */
-function useQuotes(symbols: readonly string[], background = false) {
+export function useQuotes(symbols: readonly string[], background = false) {
   const every = useSettingsStore((s) => s.marketData.quotes_s) * 1000;
   return useQuery({
     queryKey: ['quotes', [...symbols].sort()],

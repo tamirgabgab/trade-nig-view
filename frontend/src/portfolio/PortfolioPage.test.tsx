@@ -5,6 +5,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { PORTFOLIO_DEFAULTS } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { useWallStore } from '../store/wallStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PortfolioPage } from './PortfolioPage.tsx';
 
@@ -818,5 +819,41 @@ describe('The portfolio’s face (QW4)', () => {
     expect(
       screen.getByText('No Bank of Israel dollar rate: the value of Idea in shekels needs it.'),
     ).toBeInTheDocument();
+  });
+
+  it('the Wall is opened on what the table shows, a Model’s symbols among them', async () => {
+    const [row] = HOLDINGS.holdings;
+    if (row === undefined) throw new Error('no holding');
+    const own = { ...row, has_bars: true };
+    accounts = [ACCOUNT, { id: 3, name: 'Idea', currency: 'USD', kind: 'model' }];
+    held = {
+      ...HOLDINGS,
+      holdings: [
+        own,
+        { ...own, account_id: 3, symbol: 'MSFT', chart_symbol: 'MSFT', model: true },
+        {
+          ...own,
+          account_id: 3,
+          symbol: 'FUND',
+          chart_symbol: 'FUND',
+          model: true,
+          has_bars: false,
+        },
+      ],
+    };
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    const wall = async () => {
+      await user.click(screen.getByRole('button', { name: 'Wall' }));
+      return useWallStore.getState().source;
+    };
+    await screen.findByRole('button', { name: 'Wall' });
+    const symbols = ['AAPL', 'MSFT'];
+    expect(await wall()).toEqual({ kind: 'symbols', name: 'Holdings, with Models', symbols });
+    const account = screen.getByRole('combobox', { name: 'Account' });
+    await user.selectOptions(account, '1');
+    expect(await wall()).toEqual({ kind: 'watchlist', name: 'Holdings: Bank' });
+    await user.selectOptions(account, '3');
+    expect(await wall()).toEqual({ kind: 'symbols', name: 'Holdings: Idea', symbols: ['MSFT'] });
   });
 });

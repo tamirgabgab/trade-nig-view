@@ -114,7 +114,7 @@ function AccountRow({
 }
 
 /**
- * Agents' Home (BT5, ADR 0267): what waits for the user, then every running paper account in a row
+ * Agents' Home (BT5, ADR 0268): what waits for the user, then every running paper account in a row
  * of its own, then every rule by its stage and the failure log (BT4's Stages). Read only.
  */
 export function AgentsHome() {

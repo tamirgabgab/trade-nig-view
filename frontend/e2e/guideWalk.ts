@@ -536,6 +536,19 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await screener.getByRole('table', { name: 'Screen results' }).waitFor();
   await collect('Screener: results');
 
+  // The wall of charts (WV4), on that result, with a card picked.
+  await screener.getByRole('button', { name: 'Wall' }).click();
+  await page
+    .getByRole('list', { name: /^Charts: / })
+    .locator('svg')
+    .first()
+    .waitFor();
+  await page
+    .getByRole('checkbox', { name: /^Select / })
+    .first()
+    .click();
+  await collect('Wall');
+
   // The Watch board (NT6): the rail's page, empty, then a watcher's row, its columns and conditions.
   await page
     .getByRole('navigation', { name: 'Views' })

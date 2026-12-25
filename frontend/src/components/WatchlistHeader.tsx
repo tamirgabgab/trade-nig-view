@@ -10,6 +10,7 @@ import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { IconButton } from './IconButton.tsx';
 import { NameDialog } from './NameDialog.tsx';
 import { usePresence } from './usePresence.ts';
+import { WallButton } from './WallButton.tsx';
 import type { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { addSection, renameSection } from './watchlistEdit.ts';
 import styles from './WatchlistHeader.module.css';
@@ -132,6 +133,7 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
         )}
       </div>
       <div className={styles.tools}>
+        <WallButton icon source={{ kind: 'watchlist', name }} />
         {active !== undefined && (
           <ColumnsMenu
             label="Watchlist columns"

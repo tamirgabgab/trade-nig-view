@@ -1,4 +1,4 @@
-# ADR 0267 — Agents opens on what waits for the user
+# ADR 0268 — Agents opens on what waits for the user
 
 - Status: Accepted (2026-12-25)
 - Round: BT5 (`docs/BT_PLAN.md`). Amends ADR [0266](0266-a-bots-stages-and-the-log-of-what-fell.md) (Stages is no longer a

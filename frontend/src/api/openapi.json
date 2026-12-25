@@ -1039,6 +1039,84 @@
         }
       }
     },
+    "/api/wall": {
+      "get": {
+        "tags": [
+          "wall"
+        ],
+        "summary": "Get Wall",
+        "description": "Each symbol's daily history over ``range``, in the order asked, from the cache: one with no\nbars yet is asked of the backfill queue and is ``pending``; per-symbol failures are in\n``error``.",
+        "operationId": "get_wall_api_wall_get",
+        "parameters": [
+          {
+            "name": "symbols",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated, e.g. 'AAPL,^GSPC'",
+              "title": "Symbols"
+            },
+            "description": "Comma-separated, e.g. 'AAPL,^GSPC'"
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1M",
+                "3M",
+                "6M",
+                "1Y",
+                "5Y"
+              ],
+              "type": "string",
+              "default": "6M",
+              "title": "Range"
+            }
+          },
+          {
+            "name": "points",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "False: each symbol's numbers alone, for a sort and one scale",
+              "default": true,
+              "title": "Points"
+            },
+            "description": "False: each symbol's numbers alone, for a sort and one scale"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WallChart"
+                  },
+                  "title": "Response Get Wall Api Wall Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/spread": {
       "get": {
         "tags": [
@@ -66442,7 +66520,8 @@
                 "portfolio",
                 "today",
                 "plane",
-                "schematic"
+                "schematic",
+                "wall"
               ]
             },
             "type": "array",
@@ -88079,6 +88158,131 @@
           "idea"
         ],
         "title": "WalkResponse"
+      },
+      "WallChart": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base",
+            "description": "The close the change is counted from"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "As a fraction; null when its history does not reach the range's start, or a price is not positive"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "Its first day, when that is inside the range"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "The lowest price of the drawing"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High",
+            "description": "The highest price of the drawing"
+          },
+          "closes": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Closes",
+            "description": "From 6M up, oldest first",
+            "default": []
+          },
+          "candles": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4
+            },
+            "type": "array",
+            "title": "Candles",
+            "description": "At 1M and 3M, oldest first: open, high, low, close",
+            "default": []
+          },
+          "pending": {
+            "type": "boolean",
+            "title": "Pending",
+            "description": "Its bars are downloading: ask again soon",
+            "default": false
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "WallChart",
+        "description": "One symbol over the range, its prices in terms of the last one (dividends reinvested)."
       },
       "WatchRow": {
         "properties": {
