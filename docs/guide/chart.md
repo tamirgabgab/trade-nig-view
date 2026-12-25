@@ -1178,7 +1178,7 @@ One page of everything the app has of one day, any day up to today. It opens fro
 [Day by day](learn:guide-portfolio#value-and-returns) (or its **Open a day** field), from a day's number in
 [the calendar](#the-calendar), from **Open the day's page** under a day's note in
 [the Journal](learn:guide-indicators-and-analysis#journal), and from **Last session** on [Today](#today). Its address
-holds the day (`#/day/2026-11-19`), so Back returns to the day before it, and a bookmark opens the same day.
+holds the day (`#/day/2026-11-19`), so Back returns to the day you looked at before, and a bookmark opens the same day.
 Information, not advice.
 
 - **Previous day** and **Next day** go to the nearest day with a session, a transaction, a decision or a note.
@@ -1191,9 +1191,10 @@ Information, not advice.
   interest, for the accounts' fees and taxes, and for the dollar's move on what is held in dollars, the largest first.
   They add up to the day exactly. **Its close** is the holding's own move in its currency; it is empty when it had no
   close that day.
-- **The market:** whether New York and Tel Aviv were open, the market strip's symbols, and the largest moves among the
-  symbols in your watchlists **today** (the lists of that day are not kept). A symbol with no close on the day is left out, and
-  the line under them says how many have one. A click opens the chart at that day.
+- **The market:** whether New York and Tel Aviv were open, the indexes and coins of [Markets](learn:guide-markets), and
+  the largest moves among the other symbols in your watchlists **today** (the lists of that day are not kept). A symbol
+  with no close on the day is left out, and the line under them says how many have one. A click opens the chart at that
+  day.
 - **What fired:** the alerts, watchers and follow-ups kept from that day. A day older than the oldest message kept says
   **Not kept** and not that nothing fired. How long they are kept is
   [Settings › Notifications](learn:guide-settings#notifications) › **Keep notifications (days)**.

@@ -34,7 +34,7 @@ after the day rescales its closes, and not their ratio. The headlines name the s
 **Messages are kept for a year.** Thirty days would leave most of the days empty. The default is 365, the most the setting allows, and a saved 30 becomes
 365 once (settings version 7); any other number the user chose stays.
 
-**The day is in the address.** `#/day/2026-11-19` uses the tab part of the address and one history entry a day, so Back goes to the day before it. An
+**The day is in the address.** `#/day/2026-11-19` uses the tab part of the address and one history entry a day, so Back goes to the day looked at before. An
 impossible date opens today.
 
 - *Not chosen:* a date typed in Ctrl+K and the menu of a candle (the user's choice); the watchlists as they were (never kept); prices beside the
