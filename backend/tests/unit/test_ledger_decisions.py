@@ -143,6 +143,45 @@ def test_the_contributions_add_up_to_the_profit_of_performance(view: perf.View) 
 
 
 @pytest.mark.parametrize("view", ["ILS", "USD"])
+def test_every_days_causes_add_up_to_its_square_and_read_nothing_after_it(view: perf.View) -> None:
+    """WV6: a day's page cuts the days at its own, and says what the whole history's square says;
+    the dollar's move stands once, in its own line."""
+    rng = np.random.default_rng(76)
+    for _ in range(12):
+        n = int(rng.integers(12, 40))
+        days = _days(n)
+        x = _walk(rng, n, 3.6, 0.006)
+        prices = {
+            "AAA": _prices(_walk(rng, n, 100)),
+            "BBB": _prices(_walk(rng, n, 90)),
+            "OLD": _prices(_walk(rng, n, 60), "ILS"),
+        }
+        txns = _random_ledger(rng, n)
+        for accounts in ([BROKER, SECOND, FUND], [BROKER], [SECOND], [FUND]):
+            mine = [t for t in txns if t.account_id in {a.id for a in accounts}]
+            every = {a.id: perf.values(a, mine, days, prices.get, x) for a in accounts}
+            value, flow = perf.in_view(perf.together(every.values(), n), x, view)
+            for i in range(n):
+                cut, rate = days[: i + 1], x[: i + 1]
+                parts = {a.id: perf.values(a, mine, cut, prices.get, rate) for a in accounts}
+                funds = frozenset({3}) & parts.keys()
+                lines = dec.contributions(parts, funds, mine, cut, rate, view, i)
+                got = dec.causes(lines)
+                made = value[i] - (value[i - 1] if i else 0.0) - flow[i]
+                assert sum(c.amount for c in got) == pytest.approx(made, abs=1e-4)
+                assert [abs(c.amount) for c in got] == sorted(
+                    (abs(c.amount) for c in got), reverse=True
+                )
+                dollar = [c.amount for c in got if c.kind == "dollar"]
+                if view == "USD":
+                    assert dollar == []
+                else:
+                    whole = perf.together(parts.values(), i + 1)
+                    want = perf.split(whole, rate, i, i)[1]
+                    assert sum(dollar) == pytest.approx(want, abs=1e-5)
+
+
+@pytest.mark.parametrize("view", ["ILS", "USD"])
 def test_the_way_to_the_value_has_the_contributions_and_the_costs(view: perf.View) -> None:
     """The steps reach the value of ``performance``, and each is what the other tables say: the
     prices and the dollar the contributions' own, the fees those of What it costs."""

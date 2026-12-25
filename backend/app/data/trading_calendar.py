@@ -80,7 +80,7 @@ def _nyse_schedule() -> pd.DataFrame:
 
 
 @cache
-def _xtae_days() -> IntArray:
+def tel_aviv_days() -> IntArray:
     """XTAE's session days (Tel Aviv's holidays and the 2026 switch to Monday to Friday)."""
     import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
 
@@ -95,7 +95,7 @@ def open_days(info: SymbolInfo) -> IntArray | None:
     name = calendar_for(info)
     if name == "nyse":
         return sessions("nyse")[0]
-    return _xtae_days() if name == "tase" else None
+    return tel_aviv_days() if name == "tase" else None
 
 
 def unpriced_days(open_: IntArray, bar_days: IntArray) -> tuple[int, int]:

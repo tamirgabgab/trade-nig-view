@@ -112,8 +112,8 @@ from app.planner.vehicles import PRESETS, Kind
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
 #: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength; v4,
 #: ER3, made a saved blue accent the theme's own; v5, BT1, made a risk-free rate of 0 the new
-#: 2%; v6, BT5, moved Agents' start tab to its Home).
-SCHEMA_VERSION = 6
+#: 2%; v6, BT5, moved Agents' start tab to its Home; v7, WV6, keeps notifications a year).
+SCHEMA_VERSION = 7
 
 #: The light presets (Follow Windows' day) and the dark ones (its night).
 DayTheme = Literal["light", "paper"]
@@ -732,6 +732,22 @@ def settings_v5_to_v6(document: dict[str, object]) -> dict[str, object]:
     if tabs.get("research") == "agent":
         tabs["research"] = "returns"
     return {**document, "general": {**general, "start_tabs": tabs}}
+
+
+#: The notification centre keeps a message this many days (30 until v7).
+INBOX_DAYS = 365
+
+
+def settings_v6_to_v7(document: dict[str, object]) -> dict[str, object]:
+    """WV6: 30 days was the default a document could not tell from a pick, and a day's page can
+    only show what fired while it is kept, so it becomes the new default."""
+    notifications = document.get("notifications")
+    if not isinstance(notifications, dict):
+        return document
+    notifications = cast("dict[str, object]", notifications)
+    if notifications.get("inbox_days") != 30:  # noqa: PLR2004 - the default until v7
+        return document
+    return {**document, "notifications": {**notifications, "inbox_days": INBOX_DAYS}}
 
 
 class RiskDefaults(BaseModel):
@@ -1759,7 +1775,7 @@ class Notifications(BaseModel):
     #: The follow-ups (NT4, ADR 0167): the default plan, check-ins, record and spread assumed.
     follow_up: FollowUpSettings = Field(default_factory=FollowUpSettings)
     #: The notification centre (UT4, ADR 0189): a message is kept this many days.
-    inbox_days: int = Field(default=30, ge=1, le=365)
+    inbox_days: int = Field(default=INBOX_DAYS, ge=1, le=365)
 
 
 #: The portfolio's rules (RM4, ADR 0228): Risk's five warnings, the drift from the targets, the US

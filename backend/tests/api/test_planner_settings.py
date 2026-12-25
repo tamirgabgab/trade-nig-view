@@ -147,7 +147,7 @@ def test_out_of_range_request_values_are_refused(
 
 def test_a_version_3_document_from_before_def8_reads_todays_defaults(client: TestClient) -> None:
     """No migration: the sections and fields DEF8 adds read today's values."""
-    assert SCHEMA_VERSION == 6  # v4 moved a saved blue accent, v5 a rate of 0, v6 a start tab
+    assert SCHEMA_VERSION == 7  # v4 moved a blue accent, v5 a rate of 0, v6 a start tab, v7 inbox
     saved = {
         "day_trading": {"alerts": {"move_pct": 5.0}, "news": {"days_back": 3}},
         "appearance": {"density": "comfortable"},

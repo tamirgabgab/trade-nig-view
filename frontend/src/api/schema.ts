@@ -4526,6 +4526,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Day
+         * @description What the app's stores hold of ``day`` (module docstring).
+         */
+        get: operations["get_day_api_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/chart": {
         parameters: {
             query?: never;
@@ -5207,6 +5227,26 @@ export interface paths {
          * @description The daily check now, by the last New York session's closes.
          */
         post: operations["check_now_api_ledger_guard_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One Day
+         * @description What ``day`` made and what moved it, of an account or of every real one.
+         */
+        get: operations["one_day_api_ledger_day_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11186,6 +11226,54 @@ export interface components {
              */
             ics_months: 3 | 6 | 12 | 24;
         };
+        /** DayAccount */
+        DayAccount: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Fills */
+            fills: components["schemas"]["AccountFill"][];
+        };
+        /**
+         * DayDecision
+         * @description A decision as it was recorded, with what was added to it on its own day.
+         */
+        DayDecision: {
+            /** Id */
+            id: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Time */
+            time: number;
+            /** Entered */
+            entered: boolean;
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /** Confidence */
+            confidence: number;
+            /** Note */
+            note: string;
+            /**
+             * Added
+             * @description Notes of the same day
+             */
+            added: string[];
+            /**
+             * Void
+             * @description Voided on the same day: why
+             */
+            void: string | null;
+        };
         /** DayEntry */
         DayEntry: {
             /** Symbol */
@@ -11229,6 +11317,117 @@ export interface components {
             stop: number;
             /** Units */
             units: number;
+        };
+        /** DayHeadline */
+        DayHeadline: {
+            /** Id */
+            id: number;
+            /** Time */
+            time: number;
+            /** Headline */
+            headline: string;
+            /** Source */
+            source: string;
+            /** Url */
+            url: string;
+            /**
+             * Symbols
+             * @description Of the ones asked
+             */
+            symbols: string[];
+        };
+        /** DayMarket */
+        DayMarket: {
+            /** Name */
+            name: string;
+            /** Open */
+            open: boolean;
+        };
+        /** DayMove */
+        DayMove: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Change Pct
+             * @description The day's close against the one before it
+             */
+            change_pct: number;
+        };
+        /** DayResponse */
+        DayResponse: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Previous
+             * @description The nearest day before with a session, a transaction, a decision or a note
+             */
+            previous: string | null;
+            /**
+             * Next
+             * @description The nearest after, up to today
+             */
+            next: string | null;
+            /** Markets */
+            markets: components["schemas"]["DayMarket"][];
+            /** Indexes */
+            indexes: components["schemas"]["DayMove"][];
+            /**
+             * Movers
+             * @description The largest moves first
+             */
+            movers: components["schemas"]["DayMove"][];
+            /**
+             * Watched
+             * @description Symbols of today's watchlists
+             */
+            watched: number;
+            /**
+             * With Bar
+             * @description Those with a bar of the day
+             */
+            with_bar: number;
+            /**
+             * Fired
+             * @description Oldest first
+             */
+            fired: components["schemas"]["Message"][];
+            /**
+             * Kept From
+             * @description When the oldest message still kept was written (UTC s); null: none is
+             */
+            kept_from: number | null;
+            /**
+             * Decisions
+             * @description Recorded on the day, oldest first
+             */
+            decisions: components["schemas"]["DayDecision"][];
+            /**
+             * Closed
+             * @description Ended on the day, whenever recorded
+             */
+            closed: components["schemas"]["ClosedDecision"][];
+            /** Later */
+            later: components["schemas"]["LaterDecision"][];
+            /**
+             * Accounts
+             * @description The paper accounts that traded
+             */
+            accounts: components["schemas"]["DayAccount"][];
+            /** Calendar */
+            calendar: components["schemas"]["CalendarEventOut"][];
+            /**
+             * Headlines
+             * @description Of what was held and of the movers, the newest first
+             */
+            headlines: components["schemas"]["DayHeadline"][];
+            /**
+             * No Headlines
+             * @description Of them, those not downloaded for the day
+             */
+            no_headlines: string[];
         };
         /**
          * DayTrading
@@ -18235,6 +18434,35 @@ export interface components {
             bars_ago: number;
         };
         /**
+         * LaterDecision
+         * @description What a later day added to a decision of this one.
+         */
+        LaterDecision: {
+            /** Id */
+            id: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "outcome" | "note" | "void";
+            /**
+             * Code
+             * @description An outcome's: target, stop, neither or not_filled
+             */
+            code: string | null;
+            /** R */
+            r: number | null;
+            /** Text */
+            text: string;
+        };
+        /**
          * LayoutChart
          * @description One chart of a layout (a whole v1 layout).
          */
@@ -19243,6 +19471,40 @@ export interface components {
             /** Amount */
             amount: number;
         };
+        /** LedgerCause */
+        LedgerCause: {
+            /**
+             * Kind
+             * @description cash: what conversions cost and interest; costs: the accounts' fees and taxes; dollar: its move on everything held in dollars (shekels only)
+             * @enum {string}
+             */
+            kind: "holding" | "fund" | "cash" | "costs" | "dollar";
+            /**
+             * Name
+             * @description A holding's symbol
+             */
+            name: string;
+            /**
+             * Account Id
+             * @description A fund's account
+             */
+            account_id: number | null;
+            /**
+             * Amount
+             * @description In the view's currency; they add up to the day's `made`
+             */
+            amount: number;
+            /**
+             * Share
+             * @description Of the day's return: they add up to `ret`
+             */
+            share: number | null;
+            /**
+             * Move
+             * @description The holding's own close against the one before it, a fraction, in its currency; null: no bar of the day
+             */
+            move: number | null;
+        };
         /**
          * LedgerChangeIn
          * @description A transaction as it should be, and what the user says of its trade now: what is left out
@@ -19498,6 +19760,65 @@ export interface components {
              * @default []
              */
             no_fee: string[];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
+        /** LedgerDay */
+        LedgerDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Since
+             * @description The first row's day; null: no row
+             */
+            since: string | null;
+            /**
+             * Value
+             * @description At the day's end; null: nothing was held yet
+             */
+            value: number | null;
+            /**
+             * Put In
+             * @description Deposits less withdrawals
+             * @default 0
+             */
+            put_in: number;
+            /**
+             * Made
+             * @description The value's change less what was put in
+             * @default 0
+             */
+            made: number;
+            /**
+             * Ret
+             * @description Time-weighted, a fraction
+             */
+            ret?: number | null;
+            /**
+             * Balance
+             * @description A fund's balance typed on it: it can hold months of gain
+             * @default false
+             */
+            balance: boolean;
+            /**
+             * Causes
+             * @description The largest first
+             * @default []
+             */
+            causes: components["schemas"]["LedgerCause"][];
+            /** Transactions */
+            transactions: components["schemas"]["LedgerTransaction"][];
             /**
              * Warnings
              * @default []
@@ -24962,7 +25283,7 @@ export interface components {
             follow_up?: components["schemas"]["FollowUpSettings"];
             /**
              * Inbox Days
-             * @default 30
+             * @default 365
              */
             inbox_days: number;
         };
@@ -48526,6 +48847,37 @@ export interface operations {
             };
         };
     };
+    get_day_api_day_get: {
+        parameters: {
+            query: {
+                day: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     chart_trades_api_ledger_chart_get: {
         parameters: {
             query: {
@@ -49690,6 +50042,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerGuardChecked"];
+                };
+            };
+        };
+    };
+    one_day_api_ledger_day_get: {
+        parameters: {
+            query: {
+                day: string;
+                /** @description None: every real account */
+                account_id?: number | null;
+                currency?: "ILS" | "USD";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerDay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

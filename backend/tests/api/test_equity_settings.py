@@ -167,7 +167,7 @@ def test_the_largest_salary_is_planned(client: TestClient) -> None:
 
 def test_a_version_3_document_from_before_def9_reads_todays_defaults(client: TestClient) -> None:
     """No migration: the section DEF9 adds reads today's values."""
-    assert SCHEMA_VERSION == 6  # v4 moved a saved blue accent, v5 a rate of 0, v6 a start tab
+    assert SCHEMA_VERSION == 7  # v4 moved a blue accent, v5 a rate of 0, v6 a start tab, v7 inbox
     saved = {"planner": {"seed": 4}, "appearance": {"density": "comfortable"}}
     response = client.put("/api/settings", json={"revision": 0, "settings": saved})
     assert response.status_code == 200, response.text
