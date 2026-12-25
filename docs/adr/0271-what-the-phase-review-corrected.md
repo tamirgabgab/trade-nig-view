@@ -1,4 +1,4 @@
-# ADR 0270 — What the phase review corrected: an asset that stops trading, and small inaccuracies
+# ADR 0271 — What the phase review corrected: an asset that stops trading, and small inaccuracies
 
 - Status: Accepted (2026-12-25)
 - Round: BT6 (`docs/BT_PLAN.md`, `docs/BT_REVIEW.md`). Amends ADR [0090](0090-live-paper-accounts.md),

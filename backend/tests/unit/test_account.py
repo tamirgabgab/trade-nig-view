@@ -96,7 +96,7 @@ def test_the_account_and_holding_share_one_capital() -> None:
     assert out is not None
     assert out.strategy.total_return == pytest.approx((50 * 1.2 + 50 - 0.1 * 55) / 100 - 1)
     assert out.buy_and_hold.total_return == pytest.approx(0.2)
-    years = 400 / 365.25 * 5 / 4  # five bars of 100 days, as the CAGR counts them (ADR 0270)
+    years = 400 / 365.25 * 5 / 4  # five bars of 100 days, as the CAGR counts them (ADR 0271)
     assert out.hold_after_tax == pytest.approx(1.15 ** (1 / years) - 1)
     assert out.buy_and_hold.cagr == pytest.approx(1.2 ** (1 / years) - 1)
     # One year's gain of 10 less the next one's loss of 5.5, taxed in the years they were sold.

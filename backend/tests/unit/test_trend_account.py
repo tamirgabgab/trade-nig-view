@@ -208,7 +208,7 @@ def _cut(frame: BarFrame, last: int, back: int = N) -> BarFrame:
 def test_an_asset_that_stopped_trading_is_sold_at_its_last_price_and_the_rest_goes_on(
     lines: list[tuple[list[int], str]],
 ) -> None:
-    """ADR 0270. The days share no bar of it any more: the account would stand still for good."""
+    """ADR 0271. The days share no bar of it any more: the account would stand still for good."""
     definition, whole = _definition(lines), _frames()
     end = START + 25
     gone = whole | {"S0": _cut(whole["S0"], end)}

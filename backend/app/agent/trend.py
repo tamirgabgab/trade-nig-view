@@ -11,7 +11,7 @@ close before the first session: the opening purchases are known before that sess
 **A pause** (``runner``'s: the closes after a ``pause`` row's cursor, to its ``resume``'s) makes
 each rebalance decided in it sell only; what was decided before it fills as decided.
 
-**An asset that stops trading** (``tp.ENDED`` with no bar while the others trade, ADR 0270) keeps
+**An asset that stops trading** (``tp.ENDED`` with no bar while the others trade, ADR 0271) keeps
 its last price; it is worth nothing in the next decision, which sells it at that price, and the
 others share its part. It stays out, also if its bars come back: a run on other days than the
 journal's would be another account. One the universe no longer knows is read from what is stored.

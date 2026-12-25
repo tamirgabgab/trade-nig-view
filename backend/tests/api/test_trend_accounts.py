@@ -295,7 +295,7 @@ def test_an_account_keeps_whether_its_row_passed_on_the_holdout(
 def test_an_asset_that_stopped_trading_does_not_stop_the_account(
     api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ADR 0270: ten days with no bar, and the account goes on without it; the page and Retire read
+    """ADR 0271: ten days with no bar, and the account goes on without it; the page and Retire read
     it also once the universe no longer has it."""
     monkeypatch.setattr(board, "date", Friday)
     _board(api, rhythms=["week"])

@@ -396,7 +396,7 @@ def walked(
     to the next window's, the last one to ``end``."""
     lines = held_points(way, chosen, menu)
     # A search waits for its menu's longest time, as it did in-sample: the longest one it chose
-    # would tell an early window what a later one chose (ADR 0270).
+    # would tell an early window what a later one chose (ADR 0271).
     longest = max(n for p in menu for n in p.times) if way == "search" else 0
     parts: list[Account] = []
     for line in lines:

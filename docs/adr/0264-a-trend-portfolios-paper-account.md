@@ -27,7 +27,7 @@ nothing in it.
   from its row.
 - **Paused, a rebalance only sells.**
 - **An asset that stops trading** is sold at its last price and the account goes on (ADR
-  [0270](0270-what-the-phase-review-corrected.md)).
+  [0271](0271-what-the-phase-review-corrected.md)).
 
 ## Consequences
 - The Reconciliation tab, the closed trades and the forecast's calibration are not shown: it has no entry signal to compare.

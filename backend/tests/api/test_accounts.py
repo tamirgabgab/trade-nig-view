@@ -516,7 +516,7 @@ def test_an_account_has_its_profile_s_limits_and_a_portfolio_the_strictest(
 def test_an_account_trades_at_its_run_s_costs_and_interest(
     api: TestClient, clock: Clock, model: str
 ) -> None:
-    """Its band is computed at them (ADR 0270): not at today's Settings, nor at the profile's
+    """Its band is computed at them (ADR 0271): not at today's Settings, nor at the profile's
     defaults. A portfolio's are its costliest model's."""
     swing = _swing_model(api)
     store = cast(DocumentStore, _state(api).strategies)

@@ -9,7 +9,7 @@ import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
  * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0264 to 0266): 2127 to 2131; BT5
- * (ADR 0269): 2158 to 2161.
+ * (ADR 0269): 2158 to 2161; BT6 (ADR 0271): 2175.
  */
 
 let model: string | null = null;
@@ -189,6 +189,23 @@ test('one account of many assets, its robustness, and its life on paper', async 
   await board.getByLabel('In sample, years').fill('1');
   await board.getByLabel('Out of sample, years').fill('0.5');
   await board.getByLabel('Out of sample, years').blur();
+
+  await demoStep(
+    page,
+    '2175',
+    'A value the form refuses holds Run, and shows which one it is',
+    async () => {
+      const slippage = board.getByLabel('Slippage, bps');
+      const typed = await slippage.inputValue();
+      await slippage.fill('-5');
+      await board.getByRole('button', { name: 'Run', exact: true }).click();
+      await expect(slippage).toBeFocused();
+      await expect(rows).toHaveCount(0);
+      await expect(board.getByRole('button', { name: 'Run', exact: true })).toBeEnabled();
+      await slippage.fill(typed);
+      await slippage.blur();
+    },
+  );
 
   await demoStep(
     page,

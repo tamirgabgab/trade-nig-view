@@ -186,7 +186,7 @@ def test_a_choice_that_changes_trades_at_the_windows_first_open() -> None:
 
 
 def test_an_early_window_does_not_know_what_a_later_one_chose() -> None:
-    """ADR 0270: a later window's choice of a longer time held a young asset back in every window
+    """ADR 0271: a later window's choice of a longer time held a young asset back in every window
     before it. Each waits for the menu's longest time, as the in-sample scores do."""
     a = assets()
     short, long = tp.Point((10,), "month"), tp.Point((378,), "month")

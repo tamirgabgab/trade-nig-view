@@ -255,7 +255,7 @@ def test_a_symbol_that_stopped_trading_has_no_copies_as_long_as_the_account(
 def test_a_copy_in_the_same_order_is_the_row(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ADR 0270: the row's last week opens before the holdout and closes in it. A copy cut at the
+    """ADR 0271: the row's last week opens before the holdout and closes in it. A copy cut at the
     holdout's day ended days before the row, and was judged on other days."""
 
     def same(frames: Any, *_: Any) -> Any:

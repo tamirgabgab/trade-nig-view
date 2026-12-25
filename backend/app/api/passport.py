@@ -217,7 +217,7 @@ def _shared_days(
     listings: Sequence[lb.Listing], holdout: int, until: date, service: BarService
 ) -> tp.Assets:
     """The daily bars of the row's own bars before the holdout (a week that opened before it is
-    whole there too, ADR 0270), on the days they share, of the symbols that have any."""
+    whole there too, ADR 0271), on the days they share, of the symbols that have any."""
     pairs: list[tuple[SymbolInfo, BarFrame]] = []
     for x in listings:
         f = service.get_bars(x.info.symbol, Interval.D1, until=until, limit=HISTORY_LIMIT).frame

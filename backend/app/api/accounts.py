@@ -17,7 +17,7 @@ at equal, fixed or risk parity weights, under the strictest of their profiles' l
 the costs of the costliest model (the highest slippage), and decides at the cursor of its quickest
 profile (a Day or Swing model: at each close, on the newest bars, its Position models' too).
 
-**Costs and interest (ADR 0270).** An account trades at its model's own run's, the ones its band
+**Costs and interest (ADR 0271).** An account trades at its model's own run's, the ones its band
 is computed at; on a model saved before a run was kept with it, at the profile's costs and
 Settings' interest.
 
@@ -474,7 +474,7 @@ def _validated(
     desk: Desk, profile: ProfileId, model: str
 ) -> tuple[list[str], BacktestSettings | None]:
     """A saved model of ``profile`` that beats buy-and-hold: the symbols it was validated on, and
-    its run's costs and interest, which its band is computed at too (ADR 0270)."""
+    its run's costs and interest, which its band is computed at too (ADR 0271)."""
     label = PROFILES[profile].label
     if model not in [n for _, n in saved_models(desk.strategies, profile)]:
         raise StrategyNotFoundError(f"{model!r} is not a saved model of the {label} profile")

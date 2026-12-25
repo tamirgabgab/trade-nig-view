@@ -22,7 +22,7 @@ when the year ends, so later years earn on less. With :math:`E` the account befo
     L \leftarrow \max(L - k g_y, 0)
 
 Holding is taxed once, on its whole gain, when it is sold at the end. Both returns a year are over
-the years the CAGR reads (``metrics.span_years``, ADR 0270).
+the years the CAGR reads (``metrics.span_years``, ADR 0271).
 """
 
 from __future__ import annotations
