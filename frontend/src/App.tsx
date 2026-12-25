@@ -101,6 +101,7 @@ const TodayPage = lazy(() =>
   import('./today/TodayPage.tsx').then((m) => ({ default: m.TodayPage })),
 );
 const WallPage = lazy(() => import('./wall/WallPage.tsx').then((m) => ({ default: m.WallPage })));
+const DayPage = lazy(() => import('./day/DayPage.tsx').then((m) => ({ default: m.DayPage })));
 const AgentsPage = lazy(() =>
   import('./agents/AgentsPage.tsx').then((m) => ({ default: m.AgentsPage })),
 );
@@ -144,6 +145,7 @@ const PAGES: [View, string, PageComponent][] = [
   ['portfolio', 'portfolio', PortfolioPage],
   ['today', 'today', TodayPage],
   ['wall', 'wall', WallPage],
+  ['day', 'day', DayPage],
 ];
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest

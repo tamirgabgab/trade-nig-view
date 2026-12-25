@@ -176,3 +176,24 @@ a.today {
 [data-today] > .agendaDay {
   color: var(--color-accent-text);
 }
+
+/* A day's number or date that opens its page (WV6). */
+.link {
+  min-width: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}

@@ -571,6 +571,24 @@ describe('settings sync (DEF0)', () => {
     }
   });
 
+  it('keeps notifications a year for a file from before WV6 with the old 30 days', async () => {
+    const server = backend(0);
+    stop = startSettingsSync();
+    const old = appDefaults();
+    for (const [version, saved, read] of [
+      [6, 30, 365],
+      [6, 90, 90],
+      [7, 30, 30],
+    ] as const) {
+      await importSettings({
+        app: 'ChartLab settings',
+        schema_version: version,
+        settings: { ...old, notifications: { ...old.notifications, inbox_days: saved } },
+      });
+      expect(server.settings.notifications.inbox_days).toBe(read);
+    }
+  });
+
   it('moves the favourites and tool options this browser kept before DEF10 in once', async () => {
     // As the old code wrote them (zustand persist: the state under "state").
     localStorage.setItem(

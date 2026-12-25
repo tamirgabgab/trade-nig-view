@@ -92,6 +92,9 @@ test('shows each block with its rows and goes where an item lives', async () => 
   useUiStore.getState().setView('today');
   expect(asked).toEqual(['']);
 
+  await userEvent.click(screen.getByRole('button', { name: 'Last session: 11/12/2026' }));
+  expect(useUiStore.getState()).toMatchObject({ view: 'day', pageTabs: { day: '2026-12-11' } });
+
   await userEvent.click(screen.getByRole('button', { name: /Entry MSFT/ }));
   expect(useUiStore.getState().view).toBe('agents');
   expect(useUiStore.getState().rowGo).toMatchObject({ place: 'account', id: 'acc', row: 7 });

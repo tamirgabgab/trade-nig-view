@@ -36992,6 +36992,12 @@ export interface components {
             /** Now */
             now: number;
             /**
+             * Session
+             * Format: date
+             * @description The last New York session that closed (WV6's link)
+             */
+            session: string;
+            /**
              * Fired
              * @description Alerts, watchers, follow-ups and the portfolio's rules after `since`
              */

@@ -16,6 +16,7 @@ import {
   type JournalGroup,
 } from '../api/journal.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
 import { CsvButton } from './CsvButton.tsx';
@@ -70,7 +71,20 @@ export function JournalPanel() {
   const [noteFocus, setNoteFocus] = useState(0);
   const note =
     day === null ? null : (
-      <DayNote key={day} day={day} note={days.find((n) => n.day === day)} focus={noteFocus} />
+      <>
+        <DayNote key={day} day={day} note={days.find((n) => n.day === day)} focus={noteFocus} />
+        {day <= localToday() && (
+          <Button
+            size="sm"
+            title="Everything the app has of this day: the portfolio, the market, what fired"
+            onClick={() => {
+              useUiStore.getState().openPage('day', day);
+            }}
+          >
+            Open the day’s page
+          </Button>
+        )}
+      </>
     );
   const noteButton = (
     <Button

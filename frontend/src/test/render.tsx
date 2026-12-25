@@ -110,6 +110,7 @@ const DEFAULTS: Record<string, () => Route> = {
 export const emptyToday = () => ({
   since: 1_797_000_000,
   now: 1_797_086_400,
+  session: '2026-12-11',
   fired: [],
   accounts: [],
   journal: [],

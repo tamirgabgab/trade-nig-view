@@ -16,7 +16,7 @@ import { RollingChart, type RollingLine } from '../components/RollingChart.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
-import { CURRENCIES, gainMoney, money, sign } from './ledgerView.ts';
+import { causeName, CURRENCIES, gainMoney, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import { MyRules } from './MyRules.tsx';
 import { PastSales } from './PastSales.tsx';
@@ -174,13 +174,6 @@ function EvidenceRow({ name, evidence }: { name: string; evidence: Evidence }) {
   );
 }
 
-const nameOf = (c: Contribution, accounts: readonly LedgerAccount[]) => {
-  if (c.kind === 'holding') return c.name;
-  if (c.kind === 'cash') return 'Cash, conversions and interest';
-  if (c.kind === 'costs') return 'Account fees and taxes';
-  return accounts.find((a) => a.id === c.account_id)?.name ?? 'Fund';
-};
-
 /** What each holding made of the period's profit. */
 function Contributions({
   data,
@@ -228,7 +221,7 @@ function Contributions({
         <tbody>
           {data.contributions.map((c) => (
             <tr key={`${c.kind}-${c.name}-${String(c.account_id)}`}>
-              <th scope="row">{nameOf(c, accounts)}</th>
+              <th scope="row">{causeName(c, accounts)}</th>
               <td className={styles.num}>{money(c.value, currency)}</td>
               {shekels && (
                 <>

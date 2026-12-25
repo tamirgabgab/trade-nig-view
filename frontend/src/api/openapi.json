@@ -85080,6 +85080,12 @@
             "type": "number",
             "title": "Now"
           },
+          "session": {
+            "type": "string",
+            "format": "date",
+            "title": "Session",
+            "description": "The last New York session that closed (WV6's link)"
+          },
           "fired": {
             "items": {
               "$ref": "#/components/schemas/Message"
@@ -85141,6 +85147,7 @@
         "required": [
           "since",
           "now",
+          "session",
           "fired",
           "accounts",
           "journal",

@@ -33,6 +33,14 @@ describe('the address (UX9)', () => {
     expect(formatRoute({ view: 'agents', tab: null, profile: 'day' })).toBe('#/agents/home');
   });
 
+  it('has the day of a day’s page in it (WV6), and only a real one', () => {
+    const day = { view: 'day', tab: '2026-11-19', profile: null } as const;
+    expect(formatRoute(day)).toBe('#/day/2026-11-19');
+    expect(parseRoute('#/day/2026-11-19')).toEqual(day);
+    for (const wrong of ['2026-02-30', '2026-13-45', 'yesterday', '2026-11-19x', ''])
+      expect(parseRoute(`#/day/${wrong}`)).toEqual({ ...day, tab: null });
+  });
+
   it('reads an address back, Research as an alias of Sectors', () => {
     expect(parseRoute('#/agents/accounts/long_term')).toEqual({
       view: 'agents',
@@ -104,6 +112,19 @@ describe('the router (UX9)', () => {
     });
     await popTo('#/planner/nowhere', { key: 2, open: [] });
     expect(window.location.hash).toBe('#/planner/withdraw');
+  });
+
+  it('gives each day an entry of its own, so Back goes to the one before (WV6)', async () => {
+    stop = startRouter();
+    const push = vi.spyOn(window.history, 'pushState');
+    useUiStore.getState().openPage('day', '2026-11-19');
+    useUiStore.getState().openPage('day', '2026-11-18');
+    expect(push.mock.calls.map((c) => c[2])).toEqual(['#/day/2026-11-19', '#/day/2026-11-18']);
+    await popTo('#/day/2026-11-19', null);
+    expect(useUiStore.getState()).toMatchObject({
+      view: 'day',
+      pageTabs: { day: '2026-11-19' },
+    });
   });
 
   it('closes an overlay on Back, and takes its entry back when it closes by itself', async () => {

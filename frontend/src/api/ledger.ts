@@ -25,6 +25,7 @@ export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
 export type LedgerChangeIn = Schemas['LedgerChangeIn'];
 export type LedgerHoldings = Schemas['LedgerHoldings'];
 export type LedgerHolding = Schemas['LedgerHolding'];
+export type LedgerCause = Schemas['LedgerCause'];
 export type LedgerOverview = Schemas['LedgerOverview'];
 export type LedgerImportIn = Schemas['LedgerImportIn'];
 export type LedgerPreview = Schemas['LedgerPreview'];
