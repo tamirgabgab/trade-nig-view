@@ -98,6 +98,7 @@ for (const width of [1280, 1440]) {
     // Agents: the board's Capital and a new paper agent's.
     await page.getByRole('button', { name: 'Agents', exact: true }).click();
     const agents = page.getByRole('region', { name: 'Agents' });
+    await agents.getByRole('tab', { name: 'Recommendations' }).click();
     await expect(agents.getByRole('spinbutton', { name: 'Capital' })).toBeVisible();
     checked += await checkMoneyFields(agents, 'Recommendations');
     await agents.getByRole('tab', { name: 'Paper agents' }).click();

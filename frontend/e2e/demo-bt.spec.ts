@@ -284,13 +284,13 @@ test('one account of many assets, its robustness, and its life on paper', async 
   await demoStep(
     page,
     '2128',
-    'Agents › Stages: every bot by its stage, from an idea to a paper account, with what it lacks to move on',
+    'Agents › Home: every bot by its stage, from an idea to a paper account, with what it lacks to move on',
     async () => {
-      await agents.getByRole('tab', { name: 'Stages' }).click();
+      await agents.getByRole('tab', { name: 'Home' }).click();
       await expect(bots.getByRole('row', { name: /^My trend/ })).toContainText(
         '60 more sessions before its record can be judged',
       );
-      await expectAccessible(page, 'Stages');
+      await expectAccessible(page, 'Home');
       await expectUncut(page, agents);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.screenshot({ path: 'test-results/bt-stages.png' });
@@ -310,7 +310,8 @@ test('one account of many assets, its robustness, and its life on paper', async 
       await dialog.getByLabel(/^Why, in your words/).fill('It trades more than I want');
       await retire.click();
       await expect(dialog).toBeHidden();
-      await agents.getByRole('tab', { name: 'Stages' }).click();
+      await agents.getByRole('tab', { name: 'Home' }).click();
+      await agents.getByText(/^Failure log: \d+ rules? fell, the last on /).click();
       const log = agents.getByRole('table', { name: 'Failure log' });
       await expect(
         log.getByRole('row').filter({ hasText: 'It trades more than I want' }),
@@ -347,12 +348,12 @@ test("the research agent's proposal as a strategy", async ({ page }) => {
   await demoStep(
     page,
     '2131',
-    'Sectors › Agent: Test as a strategy puts a proposal on the Position leaderboard, beside Approve and Dismiss',
+    'Agents › Research agent: Test as a strategy puts a proposal on the Position leaderboard, beside Approve and Dismiss',
     async () => {
-      await page.getByRole('button', { name: 'Sectors', exact: true }).click();
-      const research = page.getByRole('region', { name: 'Sectors', exact: true });
-      await research.getByRole('tab', { name: 'Agent' }).click();
-      const card = research.getByRole('article', { name: 'Proposal: RSI(14) below 30' });
+      await page.getByRole('button', { name: 'Agents', exact: true }).click();
+      const agents = page.getByRole('region', { name: 'Agents', exact: true });
+      await agents.getByRole('tab', { name: 'Research agent' }).click();
+      const card = agents.getByRole('article', { name: 'Proposal: RSI(14) below 30' });
       await expect(card.getByRole('button', { name: 'Approve' })).toBeVisible();
       await expect(card.getByRole('button', { name: 'Dismiss' })).toBeVisible();
       await card.getByRole('button', { name: 'Test as a strategy' }).click();

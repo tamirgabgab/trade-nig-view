@@ -20,18 +20,18 @@ test('NT7: the agent runs on two symbols, shows its run, and a second run stops'
   await freshStart(page);
   const before = new Set((await log(page.request)).runs.map((r) => r.id));
   try {
-    await page.getByRole('button', { name: 'Sectors', exact: true }).click();
-    const research = page.getByRole('region', { name: 'Sectors', exact: true });
-    await research.getByRole('tab', { name: 'Agent' }).click();
-    await research.getByRole('combobox', { name: 'Set' }).selectOption('Symbols');
-    await research.getByRole('textbox', { name: 'Symbols' }).fill('AAPL, MSFT');
-    const candidates = research.getByRole('spinbutton', { name: 'Candidates' });
+    await page.getByRole('button', { name: 'Agents', exact: true }).click();
+    const agents = page.getByRole('region', { name: 'Agents', exact: true });
+    await agents.getByRole('tab', { name: 'Research agent' }).click();
+    await agents.getByRole('combobox', { name: 'Set' }).selectOption('Symbols');
+    await agents.getByRole('textbox', { name: 'Symbols' }).fill('AAPL, MSFT');
+    const candidates = agents.getByRole('spinbutton', { name: 'Candidates' });
     await candidates.fill('100');
     await candidates.press('Enter');
-    const run = research.getByRole('button', { name: 'Run the agent' });
+    const run = agents.getByRole('button', { name: 'Run the agent' });
     await run.click();
 
-    const facts = research.getByLabel('The run');
+    const facts = agents.getByLabel('The run');
     await expect(facts).toContainText('2 studied of 2', { timeout: 120_000 });
     await expect(facts).toContainText('100 in this run');
     await expect(run).toBeEnabled();
@@ -41,11 +41,11 @@ test('NT7: the agent runs on two symbols, shows its run, and a second run stops'
     expect(first?.finished).not.toBeNull();
 
     // A long run on the trading universe, stopped from its progress: the log says so.
-    await research.getByRole('combobox', { name: 'Set' }).selectOption('The trading universe');
+    await agents.getByRole('combobox', { name: 'Set' }).selectOption('The trading universe');
     await candidates.fill('10000');
     await candidates.press('Enter');
     await run.click();
-    await research.getByRole('button', { name: 'Cancel' }).click();
+    await agents.getByRole('button', { name: 'Cancel' }).click();
     await expect(run).toBeEnabled({ timeout: 30_000 });
     await expect
       .poll(async () => (await log(page.request)).runs[0]?.error, { timeout: 60_000 })

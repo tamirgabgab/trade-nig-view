@@ -910,7 +910,7 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     // The meta-label filter's card once walked (AG6): its curve's Scale.
     await view
       .getByRole('region', { name: 'Meta-label filter' })
-      .getByRole('table', { name: 'Refits' })
+      .getByText(/^The newest /)
       .waitFor({ timeout: 120_000 });
     await collect('Agents: a board');
     await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
@@ -1004,16 +1004,17 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     const { id } = (await trend.json()) as { id: string };
     await button(accounts, 'Update now').click(); // the page did not open it: its list is read anew
     await accounts.getByRole('button', { name: 'Portfolio 1 running' }).waitFor();
-    await view.getByRole('tab', { name: 'Stages' }).click();
-    await button(view, 'Guide trend').click();
+    await view.getByRole('tab', { name: 'Home' }).click();
+    await button(view.getByRole('table', { name: 'Paper accounts' }), 'Guide trend').click();
     const portfolioAccount = view.getByRole('region', { name: 'Guide trend' });
     await button(portfolioAccount, 'Add the stop rule').click();
     await collect('a trend portfolio’s account: add the stop rule');
     await button(page.getByRole('alertdialog'), 'Cancel').click();
     await page.request.post(`/api/accounts/${id}/retire`, { data: { reason: 'The walk is over' } });
-    await view.getByRole('tab', { name: 'Stages' }).click();
+    await view.getByRole('tab', { name: 'Home' }).click();
+    await view.getByText(/^Failure log: /).click();
     await view.getByRole('table', { name: 'Failure log' }).waitFor();
-    await collect('Agents: the stages');
+    await collect('Agents: Home');
   } finally {
     await removeModel(page.request, name);
   }

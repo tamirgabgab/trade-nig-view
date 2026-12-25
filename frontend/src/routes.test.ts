@@ -30,9 +30,7 @@ describe('the address (UX9)', () => {
       '#/portfolio/income-tax',
     );
     // No tab yet: the page's first.
-    expect(formatRoute({ view: 'agents', tab: null, profile: 'day' })).toBe(
-      '#/agents/recommendations/day',
-    );
+    expect(formatRoute({ view: 'agents', tab: null, profile: 'day' })).toBe('#/agents/home');
   });
 
   it('reads an address back, Research as an alias of Sectors', () => {
@@ -44,6 +42,15 @@ describe('the address (UX9)', () => {
     expect(parseRoute('#/research/map')).toEqual({ view: 'research', tab: 'map', profile: null });
     expect(parseRoute('#/portfolio/net-worth')?.tab).toBe('worth');
     expect(parseRoute('#/sectors/nothing')).toEqual({ view: 'research', tab: null, profile: null });
+    // Tabs that moved (BT5): their old addresses still lead to them.
+    const moved = (hash: string) => {
+      const at = parseRoute(hash);
+      return at === null ? null : `${at.view}/${String(at.tab)}`;
+    };
+    expect(moved('#/agents/stages')).toBe('agents/home');
+    expect(moved('#/sectors/agent')).toBe('agents/research');
+    expect(moved('#/research/agent')).toBe('agents/research');
+    expect(moved('#/agents/research-agent')).toBe('agents/research');
     expect(parseRoute('#/nowhere')).toBeNull();
     expect(parseRoute('')).toBeNull();
   });

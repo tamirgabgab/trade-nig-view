@@ -367,7 +367,7 @@ describe('SettingsDialog (DEF0)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Long runs finished' }));
     expect(general()).toMatchObject({
       startView: 'planner',
-      startTabs: { research: 'returns', planner: 'last', agents: 'recommendations' },
+      startTabs: { research: 'returns', planner: 'last', agents: 'home' },
       restoreSession: false,
       startInterval: '1h',
       confirm: 'never',

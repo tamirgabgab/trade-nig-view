@@ -10,28 +10,30 @@ import { Tabs } from '../components/Tabs.tsx';
 import { PAGE_TABS, takeLinkedProfile, usePageTab } from '../routes.ts';
 import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
+import { AgentTab } from '../research/AgentTab.tsx';
 import { Accounts } from './Accounts.tsx';
+import { AgentsHome } from './AgentsHome.tsx';
 import { PaperAgents } from './PaperAgents.tsx';
 import { Ranking } from './Ranking.tsx';
 import { Recommendations } from './Recommendations.tsx';
 import { Reviews } from './Reviews.tsx';
-import { Stages } from './Stages.tsx';
 
 /** Each tab's section of the user guide, for the `?`. */
 const GUIDE = {
+  home: 'guide-agents#home',
   recommendations: 'guide-agents#recommendations',
   ranking: 'guide-agents#ranking',
   accounts: 'guide-agents#accounts',
-  stages: 'guide-agents#stages',
+  research: 'guide-agents#research-agent',
   paper: 'guide-agents#paper-agents',
   reviews: 'guide-agents#reviews',
 } as const;
 
 /**
- * The Agents view (AG1b, ADR 0089): each profile's recommendations as order tickets, its live
- * account in shekels (AG2, ADR 0090), the ranking across stocks (QB8, ADR 0155), every bot's stage
- * and the failure log (BT4, ADR 0266), the paper agents (AG0) and Claude's reviews (AG7). Paper only
- * (CLAUDE.md §10): nothing here sends an order anywhere.
+ * The Agents view (AG1b, ADR 0089): its Home (BT5, ADR 0267), each profile's recommendations as
+ * order tickets, its live account in shekels (AG2, ADR 0090), the ranking across stocks (QB8, ADR
+ * 0155), the research agent (NT7, ADR 0170), the paper agents (AG0) and Claude's reviews (AG7).
+ * Paper only (CLAUDE.md §10): nothing here sends an order anywhere.
  */
 export function AgentsPage({ className }: { className: string | undefined }) {
   const tab = usePageTab('agents');
@@ -88,10 +90,11 @@ export function AgentsPage({ className }: { className: string | undefined }) {
         guide={GUIDE[tab]}
       />
       <div {...tabPanel('agents', tab)} className={research.panel}>
+        {tab === 'home' && <AgentsHome />}
         {tab === 'recommendations' && <Recommendations />}
         {tab === 'ranking' && <Ranking />}
         {tab === 'accounts' && <Accounts />}
-        {tab === 'stages' && <Stages />}
+        {tab === 'research' && <AgentTab />}
         {tab === 'paper' && <PaperAgents />}
         {tab === 'reviews' && <Reviews />}
       </div>

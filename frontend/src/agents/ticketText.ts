@@ -1,3 +1,4 @@
+import type { AccountView } from '../api/accounts.ts';
 import type { Ticket } from '../api/agents.ts';
 import { format } from '../components/formatNumber.ts';
 import { symbolName } from '../components/symbolName.ts';
@@ -225,4 +226,25 @@ export function filledText(text: string, facts: Record<string, number | string |
     const value = facts[key];
     return value === undefined ? all : factText(key, value);
   });
+}
+
+type Pending = AccountView['pending'][number];
+
+function verb({ action, side }: Pending): string {
+  if (action === 'open') return side === 1 ? 'buys' : 'sells short';
+  return { buy: 'buys', sell: 'sells', close: 'closes', reverse: 'reverses' }[action];
+}
+
+/** What an account does at the next open, or at an order's price; null: nothing (an order that
+ *  filled at this session's open waits no more). */
+export function ordersText(pending: readonly Pending[]): string | null {
+  const said = new Map<string, string[]>();
+  for (const o of pending) {
+    if (o.filled !== null) continue;
+    const when = o.price == null ? 'at the next open' : `at ${price(o.price)}`;
+    const key = `${verb(o)}|${when}`;
+    said.set(key, [...(said.get(key) ?? []), symbolName(o.symbol)]);
+  }
+  const parts = [...said].map(([key, symbols]) => key.replace('|', ` ${symbols.join(', ')} `));
+  return parts.length === 0 ? null : `${parts.join('; ')}.`;
 }

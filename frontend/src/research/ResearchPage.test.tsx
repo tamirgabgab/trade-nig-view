@@ -164,10 +164,10 @@ describe('ResearchPage', () => {
     expect(useUiStore.getState().sectorFocus).toBeNull();
   });
 
-  it('names the groups of tabs, which stay thirteen tabs (FL1)', async () => {
+  it('names the groups of tabs, twelve in all (FL1)', async () => {
     stub();
     render(<ResearchPage className={undefined} />);
-    expect(await screen.findAllByRole('tab')).toHaveLength(13);
+    expect(await screen.findAllByRole('tab')).toHaveLength(12);
     const before = (tab: string) => screen.getByRole('tab', { name: tab }).previousElementSibling;
     expect(before('Residuals')).toHaveTextContent('Quant');
     expect(before('Events')).toHaveTextContent('Studies');

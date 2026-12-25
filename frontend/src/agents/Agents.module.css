@@ -171,6 +171,11 @@
   margin-top: var(--space-2);
 }
 
+/* A row of buttons over an account (Start a portfolio, BT5). */
+.actions + .detail {
+  margin-top: var(--space-4);
+}
+
 /* A destructive button at the end of its row of actions. */
 .end {
   margin-left: auto;
@@ -398,7 +403,7 @@
   margin: 0;
 }
 
-/* The Stages tab (BT4): a column of words wraps, beside the numbers' columns. */
+/* Home (BT4, BT5): a column of words wraps, beside the numbers' columns. */
 /* A table of words (BT4): every column from the left but its count. */
 .table.texts th,
 .table.texts td:not(.count) {
@@ -418,4 +423,17 @@
   padding-top: var(--space-4);
   color: var(--color-text-strong);
   font-weight: 600;
+}
+
+/* Home (BT5): what waits for the user, a line each. */
+.waits {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waits li {
+  max-width: 80ch;
 }

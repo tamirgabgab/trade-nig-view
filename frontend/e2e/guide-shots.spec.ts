@@ -1177,10 +1177,10 @@ test('leaderboard', async ({ page }) => {
     await page.mouse.move(0, 0);
     await page.waitForTimeout(1500);
     await page.screenshot(shot('agents-trend'));
-    await view.getByRole('tab', { name: 'Stages' }).click();
-    await view.getByRole('table', { name: 'Failure log' }).waitFor();
+    await view.getByRole('tab', { name: 'Home' }).click();
+    await view.getByRole('table', { name: 'Paper accounts' }).locator('polyline').waitFor();
     await page.mouse.move(0, 0);
-    await page.screenshot(shot('agents-stages'));
+    await page.screenshot(shot('agents-home'));
   } finally {
     await removeModel(page.request, null);
   }
@@ -1277,14 +1277,19 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('research-events'));
-  // Agent (NT7): a run on the trading universe, its facts and the finalists' gates.
-  await research.getByRole('tab', { name: 'Agent' }).click();
-  const candidates = research.getByRole('spinbutton', { name: 'Candidates' });
+  // Agents › Research agent (NT7): a run on the trading universe, its facts and the finalists' gates.
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Agents' })
+    .click();
+  const agents = page.getByRole('region', { name: 'Agents', exact: true });
+  await agents.getByRole('tab', { name: 'Research agent' }).click();
+  const candidates = agents.getByRole('spinbutton', { name: 'Candidates' });
   await candidates.fill('300');
   await candidates.press('Enter');
-  const agentRun = research.getByRole('button', { name: 'Run the agent' });
+  const agentRun = agents.getByRole('button', { name: 'Run the agent' });
   await agentRun.click();
-  await expect(research.getByLabel('The run')).toContainText('300 in this run', {
+  await expect(agents.getByLabel('The run')).toContainText('300 in this run', {
     timeout: 120_000,
   });
   await expect(agentRun).toBeEnabled();
@@ -1637,6 +1642,7 @@ test('agents', async ({ page }) => {
       .getByRole('button', { name: 'Agents' })
       .click();
     const view = page.getByRole('region', { name: 'Agents', exact: true });
+    await view.getByRole('tab', { name: 'Recommendations' }).click();
     await view
       .getByRole('radiogroup', { name: 'Profile' })
       .getByRole('radio', { name: 'Long-term' })
@@ -1644,7 +1650,7 @@ test('agents', async ({ page }) => {
     await view.getByRole('article').waitFor({ timeout: 60_000 });
     // The meta-label filter under the board of now (AG6): walked once, then its card.
     const filter = view.getByRole('region', { name: 'Meta-label filter' });
-    await filter.getByRole('table', { name: 'Refits' }).waitFor({ timeout: 120_000 });
+    await filter.getByText(/^The newest /).waitFor({ timeout: 120_000 });
     await page.setViewportSize({ width: 1280, height: 2600 }); // the whole card, unscrolled
     await page.mouse.move(0, 0);
     await page.waitForTimeout(500);
@@ -1718,7 +1724,10 @@ test('agents: ranking', async ({ page }) => {
   const recompute = view.getByRole('button', { name: 'Recompute', exact: true });
   await recompute.click();
   await expect(recompute).toBeEnabled({ timeout: 180_000 });
-  await view.getByRole('table', { name: 'Feature tests' }).waitFor();
+  await view
+    .getByText(/^Not tested: /)
+    .first()
+    .waitFor();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
   await page.screenshot(shot('agents-ranking'));

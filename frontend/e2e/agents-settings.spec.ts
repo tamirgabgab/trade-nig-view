@@ -57,6 +57,7 @@ test('Settings › Agents fills a new account and a new board, and their forms s
 
   await page.getByRole('button', { name: 'Agents', exact: true }).click();
   const view = page.getByRole('region', { name: 'Agents' });
+  await view.getByRole('tab', { name: 'Recommendations' }).click();
   await expect(view.getByRole('spinbutton', { name: 'Capital' })).toHaveValue('20000');
   await view.getByRole('tab', { name: 'Accounts' }).click();
   const accounts = view.getByRole('tabpanel', { name: 'Accounts' });

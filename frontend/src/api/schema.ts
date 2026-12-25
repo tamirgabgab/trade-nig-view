@@ -9427,6 +9427,17 @@ export interface components {
              * @description Why it was retired, in the user's words
              */
             why?: string | null;
+            /**
+             * Waiting
+             * @description It waits for the user (BT5): a proposal not decided, a rule that passed its robustness check and has no account, an account its stop rule or kill switch stopped
+             * @default false
+             */
+            waiting: boolean;
+            /**
+             * Left
+             * @description A running account's: sessions until its record can be judged
+             */
+            left?: number | null;
         };
         /**
          * BoundOut
@@ -34374,7 +34385,7 @@ export interface components {
              * @default returns
              * @enum {string}
              */
-            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "relations" | "universe" | "events" | "agent" | "last";
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "relations" | "universe" | "events" | "last";
             /**
              * Planner
              * @default market
@@ -34383,10 +34394,10 @@ export interface components {
             planner: "market" | "home" | "compare" | "withdraw" | "equity" | "track" | "last";
             /**
              * Agents
-             * @default recommendations
+             * @default home
              * @enum {string}
              */
-            agents: "recommendations" | "ranking" | "accounts" | "stages" | "paper" | "reviews" | "last";
+            agents: "home" | "recommendations" | "ranking" | "accounts" | "research" | "paper" | "reviews" | "last";
         };
         /**
          * StateCover

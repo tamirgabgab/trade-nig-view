@@ -4,41 +4,10 @@ import userEvent from '@testing-library/user-event';
 import type { Account, AccountView } from '../api/accounts.ts';
 import { setSymbolNames } from '../components/symbolName.ts';
 import { captureDownloads } from '../test/downloads.ts';
+import { ACCOUNT, VIEW as EMPTY } from '../test/paperAccount.ts';
 import { passport } from '../test/passports.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AccountDetail } from './AccountDetail.tsx';
-
-const ACCOUNT: Account = {
-  id: 'acc1',
-  name: 'Position — v1 · long+short',
-  profile: 'position',
-  portfolio: false,
-  model: 'Position — v1 · long+short',
-  models: ['Position — v1 · long+short'],
-  side: 'both',
-  symbols: ['AAPL'],
-  weighting: 'equal',
-  limits: null,
-  status: 'live',
-  start: '2026-11-02',
-  created: '2026-10-30T21:00:00Z',
-  capital: 100_000,
-  rate0: 3.7,
-  rate0_day: '2026-10-30',
-  dollars: 27_027.027027027027,
-  cursor: null,
-  retired: null,
-  rate: null,
-  rate_day: null,
-  equity: null,
-  profit: null,
-  trading: null,
-  dollar: null,
-  trend: null,
-  stop_rule: { since: '2026-10-30T21:00:00Z', added: false, sessions: 0, need: 60 },
-  paused_by_rule: false,
-  retired_why: null,
-};
 
 const TRADE = {
   side: 'long',
@@ -59,15 +28,7 @@ const TRADE = {
 };
 
 const VIEW: AccountView = {
-  ...ACCOUNT,
-  time: [],
-  curve: [],
-  held: [],
-  today: null,
-  provisional: false,
-  live_equity: null,
-  positions: [],
-  pending: [],
+  ...EMPTY,
   trades: [
     { ...TRADE, open: false },
     { ...TRADE, entry_time: '2026-11-12', exit_time: '2026-11-20', open: true },
@@ -84,9 +45,6 @@ const VIEW: AccountView = {
       detail: { equity: 100_000.5 },
     },
   ],
-  late: [],
-  risk: null,
-  now: null,
 };
 
 describe('AccountDetail', () => {
