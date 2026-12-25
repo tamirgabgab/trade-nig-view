@@ -259,6 +259,12 @@ function created(body: unknown): Alert {
   return alert;
 }
 
+function createdAll(body: unknown): Alert[] {
+  const made = isRecord(body) ? fieldsOf<Schemas['AlertBatch']>(body)('alerts') : null;
+  if (!Array.isArray(made)) throw new Error('Unexpected /api/alerts/batch response');
+  return made.map(created);
+}
+
 /** Create, change, pause or resume, delete, clear the log; the list reloads after each. */
 export function useAlertActions() {
   return alertActions(useQueryClient());
@@ -272,6 +278,8 @@ export function alertActions(client: QueryClient) {
   return {
     /** The alert as armed: its note says why it is silent today, if it is. */
     create: (body: AlertBody) => after(apiPost('/alerts', body, created)),
+    /** One alert each for several symbols (WV3), all or none. */
+    createAll: (alerts: AlertBody[]) => after(apiPost('/alerts/batch', { alerts }, createdAll)),
     plan: (body: PlanBody) => after(apiPost('/alerts/plan', body, parsePlanned)),
     /** Change a price alert in place (QW3), shown changed at once and put back if it is not
      *  saved: a dragged line never jumps back while the server answers. */

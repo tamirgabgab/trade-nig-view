@@ -786,6 +786,18 @@ class PlanAlertsIn(BaseModel):
         return self
 
 
+class AlertBatchIn(BaseModel):
+    """One alert each for several symbols (WV3): all or none."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    alerts: list[AlertIn] = Field(min_length=1, max_length=MAX_ALERTS)
+
+
+class AlertBatch(BaseModel):
+    alerts: list[Alert]
+
+
 class PlanAlerts(BaseModel):
     alerts: list[Alert]
     day: str = Field(description="The exchange date the three are watched on")
@@ -909,6 +921,16 @@ class AlertService:
 
     def create(self, body: AlertIn) -> Alert:
         return self._create([self._new(body)])[0]
+
+    def create_batch(self, body: AlertBatchIn) -> AlertBatch:
+        """Several alerts at once (WV3), all or none: a refusal names its symbol."""
+        new: list[Alert] = []
+        for alert in body.alerts:
+            try:
+                new.append(self._new(alert))
+            except ChartLabError as e:
+                raise AlertRuleError(f"{alert.symbol}: {e}") from e
+        return AlertBatch(alerts=self._create(new))
 
     def check(self, body: AlertIn) -> None:
         """``create``'s checks of ``body`` against its symbol and bars, storing nothing (a chat

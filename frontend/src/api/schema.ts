@@ -5666,6 +5666,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alerts/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Alerts
+         * @description One alert each for several symbols: all or none.
+         */
+        post: operations["create_alerts_api_alerts_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts/plan": {
         parameters: {
             query?: never;
@@ -7640,6 +7660,19 @@ export interface components {
             states?: {
                 [key: string]: components["schemas"]["WatchState"];
             };
+        };
+        /** AlertBatch */
+        AlertBatch: {
+            /** Alerts */
+            alerts: components["schemas"]["Alert"][];
+        };
+        /**
+         * AlertBatchIn
+         * @description One alert each for several symbols (WV3): all or none.
+         */
+        AlertBatchIn: {
+            /** Alerts */
+            alerts: components["schemas"]["AlertIn"][];
         };
         /** AlertIn */
         AlertIn: {
@@ -49375,6 +49408,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    create_alerts_api_alerts_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertBatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertBatch"];
+                };
+            };
+            /** @description One of them is refused, or over 100 (problem+json) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -15751,6 +15751,41 @@
         }
       }
     },
+    "/api/alerts/batch": {
+      "post": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Create Alerts",
+        "description": "One alert each for several symbols: all or none.",
+        "operationId": "create_alerts_api_alerts_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertBatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertBatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "One of them is refused, or over 100 (problem+json)"
+          }
+        }
+      }
+    },
     "/api/alerts/plan": {
       "post": {
         "tags": [
@@ -20370,6 +20405,42 @@
           "created_at"
         ],
         "title": "Alert"
+      },
+      "AlertBatch": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array",
+            "title": "Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alerts"
+        ],
+        "title": "AlertBatch"
+      },
+      "AlertBatchIn": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Alerts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alerts"
+        ],
+        "title": "AlertBatchIn",
+        "description": "One alert each for several symbols (WV3): all or none."
       },
       "AlertIn": {
         "properties": {
