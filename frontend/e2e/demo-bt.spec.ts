@@ -198,6 +198,7 @@ test('one account of many assets, its robustness, and its life on paper', async 
       const slippage = board.getByLabel('Slippage, bps');
       const typed = await slippage.inputValue();
       await slippage.fill('-5');
+      await slippage.blur(); // its message moves Run down a line
       await board.getByRole('button', { name: 'Run', exact: true }).click();
       await expect(slippage).toBeFocused();
       await expect(rows).toHaveCount(0);

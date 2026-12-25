@@ -46,7 +46,7 @@ export function PassportTable({ passport: p, name }: { passport: Passport; name:
       <p className={f.note}>
         Checked {datesIn(p.made)} on the days before the holdout, where its Sharpe is{' '}
         {ratio(p.sharpe)}. A test passes when at least {format(p.keep_pct, 'count')}% of it is left.
-        Nothing was chosen again, and no better number is shown: it is a check, not a search.
+        No better number is shown: it is a check, not a search.
       </p>
     </>
   );
