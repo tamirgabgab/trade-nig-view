@@ -23,6 +23,8 @@ from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Protocol, runtime_checkable
 
+import numpy as np
+
 from app.data.cache.news_cache import NewsCache
 from app.data.news import NEWS_START, Headline, counts, ends
 from app.data.providers.alpaca import serves
@@ -133,6 +135,13 @@ class NewsService:
         close = ends(frame, interval)
         times = self._cache.times(info.symbol, int(close.min()), int(close.max()))
         return replace(frame, news=counts(close, times, span, self._clock()))
+
+    def covers(self, symbol: str, start: int, end: int) -> bool:
+        """Whether every headline of ``symbol`` in ``(start, end]`` was downloaded (up to now, for
+        a window still open), by the News indicator's rule."""
+        span = self._cache.spans().get(symbol)
+        none = np.empty(0, dtype=np.int64)
+        return bool(np.isfinite(counts(np.array([start, end]), none, span, self._clock())[-1]))
 
     def headlines(self, symbol: str, first: int, last: int) -> list[Headline]:
         return self._cache.read(symbol, first, last)

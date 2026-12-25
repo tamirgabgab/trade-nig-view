@@ -12,12 +12,15 @@ from fastapi.testclient import TestClient
 
 from app.agent.journal import JournalRow
 from app.api import day as day_api
+from app.api import ledger_one_day
 from app.api.ledger_allocation import israel_today
+from app.data.bar_service import BarService
 from app.data.news import Headline
-from app.models.bars import date_to_ts
+from app.models.bars import Interval, date_to_ts
 from app.storage.decisions import Decisions
 from app.storage.inbox import Inbox, Link, NewMessage
 from app.tools import catalog
+from tests.api.test_journal import MORNING, NOW, at, journal, record
 from tests.api.test_ledger_decisions import account, add, held
 
 
@@ -94,6 +97,20 @@ def test_a_day_ahead_and_an_unknown_account_are_refused(client: TestClient) -> N
     assert (empty["since"], empty["value"], empty["transactions"]) == (None, None, [])
 
 
+def test_after_midnight_in_israel_today_is_a_day_though_utc_is_still_behind(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held(e2e_client)
+    utc = datetime.now(UTC).date()
+    whole = _ok(e2e_client, "/api/ledger/performance")
+    assert whole["days"][-1] == utc.isoformat()
+    ahead = utc + timedelta(days=1)
+    monkeypatch.setattr(ledger_one_day, "israel_today", lambda: ahead)
+    got = _ok(e2e_client, "/api/ledger/day", day=ahead.isoformat())
+    assert got["value"] == pytest.approx(whole["value"][-1])
+    assert got["made"] == pytest.approx(0, abs=1e-6)
+
+
 # The rest of it
 
 
@@ -153,6 +170,25 @@ def test_a_decision_stands_as_recorded_and_what_came_later_is_apart(client: Test
     # Nothing of the end is said of the day itself, and the day it ended has it.
     assert "target" not in {d.get("code") for d in got["closed"]}
     assert [d["id"] for d in _ok(client, "/api/day", day="2026-11-18")["closed"]] == [a]
+
+
+def test_an_outcome_the_journal_has_not_joined_yet_is_said_and_not_kept(
+    e2e_client: TestClient,
+) -> None:
+    state = _state(e2e_client)
+    service = cast("BarService", state.bar_service)
+    service.history(service.resolve("AAPL"), Interval.MIN1)
+    at(e2e_client, MORNING)
+    made = record(e2e_client)
+    at(e2e_client, MORNING + timedelta(minutes=30))  # its hour is not over
+    assert _ok(e2e_client, "/api/day", day="2026-11-20")["closed"] == []
+    at(e2e_client, NOW)
+    (got,) = _ok(e2e_client, "/api/day", day="2026-11-20")["closed"]
+    assert [r.kind for r in cast("Decisions", state.decisions).rows()] == ["decision"]
+    (entry,) = journal(e2e_client)["entries"]
+    assert (got["code"], got["r"]) == (entry["outcome"]["code"], entry["outcome"]["r"])
+    assert made["symbol"] == got["symbol"]
+    assert _ok(e2e_client, "/api/day", day="2026-11-20")["closed"] == [got]
 
 
 def test_the_arrows_skip_an_empty_day_and_stop_at_a_note_or_a_transaction(
@@ -221,6 +257,26 @@ def test_a_headline_after_the_close_is_of_the_next_session(e2e_client: TestClien
     assert "AAPL" not in got["no_headlines"]
     # A day outside what was downloaded says so, never "no headlines".
     assert "AAPL" in _ok(e2e_client, "/api/day", day="2026-11-05")["no_headlines"]
+
+
+def test_headlines_of_a_symbol_sold_out_on_the_day_or_with_no_bar_of_it(
+    e2e_client: TestClient,
+) -> None:
+    cache = _state(e2e_client).news._cache
+    broker = account(e2e_client, "Broker")
+    for kind, day in (("buy", "2026-11-02"), ("sell", "2026-12-01")):
+        add(e2e_client, broker, kind, day, symbol="AAPL", units=1, price=100)
+    # The bars end on 20/11/2026: 1/12/2026 is a session with no bar here.
+    asked = _ok(e2e_client, "/api/day", day="2026-12-01")
+    assert asked["no_headlines"] == ["AAPL"]
+    late = [Headline(9, int(_at("2026-12-01T15:00")), "Late", "benzinga", "https://x/9", ("AAPL",))]
+    cache.store(["AAPL"], int(_at("2026-11-25T00:00")), int(_at("2026-12-05T00:00")), late)
+    got = _ok(e2e_client, "/api/day", day="2026-12-01")
+    assert ([h["id"] for h in got["headlines"]], got["no_headlines"]) == ([9], [])
+    # The day after it is neither held nor traded, and a Saturday has no session to read.
+    for day in ("2026-12-02", "2026-11-28"):
+        other = _ok(e2e_client, "/api/day", day=day)
+        assert (other["headlines"], other["no_headlines"]) == ([], [])
 
 
 def test_a_paper_fill_on_a_daily_bar_is_of_its_date_and_an_intraday_one_of_new_yorks(

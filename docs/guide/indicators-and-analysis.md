@@ -748,7 +748,9 @@ and scores how sure you were against how often you were right. Paper only.
 - **Day note:** a few lines of your own on a day (up to 2,000 characters), apart from the decisions: no number
   changes. The button beside the decisions opens the day picked on the calendar, else today's (your own clock);
   it is there before any decision too. **Save note** keeps it in `app.db` (so the backup holds it); saved empty, the
-  note is deleted. A day with a note has a small dot on the calendar, its first line in the tooltip.
+  note is deleted. Text not saved yet is still there after another day and back, while the app is open. A day with a
+  note has a small dot on the calendar, its first line in the tooltip. **Open the day's page** shows
+  [everything the app has of that day](learn:guide-chart#a-day).
 - **Download CSV:** the decisions listed (after **Only**, **Tag** and a day of the lessons' calendar), each with
   its outcome and its tags by group, as a [CSV file](learn:guide-chart#csv-files); **Download CSV: day notes**,
   every note (day, text, when saved) in a file of its own.

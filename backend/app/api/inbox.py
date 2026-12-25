@@ -7,10 +7,10 @@ from __future__ import annotations
 from http import HTTPStatus
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.storage.inbox import Inbox, Link, Message, NewMessage
+from app.storage.inbox import Inbox, Kind, Link, Message, NewMessage
 
 router = APIRouter(tags=["inbox"])
 
@@ -25,6 +25,7 @@ Store = Annotated[Inbox, Depends(get_inbox)]
 class InboxList(BaseModel):
     messages: list[Message] = Field(description="Newest first")
     unread: int = Field(description="Unread messages of every kind")
+    more: bool = Field(description="Older ones are kept and not listed")
 
 
 class AppMessage(BaseModel):
@@ -41,9 +42,11 @@ class ReadIn(BaseModel):
 
 
 @router.get("/inbox", response_model=InboxList)
-def list_inbox(store: Store) -> InboxList:
-    messages, unread = store.list()
-    return InboxList(messages=messages, unread=unread)
+def list_inbox(
+    store: Store, kind: Annotated[Kind | None, Query(description="None: every kind")] = None
+) -> InboxList:
+    messages, unread, more = store.list(kind)
+    return InboxList(messages=messages, unread=unread, more=more)
 
 
 @router.post("/inbox", status_code=HTTPStatus.NO_CONTENT)

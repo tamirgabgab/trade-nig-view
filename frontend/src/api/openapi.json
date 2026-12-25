@@ -12706,6 +12706,35 @@
         ],
         "summary": "List Inbox",
         "operationId": "list_inbox_api_inbox_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "alert",
+                    "watcher",
+                    "follow_up",
+                    "account",
+                    "portfolio",
+                    "backup",
+                    "app"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: every kind",
+              "title": "Kind"
+            },
+            "description": "None: every kind"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12713,6 +12742,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InboxList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -12726,14 +12765,14 @@
         "summary": "Add Message",
         "operationId": "add_message_api_inbox_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AppMessage"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "204": {
@@ -41334,12 +41373,18 @@
             "type": "integer",
             "title": "Unread",
             "description": "Unread messages of every kind"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More",
+            "description": "Older ones are kept and not listed"
           }
         },
         "type": "object",
         "required": [
           "messages",
-          "unread"
+          "unread",
+          "more"
         ],
         "title": "InboxList"
       },

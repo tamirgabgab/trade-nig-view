@@ -40,7 +40,9 @@ export function InboxButton() {
   usePopoverDismiss(open, box, button, setOpen);
 
   const unread = data?.unread ?? 0;
-  const messages = (data?.messages ?? []).filter((m) => kind === 'all' || m.kind === kind);
+  // Older messages than the listed ones are kept: a kind's own list reaches further back.
+  const list = useInbox(open && data?.more ? kind : 'all').data ?? data;
+  const messages = (list?.messages ?? []).filter((m) => kind === 'all' || m.kind === kind);
   const pick = (m: InboxMessage) => {
     if (!m.read) read([m.id]);
     setOpen(false);
@@ -158,6 +160,11 @@ export function InboxButton() {
                 </li>
               ))}
             </ul>
+          )}
+          {list?.more && (
+            <p className={styles.empty}>
+              Only the newest are listed. An older alert is on the page of its day.
+            </p>
           )}
         </div>
       )}

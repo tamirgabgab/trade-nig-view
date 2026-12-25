@@ -21,7 +21,8 @@ it did. A cause's share is its amount over the same base as the day's return, so
 test holds both on random ledgers. A holding's own move is shown only when it has a bar of that very day.
 
 **A decision stands as it was recorded.** How it ended, and a note or a void written on a later day, are not beside it: they are in **Known later**,
-folded at the end with their dates and a count. A decision that ended on the day is told on the day.
+folded at the end with their dates and a count. A decision that ended on the day is told on the day; an end the Journal has not joined yet is
+joined as the Journal joins it, and not stored: the page writes nothing.
 
 **A day belongs to the exchange.** An alert goes to the session of its symbol, and a headline after the close to the next one, as the News tab counts.
 The arrows go to the nearest day with a session, a transaction, a decision or a note. A day ahead is refused.
@@ -32,7 +33,8 @@ says so and how many of them have a bar. A symbol with no bar is left out, never
 after the day rescales its closes, and not their ratio. The headlines name the symbols whose news was never downloaded.
 
 **Messages are kept for a year.** Thirty days would leave most of the days empty. The default is 365, the most the setting allows, and a saved 30 becomes
-365 once (settings version 7); any other number the user chose stays.
+365 once (settings version 7); any other number the user chose stays. A year is more than the bell's list of 200, so the server filters the list by kind,
+and the bell says when older messages are kept.
 
 **The day is in the address.** `#/day/2026-11-19` uses the tab part of the address and one history entry a day, so Back goes to the day looked at before. An
 impossible date opens today.

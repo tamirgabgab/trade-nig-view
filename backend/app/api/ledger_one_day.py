@@ -96,8 +96,10 @@ def one_day(
         transactions=[_out(t, universe) for t in txns if t.day == day],
     )
     days = days_of(txns) if txns else []
-    if not days or not days[0] <= day <= days[-1]:
+    if not days or day < days[0]:
         return out
+    if day > days[-1]:  # after midnight in Israel UTC is still on the day before
+        days = perf.calendar(days[0], day)
     m = market(store, universe, service, macro, days)
     at = (day - days[0]).days
     days, x = days[: at + 1], m.x[: at + 1]  # nothing after the day is counted

@@ -116,17 +116,18 @@ class Inbox:
     def _purge(self, now: float) -> None:
         self._conn.execute("DELETE FROM inbox WHERE created < ?", (now - self._days() * DAY,))
 
-    def list(self, limit: int = 200) -> tuple[list[Message], int]:
-        """The newest ``limit`` messages, and how many of all are unread."""
+    def list(self, kind: Kind | None = None, limit: int = 200) -> tuple[list[Message], int, bool]:
+        """The newest ``limit`` messages (of ``kind``), how many of all are unread, and whether
+        older ones are kept."""
         with self._lock, self._conn:
             self._purge(self._clock())
             rows = self._conn.execute(
                 "SELECT id, created, kind, title, body, link, read FROM inbox "
-                "ORDER BY created DESC, id DESC LIMIT ?",
-                (limit,),
+                "WHERE ? IS NULL OR kind = ? ORDER BY created DESC, id DESC LIMIT ?",
+                (kind, kind, limit + 1),
             ).fetchall()
             unread = self._conn.execute("SELECT COUNT(*) FROM inbox WHERE read = 0").fetchone()[0]
-        return _messages(rows), int(unread)
+        return _messages(rows[:limit]), int(unread), len(rows) > limit
 
     def since(self, boundary: float, until: float = math.inf) -> list[Message]:
         """Every message created after ``boundary`` and up to ``until``, newest first: no cap

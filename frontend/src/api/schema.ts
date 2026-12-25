@@ -17263,6 +17263,11 @@ export interface components {
              * @description Unread messages of every kind
              */
             unread: number;
+            /**
+             * More
+             * @description Older ones are kept and not listed
+             */
+            more: boolean;
         };
         /** IncomeTaxRequest */
         IncomeTaxRequest: {
@@ -48715,7 +48720,10 @@ export interface operations {
     };
     list_inbox_api_inbox_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description None: every kind */
+                kind?: ("alert" | "watcher" | "follow_up" | "account" | "portfolio" | "backup" | "app") | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -48729,6 +48737,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

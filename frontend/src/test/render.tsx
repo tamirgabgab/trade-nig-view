@@ -87,7 +87,7 @@ const DEFAULTS: Record<string, () => Route> = {
   // No review (AG7) and no ticket explained yet, unless a test stubs its own.
   '/api/reviews': () => ({ body: [] }),
   // An empty notification centre (UT4) unless a test stubs its own.
-  '/api/inbox': () => ({ body: { messages: [], unread: 0 } }),
+  '/api/inbox': () => ({ body: { messages: [], unread: 0, more: false } }),
   '/api/today': () => ({ body: emptyToday() }),
   ...Object.fromEntries(
     ['day', 'swing', 'position', 'long_term'].map((p) => [

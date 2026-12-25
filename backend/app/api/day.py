@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Callable, Iterable
+from dataclasses import asdict
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
@@ -41,7 +42,13 @@ from app.api.deps import (
     get_watchlists,
 )
 from app.api.inbox import get_inbox
-from app.api.journal import _zone, get_decisions  # pyright: ignore[reportPrivateUsage]
+from app.api.journal import (
+    DecisionRecord,
+    _outcome,  # pyright: ignore[reportPrivateUsage]
+    _zone,  # pyright: ignore[reportPrivateUsage]
+    clock,
+    get_decisions,
+)
 from app.api.journal_days import get_journal_days
 from app.api.ledger import _no_rate, get_ledger  # pyright: ignore[reportPrivateUsage]
 from app.api.ledger_allocation import israel_today
@@ -51,10 +58,9 @@ from app.api.today import FIRED_KINDS, MOVERS, AccountFill, ClosedDecision
 from app.api.watchlists import list_watchlists
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
-from app.data.news import ends
 from app.data.news_service import NewsService
 from app.data.providers.alpaca import serves
-from app.data.trading_calendar import sessions, tel_aviv_days
+from app.data.trading_calendar import nyse_hours, sessions, tel_aviv_days
 from app.data.universe import Universe
 from app.ledger import book
 from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts, ts_to_date
@@ -261,24 +267,38 @@ def _traded(desk: Desk, day: date, on: Callable[[float, str | None], date]) -> l
     return out
 
 
+def _settled(service: BarService, rows: list[Row], now: float) -> list[Row]:
+    """``rows`` with the outcomes the Journal has not joined yet: joined as it does, never kept."""
+    done = {r.decision for r in rows if r.kind in {"outcome", "void"}}
+    frames: dict[tuple[str, str], tuple[BarFrame, SymbolInfo] | None] = {}
+    joined: list[Row] = []
+    for r in rows:
+        if r.kind != "decision" or r.decision in done:
+            continue
+        got = _outcome(service, DecisionRecord.model_validate(r.body), now, frames)
+        if got is not None:
+            joined.append(Row(r.seq, r.decision, "outcome", int(now), asdict(got)))
+    return [*rows, *joined]
+
+
 def _headlines(
-    news: NewsService, symbols: list[SymbolInfo], daily: Daily, day: date
+    news: NewsService, symbols: Iterable[SymbolInfo], day: date
 ) -> tuple[list[DayHeadline], list[str]]:
-    """The newest headlines of the day's session, by the News indicator's rule, and the symbols
-    whose headlines were not all downloaded."""
+    """The newest headlines from New York's close before ``day`` to its own, and the symbols whose
+    headlines were not all downloaded."""
+    days, _, closes = nyse_hours()
+    at = int(np.searchsorted(days, _number(day)))
+    if not 0 < at < len(days) or days[at] != _number(day):
+        return [], []
+    start, end = int(closes[at - 1]), int(closes[at])
     found: dict[int, DayHeadline] = {}
     missing: list[str] = []
     for info in symbols:
-        frame = daily.get(info)
-        i = _bar(frame, day)
-        if frame is None or i is None or not serves(info):
+        if not serves(info):
             continue
-        pair = frame.take(slice(i - 1, i + 1))
-        n = news.attach(info, Interval.D1, pair).news
-        if n is None or not np.isfinite(n[-1]):
+        if not news.covers(info.symbol, start, end):
             missing.append(info.symbol)
             continue
-        start, end = (int(e) for e in ends(pair, Interval.D1))
         for h in sorted(news.headlines(info.symbol, start + 1, end), key=lambda h: -h.time)[
             :HEADLINES
         ]:
@@ -306,6 +326,7 @@ def get_day(
     universe: Annotated[Universe, Depends(get_universe)],
     watchlists: Annotated[DocumentStore, Depends(get_watchlists)],
     ledger: Annotated[LedgerStore, Depends(get_ledger)],
+    now: Annotated[datetime, Depends(clock)],
     day: date,
 ) -> DayResponse:
     """What the app's stores hold of ``day`` (module docstring)."""
@@ -336,17 +357,20 @@ def get_day(
     ]
 
     txns = ledger.transactions()
-    held = book.run([t for t in txns if t.day <= day], _no_rate).holdings.values()
+    held = {
+        h.symbol for h in book.run([t for t in txns if t.day <= day], _no_rate).holdings.values()
+    }
+    held |= {t.symbol for t in txns if t.day == day and t.symbol}  # sold out on the day
     asked = {
         i.symbol: i
-        for s in [*sorted({h.symbol for h in held}), *(m.symbol for m in movers)]
+        for s in [*sorted(held), *(m.symbol for m in movers)]
         if (i := universe.resolve(s)) is not None
     }
-    headlines, no_headlines = _headlines(news, list(asked.values()), daily, day)
+    headlines, no_headlines = _headlines(news, asked.values(), day)
 
     midnight = date_to_ts(day)
     messages = inbox.since(midnight - SECONDS_PER_DAY, midnight + 2 * SECONDS_PER_DAY)
-    rows = decisions.rows()
+    rows = _settled(service, decisions.rows(), now.timestamp())
     made, closed, later = _decided(rows, day, on)
 
     n = _number(day)

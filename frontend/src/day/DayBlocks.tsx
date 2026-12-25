@@ -13,6 +13,7 @@ import { Gain } from '../components/Gain.tsx';
 import { goToLink } from '../components/goToLink.ts';
 import { OUTCOMES } from '../components/journalView.ts';
 import { openOnChart } from '../components/openOnChart.ts';
+import { Skeleton } from '../components/Skeleton.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { eventText } from '../calendar/events.ts';
@@ -21,6 +22,13 @@ import { useUiStore } from '../store/uiStore.ts';
 import { Row } from '../today/Row.tsx';
 import today from '../today/Today.module.css';
 import styles from './Day.module.css';
+
+/** The day's rows of the ledger, read apart from the rest of it. */
+interface Transactions {
+  /** Undefined: not read yet, or `failed`. */
+  transactions: LedgerDay['transactions'] | undefined;
+  failed: boolean;
+}
 
 const rText = (r: number | null) =>
   r === null ? '—' : `${format(r, 'number', { signed: true })}R`;
@@ -60,56 +68,68 @@ function Fired({ data }: { data: Day }) {
 }
 
 /** The day's transactions, the decisions as they were recorded, and the ones that ended on it. */
-function Did({ data, transactions }: { data: Day; transactions: LedgerDay['transactions'] }) {
-  if (transactions.length + data.decisions.length + data.closed.length === 0) {
-    return <p className={styles.note}>No transaction and no decision.</p>;
+function Did({ data, transactions, failed }: { data: Day } & Transactions) {
+  const known = transactions ?? [];
+  if (transactions === undefined && !failed) return <Skeleton label="Reading the transactions…" />;
+  const unread = failed && transactions === undefined && (
+    <p className={styles.note}>The transactions could not be read.</p>
+  );
+  if (known.length + data.decisions.length + data.closed.length === 0) {
+    return unread || <p className={styles.note}>No transaction and no decision.</p>;
   }
   return (
-    <ul className={today.rows}>
-      {transactions.map((t) => (
-        <Row
-          key={`t${String(t.id)}`}
-          title="Open the portfolio's holdings"
-          go={() => {
-            useUiStore.getState().openPage('portfolio', 'holdings');
-          }}
-        >
-          <span className={today.main}>
-            {KIND_LABELS[t.kind]} {t.symbol ?? ''}
-          </span>
-          {t.units !== null && <span className={today.muted}>{unitsText(t.units)} units</span>}
-          {t.amount !== null && <span>{money(t.amount, t.currency)}</span>}
-        </Row>
-      ))}
-      {data.decisions.map((d) => (
-        <Row
-          key={d.id}
-          title="Open this decision in the Trade plan"
-          go={openDecision(d.id)}
-          more={[d.note, ...d.added, ...(d.void === null ? [] : [`Voided: ${d.void}`])]
-            .filter(Boolean)
-            .map((text, i) => (
-              <p key={i} className={styles.under} dir="auto">
-                {amountsIn(text)}
-              </p>
-            ))}
-        >
-          <span className={today.main}>
-            Decision: {symbolName(d.symbol)} {d.side}
-          </span>
-          <Badge>{d.entered ? 'Entered' : 'Skipped'}</Badge>
-          <span className={today.muted}>at your {format(d.confidence / 100, 'fraction')}</span>
-        </Row>
-      ))}
-      {data.closed.map((d) => (
-        <Row key={`c${d.id}`} title="Open this decision in the Trade plan" go={openDecision(d.id)}>
-          <span className={today.main}>
-            Ended: {symbolName(d.symbol)} {d.side}, {OUTCOMES[d.code as keyof typeof OUTCOMES]}
-          </span>
-          <Gain value={d.r} text={rText(d.r)} />
-        </Row>
-      ))}
-    </ul>
+    <>
+      {unread}
+      <ul className={today.rows}>
+        {known.map((t) => (
+          <Row
+            key={`t${String(t.id)}`}
+            title="Open the portfolio's holdings"
+            go={() => {
+              useUiStore.getState().openPage('portfolio', 'holdings');
+            }}
+          >
+            <span className={today.main}>
+              {KIND_LABELS[t.kind]} {t.symbol ?? ''}
+            </span>
+            {t.units !== null && <span className={today.muted}>{unitsText(t.units)} units</span>}
+            {t.amount !== null && <span>{money(t.amount, t.currency)}</span>}
+          </Row>
+        ))}
+        {data.decisions.map((d) => (
+          <Row
+            key={d.id}
+            title="Open this decision in the Trade plan"
+            go={openDecision(d.id)}
+            more={[d.note, ...d.added, ...(d.void === null ? [] : [`Voided: ${d.void}`])]
+              .filter(Boolean)
+              .map((text, i) => (
+                <p key={i} className={styles.under} dir="auto">
+                  {amountsIn(text)}
+                </p>
+              ))}
+          >
+            <span className={today.main}>
+              Decision: {symbolName(d.symbol)} {d.side}
+            </span>
+            <Badge>{d.entered ? 'Entered' : 'Skipped'}</Badge>
+            <span className={today.muted}>at your {format(d.confidence / 100, 'fraction')}</span>
+          </Row>
+        ))}
+        {data.closed.map((d) => (
+          <Row
+            key={`c${d.id}`}
+            title="Open this decision in the Trade plan"
+            go={openDecision(d.id)}
+          >
+            <span className={today.main}>
+              Ended: {symbolName(d.symbol)} {d.side}, {OUTCOMES[d.code as keyof typeof OUTCOMES]}
+            </span>
+            <Gain value={d.r} text={rText(d.r)} />
+          </Row>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -166,7 +186,7 @@ function Note({ day }: { day: string }) {
   const zone = useDisplayTimeZone();
   const days = useJournalDays();
   const note = days.data?.find((n) => n.day === day);
-  const written = note?.text ? localDate(note.updated_at, zone) : day;
+  const written = note?.text ? localDate(Date.parse(note.updated_at) / 1000, zone) : day;
   return (
     <>
       <DayNote key={day} day={day} note={note} focus={0} />
@@ -176,19 +196,16 @@ function Note({ day }: { day: string }) {
 }
 
 /** What the app has of the day beside the portfolio and the market (WV6), always in one order. */
-export function DayBlocks({
-  data,
-  transactions,
-}: {
-  data: Day;
-  transactions: LedgerDay['transactions'];
-}) {
+export function DayBlocks({ data, transactions, failed }: { data: Day } & Transactions) {
   const count = (title: string, n: number) =>
     n === 0 ? title : `${title} · ${format(n, 'count')}`;
-  const did = transactions.length + data.decisions.length + data.closed.length;
+  const did = (transactions?.length ?? 0) + data.decisions.length + data.closed.length;
   const cards: [title: string, body: ReactNode][] = [
     [count('What fired', data.fired.length), <Fired key="fired" data={data} />],
-    [count('What you did', did), <Did key="did" data={data} transactions={transactions} />],
+    [
+      count('What you did', did),
+      <Did key="did" data={data} transactions={transactions} failed={failed} />,
+    ],
     ['Events and headlines', <Events key="events" data={data} />],
     ['Your note', <Note key="note" day={data.day} />],
   ];

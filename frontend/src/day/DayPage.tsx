@@ -98,7 +98,11 @@ export function DayPage({ className }: { className: string | undefined }) {
             </div>
             <div className={styles.column}>
               {data !== undefined && (
-                <DayBlocks data={data} transactions={ledger.data?.transactions ?? []} />
+                <DayBlocks
+                  data={data}
+                  transactions={ledger.data?.transactions}
+                  failed={ledger.isError}
+                />
               )}
             </div>
           </div>

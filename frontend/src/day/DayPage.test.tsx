@@ -132,7 +132,7 @@ let served: { day: Partial<Day>; ledger: Partial<LedgerDay> };
 
 const show = (pageTabs: { day?: string } = { day: '2026-11-19' }) => {
   useUiStore.setState({ view: 'day', pageTabs });
-  renderWithQuery(<DayPage className={undefined} />);
+  return renderWithQuery(<DayPage className={undefined} />);
 };
 const card = (name: string | RegExp) => screen.findByRole('group', { name });
 
@@ -276,6 +276,46 @@ test('a quiet day that is kept, no portfolio yet, and a weekend', async () => {
   });
   expect(screen.queryByRole('group', { name: 'What moved it' })).toBeNull();
   expect(await card('Events and headlines')).toHaveTextContent('New York had no session');
+});
+
+test('a note says when it was written only if that was later', async () => {
+  let updated = '2026-11-19T20:00:00Z';
+  const saved = () => ({ day: '2026-11-19', text: 'Mine', revision: 1, updated_at: updated });
+  stubApi({
+    '/api/day': { body: DAY },
+    '/api/ledger/day': { body: LEDGER },
+    '/api/ledger/accounts': { body: ACCOUNTS },
+    '/api/journal/days': () => Promise.resolve(Response.json({ days: [saved()] })),
+  });
+  const first = show();
+  expect(await screen.findByDisplayValue('Mine')).toBeInTheDocument();
+  expect(screen.queryByText(/^Last written/)).toBeNull();
+  first.unmount();
+  updated = '2026-11-23T20:00:00Z';
+  show();
+  expect(await screen.findByText('Last written on 23/11/2026.')).toBeInTheDocument();
+});
+
+test('transactions that are not read are not said to be none', async () => {
+  let answer: (got: Response) => void = () => undefined;
+  served.day = { decisions: [], closed: [] };
+  stubApi({
+    '/api/day': { body: { ...DAY, ...served.day } },
+    '/api/ledger/day': () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    '/api/ledger/accounts': { body: ACCOUNTS },
+    '/api/journal/days': { body: { days: [] } },
+  });
+  show();
+  const did = await card('What you did');
+  expect(did).not.toHaveTextContent('No transaction');
+  answer(Response.json({ title: 'Broken', status: 500 }, { status: 500 }));
+  await waitFor(() => {
+    expect(did).toHaveTextContent('The transactions could not be read.');
+  });
+  expect(did).not.toHaveTextContent('No transaction');
 });
 
 test('with no day in the address it is today, so far', async () => {

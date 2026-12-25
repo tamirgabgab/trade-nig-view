@@ -777,6 +777,8 @@ unread messages, also in front of the window's title; every window shows the sam
 
 - **Show:** All, or one kind.
 - **Mark all read**; **Clear all** (asks first, and cannot be undone).
+- The newest 200 are listed, of all or of the kind **Show** picks; when older ones are kept a line at the end says so,
+  and an older alert is on [the page of its day](#a-day).
 - **A message:** its kind, its symbol, when, its words; a dot while unread. A click marks it read and goes where it
   happened: the symbol's chart (a follow-up: its Alerts tab), Agents, the Portfolio's Risk or Holdings tab, the Settings
   section of a failed backup, or the view a toast was shown on. Undo itself stays in the toast.

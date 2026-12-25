@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from typing import cast
 
 from fastapi.testclient import TestClient
@@ -11,6 +12,7 @@ from app.storage.decisions import Decisions
 from app.storage.inbox import Inbox, NewMessage
 from app.tools import catalog
 from tests.api.test_agent import _proposal, _store  # pyright: ignore[reportPrivateUsage]
+from tests.api.test_journal import at
 
 EMPTY_BLOCKS = ("fired", "accounts", "journal", "proposals", "problems")
 
@@ -26,6 +28,16 @@ def test_nothing_yet_is_a_day_back_and_every_block_empty(client: TestClient) -> 
     for block in EMPTY_BLOCKS:
         assert got[block] == [], block
     assert got["portfolio"] == {"added": [], "imported": [], "holdings": []}
+
+
+def test_the_last_session_is_new_yorks_last_close(client: TestClient) -> None:
+    def last(text: str) -> str:
+        at(client, datetime.fromisoformat(text))
+        return client.get("/api/today").json()["session"]
+
+    assert last("2026-11-20T20:59+00:00") == "2026-11-19"  # Friday, a minute before the close
+    assert last("2026-11-20T21:00+00:00") == "2026-11-20"
+    assert last("2026-11-23T01:00+00:00") == "2026-11-20"  # the weekend
 
 
 def test_only_what_came_after_since_is_listed(client: TestClient) -> None:
