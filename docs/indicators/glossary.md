@@ -45,6 +45,14 @@ See [Bars and sessions](learn:bars-and-sessions).
 In an event study, the forward returns after every bar of the sample, not only after the signal bars. The edge is
 measured against the baseline's mean, so a rising market does not make every rule look good.
 
+### Beats the index
+
+One of the two roles a leaderboard run gives its models before it starts: the model's account needs a higher return a year
+than holding the same symbols in equal parts, out of sample and again on the holdout. The other role is to
+[cut the risk](glossary:cuts-risk).
+
+See [The leaderboard](learn:guide-strategies#the-leaderboard).
+
 ### Brier score
 
 The mean squared difference between a forecast probability and what happened, 1 or 0. Lower is better: 0 is perfect,
@@ -76,6 +84,14 @@ The bar on which one series moves from at or below another to above it (crosses 
 below it (crosses below). It is true on that one bar only, which makes it a natural trigger.
 
 See [Moving Average Cross](learn:ma-cross) and [MACD](learn:macd).
+
+### Cuts risk
+
+One of the two roles a leaderboard run gives its models before it starts: the model's account needs a higher Sharpe than
+holding the same symbols **and** a deepest fall of at most a set share of holding's, 50 % at first. It is not expected
+to return more than holding. The other role is to [beat the index](glossary:beats-the-index).
+
+See [The leaderboard](learn:guide-strategies#the-leaderboard).
 
 ## D
 
@@ -147,6 +163,14 @@ horizon and at the same confidence; also called CVaR. It says how bad the rare l
 See [Value at Risk and Expected Shortfall](learn:value-at-risk).
 
 ## F
+
+### Failure log
+
+The list of every rule that fell, one line for each rule, side and role: at which stage, why, when, and after how many
+runs. A run of a board erases the last run's rows, and the log keeps what they said, so a rule tried many times cannot
+pass for a new one.
+
+See [The failure log](learn:guide-agents#the-failure-log).
 
 ### Filter
 
@@ -240,6 +264,14 @@ An infinite impulse response filter: a recursive filter whose output feeds back 
 never fully leaves. EMA, RMA, DEMA, TEMA, ZLEMA and T3 are IIR filters.
 
 See [Exponential Moving Average](learn:ema).
+
+### Idle cash
+
+The part of an account that is not invested. It earns one fixed rate, the risk-free rate of Settings › Calculations (2 % a
+year at first), and the Sharpe ratio counts only the return above that rate, so the interest alone never makes a rule
+look good.
+
+See [How the numbers are computed](learn:guide-strategies#how-the-numbers-are-computed).
 
 ### Impulse response
 
@@ -525,6 +557,14 @@ average of the first values. It is the smoothing inside the RSI and the ATR; the
 
 See [Smoothed Moving Average](learn:smma).
 
+### Robustness check
+
+Six ways to break a result before it is believed: double costs, orders a bar late, shifted numbers, a later start, the
+record without its best quarter, and shuffled prices. The first five ask that at least a set share of the Sharpe is left,
+50 % at first; the last asks that the result beats 95 % of the shuffled copies.
+
+It only lowers trust: six passes do not prove a rule. See [The robustness check](learn:trend-portfolio#the-robustness-check).
+
 ## S
 
 ### s-score
@@ -588,6 +628,14 @@ to catch up and whether it overshoots; the Filter view measures it on the real c
 
 See [Lag and noise](learn:lag-and-noise).
 
+### Stop rule
+
+A rule set before a paper account opens: from 60 sessions on, an account that falls below its
+[expectation band](glossary:expectation-band) is paused, and buys nothing until you resume or retire it. It catches a bot
+that loses, not one that merely has no edge.
+
+See [The stop rule](learn:guide-agents#the-stop-rule).
+
 ### Support
 
 A price zone where falls have tended to stop, such as earlier lows, a pivot low or the previous period's low. It is a
@@ -624,6 +672,14 @@ A condition that stays true for long stretches and selects the market regime, fo
 200-bar SMA. It removes a large share of the bars; a trigger then times entries inside the regime.
 
 See [Three roles: filter, trigger, confirmation](learn:combinations#three-roles-filter-trigger-confirmation).
+
+### Trend portfolio
+
+One account of many assets. On each rebalance day every asset gets a share by its trend score, the part of the measured
+times over which it returned more than cash, and by its calm, the inverse of its recent volatility; the rest stays in
+cash.
+
+See [A trend portfolio, and is a model robust?](learn:trend-portfolio).
 
 ### Trigger
 

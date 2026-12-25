@@ -4,7 +4,7 @@
   (2026-12-25, ADR [0261](adr/0261-one-account-of-many-assets.md) and [0262](adr/0262-a-robustness-check-before-an-account.md)); **BT4 done**
   (2026-12-25, ADRs [0264](adr/0264-a-trend-portfolios-paper-account.md), [0265](adr/0265-a-stop-rule-set-before-the-start.md)
   and [0266](adr/0266-a-bots-stages-and-the-log-of-what-fell.md)). **BT5 done**
-  (2026-12-25, ADR [0269](adr/0269-agents-opens-on-what-waits.md)). BT6 is a proposal: it starts only when the user asks for it.
+  (2026-12-25, ADR [0269](adr/0269-agents-opens-on-what-waits.md)). **BT6 in progress** (2026-12-25).
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
 - **Safety, unchanged** (CLAUDE.md §10): paper only. No order, no broker, no credential. Claude never sees a holdout
@@ -220,3 +220,11 @@ holdout). The share of accounts stopped:
 
 Said and not asked: round numbers on the drawdown's axis and the scale's reason in a tooltip; space between **Start a portfolio** and
 the account's title; no number, rule of trading or judgement changes.
+
+## BT6 — the user's answers (2026-12-25)
+- **Measure again on real data:** yes, here, on daily bars from Yahoo (Portfolio, Position and Long-term, with the robustness
+  checks), before and after, with no number of the holdout. Day and Swing stay for the user's machine.
+- **Teaching:** the glossary only, a short entry for each new term. No new learn page.
+- **Additions:** none. The review, its fixes, the guide and the demo.
+- **The demo:** one route of at most five steps, in the order a bot lives. What an automatic check already covers moves to the
+  demo archive.
