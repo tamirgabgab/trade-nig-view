@@ -3,7 +3,8 @@
 - Status: **BT0 and BT1 done** (2026-12-24, ADR [0259](adr/0259-a-fair-yardstick-for-a-model.md)); **BT2 and BT3 done**
   (2026-12-25, ADR [0261](adr/0261-one-account-of-many-assets.md) and [0262](adr/0262-a-robustness-check-before-an-account.md)); **BT4 done**
   (2026-12-25, ADRs [0264](adr/0264-a-trend-portfolios-paper-account.md), [0265](adr/0265-a-stop-rule-set-before-the-start.md)
-  and [0266](adr/0266-a-bots-stages-and-the-log-of-what-fell.md)). BT5 and BT6 are proposals: each starts only when the user asks for it.
+  and [0266](adr/0266-a-bots-stages-and-the-log-of-what-fell.md)). BT5 in progress
+  (2026-12-25). BT6 is a proposal: it starts only when the user asks for it.
 - Asked for by the user on 2026-12-24, after a second review of the interface that also ran the leaderboard's walk-forward
   on real data. The goal in the user's words: to earn money, with bots that build strong and reliable rules.
 - **Safety, unchanged** (CLAUDE.md §10): paper only. No order, no broker, no credential. Claude never sees a holdout
@@ -200,3 +201,22 @@ holdout). The share of accounts stopped:
 - **Test as a strategy** makes a family with one number, the bars held (the proposal's horizon, moved by half to one and a
   half), on the side the proposal is for, with the proposal's condition as its entry. Its row, and a model saved from it, say
   that the agent already saw these days and how many rules it tried there.
+
+## BT5 — the user's answers (2026-12-25)
+- **Home and Stages:** one tab, **Home**, the first of Agents. It takes Stages in: what waits for the user, then the accounts, then
+  every rule by its stage, then the failure log. An old link to Stages opens Home.
+- **What waits for the user:** four kinds. An account that was stopped (by its stop rule or its kill switch), an account that buys or
+  sells at the next open, a proposal of the research agent with no decision yet, and a rule ready for its next stage.
+- **An account on Home:** a row of a table with a small curve: its worth, its profit, holding beside it, its state against the
+  expected band and how many sessions are left to 60.
+- **The research agent** moves from Sectors to Agents, and leaves Sectors. Old links, Today and Ctrl+K lead to its new place.
+- **A recommendation's ticket:** the important numbers of its evidence go up beside the expected value (Deflated Sharpe, the record's
+  length against the needed one, the holdout). Numbers only: no verdict in words.
+- **Empty tables** (Ranking, the Meta-label filter): one line that says what is missing. A table tested in part shows its tested rows
+  and one line on the rest.
+- **The failure log:** folded, its heading says how many rules fell and when the last one did.
+- **The tab Agents opens on:** Home, for the user too. A stored Recommendations or Stages becomes Home once; another stored choice
+  stays, and Settings can always change it.
+
+Said and not asked: round numbers on the drawdown's axis and the scale's reason in a tooltip; space between **Start a portfolio** and
+the account's title; no number, rule of trading or judgement changes.
