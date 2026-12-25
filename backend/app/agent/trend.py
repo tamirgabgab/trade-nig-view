@@ -117,8 +117,8 @@ def infos_of(service: BarService, symbols: Sequence[str]) -> tuple[list[SymbolIn
         raise lost
     like = next(iter(known.values()))
     gone = {s for s in symbols if s not in known}
-    named = [{"symbol": s, "display": s, "name": s} for s in symbols]
-    return [known.get(n["symbol"]) or like.model_copy(update=n) for n in named], gone
+    known |= {s: like.model_copy(update={"symbol": s, "display": s, "name": s}) for s in gone}
+    return [known[s] for s in symbols], gone
 
 
 def stored(service: BarService, info: SymbolInfo) -> BarsResult:
