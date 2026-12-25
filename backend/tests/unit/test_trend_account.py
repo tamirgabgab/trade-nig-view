@@ -74,6 +74,9 @@ def _definition(lines: list[tuple[list[int], str]], start: int = START) -> Agent
                 "lines": [{"times": t, "rhythm": r} for t, r in lines],
                 "until": (first - timedelta(days=5)).isoformat(),
                 "record": "trend-x",
+                "role": "risk",
+                "passes": True,
+                "robust": None,
             },
             "settings": {
                 "capital": 50_000, "cost_pct": 0.05, "slippage_bps": 2,
@@ -209,15 +212,6 @@ def test_a_dividend_moves_prices_and_units_and_no_share() -> None:
         moved += x.units != pytest.approx(y.units, rel=1e-6)
     assert moved > 0
     np.testing.assert_allclose(before.account.equity, after.account.equity, rtol=1e-12)
-
-
-def test_a_day_waits_for_every_asset() -> None:
-    frames = _frames()
-    frames["S2"] = frames["S2"].take(slice(0, 451))
-    ran = _run(_definition(ONE), 451, frames)
-    assert ran.trend is not None
-    assert ran.trend.waits_for == ["S2"]
-    assert ran.account.times[-1] == CLOSES[450]
 
 
 def test_the_next_rebalance_is_the_calendars() -> None:

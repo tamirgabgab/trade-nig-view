@@ -34,7 +34,7 @@ from app.backtest.portfolio import Combined
 from app.backtest.runs import TooFewBarsError
 from app.data.bar_service import BarService
 from app.data.sessions import session_days
-from app.data.trading_calendar import hours_of
+from app.data.trading_calendar import hours_of, nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
@@ -69,7 +69,6 @@ class TrendState:
     decided: date  # the last decision's close
     next: date  # the next decision's, after the last close
     worth: float  # the account at its last close, before the sale its equity ends with
-    waits_for: list[str]  # assets without a bar of the newest day: that day waits for them
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -85,6 +84,15 @@ def session_of(info: SymbolInfo, cursor: int) -> date:
     """The session of the cursor's moment: the last a bar closed by it can belong to."""
     day = session_days(np.array([cursor - 1]), info.timezone, info.session_start_minutes)[0]
     return EPOCH + timedelta(days=int(day))
+
+
+def last_close(info: SymbolInfo, cursor: int) -> int:
+    """The newest daily close by ``cursor``, whether or not its bar is there (``close_times``: a
+    short day's is read at the usual hour)."""
+    days = nyse_hours()[0]
+    at = int(np.searchsorted(days, cursor // SECONDS_PER_DAY, side="right"))
+    closes = close_times(days[max(at - 5, 0) : at] * SECONDS_PER_DAY, Interval.D1, info)
+    return int(closes[closes <= cursor][-1])
 
 
 def run_trend(
@@ -135,7 +143,6 @@ def run_trend(
     lines = [_line(a, x, start, grid, settings, len(plan.lines), stopped) for x in plan.lines]
     rows = {r.symbol.symbol: (r.source, r.provisional_from) for r in results}
     book = _Book(a, start, closes, settings, lines, plan, rows)
-    newest = max(int(f.time[-1]) for _, f in listed if len(f))
     decided = max(day for x in lines for day in x.decided)
     state = TrendState(
         plan=plan,
@@ -149,7 +156,6 @@ def run_trend(
             )
         ),
         worth=book.worth(n - 1),
-        waits_for=[i.symbol for i, f in listed if not len(f) or int(f.time[-1]) < newest],
     )
     if start == n:  # decided, and not opened yet: the capital, at the deciding close
         one = np.full(1, settings.capital)
@@ -276,7 +282,8 @@ class _Book:
                 if x.stopped[day]:
                     wanted = np.minimum(wanted, value)
             now, then = now + value, then + wanted
-        return now / all_of_it, then / all_of_it
+        now, then = now / all_of_it, then / all_of_it
+        return now, np.where(np.abs(then - now) < NOTHING, now, then)
 
     def at_open(self, at: int) -> tuple[FloatArray, FloatArray, FloatArray]:
         """Each asset's share of the account at an open, before and after its fills, and the
@@ -299,10 +306,9 @@ class _Book:
         out: list[JournalRow] = []
         for day in sorted({d for x in self.lines for d in x.decided}):
             now, then = self.at_close(day)
-            shares = np.where(np.abs(then - now) < NOTHING, 0.0, then - now)
             price = _known(self.a.close[day])
             units = np.divide(
-                shares * self.worth(day), price, out=np.zeros_like(price), where=price > 0
+                (then - now) * self.worth(day), price, out=np.zeros_like(price), where=price > 0
             )
             out += self._rows("order", day, now, then, units)
             at = day + 1

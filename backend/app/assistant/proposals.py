@@ -469,6 +469,8 @@ def _agent(p: AgentChangeInput, checks: Checks, call_id: str) -> tuple[None, Jso
     if found is None:
         raise ProposalError(f"there is no paper agent {p.agent!r}")
     name, current = found
+    if current.trend is not None:
+        raise ProposalError(f"{name} trades a trend portfolio: it has no models to change")
     strategies: list[AgentStrategy] = []
     for m in p.models:
         symbols = checks.model_symbols(m.strategy)

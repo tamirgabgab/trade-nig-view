@@ -73,6 +73,11 @@ class Passport(BaseModel):
     tests: list[PassportTest]
 
 
+def passed(passport: Passport) -> bool:
+    """No test it could run failed."""
+    return all(t.passed is not False for t in passport.tests)
+
+
 @dataclass(frozen=True, slots=True)
 class Change:
     """What one run changes (nothing: the row's own account)."""

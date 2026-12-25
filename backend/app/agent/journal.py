@@ -5,9 +5,10 @@ One row per event, in the order written: ``start`` (the hash the agent froze, it
 fill: its units in the account and its price) and ``run`` (the cursor a run reached, its equity); a
 live account's (AG2) ``pause``, ``resume`` and ``retire``, at the cursor they took effect
 (``known_at``); an account with limits' (AG4, ADR 0094) ``block`` (an entry a limit cut:
-``blocked`` or ``trimmed``, or a daily loss ``stop``) and ``kill`` (the kill switch). Each row has
-the wall-clock time it was written, the bar it is about and when that
-bar closed (``known_at``), where the bars came from and whether the bar is in the strategy's sample.
+``blocked`` or ``trimmed``, or a daily loss ``stop``) and ``kill`` (the kill switch); ``rule``, the
+stop rule added to a running account (BT4). Each row has the wall-clock time it was written, the
+bar it is about and when that bar closed (``known_at``), where the bars came from and whether the
+bar is in the strategy's sample.
 
 SQLite enforces the rest: a row is never updated, and none is deleted while its agent exists;
 deleting the agent (its document in ``agents``) deletes its rows in the same statement. A run
@@ -36,7 +37,9 @@ from pydantic import BaseModel, Field
 from app.errors import ChartLabError
 from app.storage.documents import connect
 
-Kind = Literal["start", "order", "fill", "run", "pause", "resume", "retire", "block", "kill"]
+Kind = Literal[
+    "start", "order", "fill", "run", "pause", "resume", "retire", "block", "kill", "rule"
+]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS agent_journal (
@@ -157,10 +160,13 @@ class JournalRow(BaseModel):
     action: str | None = Field(
         default=None,
         description="order: open, close, reverse, or a priced entry order's cancel or expire; "
-        "fill: entry or exit; block: blocked, trimmed or stop (AG4)",
+        "fill: entry or exit; block: blocked, trimmed or stop (AG4); a trend portfolio's order or "
+        "fill: buy or sell (BT4)",
     )
     side: int | None = Field(default=None, description="1 long, -1 short, 0 flat (a close)")
-    reason: str | None = None
+    reason: str | None = Field(
+        default=None, description="A decision's; a pause's: below_band, its stop rule (BT4)"
+    )
     units: float | None = Field(default=None, description="A fill's, in the account (0: not taken)")
     price: float | None = Field(
         default=None, description="A fill's; a priced order's limit or stop (AG1a)"
@@ -171,7 +177,8 @@ class JournalRow(BaseModel):
         description="start: the hash; run: the equity, whether it diverged, the rows of the "
         "journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and "
         "a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's "
-        "`change_pct`); a kill: its `drawdown_pct`",
+        "`change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the "
+        "asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`",
     )
 
 

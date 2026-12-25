@@ -109,6 +109,8 @@ def letter(i: int) -> str:
 
 
 def _belongs(definition: AgentDefinition, profile: ProfileId, models: set[str]) -> bool:
+    if definition.trend is not None:  # none of the profile's rules
+        return False
     return definition.profile == profile or any(s.strategy in models for s in definition.strategies)
 
 

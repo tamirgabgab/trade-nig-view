@@ -32,7 +32,7 @@ from tests.api.test_leaderboard import family, finish, long_term, synthetic
 clock = ag5.clock  # the fixtures
 model = ag5.model
 
-SUMMARY = "After {rec_a_sessions} sessions the account is {rec_a_band} its band: too short to tell."
+SUMMARY = "After {rec_a_sessions} sessions the account is {rec_a_status}: too short to tell."
 
 
 def hypothesis(name: str, profile: str, length: int = 30) -> dict[str, Any]:
@@ -81,7 +81,7 @@ def test_a_review_reads_the_account_by_letters_and_its_hypothesis_is_an_idea_and
     # account's name, a date or the holdout.
     facts = sent(claude)["facts"]
     assert facts["rec_a_kind"] == "account"
-    assert facts["rec_a_band"] in ("inside", "below", "above")
+    assert "rec_a_band" not in facts  # no state of its band before 60 sessions (BT4)
     assert facts["rec_a_sessions"] > 0
     assert any(k.startswith("sym_a_") for k in facts)
     text = json.dumps(claude.body())
@@ -91,7 +91,7 @@ def test_a_review_reads_the_account_by_letters_and_its_hypothesis_is_an_idea_and
     assert set(out["symbols"].values()) <= set(SYMBOLS)
     assert out["summary"] == SUMMARY.replace(
         "{rec_a_sessions}", str(facts["rec_a_sessions"])
-    ).replace("{rec_a_band}", facts["rec_a_band"])
+    ).replace("{rec_a_status}", facts["rec_a_status"])
     assert out["since"] is None
 
     # The hypothesis: an Idea, and a family of the leaderboard that has never run

@@ -23,6 +23,8 @@ import numpy as np
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
+from app.agent.definition import TrendLine, TrendPlan
+from app.agent.record import ModelRecord
 from app.api import trials as tr
 from app.api.deps import get_bar_service, get_leaderboard, get_leaderboard_jobs, get_trials
 from app.api.ideas import why
@@ -43,8 +45,8 @@ from app.backtest import trend_portfolio as tp
 from app.backtest.account import AgainstHolding, Role, passes
 from app.backtest.cash import YEAR_SECONDS
 from app.backtest.engine import BoolArray, Settings
-from app.backtest.metrics import Metrics, compute, excess_returns
-from app.backtest.passport import Passport
+from app.backtest.metrics import Metrics, bar_returns, compute, excess_returns
+from app.backtest.passport import Passport, passed
 from app.backtest.profiles import ProfileId
 from app.backtest.trend_portfolio import Point, Rhythm, Way
 from app.data.bar_service import BarService
@@ -362,6 +364,40 @@ def on_holdout(x: Loaded, config: TrendConfig, row: TrendRow) -> TrendHoldout:
         account=account,
         passes=passes(config.role, config.risk_fall_pct, account),
     )
+
+
+def trend_plan(
+    document: Document, row: TrendRow, service: BarService
+) -> tuple[TrendConfig, TrendPlan, ModelRecord]:
+    """What a paper account on ``row`` freezes (BT4, ADR 0263): the run's settings; what it trades
+    now, on the assets that loaded; and the row's daily returns, walked again as the run walked it:
+    out of sample, and on the holdout when the row was shown there."""
+    config = TrendConfig.model_validate(document["config"])
+    x, _ = load(document, service)
+    chosen = points_in(row, len(x.starts), config.menu)
+    parts = [(chosen, x.starts, x.end)]
+    if row.holdout is not None:
+        parts.append(([chosen[-1]], [x.end], len(x.assets.times)))
+    days, returns, interest = list[int](), list[float](), list[float]()
+    for points, starts, end in parts:
+        run = tp.walked(x.assets, row.way, points, config.menu, starts, end, x.settings)
+        days += (run.times // SECONDS_PER_DAY).tolist()
+        returns += bar_returns(run.equity[:, 0], x.settings.capital).tolist()
+        interest += [] if run.idle is None else bar_returns(run.idle, 1.0).tolist()
+    record = ModelRecord(
+        days=days, returns=returns, holdout_from=x.dates(x.end), exact=True, interest=interest
+    )
+    plan = TrendPlan(
+        way=row.way,
+        symbols=[i.symbol for i in x.assets.infos],
+        lines=[TrendLine(times=p.times, rhythm=p.rhythm) for p in row.model],
+        until=x.until,
+        record=f"trend-{_digest([record.model_dump_json()])}",
+        role=config.role,
+        passes=row.passes,
+        robust=None if row.passport is None else passed(row.passport),
+    )
+    return config, plan, record
 
 
 def sixty_forty(x: Loaded, service: BarService) -> Metrics | None:

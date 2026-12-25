@@ -37,6 +37,7 @@ import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api.backtest import BacktestSettings
+from app.backtest.account import Role
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import Strategy, stable_json
@@ -98,6 +99,11 @@ class TrendPlan(BaseModel):
     )
     until: date = Field(description="The last day of the data its row read: in-sample")
     record: str = Field(description="Its row's daily returns, among the models' records")
+    role: Role = Field(description="The role its row was judged by")
+    passes: bool = Field(description="Its row did what that role asks, out of sample")
+    robust: bool | None = Field(
+        description="Its row passed every robustness test it ran (BT3); null: they were not run"
+    )
 
     @property
     def name(self) -> str:
@@ -143,6 +149,13 @@ class AgentDefinition(BaseModel):
         description="The stop rule (BT4), set before it opened: its record under its expected "
         "band pauses it",
     )
+
+    @property
+    def symbols(self) -> list[str]:
+        """Every symbol it trades, each once."""
+        if self.trend is not None:
+            return self.trend.symbols
+        return list(dict.fromkeys(x for s in self.strategies for x in s.symbols))
 
     @field_validator("limits")
     @classmethod

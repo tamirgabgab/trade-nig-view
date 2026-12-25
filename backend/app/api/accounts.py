@@ -16,6 +16,13 @@ marked there). The layer does not size a new entry: its units come with the engi
 at equal, fixed or risk parity weights, under the strictest of their profiles' limits by default, at
 the costs of the costliest (the highest slippage), and decides at the cursor of its quickest profile
 (a Day or Swing model: at each close, on the newest bars, its Position models' too).
+
+**A trend portfolio (BT4, ADR 0263)** opens on a row of the leaderboard's Portfolio board as it
+stands: its choices, its assets, its costs and its interest are frozen with the account, and its
+daily returns (out of sample, and the holdout's when the row had one) are its band's record.
+
+**The stop rule (BT4, ADR 0264)** is set before an account opens (on unless turned off) or added
+later (``rule``, a dated journal row); once set it stays. ``app.agent.service`` checks it.
 """
 
 from __future__ import annotations
@@ -29,7 +36,7 @@ from typing import Annotated, Literal, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from app.agent.accounts import (
     Status,
@@ -39,11 +46,15 @@ from app.agent.accounts import (
     late,
     next_open,
     parts,
+    paused_by_rule,
     pauses,
     rate_at,
     rate_before,
     rates_at,
     retired_at,
+    retired_why,
+    rule_since,
+    sessions_since,
     status_of,
     strictest,
     wait_of,
@@ -55,8 +66,10 @@ from app.agent.definition import (
     Frozen,
     Shekels,
     Spreads,
+    TrendPlan,
     Weighting,
 )
+from app.agent.evaluate import MIN_RETURNS
 from app.agent.journal import JournalRow
 from app.agent.runner import AgentRun, run_agent
 from app.agent.service import AgentService, Notes, StepOut, StoredBoard
@@ -70,6 +83,7 @@ from app.api.agents import (
     PendingOut,
     PositionOut,
     RiskOut,
+    TrendNow,
     advance,
     clock,
     get_desk,
@@ -77,25 +91,32 @@ from app.api.agents import (
     start_agent,
     started_of,
 )
+from app.api.backtest import BacktestSettings
 from app.api.deps import (
     get_agent_service,
     get_agent_settings,
     get_backfill,
     get_interest,
+    get_leaderboard,
+    get_leaderboard_jobs,
     get_macro_service,
     get_universe,
 )
-from app.api.leaderboard import DEFAULTS, NO_EDGE, saved_models
+from app.api.leaderboard import BUSY, DEFAULTS, NO_EDGE, Jobs, RowNotFoundError, saved_models
 from app.api.recommendations import ModelChoice, choices, models_of
 from app.api.relations import FactorExposure, exposure, last_per_day
 from app.api.sectors import Daily
 from app.api.strategies import StrategyNotFoundError, model_of
+from app.api.trend_portfolio import read_run as read_portfolio
+from app.api.trend_portfolio import rows_of as portfolio_rows
+from app.api.trend_portfolio import trend_plan
 from app.backtest.families import Side, side_of
 from app.backtest.passport import Passport
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.runs import TooFewBarsError
 from app.backtest.strategy import RulesStrategy
+from app.backtest.trend_portfolio import Way
 from app.data.backfill import BackfillQueue
 from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import nyse_session_at
@@ -103,13 +124,14 @@ from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
-from app.models.bars import SECONDS_PER_DAY, Interval
+from app.models.bars import SECONDS_PER_DAY, BarFrame, IntArray, Interval
 from app.models.calc import Calc
 from app.models.layouts import DocumentName
 from app.models.lessons import PaperLessons, PaperLessonsQuery, StrategyLesson
 from app.models.settings import Agents
 from app.planner.data import USD_ILS_BOI
 from app.settings_live import LiveSettings
+from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["accounts"])
 
@@ -137,6 +159,12 @@ class AccountModel(ModelChoice):
     passport: Passport | None = Field(description="Its robustness tests (BT3); null: not run")
 
 
+STOP_RULE = Field(
+    default=True,
+    description="The stop rule (BT4): its record under its band, from 60 sessions on, pauses it",
+)
+
+
 class PaperAccountIn(BaseModel):
     profile: ProfileId
     model: DocumentName = Field(description="A saved model of the profile (its side is its own)")
@@ -144,6 +172,7 @@ class PaperAccountIn(BaseModel):
         default=None, gt=0, le=1e12, description="Shekels; null: Settings > Agents'"
     )
     limits: Limits | None = Field(default=None, description="null: the profile's (AG4)")
+    stop_below_band: bool = STOP_RULE
 
 
 class PortfolioModel(BaseModel):
@@ -169,6 +198,29 @@ class PortfolioIn(BaseModel):
     limits: Limits | None = Field(
         default=None, description="null: the strictest of its models' profiles'"
     )
+    stop_below_band: bool = STOP_RULE
+
+
+class TrendAccountIn(BaseModel):
+    """An account on a row of the Portfolio board (BT4), as its last run left it."""
+
+    name: DocumentName
+    way: Way
+    capital: float | None = Field(
+        default=None, gt=0, le=1e12, description="Shekels; null: Settings > Agents'"
+    )
+    stop_below_band: bool = STOP_RULE
+
+
+class RetireIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class StopRule(BaseModel):
+    since: str = Field(description="When it was set (UTC, ISO 8601)")
+    added: bool = Field(description="To an account that was already running")
+    sessions: int = Field(description="Sessions its record has")
+    need: int = Field(default=MIN_RETURNS, description="Those it is checked from")
 
 
 class PaperAccountOut(BaseModel):
@@ -199,6 +251,10 @@ class PaperAccountOut(BaseModel):
     profit: float | None = Field(description="Shekels since the start: E_t X_t - E_0 X_0")
     trading: float | None = Field(description="What the trading made: (E_t - E_0) X_t")
     dollar: float | None = Field(description="What the dollar's move made: E_0 (X_t - X_0)")
+    trend: TrendPlan | None = Field(description="A trend portfolio's (BT4): its models' place")
+    stop_rule: StopRule | None = Field(description="null: it has none (BT4)")
+    paused_by_rule: bool = Field(description="Paused now, by its stop rule")
+    retired_why: str | None = Field(description="The user's words (BT4); null: none were asked")
 
 
 class LivePosition(PositionOut):
@@ -228,6 +284,7 @@ class PaperAccountView(PaperAccountOut):
     journal: list[JournalRow]
     late: list[int] = Field(description="Journal rows (seq) written after the open they were for")
     risk: RiskOut | None = Field(description="Its limits now (AG4); null: none")
+    now: TrendNow | None = Field(description="A trend portfolio's assets and next rebalance (BT4)")
 
 
 def _usd_ils(macro: MacroService) -> MacroSeries:
@@ -256,7 +313,9 @@ def _summary(
     """The account at its last run; its rate is the one at ``now`` (a retired one's: at its
     retirement), never a rate the clock has not reached."""
     name, definition, shekels, rows, frozen, _ = _account(desk, agent_id)
-    strategy = frozen[0].strategy
+    strategy = frozen[0].strategy if frozen else None
+    trend, status = definition.trend, status_of(rows)
+    models = [s.strategy for s in definition.strategies] if trend is None else [trend.name]
     runs = [r for r in rows if r.kind == "run"]
     e0 = definition.settings.capital
     et = float((runs[-1].detail or {})["equity"]) if runs else None  # type: ignore[arg-type]
@@ -269,13 +328,13 @@ def _summary(
         name=name,
         profile=definition.profile,
         portfolio=shekels.portfolio,
-        model=definition.strategies[0].strategy,
-        models=[s.strategy for s in definition.strategies],
+        model=models[0],
+        models=models,
         side=side_of(strategy) if isinstance(strategy, RulesStrategy) else "long",
-        symbols=list(dict.fromkeys(x for s in definition.strategies for x in s.symbols)),
+        symbols=definition.symbols,
         weighting=definition.weighting,
         limits=definition.limits,
-        status=status_of(rows),
+        status=status,
         start=definition.start,
         created=rows[0].wall if rows else "",
         capital=shekels.capital,
@@ -290,6 +349,23 @@ def _summary(
         profit=None if split is None else sum(split),
         trading=None if split is None else split[0],
         dollar=None if split is None else split[1],
+        trend=trend,
+        stop_rule=_stop_rule(definition, rows, runs[-1].known_at if runs else None),
+        paused_by_rule=status == "paused" and paused_by_rule(rows),
+        retired_why=retired_why(rows),
+    )
+
+
+def _stop_rule(
+    definition: AgentDefinition, rows: list[JournalRow], cursor: int | None
+) -> StopRule | None:
+    since = rule_since(definition, rows)
+    if since is None:
+        return None
+    return StopRule(
+        since=since,
+        added=not definition.stop_below_band,
+        sessions=0 if cursor is None else sessions_since(definition.start, cursor),
     )
 
 
@@ -356,8 +432,9 @@ def _start(
     capital = agents.account_capital if body.capital is None else body.capital
     strategies = [AgentStrategy(strategy=body.model, symbols=symbols)]
     definition = _definition(
-        desk, macro, now, body.profile, strategies, capital, body.profile, limits, interest
-    )
+        macro, now, body.profile, DEFAULTS[body.profile].settings, capital, interest,
+        strategies=strategies, limits=limits, stop_below_band=body.stop_below_band,
+    )  # fmt: skip
     return start_agent(desk, f"{label} account", definition, now).id
 
 
@@ -376,41 +453,42 @@ def _symbols(desk: Desk, profile: ProfileId, model: str) -> list[str]:
 
 
 def _definition(
-    desk: Desk,
     macro: MacroService,
     now: datetime,
     profile: ProfileId,
-    strategies: list[AgentStrategy],
+    costs: BacktestSettings,
     capital: float,
-    costs: ProfileId,
-    limits: Limits,
     interest: Calc,
     portfolio: bool = False,
-    **weights: object,
+    **rest: object,
 ) -> AgentDefinition:
     """A live account flat until the next session, its shekels in dollars at the BoI's rate
-    before it, at ``costs``' profile's costs, its idle cash earning ``interest``; one the
-    definition refuses (fixed weights over 100%, too many sleeves) is a 422."""
+    before it, at ``costs``, its idle cash earning ``interest``; one the definition refuses
+    (fixed weights over 100%, too many sleeves) is a 422."""
     start = first_session(now)
     rate, day = rate_before(_usd_ils(macro), start)
-    settings = DEFAULTS[costs].settings.model_copy(
-        update={"capital": capital / rate, "calc": interest}
-    )
+    settings = costs.model_copy(update={"capital": capital / rate, "calc": interest})
     try:
         return AgentDefinition.model_validate(
             {
                 "profile": profile,
-                "strategies": strategies,
                 "settings": settings,
                 "start": start,
                 "mode": "forward",
                 "account": Shekels(capital=capital, rate=rate, rate_day=day, portfolio=portfolio),
-                "limits": limits,
-                **weights,
+                **rest,
             }
         )
     except ValidationError as e:
         raise InvalidAgentError("; ".join(str(x["msg"]) for x in e.errors())) from e
+
+
+def _name_free(desk: Desk, wanted: str) -> None:
+    """No live portfolio has the name (409)."""
+    for agent_id in _accounts(desk):
+        name, _, shekels, rows, _, _ = _account(desk, agent_id)
+        if shekels.portfolio and name == wanted and status_of(rows) != "retired":
+            raise AccountExistsError(f"A portfolio named {wanted!r} runs: name it anew")
 
 
 @router.post("/accounts/portfolio", response_model=PaperAccountOut)
@@ -425,10 +503,7 @@ def start_portfolio(
 ) -> PaperAccountOut:
     """A new portfolio account (module docstring), flat until the next session."""
     with service.lock:
-        for agent_id in _accounts(desk):
-            name, _, shekels, rows, _, _ = _account(desk, agent_id)
-            if shekels.portfolio and name == body.name and status_of(rows) != "retired":
-                raise AccountExistsError(f"A portfolio named {body.name!r} runs: name it anew")
+        _name_free(desk, body.name)
         names = [m.model for m in body.models]
         if len(set(names)) < len(names):
             raise InvalidAgentError("A model twice: each model once")
@@ -445,12 +520,53 @@ def start_portfolio(
         costliest = max(profiles, key=lambda p: DEFAULTS[p].settings.slippage_bps)
         limits = strictest(profiles, agents.limits_of()) if body.limits is None else body.limits
         definition = _definition(
-            desk, macro, now, quickest, strategies,
-            agents.account_capital if body.capital is None else body.capital, costliest, limits,
-            interest, True, weighting=body.weighting,
+            macro, now, quickest, DEFAULTS[costliest].settings,
+            agents.account_capital if body.capital is None else body.capital, interest, True,
+            strategies=strategies, limits=limits, stop_below_band=body.stop_below_band,
+            weighting=body.weighting,
             target_volatility_pct=agents.target_volatility_pct
             if body.target_volatility_pct is None else body.target_volatility_pct,
         )  # fmt: skip
+        agent_id = start_agent(desk, body.name, definition, now).id
+    return _summary(desk, agent_id, _series(macro), now)
+
+
+@router.post(
+    "/accounts/trend",
+    response_model=PaperAccountOut,
+    responses={**BUSY, 404: {"description": "The Portfolio board has no such row (problem+json)"}},
+)
+def start_trend(
+    body: TrendAccountIn,
+    desk: Annotated[Desk, Depends(get_desk)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    service: Annotated[AgentService, Depends(get_agent_service)],
+    now: Annotated[datetime, Depends(clock)],
+    agents: Annotated[Agents, Depends(get_agent_settings)],
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
+    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+) -> PaperAccountOut:
+    """A new account on a row of the Portfolio board (module docstring): it decides at the last
+    close before the next session, and buys at that session's open. Any row may be tried on
+    paper; what its evidence lacks is the page's warning."""
+    with jobs.idle():  # no Run replaces the row while it is read
+        run = read_portfolio(store)[1]
+        row = {} if run is None else portfolio_rows(run)
+        if run is None or body.way not in row:
+            raise RowNotFoundError(f"No {body.way} row in the Portfolio board's last run")
+        config, plan, record = trend_plan(run, row[body.way], desk.service)
+    costs = DEFAULTS[ProfileId.POSITION].settings.model_copy(
+        update={"cost_pct": config.cost_pct, "slippage_bps": config.slippage_bps}
+    )
+    capital = agents.account_capital if body.capital is None else body.capital
+    definition = _definition(
+        macro, now, ProfileId.POSITION, costs, capital, config.calc, True,
+        strategies=[], trend=plan, stop_below_band=body.stop_below_band,
+    )  # fmt: skip
+    if desk.records is not None:
+        desk.records.keep(plan.record, record)
+    with service.lock:
+        _name_free(desk, body.name)
         agent_id = start_agent(desk, body.name, definition, now).id
     return _summary(desk, agent_id, _series(macro), now)
 
@@ -526,6 +642,13 @@ class _Fill:
     strategy: str | None
     symbol: str | None
     interval: str | None
+    part: bool  # a trend portfolio's rebalance: a part of a position, not a trade (BT4)
+
+
+#: What a fill does to a position; a trend portfolio buys and sells parts of one (BT4).
+FILLS: dict[str | None, Literal["entry", "exit"]] = {
+    "entry": "entry", "exit": "exit", "buy": "entry", "sell": "exit",
+}  # fmt: skip
 
 
 def _taken(rows: list[JournalRow]) -> list[_Fill]:
@@ -540,18 +663,19 @@ def _taken(rows: list[JournalRow]) -> list[_Fill]:
     return [
         _Fill(
             r.seq,
-            "entry" if r.action == "entry" else "exit",
+            FILLS[r.action],
             r.bar_time,
             r.price,
             r.side,
             r.strategy,
             r.symbol,
             r.interval,
+            r.action in ("buy", "sell"),
         )
         for r in sorted(rows, key=lambda r: (r.bar_time or 0, r.seq))
         if r.kind == "fill"
         and r.seq not in gone
-        and r.action in ("entry", "exit")
+        and r.action in FILLS
         and r.units
         and r.price is not None
         and r.bar_time is not None
@@ -563,14 +687,16 @@ def paper_fills(
     rows: list[JournalRow], symbol: str, account: str = "", name: str = ""
 ) -> list[PaperFill]:
     """``symbol``'s fills in a journal (``_taken``). An exit wins when it is on the right side
-    of the strategy's last entry's price."""
+    of the strategy's last entry's price (a part of a position: neither)."""
     entries: dict[str | None, tuple[int, float]] = {}
     out: list[PaperFill] = []
     for f in _taken(rows):
         if f.symbol != symbol:
             continue
         win = None
-        if f.action == "entry":
+        if f.part:
+            pass
+        elif f.action == "entry":
             entries[f.strategy] = (f.side, f.price)
         elif (entry := entries.pop(f.strategy, None)) is not None:
             win = entry[0] * (f.price - entry[1]) > 0
@@ -596,7 +722,7 @@ def paper_trades(rows: list[JournalRow]) -> list[PaperTrade]:
     entries: dict[tuple[str, str], _Fill] = {}
     out: list[PaperTrade] = []
     for f in _taken(rows):
-        if f.strategy is None or f.symbol is None:
+        if f.strategy is None or f.symbol is None or f.part:
             continue
         key = (f.strategy, f.symbol)
         if f.action == "entry":
@@ -680,6 +806,7 @@ def get_account(
         journal=rows,
         late=seqs,
         risk=None,
+        now=None,
     )
     xt = summary.rate
     if summary.cursor is None or series is None or xt is None:
@@ -700,7 +827,9 @@ def get_account(
     retired = summary.status == "retired"
     if retired:  # sold at its retire run: nothing held or waiting, every trade closed
         closed = [t.model_copy(update={"open": False}) for t in out.trades]
-        out = out.model_copy(update={"positions": [], "pending": [], "trades": closed})
+        out = out.model_copy(
+            update={"positions": [], "pending": [], "trades": closed, "trend": None}
+        )
     times = np.asarray(out.time, dtype=np.int64)
     rates = rates_at(series, times, shekels.rate)
     curve = np.asarray(out.equity) * rates
@@ -728,6 +857,7 @@ def get_account(
             "pending": pending,
             "trades": out.trades,
             "risk": out.risk,
+            "now": out.trend,
         }
     )
 
@@ -784,14 +914,27 @@ def _marks(desk: Desk, ran: AgentRun, opened: int) -> Marks:
     close ordered at market, the open of the first minute from the open it was due at; from its
     minute bars (Yahoo's provisional tail, IEX's live minutes)."""
     out: Marks = {}
-    for r in ran.sleeves:
+
+    def minutes(symbol: str) -> tuple[BarFrame, IntArray] | None:
+        """The symbol's newest minutes, and those of the session (None: none yet)."""
         try:
-            frame = desk.service.get_bars(r.info.symbol, Interval.MIN1, limit=500).frame
+            frame = desk.service.get_bars(symbol, Interval.MIN1, limit=500).frame
         except (ChartLabError, ValueError):
-            continue
+            return None
         today = np.flatnonzero(frame.time >= opened)
-        if not len(today):
+        return (frame, today) if len(today) else None
+
+    if ran.trend is not None:  # what it holds; an open's purchases come with its next run
+        for x in ran.trend.legs:
+            if x.units and (found := minutes(x.info.symbol)) is not None:
+                last = float(found[0].close[found[1][-1]])
+                out[ran.trend.plan.name, x.info.symbol] = (None, last)
+        return out
+    for r in ran.sleeves:
+        found = minutes(r.info.symbol)
+        if found is None:
             continue
+        frame, today = found
         order = r.traded.result.waiting
         due = next_open(int(r.closes[-1]))
         at = today[frame.time[today] >= due]
@@ -823,13 +966,20 @@ def _positions(
 
 
 def _control(
-    desk: Desk, agent_id: str, kind: Literal["pause", "resume", "retire"], now: datetime
+    desk: Desk,
+    agent_id: str,
+    kind: Literal["pause", "resume", "retire", "rule"],
+    now: datetime,
+    detail: dict[str, object] | None = None,
 ) -> None:
     _, definition, _, rows, _, _ = _account(desk, agent_id)
     status = status_of(rows)
+    if kind == "rule" and rule_since(definition, rows) is not None:
+        raise AccountStateError("The account has its stop rule: it stays as it was set")
     allowed = {"pause": "live", "resume": "paused"}.get(kind)
     if status == "retired" or (allowed is not None and status != allowed):
-        raise AccountStateError(f"The account is {status}: it cannot {kind}")
+        verb = "take a stop rule" if kind == "rule" else kind
+        raise AccountStateError(f"The account is {status}: it cannot {verb}")
     if kind == "retire":  # its last number: sold at this moment
         with contextlib.suppress(TooFewBarsError, AgentStartedError):
             advance(desk, agent_id, None, now)
@@ -838,11 +988,12 @@ def _control(
         kind=kind,
         known_at=cursor_now(definition.profile, now),
         wall=now.astimezone(UTC).isoformat(timespec="seconds"),
+        detail=detail,
     )
     desk.journal.append(agent_id, [row], len(rows))
 
 
-def _controlled(kind: Literal["pause", "resume", "retire"], doc: str) -> None:
+def _controlled(kind: Literal["pause", "resume", "rule"], doc: str) -> None:
     def endpoint(
         agent_id: DocumentName,
         desk: Annotated[Desk, Depends(get_desk)],
@@ -859,7 +1010,20 @@ def _controlled(kind: Literal["pause", "resume", "retire"], doc: str) -> None:
 
 _controlled("pause", "No new entry from now; the exits go on (a journal row).")
 _controlled("resume", "Entries again from the next close (a journal row).")
-_controlled("retire", "Sold at this moment and stopped for good; it stays in the history.")
+_controlled("rule", "The stop rule from now on (BT4), dated in the journal; it stays.")
+
+
+@router.post("/accounts/{agent_id}/retire", response_model=PaperAccountOut)
+def retire_account(
+    agent_id: DocumentName,
+    body: RetireIn,
+    desk: Annotated[Desk, Depends(get_desk)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    now: Annotated[datetime, Depends(clock)],
+) -> PaperAccountOut:
+    """Sold at this moment and stopped for good; it stays in the history with why (BT4)."""
+    _control(desk, agent_id, "retire", now, {"reason": body.reason})
+    return _summary(desk, agent_id, _series(macro), now)
 
 
 @dataclass(frozen=True, slots=True)
@@ -924,6 +1088,14 @@ def account_book(desk: Desk, agent_id: str) -> Book | None:
     equity = float(ran.account.equity[-1])
     held: list[BookPosition] = []
     closed: list[BookClosed] = []
+    if ran.trend is not None:
+        held = [
+            BookPosition(x.info.symbol, 1, x.units, x.basis, None, x.since, x.price)
+            for x in ran.trend.legs
+            if x.since is not None
+        ]
+        worth = sum(x.units * x.price for x in held)
+        return Book(name, equity, ran.trend.worth - worth, held, closed)
     for i, r in enumerate(ran.sleeves):
         result, scale = r.traded.result, float(ran.account.scale[i][-1])
         since = int(r.frame.time[-1]) - RECENT_S
