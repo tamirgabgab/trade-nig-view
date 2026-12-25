@@ -24,7 +24,8 @@ days its assets share, so an asset with no more bars stopped it for good.
 - One note says so, and the account's page names it. An asset the universe no longer has is read from the stored bars, and a
   symbol that an account trades is not removed (409, as for a watchlist).
 - **Clear the bars cache** (ADR [0129](0129-data-storage-and-memory.md)) keeps the daily bars of a symbol that stopped trading
-  by the same rule: no provider has them any more, and the account is computed from them on every run.
+  by the same rule, and those of an account's asset that the universe no longer has: nothing would download them again, and
+  the account is computed from them on every run.
 - The days waited are decided when the account goes on, as after any day with no backend.
 
 **A saved model that a live account trades** is neither deleted nor given other rules (409 `model_in_use`): retire the account

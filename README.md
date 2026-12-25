@@ -462,7 +462,8 @@ user's machine.
   what the next open buys and sells; a new account is paused when its record falls below what its past expected, from 60
   sessions on; **Agents › Home** shows every rule by its stage with what it still lacks, and under it a log of the rules
   that fell, at which stage, why and in how many runs; ending an account or dismissing a rule asks why, in your words; and
-  a proposal of the research agent can be tested as a strategy on the leaderboard.
+  a proposal of the research agent can be tested as a strategy on the leaderboard. An asset that stops trading is sold at
+  its last price, and its account goes on.
 - **Agents opens on what waits for you** (BT5, ADR 0269): accounts that were stopped, rules ready for a paper account,
   the research agent's proposals and what each account buys and sells at its next open; under them every paper account in a
   row (its worth, its profit beside holding, a small curve, its band, the sessions left until it can be judged). The

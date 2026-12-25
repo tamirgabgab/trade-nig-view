@@ -130,7 +130,7 @@ from which day half of its symbols are in.
 | # | Severity | What | Now | Checked by |
 |---|---|---|---|---|
 | 24 | medium | Retire, or a run by hand, could sell an asset as one that stopped trading only because its downloads had failed for ten days | **fixed:** it stopped only when a provider answered after them | `test_trend_accounts.py` |
-| 25 | medium | **Clear the bars cache** took the daily bars of a stopped asset, which no provider has any more: the account stood still again | **fixed:** they stay | `test_bar_cache.py` |
+| 25 | medium | **Clear the bars cache** took the daily bars of a stopped asset, which no provider has any more: the account stood still again | **fixed:** they stay, also of an asset the universe no longer has | `test_bar_cache.py`, `test_data_settings.py` |
 | 26 | low | A run that failed after an asset stopped sent the note about it again at every check | **fixed:** the note comes with the run | `test_trend_accounts.py` |
 | 27 | low | An account whose reconciliation failed on a bug was tried again every 30 seconds, and its stop rule was not checked | **fixed:** checked all the same, and tried at the next session | `test_accounts.py` |
 
