@@ -8,7 +8,7 @@ import { seedLedger } from './ledgerSeed.ts';
 /**
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
- * WV3 (ADR 0263): 2115 to 2121.
+ * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0264): 2127 to 2132.
  */
 
 test.afterEach(saveDemo);
@@ -379,6 +379,7 @@ test('one action on several symbols (WV3)', async ({ page }) => {
       expect(await row('MSFT').boundingBox()).toEqual(before);
       await row('AAPL').click({ modifiers: ['Control'] });
       await expect(count).toHaveText('3 selected');
+      expect((await bar.boundingBox())?.height).toBeLessThan(45); // one line in the 320 px panel
       await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
     },
   );
@@ -425,4 +426,107 @@ test('one action on several symbols (WV3)', async ({ page }) => {
       await expect.poll(saved).toBe(0);
     },
   );
+});
+
+test('the wall: every symbol of a list as a small chart (WV4)', async ({ page }) => {
+  await freshStart(page);
+  await seedLedger(page);
+  await page.reload(); // written past the page
+  const cards = page.getByRole('list', { name: /^Charts: / }).getByRole('listitem');
+  const names = () => cards.locator('strong').allInnerTexts();
+  const card = (name: string) => cards.filter({ hasText: name });
+  /** The change over the range on each card, in percent, as they stand. */
+  const changes = async () =>
+    (await cards.allInnerTexts()).map((text) =>
+      Number(/\d[MY]\s([+−]?[\d.,]+)%/.exec(text)?.[1]?.replace('−', '-').replace(',', '')),
+    );
+
+  await demoStep(
+    page,
+    '2127',
+    'Wall, above the watchlist: each of its symbols as a small chart, with today and six months',
+    async () => {
+      await page.getByRole('button', { name: 'Wall', exact: true }).click();
+      await expect(page).toHaveURL(/#\/wall$/);
+      await expect(cards.locator('svg')).toHaveCount(6);
+      await expect(card('AAPL')).toContainText('+0.77%');
+      await expect(card('AAPL')).toContainText('6M +6.00%');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2128',
+    'The range is of all the cards: candles at 3M, a line again at 1Y',
+    async () => {
+      const bodies = card('AAPL').locator('path[data-body]');
+      await page.getByRole('radio', { name: '3M' }).click();
+      await expect(card('AAPL')).toContainText('3M +21.88%');
+      await expect(bodies).toHaveCount(2);
+      await page.getByRole('radio', { name: '1Y' }).click();
+      await expect(card('AAPL')).toContainText('1Y +42.08%');
+      await expect(bodies).toHaveCount(0);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2129',
+    'Change over 1Y puts the strongest first; Same scale sets them all on one scale of percent',
+    async () => {
+      await page.getByRole('combobox', { name: 'Sort' }).selectOption('Change over 1Y');
+      await expect.poll(async () => (await names())[0]).toBe('BTC');
+      const sorted = await changes();
+      expect(sorted).toEqual([...sorted].sort((a, b) => b - a));
+      await page.getByRole('button', { name: 'Same scale' }).click();
+      await expect(cards.locator('path[stroke-dasharray], [class*="start"]')).toHaveCount(6);
+      await page.getByRole('button', { name: 'Same scale' }).click();
+      await page.getByRole('combobox', { name: 'Sort' }).selectOption('List order');
+    },
+  );
+
+  await demoStep(page, '2130', 'Large, Medium, Small: fewer cards a row, or more', async () => {
+    const width = async () => (await cards.first().boundingBox())?.width ?? 0;
+    const wide: number[] = [];
+    for (const size of ['Large', 'Medium', 'Small']) {
+      await page.getByRole('radio', { name: size }).click();
+      wide.push(await width());
+    }
+    expect(wide).toEqual([...wide].sort((a, b) => b - a));
+    expect(new Set(wide).size).toBe(3);
+    await page.getByRole('radio', { name: 'Medium' }).click();
+  });
+
+  await demoStep(
+    page,
+    '2131',
+    'All holdings on the wall, with the average cost on each; Hide amounts takes it off',
+    async () => {
+      await page.getByRole('combobox', { name: 'List' }).selectOption('All holdings');
+      await expect(cards).toHaveCount(2);
+      await expect(card('AAPL').getByText(/^Cost/)).toBeVisible();
+      await page.getByRole('button', { name: 'Hide amounts' }).click();
+      await expect(cards.getByText(/^Cost/)).toHaveCount(0);
+      await page.getByRole('button', { name: 'Hide amounts' }).click();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2132',
+    'Ctrl+click two cards and Wall: those two alone; a click on one opens its daily chart',
+    async () => {
+      await page.getByRole('combobox', { name: 'List' }).selectOption('Default');
+      await card('NVDA').click({ modifiers: ['Control'] });
+      await card('MSFT').click({ modifiers: ['Control'] });
+      await page
+        .getByRole('toolbar', { name: 'Selected symbols' })
+        .getByRole('button', { name: 'Wall' })
+        .click();
+      await expect(cards).toHaveCount(2);
+      await card('MSFT').click();
+      await expect(page.getByLabel('Price legend')).toContainText('Microsoft Corporation');
+    },
+  );
+  await clearLedger(page);
 });

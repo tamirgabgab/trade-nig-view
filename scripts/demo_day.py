@@ -93,6 +93,8 @@ MFI_SPAN = (1_585_699_200, 1_588_204_800)  # 2020-04-01 and 2020-04-30, UTC
 FACTOR_STOCKS = ("AAPL", "MSFT", "JPM")
 #: The dollar of the Bank of Israel and of Yahoo, a day or two between them, at most this apart.
 RATES_APART = 0.05
+#: Two returns of one formula on one symbol's bars.
+SAME_RETURN = 1e-9
 #: The leaderboard's profiles, and its ready list of diversified ETFs (BT1).
 LEADERBOARDS, DIVERSIFIED = ("position", "long_term", "swing", "day"), 20
 PLANNER = REPO / ".claude" / "skills" / "chartlab-planner" / "run.py"
@@ -1411,6 +1413,20 @@ def _dollar(api: Api) -> str:
     )
 
 
+def _wall(api: Api) -> str:
+    """The wall's change over a year is the Sectors' own total return, stock by stock."""
+    groups = api.get("/sectors/returns?basis=total")["groups"]
+    returns = {m["symbol"]: m["returns"]["1Y"] for g in groups for m in g["members"]}
+    asked = "&".join((f"symbols={q(','.join(returns))}", "range=1Y", "points=false"))
+    charts = api.get(f"/wall?{asked}")
+    ready = [c for c in charts if c["change"] is not None and returns[c["symbol"]] is not None]
+    if not ready:
+        raise Skip("no stock of Sectors has a year of daily bars yet: again later")
+    apart = [c["symbol"] for c in ready if abs(c["change"] - returns[c["symbol"]]) > SAME_RETURN]
+    need(not apart, f"not the change of Sectors over 1Y: {', '.join(apart)}")
+    return f"{len(ready)} of {len(returns)} stocks: the change over 1Y is that of Sectors"
+
+
 def _yardstick(api: Api) -> str:
     """The leaderboard's ready list has your bars, and each last run is read by its own yardstick:
     one from before the roles has no account, a later one is judged by its account."""
@@ -1977,6 +1993,7 @@ CHECKS: list[Check] = [
     Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
     Check("2111 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
     Check("2122 [WV3]", "Ctrl+K's calculator: the dollar from both sources", _dollar),
+    Check("2133 [WV4]", "the wall's change over a year against Sectors", _wall),
 ]
 
 

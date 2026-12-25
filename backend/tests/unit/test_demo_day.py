@@ -49,6 +49,7 @@ OLD_RESEARCH = f"/research/{q(OLD_NAME)}"
 RANKING, UNIVERSE, RELATIONS = "/ranking", "/research-universe", "/relations"
 #: A tracked plan's name is yours: never printed.
 YAHOO_DOLLAR = "/settings/status?fx_source=yahoo"
+WALL = f"/wall?symbols={q('AAPL,MSFT,NEW')}&range=1Y&points=false"
 TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
@@ -555,6 +556,28 @@ def _good() -> dict[str, Any]:
         ),
         "/settings/status?fx_source=boi": (200, {"usd_ils": {"day": "2026-12-23", "rate": 3.2}}),
         YAHOO_DOLLAR: (200, {"usd_ils": {"day": "2026-12-24", "rate": 3.216}}),
+        "/sectors/returns?basis=total": (
+            200,
+            {
+                "groups": [
+                    {
+                        "members": [
+                            {"symbol": "AAPL", "returns": {"1Y": 0.12}},
+                            {"symbol": "MSFT", "returns": {"1Y": -0.03}},
+                            {"symbol": "NEW", "returns": {"1Y": None}},
+                        ]
+                    }
+                ]
+            },
+        ),
+        WALL: (
+            200,
+            [
+                {"symbol": "AAPL", "change": 0.12},
+                {"symbol": "MSFT", "change": -0.03},
+                {"symbol": "NEW", "change": None},
+            ],
+        ),
         BOARD: (200, _board("beat", {"strategy": {}}, passes=False)),
         f"{BOARDS}/long_term": (200, _board(None, None, passes=None)),
         f"{BOARDS}/swing": (200, {"run": None}),
@@ -1701,6 +1724,13 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2092 [BT1]", _set(BOARD, "run", to=None), "PASS", "last runs read: 1; idle cash earns 2%"),
     ("2122 [WV3]", _set(YAHOO_DOLLAR, "usd_ils", to=None), "FAIL", "no dollar rate yet from yahoo"),
     ("2122 [WV3]", _set(YAHOO_DOLLAR, "usd_ils", "rate", to=0.32), "FAIL", "90.00% apart"),
+    ("2133 [WV4]", _set(WALL, 1, "change", to=0.03), "FAIL", "over 1Y: MSFT"),
+    (
+        "2133 [WV4]",
+        _set(WALL, to=(200, [{"symbol": "AAPL", "change": None}])),
+        "SKIP",
+        "a year of daily",
+    ),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (
