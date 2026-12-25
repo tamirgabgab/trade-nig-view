@@ -94,3 +94,34 @@ test('another symbol or interval asks again; a watcher of other bars says which'
     await page.request.delete(`/api/alerts/${made.id}`);
   }
 });
+
+test('the find bar opened or closed as a replay starts or ends does not leave the chart behind', async ({
+  page,
+}) => {
+  await freshStart(page);
+  const shown = page.getByRole('slider', { name: 'Visible bars' });
+  const [, latest] = ((await shown.getAttribute('aria-valuetext')) ?? '').split(' to ');
+  // Scrolled back, so that the start and the end of the replay both have to move the chart.
+  const scrollBack = async () => {
+    await shown.focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('button', { name: 'Scroll to the latest bar' })).toBeVisible();
+  };
+  await scrollBack();
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
+  const replay = page.getByRole('toolbar', { name: 'Bar replay' });
+  await replay.getByRole('button', { name: /^Start date/ }).click();
+  const calendar = page.getByRole('dialog', { name: 'Start date' });
+  await calendar.getByRole('combobox', { name: 'Year' }).selectOption('2024');
+  await calendar.getByRole('combobox', { name: 'Month' }).selectOption('Jan');
+  await calendar.getByRole('button', { name: '02/01/2024' }).click();
+  await replay.getByRole('button', { name: 'Run until a condition' }).click(); // at once
+  await expect(shown).toHaveAttribute('aria-valuetext', / to 02\/01\/2024$/);
+  await expect(page.getByRole('button', { name: 'Scroll to the latest bar' })).toBeHidden();
+
+  await scrollBack();
+  await page.getByRole('button', { name: 'Exit replay' }).click();
+  await bar(page).getByRole('button', { name: 'Close Find' }).click(); // at once
+  await expect(shown).toHaveAttribute('aria-valuetext', new RegExp(` to ${latest ?? '?'}$`));
+});

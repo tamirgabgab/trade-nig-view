@@ -51,6 +51,7 @@ const lwc = vi.hoisted(() => {
       | undefined,
     priceScaleOptions: new Map<string, unknown>(),
     scrollToRealTime: vi.fn(),
+    scrollToPosition: vi.fn(),
     removed: [] as FakeSeries[],
     visible: null as { from: number; to: number } | null,
     rangeHandler: undefined as ((range: { from: number; to: number } | null) => void) | undefined,
@@ -142,6 +143,7 @@ const lwc = vi.hoisted(() => {
       coordinateToLogical: (x: number) => x / 10,
       setVisibleLogicalRange: state.setVisibleLogicalRange,
       scrollToRealTime: state.scrollToRealTime,
+      scrollToPosition: state.scrollToPosition,
       getVisibleLogicalRange: () => state.visible,
       options: () => ({ rightOffset: state.rightOffset }),
       applyOptions: (options: { rightOffset?: number }) => {
@@ -880,6 +882,9 @@ describe('ChartEngine', () => {
 
     chart.scrollToLatest();
     expect(lwc.state.scrollToRealTime).toHaveBeenCalledOnce();
+    chart.scrollToLatest(false);
+    expect(lwc.state.scrollToRealTime).toHaveBeenCalledOnce();
+    expect(lwc.state.scrollToPosition).toHaveBeenCalledExactlyOnceWith(5, false);
   });
 
   it('keeps the same bars in view when older history is prepended', () => {

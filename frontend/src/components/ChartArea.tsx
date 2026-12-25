@@ -1275,14 +1275,14 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     if (!replayOn) return;
     const jumped = jumps.current !== replay.jumps;
     jumps.current = replay.jumps;
-    if (jumped || !offLatest) engineRef.current?.scrollToLatest();
+    if (jumped || !offLatest) engineRef.current?.scrollToLatest(!jumped);
     // The cursor moved: offLatest is read, not followed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayOn, cursorIndex, replay.jumps]);
   // Leaving the replay: back to the present.
   const wasReplaying = useRef(false);
   useEffect(() => {
-    if (wasReplaying.current && !replaying) engineRef.current?.scrollToLatest();
+    if (wasReplaying.current && !replaying) engineRef.current?.scrollToLatest(false);
     wasReplaying.current = replaying;
   }, [replaying]);
   const step = useCallback(() => {
