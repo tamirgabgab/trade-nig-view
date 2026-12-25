@@ -66,6 +66,7 @@ from app.backtest.families import SIDE_LABELS, SIDES, Axis, Family, Side, famili
 from app.backtest.family_returns import FamilyReturns, Series, daily_excess, on_symbol
 from app.backtest.holdout import annual_return
 from app.backtest.metrics import Metrics, excess_returns
+from app.backtest.passport import Passport
 from app.backtest.portfolio import Sleeve
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.research import moved, numbers
@@ -308,6 +309,9 @@ class RowOut(BaseModel):
     )
     note: str | None = None
     holdout: HoldoutOut | None = None
+    passport: Passport | None = Field(
+        default=None, description="Its robustness tests (BT3); null: not run on this row"
+    )
     rank: int | None = None
 
 
@@ -358,6 +362,20 @@ class LeaderboardOut(BaseModel):
         description="The profile whose leaderboard is running, the portfolio's "
         "(BT2) or a passport (BT3): one runs at a time",
     )
+    passport: PassportRun | None = Field(
+        default=None, description="The last passport asked for since the app started (BT3)"
+    )
+
+
+class PassportRun(BaseModel):
+    """A row's robustness tests in the background (BT3)."""
+
+    board: ProfileId | Literal["portfolio"]
+    row: str = Field(description="`<family>:<side>`, or the portfolio's way")
+    status: Status
+    error: str | None = None
+    done: int = 0
+    total: int = 0
 
 
 class SaveRequest(BaseModel):
@@ -517,6 +535,17 @@ def judged(
     runs: Sequence[lb.SymbolRun | lb.Held],
 ) -> dict[str, Any]:
     """The account of ``runs`` and whether it does what the run's role asks (BT1)."""
+    account = account_of(shares_of(listings, runs), settings.capital, settings.calc)
+    if config.role is None or account is None:
+        return {"account": account, "passes": None}
+    good = passes(config.role, config.risk_fall_pct, account)
+    return {"account": account, "passes": good}
+
+
+def shares_of(
+    listings: Sequence[lb.Listing], runs: Sequence[lb.SymbolRun | lb.Held]
+) -> list[Share]:
+    """Each symbol's run as a share of the account."""
     times = {x.info.symbol: x.frame.time for x in listings}
     shares: list[Share] = []
     for r in runs:
@@ -529,11 +558,7 @@ def judged(
         ]
         at = t[r.start : r.start + len(r.equity)]
         shares.append(Share(Sleeve(at, r.equity, trades, since=since(t, r.start)), r.held_equity))
-    account = account_of(shares, settings.capital, settings.calc)
-    if config.role is None or account is None:
-        return {"account": account, "passes": None}
-    good = passes(config.role, config.risk_fall_pct, account)
-    return {"account": account, "passes": good}
+    return shares
 
 
 def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
@@ -552,6 +577,7 @@ def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
             "median_dsr": _median([s.deflated_sharpe for s in symbols if s.strategy is not None]),
             "account": None,
             "passes": None,
+            "passport": None,
             "holdout": None
             if held is None
             else _held_over(held.first, [h for h in held.symbols if keep(h.symbol)]),
@@ -613,6 +639,7 @@ def evidence_of(row: RowOut, role: Role | None = None) -> Evidence:
         role=role,
         account=row.account,
         holdout_account=None if held is None else held.account,
+        passport=row.passport,
     )
 
 
@@ -676,6 +703,14 @@ class Jobs:
     _closed: bool = False
     #: Resumes a profile's last run (the app sets it: ``resume_run`` with its stores).
     resume: Callable[[ProfileId], None] | None = None
+    #: The last passport asked for (BT3): its result is on its row.
+    passport: PassportRun | None = None
+
+    def passport_run(self) -> PassportRun | None:
+        if self.passport is None or self.running() != "passport":
+            return self.passport
+        done, total = self.progress("passport") or (0, 0)
+        return self.passport.model_copy(update={"status": "running", "done": done, "total": total})
 
     def running(self) -> RunKey | None:
         with self._lock:
@@ -798,7 +833,7 @@ def listings_of(
     return out, skipped
 
 
-def _run_listings(
+def run_listings(
     profile: ProfileId, document: Document, service: BarService
 ) -> tuple[list[lb.Listing], dict[str, str]]:
     """The run's symbols: as the config says when it starts; after that, exactly the ones that
@@ -948,7 +983,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
     try:
         config = LeaderboardConfig.model_validate(document["config"])
         min_trades = config.min_trades
-        listings, skipped = _run_listings(profile, document, service)
+        listings, skipped = run_listings(profile, document, service)
         if "loaded" not in document:
             document["skipped"] = skipped
             if not listings:
@@ -1162,6 +1197,7 @@ def get_board(
         diversified=[s for s in DIVERSIFIED_ETFS if universe.resolve(s) is not None],
         saved=[name for _, name in saved_models(strategies, profile)],
         running=jobs.running(),
+        passport=jobs.passport_run(),
     )
 
 
@@ -1190,7 +1226,7 @@ def start_run(
         resume = (
             last is not None
             and was_json is not None
-            and _walk_of(was_json) == _walk_of(config)
+            and walk_of(was_json) == walk_of(config)
             and (last.get("status") != "done" or was_json["family"] != config["family"])
         )
         if last is not None and resume:
@@ -1214,7 +1250,7 @@ def start_run(
     return _run_out(document, True, (0, 0))
 
 
-def _walk_of(config: dict[str, Any]) -> dict[str, Any]:
+def walk_of(config: dict[str, Any]) -> dict[str, Any]:
     """A run's config without the tests on its family: what its walk depends on."""
     return {k: v for k, v in config.items() if k != "family"}
 
@@ -1274,7 +1310,7 @@ def save_model(
     model = _model(row, profile, store)
     if row.holdout is None:
         config = LeaderboardConfig.model_validate(document["config"])
-        listings, _ = _run_listings(profile, document, service)
+        listings, _ = run_listings(profile, document, service)
         if not listings:
             raise LeaderboardError("No symbol could be loaded for the holdout")
         holdout = int(cast("int", document["holdout_ts"]))

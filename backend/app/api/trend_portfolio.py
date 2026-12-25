@@ -32,6 +32,7 @@ from app.api.leaderboard import (
     Job,
     Jobs,
     LeaderboardError,
+    PassportRun,
     RunKey,
     Status,
     listings_of,
@@ -43,6 +44,7 @@ from app.backtest.account import AgainstHolding, Role, passes
 from app.backtest.cash import YEAR_SECONDS
 from app.backtest.engine import BoolArray, Settings
 from app.backtest.metrics import Metrics, compute, excess_returns
+from app.backtest.passport import Passport
 from app.backtest.profiles import ProfileId
 from app.backtest.trend_portfolio import Point, Rhythm, Way
 from app.data.bar_service import BarService
@@ -167,6 +169,7 @@ class TrendRow(BaseModel):
     decided: date = Field(description="The close its newest shares were decided at")
     shares: list[TrendShare] = Field(description="Those shares, the largest first")
     holdout: TrendHoldout | None = None
+    passport: Passport | None = Field(default=None, description="Its robustness tests (BT3)")
     rank: int | None = None
 
 
@@ -198,6 +201,7 @@ class TrendBoard(BaseModel):
     defaults: TrendConfig
     run: TrendRun | None
     running: RunKey | None = Field(description="The board or passport running (one at a time)")
+    passport: PassportRun | None = Field(description="The last passport asked for (BT3)")
 
 
 # --- The run --------------------------------------------------------------------------------------
@@ -290,7 +294,7 @@ def row_of(x: Loaded, config: TrendConfig, way: Way, chosen: Sequence[Point]) ->
     menu = config.menu
     a, settings = x.assets, x.settings
     run = tp.walked(a, way, chosen, menu, x.starts, x.end, settings)
-    account = tp.against_holding(a, run, x.ready, settings)
+    account = _account(x, run)
     model = [line[-1] for line in tp.held_points(way, chosen, menu)]
     decided, shares = _shares(x, model)
     windows = [
@@ -312,6 +316,11 @@ def row_of(x: Loaded, config: TrendConfig, way: Way, chosen: Sequence[Point]) ->
         decided=decided,
         shares=shares,
     )
+
+
+def _account(x: Loaded, run: tp.Account) -> AgainstHolding:
+    held = tp.holding(x.assets, run, x.ready, x.settings)
+    return tp.against_holding(run, held, x.settings.capital)
 
 
 def _shares(x: Loaded, model: Sequence[Point]) -> tuple[date, list[TrendShare]]:
@@ -344,7 +353,7 @@ def on_holdout(x: Loaded, config: TrendConfig, row: TrendRow) -> TrendHoldout:
     """The row's last choice from the holdout's first open to the run's last day."""
     a, last = x.assets, points_in(row, len(x.starts), config.menu)[-1]
     run = tp.walked(a, row.way, [last], config.menu, [x.end], len(a.times), x.settings)
-    account = tp.against_holding(a, run, x.ready, x.settings)
+    account = _account(x, run)
     return TrendHoldout(
         first=x.dates(x.end),
         account=account,
@@ -504,7 +513,12 @@ def get_trend_portfolio(
     running = jobs.running()
     _, document = read_run(store)
     run = None if document is None else _run_out(document, running == NAME, jobs.progress(NAME))
-    return TrendBoard(defaults=TrendConfig(symbols=DIVERSIFIED_ETFS), run=run, running=running)
+    return TrendBoard(
+        defaults=TrendConfig(symbols=DIVERSIFIED_ETFS),
+        run=run,
+        running=running,
+        passport=jobs.passport_run(),
+    )
 
 
 @router.post("/trend-portfolio/run", response_model=TrendRun, responses=BUSY)

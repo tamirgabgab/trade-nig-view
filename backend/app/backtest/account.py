@@ -66,14 +66,25 @@ class Share:
 
 def account_of(shares: Sequence[Share], capital: float, calc: Calc) -> AgainstHolding | None:
     """The account over ``shares`` (module docstring); None: no time passed."""
+    curves = curves_of(shares, capital, calc)
+    return None if curves is None else against(*curves, capital)
+
+
+def curves_of(
+    shares: Sequence[Share], capital: float, calc: Calc
+) -> tuple[Combined, FloatArray] | None:
+    """The account over ``shares`` and the equity of holding them all; None: no time passed."""
     if not shares:
         return None
     n = len(shares)
     c = combine([s.sleeve for s in shares], capital, lambda _i, _k: 1 / n, calc=calc)
-    held = held_equally([(s.sleeve.times, s.held) for s in shares], capital, c.times, c.idle)
-    years = float(c.times[-1] - c.times[0]) / YEAR_SECONDS
-    if years <= 0:
+    if c.times[-1] <= c.times[0]:
         return None
+    return c, held_equally([(s.sleeve.times, s.held) for s in shares], capital, c.times, c.idle)
+
+
+def against(c: Combined, held: FloatArray, capital: float) -> AgainstHolding:
+    years = float(c.times[-1] - c.times[0]) / YEAR_SECONDS
     per_year = (len(c.times) - 1) / years
     always = np.ones(len(held), dtype=np.bool_)
     gain = float(held[-1]) - capital

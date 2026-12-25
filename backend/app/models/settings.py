@@ -41,6 +41,7 @@ from app.models.calc import (
     HOLDOUT_PCT,
     MIN_TRADES,
     NEW_RISK_FREE_PCT,
+    PASSPORT_KEEP_PCT,
     PROFILE,
     RISK_FALL_PCT,
     SEED,
@@ -50,6 +51,7 @@ from app.models.calc import (
     Draws,
     HoldoutPct,
     MinTrades,
+    PassportKeepPct,
     ProfileId,
     RiskFallPct,
     Seed,
@@ -903,6 +905,10 @@ class Calculations(Calc):
     risk_fall_pct: RiskFallPct = Field(
         default=RISK_FALL_PCT,
         description="A cuts-risk model's deepest fall, at most this % of holding's (BT1)",
+    )
+    passport_keep_pct: PassportKeepPct = Field(
+        default=PASSPORT_KEEP_PCT,
+        description="The share of its Sharpe a row keeps to pass a passport's test, % (BT3)",
     )
 
     def interest(self) -> Calc:

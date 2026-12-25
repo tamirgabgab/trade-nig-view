@@ -61,8 +61,10 @@ bars are stamped 09:30-16:00 New York on each date, as every synthetic symbol's.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from itertools import pairwise
 
 import numpy as np
 
@@ -172,7 +174,7 @@ def resampled(source: BarFrame, definition: ShuffleDefinition) -> Resampled:
             (1 + definition.rescale_mean_pct / 100) ** (1 / per_year) - 1,
             definition.rescale_vol_pct / 100 / np.sqrt(per_year),
         )
-    frame, floored = _rebuild(source, order, rescale)
+    frame, floored = rebuild(source, order, rescale)
     return Resampled(frame, len(starts), floored)
 
 
@@ -206,10 +208,27 @@ def shuffled(source: BarFrame, block_days: int, seed: int, first: int = 1) -> Ba
     from it."""
     kept = np.arange(1, first)
     moved = first - 1 + block_order(len(source) - first, block_days, seed)
-    return _rebuild(source, np.concatenate((kept, moved)) - 1, None)[0]
+    return rebuild(source, np.concatenate((kept, moved)) - 1, None)[0]
 
 
-def _rebuild(
+def shuffled_together(
+    frames: Sequence[BarFrame], begin: int, block_days: int, seed: int
+) -> list[BarFrame]:
+    """Copies of ``frames`` (daily bars on one grid of days, each from its own first bar to the
+    grid's last) whose moves from the grid's bar ``begin`` on are shuffled in one order for all, so
+    they still move together as they did; the bars before it keep their place. A new block order
+    starts where a frame does: no copy needs a move from before its first bar."""
+    n = max(map(len, frames))
+    joined = {n - len(f) + 1 for f in frames}
+    cuts = sorted({begin, n, *(k for k in joined if k > begin)})
+    order = np.arange(n - 1)  # the grid's moves 1 to n-1, from 0
+    for k, (a, b) in enumerate(pairwise(cuts)):
+        if b - a > block_days:  # else one block: nothing to shuffle
+            order[a - 1 : b - 1] = a - 2 + block_order(b - a, block_days, seed * len(cuts) + k)
+    return [rebuild(f, order[n - len(f) :] - (n - len(f)), None)[0] for f in frames]
+
+
+def rebuild(
     source: BarFrame, order: IntArray, rescale: tuple[float, float] | None
 ) -> tuple[BarFrame, int]:
     """The bars of the source's moves in ``order`` (indices of moves 1 to n-1, from 0) from its

@@ -205,15 +205,18 @@ def test_holding_starts_each_symbol_when_it_is_ready() -> None:
     a = assets(starts=(0, 0, 0, 200))
     run = single(a, tp.Point((63,), "month"), 300, 700)
     trend = tp.Trend(a, COSTS.calc, (63,))
-    got = tp.against_holding(a, run, trend.ready, COSTS)
+    held = tp.holding(a, run, trend.ready, COSTS)
+    got = tp.against_holding(run, held, COSTS.capital)
     assert got.buy_and_hold.trades == 0
     assert got.strategy.sharpe is not None
     free = replace(COSTS, cost=0, slippage=0, calc=Calc())
     plain = single(a, tp.Point((63,), "month"), 300, 700, free)
-    held = tp.against_holding(a, plain, trend.ready, free).buy_and_hold
+    held = tp.holding(a, plain, trend.ready, free)
     begin = [300, 300, 300, 453]
     want = np.mean([a.close[-1, i] / a.open[b, i] for i, b in enumerate(begin)]) - 1
-    assert held.total_return == pytest.approx(want, abs=2e-3)  # whole units leave a little cash
+    assert held[-1] / free.capital - 1 == pytest.approx(
+        want, abs=2e-3
+    )  # whole units leave a little cash
 
 
 @settings(max_examples=15, deadline=None)
@@ -226,7 +229,7 @@ def test_no_lookahead(seed: int, rhythm: tp.Rhythm, cut: int) -> None:
     other = frames(seed + 1, 600, [0, 0, 100])
     mixed: list[BarFrame] = []
     for f, g in zip(made, other, strict=True):
-        k = int(np.searchsorted(f.time, a.times[cut]))
+        k = int(np.searchsorted(f.time, int(a.times[cut])))
         c = spliced(f.close, g.close, k)
         mixed.append(
             BarFrame.from_columns(

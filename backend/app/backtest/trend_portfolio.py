@@ -397,11 +397,9 @@ def per_year_of(times: IntArray) -> float:
     return (len(times) - 1) / years if years > 0 else math.nan
 
 
-def against_holding(
-    a: Assets, account: Account, ready: BoolArray, settings: Settings
-) -> AgainstHolding:
-    """``account`` beside its symbols held in equal parts, each from the first open after it was
-    ready (module docstring), at the same costs and interest."""
+def holding(a: Assets, account: Account, ready: BoolArray, settings: Settings) -> FloatArray:
+    """The equity over ``account``'s bars of holding its symbols in equal parts, each from the
+    first open after it was ready (module docstring), at the same costs and interest."""
     start, end = account.start, account.start + len(account.times)
     shares: list[tuple[IntArray, FloatArray]] = []
     for i, info in enumerate(a.infos):
@@ -414,23 +412,21 @@ def against_holding(
         lag = len(a.times) - len(frame)  # the grid's days before its first bar
         equity, _ = hold(frame.take(slice(0, end - lag)), begin - lag, settings, info)
         shares.append((a.times[begin:end], equity))
-    held = held_equally(shares, settings.capital, account.times, account.idle)
+    return held_equally(shares, settings.capital, account.times, account.idle)
+
+
+def against_holding(account: Account, held: FloatArray, capital: float) -> AgainstHolding:
+    """``account`` beside ``held`` (``holding``)."""
     years = float(account.times[-1] - account.times[0]) / YEAR_SECONDS
     per_year = per_year_of(account.times)
-    mine = account.equity[:, 0]
-    gain = float(held[-1]) - settings.capital
+    mine, idle = account.equity[:, 0], account.idle
     always = np.ones(len(held), dtype=np.bool_)
+    gain = float(held[-1]) - capital
     return AgainstHolding(
-        strategy=compute(
-            mine, [], account.held[:, 0] > 0, years, per_year, settings.capital, idle=account.idle
-        ),
-        buy_and_hold=compute(
-            held, [], always, years, per_year, settings.capital, idle=account.idle
-        ),
-        after_tax=annual(
-            taxed(account.times, mine, account.realised[:, 0]) / settings.capital, years
-        ),
-        hold_after_tax=annual((float(held[-1]) - TAX * max(gain, 0.0)) / settings.capital, years),
+        strategy=compute(mine, [], account.held[:, 0] > 0, years, per_year, capital, idle=idle),
+        buy_and_hold=compute(held, [], always, years, per_year, capital, idle=idle),
+        after_tax=annual(taxed(account.times, mine, account.realised[:, 0]) / capital, years),
+        hold_after_tax=annual((float(held[-1]) - TAX * max(gain, 0.0)) / capital, years),
     )
 
 

@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, TypeAdapter
 from app.api.deps import get_bar_service, get_python_strategies, get_strategies
 from app.backtest.account import AgainstHolding, Role
 from app.backtest.examples import EXAMPLES
+from app.backtest.passport import Passport
 from app.backtest.profiles import PROFILES, TraderProfile
 from app.backtest.python_loader import MODULE, PythonStrategies, python_signals
 from app.backtest.research import last_days
@@ -122,6 +123,9 @@ class Evidence(BaseModel):
     )
     holdout_account: AgainstHolding | None = Field(
         default=None, description="The same on the holdout"
+    )
+    passport: Passport | None = Field(
+        default=None, description="Its robustness tests (BT3); null: they were not run"
     )
 
 
