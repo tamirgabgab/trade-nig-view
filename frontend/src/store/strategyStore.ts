@@ -132,6 +132,9 @@ interface StrategyState {
   /** Which sections of the tab are unfolded (UX8). */
   open: Open;
   setOpen: (id: SectionId, open: boolean) => void;
+  /** The section another screen asked for (BT4): it unfolds, comes into view and clears this. */
+  go: SectionId | null;
+  goTo: (id: SectionId | null) => void;
   setProfile: (profile: ProfileId) => void;
   choose: (current: CurrentStrategy | null) => void;
   edit: (strategy: Strategy) => void;
@@ -315,6 +318,10 @@ export const useStrategyStore = create<StrategyState>()(
       open: OPEN,
       setOpen: (id, open) => {
         set((s) => ({ open: { ...s.open, [id]: open } }));
+      },
+      go: null,
+      goTo: (id) => {
+        set((s) => (id === null ? { go: null } : { go: id, open: { ...s.open, [id]: true } }));
       },
       setProfile: (profile) => {
         set((s) => (s.profile === profile ? s : { profile, current: null, show: false }));

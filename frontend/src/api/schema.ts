@@ -2758,11 +2758,33 @@ export interface paths {
         get?: never;
         /**
          * Decide Proposal
-         * @description Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted), or an
-         *     approved one back to proposed, its watcher deleted (the chat's Undo, XY11).
+         * @description Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted, with the
+         *     user's reason in the failure log), or an approved one back to proposed, its watcher deleted
+         *     (the chat's Undo, XY11).
          */
         put: operations["decide_proposal_api_research_agent_proposals__proposal_id__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/agent/proposals/{proposal_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Proposal
+         * @description Test as a strategy (BT4): the proposal's rule among the Position board's, for its next run
+         *     to walk.
+         */
+        post: operations["test_proposal_api_research_agent_proposals__proposal_id__test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3736,6 +3758,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Trend
+         * @description A new account on a row of the Portfolio board (module docstring): it decides at the last
+         *     close before the next session, and buys at that session's open. Any row may be tried on
+         *     paper; what its evidence lacks is the page's warning.
+         */
+        post: operations["start_trend_api_accounts_trend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/limits": {
         parameters: {
             query?: never;
@@ -3956,6 +4000,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/{agent_id}/rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rule Account
+         * @description The stop rule from now on (BT4), dated in the journal; it stays.
+         */
+        post: operations["rule_account_api_accounts__agent_id__rule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/{agent_id}/retire": {
         parameters: {
             query?: never;
@@ -3967,9 +4031,27 @@ export interface paths {
         put?: never;
         /**
          * Retire Account
-         * @description Sold at this moment and stopped for good; it stays in the history.
+         * @description Sold at this moment and stopped for good; it stays in the history with why (BT4), and its
+         *     rule in the failure log.
          */
         post: operations["retire_account_api_accounts__agent_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lifecycle */
+        get: operations["get_lifecycle_api_lifecycle_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6470,8 +6552,9 @@ export interface paths {
         post?: never;
         /**
          * Remove Family
-         * @description Remove a family Claude proposed, and its rows from the last run (its trials stay counted:
-         *     they were tried). Refused while a run is alive: it may be walking the family.
+         * @description Remove a family Claude or the research agent proposed, and its rows from the last run (its
+         *     trials stay counted: they were tried, and the failure log keeps why). Refused while a run is
+         *     alive: it may be walking the family.
          */
         delete: operations["remove_family_api_leaderboard__profile__families__family__delete"];
         options?: never;
@@ -7299,8 +7382,13 @@ export interface components {
         AgentDefinition: {
             /** @description A label: whose account this is. Each strategy trades by its own profile */
             profile: components["schemas"]["ProfileId"];
-            /** Strategies */
+            /**
+             * Strategies
+             * @description At least one; none for a trend portfolio's account
+             */
             strategies: components["schemas"]["AgentStrategy"][];
+            /** @description A trend portfolio's account (BT4), in place of strategies */
+            trend?: components["schemas"]["TrendPlan"] | null;
             /**
              * Currency
              * @description The account's: its symbols trade in it (others: AG2)
@@ -7344,6 +7432,12 @@ export interface components {
             target_volatility_pct: number;
             /** @description The risk limits (AG4); null: none */
             limits?: components["schemas"]["Limits"] | null;
+            /**
+             * Stop Below Band
+             * @description The stop rule (BT4), set before it opened: its record under its expected band pauses it
+             * @default false
+             */
+            stop_below_band: boolean;
         };
         /** AgentIn */
         AgentIn: {
@@ -7551,6 +7645,8 @@ export interface components {
             diverged: boolean;
             /** @description Its limits now (AG4); null: none */
             risk?: components["schemas"]["RiskOut"] | null;
+            /** @description A trend portfolio's account (BT4) */
+            trend?: components["schemas"]["TrendNow"] | null;
         };
         /** AgentStrategy */
         AgentStrategy: {
@@ -8795,7 +8891,7 @@ export interface components {
             lower?: number[];
             /**
              * State
-             * @description Its last final session against the band; null: none yet
+             * @description Its last final session against the band; null: under 60 sessions
              */
             state?: ("inside" | "below" | "above") | null;
         };
@@ -9309,6 +9405,50 @@ export interface components {
                 [key: string]: components["schemas"]["BoardPrice"];
             };
             telegram: components["schemas"]["TelegramState"];
+        };
+        /** Bot */
+        Bot: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "idea" | "tested" | "paper" | "retired";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "proposal" | "rule" | "model" | "account";
+            /**
+             * Id
+             * @description The proposal's or the account's; a rule's row on its board; a model's name
+             */
+            id: string;
+            /**
+             * Board
+             * @description Where its rule is run
+             */
+            board: components["schemas"]["ProfileId"] | "portfolio" | null;
+            /** Name */
+            name: string;
+            /** Side */
+            side: string;
+            /** Role */
+            role: ("beat" | "risk") | null;
+            /**
+             * Needs
+             * @description What it lacks to move on, in words
+             */
+            needs: string[];
+            /**
+             * Since
+             * @description When it was found, opened or retired
+             */
+            since?: string | null;
+            /**
+             * Why
+             * @description Why it was retired, in the user's words
+             */
+            why?: string | null;
         };
         /**
          * BoundOut
@@ -14278,6 +14418,45 @@ export interface components {
              */
             contribution: number;
         };
+        /** Fall */
+        Fall: {
+            /**
+             * Board
+             * @description A board's name, research (a proposal) or account
+             */
+            board: string;
+            /** Name */
+            name: string;
+            /**
+             * Side
+             * @description null: it never ran
+             */
+            side: string | null;
+            /** Role */
+            role: ("beat" | "risk") | null;
+            /**
+             * Stage
+             * @description null: it never fell, its runs are counted
+             */
+            stage: ("out_of_sample" | "holdout" | "robustness" | "paper" | "dismissed") | null;
+            /** Why */
+            why: string;
+            /**
+             * At
+             * @description When (UTC, ISO 8601)
+             */
+            at: string;
+            /**
+             * Tries
+             * @description Runs that tried it
+             */
+            tries: number;
+            /**
+             * Passed
+             * @description When a run of it after that passed
+             */
+            passed?: string | null;
+        };
         /** Family */
         Family: {
             /**
@@ -14343,6 +14522,12 @@ export interface components {
              * @default false
              */
             claude: boolean;
+            /**
+             * Research
+             * @description Found by the research agent, on days this board scores (BT4; removable)
+             * @default false
+             */
+            research: boolean;
         };
         /**
          * FamilyParams
@@ -17395,7 +17580,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "start" | "order" | "fill" | "run" | "pause" | "resume" | "retire" | "block" | "kill";
+            kind: "start" | "order" | "fill" | "run" | "pause" | "resume" | "retire" | "block" | "kill" | "rule";
             /**
              * Known At
              * @description When its bar closed (UTC epoch s); a run's: its cursor
@@ -17430,7 +17615,7 @@ export interface components {
             in_sample?: boolean | null;
             /**
              * Action
-             * @description order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit; block: blocked, trimmed or stop (AG4)
+             * @description order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit; block: blocked, trimmed or stop (AG4); a trend portfolio's order or fill: buy or sell (BT4)
              */
             action?: string | null;
             /**
@@ -17438,7 +17623,10 @@ export interface components {
              * @description 1 long, -1 short, 0 flat (a close)
              */
             side?: number | null;
-            /** Reason */
+            /**
+             * Reason
+             * @description A decision's; a pause's: below_band, its stop rule (BT4)
+             */
             reason?: string | null;
             /**
              * Units
@@ -17457,7 +17645,7 @@ export interface components {
             at?: string | null;
             /**
              * Detail
-             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`
+             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`
              */
             detail?: {
                 [key: string]: unknown;
@@ -18384,6 +18572,13 @@ export interface components {
             running?: components["schemas"]["RunKey"] | null;
             /** @description The last passport asked for since the app started (BT3) */
             passport?: components["schemas"]["PassportRun"] | null;
+            /**
+             * Fallen
+             * @description Rules that fell before the last run (BT4), by their row there (`<family>:<side>`), judged by its role
+             */
+            fallen: {
+                [key: string]: components["schemas"]["Fall"];
+            };
         };
         /** LearnIndex */
         LearnIndex: {
@@ -22551,6 +22746,16 @@ export interface components {
              */
             value: number;
         };
+        /** Lifecycle */
+        Lifecycle: {
+            /** Bots */
+            bots: components["schemas"]["Bot"][];
+            /**
+             * Failures
+             * @description Every rule that fell, the newest first
+             */
+            failures: components["schemas"]["Fall"][];
+        };
         /** LimitMath */
         LimitMath: {
             /**
@@ -22734,9 +22939,10 @@ export interface components {
             symbol: string;
             /**
              * Action
+             * @description buy and sell: a trend portfolio's, a part of a position (BT4)
              * @enum {string}
              */
-            action: "open" | "close" | "reverse";
+            action: "open" | "close" | "reverse" | "buy" | "sell";
             /**
              * Side
              * @description The side it leaves the sleeve on: 1 long, -1 short, 0 flat
@@ -25920,6 +26126,12 @@ export interface components {
             capital?: number | null;
             /** @description null: the profile's (AG4) */
             limits?: components["schemas"]["Limits"] | null;
+            /**
+             * Stop Below Band
+             * @description The stop rule (BT4): its record under its band, from 60 sessions on, pauses it
+             * @default true
+             */
+            stop_below_band: boolean;
         };
         /** PaperAccountOut */
         PaperAccountOut: {
@@ -26031,6 +26243,20 @@ export interface components {
              * @description What the dollar's move made: E_0 (X_t - X_0)
              */
             dollar: number | null;
+            /** @description A trend portfolio's (BT4): its models' place */
+            trend: components["schemas"]["TrendPlan"] | null;
+            /** @description null: it has none (BT4) */
+            stop_rule: components["schemas"]["StopRule"] | null;
+            /**
+             * Paused By Rule
+             * @description Paused now, by its stop rule
+             */
+            paused_by_rule: boolean;
+            /**
+             * Retired Why
+             * @description The user's words (BT4); null: none were asked
+             */
+            retired_why: string | null;
         };
         /** PaperAccountView */
         PaperAccountView: {
@@ -26142,6 +26368,20 @@ export interface components {
              * @description What the dollar's move made: E_0 (X_t - X_0)
              */
             dollar: number | null;
+            /** @description A trend portfolio's (BT4): its models' place */
+            trend: components["schemas"]["TrendPlan"] | null;
+            /** @description null: it has none (BT4) */
+            stop_rule: components["schemas"]["StopRule"] | null;
+            /**
+             * Paused By Rule
+             * @description Paused now, by its stop rule
+             */
+            paused_by_rule: boolean;
+            /**
+             * Retired Why
+             * @description The user's words (BT4); null: none were asked
+             */
+            retired_why: string | null;
             /**
              * Time
              * @description When each point of the curve closed (UTC epoch s)
@@ -26187,6 +26427,8 @@ export interface components {
             late: number[];
             /** @description Its limits now (AG4); null: none */
             risk: components["schemas"]["RiskOut"] | null;
+            /** @description A trend portfolio's assets and next rebalance (BT4) */
+            now: components["schemas"]["TrendNow"] | null;
         };
         /**
          * PaperFill
@@ -26530,9 +26772,10 @@ export interface components {
             symbol: string;
             /**
              * Action
+             * @description buy and sell: a trend portfolio's, a part of a position (BT4)
              * @enum {string}
              */
-            action: "open" | "close" | "reverse";
+            action: "open" | "close" | "reverse" | "buy" | "sell";
             /**
              * Side
              * @description The side it leaves the sleeve on: 1 long, -1 short, 0 flat
@@ -27031,6 +27274,12 @@ export interface components {
             target_volatility_pct?: number | null;
             /** @description null: the strictest of its models' profiles' */
             limits?: components["schemas"]["Limits"] | null;
+            /**
+             * Stop Below Band
+             * @description The stop rule (BT4): its record under its band, from 60 sessions on, pauses it
+             * @default true
+             */
+            stop_below_band: boolean;
         };
         /** PortfolioModel */
         PortfolioModel: {
@@ -27861,6 +28110,16 @@ export interface components {
             /** Decided */
             decided?: string | null;
             /**
+             * Reason
+             * @description Why the user dismissed it (BT4)
+             */
+            reason?: string | null;
+            /**
+             * Tested
+             * @description Its rule on the Position board (`Test as a strategy`, BT4)
+             */
+            tested?: string | null;
+            /**
              * Watcher
              * @description The watcher Approve made
              */
@@ -27880,6 +28139,11 @@ export interface components {
              * @enum {string}
              */
             state: "approved" | "dismissed" | "proposed";
+            /**
+             * Reason
+             * @description Why it is dismissed: asked then
+             */
+            reason?: string | null;
         };
         /** ProposalEvidence */
         ProposalEvidence: {
@@ -29706,34 +29970,6 @@ export interface components {
                 [key: string]: boolean | number | string;
             };
         };
-        /** RetireIn */
-        RetireIn: {
-            /**
-             * Birth
-             * Format: date
-             * @description The plan's ages
-             */
-            birth: string;
-            /**
-             * Early Pct
-             * @description A study fund's tax on all it gives before its lock
-             * @default 47
-             */
-            early_pct: number;
-            /**
-             * Provident
-             * @description A provident fund as a lump sum (25% of its real gain at any age) or as an annuity (untaxed from 60)
-             * @default lump_sum
-             * @enum {string}
-             */
-            provident: "lump_sum" | "annuity";
-            /**
-             * Retirement Age
-             * @description A study fund is free 3 years in from this age
-             * @default 67
-             */
-            retirement_age: number;
-        };
         /**
          * RetireRequest
          * @description A withdrawal plan from the Market tab's plan, both phases on every realization. The
@@ -29829,7 +30065,7 @@ export interface components {
              * @default false
              */
             solve_capital: boolean;
-            retire: components["schemas"]["RetireIn"];
+            retire: components["schemas"]["app__api__withdraw_retire__RetireIn"];
             /**
              * Uncertain Mean
              * @description Each world shifts the mix's mean by its uncertainty
@@ -34172,7 +34408,7 @@ export interface components {
              * @default recommendations
              * @enum {string}
              */
-            agents: "recommendations" | "ranking" | "accounts" | "paper" | "reviews" | "last";
+            agents: "recommendations" | "ranking" | "accounts" | "stages" | "paper" | "reviews" | "last";
         };
         /**
          * StateCover
@@ -34376,6 +34612,30 @@ export interface components {
             price_row: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
             /** Why */
             why: string | null;
+        };
+        /** StopRule */
+        StopRule: {
+            /**
+             * Since
+             * @description When it was set (UTC, ISO 8601)
+             */
+            since: string;
+            /**
+             * Added
+             * @description To an account that was already running
+             */
+            added: boolean;
+            /**
+             * Sessions
+             * @description Sessions its record has
+             */
+            sessions: number;
+            /**
+             * Need
+             * @description Those it is checked from
+             * @default 60
+             */
+            need: number;
         };
         /** Stopped */
         Stopped: {
@@ -36857,6 +37117,30 @@ export interface components {
             python: components["schemas"]["DraftPython"] | null;
             run: components["schemas"]["DraftRun"];
         };
+        /**
+         * TrendAccountIn
+         * @description An account on a row of the Portfolio board (BT4), as its last run left it.
+         */
+        TrendAccountIn: {
+            /** Name */
+            name: string;
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "fixed" | "search" | "average";
+            /**
+             * Capital
+             * @description Shekels; null: Settings > Agents'
+             */
+            capital?: number | null;
+            /**
+             * Stop Below Band
+             * @description The stop rule (BT4): its record under its band, from 60 sessions on, pauses it
+             * @default true
+             */
+            stop_below_band: boolean;
+        };
         /** TrendBoard */
         TrendBoard: {
             defaults: components["schemas"]["TrendConfig"];
@@ -36865,6 +37149,13 @@ export interface components {
             running: components["schemas"]["RunKey"] | null;
             /** @description The last passport asked for (BT3) */
             passport: components["schemas"]["PassportRun"] | null;
+            /**
+             * Fallen
+             * @description Rows that fell before the last run, judged by its role (BT4)
+             */
+            fallen: {
+                [key: string]: components["schemas"]["Fall"];
+            };
         };
         /** TrendConfig */
         TrendConfig: {
@@ -36958,6 +37249,118 @@ export interface components {
             account: components["schemas"]["AgainstHolding"];
             /** Passes */
             passes: boolean;
+        };
+        /**
+         * TrendLeg
+         * @description An asset of a trend portfolio at its last close.
+         */
+        TrendLeg: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Share
+             * @description Of the account, %
+             */
+            share: number;
+            /**
+             * Target
+             * @description The share decided at that close, %; null: nothing was decided there
+             */
+            target: number | null;
+            /** Units */
+            units: number;
+            /**
+             * Move
+             * @description Units the next open buys (sells, under 0), an estimate at that close
+             */
+            move: number;
+            /**
+             * Price
+             * @description Its last close
+             */
+            price: number;
+        };
+        /** TrendLine */
+        TrendLine: {
+            /**
+             * Times
+             * @description Trading days
+             */
+            times: number[];
+            /**
+             * Rhythm
+             * @enum {string}
+             */
+            rhythm: "day" | "week" | "two_weeks" | "month" | "quarter";
+        };
+        /**
+         * TrendNow
+         * @description What a trend portfolio's account holds, and what it does next (BT4).
+         */
+        TrendNow: {
+            /**
+             * Decided
+             * Format: date
+             * @description The close of its last rebalance
+             */
+            decided: string;
+            /**
+             * Next
+             * Format: date
+             * @description The close the next one is decided at
+             */
+            next: string;
+            /**
+             * Legs
+             * @description The largest share first, the decided one before
+             */
+            legs: components["schemas"]["TrendLeg"][];
+        };
+        /**
+         * TrendPlan
+         * @description What a trend portfolio's account trades (BT4), as its row on the Portfolio board stood
+         *     when it opened.
+         */
+        TrendPlan: {
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "fixed" | "search" | "average";
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Lines
+             * @description Traded side by side, each on an equal part of the capital: one, or the average's one a rhythm
+             */
+            lines: components["schemas"]["TrendLine"][];
+            /**
+             * Until
+             * Format: date
+             * @description The last day of the data its row read: in-sample
+             */
+            until: string;
+            /**
+             * Record
+             * @description Its row's daily returns, among the models' records
+             */
+            record: string;
+            /**
+             * Role
+             * @description The role its row was judged by
+             * @enum {string}
+             */
+            role: "beat" | "risk";
+            /**
+             * Passes
+             * @description Its row did what that role asks, out of sample
+             */
+            passes: boolean;
+            /**
+             * Robust
+             * @description Its row passed every robustness test it ran (BT3); null: they were not run
+             */
+            robust: boolean | null;
         };
         /** TrendPoint */
         TrendPoint: {
@@ -39318,6 +39721,11 @@ export interface components {
              */
             own: number | null;
         };
+        /** RetireIn */
+        app__api__accounts__RetireIn: {
+            /** Reason */
+            reason: string;
+        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -39474,6 +39882,34 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
+        };
+        /** RetireIn */
+        app__api__withdraw_retire__RetireIn: {
+            /**
+             * Birth
+             * Format: date
+             * @description The plan's ages
+             */
+            birth: string;
+            /**
+             * Early Pct
+             * @description A study fund's tax on all it gives before its lock
+             * @default 47
+             */
+            early_pct: number;
+            /**
+             * Provident
+             * @description A provident fund as a lump sum (25% of its real gain at any age) or as an annuity (untaxed from 60)
+             * @default lump_sum
+             * @enum {string}
+             */
+            provident: "lump_sum" | "annuity";
+            /**
+             * Retirement Age
+             * @description A study fund is free 3 years in from this age
+             * @default 67
+             */
+            retirement_age: number;
         };
         /** ScreenIndicator */
         app__assistant__chat__ScreenIndicator: {
@@ -44796,6 +45232,51 @@ export interface operations {
             };
         };
     };
+    test_proposal_api_research_agent_proposals__proposal_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"];
+                };
+            };
+            /** @description No such proposal (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leaderboard or a passport is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     research_universe_api_research_universe_get: {
         parameters: {
             query?: never;
@@ -46438,6 +46919,53 @@ export interface operations {
             };
         };
     };
+    start_trend_api_accounts_trend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrendAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description The Portfolio board has no such row (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leaderboard or a passport is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     default_limits_api_accounts_limits_get: {
         parameters: {
             query: {
@@ -46776,7 +47304,7 @@ export interface operations {
             };
         };
     };
-    retire_account_api_accounts__agent_id__retire_post: {
+    rule_account_api_accounts__agent_id__rule_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -46803,6 +47331,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_account_api_accounts__agent_id__retire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__accounts__RetireIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lifecycle_api_lifecycle_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lifecycle"];
                 };
             };
         };
@@ -51560,7 +52143,10 @@ export interface operations {
     };
     remove_family_api_leaderboard__profile__families__family__delete: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description Why, for the failure log (BT4) */
+                reason: string;
+            };
             header?: never;
             path: {
                 profile: components["schemas"]["ProfileId"];
@@ -51577,7 +52163,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No family of Claude's with this id */
+            /** @description No added family with this id */
             404: {
                 headers: {
                     [name: string]: unknown;

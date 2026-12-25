@@ -16,6 +16,7 @@ import { Button } from './Button.tsx';
 import { CsvButton } from './CsvButton.tsx';
 import { csvFileName } from './csv.ts';
 import { trendPortfolio } from './csvTables.ts';
+import { FellBefore } from './FellBefore.tsx';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction } from './formatNumber.ts';
 import t from './Leaderboard.module.css';
@@ -291,6 +292,7 @@ export function PortfolioBoard() {
                           >
                             {row.name}
                           </button>
+                          <FellBefore fall={data.fallen[row.way]} />
                         </th>
                         <td>{ratio(row.deflated_sharpe)}</td>
                         <td>{passText(row.passes)}</td>

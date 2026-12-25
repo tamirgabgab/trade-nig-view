@@ -469,6 +469,8 @@ def _agent(p: AgentChangeInput, checks: Checks, call_id: str) -> tuple[None, Jso
     if found is None:
         raise ProposalError(f"there is no paper agent {p.agent!r}")
     name, current = found
+    if current.trend is not None:
+        raise ProposalError(f"{name} trades a trend portfolio: it has no models to change")
     strategies: list[AgentStrategy] = []
     for m in p.models:
         symbols = checks.model_symbols(m.strategy)
@@ -480,7 +482,9 @@ def _agent(p: AgentChangeInput, checks: Checks, call_id: str) -> tuple[None, Jso
         strategies.append(AgentStrategy(strategy=m.strategy, symbols=symbols, weight=weight))
     # A live account is never changed (answer 7): the variant is a forward paper agent beside it.
     proposed = AgentDefinition.model_validate(
-        current.model_dump() | {"strategies": strategies, "weighting": p.weighting, "account": None}
+        current.model_dump()
+        | {"strategies": strategies, "weighting": p.weighting}
+        | {"account": None, "stop_below_band": False}  # the stop rule is a live account's
     )
     key = checks.variant_key
     if key(proposed) == key(current):

@@ -180,7 +180,7 @@ def _since(desk: Desk, profile: ProfileId) -> date | None:
     """The start of the profile's newest live account (not retired)."""
     for agent_id, _, _, document in sorted(desk.store.list(), key=lambda r: r[0], reverse=True):
         definition = AgentDefinition.model_validate(document["definition"])
-        if definition.account is None or definition.profile != profile:
+        if definition.account is None or definition.profile != profile or definition.trend:
             continue
         if started_of(document) and status_of(desk.journal.rows(agent_id)) != "retired":
             return definition.start

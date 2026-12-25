@@ -35,6 +35,7 @@ MODEL = "Position — v1 · long+short"
 SYMBOLS = ["AAPL", "SPY", "MSFT"]
 START = datetime(2026, 10, 30, 21, 0, tzinfo=UTC)  # Friday 17:00 New York: Monday starts
 RTOL = 1e-12
+WHY = {"reason": "it follows the market and no more"}
 #: The rows a run decides: its limits' too (AG4)
 DECIDED = ("order", "fill", "block", "kill")
 
@@ -95,8 +96,9 @@ def model(api: TestClient) -> str:
     return MODEL
 
 
-def _open(api: TestClient, capital: float = 100_000) -> dict[str, Any]:
-    r = api.post("/api/accounts", json={"profile": "position", "model": MODEL, "capital": capital})
+def _open(api: TestClient, capital: float = 100_000, **rest: Any) -> dict[str, Any]:
+    body = {"profile": "position", "model": MODEL, "capital": capital, **rest}
+    r = api.post("/api/accounts", json=body)
     assert r.status_code == 200, r.text
     return cast(dict[str, Any], r.json())
 
@@ -318,8 +320,10 @@ def test_retire_sells_at_that_moment_and_stops_for_good(
         clock.now = _at(close + acc.FINAL_S)
         service.step()
     clock.now = _at(closes[-1] + acc.FINAL_S + 3600)
-    retired = api.post(f"/api/accounts/{account}/retire").json()
-    assert retired["status"] == "retired"
+    for nothing in ({}, {"reason": "  "}):  # why is asked, always (BT4)
+        assert api.post(f"/api/accounts/{account}/retire", json=nothing).status_code == 422
+    retired = api.post(f"/api/accounts/{account}/retire", json=WHY).json()
+    assert (retired["status"], retired["retired_why"]) == ("retired", WHY["reason"])
     rows = _journal(api, account)
     assert [r["kind"] for r in rows[-2:]] == ["run", "retire"]
     before = api.get(f"/api/agents/{account}/run", params={"cursor": rows[-2]["known_at"]}).json()
@@ -406,7 +410,7 @@ def test_update_now_is_the_step_and_the_board_is_stored(
     found = _state(api).strategies.get(MODEL)
     _state(api).strategies.put("Position — v2 · long+short", 0, found[1])
     assert api.get("/api/accounts/boards/position").json()["board"]["model"] == MODEL
-    api.post(f"/api/accounts/{account}/retire")
+    api.post(f"/api/accounts/{account}/retire", json=WHY)
     assert api.get("/api/accounts/boards/position").json() is None
     assert api.post("/api/accounts/update").json()["boards"] == 1
     stored = api.get("/api/accounts/boards/position").json()
@@ -485,6 +489,8 @@ def test_an_account_has_its_profile_s_limits_and_a_portfolio_the_strictest(
     assert core["symbols"] == SYMBOLS  # AAPL once
     assert core["limits"] == acc.strictest([ProfileId.POSITION, ProfileId.SWING]).model_dump()
     assert core["limits"]["daily_loss_pct"] == 3  # the Swing profile's: Position has none
+    # Both models trade in an account: neither waits for one (BT4).
+    assert {b["stage"] for b in api.get("/api/lifecycle").json()["bots"]} == {"paper"}
     again = api.post("/api/accounts/portfolio", json=body)
     assert (again.status_code, again.json()["code"]) == (409, "account_exists")
     twice = body | {"name": "Twice", "models": [body["models"][0], body["models"][0]]}
@@ -524,12 +530,14 @@ def test_the_kill_switch_stops_an_account_for_good(
     assert (view["positions"], view["pending"]) == ([], [])
     assert view["risk"]["killed"] == kill["known_at"]
     assert api.post(f"/api/accounts/{account}/pause").status_code == 409
+    (bot,) = api.get("/api/lifecycle").json()["bots"]
+    assert bot["needs"] == ["Stopped by its kill switch: retire it, or reset it"]
     notes = api.get("/api/accounts/notes").json()["log"]
     assert [n["title"] for n in notes if "kill switch" in n["title"]] == [
         "Position account: kill switch"
     ]
     # A reset: retire it, then a new account of the profile.
-    assert api.post(f"/api/accounts/{account}/retire").json()["status"] == "retired"
+    assert api.post(f"/api/accounts/{account}/retire", json=WHY).json()["status"] == "retired"
     assert _open(api)["status"] == "live"
 
 
@@ -548,7 +556,7 @@ def test_an_account_is_retired_before_it_is_deleted(
     assert (r.status_code, r.json()["code"]) == (409, "account_kept")
     assert r.headers["content-type"].startswith("application/problem+json")
     assert _journal(api, account)
-    assert api.post(f"/api/accounts/{account}/retire").json()["status"] == "retired"
+    assert api.post(f"/api/accounts/{account}/retire", json=WHY).json()["status"] == "retired"
     assert delete().status_code == 204
     assert api.get(f"/api/agents/{account}").status_code == 404
 

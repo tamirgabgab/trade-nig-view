@@ -28,8 +28,12 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 WALL = {"cursor", "created_at", "updated_at", "made_at", "id"}
 #: Fields added since, checked at their default instead (DEF7: the board's count of tickets;
 #: QB5: a ticket's correlation with its sector, none on a past board or with no run; XY11: an
-#: agent's origin, none unless the chat proposed it; BT1: the interest, off).
-NEW: dict[str, Any] = {"count": 5, "relation": None, "origin": None, "cash_interest": False}
+#: agent's origin, none unless the chat proposed it; BT1: the interest, off; BT4: the stop rule,
+#: off, and a trend portfolio's plan, none).
+NEW: dict[str, Any] = {
+    "count": 5, "relation": None, "origin": None, "cash_interest": False,
+    "stop_below_band": False, "trend": None,
+}  # fmt: skip
 
 
 def _close(got: Any, want: Any, at: str = "") -> None:
@@ -81,13 +85,15 @@ def test_a_new_account_and_portfolio_read_as_before(api: TestClient) -> None:
     # BT1's interest on idle cash is Settings', on at first: off here, as it was.
     off = {"calculations": {"risk_free_pct": 0, "cash_interest": False}}
     assert api.put("/api/settings", json={"revision": 0, "settings": off}).status_code == 200
-    account = api.post("/api/accounts", json={"profile": "position", "model": MODEL})
+    # BT4's stop rule is on at first: off too.
+    no_rule = {"stop_below_band": False}
+    account = api.post("/api/accounts", json={"profile": "position", "model": MODEL} | no_rule)
     assert account.status_code == 200, account.text
     got = account.json()
     definition = api.get(f"/api/agents/{got['id']}").json()
     _close(definition, _before("account", definition))
     body = {"name": "Both", "models": [{"profile": "position", "model": MODEL}]}
-    portfolio = api.post("/api/accounts/portfolio", json=body)
+    portfolio = api.post("/api/accounts/portfolio", json=body | no_rule)
     assert portfolio.status_code == 200, portfolio.text
     got = api.get(f"/api/agents/{portfolio.json()['id']}").json()
     _close(got, _before("portfolio", got))

@@ -16,17 +16,21 @@ export type Account = Schemas['PaperAccountOut'];
 export type AccountView = Schemas['PaperAccountView'];
 export type Note = Schemas['Note'];
 export type StoredBoard = Schemas['StoredBoard'];
-export type Control = 'pause' | 'resume' | 'retire';
+export type Control = 'pause' | 'resume';
 export type Side = Account['side'];
 export type Limits = Schemas['Limits'];
 export type Risk = Schemas['RiskOut'];
 export type PortfolioIn = Schemas['PortfolioIn'];
+export type TrendAccountIn = Schemas['TrendAccountIn'];
+export type TrendNow = Schemas['TrendNow'];
 
 /** A response checked for a key it must have (the caller reads it as the schema's type). */
 function need(body: unknown, key: string, what: string): object {
   if (!isRecord(body) || !(key in body)) throw new Error(`Unexpected ${what} response`);
   return body;
 }
+
+const account = (body: unknown) => need(body, 'id', 'account') as Account;
 
 const ACCOUNTS_KEY = ['accounts'];
 /** The service's own step (Settings › Agents, DEF7). */
@@ -68,6 +72,19 @@ export const useAccountView = (id: string | null) =>
     refetchInterval: pollMs,
   });
 
+export type Lifecycle = Schemas['Lifecycle'];
+export type Bot = Schemas['Bot'];
+export type Fall = Schemas['Fall'];
+
+/** Every bot by its stage, and the failure log (BT4, ADR 0266): read again at each visit, since a
+ *  board's run and a proposal change it too. */
+export const useLifecycle = () =>
+  useQuery({
+    queryKey: [...ACCOUNTS_KEY, 'lifecycle'],
+    queryFn: () => apiGet('/lifecycle', (b) => need(b, 'bots', 'lifecycle') as Lifecycle),
+    refetchOnMount: 'always',
+  });
+
 const modelsQuery = (profile: ProfileId) => ({
   queryKey: [...ACCOUNTS_KEY, 'models', profile],
   queryFn: () =>
@@ -99,25 +116,23 @@ export const useStoredBoard = (profile: ProfileId) =>
     refetchInterval: pollMs,
   });
 
-/** Start (a profile's account or a portfolio), pause, resume, retire, Update now; every account
- *  query reloads after each. */
+/** Start (a profile's account, a portfolio or a trend portfolio's row, BT4), pause, resume, add
+ *  the stop rule, retire, Update now; every account query reloads after each. */
 export function useAccountActions() {
   const client = useQueryClient();
   const after = <T>(request: Promise<T>) =>
     request.finally(() => void client.invalidateQueries({ queryKey: ACCOUNTS_KEY }));
   return {
-    start: (profile: ProfileId, model: string, capital: number, limits: Limits | null) =>
-      after(
-        apiPost(
-          '/accounts',
-          { profile, model, capital, limits },
-          (b) => need(b, 'id', 'account') as Account,
-        ),
+    start: (body: Schemas['PaperAccountIn']) => after(apiPost('/accounts', body, account)),
+    startPortfolio: (body: PortfolioIn) => after(apiPost('/accounts/portfolio', body, account)),
+    startTrend: (body: TrendAccountIn) => after(apiPost('/accounts/trend', body, account)),
+    control: (id: string, kind: Control) => after(apiPost(`${path(id)}/${kind}`, {}, account)),
+    addRule: (id: string) => after(apiPost(`${path(id)}/rule`, {}, account)),
+    retire: (id: string, reason: string) =>
+      after(apiPost(`${path(id)}/retire`, { reason }, account)).finally(
+        // Its row on the board says that the rule fell before (BT4).
+        () => void client.invalidateQueries({ queryKey: ['leaderboard'] }),
       ),
-    startPortfolio: (body: PortfolioIn) =>
-      after(apiPost('/accounts/portfolio', body, (b) => need(b, 'id', 'account') as Account)),
-    control: (id: string, kind: Control) =>
-      after(apiPost(`${path(id)}/${kind}`, {}, (b) => need(b, 'id', 'account') as Account)),
     update: () =>
       after(
         apiPost('/accounts/update', {}, (b) => need(b, 'accounts', 'update') as Schemas['StepOut']),

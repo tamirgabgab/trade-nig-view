@@ -84,7 +84,7 @@ its walk-forward and holdout before you apply it.
   shows its progress and **Stop**. When it ends, its survivors appear in that card, each with its holdout's mean
   net, its q and Deflated Sharpe and how many candidates it was chosen from. **Apply** approves it as
   Research › Agent's **Approve** does (a watcher with its follow-up, linked to the holdout), as one undo step: Undo
-  deletes the watcher and sets the proposal back. **Dismiss** keeps it in the agent's log, still counted. A run
+  deletes the watcher and sets the proposal back. **Dismiss** asks why, and keeps it in the agent's log, still counted. A run
   that proposes nothing says so: that is the honest answer. Claude learns the run's result with your next
   question. One run an answer, ten a day from the chat (Settings › Claude); one run at a time, shared with Research › Agent and the
   nightly run. Every run is counted as every run is (the trials and the holdout's ledger).

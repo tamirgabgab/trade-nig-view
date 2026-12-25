@@ -16,7 +16,9 @@ account's weights (equal: each model by its symbols' share; fixed: its weight; r
 equal, the weights it would take are not known ahead), the growth of 1 after each session drawn
 times the dollars at the start (and each point's rate in a shekel account). The record is
 **below** the band when its last final session is under the simultaneous lower band of a
-record of its length, **above** when over the 95% point, else **inside** (answers 79, 84).
+record of its length, **above** when over the 95% point, else **inside** (answers 79, 84); none of
+them before 60 sessions (BT4): a shorter record tells a lost edge from bad luck no better than a
+coin, and a healthy account would be called below three times as often (ADR 0265).
 
 **The statistics**, each with the observations it needs (answer 83), else "not enough yet":
 
@@ -95,7 +97,8 @@ class BandOut(BaseModel):
         default_factory=list[float], description="The simultaneous lower band: 95% never cross it"
     )
     state: Literal["inside", "below", "above"] | None = Field(
-        default=None, description="Its last final session against the band; null: none yet"
+        default=None,
+        description="Its last final session against the band; null: under 60 sessions",
     )
 
 
@@ -275,7 +278,10 @@ def combined_record(states: Sequence[tuple[RecordState, float]]) -> FloatArray |
 
 def model_weights(definition: AgentDefinition) -> dict[str, float]:
     """Each model's weight in the account's record: its fixed weight, else its share of the
-    symbols (risk parity and the others banded as equal, module docstring)."""
+    symbols (risk parity and the others banded as equal, module docstring); a trend portfolio's:
+    its row's record."""
+    if definition.trend is not None:
+        return {definition.trend.record: 100.0}
     weights: dict[str, float] = {}
     total = sum(len(s.symbols) for s in definition.strategies)
     for s in definition.strategies:
@@ -306,7 +312,7 @@ def band_out(
         return np.where(point > 0, growth * scale, own).tolist()
 
     state = None
-    if last_growth is not None and t > 0:
+    if last_growth is not None and t >= MIN_RETURNS:
         low, high = b.lower[t - 1], b.p95[t - 1]
         state = "below" if last_growth < low else "above" if last_growth > high else "inside"
     return BandOut(
@@ -476,7 +482,7 @@ def evaluate(
 
     profile = PROFILES[definition.profile]
     interval = profile.decision_intervals[0]
-    symbols = {x.upper() for s in definition.strategies for x in s.symbols}
+    symbols = {x.upper() for x in definition.symbols}
     kept = [(y, s, h) for sym, iv, y, s, h in practice if sym.upper() in symbols and iv == interval]
     forward_excess = None
     if t >= MIN_RETURNS:

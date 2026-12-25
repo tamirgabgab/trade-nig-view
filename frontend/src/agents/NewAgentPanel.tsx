@@ -136,6 +136,7 @@ export function NewAgentPanel({
       // only risk parity reads it: another weighting keeps the app's (and its hash)
       target_volatility_pct: how === 'risk_parity' ? target : AGENTS_DEFAULTS.target_volatility_pct,
       limits: limited ? limits : null,
+      stop_below_band: false, // a live account's (BT4)
     }).then(onCreated, (err: unknown) => {
       setError(errorText(err));
       setBusy(false);

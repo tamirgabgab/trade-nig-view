@@ -1,6 +1,10 @@
+import { useState } from 'react';
+
 import type { PassportRun } from '../api/leaderboard.ts';
 import type { TrendRow, TrendRun } from '../api/trendPortfolio.ts';
+import { StartTrendDialog } from '../agents/StartTrendDialog.tsx';
 import { AccountTable } from './AccountTable.tsx';
+import { Button } from './Button.tsx';
 import { datesIn } from './calendar.ts';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction } from './formatNumber.ts';
@@ -11,7 +15,8 @@ import { symbolName } from './symbolName.ts';
 import { pointText } from './trendText.ts';
 
 /** A row of the trend portfolio in full (BT2): what it trades now, its account against holding,
- *  its robustness check (BT3), its newest shares and, for the search, each window's choice. */
+ *  its robustness check (BT3), its newest shares and, for the search, each window's choice; and a
+ *  paper account opened on it (BT4). */
 export function PortfolioDetail({
   row,
   run,
@@ -26,6 +31,7 @@ export function PortfolioDetail({
   onCheck: () => void;
 }) {
   const [name = row.name] = row.name.split(':');
+  const [opening, setOpening] = useState(false);
   const classic = run.sixty_forty;
   const cash = 1 - row.shares.reduce((sum, s) => sum + s.share, 0);
   return (
@@ -61,6 +67,25 @@ export function PortfolioDetail({
         disabled={busy}
         onCheck={onCheck}
       />
+      <Button
+        size="sm"
+        disabled={busy}
+        title="Trade it on paper from the next session"
+        onClick={() => {
+          setOpening(true);
+        }}
+      >
+        Open a paper account
+      </Button>
+      {opening && (
+        <StartTrendDialog
+          row={row}
+          role={run.config.role}
+          onClose={() => {
+            setOpening(false);
+          }}
+        />
+      )}
       <details>
         <summary>Its shares at the close of {datesIn(row.decided)}</summary>
         <table className={`${f.table} ${t.compact}`} aria-label={`Shares of ${name}`}>

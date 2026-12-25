@@ -35,6 +35,7 @@ from app.agent.journal import Journal, JournalRow, SeenBar
 from app.agent.reconcile import Report, Tape, bars_read, factor_of, report_of
 from app.agent.record import Records
 from app.agent.runner import AgentRun, Span, cursor_of, run_agent
+from app.agent.trend import TrendState
 from app.api.backtest import TradeOut, trades_out
 from app.api.deps import (
     get_agent_journal,
@@ -58,9 +59,9 @@ from app.backtest.signals import bar_days
 from app.backtest.strategy import OrderKind, PythonStrategy, RulesStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
-from app.data.trading_calendar import nyse_hours
+from app.data.trading_calendar import calendar_for, nyse_hours
 from app.errors import ChartLabError
-from app.models.bars import Interval
+from app.models.bars import SECONDS_PER_DAY, Interval, date_to_ts
 from app.models.layouts import DocumentName
 from app.models.synthetic import is_pair
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
@@ -172,7 +173,9 @@ class PositionOut(BaseModel):
 class PendingOut(BaseModel):
     strategy: str
     symbol: str
-    action: Literal["open", "close", "reverse"]
+    action: Literal["open", "close", "reverse", "buy", "sell"] = Field(
+        description="buy and sell: a trend portfolio's, a part of a position (BT4)"
+    )
     side: int = Field(description="The side it leaves the sleeve on: 1 long, -1 short, 0 flat")
     reason: str
     decided_at: int = Field(description="Its bar (UTC epoch s): it fills at the next open")
@@ -215,6 +218,29 @@ class RiskOut(BaseModel):
     killed: int | None = Field(description="The kill switch's close (UTC epoch s); null: none")
 
 
+class TrendLeg(BaseModel):
+    """An asset of a trend portfolio at its last close."""
+
+    symbol: str
+    share: float = Field(description="Of the account, %")
+    target: float | None = Field(
+        description="The share decided at that close, %; null: nothing was decided there"
+    )
+    units: float
+    move: float = Field(
+        description="Units the next open buys (sells, under 0), an estimate at that close"
+    )
+    price: float = Field(description="Its last close")
+
+
+class TrendNow(BaseModel):
+    """What a trend portfolio's account holds, and what it does next (BT4)."""
+
+    decided: date = Field(description="The close of its last rebalance")
+    next: date = Field(description="The close the next one is decided at")
+    legs: list[TrendLeg] = Field(description="The largest share first, the decided one before")
+
+
 class AgentRunResponse(BaseModel):
     cursor: int = Field(description="UTC epoch s")
     time: list[int] = Field(description="When each bar on the account's grid closed (UTC epoch s)")
@@ -232,6 +258,7 @@ class AgentRunResponse(BaseModel):
         "hold (appended, late) or no longer computes one it holds (gone)"
     )
     risk: RiskOut | None = Field(default=None, description="Its limits now (AG4); null: none")
+    trend: TrendNow | None = Field(default=None, description="A trend portfolio's account (BT4)")
 
 
 def variant_key(definition: AgentDefinition) -> str:
@@ -306,18 +333,29 @@ def check_definition(
             )
         if len(set(s.symbols)) < len(s.symbols):
             raise InvalidAgentError(f"{s.strategy}: a symbol twice")
-        for symbol in s.symbols:
-            info = service.resolve(symbol)
-            if is_pair(info):
-                raise InvalidAgentError(
-                    f"{info.display} is a pair of two symbols: a paper account cannot buy a ratio"
-                    " or a spread"
-                )
-            if info.currency != definition.currency:
-                raise InvalidAgentError(
-                    f"{info.symbol} trades in {info.currency}, the account in "
-                    f"{definition.currency}: accounts in other currencies come with AG2"
-                )
+        _check_symbols(s.symbols, definition, service)
+    if definition.trend is not None:
+        _check_symbols(definition.trend.symbols, definition, service)
+
+
+def _check_symbols(symbols: list[str], definition: AgentDefinition, service: BarService) -> None:
+    for symbol in symbols:
+        info = service.resolve(symbol)
+        if is_pair(info):
+            raise InvalidAgentError(
+                f"{info.display} is a pair of two symbols: a paper account cannot buy a ratio"
+                " or a spread"
+            )
+        if info.currency != definition.currency:
+            raise InvalidAgentError(
+                f"{info.symbol} trades in {info.currency}, the account in "
+                f"{definition.currency}: accounts in other currencies come with AG2"
+            )
+        if definition.trend is not None and calendar_for(info) != "nyse":
+            raise InvalidAgentError(
+                f"{info.symbol} does not trade on the NYSE's days: a paper account of the trend "
+                "portfolio decides at the NYSE's closes"
+            )
 
 
 def _freeze(
@@ -603,6 +641,10 @@ def reconcile(desk: Desk, agent_id: str, now: datetime) -> Report:
     definition = AgentDefinition.model_validate(document["definition"])
     if definition.mode != "forward":
         raise InvalidAgentError("A replay reads final bars only: it has nothing to reconcile")
+    if definition.trend is not None:
+        raise InvalidAgentError(
+            "A trend portfolio decides on final daily bars only: it has nothing to reconcile"
+        )
     started = started_of(document)
     rows = desk.journal.rows(agent_id)
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
@@ -776,6 +818,22 @@ def _key(r: JournalRow) -> tuple[object, ...]:
     )
 
 
+#: A trend portfolio's rows match up to this many points of the account: a dividend rescales the
+#: units and the prices of the bars before it, and a share only by the arithmetic.
+SHARE_POINTS = 0.05
+
+
+def _trend_key(r: JournalRow) -> tuple[object, ...]:
+    return (r.kind, r.known_at, r.bar_time, r.symbol)
+
+
+def _same_shares(x: JournalRow, y: JournalRow) -> bool:
+    a, b = x.detail or {}, y.detail or {}
+    return all(
+        abs(cast(float, a[k]) - cast(float, b[k])) < SHARE_POINTS for k in ("from_pct", "to_pct")
+    )
+
+
 def _new_rows(
     ran: AgentRun, rows: list[JournalRow], last: int | None
 ) -> tuple[list[JournalRow], list[int]]:
@@ -785,24 +843,26 @@ def _new_rows(
     if last is None:
         return list(ran.events), []
     upto = min(last, ran.cursor)
+    key, same = (_key, None) if ran.trend is None else (_trend_key, _same_shares)
     found = {
         s
         for r in rows
         if r.kind == "run"
         for s in cast(list[int], (r.detail or {}).get("gone", []))
     }
-    held: dict[tuple[object, ...], list[int]] = {}
+    held: dict[tuple[object, ...], list[JournalRow]] = {}
     for r in rows:
         if r.kind in DECIDED and (r.known_at or 0) <= upto and r.seq not in found:
-            held.setdefault(_key(r), []).append(r.seq)
+            held.setdefault(key(r), []).append(r)
     new: list[JournalRow] = []
     for e in ran.events:  # each known by the cursor
-        seqs = held.get(_key(e)) if (e.known_at or 0) <= last else None
-        if seqs:
-            seqs.pop(0)
-        else:
+        kept = held.get(key(e), []) if (e.known_at or 0) <= last else []
+        match = next((r for r in kept if same is None or same(e, r)), None)
+        if match is None:
             new.append(e)
-    return new, sorted(s for seqs in held.values() for s in seqs)
+        else:
+            kept.remove(match)
+    return new, sorted(r.seq for kept in held.values() for r in kept)
 
 
 def run_response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> AgentRunResponse:
@@ -855,6 +915,10 @@ def run_response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> A
         first_day, last_day = int(days[r.start]), int(days[last])
         was = by_strategy.get(r.frozen.name, (first_day, last_day, r.frozen.data_until))
         by_strategy[r.frozen.name] = (min(was[0], first_day), max(was[1], last_day), was[2])
+    if ran.trend is not None:
+        positions, pending = _of_trend(ran.trend)
+        first_day, last_day = (int(t) // SECONDS_PER_DAY for t in ran.account.times[[0, -1]])
+        by_strategy[ran.trend.plan.name] = (first_day, last_day, ran.trend.plan.until)
     return AgentRunResponse(
         cursor=ran.cursor,
         time=[int(t) for t in ran.account.times],
@@ -872,7 +936,53 @@ def run_response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> A
         appended=appended,
         diverged=diverged,
         risk=None if ran.limits is None else risk_of(ran, ran.limits),
+        trend=None if ran.trend is None else _trend_now(ran.trend),
     )
+
+
+def _of_trend(state: TrendState) -> tuple[list[PositionOut], list[PendingOut]]:
+    """A trend portfolio's assets as positions, and its last close's decision as orders."""
+    name, at = state.plan.name, date_to_ts(state.decided)
+    return [
+        PositionOut(
+            strategy=name,
+            symbol=x.info.symbol,
+            side="long",
+            units=x.units,
+            entry_time=x.since,
+            entry_price=x.basis,
+            price=x.price,
+        )
+        for x in state.legs
+        if x.since is not None
+    ], [
+        PendingOut(
+            strategy=name,
+            symbol=x.info.symbol,
+            action="buy" if x.move > 0 else "sell",
+            side=1 if x.target else 0,
+            reason="rebalance",
+            decided_at=at,
+        )
+        for x in state.legs
+        if x.move
+    ]
+
+
+def _trend_now(state: TrendState) -> TrendNow:
+    legs = [
+        TrendLeg(
+            symbol=x.info.symbol,
+            share=100 * x.share,
+            target=None if x.target is None else 100 * x.target,
+            units=x.units,
+            move=x.move,
+            price=x.price,
+        )
+        for x in state.legs
+    ]
+    legs.sort(key=lambda x: (-(x.target or 0), -x.share, x.symbol))
+    return TrendNow(decided=state.decided, next=state.next, legs=legs)
 
 
 def risk_of(ran: AgentRun, limits: Limits) -> RiskOut:

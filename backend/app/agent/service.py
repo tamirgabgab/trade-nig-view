@@ -17,6 +17,9 @@ Every ``poll_s`` seconds (Settings > Agents, 30 by default), and on **Update now
   account a step; its kill switch and each daily loss stop (AG4), a note each; a board's change.
   Decisions written after the open they were for (the app was closed) make one summary for all
   the accounts, not a note each. Problems are logged, not noted.
+* **A trend portfolio's account** (BT4) runs from the last close before its first session, once
+  every asset has that session's bar (one missing: a note, and it waits; the days its assets
+  share are its days).
 * **Each account's reconciliation** (AG3, ``app.api.agents.reconcile``), the thread's after its
   step (not Update now's), once a session has closed since its last and ``FINAL_S`` has passed
   (the day's bars are final): a retired account's too, once, to its end. No note: its tab
@@ -24,10 +27,14 @@ Every ``poll_s`` seconds (Settings > Agents, 30 by default), and on **Update now
 * **Each account's band** (AG5, ``app.api.evaluation.band_state``), at the same moment: a note
   when its record goes below its expectation band, and one when it comes back (answer 84); the
   last state of each is kept (``BANDS``), so a restart notes nothing twice.
+* **Each account's stop rule** (BT4, ADR 0265), on that same check: below the band, from 60
+  sessions on, a live account with the rule is paused (a journal row, and a note). Resumed, it is
+  not paused again until its record was back inside the band (``fired``, kept with the states).
 """
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import sys
 import threading
@@ -53,17 +60,28 @@ from app.models.bars import Interval
 from app.models.settings import Agents
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
-from .accounts import FINAL_S, cursor_now, late, status_of, wait_of
+from .accounts import (
+    BELOW_BAND,
+    FINAL_S,
+    cursor_now,
+    late,
+    rule_since,
+    sessions_since,
+    status_of,
+    wait_of,
+)
 from .definition import AgentDefinition
 from .journal import JournalChangedError, JournalRow
 from .reconcile import Report
+from .trend import last_close
 
 logger = logging.getLogger(__name__)
 
 KEPT = 200  # the newest notes kept
 SHOWN = 3  # an account's events named in its note; the rest counted
 DOCUMENT = "notes"
-BANDS = "bands"  # each account's last band state (AG5)
+BANDS = "bands"  # each account's last band state (AG5), and those their stop rule paused (BT4)
+WAITS_S = 3600  # a trend account waits this long for an asset's bar before its note
 
 
 class Note(BaseModel):
@@ -95,6 +113,13 @@ class StepOut(BaseModel):
 def describe(row: JournalRow) -> str:
     """An order or a fill in words: "buy AAPL at the next open (signal)"."""
     symbol, reason = row.symbol or "", f" ({row.reason})" if row.reason else ""
+    if row.action in ("buy", "sell"):  # a trend portfolio's: a part of a position (BT4)
+        done = {"buy": "bought", "sell": "sold"}[row.action]
+        shares = [cast(float, (row.detail or {}).get(k, 0.0)) for k in ("from_pct", "to_pct")]
+        moved = " to ".join(fmt(x, "percent") for x in shares)
+        if row.kind == "fill":
+            return f"{done} {symbol} at {fmt(row.price, 'price')}, {moved} of the account"
+        return f"{row.action} {symbol} at the next open, {moved} of the account"
     if row.kind == "fill":
         long = row.side == 1
         verb = ("bought" if long else "sold short") if row.action == "entry" else None
@@ -156,6 +181,7 @@ class AgentService:
         self.lock = threading.Lock()  # one step, or one account's start (POST /accounts), at a time
         self._stop = threading.Event()
         self._reconciled: dict[str, int] = {}  # each account: nothing due up to here
+        self._waiting: dict[str, int] = {}  # each trend account: the close it was noted to wait at
         self._thread: threading.Thread | None = None
         if thread:
             self._thread = threading.Thread(target=self._loop, name="agents", daemon=True)
@@ -236,10 +262,13 @@ class AgentService:
             last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
             since = _midnight(definition.start) if last is None else last
             cursor = cursor_now(definition.profile, now)
-            due = [
-                self._closed(s.symbols, p, since, cursor)
-                for s, p in zip(definition.strategies, profiles, strict=True)
-            ]  # each refreshes its symbols' bars
+            if definition.trend is not None:
+                due = [self._trend_due(agent_id, name, definition, last, cursor, notes)]
+            else:
+                due = [
+                    self._closed(s.symbols, p, since, cursor)
+                    for s, p in zip(definition.strategies, profiles, strict=True)
+                ]  # each refreshes its symbols' bars
             if not any(due):
                 continue
             try:
@@ -288,48 +317,88 @@ class AgentService:
                 done = -1 if held is None else Report.model_validate_json(held).cursor
             upto = min(max(runs), reach)
             if _session_closed(max(done, _midnight(definition.start)), upto):
-                try:
-                    reconcile(self._desk, agent_id, now)
-                    made += 1
-                except (ChartLabError, ProviderError, ValueError) as e:
-                    logger.warning("Account %s was not reconciled: %s", document["name"], e)
-                note = self._band(agent_id, str(document["name"]), definition.profile, now)
-                notes += [] if note is None else [note]
+                if definition.trend is None:  # its bars are final when it decides
+                    try:
+                        reconcile(self._desk, agent_id, now)
+                        made += 1
+                    except (ChartLabError, ProviderError, ValueError) as e:
+                        logger.warning("Account %s was not reconciled: %s", document["name"], e)
+                notes += self._band(agent_id, str(document["name"]), definition, now)
             # Nothing due up to ``upto`` now; a retired account never runs again.
             self._reconciled[agent_id] = sys.maxsize if status_of(rows) == "retired" else upto
         with self.lock:
             self._add(notes, now)
         return made
 
-    def _band(self, agent_id: str, name: str, profile: ProfileId, now: datetime) -> Note | None:
-        """A note when the account's record crossed below its band or came back (module
-        docstring)."""
+    def _band(  # noqa: PLR0911 - one state, one note
+        self, agent_id: str, name: str, definition: AgentDefinition, now: datetime
+    ) -> list[Note]:
+        """The stop rule, and a note when the account's record crossed below its band or came
+        back (module docstring)."""
         try:
             state = band_state(self._desk, agent_id, now).state
         except (ChartLabError, ProviderError, ValueError) as e:
             logger.warning("The band of %s was not checked: %s", name, e)
-            return None
+            return []
+        if state is None:
+            return []
         found = self._notes.get(BANDS)
-        revision = 0 if found is None else found[0]
-        held = {} if found is None else cast("dict[str, str]", found[1]["state"])
-        before = held.get(agent_id)
-        if state is None or state == before:
-            return None
-        held[agent_id] = state
-        self._notes.put(BANDS, revision, {"schema_version": SCHEMA_VERSION, "state": held})
+        revision, document = (0, {}) if found is None else found[:2]
+        held = cast("dict[str, str]", document.get("state") or {})
+        fired = cast("list[str]", document.get("fired") or [])
+        before, was_fired = held.get(agent_id), agent_id in fired
+        paused = False
+        if state != "below":
+            fired = [a for a in fired if a != agent_id]
+        elif not was_fired and self._stop_rule(agent_id, definition, now):
+            fired, paused = [*fired, agent_id], True
+        if state == before and was_fired == (agent_id in fired):
+            return []
+        self._notes.put(
+            BANDS,
+            revision,
+            {"schema_version": SCHEMA_VERSION, "state": held | {agent_id: state}, "fired": fired},
+        )
+        profile = definition.profile
+        if paused:
+            body = (
+                "Its record is below the band its models' records expected, the rule set for it: "
+                "it buys nothing more, and its exits go on. Resume it or retire it in Agents."
+            )
+            return [_note("account", f"{name}: paused by its stop rule", body, profile, agent_id)]
+        if state == before:
+            return []
         if state == "below":
             body = (
                 "Its record went below the band its models' records expected: an edge that may "
                 "be gone. The Evaluation tab shows how far."
             )
-            return _note("account", f"{name}: below its band", body, profile, agent_id)
+            return [_note("account", f"{name}: below its band", body, profile, agent_id)]
         if before == "below":
             inside = state == "inside"
             where = "back inside" if inside else "now above"
             body = f"Its record is {where} the band its models' records expected."
             title = f"{name}: {'back in' if inside else 'above'} its band"
-            return _note("account", title, body, profile, agent_id)
-        return None
+            return [_note("account", title, body, profile, agent_id)]
+        return []
+
+    def _stop_rule(self, agent_id: str, definition: AgentDefinition, now: datetime) -> bool:
+        """Pause the account when it is live and has the rule; whether it did."""
+        journal = self._desk.journal
+        cursor = cursor_now(definition.profile, now)
+        with self.lock:  # not between a step's read of the journal and its write
+            for _ in range(3):
+                rows = journal.rows(agent_id)
+                if rule_since(definition, rows) is None or status_of(rows) != "live":
+                    return False
+                detail: dict[str, object] = {"sessions": sessions_since(definition.start, cursor)}
+                row = JournalRow(
+                    kind="pause", known_at=cursor, wall=_wall(now), reason=BELOW_BAND, detail=detail
+                )
+                with contextlib.suppress(JournalChangedError):  # the user's Pause, meanwhile
+                    journal.append(agent_id, [row], len(rows))
+                    return True
+        return False
 
     def _boards_due(self, now: datetime, notes: list[Note]) -> int:
         made = 0
@@ -405,6 +474,46 @@ class AgentService:
             logger.warning("No %s bars of %s to check: %s", interval, ", ".join(symbols), e)
             return False
         return True
+
+    def _trend_due(
+        self,
+        agent_id: str,
+        name: str,
+        definition: AgentDefinition,
+        last: int | None,
+        cursor: int,
+        notes: list[Note],
+    ) -> bool:
+        """Whether a session closed since a trend portfolio's ``last`` run (none yet: since the
+        close before its start, which decides its opening purchases) and every asset has its bar;
+        each one's bars are downloaded again as ``_closed`` does."""
+        service, behind = self._desk.service, list[str]()
+        try:
+            infos = [service.resolve(s) for s in definition.symbols]
+            newest = last_close(infos[0], cursor)
+            opening = last_close(infos[0], _midnight(definition.start))
+            if newest < opening or (last is not None and newest <= last):
+                return False
+            for info in infos:
+                final = float(newest + wait_of(definition.profile))
+                service.history(info, Interval.D1, fresh_after=final)
+                bars = service.get_bars(info.symbol, Interval.D1, limit=3)
+                if newest not in close_times(bars.frame.time, Interval.D1, bars.symbol):
+                    behind.append(info.symbol)
+        except (ChartLabError, ValueError) as e:
+            logger.warning("The bars of %s could not be checked: %s", name, e)
+            return False
+        if behind and self._waiting.get(agent_id) != newest and cursor - newest > WAITS_S:
+            self._waiting[agent_id] = newest
+            more = " and more" if len(behind) > SHOWN else ""
+            body = (
+                f"No bar of {datetime.fromtimestamp(newest, UTC):%Y-%m-%d} for "
+                f"{', '.join(behind[:SHOWN])}{more} yet: it decides nothing until every asset "
+                "has it."
+            )
+            title = f"{name}: waits for an asset"
+            notes.append(_note("account", title, body, definition.profile, agent_id))
+        return not behind
 
     def _read_notes(self) -> tuple[int, Notes]:
         found = self._notes.get(DOCUMENT)

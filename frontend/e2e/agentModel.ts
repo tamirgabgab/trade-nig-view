@@ -92,7 +92,7 @@ export async function removeModel(request: APIRequestContext, name: string | nul
   const agents = (await (await request.get('/api/agents')).json()) as { id: string }[];
   for (const { id } of agents) {
     // A live account is deleted only once retired; retiring a retired one is refused, harmlessly.
-    await request.post(`/api/accounts/${id}/retire`);
+    await request.post(`/api/accounts/${id}/retire`, { data: { reason: 'The test is over' } });
     const { revision } = (await (await request.get(`/api/agents/${id}`)).json()) as {
       revision: number;
     };

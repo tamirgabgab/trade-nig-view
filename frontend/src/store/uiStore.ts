@@ -296,11 +296,11 @@ export interface UiState {
 }
 
 /** A marker's row (LP2): a decision of the journal (Trade plan › Journal), a paper account's
- *  journal row (Agents › Accounts), or the calendar's month ('YYYY-MM'). From Ctrl+K (WV3): a
- *  watcher of the Alerts tab, or a section of a Portfolio tab. */
+ *  journal row (Agents › Accounts; null: the account itself, BT4), or the calendar's month
+ *  ('YYYY-MM'). From Ctrl+K (WV3): a watcher of the Alerts tab, or a section of a Portfolio tab. */
 export type RowTarget =
   | { place: 'journal'; id: string }
-  | { place: 'account'; id: string; row: number }
+  | { place: 'account'; id: string; row: number | null }
   | { place: 'calendar'; id: string }
   | { place: 'watcher'; id: string }
   | { place: 'portfolio'; id: string; tab: string };

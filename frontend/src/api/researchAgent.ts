@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ALERTS_KEY } from './alerts.ts';
-import { apiGet, apiPut, isRecord, type Schemas } from './client.ts';
+import { apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 
 /**
@@ -48,20 +48,36 @@ export function useAgentLog(every: number | false = false) {
   });
 }
 
-export type Decision = Schemas['ProposalDecision']['state'];
+export type Decision = Schemas['ProposalDecision'];
 
-/** Approve (a watcher), Dismiss, or an approved one back to proposed (XY11's Undo). */
-export const decideProposal = (id: string, state: Decision) =>
-  apiPut(`/research/agent/proposals/${encodeURIComponent(id)}`, { state }, (b) => b as Proposal);
+const proposalPath = (id: string) => `/research/agent/proposals/${encodeURIComponent(id)}`;
+
+/** Approve (a watcher), Dismiss (with why, BT4), or an approved one back to proposed (XY11's
+ *  Undo). */
+export const decideProposal = (id: string, decision: Decision) =>
+  apiPut(proposalPath(id), decision, (b) => b as Proposal);
 
 /** Approve (a watcher with a follow-up plan) or Dismiss a proposal. */
 export function useDecide() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, state }: { id: string; state: Decision }) => decideProposal(id, state),
+    mutationFn: ({ id, decision }: { id: string; decision: Decision }) =>
+      decideProposal(id, decision),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: AGENT_LOG_KEY });
       void client.invalidateQueries({ queryKey: ALERTS_KEY });
+    },
+  });
+}
+
+/** Test as a strategy (BT4): the proposal's rule on the Position leaderboard, beside its families. */
+export function useTestProposal() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiPost(`${proposalPath(id)}/test`, {}, (b) => b as Proposal),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: AGENT_LOG_KEY });
+      void client.invalidateQueries({ queryKey: ['leaderboard', 'position'] });
     },
   });
 }

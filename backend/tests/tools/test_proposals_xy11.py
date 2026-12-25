@@ -144,6 +144,7 @@ def test_an_agent_variant_shows_both_records_and_is_paper_only(
     definition = AgentDefinition.model_validate(body["definition"])
     # Paper only: a live account is never changed, the variant is a forward paper agent.
     assert definition.account is None
+    assert not definition.stop_below_band  # the account's own rule (on by default, BT4)
     assert definition.mode == "forward"
     assert [s.strategy for s in definition.strategies] == [OTHER]
     assert definition.strategies[0].symbols == ["AAPL", "SPY", "MSFT"]

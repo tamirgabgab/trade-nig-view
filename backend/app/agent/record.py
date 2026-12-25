@@ -385,6 +385,16 @@ class Records(Background):
         record = None if document is None else ModelRecord.model_validate(document["record"])
         return RecordState(status=status, record=record, note=note)
 
+    def keep(self, name: str, record: ModelRecord) -> None:
+        """A record made elsewhere (a trend portfolio's row, BT4), by a name no model is saved
+        under."""
+        held = self._store.get(name)
+        document: Document = {
+            "schema_version": SCHEMA_VERSION,
+            "record": record.model_dump(mode="json"),
+        }
+        self._store.put(name, 0 if held is None else held[0], document)
+
     def compute(self, name: str) -> Document:
         record = compute(name, self._strategies, self._leaderboard, self._service, self._profiles)
         return {"schema_version": SCHEMA_VERSION, "record": record.model_dump(mode="json")}

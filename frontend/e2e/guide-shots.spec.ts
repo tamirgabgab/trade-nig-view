@@ -1169,7 +1169,57 @@ test('leaderboard', async ({ page }) => {
   await robust.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await panel.screenshot(shot('leaderboard-robustness'));
+
+  // The row's paper account (BT4), started in October 2026, and every bot by its stage.
+  try {
+    await pastTrendAccount(page);
+    await page
+      .getByRole('navigation', { name: 'Views' })
+      .getByRole('button', { name: 'Agents' })
+      .click();
+    const view = page.getByRole('region', { name: 'Agents', exact: true });
+    await view.getByRole('tab', { name: 'Accounts' }).click();
+    await view.getByRole('button', { name: /^Portfolio / }).click();
+    const account = view.getByRole('region', { name: 'Trend portfolio, Fixed' });
+    const assets = account.getByRole('table', { name: 'Assets of the account' });
+    await assets.waitFor({ timeout: 60_000 });
+    await assets.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1500);
+    await page.screenshot(shot('agents-trend'));
+    await view.getByRole('tab', { name: 'Stages' }).click();
+    await view.getByRole('table', { name: 'Failure log' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('agents-stages'));
+  } finally {
+    await removeModel(page.request, null);
+  }
 });
+
+/** A paper account on the Portfolio board's Fixed row, as the app opens it, moved to a start in the
+ *  past: the clock's own account would be flat until the next session. */
+async function pastTrendAccount(page: Page) {
+  const post = async (url: string, data: unknown) => {
+    const r = await page.request.post(url, { data });
+    if (!r.ok()) throw new Error(await r.text());
+    return (await r.json()) as { id: string };
+  };
+  const name = 'Trend portfolio, Fixed';
+  const opened = await post('/api/accounts/trend', { name, way: 'fixed' });
+  const { definition } = (await (await page.request.get(`/api/agents/${opened.id}`)).json()) as {
+    definition: { account: { capital: number }; settings: object };
+  };
+  await removeModel(page.request, null);
+  const rate = 3.063; // the Bank of Israel's of that day
+  const past = {
+    ...definition,
+    start: '2026-10-01',
+    settings: { ...definition.settings, capital: definition.account.capital / rate },
+    account: { ...definition.account, rate, rate_day: '2026-09-30' },
+  };
+  const { id } = await post('/api/agents', { name, definition: past });
+  await post(`/api/agents/${id}/run`, { cursor: null });
+}
 
 test('markets and research', async ({ page }) => {
   test.setTimeout(120_000);

@@ -18,6 +18,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
 import { LimitsFields } from './LimitsFields.tsx';
 import { PassportWarning } from './PassportWarning.tsx';
+import { StopRuleField } from './StopRuleField.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
 import { useEscape } from '../components/useEscape.ts';
@@ -48,6 +49,7 @@ export function StartPortfolioPanel({
   const target = typedTarget ?? agents.target_volatility_pct;
   const [typed, setCapital] = useState<number | null>(null);
   const capital = typed ?? agents.account_capital;
+  const [stopRule, setStopRule] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
@@ -93,6 +95,7 @@ export function StartPortfolioPanel({
         target_volatility_pct:
           weighting === 'risk_parity' ? target : AGENTS_DEFAULTS.target_volatility_pct,
         limits,
+        stop_below_band: stopRule,
       })
       .then(onStarted, (e: unknown) => {
         setError(errorText(e));
@@ -172,6 +175,7 @@ export function StartPortfolioPanel({
         {limits !== null && (
           <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
         )}
+        <StopRuleField on={stopRule} onChange={setStopRule} />
         <NumberField
           label="Amount ₪"
           text="Amount"

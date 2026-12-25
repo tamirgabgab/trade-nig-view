@@ -157,9 +157,13 @@ that is $\widehat{SR} = 1/\sqrt{252} = 0.0630$. From the app's own function:
 - **Inside:** the record is within what the model's history made likely. That is no evidence against the model, and no
   proof of it. Early on the band is wide and almost everything is inside.
 - **Below:** the last final session is under the simultaneous lower band. If the edge were as the history showed, 95 % of
-  records would never get there. The tab's label becomes "Track record (below the band)", a note appears once when it
-  crosses and once when it comes back, and **the account runs on as before**: the app flags, it does not stop. Over a
-  whole record that line has a false alarm rate of 5 %, not 5 % a day.
+  records would never get there. The tab's label becomes "Track record (below the band)", and a note appears once when it
+  crosses and once when it comes back. An account with [the stop rule](learn:guide-agents#the-stop-rule) is paused: it
+  sells, and buys nothing until you resume it. Without the rule it runs on as before.
+- **From 60 sessions on.** One band has a false alarm rate of 5 % over its whole record. The app draws the band again
+  every day, for the record's new length, so a healthy account falls below it more often: in about 13 % of first years
+  when it is checked from the first day, and in about 3 % when it is checked from 60 sessions. A shorter record is not
+  judged.
 - **Above:** better than 95 % of the paths. A note in the tab only. A record far above its band is as likely to be
   luck as skill.
 

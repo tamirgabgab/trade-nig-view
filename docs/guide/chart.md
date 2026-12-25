@@ -50,7 +50,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   on return when it is old. The address names the place (`#/agents/accounts/long_term`: the view, its tab and,
   in Agents, the profile), so a reload and Back keep it, and the address can be bookmarked; Back closes an open
   dialog or Agents panel first. Each view but the chart opens on its header: its title, its tabs, its `?`. Agents
-  has four tabs: **Recommendations**, **Accounts**, **Paper agents** and **Reviews** (the Agents chapter).
+  has six tabs: **Recommendations**, **Ranking**, **Accounts**, **Stages**, **Paper agents** and **Reviews** (the
+  Agents chapter).
 - **Page** (after the views, while one of the rail's pages is open: Today, Calendar, Screener, Watch board, Portfolio
   or Wall): the open page's icon and name. A click opens a menu of the six pages; the open one is ticked.
 - **The window's title:** on the chart, the symbol with its last price and the day's change (`NVDA 834.34 +2.85% ·

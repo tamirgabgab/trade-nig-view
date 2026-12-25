@@ -67,6 +67,7 @@ STRIP = "/quotes?symbols=AAPL%2CSPY"
 BOARDS = "/leaderboard"
 BOARD = f"{BOARDS}/position"
 TREND = "/trend-portfolio"
+LIFE = "/lifecycle"
 ETFS = [f"E{k}" for k in range(20)]
 
 
@@ -85,6 +86,23 @@ def _portfolio_board() -> dict[str, Any]:
     shares = [{"symbol": "SPY", "share": 0.6}, {"symbol": "IEF", "share": 0.4}]
     row = {"way": "fixed", "shares": shares, "passport": {"keep_pct": 50, "tests": tests}}
     return {"defaults": {"symbols": list(ETFS)}, "run": {"rows": [row]}}
+
+
+def _paper(account: str, status: str, trend: Any, rule: Any) -> dict[str, Any]:
+    """A paper account; one with a stop rule is paused by it."""
+    row = {"id": account, "name": SECRET_NAME, "cursor": 1, "status": status, "trend": trend}
+    return row | {"stop_rule": rule, "paused_by_rule": rule is not None}
+
+
+def _life() -> dict[str, Any]:
+    """The Stages tab: an idea, the two accounts and a rule that fell."""
+    bots = [
+        {"id": SECRET_NAME, "name": SECRET_NAME, "kind": kind, "stage": stage}
+        for kind, stage in (("proposal", "idea"), ("account", "paper"), ("account", "retired"))
+    ]
+    bots[1]["id"], bots[2]["id"] = RUNNING, RETIRED
+    fall = {"name": SECRET_NAME, "stage": "holdout", "why": f"Lost {SECRET_AMOUNT}"}
+    return {"bots": bots, "failures": [fall]}
 
 
 def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
@@ -403,6 +421,7 @@ def _good() -> dict[str, Any]:
         {"name": "bars-20261214T120000Z.db", "kind": "bars", "time": 1_797_249_600},
         {"name": "app-v1-to-v2-20261101T120000Z.db", "kind": "app", "time": 1_900_000_000},
     ]
+    now = {"legs": [{"target": 0.6}, {"target": 0.4}]}
     risk = {
         "exposure_pct": 0.4,
         "drawdown_pct": -0.02,
@@ -517,11 +536,12 @@ def _good() -> dict[str, Any]:
         "/accounts": (
             200,
             [
-                {"id": RUNNING, "name": SECRET_NAME, "cursor": 1, "status": "running"},
-                {"id": RETIRED, "name": SECRET_NAME, "cursor": 1, "status": "retired"},
+                _paper(RUNNING, "running", {"way": "fixed"}, {"sessions": 60, "need": 60}),
+                _paper(RETIRED, "retired", None, None),
             ],
         ),
-        f"/accounts/{RUNNING}": (200, {"name": SECRET_NAME, "risk": risk}),
+        f"/accounts/{RUNNING}": (200, {"name": SECRET_NAME, "risk": risk, "now": now}),
+        LIFE: (200, _life()),
         EVALUATION: (
             200,
             {
@@ -1744,6 +1764,26 @@ CASES: list[tuple[str, Change, str, str]] = [
         _set(TREND, "run", "rows", 0, "passport", "tests", 0, "kept", to=0.4),
         "FAIL",
         "not its threshold's",
+    ),
+    (
+        "2132 [BT4]",
+        _set(LIFE, "failures", to=[]),
+        "PASS",
+        "ideas 1, tested 0, on paper 1, retired 1; lines in the failure log: 0",
+    ),
+    ("2132 [BT4]", _set(LIFE, "bots", 1, "stage", to="retired"), "FAIL", "not those of Accounts"),
+    ("2132 [BT4]", _set(LIFE, "failures", 0, "why", to=""), "FAIL", "says no reason"),
+    (
+        "2132 [BT4]",
+        _set("/accounts", 0, "stop_rule", "sessions", to=59),
+        "FAIL",
+        "before it had its sessions",
+    ),
+    (
+        "2132 [BT4]",
+        _set(f"/accounts/{RUNNING}", "now", "legs", 0, "target", to=1.1),
+        "FAIL",
+        "more than the account",
     ),
     ("1913 [RM9]", _set("/ledger/theses", "symbols", to=[]), "SKIP", "nothing is held"),
     (

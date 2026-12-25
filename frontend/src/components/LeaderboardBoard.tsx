@@ -24,6 +24,7 @@ import { CsvButton } from './CsvButton.tsx';
 import { csvFileName } from './csv.ts';
 import { leaderboard } from './csvTables.ts';
 import { FamilySummary } from './FamilySummary.tsx';
+import { FellBefore } from './FellBefore.tsx';
 import { format } from './formatNumber.ts';
 import f from './ForecastPanel.module.css';
 import t from './Leaderboard.module.css';
@@ -159,7 +160,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
       <div>
         <p className={f.note}>
           {data.families
-            .filter((fam) => !fam.claude)
+            .filter((fam) => !fam.claude && !fam.research)
             .map((fam) => `${fam.name} (${String(fam.points)} points)`)
             .join(', ')}
           : each long only, and long and short{config.short_only && ', and short only'}.
@@ -437,6 +438,12 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                         {row.note !== null && row.note !== undefined && (
                           <span className={t.why}>{row.note}</span>
                         )}
+                        {row.family.startsWith('research_') && (
+                          <span className={t.why}>
+                            The research agent’s: it had already seen these days.
+                          </span>
+                        )}
+                        <FellBefore fall={data.fallen[key]} />
                       </th>
                       <td>{ratio(row.median_dsr)}</td>
                       <td>

@@ -6,6 +6,7 @@ import type { Passport } from '../api/leaderboard.ts';
 import type { TrendBoard, TrendRow, TrendRun } from '../api/trendPortfolio.ts';
 import { CALCULATIONS_DEFAULTS, interestOf } from '../store/calcSettings.ts';
 import { useProfileStore } from '../store/profileStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { trendPortfolio } from './csvTables.ts';
 import { Leaderboard } from './Leaderboard.tsx';
@@ -109,6 +110,7 @@ const board = (extra: Partial<TrendBoard> = {}): TrendBoard => ({
   run: RUN,
   running: null,
   passport: null,
+  fallen: {},
   ...extra,
 });
 
@@ -128,6 +130,10 @@ describe('PortfolioBoard (BT2)', () => {
       '/api/trend-portfolio/run': post('run'),
       '/api/trend-portfolio/passport': post('passport'),
       '/api/passport/stop': post('stop'),
+      '/api/accounts/trend': (_, init) => {
+        sent.push({ url: 'account', body: JSON.parse(init?.body as string) });
+        return jsonResponse({ id: 'a1' });
+      },
       '/api/leaderboard/position': () =>
         jsonResponse({ families: [], run: null, running: null, saved: [], sectors: [] }),
     });
@@ -222,6 +228,64 @@ describe('PortfolioBoard (BT2)', () => {
     expect(read(/Not run: On daily bars only — —$/)).toBeInTheDocument();
     expect(screen.getByText('Robustness: passed 4 of 5 tests.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check robustness again' })).toBeEnabled();
+  });
+
+  it('opens a paper account on a row, what it lacks ticked first (BT4)', async () => {
+    useUiStore.setState({ view: 'chart', rowGo: null });
+    const user = await opened();
+    await user.click(screen.getByRole('button', { name: 'Search: x' }));
+    await user.click(screen.getByRole('button', { name: 'Open a paper account' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Open a paper account: Search' }));
+    const open = dialog.getByRole('button', { name: 'Open the account' });
+    // It did not do its role, and failed a robustness test: told, and ticked together.
+    const told = dialog.getByRole('note', { name: 'Robustness warning' });
+    expect(told).toHaveTextContent('out of sample it does not cut risk against holding');
+    expect(told).toHaveTextContent('Search: it passed 4 of 5 robustness tests.');
+    expect(open).toBeDisabled();
+    expect(open).toHaveAccessibleDescription('Tick the robustness warning first.');
+    await user.click(dialog.getByLabelText('I have seen this'));
+    await user.clear(dialog.getByLabelText('Name'));
+    expect(open).toHaveAccessibleDescription('Name the account.');
+    await user.type(dialog.getByLabelText('Name'), 'My trend');
+    expect(dialog.getByLabelText(/^Pause it when its record falls below/)).toBeChecked();
+    await user.click(open);
+    await waitFor(() => {
+      expect(sent).toEqual([
+        {
+          url: 'account',
+          body: { name: 'My trend', way: 'search', capital: 100_000, stop_below_band: true },
+        },
+      ]);
+    });
+    // To the account, in Agents.
+    await waitFor(() => {
+      expect(useUiStore.getState().rowGo).toMatchObject({ place: 'account', id: 'a1', row: null });
+    });
+    expect(useUiStore.getState().view).toBe('agents');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says on its row that a rule fell before (BT4)', async () => {
+    answer = board({
+      fallen: {
+        fixed: {
+          board: 'portfolio',
+          name: 'Fixed',
+          side: 'long',
+          role: 'risk',
+          stage: 'paper',
+          why: 'It fell in March',
+          at: '2026-11-02T10:00:00Z',
+          tries: 1,
+          passed: null,
+        },
+      },
+    });
+    await opened();
+    expect(screen.getByText('Fell before: paper account, 02/11/2026')).toHaveAttribute(
+      'title',
+      'It fell in March',
+    );
   });
 
   it('has nothing to check on a row whose Sharpe is not above zero', async () => {

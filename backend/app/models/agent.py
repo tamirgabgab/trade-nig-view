@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.analysis.agent_space import TEMPLATES, Template
 from app.models.event_research import GroupStats, Side, StudySet
@@ -16,6 +16,8 @@ ProposalState = Literal["proposed", "approved", "dismissed"]
 #: in the trial registry and the holdout's ledger).
 MAX_PROPOSALS = 500
 MAX_RUNS = 200
+#: Why a rule is dismissed or an account retired, in the user's words: always asked (BT4).
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class AgentRequest(BaseModel):
@@ -106,6 +108,10 @@ class Proposal(BaseModel):
     luck: list[str] = Field(description="Why this may be luck")
     state: ProposalState = "proposed"
     decided: str | None = None
+    reason: str | None = Field(default=None, description="Why the user dismissed it (BT4)")
+    tested: str | None = Field(
+        default=None, description="Its rule on the Position board (`Test as a strategy`, BT4)"
+    )
     watcher: str | None = Field(default=None, description="The watcher Approve made")
     flagged: bool = Field(
         default=False,
@@ -155,3 +161,10 @@ class ProposalDecision(BaseModel):
     state: Literal["approved", "dismissed", "proposed"] = Field(
         description="proposed: an approved proposal back (its watcher deleted): Undo (XY11)"
     )
+    reason: Reason | None = Field(default=None, description="Why it is dismissed: asked then")
+
+    @model_validator(mode="after")
+    def _says_why(self) -> ProposalDecision:
+        if self.state == "dismissed" and self.reason is None:
+            raise ValueError("A dismissed proposal says why")
+        return self

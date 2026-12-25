@@ -6,7 +6,8 @@ r"""A live paper account in shekels (AG2, ADR 0090): when it decides, its pauses
   cursor is now minus its profile's wait.
 * **Its state** is in its journal: a ``pause`` row stops new entries from its cursor, ``resume``
   lets them in again, ``retire`` ends the account for good (its last run is to that moment); a
-  ``kill`` row (AG4, the kill switch) stops it: flat, it enters nothing again (Reset only).
+  ``kill`` row (AG4, the kill switch) stops it: flat, it enters nothing again (Reset only). The
+  stop rule's ``pause`` row (BT4, ``app.agent.service``) has the reason ``BELOW_BAND``.
 * **A decision is late** when it is written after the open it was meant for (with ``GRACE_S``):
   the app was closed when its bar closed.
 * **The shekels** (a dollar sleeve translated): the capital :math:`C` in shekels is converted once,
@@ -23,7 +24,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
-from typing import Literal
+from typing import Literal, cast
 
 import numpy as np
 
@@ -35,6 +36,7 @@ from app.macro.series import MacroSeries
 from app.models.agents import LIMITS
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 
+from .definition import AgentDefinition
 from .journal import JournalRow
 from .runner import Span
 
@@ -46,6 +48,8 @@ GRACE_S = 120
 FOREVER = 2**62
 
 Status = Literal["live", "paused", "stopped", "retired"]
+#: A pause's ``reason`` when the stop rule wrote it; the user's has none.
+BELOW_BAND = "below_band"
 
 
 def strictest(profiles: Iterable[ProfileId], table: Mapping[ProfileId, Limits] = LIMITS) -> Limits:
@@ -87,6 +91,27 @@ def killed_at(rows: Sequence[JournalRow]) -> int | None:
     return next((r.known_at for r in rows if r.kind == "kill"), None)
 
 
+def rule_since(definition: AgentDefinition, rows: Sequence[JournalRow]) -> str | None:
+    """When its stop rule was set (UTC, ISO 8601): as it opened, or added later; None: it has
+    none."""
+    if definition.stop_below_band:
+        return rows[0].wall if rows else ""
+    return next((r.wall for r in rows if r.kind == "rule"), None)
+
+
+def paused_by_rule(rows: Sequence[JournalRow]) -> bool:
+    """Whether the last pause is the stop rule's."""
+    last = next((r for r in reversed(rows) if r.kind == "pause"), None)
+    return last is not None and last.reason == BELOW_BAND
+
+
+def sessions_since(start: date, cursor: int) -> int:
+    """NYSE sessions from ``start``'s that closed by ``cursor``."""
+    days, _, closes = nyse_hours()
+    first = int(np.searchsorted(days, (start - date(1970, 1, 1)).days))
+    return max(int(np.searchsorted(closes, cursor, side="right")) - first, 0)
+
+
 def pauses(rows: Sequence[JournalRow]) -> list[Span]:
     """Each pause: its cursor and its resume's (none yet: ``FOREVER``)."""
     spans: list[Span] = []
@@ -102,6 +127,12 @@ def pauses(rows: Sequence[JournalRow]) -> list[Span]:
 
 def retired_at(rows: Sequence[JournalRow]) -> int | None:
     return next((r.known_at for r in rows if r.kind == "retire"), None)
+
+
+def retired_why(rows: Sequence[JournalRow]) -> str | None:
+    """The user's words when it was retired (BT4; None: retired before they were asked)."""
+    row = next((r for r in rows if r.kind == "retire"), None)
+    return None if row is None else cast("str | None", (row.detail or {}).get("reason"))
 
 
 def next_open(moment: int) -> int:

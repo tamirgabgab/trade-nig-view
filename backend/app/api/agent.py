@@ -59,14 +59,24 @@ from app.analysis import setup_history as sh
 from app.analysis.agent_space import Atom, Candidate, Template, atoms, candidates
 from app.analysis.expr_eval import Compiled, Context, Values, compile_expression
 from app.analysis.watch import FALSE, TRUE, verdicts
+from app.api import failures
+from app.api.deps import get_leaderboard, get_leaderboard_jobs
+from app.api.evaluate import WALK_STEPS
 from app.api.event_research import BYTES_A_BAR, EventResearch
 from app.api.jobs import Cancelled, JobOut, Jobs, Tick, job_out
+from app.api.leaderboard import BUSY, RESEARCH, add_families
+from app.api.leaderboard import Jobs as BoardJobs
 from app.api.relations_run import closed_days
 from app.api.trials import Trials, counted, record
 from app.assistant import agent_goal
 from app.assistant.claude import ClaudeNotConfiguredError, Turn, checked
 from app.assistant.meter import Ledger
+from app.backtest.families import Axis
+from app.backtest.families import Family as Rule
+from app.backtest.profiles import ProfileId
+from app.backtest.research import moved
 from app.backtest.signals import IndicatorSource
+from app.backtest.strategy import RulesStrategy
 from app.data.alerts import AlertIn, AlertService, WatcherRule
 from app.data.bar_service import BarService
 from app.data.follow_ups import FollowUpService
@@ -266,6 +276,41 @@ def where_of(s: StudySet) -> str:
     }[s.kind]
 
 
+def strategy_of(p: Proposal) -> Rule:
+    """A proposal as a family of the Position board (BT4): in while its rule holds, out after its
+    horizon, no stop, sized as the board's own rules; its one axis is how long it holds. It is
+    walked on its own side only."""
+    text = (
+        f"The research agent's rule, one of {fmt(p.family.tried, 'count')} it tried on data to "
+        f"{p.created[:10]}. This board scores it on days the agent had already seen: only days "
+        "after that are new to it."
+    )
+    strategy = RulesStrategy.model_validate(
+        {
+            "profile": "position",
+            "description": text,
+            "indicators": [{"id": "expr", "params": {"expression": p.expression}}],
+            p.side: {
+                "entry": [
+                    [
+                        {
+                            "left": {"indicator": 0, "output": "value"},
+                            "op": "gt",
+                            "right": {"value": 0.5},
+                        }
+                    ]
+                ],
+            },
+            "exits": {"time_stop_bars": p.horizon},
+            "sizing": {"kind": "volatility", "value": 15},
+        }
+    )
+    held = {moved(p.horizon, step, True, 1, None) for step in WALK_STEPS}
+    axis = Axis("Bars held", ("exits", "time_stop_bars"), tuple(sorted(held)))
+    name = f"{p.title[:100]}, {plural(p.horizon, 'day')}"
+    return Rule(f"{RESEARCH}{p.id}", ProfileId.POSITION, name, strategy, (axis,))
+
+
 class ResearchAgent:
     """The runs (jobs), their proposals and the holdout's ledgers in one store, the nightly
     thread."""
@@ -358,7 +403,32 @@ class ResearchAgent:
                 raise AgentError(f"This proposal is already {p.state}")
             elif body.state == "approved":
                 update["watcher"] = self._watch(p, alerts)
+            else:
+                update["reason"] = body.reason
             p = p.model_copy(update=update)
+            self._store.put(
+                name, found[0], {"schema_version": SCHEMA_VERSION, "proposal": _dump(p)}
+            )
+        return p
+
+    def test(self, proposal_id: str, boards: DocumentStore) -> Proposal:
+        """Its rule among the Position board's (BT4): the next run walks it. Beside Approve, not
+        instead of it: the proposal's state stays."""
+        name = PROPOSAL + proposal_id
+        with self._deciding:
+            found = self._store.get(name)
+            if found is None:
+                raise ProposalNotFoundError(f"No proposal {proposal_id!r}")
+            p = Proposal.model_validate(found[1]["proposal"])
+            if p.state == "dismissed" or p.tested is not None:
+                raise AgentError(
+                    "This proposal was dismissed"
+                    if p.tested is None
+                    else "Its rule was already added to the Position board"
+                )
+            rule = strategy_of(p)
+            add_families(boards, ProfileId.POSITION, [rule])
+            p = p.model_copy(update={"tested": rule.id})
             self._store.put(
                 name, found[0], {"schema_version": SCHEMA_VERSION, "proposal": _dump(p)}
             )
@@ -885,6 +955,7 @@ def get_research_agent(request: Request) -> ResearchAgent:
 
 
 Agent = Annotated[ResearchAgent, Depends(get_research_agent)]
+Boards = Annotated[DocumentStore, Depends(get_leaderboard)]
 
 
 @router.post("/research/agent", response_model=JobOut, status_code=202)
@@ -913,8 +984,29 @@ def agent_log(agent: Agent, request: Request) -> AgentLog:
     responses={404: {"description": "No such proposal (problem+json)"}},
 )
 def decide_proposal(
-    proposal_id: str, body: ProposalDecision, agent: Agent, request: Request
+    proposal_id: str, body: ProposalDecision, agent: Agent, boards: Boards, request: Request
 ) -> Proposal:
-    """Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted), or an
-    approved one back to proposed, its watcher deleted (the chat's Undo, XY11)."""
-    return agent.decide(proposal_id, body, cast("AlertService", request.app.state.alerts))
+    """Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted, with the
+    user's reason in the failure log), or an approved one back to proposed, its watcher deleted
+    (the chat's Undo, XY11)."""
+    p = agent.decide(proposal_id, body, cast("AlertService", request.app.state.alerts))
+    if p.state == "dismissed" and p.reason is not None:
+        failures.dismiss(boards, [], "research", p.id, p.title, p.reason, p.side)
+    return p
+
+
+@router.post(
+    "/research/agent/proposals/{proposal_id}/test",
+    response_model=Proposal,
+    responses={**BUSY, 404: {"description": "No such proposal (problem+json)"}},
+)
+def test_proposal(
+    proposal_id: str,
+    agent: Agent,
+    boards: Boards,
+    jobs: Annotated[BoardJobs, Depends(get_leaderboard_jobs)],
+) -> Proposal:
+    """Test as a strategy (BT4): the proposal's rule among the Position board's, for its next run
+    to walk."""
+    with jobs.idle():
+        return agent.test(proposal_id, boards)

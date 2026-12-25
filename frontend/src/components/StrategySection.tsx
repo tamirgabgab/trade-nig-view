@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import type { KeyboardEventHandler, ReactNode } from 'react';
+import { useEffect, type KeyboardEventHandler, type ReactNode } from 'react';
 
 import {
   SECTION_TITLES,
@@ -26,6 +26,12 @@ export function StrategySection({
   children: ReactNode;
 }) {
   const open = useStrategyStore((s) => s.open[id]);
+  const asked = useStrategyStore((s) => s.go === id);
+  useEffect(() => {
+    if (!asked) return;
+    document.getElementById(sectionHeadingId(id))?.scrollIntoView({ block: 'start' });
+    useStrategyStore.getState().goTo(null);
+  }, [asked, id]);
   const body = `${sectionHeadingId(id)}-body`;
   return (
     <section

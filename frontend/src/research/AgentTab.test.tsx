@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { AgentLog, AgentRun, Proposal } from '../api/researchAgent.ts';
+import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import {
   jobRoutes,
@@ -108,7 +109,7 @@ const run: AgentRun = {
 };
 
 function stub(log: AgentLog = { runs: [], proposals: [proposal()] }) {
-  const sent: { run?: unknown; decide?: unknown } = {};
+  const sent: { run?: unknown; decide?: unknown; tested?: true } = {};
   stubApi({
     '/api/symbols': { body: SYMBOLS },
     '/api/watchlists': { body: [{ name: 'Main', symbols: ['AAPL', 'MSFT'] }] },
@@ -119,6 +120,10 @@ function stub(log: AgentLog = { runs: [], proposals: [proposal()] }) {
     '/api/research/agent/proposals/p1': (_url, init) => {
       sent.decide = JSON.parse(init?.body as string);
       return jsonResponse({ ...proposal(), state: 'approved', watcher: 'w1' });
+    },
+    '/api/research/agent/proposals/p1/test': () => {
+      sent.tested = true;
+      return jsonResponse({ ...proposal(), tested: 'research_p1' });
     },
   });
   return sent;
@@ -209,6 +214,44 @@ describe('the Agent tab', () => {
         'Created watcher: Agent: RSI(14) below 30, with a 10 bars follow-up',
       );
     });
+  });
+
+  it('dismisses with a reason, and tests a proposal as a strategy (BT4)', async () => {
+    const sent = stub();
+    const user = await openTab();
+    const card = within(await screen.findByRole('article', { name: 'Proposal: RSI(14) below 30' }));
+    await user.click(card.getByRole('button', { name: 'Test as a strategy' }));
+    await vi.waitFor(() => {
+      expect(sent.tested).toBe(true);
+    });
+    await user.click(card.getByRole('button', { name: 'Dismiss' }));
+    const dismiss = screen.getByRole('button', { name: 'Dismiss the proposal' });
+    expect(dismiss).toBeDisabled();
+    await user.type(screen.getByLabelText(/^Why, in your words/), '  too few trades ');
+    await user.click(dismiss);
+    expect(sent.decide).toEqual({ state: 'dismissed', reason: 'too few trades' });
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  it('offers the test on an approved proposal, and the board once it is there (BT4)', async () => {
+    stub({
+      runs: [run],
+      proposals: [
+        proposal({ id: 'p2', title: 'Watched', state: 'approved', flagged: true }),
+        proposal({ id: 'p3', title: 'Walked', tested: 'research_p3' }),
+      ],
+    });
+    const user = await openTab();
+    const watched = within(await screen.findByRole('article', { name: 'Proposal: Watched' }));
+    expect(watched.getByRole('button', { name: 'Test as a strategy' })).toBeEnabled();
+    expect(watched.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+    const walked = within(screen.getByRole('article', { name: 'Proposal: Walked' }));
+    expect(walked.queryByRole('button', { name: 'Test as a strategy' })).not.toBeInTheDocument();
+    await user.click(walked.getByRole('button', { name: 'Open the Position leaderboard' }));
+    expect(useUiStore.getState().view).toBe('chart');
+    expect(useProfileStore.getState().profile).toBe('position');
   });
 
   it('hides decided proposals unless asked, and keeps a flagged one in sight', async () => {

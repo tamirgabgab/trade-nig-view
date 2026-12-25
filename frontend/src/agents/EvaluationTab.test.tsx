@@ -16,7 +16,7 @@ const NONE: Calibration = {
 
 const EVALUATION: Evaluation = {
   currency: 'ILS',
-  sessions: 10,
+  sessions: 62,
   band: {
     status: 'ready',
     exact: true,
@@ -89,7 +89,7 @@ describe('EvaluationTab (AG5)', () => {
   it('says where the record is in its band and what each statistic still needs', async () => {
     stub(EVALUATION);
     renderWithQuery(<EvaluationTab id="a1" />);
-    expect(await screen.findByText(/Below the band after 10 final sessions/)).toBeInTheDocument();
+    expect(await screen.findByText(/Below the band after 62 final sessions/)).toBeInTheDocument();
     expect(screen.getByText(/Drawn from 740 daily returns/)).toBeInTheDocument();
     expect(screen.getAllByText('Not enough yet (10 of 60 daily returns)')).toHaveLength(2);
     expect(screen.getByText('Not enough yet (3 of 20 trades)')).toBeInTheDocument();
@@ -98,8 +98,14 @@ describe('EvaluationTab (AG5)', () => {
     expect(screen.getByRole('link', { name: 'Brier' }).closest('p')).toHaveTextContent(
       /^Brier 0.241 against 0.248/,
     );
-    expect(screen.getByText('Not enough yet (10 of 63 sessions)')).toBeInTheDocument();
+    expect(screen.getByText('Not enough yet (62 of 63 sessions)')).toBeInTheDocument();
     expect(screen.getByText(/2 of 5 practice sessions/)).toBeInTheDocument();
+  });
+
+  it('judges no record under 60 sessions (BT4)', async () => {
+    stub({ ...EVALUATION, sessions: 30, band: { ...EVALUATION.band, state: null } });
+    renderWithQuery(<EvaluationTab id="a1" />);
+    expect(await screen.findByText(/^Not judged yet: 30 of 60 final sessions/)).toBeInTheDocument();
   });
 
   it('compares with another forward record over the sessions both have', async () => {

@@ -1,7 +1,16 @@
+import { useState } from 'react';
+
 import { errorText } from '../api/client.ts';
-import { type AgentSample, type Proposal, useDecide } from '../api/researchAgent.ts';
+import {
+  type AgentSample,
+  type Proposal,
+  useDecide,
+  useTestProposal,
+} from '../api/researchAgent.ts';
 import { Button } from '../components/Button.tsx';
 import { format, plural } from '../components/formatNumber.ts';
+import { ReasonDialog } from '../components/ReasonDialog.tsx';
+import { showBoard } from '../components/showBoard.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { dayOf, signedPercent as pct } from './format.ts';
@@ -21,10 +30,13 @@ const STATE: Record<Proposal['state'], string> = {
 
 /** One proposal (NT7): the rule in words and as an expression, its discovery and holdout numbers
  *  side by side, what NT4's follow-up would have shown, the count it was chosen from and why it
- *  may be luck; Approve makes the watcher, Dismiss keeps it in the log. */
+ *  may be luck; Approve makes the watcher, Test as a strategy puts its rule on the Position
+ *  leaderboard (BT4, also once approved), Dismiss keeps it in the log with the user's reason. */
 export function ProposalCard({ p }: { p: Proposal }) {
   const zone = useDisplayTimeZone();
   const decide = useDecide();
+  const test = useTestProposal();
+  const [dismissing, setDismissing] = useState(false);
   const showToast = useUiStore((s) => s.showToast);
   const ev = p.evidence;
   const [d, h] = [ev.discovery, ev.holdout];
@@ -45,20 +57,6 @@ export function ProposalCard({ p }: { p: Proposal }) {
     ['Edge over the baseline', pct(d.edge), `${pct(h.edge)}${range(h.edge_ci)}`],
     ['t', stat(d.t), stat(h.t)],
   ];
-  const go = (state: 'approved' | 'dismissed') => {
-    decide.mutate(
-      { id: p.id, state },
-      {
-        onSuccess: () => {
-          showToast(
-            state === 'approved'
-              ? `Created watcher: Agent: ${p.title}, with a ${plural(p.horizon, 'bar')} follow-up`
-              : `Dismissed: ${p.title}`,
-          );
-        },
-      },
-    );
-  };
   return (
     <article className={styles.proposal} aria-label={`Proposal: ${p.title}`}>
       <h4 className={styles.subhead}>{p.title}</h4>
@@ -122,31 +120,90 @@ export function ProposalCard({ p }: { p: Proposal }) {
           <li key={line}>{line}</li>
         ))}
       </ul>
-      {p.state === 'proposed' && (
-        <div className={styles.bar}>
-          <Button
-            variant="primary"
-            onClick={() => {
-              go('approved');
-            }}
-            disabled={decide.isPending}
-          >
-            Approve
-          </Button>
-          <Button
-            onClick={() => {
-              go('dismissed');
-            }}
-            disabled={decide.isPending}
-          >
-            Dismiss
-          </Button>
-        </div>
+      {p.reason != null && <p className={styles.note}>Why you dismissed it: {p.reason}</p>}
+      {p.state !== 'dismissed' && (
+        <>
+          <div className={styles.bar}>
+            {p.state === 'proposed' && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  decide.mutate(
+                    { id: p.id, decision: { state: 'approved' } },
+                    {
+                      onSuccess: () => {
+                        showToast(
+                          `Created watcher: Agent: ${p.title}, with a ${plural(p.horizon, 'bar')} follow-up`,
+                        );
+                      },
+                    },
+                  );
+                }}
+                disabled={decide.isPending}
+              >
+                Approve
+              </Button>
+            )}
+            {p.tested == null ? (
+              <Button
+                onClick={() => {
+                  test.mutate(p.id);
+                }}
+                disabled={test.isPending}
+              >
+                Test as a strategy
+              </Button>
+            ) : (
+              <Button
+                onClick={() => {
+                  showBoard('position');
+                }}
+              >
+                Open the Position leaderboard
+              </Button>
+            )}
+            {p.state === 'proposed' && (
+              <Button
+                onClick={() => {
+                  setDismissing(true);
+                }}
+                disabled={decide.isPending}
+              >
+                Dismiss
+              </Button>
+            )}
+          </div>
+          <p className={styles.note}>
+            {p.tested == null
+              ? 'Approve makes an alert. Test as a strategy adds its rule to the Position leaderboard, or do both.'
+              : 'Its rule is on the Position leaderboard: Run walks it beside the other families.'}{' '}
+            The leaderboard runs it on its own symbols, not on this set, over days the agent had
+            already seen: a good row there is not new evidence.
+          </p>
+        </>
       )}
-      {decide.isError && (
-        <p className={styles.error} role="alert">
-          {errorText(decide.error)}
-        </p>
+      {[decide, test].map(
+        (m, i) =>
+          m.isError && (
+            <p key={i} className={styles.error} role="alert">
+              {errorText(m.error)}
+            </p>
+          ),
+      )}
+      {dismissing && (
+        <ReasonDialog
+          title="Dismiss the proposal"
+          message={`Dismiss “${p.title}”? It stays in the agent's log and is still counted among the tries.`}
+          confirmLabel="Dismiss the proposal"
+          onSubmit={(reason) =>
+            decide.mutateAsync({ id: p.id, decision: { state: 'dismissed', reason } }).then(() => {
+              showToast(`Dismissed: ${p.title}`);
+            })
+          }
+          onClose={() => {
+            setDismissing(false);
+          }}
+        />
       )}
     </article>
   );

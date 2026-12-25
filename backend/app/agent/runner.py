@@ -40,13 +40,16 @@ a kill is for good), is a ``kill`` row; from it each sleeve enters
 nothing and holds nothing (its exit signals at every close from :math:`c^*`): flat at its next
 open, for good. Found once, the sleeves run again from it; journaled, the kill is given
 (``killed``), as a pause is.
+
+**A trend portfolio's account** (BT4, ``trend``) has no sleeves: it is one account moved between its
+assets, run by its own module and read as any other's.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 import numpy as np
 
@@ -74,7 +77,6 @@ from app.backtest.runs import TooFewBarsError, Traded, hold, trade
 from app.backtest.signals import IndicatorSource, Signals, bar_days
 from app.backtest.sizing import har_volatility
 from app.data.bar_service import BarService
-from app.data.sessions import session_days
 from app.data.spread_profile import SpreadCurve, SpreadProfiles
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
@@ -82,6 +84,7 @@ from app.models.symbols import SymbolInfo
 
 from .definition import AgentDefinition, AgentStrategy, Frozen, Spreads
 from .journal import JournalRow
+from .trend import TrendState, run_trend, session_of
 
 AT = {AT_OPEN: "open", AT_CLOSE: "close"}  # else inside
 
@@ -157,12 +160,7 @@ class AgentRun:
     limits: Limits | None  # AG4's
     killed: int | None  # the kill switch's close (AG4)
     data_until: date  # the latest of its strategies': in-sample to it (``Frozen``)
-
-
-def _until(info: SymbolInfo, cursor: int) -> date:
-    """The session of the cursor's moment: the last a bar closed by it can belong to."""
-    day = session_days(np.array([cursor - 1]), info.timezone, info.session_start_minutes)[0]
-    return date(1970, 1, 1) + timedelta(days=int(day))
+    trend: TrendState | None = None  # a trend portfolio's (BT4): it has no sleeves
 
 
 def run_sleeve(
@@ -185,7 +183,7 @@ def run_sleeve(
     service, files, profiles = deps
     first, costs = account
     profile = PROFILES[frozen.strategy.profile]
-    until = None if live else _until(service.resolve(symbol), cursor)
+    until = None if live else session_of(service.resolve(symbol), cursor)
     bars, source = source_of(symbol, profile, interval, until, service)
     info, iv = bars.symbol, source.interval
     closes = close_times(bars.frame.time, iv, info)
@@ -296,6 +294,20 @@ def run_agent(
     definition's order; ``paused``: a live account's pauses (``run_sleeve``); ``killed``: its
     journaled kill switch (none: found here, when its limits have one); ``spreads``: its frozen
     spread curves (``definition``; None: an agent started before AG8 reads the tables now)."""
+    if definition.trend is not None:
+        ran = run_trend(definition, cursor, live, service, paused or ())
+        return AgentRun(
+            cursor,
+            [],
+            ran.account,
+            *_measured(definition, ran.account, ran.held, ran.opened),
+            ran.events,
+            definition.settings.capital,
+            None,
+            None,
+            definition.trend.until,
+            ran.state,
+        )
     deps = (service, files, profiles)
     curves = (
         None
@@ -343,48 +355,43 @@ def run_agent(
             killed = int(account.times[hit[0]])
             strategies, sleeves = sleeves_to(killed)
             account = combine([r.sleeve() for r in sleeves], capital, weight, gates, calc)
-    # The years from the first bar opened to the last: as a watchlist's portfolio reads them.
-    opened = [r.frame.time[r.start :] for r in sleeves]
-    years = float(max(t[-1] for t in opened) - min(t[0] for t in opened)) / YEAR_SECONDS
-    per_year = (len(account.times) - 1) / years if years > 0 else float("nan")
-    metrics = compute(
-        account.equity,
-        account.trades,
-        account.in_market,
-        years,
-        per_year,
-        capital,
-        idle=account.idle,
-    )
     held = held_equally(
         [(r.closes[r.start :], hold(r.frame, r.start, r.settings, r.info)[0]) for r in sleeves],
         capital,
         account.times,
         account.idle,
     )
-    held_metrics = compute(
-        held,
-        [],
-        np.ones(len(held), dtype=np.bool_),
-        years,
-        per_year,
-        capital,
-        idle=account.idle,
-    )
+    opened = np.concatenate([r.frame.time[r.start :] for r in sleeves])
     events = _events(sleeves, account, killed, capital)
     until = max(f.data_until for f in frozen)
     return AgentRun(
         cursor,
         sleeves,
         account,
-        metrics,
-        held,
-        held_metrics,
+        *_measured(definition, account, held, opened),
         events,
         capital,
         limits,
         killed,
         until,
+    )
+
+
+def _measured(
+    definition: AgentDefinition, account: Combined, held: FloatArray, opened: IntArray
+) -> tuple[Metrics, FloatArray, Metrics]:
+    """The account's metrics, its buy-and-hold (``held``) and that one's; ``opened``: the bars
+    traded. The years run from the first of them to the last: as a watchlist's portfolio's."""
+    capital, idle = definition.settings.capital, account.idle
+    years = float(opened.max() - opened.min()) / YEAR_SECONDS
+    per_year = (len(account.times) - 1) / years if years > 0 else float("nan")
+    always = np.ones(len(held), dtype=np.bool_)
+    return (
+        compute(
+            account.equity, account.trades, account.in_market, years, per_year, capital, idle=idle
+        ),
+        held,
+        compute(held, [], always, years, per_year, capital, idle=idle),
     )
 
 

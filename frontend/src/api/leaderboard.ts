@@ -85,6 +85,11 @@ export const proposeFamilies = (profile: ProfileId, body: ProposeFamilies) =>
     return b as unknown as Schemas['ProposeOut'];
   });
 
-/** Remove a family Claude proposed (and its rows from the last run). */
-export const removeFamily = (profile: ProfileId, id: string) =>
-  apiGet(`${path(profile)}/families/${encodeURIComponent(id)}`, () => null, { method: 'DELETE' });
+/** Remove a family Claude or the research agent added (and its rows from the last run); why goes
+ *  into the failure log (BT4). */
+export const removeFamily = (profile: ProfileId, id: string, reason: string) =>
+  apiGet(
+    `${path(profile)}/families/${encodeURIComponent(id)}?${new URLSearchParams({ reason }).toString()}`,
+    () => null,
+    { method: 'DELETE' },
+  );

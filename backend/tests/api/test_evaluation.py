@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agent import accounts as acc
+from app.agent import evaluate
 from app.agent.evaluate import sessions
 from app.agent.record import ModelRecord, Records, RecordState
 from app.agent.runner import cursor_of
@@ -28,6 +29,14 @@ clock = live.clock  # the fixtures
 model = live.model
 
 FIRST, LAST = date(2026, 11, 2), date(2026, 11, 13)
+
+
+def test_the_band_has_no_state_before_60_sessions() -> None:
+    source = np.random.default_rng(0).normal(0.0005, 0.002, 300)
+    for t, state in ((1, None), (59, None), (60, "below"), (61, "below")):
+        one = np.ones(1)
+        b = evaluate.band_out(source, True, t, np.array([t]), one, 0.5, one)
+        assert (b.state, b.status) == (state, "ready")
 
 
 def _ready(daily: float, n: int = 300) -> RecordState:
@@ -87,7 +96,7 @@ def test_an_account_s_evaluation_says_what_it_needs(
     assert band["returns"] == 300
     curve = api.get(f"/api/accounts/{account}").json()["curve"]
     assert len(band["p50"]) == len(band["lower"]) == len(curve)
-    assert band["state"] in ("inside", "above", "below")
+    assert band["state"] is None  # too short to be told from luck (BT4)
     # Ten sessions: none of the statistics yet, each with what it needs
     assert e["forward"]["enough"] == {"have": len(closes), "need": 60, "ok": False}
     assert e["forward"]["annual"] is None
@@ -119,10 +128,17 @@ def test_a_record_still_computing_has_no_band_yet(
     assert e["track"]["needed"] is None
 
 
+@pytest.fixture
+def early(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A band's state from the first session on, not from the 60th."""
+    monkeypatch.setattr(evaluate, "MIN_RETURNS", 1)
+
+
+@pytest.mark.usefixtures("early")
 def test_a_note_when_the_record_goes_below_its_band_and_one_when_it_is_back(
     api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    account = _open(api)
+    account = _open(api, stop_below_band=False)
     state = [_ready(0.05)]  # 5 % a day expected: any record is far below
     records = _records(api, monkeypatch, state)
     service = _service(api, clock, records)
@@ -232,3 +248,92 @@ def test_a_forward_agent_started_on_its_model_s_data_counts_from_the_session_aft
     e = api.get(f"/api/agents/{early}/evaluation").json()
     assert (e["sessions"], e["forward"]["enough"]["have"], e["band"]["state"]) == (0, 0, None)
     assert (e["trades"]["enough"]["have"], e["by_symbol"]) == (0, [])
+
+
+# --- The stop rule (BT4) ----------------------------------------------------------------------
+
+
+def _controls_of(api: TestClient, account: str) -> list[tuple[str, str | None]]:
+    rows = api.get(f"/api/agents/{account}/journal").json()
+    return [(r["kind"], r["reason"]) for r in rows if r["kind"] in ("pause", "resume", "rule")]
+
+
+@pytest.mark.usefixtures("early")
+def test_the_stop_rule_pauses_once_and_again_only_after_the_record_was_back_inside(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    account = _open(api)
+    path = f"/api/accounts/{account['id']}"
+    rule = account["stop_rule"]
+    assert (rule["added"], rule["sessions"], rule["need"]) == (False, 0, 60)
+    state = [_ready(0.05)]
+    records = _records(api, monkeypatch, state)
+    service = _service(api, clock, records)
+    closes = _closes(FIRST, date(2026, 11, 20))
+    _run_to(service, clock, closes[:2])
+    assert [n.title for n in service.notes().log if n.kind == "account" and "rule" in n.title] == [
+        f"{account['name']}: paused by its stop rule"
+    ]
+    view = api.get(path).json()
+    assert (view["status"], view["paused_by_rule"], view["stop_rule"]["sessions"]) == (
+        "paused",
+        True,
+        2,
+    )
+    row = next(r for r in view["journal"] if r["kind"] == "pause")
+    assert (row["reason"], row["detail"]) == ("below_band", {"sessions": 1})
+    # Resumed below its band still: not paused again, after a restart too.
+    assert api.post(f"{path}/resume").json()["status"] == "live"
+    service = _service(api, clock, records)
+    _run_to(service, clock, closes[2:5])
+    assert api.get(path).json()["status"] == "live"
+    # Back inside, then below once more: paused again.
+    state[0] = _ready(-0.05)
+    _run_to(service, clock, closes[5:7])
+    assert api.get(path).json()["status"] == "live"
+    state[0] = _ready(0.05)
+    _run_to(service, clock, closes[7:9])
+    assert _controls_of(api, account["id"]) == [
+        ("pause", "below_band"),
+        ("resume", None),
+        ("pause", "below_band"),
+    ]
+
+
+@pytest.mark.usefixtures("early")
+def test_a_rule_added_to_a_running_account_stops_it_when_it_is_already_below(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    account = _open(api, stop_below_band=False)
+    path = f"/api/accounts/{account['id']}"
+    assert account["stop_rule"] is None
+    records = _records(api, monkeypatch, [_ready(0.05)])
+    service = _service(api, clock, records)
+    closes = _closes(FIRST, LAST)
+    _run_to(service, clock, closes[:3])
+    assert api.get(path).json()["status"] == "live"  # below, and no rule: a note only
+    added = api.post(f"{path}/rule").json()
+    assert added["stop_rule"]["added"]
+    assert added["stop_rule"]["since"][:10] == "2026-11-04"
+    assert api.post(f"{path}/rule").status_code == 409  # set once
+    _run_to(service, clock, closes[3:4])
+    assert api.get(path).json()["paused_by_rule"]
+    assert _controls_of(api, account["id"]) == [("rule", None), ("pause", "below_band")]
+
+
+@pytest.mark.usefixtures("early")
+def test_a_pause_of_the_user_s_is_not_the_rule_s(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    account = _open(api)
+    path = f"/api/accounts/{account['id']}"
+    records = _records(api, monkeypatch, [_ready(0.05)])
+    service = _service(api, clock, records)
+    closes = _closes(FIRST, LAST)
+    assert not api.post(f"{path}/pause").json()["paused_by_rule"]
+    _run_to(service, clock, closes[:2])
+    assert _controls_of(api, account["id"]) == [("pause", None)]
+    # Resumed by the user while its record is below: the rule did not fire yet, and does now.
+    api.post(f"{path}/resume")
+    _run_to(service, clock, closes[2:3])
+    assert api.get(path).json()["paused_by_rule"]

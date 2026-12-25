@@ -513,6 +513,8 @@ they did out of sample, after correcting for every try.
   that trades pays earlier, so the tax costs it more.
 - **Robust,** in the rows, and **Check robustness,** in the detail: how many of six tests the row passed
   ([The robustness check](#the-robustness-check)).
+- **Fell before,** under a row's name: this rule already failed in an earlier run, or in a paper account you retired;
+  hover it for the reason, and see all of them in [the failure log](learn:guide-agents#the-failure-log).
 - **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long+short, or short
   only). When its account does what the models are for both out of sample and on the holdout, a model that cuts risk
   ends with "· cuts risk"; when it does not, the name says "(does not beat buy-and-hold)" or "(does not cut risk)".
@@ -529,7 +531,9 @@ they did out of sample, after correcting for every try.
   Strategy tab.
 - **Claude's families** (with Claude): **Families** (1 to 3), **Model**, **Effort**, **Looking for (optional)**
   and **Ask Claude for families** add families of Claude's for the next run; Claude sees no data and no results.
-  **Remove** deletes one (its tries stay counted).
+  **Remove** deletes one and asks why (its tries stay counted, and the reason goes into the failure log).
+- **The research agent's families:** a proposal sent here with [Test as a
+  strategy](learn:guide-research#agent) is listed beside Claude's, marked "Research agent", and walked with the rest.
 - Day and Swing need the intraday history of the [backfill](learn:guide-data#the-backfill).
 
 ### The Portfolio board
@@ -562,7 +566,8 @@ portfolio](learn:trend-portfolio).
   how much it traded, a 60% SPY and 40% IEF portfolio over the same days (for information), **Its shares at the close
   of** its last decision, and, for **Search**, **What it chose in each window**.
 - **Download CSV:** the three rows as a [CSV file](learn:guide-chart#csv-files).
-- It is a board only: the portfolio cannot be saved as a model, and no paper account runs it yet.
+- **Open a paper account,** in a row's detail: trades the row on paper from the next session, as this run left it
+  ([A trend portfolio](learn:guide-agents#a-trend-portfolio)). The portfolio is not saved as a model.
 
 ### The robustness check
 
