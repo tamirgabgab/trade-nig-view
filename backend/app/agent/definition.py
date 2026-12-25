@@ -40,6 +40,7 @@ from app.api.backtest import BacktestSettings
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import Strategy, stable_json
+from app.backtest.trend_portfolio import Rhythm, Way
 from app.data.spread_profile import Column, SpreadCurve
 from app.models.agents import TARGET_VOLATILITY_PCT
 from app.models.bars import Interval
@@ -76,11 +77,43 @@ class Shekels(BaseModel):
     )
 
 
+class TrendLine(BaseModel):
+    times: list[Annotated[int, Field(ge=2, le=504)]] = Field(
+        min_length=1, max_length=8, description="Trading days"
+    )
+    rhythm: Rhythm
+
+
+class TrendPlan(BaseModel):
+    """What a trend portfolio's account trades (BT4), as its row on the Portfolio board stood
+    when it opened."""
+
+    way: Way
+    symbols: list[Symbol] = Field(min_length=2, max_length=40)
+    lines: list[TrendLine] = Field(
+        min_length=1,
+        max_length=5,
+        description="Traded side by side, each on an equal part of the capital: one, or the "
+        "average's one a rhythm",
+    )
+    until: date = Field(description="The last day of the data its row read: in-sample")
+    record: str = Field(description="Its row's daily returns, among the models' records")
+
+    @property
+    def name(self) -> str:
+        return f"Trend portfolio · {self.way.capitalize()}"
+
+
 class AgentDefinition(BaseModel):
     profile: ProfileId = Field(
         description="A label: whose account this is. Each strategy trades by its own profile"
     )
-    strategies: list[AgentStrategy] = Field(min_length=1, max_length=MAX_SLEEVES)
+    strategies: list[AgentStrategy] = Field(
+        max_length=MAX_SLEEVES, description="At least one; none for a trend portfolio's account"
+    )
+    trend: TrendPlan | None = Field(
+        default=None, description="A trend portfolio's account (BT4), in place of strategies"
+    )
     currency: Literal["USD"] = Field(
         default="USD", description="The account's: its symbols trade in it (others: AG2)"
     )
@@ -105,6 +138,11 @@ class AgentDefinition(BaseModel):
         description="Risk parity's volatility a year, shared by all",
     )
     limits: Limits | None = Field(default=None, description="The risk limits (AG4); null: none")
+    stop_below_band: bool = Field(
+        default=False,
+        description="The stop rule (BT4), set before it opened: its record under its expected "
+        "band pauses it",
+    )
 
     @field_validator("limits")
     @classmethod
@@ -120,6 +158,12 @@ class AgentDefinition(BaseModel):
             raise ValueError("a forward agent has no end: it runs to the last closed bar")
         if self.account is not None and self.mode != "forward":
             raise ValueError("a live account runs forward")
+        if (self.trend is None) == (not self.strategies):
+            raise ValueError("an agent trades strategies, or a trend portfolio: one of the two")
+        if self.trend is not None and (self.account is None or self.limits is not None):
+            raise ValueError("a trend portfolio is a live account, without risk limits")
+        if self.stop_below_band and self.account is None:
+            raise ValueError("the stop rule is a live account's")
         if sum(len(s.symbols) for s in self.strategies) > MAX_SLEEVES:
             raise ValueError(f"at most {MAX_SLEEVES} sleeves (a strategy on a symbol)")
         weights = [s.weight for s in self.strategies]
@@ -182,6 +226,7 @@ def digest(definition: AgentDefinition, frozen: list[Frozen], spreads: Spreads =
     dumped = definition.model_dump(mode="json")
     # Frozen: the defaults before each field was added, never Settings' (ADR 0134).
     _drop(dumped, account=None, weighting="equal", target_volatility_pct=10, limits=None)
+    _drop(dumped, trend=None, stop_below_band=False)
     for s in dumped["strategies"]:
         _drop(s, weight=None)
     if dumped.get("account") is not None:

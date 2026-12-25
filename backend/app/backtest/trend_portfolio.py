@@ -26,6 +26,10 @@ of a sale at the commission :math:`k` and the slippage :math:`s`, as the engine 
 :math:`u_i = w_i V' / O_i`. Units are fractions, as on the shared account (``portfolio``). The
 last bar sells everything at its close: an account is worth what it would be sold for.
 
+**A rebalance that only sells** (a paused paper account's, BT4) moves each holding to the smaller
+of its share and what it is: the moves of the equation above, each at most 0, and the cash is
+what is left of :math:`V'` beside the holdings.
+
 **The start.** The first decision is at the first close at which half the symbols (two at least)
 are ready: scoring, the account and holding all start from it.
 
@@ -196,6 +200,17 @@ def start_of(ready: BoolArray) -> int:
 
 
 @dataclass(frozen=True, slots=True, eq=False)
+class Rebalance:
+    """The accounts' trades at one open: units (accounts, symbols) before and after."""
+
+    day: int  # the bar whose close decided
+    at: int  # the bar whose open filled
+    before: FloatArray
+    after: FloatArray
+    worth: FloatArray  # each account's at that open, before the costs
+
+
+@dataclass(frozen=True, slots=True, eq=False)
 class Account:
     """Accounts side by side (the last axis) over bars ``start`` to the last one."""
 
@@ -206,6 +221,17 @@ class Account:
     realised: FloatArray  # what each bar's sales gained over their average cost, and interest
     traded: FloatArray  # what each bar bought and sold, over the equity
     idle: FloatArray | None  # the growth of idle cash
+    units: FloatArray  # (accounts, symbols) held at the last close, before its sale
+    basis: FloatArray  # what each unit of them cost on average, fees included
+    rebalances: tuple[Rebalance, ...] = ()  # with ``book``
+
+
+def fees(settings: Settings) -> tuple[float, float]:
+    """:math:`\\beta` and :math:`\\varsigma` (module docstring): what a buy and a sale cost."""
+    return (
+        (1 + settings.slippage) * (1 + settings.cost) - 1,
+        1 - (1 - settings.slippage) * (1 - settings.cost),
+    )
 
 
 def follow(
@@ -217,10 +243,13 @@ def follow(
     settings: Settings,
     capital: float,
     late: int = 0,
+    sells_only: Callable[[int], bool] = lambda _: False,
+    book: bool = False,
 ) -> Account:
     """The accounts that hold ``target(day)`` (accounts, symbols) from the open after each of the
     decision ``days`` (``late`` bars after it), over the bars ``start`` to ``end``. The last day
-    before ``start`` always decides: the account opens with it."""
+    before ``start`` always decides: the account opens with it. ``sells_only(day)``: that decision
+    buys nothing (module docstring); ``book``: keep each rebalance's units."""
     opens, closes = (np.where(np.isfinite(x), x, 0.0) for x in (a.open, a.close))
     first = np.array([start - 1])
     chosen = np.concatenate((first, days[(days >= start) & (days + 1 + late < end)]))
@@ -228,26 +257,27 @@ def follow(
     origin = since(a.times, start)
     grown = growth(a.times[start:end], origin, settings.calc)
     cash_at = np.concatenate(([1.0], np.ones(end - start) if grown is None else grown))
-    buy = (1 + settings.slippage) * (1 + settings.cost) - 1
-    sell = 1 - (1 - settings.slippage) * (1 - settings.cost)
+    buy, sell = fees(settings)
     wanted = target(start - 1)
     units, basis = np.zeros(wanted.shape), np.zeros(wanted.shape)
     n = wanted.shape[0]
     cash = np.full(n, capital)
     equity, held, realised, traded = (np.zeros((end - start, n)) for _ in range(4))
+    rebalances: list[Rebalance] = []
     for k, (day, at) in enumerate(zip(chosen.tolist(), fills.tolist(), strict=True)):
         price = opens[at]
         now = units * price
         worth = cash + now.sum(axis=1)
         weights = wanted if k == 0 else target(day)
+        most = 0.0 if sells_only(day) else np.inf
         after = worth
         for _ in range(100):
-            moved = weights * after[:, None] - now
+            moved = np.minimum(weights * after[:, None] - now, most)
             fee = buy * np.maximum(moved, 0).sum(axis=1) + sell * np.maximum(-moved, 0).sum(axis=1)
             before, after = after, worth - fee
             if np.all(np.abs(after - before) <= SETTLED * worth):
                 break
-        moved = weights * after[:, None] - now
+        moved = np.minimum(weights * after[:, None] - now, most)
         i = at - start
         each = np.divide(moved, price, out=np.zeros_like(moved), where=price > 0)
         sold, bought = np.maximum(-each, 0), np.maximum(each, 0)
@@ -256,8 +286,14 @@ def follow(
         paid = basis * (units - sold) + bought * price * (1 + buy)
         basis = np.divide(paid, total, out=np.zeros_like(paid), where=total > 0)
         traded[i] = np.abs(moved).sum(axis=1) / worth
+        if book:
+            rebalances.append(Rebalance(day, at, units, total, worth))
         units = total
-        cash = after * np.maximum(1 - weights.sum(axis=1), 0.0)
+        cash = (
+            after * np.maximum(1 - weights.sum(axis=1), 0.0)
+            if most
+            else after - (now + moved).sum(axis=1)
+        )
         until = int(fills[k + 1]) - start if k + 1 < len(fills) else end - start
         rows = cash_at[i + 1 : until + 1, None] / cash_at[i]
         money = cash * rows
@@ -269,13 +305,26 @@ def follow(
     price = closes[end - 1]
     equity[-1] -= sell * (units @ price)
     realised[-1] += (units * (price * (1 - sell) - basis)).sum(axis=1)
-    return Account(start, a.times[start:end], equity, held, realised, traded, grown)
+    return Account(
+        start,
+        a.times[start:end],
+        equity,
+        held,
+        realised,
+        traded,
+        grown,
+        units,
+        basis,
+        tuple(rebalances),
+    )
 
 
 def together(parts: Sequence[Account]) -> Account:
     """Separate accounts read as one (the average's: one a rhythm)."""
     equity = sum((p.equity for p in parts), np.zeros_like(parts[0].equity))
     share = [p.equity / equity for p in parts]
+    units = sum((p.units for p in parts), np.zeros_like(parts[0].units))
+    paid = sum((p.units * p.basis for p in parts), np.zeros_like(units))
     return Account(
         parts[0].start,
         parts[0].times,
@@ -284,6 +333,8 @@ def together(parts: Sequence[Account]) -> Account:
         sum((p.realised for p in parts), np.zeros_like(equity)),
         sum((p.traded * s for p, s in zip(parts, share, strict=True)), np.zeros_like(equity)),
         parts[0].idle,
+        units,
+        np.divide(paid, units, out=np.zeros_like(paid), where=units > 0),
     )
 
 

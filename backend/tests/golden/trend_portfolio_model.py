@@ -52,18 +52,20 @@ def shares(
     return [b / total * s if total > 0 else 0.0 for b, s in zip(inverse, score, strict=True)]
 
 
-def run(  # noqa: PLR0915 - one account kept in one loop
+def run(  # noqa: PLR0912, PLR0915 - one account kept in one loop
     opens: Sequence[Sequence[float]], closes: Sequence[Sequence[float]], times: Sequence[int],
     start: int, end: int, sets: Sequence[int], rhythm: str, rate: float, cost: float, slip: float,
-    capital: float, late: int = 0,
+    capital: float, late: int = 0, sells_only: Sequence[int] = (),
 ) -> tuple[list[float], list[float]]:  # fmt: skip
     """(equity, realised) of bars ``start`` to ``end``: a decision at the close of a period's last
     day trades at the next open (``late`` bars later); the first decision is the close before
-    ``start``; the last close sells everything."""
+    ``start``; the last close sells everything. A decision at a day of ``sells_only`` buys
+    nothing (BT4)."""
     n = len(closes)
     units, paid = [0.0] * n, [0.0] * n  # paid: what the units held cost, fees and all
     cash = capital
     waiting: dict[int, list[float]] = {start: shares(closes, times, start - 1, sets, rate)}
+    selling = {start} if start - 1 in sells_only else set[int]()  # the opens that only sell
     equity: list[float] = []
     realised: list[float] = []
     for t in range(start, end):
@@ -74,9 +76,14 @@ def run(  # noqa: PLR0915 - one account kept in one loop
             worth = cash + sum(now)
 
             def left(
-                after: float, now: list[float] = now, want: list[float] = want, held: float = cash
-            ) -> float:
+                after: float, now: list[float] = now, want: list[float] = want, held: float = cash,
+                sells: bool = t in selling,
+            ) -> float:  # fmt: skip
                 """The cash after buying and selling up to ``want`` of ``after``, less its part."""
+                if sells:  # the worth it makes less the worth it aims at
+                    kept = [min(w * after, x) for w, x in zip(want, now, strict=True)]
+                    income = sum(x - k for x, k in zip(now, kept, strict=True))
+                    return held + income * (1 - slip) * (1 - cost) + sum(kept) - after
                 money = held
                 for i in range(n):
                     move = want[i] * after - now[i]
@@ -92,6 +99,8 @@ def run(  # noqa: PLR0915 - one account kept in one loop
                 lo, hi = (mid, hi) if left(mid) > 0 else (lo, mid)
             for i in range(n):
                 move = want[i] * lo - now[i]
+                if t in selling:
+                    move = min(move, 0.0)
                 if move == 0 and not units[i]:
                     continue
                 q = move / opens[i][t]
@@ -122,4 +131,6 @@ def run(  # noqa: PLR0915 - one account kept in one loop
         decided = t + 1 < len(times) and ends_period(times[t], times[t + 1], rhythm)
         if decided and t + 1 + late < end:
             waiting[t + 1 + late] = shares(closes, times, t, sets, rate)
+            if t in sells_only:
+                selling.add(t + 1 + late)
     return equity, realised

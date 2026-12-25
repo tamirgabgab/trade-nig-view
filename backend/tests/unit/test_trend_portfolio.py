@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -81,6 +81,72 @@ def test_equals_the_model_kept_by_hand(rhythm: tp.Rhythm, late: int) -> None:
     )  # fmt: skip
     np.testing.assert_allclose(got.equity[:, 0], equity, rtol=1e-9, atol=1e-12)
     np.testing.assert_allclose(got.realised[:, 0], realised, rtol=1e-9, atol=1e-6)
+
+
+def _some_stopped(a: tp.Assets, days: list[int], calc: Calc = COSTS.calc) -> tp.Account:
+    """Monthly on (10, 63, 126) from bar 300 to 560, the decisions at ``days`` selling only."""
+    trend = tp.Trend(a, calc, (10, 63, 126))
+    weights = trend.weigh([(10, 63, 126)])
+    return tp.follow(
+        a,
+        300,
+        560,
+        tp.decision_days(a.times, "month"),
+        lambda day: trend.scores(day, weights) * trend.base[day],
+        COSTS,
+        COSTS.capital,
+        sells_only=lambda day: day in days,
+        book=True,
+    )
+
+
+@pytest.mark.parametrize("stopped", ["first", "middle", "all"])
+def test_a_rebalance_that_only_sells_equals_the_model_kept_by_hand(stopped: str) -> None:
+    a = assets()
+    every = [299, *(d for d in tp.decision_days(a.times, "month").tolist() if 300 <= d < 559)]
+    days = {"first": every[:1], "middle": every[4:8], "all": every}[stopped]
+    got = _some_stopped(a, days)
+    equity, realised = golden.run(
+        columns(a.open), columns(a.close), a.times.tolist(), 300, 560, (10, 63, 126), "month",
+        0.02, 0.0005, 0.0002, 100_000, sells_only=days,
+    )  # fmt: skip
+    np.testing.assert_allclose(got.equity[:, 0], equity, rtol=1e-9, atol=1e-12)
+    np.testing.assert_allclose(got.realised[:, 0], realised, rtol=1e-9, atol=1e-6)
+    for r in got.rebalances:
+        if r.day in days:
+            assert (r.after <= r.before).all()
+    if stopped == "all":  # it opened with nothing, and never bought: the cash and its interest
+        assert not got.held.any()
+        assert got.equity[-1, 0] == pytest.approx(100_000 * cast("FloatArray", got.idle)[-1])
+
+
+@given(seed=st.integers(0, 40), stopped=st.sets(st.integers(0, 12)))
+@settings(max_examples=25, deadline=None)
+def test_the_rebalances_kept_add_up_to_the_account(seed: int, stopped: set[int]) -> None:
+    """From the units before and after each open alone: what was sold pays for what was bought and
+    the costs, the interest is on the rest, and the last units are the account's."""
+    a = assets(seed)
+    every = [299, *(d for d in tp.decision_days(a.times, "month").tolist() if 300 <= d < 559)]
+    got = _some_stopped(a, [d for k, d in enumerate(every) if k in stopped])
+    assert [r.day for r in got.rebalances] == every
+    buy, sell = tp.fees(COSTS)
+    grown = np.concatenate(([1.0], cast("FloatArray", got.idle)))
+    cash, units, k = 100_000.0, np.zeros(4), 0
+    for t in range(300, 560):
+        if k < len(got.rebalances) and got.rebalances[k].at == t:
+            r, price = got.rebalances[k], np.nan_to_num(a.open[t])
+            np.testing.assert_array_equal(r.before[0], units)
+            assert r.worth[0] == pytest.approx(cash + units @ price, rel=1e-9)
+            each = r.after[0] - units
+            fee = np.where(each > 0, buy, sell) * np.abs(each) * price
+            cash -= float((each * price + fee).sum())
+            units, k = r.after[0], k + 1
+        cash *= grown[t - 299] / grown[t - 300]
+        worth = cash + float(units @ np.nan_to_num(a.close[t]))
+        if t < 559:
+            assert got.equity[t - 300, 0] == pytest.approx(worth, rel=1e-9)
+    np.testing.assert_array_equal(got.units[0], units)
+    assert cash >= -1e-6
 
 
 def test_the_shares_by_hand() -> None:
