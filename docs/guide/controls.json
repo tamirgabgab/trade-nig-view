@@ -167,8 +167,8 @@
     "^Screener › Select \\S+$": "guide-chart#several-symbols",
     "^Portfolio › Holdings › Holdings › Select [^›]+$": "guide-chart#several-symbols",
     "^Markets › Movers › Select \\S+$": "guide-chart#several-symbols",
-    "^Wall › Charts: [^›]+ › (?!Select )[^›]+$": "guide-chart#reading-a-card",
-    "^Wall › Charts: [^›]+ › Select [^›]+$": "guide-chart#several-symbols"
+    "^Wall › [^›]+ Today [^›]+$": "guide-chart#reading-a-card",
+    "^Wall › Select [^›]+$": "guide-chart#several-symbols"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -2248,10 +2248,16 @@
     "Wall › Card size › Medium": "guide-chart#range-order-and-scale",
     "Wall › Card size › Large": "guide-chart#range-order-and-scale",
     "Wall › Open its guide section": "guide-chart#opening-the-wall",
+    "Wall › Selected symbols › Compare": "guide-chart#several-symbols",
+    "Wall › Selected symbols › Add to…": "guide-chart#several-symbols",
+    "Wall › Selected symbols › Alerts…": "guide-chart#several-symbols",
+    "Wall › Selected symbols › Wall": "guide-chart#several-symbols",
+    "Wall › Selected symbols › Clear the selection": "guide-chart#several-symbols",
+    "Watchlist and details › Sidebar widgets › Pages › Open wall": "guide-chart#opening-the-wall",
     "Watchlist and details › Watchlist › Wall": "guide-chart#opening-the-wall",
     "Watchlist and details › Watchlist › Selected symbols › Wall": "guide-chart#several-symbols",
     "Markets › Movers › Wall": "guide-markets#movers",
-    "Portfolio › Holdings › Wall": "guide-portfolio#holdings-and-cost",
+    "Portfolio › Holdings › Holdings › Wall": "guide-portfolio#holdings-and-cost",
     "Screener › Wall": "guide-chart#opening-the-wall"
   },
   "manual": {
