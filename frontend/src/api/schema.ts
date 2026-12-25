@@ -18521,7 +18521,7 @@ export interface components {
              * Fallen
              * @description Rules that fell before the last run (BT4), by their row there (`<family>:<side>`), judged by its role
              */
-            fallen?: {
+            fallen: {
                 [key: string]: components["schemas"]["Fall"];
             };
         };
@@ -34353,7 +34353,7 @@ export interface components {
              * @default recommendations
              * @enum {string}
              */
-            agents: "recommendations" | "ranking" | "accounts" | "paper" | "reviews" | "last";
+            agents: "recommendations" | "ranking" | "accounts" | "stages" | "paper" | "reviews" | "last";
         };
         /**
          * StateCover

@@ -66,6 +66,12 @@ export function Accounts() {
     setPicked(marked.id);
     setStarting(false);
   }
+  // No row of its journal to go to: taken here (BT4); a row is taken by its table.
+  useEffect(() => {
+    if (row?.place === 'account' && row.row === null && row.seq === rowTook) {
+      useUiStore.setState({ rowGo: null });
+    }
+  }, [row, rowTook]);
   const markedProfile = marked?.portfolio === false ? marked.profile : null;
   useEffect(() => {
     if (markedProfile !== null) useProfileStore.getState().setProfile(markedProfile);
@@ -206,7 +212,8 @@ export function Accounts() {
                 }}
                 actionRef={opener}
               >
-                No portfolio yet: several saved models on one capital.
+                No portfolio yet: several saved models on one capital. A trend portfolio opens from
+                its row in Strategy › Leaderboard › Portfolio.
               </EmptyState>
             ) : (
               <Button ref={opener} size="sm" aria-expanded={starting} onClick={open}>

@@ -397,3 +397,16 @@
 .caution p {
   margin: 0;
 }
+
+/* The Stages tab (BT4): a column of words wraps, beside the numbers' columns. */
+.table .words {
+  max-width: 60ch;
+  text-align: left;
+  white-space: normal;
+}
+
+.table .group {
+  padding-top: var(--space-4);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}

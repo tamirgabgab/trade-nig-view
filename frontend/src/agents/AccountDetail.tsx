@@ -13,10 +13,10 @@ import { drawnBand, useEvaluation, useEvaluationLabel } from '../api/evaluation.
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useProfiles } from '../api/strategies.ts';
-import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { CsvButton } from '../components/CsvButton.tsx';
 import { CUTS_RISK_NOTE, cutsRisk } from '../components/modelRole.ts';
 import { PassportTable } from '../components/PassportTable.tsx';
+import { ReasonDialog } from '../components/ReasonDialog.tsx';
 import { passportText } from '../components/passportText.ts';
 import { csvFileName } from '../components/csv.ts';
 import { accountJournal, accountTrades, zonesOf } from '../components/csvTables.ts';
@@ -35,6 +35,8 @@ import styles from './Agents.module.css';
 import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
+import { StopRuleLine } from './StopRuleLine.tsx';
+import { TrendAssets } from './TrendAssets.tsx';
 import { AccountFactors } from '../components/AccountFactors.tsx';
 import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsNumber } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
@@ -50,6 +52,23 @@ const TABS = [
   ['evaluation', 'Track record'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+/** A trend portfolio's (BT4): its assets are parts of one account, not trades with a signal. */
+const TREND_TABS: readonly Tab[] = ['positions', 'journal', 'evaluation'];
+
+/** What a trend portfolio's row lacked when its account opened, told beside it for good. */
+const trendNotes = ({ passes, robust, role }: NonNullable<Account['trend']>): string =>
+  [
+    passes
+      ? role === 'risk' && CUTS_RISK_NOTE
+      : `Out of sample its row did not ${role === 'risk' ? 'cut risk' : 'beat holding'}.`,
+    robust === null
+      ? 'Its robustness was not checked before it opened.'
+      : robust
+        ? 'Its row passed every robustness test that ran.'
+        : 'Its row failed a robustness test before it opened.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
 const STATUS = { live: 'Live', paused: 'Paused', stopped: 'Stopped', retired: 'Retired' } as const;
 const WEIGHTS = {
@@ -65,8 +84,10 @@ const WEIGHTS = {
  * A live account (AG2, ADR 0090): its shekels, the profit in two parts (the trading and the
  * dollar), its curve against buy-and-hold, positions marked during a session (provisional),
  * orders, closed trades and journal (late decisions marked), its reconciliation against the final
- * data (AG3), its limits now (AG4), its evaluation against its models' band (AG5); Pause, Resume,
- * Retire and Reset. The kill switch stops it for good (AG4): Retire and Reset only.
+ * data (AG3), its limits now (AG4), its evaluation against its models' band (AG5), its stop rule
+ * (BT4); Pause, Resume, Retire and Reset, the last two with the user's reason. The kill switch
+ * stops it for good (AG4): Retire and Reset only. A trend portfolio (BT4) shows its assets and
+ * what its next rebalance trades instead of positions, orders and trades.
  */
 export function AccountDetail({
   account,
@@ -101,24 +122,27 @@ export function AccountDetail({
   const v = view.data;
   const symbols = useSymbols().data;
   const late = new Set(v?.late ?? []);
-  const reconciliation = useReconciliationLabel(account.id);
+  const reconciliation = useReconciliationLabel(account.id, account.trend === null);
   const evaluation = useEvaluationLabel(account.id, account.cursor != null);
   // Its band on the chart (AG5), once its models' records are in: the same points as its curve.
   const band = useEvaluation(account.id, null, account.cursor != null).data?.band;
 
-  const control = (kind: Control, then?: () => void) => {
+  const trend = account.trend;
+  const act = (request: Promise<unknown>) => {
     setBusy(true);
     setError(null);
-    actions.control(account.id, kind).then(
+    request.then(
       () => {
         setBusy(false);
-        then?.();
       },
       (e: unknown) => {
         setBusy(false);
         setError(errorText(e));
       },
     );
+  };
+  const control = (kind: Control) => {
+    act(actions.control(account.id, kind));
   };
   // Flat until its first run: its shekels at the start.
   const equity = v?.live_equity ?? account.equity ?? account.capital;
@@ -134,13 +158,14 @@ export function AccountDetail({
         <Badge>{STATUS[account.status]}</Badge>
         <span className={styles.muted}>
           {account.models.join(' + ')}
-          {account.portfolio && ` (${WEIGHTS[account.weighting]})`} · from{' '}
+          {account.portfolio && trend === null && ` (${WEIGHTS[account.weighting]})`} · from{' '}
           {formatDay(account.start)} · {shekels(account.capital)} at{' '}
           <span data-digits>{format(account.rate0, 'fx')}</span> ₪/$ ·{' '}
           {account.symbols.map(symbolName).join(', ')}
         </span>
       </header>
       {account.models.some(cutsRisk) && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
+      {trend !== null && <p className={styles.muted}>{trendNotes(trend)}</p>}
       {passports.map((m) => (
         <details key={m.name}>
           <summary>
@@ -182,15 +207,35 @@ export function AccountDetail({
           >
             Retire
           </Button>
-          <Button
-            disabled={busy}
-            onClick={() => {
-              setConfirming('reset');
-            }}
-          >
-            Reset
-          </Button>
+          {trend === null && (
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setConfirming('reset');
+              }}
+            >
+              Reset
+            </Button>
+          )}
         </div>
+      )}
+      {account.status !== 'retired' && (
+        <StopRuleLine
+          account={account}
+          busy={busy}
+          onAdd={() => {
+            act(actions.addRule(account.id));
+          }}
+        />
+      )}
+      {account.paused_by_rule && (
+        <p className={styles.caution} role="note">
+          Its stop rule paused it: its record is below its expected band. It still sells, and buys
+          nothing. Resume it or retire it.
+        </p>
+      )}
+      {account.retired_why !== null && (
+        <p className={research.note}>Retired: {account.retired_why}</p>
       )}
       {error !== null && (
         <p className={research.error} role="alert">
@@ -211,8 +256,10 @@ export function AccountDetail({
       )}
       {account.cursor == null && (
         <p className={research.note}>
-          Flat until its first session ({formatDay(account.start)}) closes a bar: its first entry is
-          a new signal of the model.
+          Flat until its first session ({formatDay(account.start)}) closes a bar:{' '}
+          {trend === null
+            ? 'its first entry is a new signal of the model.'
+            : 'it buys its shares at that session’s open.'}
         </p>
       )}
       <dl className={styles.kpis}>
@@ -279,9 +326,15 @@ export function AccountDetail({
       <Tabs
         id="account"
         label="Account"
-        tabs={TABS.map(([id, name]) => [
+        tabs={TABS.filter(([id]) => trend === null || TREND_TABS.includes(id)).map(([id, name]) => [
           id,
-          id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name,
+          id === 'reconciliation'
+            ? reconciliation
+            : id === 'evaluation'
+              ? evaluation
+              : id === 'positions' && trend !== null
+                ? 'Assets'
+                : name,
         ])}
         value={tab}
         onChange={setTab}
@@ -301,7 +354,9 @@ export function AccountDetail({
               file={() => csvFileName(['paper', account.name, tab])}
             />
           )}
+        {tab === 'positions' && v?.now != null && <TrendAssets now={v.now} />}
         {tab === 'positions' &&
+          v?.now == null &&
           (v && v.positions.length > 0 ? (
             <table className={styles.table}>
               <thead>
@@ -465,7 +520,7 @@ export function AccountDetail({
         {tab === 'reconciliation' && <ReconciliationTab id={account.id} when={when} account />}
         {tab === 'evaluation' &&
           (account.cursor != null ? (
-            <EvaluationTab id={account.id} />
+            <EvaluationTab id={account.id} trend={trend !== null} />
           ) : (
             <p className={research.note}>Its track record starts with its first run.</p>
           ))}
@@ -474,7 +529,7 @@ export function AccountDetail({
         Paper only: no order leaves ChartLab. A model’s record, not financial advice.
       </p>
       {confirming !== null && (
-        <ConfirmDialog
+        <ReasonDialog
           title={confirming === 'retire' ? 'Retire the account' : 'Reset the account'}
           message={
             confirming === 'retire'
@@ -482,14 +537,12 @@ export function AccountDetail({
               : `Reset “${account.name}”? It is retired (it stays in the history) and a new account of the profile starts.`
           }
           confirmLabel={confirming === 'retire' ? 'Retire the account' : 'Retire and start anew'}
-          onConfirm={() => {
-            const reset = confirming === 'reset';
-            setConfirming(null);
-            control('retire', () => {
-              onRetired(reset);
-            });
-          }}
-          onCancel={() => {
+          onSubmit={(reason) =>
+            actions.retire(account.id, reason).then(() => {
+              onRetired(confirming === 'reset');
+            })
+          }
+          onClose={() => {
             setConfirming(null);
           }}
         />

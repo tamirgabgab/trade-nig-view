@@ -1,11 +1,11 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Account, AccountView } from '../api/accounts.ts';
 import { setSymbolNames } from '../components/symbolName.ts';
 import { captureDownloads } from '../test/downloads.ts';
 import { passport } from '../test/passports.ts';
-import { renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AccountDetail } from './AccountDetail.tsx';
 
 const ACCOUNT: Account = {
@@ -34,6 +34,10 @@ const ACCOUNT: Account = {
   profit: null,
   trading: null,
   dollar: null,
+  trend: null,
+  stop_rule: { since: '2026-10-30T21:00:00Z', added: false, sessions: 0, need: 60 },
+  paused_by_rule: false,
+  retired_why: null,
 };
 
 const TRADE = {
@@ -82,6 +86,7 @@ const VIEW: AccountView = {
   ],
   late: [],
   risk: null,
+  now: null,
 };
 
 describe('AccountDetail', () => {
@@ -182,5 +187,103 @@ describe('AccountDetail', () => {
         symbol,
       );
     }
+  });
+
+  it('retires only with a reason (BT4)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const onRetired = vi.fn();
+    stubApi({
+      '/api/accounts/acc1': { body: VIEW },
+      '/api/accounts/acc1/retire': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ...ACCOUNT, status: 'retired' });
+      },
+    });
+    renderWithQuery(<AccountDetail account={ACCOUNT} onRetired={onRetired} />);
+    expect(screen.getByText(/Checked from 60 sessions on; it has 0\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Retire' }));
+    const retire = screen.getByRole('button', { name: 'Retire the account' });
+    expect(retire).toBeDisabled();
+    await user.type(screen.getByLabelText(/^Why, in your words/), 'It fell in March');
+    await user.click(retire);
+    await waitFor(() => {
+      expect(onRetired).toHaveBeenCalledWith(false);
+    });
+    expect(sent).toEqual([{ reason: 'It fell in March' }]);
+  });
+
+  it('adds the stop rule to an account that runs without one, once confirmed (BT4)', async () => {
+    const user = userEvent.setup();
+    let added = 0;
+    stubApi({
+      '/api/accounts/acc1': { body: VIEW },
+      '/api/accounts/acc1/rule': () => {
+        added += 1;
+        return jsonResponse(ACCOUNT);
+      },
+    });
+    renderWithQuery(
+      <AccountDetail account={{ ...ACCOUNT, stop_rule: null }} onRetired={vi.fn()} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add the stop rule' }));
+    const asked = within(screen.getByRole('alertdialog'));
+    expect(asked.getByText(/A rule that is set cannot be removed/)).toBeInTheDocument();
+    expect(added).toBe(0);
+    await user.click(asked.getByRole('button', { name: 'Add the stop rule' }));
+    await waitFor(() => {
+      expect(added).toBe(1);
+    });
+  });
+
+  it('shows what a trend portfolio buys and sells, and why it is paused (BT4)', async () => {
+    const trend: Account = {
+      ...ACCOUNT,
+      name: 'My trend',
+      portfolio: true,
+      status: 'paused',
+      models: ['Trend portfolio · Fixed'],
+      trend: {
+        way: 'fixed',
+        symbols: ['SPY', 'IEF'],
+        lines: [],
+        until: '2016-09-30',
+        record: 'r',
+        role: 'risk',
+        passes: true,
+        robust: null,
+      },
+      stop_rule: { since: '2026-07-01T10:00:00Z', added: true, sessions: 75, need: 60 },
+      paused_by_rule: true,
+    };
+    const now = {
+      decided: '2026-10-30',
+      next: '2026-11-30',
+      legs: [
+        { symbol: 'IEF', share: 40, target: 55.5, units: 12.5, move: 4.25, price: 95 },
+        { symbol: 'SPY', share: 60, target: 30, units: 3, move: -1.5, price: 600 },
+      ],
+    };
+    stubApi({ '/api/accounts/acc1': { body: { ...VIEW, ...trend, now } } });
+    renderWithQuery(<AccountDetail account={trend} onRetired={vi.fn()} />);
+    const table = within(await screen.findByRole('table', { name: 'Assets of the account' }));
+    expect(
+      table.getByRole('row', { name: 'IEF Buy 4.25 40.00% 55.50% 12.5 95.00' }),
+    ).toBeInTheDocument();
+    expect(table.getByRole('row', { name: /^SPY Sell 1.5 60.00% 30.00%/ })).toBeInTheDocument();
+    expect(
+      screen.getByText(/next rebalance is decided at the close of 30\/11\/2026/),
+    ).toBeVisible();
+    expect(screen.getByText(/robustness was not checked before it opened/)).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(/^Its stop rule paused it/);
+    expect(screen.getByText(/^Stop rule, added 01\/07\/2026/)).toHaveTextContent(
+      'Checked at each session’s end.',
+    );
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Assets',
+      'Journal',
+      'Track record',
+    ]);
+    expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
   });
 });

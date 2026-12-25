@@ -15,6 +15,7 @@ import { usageText } from './claudeUsage.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
+import { ReasonDialog } from './ReasonDialog.tsx';
 import { useClaudeChoice } from './useClaudeChoice.ts';
 
 const COUNTS = [1, 2, 3];
@@ -22,7 +23,8 @@ const COUNTS = [1, 2, 3];
 /**
  * Claude's families on a profile's leaderboard (P4 B7b, ADR 0051): it sees the families already
  * there and a goal, no data and no result; each family it proposes is walked forward like the
- * built-in ones (its first two numbers moved by -50% to +50%), and can be removed.
+ * built-in ones (its first two numbers moved by -50% to +50%). The added families, Claude's and the
+ * research agent's (BT4), are listed and can be removed, with the user's reason.
  */
 export function LeaderboardClaude({
   profile,
@@ -43,7 +45,8 @@ export function LeaderboardClaude({
   const [usage, setUsage] = useState<Usage | null>(null);
   const models = info.data?.models ?? [];
   const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard', profile] });
-  const mine = families.filter((fam) => fam.claude);
+  const added = families.filter((fam) => fam.claude || fam.research);
+  const [removing, setRemoving] = useState<(typeof families)[number] | null>(null);
 
   const propose = () => {
     setPending(true);
@@ -65,20 +68,18 @@ export function LeaderboardClaude({
 
   return (
     <div>
-      {mine.length > 0 && (
+      {added.length > 0 && (
         <ul className={f.note}>
-          {mine.map((fam) => (
+          {added.map((fam) => (
             <li key={fam.id}>
-              {fam.name} (Claude, {fam.points} points): {fam.description}{' '}
+              {fam.name} ({fam.claude ? 'Claude' : 'Research agent'}, {fam.points} points):{' '}
+              {fam.description}{' '}
               <button
                 type="button"
                 className={styles.link}
                 disabled={running}
                 onClick={() => {
-                  setError(null);
-                  removeFamily(profile, fam.id).then(refresh, (e: unknown) => {
-                    setError(errorText(e));
-                  });
+                  setRemoving(fam);
                 }}
               >
                 Remove
@@ -86,6 +87,17 @@ export function LeaderboardClaude({
             </li>
           ))}
         </ul>
+      )}
+      {removing !== null && (
+        <ReasonDialog
+          title="Remove the family"
+          message={`Remove “${removing.name}”, and its rows from the last run?`}
+          confirmLabel="Remove the family"
+          onSubmit={(reason) => removeFamily(profile, removing.id, reason).then(refresh)}
+          onClose={() => {
+            setRemoving(null);
+          }}
+        />
       )}
       {/* Claude off: said once, at the top of the tab (UX3). */}
       {info.data?.enabled === false ? null : (

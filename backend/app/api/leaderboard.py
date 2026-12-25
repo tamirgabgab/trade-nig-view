@@ -380,7 +380,6 @@ class LeaderboardOut(BaseModel):
         default=None, description="The last passport asked for since the app started (BT3)"
     )
     fallen: dict[str, failures.Fall] = Field(
-        default_factory=dict[str, failures.Fall],
         description="Rules that fell before the last run (BT4), by their row there "
         "(`<family>:<side>`), judged by its role",
     )

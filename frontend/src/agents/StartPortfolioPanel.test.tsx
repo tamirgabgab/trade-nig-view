@@ -84,6 +84,7 @@ describe('StartPortfolioPanel (AG4)', () => {
       weighting: 'fixed',
       target_volatility_pct: 10,
       limits: STRICTEST,
+      stop_below_band: true,
     });
   });
 });

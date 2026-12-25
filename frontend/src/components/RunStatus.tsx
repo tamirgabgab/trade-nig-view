@@ -10,6 +10,7 @@ import { useProfileStore } from '../store/profileStore.ts';
 import { showsTab, useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { format } from './formatNumber.ts';
 import styles from './RunStatus.module.css';
+import { showBoard } from './showBoard.ts';
 
 /** The chart's side panel shows `tab`: the run's screen is in view. */
 function onSidebar(tab: SidebarTab): boolean {
@@ -31,15 +32,6 @@ function useTracked(run: Run, active: boolean, done: string | null) {
 
 const share = (run: { done: number; total: number } | null | undefined) =>
   run && run.total > 0 ? (100 * run.done) / run.total : null;
-
-/** To the Leaderboard, on `board`. */
-function showBoard(board: ProfileId | 'portfolio') {
-  const { setProfile, showPortfolio } = useProfileStore.getState();
-  if (board === 'portfolio') showPortfolio();
-  else setProfile(board);
-  useUiStore.getState().openSidebar('strategy');
-  useUiStore.getState().setView('chart');
-}
 
 /**
  * The leaderboards' runs: the current profile's board (one request when nothing runs, every 1.5 s

@@ -378,7 +378,14 @@ describe('XY11 cards', () => {
     proposals = [SURVIVOR];
     show(RESEARCH);
     fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    fireEvent.change(screen.getByLabelText(/^Why, in your words/), {
+      target: { value: 'too few trades' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss the survivor' }));
     expect(await screen.findByText('Dismissed (still counted).')).toBeTruthy();
+    expect(calls.filter((c) => c.path.endsWith('/proposals/p1')).map((c) => c.body)).toEqual([
+      { state: 'dismissed', reason: 'too few trades' },
+    ]);
     expect(useHistoryStore.getState().past).toHaveLength(0);
   });
 });

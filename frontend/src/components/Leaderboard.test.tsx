@@ -119,6 +119,7 @@ const SECTORS: Board['sectors'] = [
 
 const board = (run: Board['run'], saved: string[] = []): Board => ({
   profile: 'long_term',
+  fallen: {},
   families: [
     {
       id: 'weekly_trend',
@@ -127,6 +128,7 @@ const board = (run: Board['run'], saved: string[] = []): Board => ({
       axes: [],
       points: 11,
       claude: false,
+      research: false,
     },
   ],
   defaults: DEFAULTS,
@@ -539,7 +541,7 @@ describe('nextVersion', () => {
 });
 
 describe('LeaderboardClaude', () => {
-  it("asks Claude for families, shows the cost, and removes one of Claude's", async () => {
+  it("asks Claude for families, shows the cost, and removes one of Claude's with a reason", async () => {
     const user = userEvent.setup();
     let families: Board['families'] = board(done()).families;
     let asked: unknown = null;
@@ -560,6 +562,7 @@ describe('LeaderboardClaude', () => {
             axes: [],
             points: 5,
             claude: true,
+            research: false,
           },
         ];
         return jsonResponse({
@@ -575,8 +578,8 @@ describe('LeaderboardClaude', () => {
           },
         });
       },
-      '/api/leaderboard/long_term/families/claude_ab12': (_url, init) => {
-        removed = init?.method ?? '';
+      '/api/leaderboard/long_term/families/claude_ab12': (url, init) => {
+        removed = `${init?.method ?? ''} ${url.searchParams.get('reason') ?? ''}`;
         families = families.filter((fam) => !fam.claude);
         return Promise.resolve(new Response(null, { status: 204 }));
       },
@@ -591,10 +594,59 @@ describe('LeaderboardClaude', () => {
       screen.getByText(/100 in · 50 out · 0 from cache · about \$0.01 · Opus 5.5/),
     ).toBeInTheDocument();
     await user.click(within(mine).getByRole('button', { name: 'Remove' }));
-    expect(removed).toBe('DELETE');
+    const remove = screen.getByRole('button', { name: 'Remove the family' });
+    expect(remove).toBeDisabled(); // a reason is asked (BT4)
+    await user.type(screen.getByLabelText(/^Why, in your words/), 'too close & late');
+    await user.click(remove);
+    expect(removed).toBe('DELETE too close & late');
     await waitFor(() => {
       expect(screen.queryByText(/Above the EMA/)).not.toBeInTheDocument();
     });
+  });
+
+  it("marks the research agent's family and a rule that fell before (BT4)", async () => {
+    const found = {
+      id: 'research_p1',
+      name: 'RSI(14) below 30, 10 days',
+      description: 'The agent had already seen these days.',
+      axes: [],
+      points: 3,
+      claude: false,
+      research: true,
+    };
+    const run = { ...done(), rows: [row('weekly_trend', 1), row('research_p1', 2)] };
+    stubApi({
+      '/api/leaderboard/long_term': () =>
+        jsonResponse({
+          ...board(run),
+          families: [...board(run).families, found],
+          fallen: {
+            'weekly_trend:long': {
+              board: 'long_term',
+              name: 'Weekly trend',
+              side: 'long',
+              role: 'beat',
+              stage: 'robustness',
+              why: 'Failed: double costs',
+              at: '2026-11-02T10:00:00Z',
+              tries: 3,
+              passed: null,
+            },
+          },
+        }),
+    });
+    renderWithQuery(<Leaderboard />);
+    expect(
+      await screen.findByText(/RSI\(14\) below 30, 10 days \(Research agent, 3 points\)/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/below 30, 10 days \(3 points\)/)).not.toBeInTheDocument();
+    const rows = within(screen.getByRole('table', { name: 'Leaderboard rows' }));
+    expect(rows.getByRole('rowheader', { name: /^weekly_trend/ })).toHaveTextContent(
+      /Fell before: robustness check, 02\/11\/2026, in 3 runs$/,
+    );
+    expect(rows.getByRole('rowheader', { name: /^research_p1/ })).toHaveTextContent(
+      /it had already seen these days/,
+    );
   });
 
   it('offers no Claude without a key (the tab says it once), and notes the backfill on Day', async () => {

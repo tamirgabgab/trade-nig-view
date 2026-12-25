@@ -159,6 +159,10 @@ describe('StartAccountPanel (AG2)', () => {
     expect(screen.getByLabelText('Daily loss %')).toHaveValue(3);
     fireEvent.click(screen.getByLabelText('Kill switch limit'));
     expect(screen.getByText('Kill switch: off')).toBeInTheDocument();
+    // The stop rule is on until it is taken off, before the start only (BT4).
+    const rule = screen.getByLabelText(/^Pause it when its record falls below/);
+    expect(rule).toBeChecked();
+    fireEvent.click(rule);
     fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));
     await waitFor(() => {
       expect(onStarted).toHaveBeenCalled();
@@ -169,6 +173,7 @@ describe('StartAccountPanel (AG2)', () => {
       model: 'Position — v3 · long+short',
       capital: 100_000,
       limits: { ...LIMITS, daily_loss_pct: 3, kill_drawdown_pct: null },
+      stop_below_band: false,
     });
   });
 

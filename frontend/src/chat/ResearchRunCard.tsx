@@ -7,6 +7,7 @@ import { ApiError, apiDelete, apiGet, errorText, type Schemas } from '../api/cli
 import { AGENT_LOG_KEY, decideProposal, useAgentLog, type Proposal } from '../api/researchAgent.ts';
 import { Button } from '../components/Button.tsx';
 import { amountsIn, format, plural } from '../components/formatNumber.ts';
+import { ReasonDialog } from '../components/ReasonDialog.tsx';
 import { signedPercent as pct } from '../research/format.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './ChatPanel.module.css';
@@ -35,7 +36,7 @@ async function fetchJob(id: string): Promise<JobOut | null> {
  * A research run Claude started (XY11, the user's answer 2): NT7's job in the background, its
  * progress and Stop here; once it ends, its survivors as watcher proposals with their holdout
  * evidence. Apply is NT7's Approve (a watcher linked to the holdout) as one undo step, whose Undo
- * sets the proposal back and deletes the watcher; Dismiss keeps it counted. A run that proposes
+ * sets the proposal back and deletes the watcher; Dismiss asks why and keeps it counted. A run that proposes
  * nothing says so: that is the honest answer.
  */
 export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
@@ -66,6 +67,7 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
     return found === undefined ? [] : [found];
   });
   const [busy, setBusy] = useState<string | null>(null);
+  const [dismissing, setDismissing] = useState<Proposal | null>(null);
   const ui = useUiStore.getState();
 
   const refresh = () => {
@@ -77,30 +79,22 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
   };
   const apply = (x: Proposal) => {
     setBusy(x.id);
-    decideProposal(x.id, 'approved')
+    decideProposal(x.id, { state: 'approved' })
       .then(() => {
         refresh();
         step(
           {
             kind: 'action',
             undo: () => {
-              decideProposal(x.id, 'proposed').then(refresh, failed);
+              decideProposal(x.id, { state: 'proposed' }).then(refresh, failed);
             },
             redo: () => {
-              decideProposal(x.id, 'approved').then(refresh, failed);
+              decideProposal(x.id, { state: 'approved' }).then(refresh, failed);
             },
           },
           `watch “${x.title}”`,
         );
       }, failed)
-      .finally(() => {
-        setBusy(null);
-      });
-  };
-  const dismiss = (x: Proposal) => {
-    setBusy(x.id);
-    decideProposal(x.id, 'dismissed')
-      .then(refresh, failed)
       .finally(() => {
         setBusy(null);
       });
@@ -180,7 +174,7 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
                   variant="ghost"
                   disabled={busy !== null}
                   onClick={() => {
-                    dismiss(x);
+                    setDismissing(x);
                   }}
                 >
                   Dismiss
@@ -192,6 +186,19 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
           </article>
         );
       })}
+      {dismissing !== null && (
+        <ReasonDialog
+          title="Dismiss the survivor"
+          message={`Dismiss “${dismissing.title}”? It stays in the research agent's log and is still counted.`}
+          confirmLabel="Dismiss the survivor"
+          onSubmit={(reason) =>
+            decideProposal(dismissing.id, { state: 'dismissed', reason }).then(refresh)
+          }
+          onClose={() => {
+            setDismissing(null);
+          }}
+        />
+      )}
     </section>
   );
 }

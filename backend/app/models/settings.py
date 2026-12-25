@@ -214,7 +214,9 @@ PageTabResearch = Literal[
     "last",
 ]
 PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "track", "last"]
-PageTabAgents = Literal["recommendations", "ranking", "accounts", "paper", "reviews", "last"]
+PageTabAgents = Literal[
+    "recommendations", "ranking", "accounts", "stages", "paper", "reviews", "last"
+]
 
 
 class StartTabs(BaseModel):

@@ -289,10 +289,10 @@ export interface UiState {
 }
 
 /** A marker's row (LP2): a decision of the journal (Trade plan › Journal), a paper account's
- *  journal row (Agents › Accounts), or the calendar's month ('YYYY-MM'). */
+ *  journal row (Agents › Accounts; null: the account itself, BT4), or the calendar's month ('YYYY-MM'). */
 export type RowTarget =
   | { place: 'journal'; id: string }
-  | { place: 'account'; id: string; row: number }
+  | { place: 'account'; id: string; row: number | null }
   | { place: 'calendar'; id: string };
 export type RowGo = RowTarget & { seq: number };
 

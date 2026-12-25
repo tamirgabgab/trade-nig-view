@@ -42,6 +42,7 @@ export const PAGE_TABS = {
     ['recommendations', 'Recommendations'],
     ['ranking', 'Ranking'],
     ['accounts', 'Accounts'],
+    ['stages', 'Stages'],
     ['paper', 'Paper agents'],
     ['reviews', 'Reviews'],
   ],

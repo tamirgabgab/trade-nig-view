@@ -21,6 +21,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
 import { LimitsFields } from './LimitsFields.tsx';
 import { PassportWarning } from './PassportWarning.tsx';
+import { StopRuleField } from './StopRuleField.tsx';
 import { Button } from '../components/Button.tsx';
 import { useEscape } from '../components/useEscape.ts';
 import { heldBy } from '../components/useHeldSubmit.ts';
@@ -63,6 +64,7 @@ export function StartAccountPanel({
   const defaults = agents.limits[profile];
   const [edited, setLimits] = useState<Limits | null>(null);
   const limits = edited ?? defaults;
+  const [stopRule, setStopRule] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
@@ -91,10 +93,12 @@ export function StartAccountPanel({
     if (model === null) return;
     setBusy(true);
     setError(null);
-    actions.start(profile, model.name, capital, limits).then(onStarted, (e: unknown) => {
-      setError(errorText(e));
-      setBusy(false);
-    });
+    actions
+      .start({ profile, model: model.name, capital, limits, stop_below_band: stopRule })
+      .then(onStarted, (e: unknown) => {
+        setError(errorText(e));
+        setBusy(false);
+      });
   };
 
   return (
@@ -158,6 +162,7 @@ export function StartAccountPanel({
           onCommit={setCapital}
         />
         <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
+        <StopRuleField on={stopRule} onChange={setStopRule} />
         <AgentDefaultButtons
           values={{ account_capital: capital, limits: { ...agents.limits, [profile]: limits } }}
           defaults={{

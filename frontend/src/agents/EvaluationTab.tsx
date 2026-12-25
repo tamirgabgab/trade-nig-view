@@ -33,9 +33,10 @@ function bandText(band: Band, sessions: number): string {
  * agent's) against its models' records. The band and where the record is in it; each statistic
  * with what it needs ("not enough yet" below it); the rolling Sharpe against the out-of-sample
  * one; the forecast's calibration since the start and before it; the practice sessions on its
- * symbols; another forward record over the sessions both have. Nothing here writes.
+ * symbols; another forward record over the sessions both have. A trend portfolio (BT4) has no
+ * trades, forecasts or practice. Nothing here writes.
  */
-export function EvaluationTab({ id }: { id: string }) {
+export function EvaluationTab({ id, trend = false }: { id: string; trend?: boolean }) {
   const [compare, setCompare] = useState<string | null>(null);
   const q = useEvaluation(id, compare);
   if (q.isError)
@@ -102,15 +103,17 @@ export function EvaluationTab({ id }: { id: string }) {
             </td>
             <td>{`${String(e.sessions)} sessions`}</td>
           </tr>
-          <tr>
-            <th scope="row">Closed trades</th>
-            <td>
-              {trades.enough.ok
-                ? `${format(trades.hit_rate, 'fraction')} won; on average ${signedPercent(trades.average_win)} and ${signedPercent(trades.average_loss)}`
-                : '—'}
-            </td>
-            <td>{needs(trades.enough, 'trades')}</td>
-          </tr>
+          {!trend && (
+            <tr>
+              <th scope="row">Closed trades</th>
+              <td>
+                {trades.enough.ok
+                  ? `${format(trades.hit_rate, 'fraction')} won; on average ${signedPercent(trades.average_win)} and ${signedPercent(trades.average_loss)}`
+                  : '—'}
+              </td>
+              <td>{needs(trades.enough, 'trades')}</td>
+            </tr>
+          )}
         </tbody>
       </table>
       <div className={styles.costs}>
@@ -121,24 +124,29 @@ export function EvaluationTab({ id }: { id: string }) {
           <p>{`Not enough yet (${String(e.sessions)} of 63 sessions)`}</p>
         )}
       </div>
-      <CalibrationCard title="Forecast calibration since its start" c={e.calibration} />
-      <CalibrationCard title="Forecast calibration before its start" c={e.history} />
-      <div className={styles.costs}>
-        <h3>You and the model</h3>
-        {p.enough.ok ? (
-          <p>
-            In {String(p.enough.have)} practice sessions on its symbols you beat buy-and-hold{' '}
-            {String(p.beat_hold)} times (sign test p ={' '}
-            <span data-digits>{format(p.p_value, 'stat')}</span>) and the strategy{' '}
-            {String(p.beat_strategy)} times; median annual excess {signedPercent(p.median_excess)}
-            {p.forward_excess != null &&
-              `, the model’s forward excess ${signedPercent(p.forward_excess)}`}
-            .
-          </p>
-        ) : (
-          <p>{notYet(p.enough, 'practice sessions on its symbols at its interval')}</p>
-        )}
-      </div>
+      {!trend && (
+        <>
+          <CalibrationCard title="Forecast calibration since its start" c={e.calibration} />
+          <CalibrationCard title="Forecast calibration before its start" c={e.history} />
+          <div className={styles.costs}>
+            <h3>You and the model</h3>
+            {p.enough.ok ? (
+              <p>
+                In {String(p.enough.have)} practice sessions on its symbols you beat buy-and-hold{' '}
+                {String(p.beat_hold)} times (sign test p ={' '}
+                <span data-digits>{format(p.p_value, 'stat')}</span>) and the strategy{' '}
+                {String(p.beat_strategy)} times; median annual excess{' '}
+                {signedPercent(p.median_excess)}
+                {p.forward_excess != null &&
+                  `, the model’s forward excess ${signedPercent(p.forward_excess)}`}
+                .
+              </p>
+            ) : (
+              <p>{notYet(p.enough, 'practice sessions on its symbols at its interval')}</p>
+            )}
+          </div>
+        </>
+      )}
       <div className={styles.costs}>
         <h3>
           <label>
