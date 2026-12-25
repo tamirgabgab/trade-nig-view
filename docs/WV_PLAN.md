@@ -1,7 +1,7 @@
 # Phase WV — Find it, see it whole, know where it came from (plan)
 
 - Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260), **WV3 done** (2026-12-25, ADR 0263), **WV4
-  done** (2026-12-25, ADR 0267), **WV5 done** (2026-12-25, ADR 0268). Next: WV6.
+  done** (2026-12-25, ADR 0267), **WV5 done** (2026-12-25, ADR 0268), **WV6 in progress** (ADR 0270, steps 2165 to 2174).
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.
@@ -146,13 +146,34 @@ The user's answers (2026-12-25), before any code:
 Decided without asking: Hide amounts hides the amounts and leaves the percents and the shapes (ADR 0254); deposits less withdrawals is one step;
 a click on a day waits for WV6.
 
+## WV6 — a page for a day
+The user's answers (2026-12-25), before any code:
+
+- **The order:** the portfolio's result of the day, what moved it, the market, what fired, what the user did, events and headlines, the
+  day's note; then what was known only later.
+- **Where it opens from:** a square of Day by day, a date of the Calendar and of the Journal's calendar, and a link on Today to the last
+  session's page. Not picked: a date typed in Ctrl+K, and the menu of a candle.
+- **A day's edge:** the exchange's trading day. An alert on a New York stock at 00:30 in Israel is of the session that ended; a headline after
+  the close is of the next session, as the app counts headlines already.
+- **A day with no session** opens, with what it has; the arrows jump to the nearest day with a session, something the user did or a note.
+- **Scope:** the account and the currency picked in Portfolio, so the total is the square's. Both can be changed on the page.
+- **Known later** (how a decision ended, a note or a void added after the day): folded, at the end, with its count.
+- **The agents' paper accounts:** a folded section of its own.
+- **What fired is kept for 365 days** and not 30: the default rises, and a saved 30 becomes 365 once.
+
+Decided without asking: today's own page says "so far"; a day ahead is refused; the movers are of today's watchlists, and the page says so; a
+symbol with no bar on the day is left out, never shown with the bar before it; the movers show percents, not prices (a later split
+rescales the closes); "not kept" is said of the days before the oldest message that is stored, not by the setting; no number of the ledger
+moves, and no Claude tool reads the page.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
 - **WV2:** asked and answered (above).
 - **WV3:** asked and answered (above).
 - **WV4:** asked and answered (above).
 - **WV5:** asked and answered (above).
-- **WV6, WV7:** what stands on the page and in which order; from where it opens.
+- **WV6:** asked and answered (above).
+- **WV7:** what stands on the page and in which order; from where it opens.
 - **WV8:** which numbers first; what opens it on a touch screen and from the keyboard.
 
 ## Left out
