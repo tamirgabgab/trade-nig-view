@@ -1,11 +1,11 @@
 # The paper agent
 
 The Agents view turns a profile's saved model into orders you can read: what the model would do on each of its symbols
-after the last closed bar, and how it would have done since a day you chose. It has six tabs: **Recommendations**
+after the last closed bar, and how it would have done since a day you chose. It has seven tabs: **Home** (what waits for
+you, every paper account in a row, and every rule from an idea to a retired account), **Recommendations**
 (what a profile's saved model would do, written as orders), **Ranking** (what tends to come before a better return
 within its sector), **Accounts** (one live paper account in shekels for each profile, portfolios of several models,
-and [trend portfolios](#a-trend-portfolio)), **Stages** (every rule from an idea to a retired account, and those that
-fell), **Paper agents** (a model run over a window of the past, or forward from a day) and **Reviews** (Claude's
+and [trend portfolios](#a-trend-portfolio)), **Research agent** (a search for conditions worth watching), **Paper agents** (a model run over a window of the past, or forward from a day) and **Reviews** (Claude's
 reviews of a profile's paper records).
 
 Every order, fill and profit here is the backtest engine's, run on the same bars and rules as a backtest in the
@@ -17,8 +17,10 @@ anywhere: see [Paper only](#paper-only).
 
 - **Agents:** the button in the top bar's **Views** group, or "Go to agents" in the command palette. **Chart**
   returns to the chart.
-- **Recommendations**, **Ranking**, **Accounts**, **Stages**, **Paper agents** and **Reviews** (the **Agent pages**
-  tabs): the view opens on Recommendations, then on the tab you left.
+- **Home**, **Recommendations**, **Ranking**, **Accounts**, **Research agent**, **Paper agents** and **Reviews** (the
+  **Agent pages** tabs): the view opens on Home, then on the tab you left. Settings › General ›
+  [Agents opens on](learn:guide-settings#general) picks another. An old address of the Stages tab opens Home, and one
+  of Sectors › Agent opens Research agent.
 - The view opens on the profile shown elsewhere (see **Profile** below); when that profile has no saved model, it
   opens on the profile of the newest saved model instead, unless the address names the profile or a saved model
   led there.
@@ -45,6 +47,60 @@ The money in an account is a number in ChartLab's database.
 
 A recommendation is a model's output, not financial advice: acting on one outside ChartLab is your own decision, and
 nothing in ChartLab follows up on it.
+
+## Home
+
+![Agents › Home on the test data: nothing waits, one paper account in its row, every rule by its stage and the failure log, folded](img/agents-home.png)
+
+**Home** says what waits for you, how each paper account does, and how far every rule got. Nothing is set here and
+nothing is sent: each line is read from the accounts, the boards, the saved models and the research agent.
+
+- **Waiting for you:** a line for each thing only you can do or should know before the next open; a click opens its
+  place.
+  - an account that its [stop rule](#the-stop-rule) or the [kill switch](#limits-and-the-kill-switch) stopped: resume it
+    or retire it. An account you paused yourself is not here;
+  - a rule or a saved model that passed its board and its robustness check and has no paper account yet.
+    One whose profile already runs an account is not here: its line below says to retire that account first;
+  - the [research agent](#research-agent)'s proposals you have not answered;
+  - what each account buys and sells at its next open, or at the price its order waits for.
+  
+  "Nothing waits for you." shows only when every account was read.
+- **Paper accounts:** a row for each account that is not retired; its name opens it.
+  - **Worth** and **Profit:** now, in shekels, and the profit in percent of the starting amount.
+  - **Bought and held:** what the same symbols, bought once at the start, made over the same sessions.
+  - **Its record:** a small curve of its worth since it started.
+  - **Against its band:** **Inside**, **Above** or **Below** what its rule's past expected ([Track record](#track-record));
+    "Not judged yet" under 60 sessions or until their bars arrive, "No band" when its rule has none.
+  - **Sessions to 60:** the sessions left until the record can be judged, or "Reached". An account that was
+    stopped shows a dash.
+
+### Every rule by its stage
+
+Every rule in one list, by how far it got:
+
+| Stage | What is in it |
+|---|---|
+| **Ideas** | the research agent's proposals, and rules that wait for their board to run |
+| **Tested** | rows that did what their board asks out of sample, and saved models, with no account yet |
+| **Paper accounts** | the accounts that trade on paper, paused and stopped ones too |
+| **Retired** | the accounts you ended, with your reason |
+
+- **Bot:** a click opens the place where its next step is done: the board, the account or the proposal.
+- **From**, **Side** and **Judged by:** its board or the research agent, its side, and what its board asked of it (to
+  beat holding, or to cut risk).
+- **Next:** what it lacks to move on: "Run the robustness check", "Open a paper account", "Add the stop rule", how
+  many more sessions its record needs, or why its board did not rank it (too few trades).
+
+### The failure log
+
+Under the stages, folded: its heading says how many rules fell and when the last one did, and a click opens it. A line
+for every rule that fell, so that the same rule is not tried again as if it were new:
+
+- **Fell at:** **Out of sample**, **Holdout**, **Robustness check**, **Paper account** (you retired it) or
+  **Dismissed by you**; **On**, the day; and **Why**: the numbers that failed, or your own words.
+- **Runs:** in how many runs of its board the rule was tried. Another run updates the line and adds none. A rule that
+  passes in a later run keeps its line, with the day it passed.
+- One line for each rule, side and role. On its board, such a row says **Fell before**, with the stage and the day.
 
 ## Recommendations
 
@@ -108,6 +164,9 @@ does not tell you.
   [How late each one is](learn:guide-data#how-late-each-one-is)).
 - **The key line:** the order in one sentence, such as "Buy 37 AAPL at 228.40 or lower", and under it the stop, the
   targets, the money at risk and how long the order is valid. Then the close it was made on.
+- **The key numbers**, under it: the **Expected value after costs** (below, with the forecast) and how far the model is
+  proven: its **Deflated Sharpe**, its **Track record** against the length it needs and its **Holdout, a year**
+  ([The evidence](#the-evidence)).
 - **Order:**
   - **Type:** market, limit, stop, stop-limit, limit on the open or limit on the close
     ([How orders fill](learn:guide-strategies#how-orders-fill) says when each fills and what it pays). A hold has
@@ -144,7 +203,7 @@ does not tell you.
   evidence ladder: a model's ticket). On request only; the ticket's own numbers do not change.
 - **Forecast:** the profile's forecast at the last closed bar ([Forecast probability](learn:forecast-probability)): its **Horizon** in bars
   (Position 5, Long-term 4, Swing 7, Day 12), the **Chance up** and the **Expected return**, a log return in percent.
-  - **Expected value after costs:**
+  - **Expected value after costs** (among the key numbers):
     $$EV = s\,E + 100\,k\,\ln(1 - c)$$
     where $s$ is the side the recommendation leaves (1 long, −1 short, 0 flat), $E$ the expected return, $c$ a fill's
     cost as the engine prices a decision (the commission and the slippage, a fraction of the price; a recommendation
@@ -166,7 +225,8 @@ does not tell you.
 
 ### The evidence
 
-What the leaderboard knew of the model on this symbol when it was saved:
+What the leaderboard knew of the model on this symbol when it was saved. The first three are among the key numbers at the
+top of the ticket, the rest under **Evidence**:
 
 - **Deflated Sharpe** over **N trials:** the chance the out-of-sample Sharpe beats the best of all the configurations
   ever tried on the symbol ([The trial count and the Deflated Sharpe](learn:guide-strategies#the-trial-count-and-the-deflated-sharpe)).
@@ -253,11 +313,13 @@ passes on the trades it expects not to. It is **shown only**: no recommendation,
   "Not enough yet".
 - **The table:** each side's Sharpe a year, its Deflated Sharpe (the filter's configurations count as trials, with
   the leaderboard's), the hit rate, the average win and loss, and the trades taken and passed on. A statistic under
-  its threshold says "Not enough yet", not a number.
+  its threshold has no row: a line under the table names it and says what it has of what it needs ("Sharpe, a year:
+  not enough yet (30 of 60 daily returns)"). With nothing over its threshold there is no table, only the lines.
 - **The curve:** a growth of 100 with the filter (a trade passed on is flat over its bars) against without
   (**Scale:** **Auto**, **Linear** or **Log**).
-- **Refits:** each window's model, or why there is none, the trades it learnt from (earned or not), the features left
-  out and the window's trades it took; the last row is the model the recommendations read.
+- **Refits:** each window's model, the trades it learnt from (earned or not), the features left out and the window's
+  trades it took; the last row is the model the recommendations read. Windows with too few trades for a model are one
+  line: how many of them, and why the newest has none.
 - **The curves:** the recommendations' model, a feature each: its term in the log-odds over the feature's values, ± 2
   posterior deviations shaded. Above the dashed zero, the value raises P(earn). A linear model adds its slope.
 - **P(earn) against whether the trade earned:** its reliability diagram and Brier score, as the forecast's.
@@ -265,7 +327,7 @@ passes on the trades it expects not to. It is **shown only**: no recommendation,
 
 It is walked once a model, in the background (a minute or two), and kept.
 
-![The meta-label filter of a Long-term model on the test data: too few trades for a model yet, so every refit says "Not enough yet" and the filter takes every trade](img/agents-filter.png)
+![The meta-label filter of a Long-term model on the test data: too few trades for a model yet, so one line says why no refit has one, and the filter takes every trade](img/agents-filter.png)
 
 ## Ranking
 
@@ -293,7 +355,9 @@ study, not an order.
   over the composite's own horizons), the **Days** and **Stocks a day**, **Spread, gross** (the top quantile's mean
   return less the bottom's, in the direction set in advance), **Spread, net** (the same less both legs' round trips:
   each stock pays its measured spread, or **Cost a side** when it has none), and the top tranches' **Sharpe** net of costs (a trial). **Passes** at the board's horizon: the
-  composite ranks the stocks; **Fails** or **Not tested**: the board stays empty and says so.
+  composite ranks the stocks; **Fails**, or not tested: the board stays empty and says so. A horizon that could not be
+  tested has no row: one line says how many were not and what is missing ("Not tested: a day needs 30 stocks, and 4
+  have bars"), and with none tested it stands in place of the table.
 - **Each feature alone:** the same columns for each feature at each horizon (two-sided p, q over all sixteen), as
   information: a feature alone does not gate the board, and its line says how it did and whether its IC runs
   against its set direction.
@@ -743,35 +807,61 @@ reinstall after an update.
 **10. Stopping.** `.\scripts\install-agents.ps1 -Remove` deletes the task and stops the hidden backend. The accounts
 stay as they are and decide again whenever a backend runs.
 
-## Stages
+## Research agent
 
-![Every rule by its stage, with what it needs next, and the failure log under them](img/agents-stages.png)
+The research agent (NT7): it searches a closed space of conditions on a set, tests the best of them on the newest
+bars the search never saw, and proposes the few that survive, each with the evidence for and against. It runs as a
+background job in a process of its own, so the chart and the alerts carry on while it works. Paper research only: a
+proposal is a condition to watch, never an order.
 
-**Stages** shows every rule in one list, by how far it got. Nothing is set here: each line is read from the boards, the
-saved models, the research agent and the accounts.
+![Agents › Research agent: a run on the test data and its proposals](img/agents-research.png)
 
-| Stage | What is in it |
-|---|---|
-| **Ideas** | the research agent's proposals, and rules that wait for their board to run |
-| **Tested** | rows that did what their board asks out of sample, and saved models, with no account yet |
-| **Paper accounts** | the accounts that trade on paper, paused and stopped ones too |
-| **Retired** | the accounts you ended, with your reason |
-
-- **Bot:** a click opens the place where its next step is done: the board, the account or the proposal.
-- **From**, **Side** and **Judged by:** its board or the research agent, its side, and what its board asked of it (to
-  beat holding, or to cut risk).
-- **Next:** what it lacks to move on: "Run the robustness check", "Open a paper account", "Add the stop rule", how
-  many more sessions its record needs, or why its board did not rank it (too few trades).
-
-### The failure log
-
-Under the stages, a line for every rule that fell, so that the same rule is not tried again as if it were new:
-
-- **Fell at:** **Out of sample**, **Holdout**, **Robustness check**, **Paper account** (you retired it) or
-  **Dismissed by you**; **On**, the day; and **Why**: the numbers that failed, or your own words.
-- **Runs:** in how many runs of its board the rule was tried. Another run updates the line and adds none. A rule that
-  passes in a later run keeps its line, with the day it passed.
-- One line for each rule, side and role. On its board, such a row says **Fell before**, with the stage and the day.
+- **Set:** the trading universe (the default), the research universe (its members point in time), **Symbols** (one
+  or several typed) or a watchlist, on daily bars. **Side:** long or short. **Horizon** (bars) and **Candidates** (50
+  to 10,000) start at Settings › Quant's [Research agent](learn:guide-settings#quant).
+- **Templates:** the space it draws from: **An output against a level** (RSI under 30), **An output against an
+  output** (a fast EMA over a slow one), **A cross**, **A z-score** (of the close or of RSI over a window), **Rising
+  or falling**, and **The time (weekday, month)** as a filter. Each candidate joins up to three of them, on a coarse
+  grid of parameters from the indicator registry. With fewer candidates than conditions, the single conditions are
+  drawn from every template in turn. **QB8's features** adds the ranking's features (momentum, value
+  against the market, volatility) as conditions.
+- **Goal for Claude (optional):** a goal in words narrows the space to the templates and indicator families Claude
+  picks for it, among the templates checked. Claude reads the goal only, never a symbol, a date or a bar. Without
+  Claude's key a goal is refused; leave it empty for the plain space.
+- **Run the agent:** a background job with its progress and **Cancel**. A symbol that fails is a note in **The run**,
+  not a stop. Every candidate is one trial in the registry, counted on this set, side and horizon for good.
+- **How it tests:** the newest share of the bars (Settings › Quant's **Holdout**, 30 % at first) is the holdout. Its
+  first day is set by the first run on a set, side and horizon and kept: later runs search only the bars before it,
+  and the days since join the holdout. The search ranks every candidate on the older bars only, with purged
+  walk-forward folds, net of the backtests' costs and again at double costs. The best (**Finalists to the holdout**) then meet the holdout once: Benjamini-Hochberg over
+  every candidate this holdout has ever judged, Romano-Wolf's StepM and Hansen's SPA against "no rule", and the
+  Deflated Sharpe with the true number tried. A finalist needs enough occurrences and a positive edge in at least 3
+  of the 4 purged folds; a survivor passes every gate on the holdout: enough occurrences, q, StepM, a positive mean at
+  double costs and a positive edge in most holdout years.
+- **The run:** how the space was chosen, the symbols studied, the holdout's first day and how many runs have looked
+  at it, the candidates of this run and of every run on this set, side and horizon, the notes, and **The other
+  finalists** with the gate each failed. Most runs propose nothing; that is the honest answer when nothing survives.
+- **Proposals:** each card has the rule in words and as an NT3 expression, its discovery and holdout numbers side by
+  side (occurrences, mean net with its interval, median, hit rate, edge, t), the holdout's tests, the double-cost
+  mean, the stability by fold, symbol, year and regime, what an NT4 follow-up would have recorded over the holdout,
+  how many candidates it was chosen from, and **Why this may be luck**. A rule already proposed for the set, side and
+  horizon is not proposed again. **Show** picks the proposals waiting and flagged, or all of them.
+- **Approve:** makes the rule an NT2 watcher (every turn) on the same symbol or watchlist, with an NT4 follow-up plan
+  at the horizon; a set of several typed symbols has to be saved as a watchlist first. Once its live record falls out
+  of the holdout's interval of the mean net, the card is **Flagged for review**.
+- **Test as a strategy:** adds the proposal's rule to the [Leaderboard](learn:guide-strategies#the-leaderboard) of the
+  Position profile, where the next **Run** walks it beside the board's own families; the button then becomes **Open
+  the Position leaderboard**. It can be used with **Approve**, without it, or after it. There the rule trades its own
+  side only, closes after a number of bars (the horizon, or near it) and has the sizes of the board's other rules. The
+  leaderboard runs it on its own symbols, over days the agent had already seen, so a good row there is not new
+  evidence; the paper account after it is.
+- **Dismiss:** asks why, in your words, and keeps the proposal in the log with the reason, still counted among the
+  tries. It also goes into the [failure log](#the-failure-log).
+- **Nightly:** with Settings › Quant's **Run every night** on, the backend runs the agent once a day after the close on
+  the **Nightly set**, and sends its new proposals to Telegram when **Telegram on new nightly proposals** is on.
+- What the agent cannot do: it finds conditions that held on these bars, among a closed list; the more candidates a
+  set has seen, the stricter the tests get, and a survivor can still be luck. More in
+  [Multiple testing](learn:multiple-testing).
 
 ## Paper agents
 

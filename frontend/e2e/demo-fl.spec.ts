@@ -231,11 +231,11 @@ test('Sectors’ tabs in groups, and a term’s definition where it stands', asy
   await page.getByRole('button', { name: 'Sectors', exact: true }).click();
   const sectors = page.getByRole('region', { name: 'Sectors', exact: true });
 
-  await demoStep(page, '1950', 'Sectors: Quant and Studies over the last seven tabs', async () => {
+  await demoStep(page, '1950', 'Sectors: Quant and Studies over the last six tabs', async () => {
     const tabs = sectors.getByRole('tablist', { name: 'Sector research' });
     await expect(tabs.getByText('Quant', { exact: true })).toBeVisible();
     await expect(tabs.getByText('Studies', { exact: true })).toBeVisible();
-    await expect(tabs.getByRole('tab')).toHaveCount(13);
+    await expect(tabs.getByRole('tab')).toHaveCount(12); // the research agent is in Agents (BT5)
   });
 
   await demoStep(

@@ -103,7 +103,7 @@ export interface GeneralSettings {
 
 export const GENERAL_DEFAULTS: GeneralSettings = {
   startView: 'chart',
-  startTabs: { research: 'returns', planner: 'market', agents: 'recommendations' },
+  startTabs: { research: 'returns', planner: 'market', agents: 'home' },
   agentsNewest: true,
   restoreSession: true,
   startSymbol: 'AAPL',

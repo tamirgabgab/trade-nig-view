@@ -35,7 +35,11 @@ function stub() {
 
 describe('AgentsPage (UX6)', () => {
   beforeEach(() => {
-    useUiStore.setState({ view: 'agents', agentsGo: null });
+    useUiStore.setState({
+      view: 'agents',
+      agentsGo: null,
+      pageTabs: { agents: 'recommendations' },
+    });
   });
 
   it("opens on the newest model's profile when the current one has none", async () => {

@@ -11,7 +11,7 @@ import {
   stubApi,
   SYMBOLS,
 } from '../test/render.tsx';
-import { ResearchPage } from './ResearchPage.tsx';
+import { AgentTab } from './AgentTab.tsx';
 
 // The Agent tab (NT7, ADR 0170), on stubbed answers.
 
@@ -130,20 +130,19 @@ function stub(log: AgentLog = { runs: [], proposals: [proposal()] }) {
 }
 
 beforeEach(() => {
-  useUiStore.setState({ view: 'research' });
+  useUiStore.setState({ view: 'agents', pageTabs: { agents: 'research' } });
 });
 
-async function openTab() {
+function openTab() {
   const user = userEvent.setup();
-  render(<ResearchPage className={undefined} />);
-  await user.click(await screen.findByRole('tab', { name: 'Agent' }));
+  render(<AgentTab />);
   return user;
 }
 
-describe('the Agent tab', () => {
+describe('the Research agent tab', () => {
   it('runs the agent on symbols with the templates asked and shows the run', async () => {
     const sent = stub({ runs: [], proposals: [] });
-    const user = await openTab();
+    const user = openTab();
     expect(screen.getByText(/No proposal to show/)).toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Set' }), 'Symbols');
     await user.clear(screen.getByRole('textbox', { name: 'Symbols' }));
@@ -175,7 +174,7 @@ describe('the Agent tab', () => {
 
   it('turns Run off with no template and no QB8', async () => {
     stub();
-    const user = await openTab();
+    const user = openTab();
     for (const name of [
       'An output against a level',
       'An output against an output',
@@ -190,7 +189,7 @@ describe('the Agent tab', () => {
 
   it('shows a proposal with its discovery and holdout side by side, and approves it', async () => {
     const sent = stub();
-    const user = await openTab();
+    const user = openTab();
     const card = await screen.findByRole('article', { name: 'Proposal: RSI(14) below 30' });
     expect(card).toHaveTextContent('rsi(14) < 30');
     const table = within(card).getByRole('table', { name: 'Discovery and holdout' });
@@ -218,7 +217,7 @@ describe('the Agent tab', () => {
 
   it('dismisses with a reason, and tests a proposal as a strategy (BT4)', async () => {
     const sent = stub();
-    const user = await openTab();
+    const user = openTab();
     const card = within(await screen.findByRole('article', { name: 'Proposal: RSI(14) below 30' }));
     await user.click(card.getByRole('button', { name: 'Test as a strategy' }));
     await vi.waitFor(() => {
@@ -243,7 +242,7 @@ describe('the Agent tab', () => {
         proposal({ id: 'p3', title: 'Walked', tested: 'research_p3' }),
       ],
     });
-    const user = await openTab();
+    const user = openTab();
     const watched = within(await screen.findByRole('article', { name: 'Proposal: Watched' }));
     expect(watched.getByRole('button', { name: 'Test as a strategy' })).toBeEnabled();
     expect(watched.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
@@ -262,7 +261,7 @@ describe('the Agent tab', () => {
         proposal({ id: 'p3', title: 'Decayed one', state: 'approved', flagged: true }),
       ],
     });
-    const user = await openTab();
+    const user = openTab();
     const flagged = await screen.findByRole('article', { name: 'Proposal: Decayed one' });
     expect(within(flagged).getByRole('note')).toHaveTextContent('Flagged for review');
     expect(within(flagged).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
@@ -306,7 +305,7 @@ describe('the Agent tab', () => {
       '/api/research/agent/log': () =>
         jsonResponse({ runs: failed ? [failedRun, run] : [run], proposals: [] }),
     });
-    const user = await openTab();
+    const user = openTab();
     await user.click(screen.getByRole('button', { name: 'Run the agent' }));
     expect(await screen.findByLabelText('The run')).toHaveTextContent('4 studied of 5');
     await user.click(screen.getByRole('button', { name: 'Run the agent' }));

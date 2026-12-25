@@ -1,10 +1,10 @@
 # The research agent: a search that cannot buy a finding
 
-**Sectors › Agent** (NT7, ADR 0170) searches a closed space of conditions on a set of symbols for one that would
+**Agents › Research agent** (NT7, ADR 0170) searches a closed space of conditions on a set of symbols for one that would
 have beaten the symbols' own bars after costs, tests its finalists once on a **holdout** the search never read, and
 proposes the few that pass every gate. A proposal is a condition to watch, never an order: **Approve** makes a
 [watcher](learn:watchers) with a [follow-up](learn:follow-up), **Dismiss** keeps it in the log. Most runs propose
-nothing, and that is a correct result. The guide's steps are in [Agent](learn:guide-research#agent). Paper research,
+nothing, and that is a correct result. The guide's steps are in [Research agent](learn:guide-agents#research-agent). Paper research,
 not advice.
 
 ## What it answers

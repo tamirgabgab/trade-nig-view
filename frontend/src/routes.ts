@@ -28,7 +28,6 @@ export const PAGE_TABS = {
     ['relations', 'Relations'],
     ['universe', 'Universe'],
     ['events', 'Events'],
-    ['agent', 'Agent'],
   ],
   planner: [
     ['market', 'Market'],
@@ -39,10 +38,11 @@ export const PAGE_TABS = {
     ['track', 'Track'],
   ],
   agents: [
+    ['home', 'Home'],
     ['recommendations', 'Recommendations'],
     ['ranking', 'Ranking'],
     ['accounts', 'Accounts'],
-    ['stages', 'Stages'],
+    ['research', 'Research agent'],
     ['paper', 'Paper agents'],
     ['reviews', 'Reviews'],
   ],
@@ -63,6 +63,12 @@ export type PageTab<V extends TabbedView> = (typeof PAGE_TABS)[V][number][0];
 
 /** The Agents tabs that show the shared profile: it goes in their address. */
 const PROFILE_TABS: readonly string[] = ['recommendations', 'accounts', 'reviews'];
+/** The addresses of tabs that moved (BT5), as their words were. */
+const MOVED: Record<string, string> = {
+  'agents/stages': 'agents/home',
+  'sectors/agent': 'agents/research',
+  'research/agent': 'agents/research',
+};
 /** A view's word in the address: the name on screen (Research is "Sectors", UX5). */
 const VIEW_SLUG: Record<View, string> = {
   chart: 'chart',
@@ -129,7 +135,8 @@ export function formatRoute({ view, tab, profile }: Route): string {
 
 /** The place an address names, or null when it names none (`#/research` reads as Sectors). */
 export function parseRoute(hash: string): Route | null {
-  const [name, tabName, profileName] = hash.replace(/^#\/?/, '').split('/');
+  const path = hash.replace(/^#\/?/, '');
+  const [name, tabName, profileName] = (MOVED[path] ?? path).split('/');
   const view = VIEW_ORDER.find((v) => VIEW_SLUG[v] === name || v === name);
   if (view === undefined) return null;
   const tab = tabbed(view)

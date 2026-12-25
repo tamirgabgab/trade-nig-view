@@ -270,7 +270,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
       open: [
         'Open proposals',
         () => {
-          ui().openPage('research', 'agent');
+          ui().openPage('agents', 'research');
         },
       ],
       rows: day.proposals.map((p) => (
@@ -278,7 +278,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
           key={p.id}
           title="Open the agent's proposals"
           go={() => {
-            ui().openPage('research', 'agent');
+            ui().openPage('agents', 'research');
           }}
         >
           <span className={styles.main}>{p.title}</span>

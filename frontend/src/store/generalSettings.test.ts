@@ -24,7 +24,8 @@ describe('Settings › General (DEF3)', () => {
     expect(
       sanitizeGeneral({
         startView: 'home',
-        startTabs: { research: 'nope', planner: 7 },
+        // A tab that moved (BT5): Stages is in Home, the research agent in Agents.
+        startTabs: { research: 'agent', planner: 7, agents: 'stages' },
         startSymbol: '',
         startInterval: '2D',
         confirm: 'sometimes',
@@ -52,7 +53,7 @@ describe('Settings › General (DEF3)', () => {
     const last = { view: 'agents', pageTabs: { planner: 'withdraw', agents: 'reviews' } } as const;
     expect(startPlace(GENERAL_DEFAULTS, last)).toEqual({
       view: 'chart',
-      pageTabs: { research: 'returns', planner: 'market', agents: 'recommendations' },
+      pageTabs: { research: 'returns', planner: 'market', agents: 'home' },
     });
     const general = {
       ...GENERAL_DEFAULTS,

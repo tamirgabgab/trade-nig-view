@@ -182,13 +182,20 @@ function Result({
       </p>
 
       <h3 className={styles.subhead}>The gate: the composite, its direction set in advance</h3>
-      <Tests label="Composite tests" tests={r.composite} name={() => 'Composite'} sign={() => 1} />
+      <Tests
+        label="Composite tests"
+        r={r}
+        tests={r.composite}
+        name={() => 'Composite'}
+        sign={() => 1}
+      />
       <p className={styles.note}>
         {`One-sided p: the four features' signed z-scores averaged, each sign set before the data; ${method} over its own ${count(r.composite.length)} horizons.`}
       </p>
       <h3 className={styles.subhead}>Each feature alone (information)</h3>
       <Tests
         label="Feature tests"
+        r={r}
         tests={r.tests}
         name={(id) => r.features.find((f) => f.id === id)?.name ?? id}
         sign={(id) => r.features.find((f) => f.id === id)?.sign ?? 1}
@@ -289,57 +296,80 @@ function Result({
   );
 }
 
+/** Why some of the tests did not run (the backend's `feature_why`), in one line. */
+function untested(missing: readonly FeatureTest[], of: number, r: RankingSummary): string {
+  const which =
+    missing.length === of ? 'Not tested' : `${count(missing.length)} of ${count(of)} not tested`;
+  const empty = missing.some((t) => t.ic === null || t.days === 0);
+  const short = missing.some((t) => t.ic !== null && t.days > 0);
+  return `${which}: ${[
+    ...(empty
+      ? [`a day needs ${count(r.min_stocks)} stocks, and ${count(r.stocks)} have bars`]
+      : []),
+    ...(short ? ['too few days, or no spread between them'] : []),
+  ].join('; ')}.`;
+}
+
 function Tests({
   label,
+  r,
   tests,
   name,
   sign,
 }: {
   label: string;
+  r: RankingSummary;
   tests: FeatureTest[];
   name: (id: string) => string;
   sign: (id: string) => number;
 }) {
+  const run = tests.filter((t) => t.p !== null);
+  const missing = tests.filter((t) => t.p === null);
   return (
-    <table className={styles.table} aria-label={label}>
-      <thead>
-        <tr>
-          <th scope="col">Test</th>
-          <th scope="col">Days ahead</th>
-          <th scope="col">Rank-IC</th>
-          <th scope="col">NW t</th>
-          <th scope="col">p</th>
-          <th scope="col">q</th>
-          <th scope="col">Days</th>
-          <th scope="col">Stocks a day</th>
-          <th scope="col">Spread, gross</th>
-          <th scope="col">Spread, net</th>
-          <th scope="col">Sharpe</th>
-          <th scope="col">Verdict</th>
-        </tr>
-      </thead>
-      <tbody>
-        {tests.map((t) => {
-          const [gross, net] = spread(t, sign(t.feature));
-          return (
-            <tr key={`${t.feature}-${String(t.h)}`}>
-              <th scope="row">{name(t.feature)}</th>
-              <td>{count(t.h)}</td>
-              <td data-digits>{stat(t.ic)}</td>
-              <td>{format(t.t, 'ratio')}</td>
-              <td data-digits>{stat(t.p)}</td>
-              <td data-digits>{stat(t.q)}</td>
-              <td>{count(t.days)}</td>
-              <td>{count(t.stocks)}</td>
-              <td>{share(gross)}</td>
-              <td>{share(net)}</td>
-              <td>{format(t.sharpe, 'ratio')}</td>
-              <td>{t.p == null ? 'Not tested' : t.passed ? 'Passes' : 'Fails'}</td>
+    <>
+      {run.length > 0 && (
+        <table className={styles.table} aria-label={label}>
+          <thead>
+            <tr>
+              <th scope="col">Test</th>
+              <th scope="col">Days ahead</th>
+              <th scope="col">Rank-IC</th>
+              <th scope="col">NW t</th>
+              <th scope="col">p</th>
+              <th scope="col">q</th>
+              <th scope="col">Days</th>
+              <th scope="col">Stocks a day</th>
+              <th scope="col">Spread, gross</th>
+              <th scope="col">Spread, net</th>
+              <th scope="col">Sharpe</th>
+              <th scope="col">Verdict</th>
             </tr>
-          );
-        })}
-      </tbody>
-    </table>
+          </thead>
+          <tbody>
+            {run.map((t) => {
+              const [gross, net] = spread(t, sign(t.feature));
+              return (
+                <tr key={`${t.feature}-${String(t.h)}`}>
+                  <th scope="row">{name(t.feature)}</th>
+                  <td>{count(t.h)}</td>
+                  <td data-digits>{stat(t.ic)}</td>
+                  <td>{format(t.t, 'ratio')}</td>
+                  <td data-digits>{stat(t.p)}</td>
+                  <td data-digits>{stat(t.q)}</td>
+                  <td>{count(t.days)}</td>
+                  <td>{count(t.stocks)}</td>
+                  <td>{share(gross)}</td>
+                  <td>{share(net)}</td>
+                  <td>{format(t.sharpe, 'ratio')}</td>
+                  <td>{t.passed ? 'Passes' : 'Fails'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {missing.length > 0 && <p className={styles.note}>{untested(missing, tests.length, r)}</p>}
+    </>
   );
 }
 

@@ -9,6 +9,7 @@
 }
 
 .scale {
+  position: relative; /* the hidden reason stays in it */
   display: flex;
   gap: var(--space-2);
   align-items: center;

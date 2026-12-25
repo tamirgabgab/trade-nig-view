@@ -1,6 +1,6 @@
 # ADR 0266 — A bot's stages, and the log of what fell
 
-- Status: Accepted (2026-12-25)
+- Status: Accepted (2026-12-25); Stages is part of Agents › Home since ADR [0269](0269-agents-opens-on-what-waits.md)
 - Round: BT4 (`docs/BT_PLAN.md`). Builds on ADR [0050](0050-leaderboard-final-models.md),
   [0170](0170-research-agent.md) (the research agent) and [0261](0261-one-account-of-many-assets.md). No `app.db`
   migration (one document beside the boards), no new dependency.

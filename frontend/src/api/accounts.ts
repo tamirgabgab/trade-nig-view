@@ -64,25 +64,31 @@ export const usePaperFills = (symbol: string, enabled: boolean) =>
     refetchInterval: pollMs,
   });
 
-export const useAccountView = (id: string | null) =>
-  useQuery({
-    queryKey: [...ACCOUNTS_KEY, id],
-    queryFn: () => apiGet(path(id ?? ''), (b) => need(b, 'curve', 'account') as AccountView),
-    enabled: id !== null,
-    refetchInterval: pollMs,
-  });
+const viewQuery = (id: string | null) => ({
+  queryKey: [...ACCOUNTS_KEY, id],
+  queryFn: () => apiGet(path(id ?? ''), (b) => need(b, 'curve', 'account') as AccountView),
+  enabled: id !== null,
+  refetchInterval: pollMs,
+});
+
+export const useAccountView = (id: string | null) => useQuery(viewQuery(id));
+
+/** Several accounts' views, each shown as it comes (Agents › Home, BT5). */
+export const useAccountViews = (ids: readonly string[]) =>
+  useQueries({ queries: ids.map(viewQuery) });
 
 export type Lifecycle = Schemas['Lifecycle'];
 export type Bot = Schemas['Bot'];
 export type Fall = Schemas['Fall'];
 
 /** Every bot by its stage, and the failure log (BT4, ADR 0266): read again at each visit, since a
- *  board's run and a proposal change it too. */
+ *  board's run and a proposal change it too, and as often as the accounts, which may stop. */
 export const useLifecycle = () =>
   useQuery({
     queryKey: [...ACCOUNTS_KEY, 'lifecycle'],
     queryFn: () => apiGet('/lifecycle', (b) => need(b, 'bots', 'lifecycle') as Lifecycle),
     refetchOnMount: 'always',
+    refetchInterval: pollMs,
   });
 
 const modelsQuery = (profile: ProfileId) => ({

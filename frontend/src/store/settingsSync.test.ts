@@ -551,6 +551,26 @@ describe('settings sync (DEF0)', () => {
     }
   });
 
+  it('imports a file from before BT5 with the start tabs that moved (BT5)', async () => {
+    const server = backend(0);
+    stop = startSettingsSync();
+    const old = appDefaults();
+    for (const [version, saved, read] of [
+      [5, { research: 'agent', agents: 'stages' }, { research: 'returns', agents: 'home' }],
+      [5, { research: 'map', agents: 'recommendations' }, { research: 'map', agents: 'home' }],
+      [5, { research: 'last', agents: 'paper' }, { research: 'last', agents: 'paper' }],
+      [6, { research: 'map', agents: 'ranking' }, { research: 'map', agents: 'ranking' }],
+    ] as const) {
+      const start_tabs = { ...old.general.start_tabs, ...saved };
+      await importSettings({
+        app: 'ChartLab settings',
+        schema_version: version,
+        settings: { ...old, general: { ...old.general, start_tabs } },
+      });
+      expect(server.settings.general.start_tabs).toMatchObject(read);
+    }
+  });
+
   it('moves the favourites and tool options this browser kept before DEF10 in once', async () => {
     // As the old code wrote them (zustand persist: the state under "state").
     localStorage.setItem(

@@ -103,8 +103,8 @@ function relationText(r: NonNullable<Ticket['relation']>): string {
 
 /**
  * One recommendation as an order ticket (AG1b mock "ticket A"): the order in one sentence, then
- * its order, exits and context beside its size, forecast and evidence. Every number is the
- * backend's (`app.agent.recommend`).
+ * its expected value beside how far its model is proven (BT5), then its order, exits and context
+ * beside its size, forecast and evidence. Every number is the backend's (`app.agent.recommend`).
  */
 export function TicketView({
   ticket: t,
@@ -144,6 +144,30 @@ export function TicketView({
       <p className={styles.muted}>
         As of the close of {when(t.time)}: {formatPrice(t.close, 2)}
       </p>
+      <dl className={styles.list} aria-label="Key numbers">
+        <Row term="Expected value after costs" value={signedPercent(t.expected_value)} />
+        {e && (
+          <>
+            <Row
+              term="Deflated Sharpe"
+              value={
+                e.deflated_sharpe != null
+                  ? `${format(e.deflated_sharpe, 'ratio')} over ${String(e.trials)} trials`
+                  : null
+              }
+            />
+            <Row term="Track record" value={trackText(e)} />
+            <Row
+              term="Holdout, a year"
+              value={
+                e.holdout_return != null && e.holdout_hold_return != null
+                  ? `${signedPercent(100 * e.holdout_return)} vs buy-and-hold ${signedPercent(100 * e.holdout_hold_return)}`
+                  : null
+              }
+            />
+          </>
+        )}
+      </dl>
       <div className={styles.sections}>
         <div>
           <section aria-labelledby="ticket-order">
@@ -251,7 +275,6 @@ export function TicketView({
                 term="Expected return"
                 value={forecast ? signedPercent(forecast.expected) : null}
               />
-              <Row term="Expected value after costs" value={signedPercent(t.expected_value)} />
               {t.filter != null && <Row term="Meta-label filter" value={filterText(t.filter)} />}
               {t.relation != null && (
                 <Row term="Correlation with its sector" value={relationText(t.relation)} />
@@ -263,28 +286,11 @@ export function TicketView({
             {e ? (
               <dl className={styles.list}>
                 <Row
-                  term="Deflated Sharpe"
-                  value={
-                    e.deflated_sharpe != null
-                      ? `${format(e.deflated_sharpe, 'ratio')} over ${String(e.trials)} trials`
-                      : null
-                  }
-                />
-                <Row
                   term="Its family"
                   value={
                     e.survives == null
                       ? null
                       : `${familyVerdict({ survives: e.survives })} against buy-and-hold`
-                  }
-                />
-                <Row term="Track record" value={trackText(e)} />
-                <Row
-                  term="Holdout, a year"
-                  value={
-                    e.holdout_return != null && e.holdout_hold_return != null
-                      ? `${signedPercent(100 * e.holdout_return)} vs buy-and-hold ${signedPercent(100 * e.holdout_hold_return)}`
-                      : null
                   }
                 />
                 <Row term="Forward record" value={forwardText(forward)} />

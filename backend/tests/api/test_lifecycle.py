@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app.analysis.agent_space import ATOMS
 from app.api import agent, failures, leaderboard
 from app.api.failures import Fall, Seen, fold
+from app.backtest.passport import Passport
 from app.backtest.profiles import ProfileId
 from app.models.event_research import StudySet
 from tests.api import test_accounts as live
@@ -136,6 +137,7 @@ def test_a_row_goes_from_tested_to_an_account_to_retired(
         for w in ("fixed", "search", "average")
     ]
     assert _life(api)["failures"] == []
+    assert not any(b["waiting"] for b in tested)
     account = _start(api, "fixed", stop_below_band=False)
     assert [b["id"] for b in _bots(api, "tested")] == ["search", "average"]
     (paper,) = _bots(api, "paper")
@@ -146,7 +148,9 @@ def test_a_row_goes_from_tested_to_an_account_to_retired(
         "Its rule has not passed a robustness check",
     ]
     api.post(f"/api/accounts/{account['id']}/pause")
-    assert _bots(api, "paper")[0]["needs"][-1] == "Paused by you: resume it or retire it"
+    (paused,) = _bots(api, "paper")
+    assert paused["needs"][-1] == "Paused by you: resume it or retire it"
+    assert (paused["waiting"], paused["left"]) == (False, 60)  # the user's own pause: no surprise
     clock.now = live._at(live._closes(date(2026, 11, 2), date(2026, 11, 2))[0] + 3600)  # pyright: ignore[reportPrivateUsage]
     api.post(f"/api/accounts/{account['id']}/retire", json=WHY)
     assert _bots(api, "paper") == []
@@ -160,6 +164,34 @@ def test_a_row_goes_from_tested_to_an_account_to_retired(
     assert [b["id"] for b in _bots(api, "tested")] == ["search", "average"]
 
 
+def test_a_rule_waits_for_the_user_once_all_it_lacks_is_an_account(
+    api: TestClient, run: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _passing(api, monkeypatch)
+    store = _state(api).leaderboard
+    revision, document = store.get("portfolio")[:2]
+    test = {"id": "costs", "passed": True, "kept": 0.9}
+    document["rows"]["fixed"]["passport"] = Passport(
+        made=date(2026, 11, 20), keep_pct=50, sharpe=1, tests=[]
+    ).model_dump(mode="json") | {"tests": [test]}
+    store.put("portfolio", revision, document)
+    assert [(b["id"], b["waiting"]) for b in _bots(api, "tested")] == [
+        ("fixed", True),
+        ("search", False),
+        ("average", False),
+    ]
+    _start(api, "fixed")
+    assert not any(b["waiting"] for b in _life(api)["bots"])
+
+
+def test_a_proposal_waits_until_it_is_decided(client: TestClient) -> None:
+    where = StudySet(kind="universe")
+    _store(client, _proposal("p1", where), _proposal("p2", where))
+    assert [b["waiting"] for b in _bots(client, "idea")] == [True, True]
+    client.put("/api/research/agent/proposals/p1", json={"state": "approved"})
+    assert {b["id"]: b["waiting"] for b in _bots(client, "idea")} == {"p1": False, "p2": True}
+
+
 def test_an_account_on_a_saved_model_without_its_row_has_a_line_of_its_own(
     api: TestClient, clock: Clock, model: str
 ) -> None:
@@ -170,6 +202,26 @@ def test_an_account_on_a_saved_model_without_its_row_has_a_line_of_its_own(
     api.post(f"/api/accounts/{account['id']}/retire", json=WHY)
     (line,) = _life(api)["failures"]
     assert (line["board"], line["name"], line["stage"]) == ("account", account["name"], "paper")
+
+
+def test_a_rule_is_told_to_open_an_account_only_when_its_profile_may(
+    api: TestClient, model: str, run: dict[str, Any]
+) -> None:
+    """A profile has one account (ADR 0090), a paused one too; a portfolio's is not its."""
+
+    def needs() -> str:
+        return next(b["needs"][-1] for b in _bots(api, "tested") if b["id"] == other)
+
+    other = model.replace("v1", "v2")
+    store = _state(api).strategies
+    store.put(other, 0, store.get(model)[1])
+    _start(api)  # a trend portfolio's, on the same profile
+    assert needs() == "Open a paper account"
+    account = live._open(api)["id"]  # pyright: ignore[reportPrivateUsage]
+    assert api.post(f"/api/accounts/{account}/pause").status_code == 200
+    assert needs() == "Retire its profile's paper account, then open one on it"
+    body = {"profile": "position", "model": other, "capital": 100_000}
+    assert api.post("/api/accounts", json=body).status_code == 409
 
 
 # --- Test as a strategy -----------------------------------------------------------------------

@@ -1498,16 +1498,40 @@ def _portfolio_board(api: Api) -> str:
     return f"{len(portfolio)} ways ranked; robustness checks kept on the boards: {len(checks)}"
 
 
+def _home(api: Api) -> str:
+    """What waits on Agents' Home: each kind by its own reason, and the sessions left until an
+    account can be judged only while it goes on."""
+    bots = private(api, "/lifecycle", "Agents' Home")["bots"]
+    accounts = {a["id"]: a for a in private(api, "/accounts", "the paper accounts")}
+    waiting = [b for b in bots if b["waiting"]]
+    need(all(b["needs"] for b in waiting), "a line that waits does not say for what")
+    for bot in bots:
+        if bot["kind"] != "account":
+            continue
+        account = accounts[bot["id"]]
+        need(
+            bot["waiting"] == (account["status"] == "stopped" or account["paused_by_rule"]),
+            "an account waits without having been stopped, or was stopped and does not wait",
+        )
+        need(
+            (bot["left"] is None) == (account["status"] in ("stopped", "retired")),
+            "the sessions left are not those of an account that goes on",
+        )
+    if not bots:
+        raise Skip("no rule yet: run a board in Strategy > Leaderboard")
+    return f"{len(waiting)} waiting, beside the next opens; {len(bots)} rules"
+
+
 def _stages(api: Api) -> str:
-    """Every paper account once in Stages, at its own stage; a stop rule that fired only on a record
-    long enough; a trend portfolio's shares within its whole; and a reason for every fall."""
-    life = private(api, "/lifecycle", "the Stages tab")
+    """Every paper account once, at its own stage; a stop rule that fired only on a record long
+    enough; a trend portfolio's shares within its whole; and a reason for every fall."""
+    life = private(api, "/lifecycle", "Agents' Home")
     accounts = private(api, "/accounts", "the paper accounts")
     bots, failures = life["bots"], life["failures"]
     staged = sorted((b["id"], b["stage"] == "retired") for b in bots if b["kind"] == "account")
     need(
         staged == sorted((a["id"], a["status"] == "retired") for a in accounts),
-        "the accounts of Stages are not those of Accounts",
+        "the accounts of Home's stages are not those of Accounts",
     )
     for account in accounts:
         rule = account["stop_rule"]
@@ -2056,9 +2080,12 @@ CHECKS: list[Check] = [
     Check("2092 [BT1]", "the diversified ETFs, and each last run by its own yardstick", _yardstick),
     Check("2111 [BT3]", "the Portfolio board and the robustness checks", _portfolio_board),
     Check("2122 [WV3]", "Ctrl+K's calculator: the dollar from both sources", _dollar),
-    Check("2132 [BT4]", "Stages: the accounts, their stop rules and the failure log", _stages),
+    Check(
+        "2132 [BT4]", "Agents' Home: the accounts, their stop rules and the failure log", _stages
+    ),
     Check("2143 [WV4]", "the wall's change over a year against Sectors", _wall),
     Check("2153 [WV5]", "the way of the money, and the days, against the profit", _value_way),
+    Check("2162 [BT5]", "Agents' Home: what waits for you, and why", _home),
 ]
 
 

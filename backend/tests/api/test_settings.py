@@ -184,6 +184,32 @@ def test_a_saved_v4_rate_of_zero_becomes_the_new_two_percent(client: TestClient)
         assert got["risk_fall_pct"] == 50
 
 
+def test_a_saved_v5_start_tab_moves_to_the_agents_home_once(client: TestClient) -> None:
+    """BT5 (schema v6): Stages is in Home and the research agent left Sectors, so a document that
+    names them still reads; Recommendations (the old default) becomes Home, and stays when picked
+    again."""
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    for agents, sectors, read in (
+        ("recommendations", "agent", ("home", "returns")),
+        ("stages", "map", ("home", "map")),
+        ("accounts", "last", ("accounts", "last")),
+    ):
+        v5 = AppSettings().model_dump(mode="json")
+        v5["general"]["start_tabs"] = {"research": sectors, "planner": "home", "agents": agents}
+        store.put("app", store.revision("app"), {"schema_version": 5, **v5})
+        got = client.get("/api/settings")
+        assert got.status_code == 200, got.text
+        tabs = got.json()["settings"]["general"]["start_tabs"]
+        assert (tabs["agents"], tabs["research"], tabs["planner"]) == (*read, "home")
+    settings = client.get("/api/settings").json()
+    settings["settings"]["general"]["start_tabs"]["agents"] = "recommendations"
+    body = {"revision": settings["revision"], "settings": settings["settings"]}
+    saved = client.put("/api/settings", json=body).json()
+    assert saved["settings"]["general"]["start_tabs"]["agents"] == "recommendations"
+    again = client.get("/api/settings").json()["settings"]
+    assert again["general"]["start_tabs"]["agents"] == "recommendations"
+
+
 def test_follow_windows_takes_a_preset_of_its_family(client: TestClient) -> None:
     """ER3: the day's preset is a light one and the night's a dark one."""
     for field, wrong in (("day_theme", "midnight"), ("night_theme", "paper")):
@@ -235,7 +261,7 @@ def test_the_interface_defaults_are_todays(client: TestClient) -> None:
     assert general["start_tabs"] == {
         "research": "returns",
         "planner": "market",
-        "agents": "recommendations",
+        "agents": "home",
     }
     assert (general["start_symbol"], general["start_interval"]) == ("AAPL", "1D")
     assert general["restore_session"]

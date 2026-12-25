@@ -105,10 +105,11 @@ test('the Planner and the Agents show at most 2 decimals', async ({ page }) => {
   const agents = page.getByRole('region', { name: 'Agents' });
   await expect(agents).toBeVisible();
   for (const tab of [
+    'Home',
     'Recommendations',
     'Ranking',
     'Accounts',
-    'Stages',
+    'Research agent',
     'Paper agents',
     'Reviews',
   ]) {
@@ -173,8 +174,10 @@ test('the watch board, Follow-ups, Events and Agent show at most 2 decimals (NT8
     await expect.poll(() => overlong(page), { message: 'events' }).toEqual([]);
 
     // Agent: the run, its finalists and a proposal card.
-    await research.getByRole('tab', { name: 'Agent' }).click();
-    await expect(research.getByText('RSI(14) below 30').first()).toBeVisible();
+    await view(page, /^Agents$/);
+    const agents = page.getByRole('region', { name: 'Agents', exact: true });
+    await agents.getByRole('tab', { name: 'Research agent' }).click();
+    await expect(agents.getByText('RSI(14) below 30').first()).toBeVisible();
     await expect.poll(() => overlong(page), { message: 'agent' }).toEqual([]);
   } finally {
     await page.request.delete(`/api/alerts/${made.id}`);

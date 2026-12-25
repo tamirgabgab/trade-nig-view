@@ -460,9 +460,14 @@ user's machine.
   tick that you have seen it.
 - **A bot's life, from an idea to its end** (BT4, ADRs 0264 to 0266): any row of the Portfolio board can trade on paper, with
   what the next open buys and sells; a new account is paused when its record falls below what its past expected, from 60
-  sessions on; **Agents › Stages** shows every rule by its stage with what it still lacks, and under it a log of the rules
+  sessions on; **Agents › Home** shows every rule by its stage with what it still lacks, and under it a log of the rules
   that fell, at which stage, why and in how many runs; ending an account or dismissing a rule asks why, in your words; and
   a proposal of the research agent can be tested as a strategy on the leaderboard.
+- **Agents opens on what waits for you** (BT5, ADR 0269): accounts that were stopped, rules ready for a paper account,
+  the research agent's proposals and what each account buys and sells at its next open; under them every paper account in a
+  row (its worth, its profit beside holding, a small curve, its band, the sessions left until it can be judged). The
+  research agent moved there from Sectors, a recommendation shows how far its model is proven beside its expected
+  value, and a table with nothing in it is one line that says what is missing.
 - Backtests by sector: a watchlist run split by sector (what each sector added to the one portfolio, and its
   stocks alone on the full capital against buy-and-hold of its ETF), and the leaderboard read on one sector's
   symbols or filled with a sector's stocks.
@@ -782,7 +787,7 @@ user's machine.
 - Rules and logic, page by page (LK16, ADR 0246): one learn page to start from, for the language, the watchers, the Watch
   board, the Logic analyzer, the Phase plane, the Schematic and the state machines. Every one of them says the same of a rule
   on the same bar: random rules are held to it in the tests.
-- The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
+- The research agent (NT7, ADR 0170): Agents › Research agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees
   (purged folds, double costs, Benjamini-Hochberg over every candidate the holdout judged, StepM and SPA against no

@@ -1,14 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { agentLog } from './agentLog.ts';
-import { deleteStrategy, removeModel } from './agentModel.ts';
+import { deleteStrategy, pastTrendAccount, removeModel, saveEdgeModel } from './agentModel.ts';
 import { demoStep, RECORDING, saveDemo } from './demo.ts';
 import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
 
 /**
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
- * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0264 to 0266): 2127 to 2131.
+ * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0264 to 0266): 2127 to 2131; BT5
+ * (ADR 0269): 2158 to 2161.
  */
 
 let model: string | null = null;
@@ -284,13 +285,13 @@ test('one account of many assets, its robustness, and its life on paper', async 
   await demoStep(
     page,
     '2128',
-    'Agents › Stages: every bot by its stage, from an idea to a paper account, with what it lacks to move on',
+    'Agents › Home: every bot by its stage, from an idea to a paper account, with what it lacks to move on',
     async () => {
-      await agents.getByRole('tab', { name: 'Stages' }).click();
+      await agents.getByRole('tab', { name: 'Home' }).click();
       await expect(bots.getByRole('row', { name: /^My trend/ })).toContainText(
         '60 more sessions before its record can be judged',
       );
-      await expectAccessible(page, 'Stages');
+      await expectAccessible(page, 'Home');
       await expectUncut(page, agents);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.screenshot({ path: 'test-results/bt-stages.png' });
@@ -310,7 +311,8 @@ test('one account of many assets, its robustness, and its life on paper', async 
       await dialog.getByLabel(/^Why, in your words/).fill('It trades more than I want');
       await retire.click();
       await expect(dialog).toBeHidden();
-      await agents.getByRole('tab', { name: 'Stages' }).click();
+      await agents.getByRole('tab', { name: 'Home' }).click();
+      await agents.getByText(/^Failure log: \d+ rules? fell, the last on /).click();
       const log = agents.getByRole('table', { name: 'Failure log' });
       await expect(
         log.getByRole('row').filter({ hasText: 'It trades more than I want' }),
@@ -347,12 +349,12 @@ test("the research agent's proposal as a strategy", async ({ page }) => {
   await demoStep(
     page,
     '2131',
-    'Sectors › Agent: Test as a strategy puts a proposal on the Position leaderboard, beside Approve and Dismiss',
+    'Agents › Research agent: Test as a strategy puts a proposal on the Position leaderboard, beside Approve and Dismiss',
     async () => {
-      await page.getByRole('button', { name: 'Sectors', exact: true }).click();
-      const research = page.getByRole('region', { name: 'Sectors', exact: true });
-      await research.getByRole('tab', { name: 'Agent' }).click();
-      const card = research.getByRole('article', { name: 'Proposal: RSI(14) below 30' });
+      await page.getByRole('button', { name: 'Agents', exact: true }).click();
+      const agents = page.getByRole('region', { name: 'Agents', exact: true });
+      await agents.getByRole('tab', { name: 'Research agent' }).click();
+      const card = agents.getByRole('article', { name: 'Proposal: RSI(14) below 30' });
       await expect(card.getByRole('button', { name: 'Approve' })).toBeVisible();
       await expect(card.getByRole('button', { name: 'Dismiss' })).toBeVisible();
       await card.getByRole('button', { name: 'Test as a strategy' }).click();
@@ -364,6 +366,104 @@ test("the research agent's proposal as a strategy", async ({ page }) => {
       await go.click();
       const board = page.getByRole('region', { name: 'Leaderboard', exact: true });
       await expect(board.getByRole('radio', { name: 'Position' })).toBeChecked();
+    },
+  );
+});
+
+test("Agents' Home, and how far a recommendation is proven", async ({ page }) => {
+  test.setTimeout(RECORDING ? 600_000 : 300_000);
+  await pastTrendAccount(page.request); // first: it deletes the model's symbols
+  model = await saveEdgeModel(page.request);
+  // No condition survives on the E2E data: the agent's log is served, and so is what it asks for.
+  await page.route('**/api/research/agent/log', (route) => route.fulfill({ json: agentLog() }));
+  await page.route('**/api/lifecycle', async (route) => {
+    const life = (await (await route.fetch()).json()) as { bots: object[] };
+    const proposal = { kind: 'proposal', stage: 'idea', id: 'p1', name: 'RSI(14) below 30' };
+    const none = { board: null, side: 'long', role: null, since: null, why: null, left: null };
+    life.bots.push({ ...none, ...proposal, needs: ['Approve it'], waiting: true });
+    await route.fulfill({ json: life });
+  });
+  await freshStart(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const agents = page.getByRole('region', { name: 'Agents', exact: true });
+
+  await demoStep(
+    page,
+    '2158',
+    'Agents opens on Home: what waits for you first, then each paper account in a row, then every rule by its stage',
+    async () => {
+      await page.getByRole('button', { name: 'Agents', exact: true }).click();
+      await expect(agents.getByRole('tab', { name: 'Home' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(agents.getByRole('list', { name: 'Waiting for you' })).toContainText(
+        'RSI(14) below 30 of the research agent',
+      );
+      const row = agents
+        .getByRole('table', { name: 'Paper accounts' })
+        .getByRole('row', { name: /^Trend portfolio, Fixed/ });
+      await expect(row).toContainText(/₪[\d,.]+/);
+      await expect(row).toContainText('Not judged yet');
+      await expect(row.locator('polyline')).toBeVisible();
+      await expectAccessible(page, 'Home');
+      await expectUncut(page, agents);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.screenshot({ path: 'test-results/bt-home.png' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2159',
+    'The research agent is a tab of Agents now, and its old address in Sectors leads there',
+    async () => {
+      await agents.getByRole('button', { name: 'RSI(14) below 30' }).first().click();
+      const card = agents.getByRole('article', { name: 'Proposal: RSI(14) below 30' });
+      await expect(card).toBeVisible();
+      await page.evaluate(() => {
+        location.hash = '#/sectors/agent';
+      });
+      await expect(card).toBeVisible();
+      await expect(page).toHaveURL(/#\/agents\/research-agent$/);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2160',
+    'A recommendation: beside the expected value, how far its model is proven (Deflated Sharpe, record, holdout)',
+    async () => {
+      await agents.getByRole('tab', { name: 'Recommendations' }).click();
+      await agents
+        .getByRole('radiogroup', { name: 'Profile' })
+        .getByRole('radio', { name: 'Long-term' })
+        .click();
+      const ticket = agents.getByRole('article');
+      await expect(ticket).toBeVisible({ timeout: 60_000 });
+      const top = ticket.getByLabel('Key numbers');
+      for (const name of [
+        'Expected value after costs',
+        'Deflated Sharpe',
+        'Track record',
+        'Holdout, a year',
+      ])
+        await expect(top.getByText(name)).toBeVisible();
+      await page.screenshot({ path: 'test-results/bt-ticket.png' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2161',
+    'Ranking: one line says what is missing, in place of tables full of "Not tested"',
+    async () => {
+      await agents.getByRole('tab', { name: 'Ranking' }).click();
+      const recompute = agents.getByRole('button', { name: 'Recompute', exact: true });
+      await recompute.click();
+      await expect(recompute).toBeEnabled({ timeout: 180_000 });
+      await expect(agents.getByText(/^Not tested: a day needs 30 stocks/)).toHaveCount(2);
+      await page.screenshot({ path: 'test-results/bt-ranking.png' });
     },
   );
 });

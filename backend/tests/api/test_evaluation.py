@@ -282,6 +282,9 @@ def test_the_stop_rule_pauses_once_and_again_only_after_the_record_was_back_insi
     )
     row = next(r for r in view["journal"] if r["kind"] == "pause")
     assert (row["reason"], row["detail"]) == ("below_band", {"sessions": 1})
+    # It waits for the user on Agents' Home (BT5).
+    bot = next(b for b in api.get("/api/lifecycle").json()["bots"] if b["id"] == account["id"])
+    assert (bot["stage"], bot["waiting"]) == ("paper", True)
     # Resumed below its band still: not paused again, after a restart too.
     assert api.post(f"{path}/resume").json()["status"] == "live"
     service = _service(api, clock, records)

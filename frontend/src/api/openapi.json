@@ -24414,6 +24414,24 @@
             ],
             "title": "Why",
             "description": "Why it was retired, in the user's words"
+          },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "description": "It waits for the user (BT5): a proposal not decided, a rule that passed its robustness check and has no account, an account its stop rule or kill switch stopped",
+            "default": false
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "A running account's: sessions until its record can be judged"
           }
         },
         "type": "object",
@@ -79133,7 +79151,6 @@
               "relations",
               "universe",
               "events",
-              "agent",
               "last"
             ],
             "title": "Research",
@@ -79156,16 +79173,17 @@
           "agents": {
             "type": "string",
             "enum": [
+              "home",
               "recommendations",
               "ranking",
               "accounts",
-              "stages",
+              "research",
               "paper",
               "reviews",
               "last"
             ],
             "title": "Agents",
-            "default": "recommendations"
+            "default": "home"
           }
         },
         "additionalProperties": false,

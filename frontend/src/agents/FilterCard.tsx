@@ -27,26 +27,133 @@ function growth(returns: readonly number[]): number[] {
   return returns.map((r) => (e *= 1 + r));
 }
 
-/** A statistic of one side, or what it still needs. */
-const rows: readonly [string, (s: Side, trials: number) => string][] = [
-  [
-    'Sharpe, a year',
-    (s) => notYet(s.sharpe.enough, 'daily returns') ?? format(s.sharpe.annual, 'ratio'),
-  ],
-  [
-    'Deflated Sharpe',
-    (s, trials) =>
-      notYet(s.sharpe.enough, 'daily returns') ??
-      (s.deflated == null ? '—' : `${format(s.deflated, 'ratio')} over ${String(trials)} trials`),
-  ],
-  ['Hit rate', (s) => notYet(s.trades.enough, 'trades') ?? format(s.trades.hit_rate, 'fraction')],
-  [
-    'Average win and loss',
-    (s) =>
-      notYet(s.trades.enough, 'trades') ??
+interface Statistic {
+  name: string;
+  enough: (s: Side) => Parameters<typeof notYet>[0];
+  what: string;
+  text: (s: Side, trials: number) => string;
+}
+const DAYS = { enough: (s: Side) => s.sharpe.enough, what: 'daily returns' };
+const TRADES = { enough: (s: Side) => s.trades.enough, what: 'trades' };
+const STATISTICS: readonly Statistic[] = [
+  { ...DAYS, name: 'Sharpe, a year', text: (s) => format(s.sharpe.annual, 'ratio') },
+  {
+    ...DAYS,
+    name: 'Deflated Sharpe',
+    text: (s, trials) =>
+      s.deflated == null ? '—' : `${format(s.deflated, 'ratio')} over ${String(trials)} trials`,
+  },
+  { ...TRADES, name: 'Hit rate', text: (s) => format(s.trades.hit_rate, 'fraction') },
+  {
+    ...TRADES,
+    name: 'Average win and loss',
+    text: (s) =>
       `${signedPercent(s.trades.average_win)} and ${signedPercent(s.trades.average_loss)}`,
-  ],
+  },
 ];
+
+/** The record without and with the filter: the statistics one side at least can show, and one line
+ *  on the others (BT5). */
+function Sides({ f }: { f: MetaFilter }) {
+  const sides = [f.unfiltered_stats, f.filtered_stats];
+  const shown = STATISTICS.filter((x) => sides.some((s) => x.enough(s).ok));
+  const missing = new Map<string, string[]>(); // what they need: the statistics that need it
+  for (const x of STATISTICS) {
+    const need = shown.includes(x) ? null : notYet(x.enough(f.filtered_stats), x.what);
+    if (need !== null) missing.set(need, [...(missing.get(need) ?? []), x.name]);
+  }
+  const trades = `${String(f.taken)} taken, ${String(f.blocked)} passed on`;
+  return (
+    <>
+      {shown.length > 0 ? (
+        <table className={styles.table} aria-label="With and without the filter">
+          <thead>
+            <tr>
+              <th scope="col">Statistic</th>
+              <th scope="col">Without</th>
+              <th scope="col">With the filter</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((x) => (
+              <tr key={x.name}>
+                <th scope="row">
+                  <Term>{x.name}</Term>
+                </th>
+                {sides.map((s, i) => (
+                  <td key={i}>{notYet(x.enough(s), x.what) ?? x.text(s, f.trials)}</td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Trades</th>
+              <td>{String(f.total)}</td>
+              <td>{trades}</td>
+            </tr>
+          </tbody>
+        </table>
+      ) : (
+        <p>
+          {String(f.total)} trades: {trades}.
+        </p>
+      )}
+      {[...missing].map(([need, names]) => (
+        <p key={need} className={styles.muted}>
+          {names.join(', ')}: {need.replace('Not', 'not')}.
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** The windows a filter was fitted in, and one line on those where none was (BT5). */
+function Refits({ f }: { f: MetaFilter }) {
+  const all = [...f.refits, f.current];
+  const fitted = all.filter((r) => r.choice !== 'none');
+  const none = all.filter((r) => r.choice === 'none');
+  const last = none.at(-1);
+  return (
+    <>
+      {fitted.length > 0 && (
+        <table className={styles.table} aria-label="Refits">
+          <thead>
+            <tr>
+              <th scope="col">Window from</th>
+              <th scope="col">Model</th>
+              <th scope="col">Fitted on</th>
+              <th scope="col">Left out</th>
+              <th scope="col">Its trades</th>
+            </tr>
+          </thead>
+          <tbody>
+            {fitted.map((r) => (
+              <tr key={r.first ?? 'now'}>
+                <th scope="row">
+                  {r.first != null ? formatDay(r.first) : 'Now (the recommendations’)'}
+                </th>
+                <td>{modelText(r)}</td>
+                <td>
+                  {String(r.trades)} trades: {String(r.wins)} earned, {String(r.losses)} not
+                </td>
+                <td>{r.left_out.join(', ') || '—'}</td>
+                <td>
+                  {r.first === null ? '—' : `${String(r.taken)} of ${String(r.tested)} taken`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {last !== undefined && (
+        <p className={styles.muted}>
+          No filter in {String(none.length)} of its {String(all.length)} fits;{' '}
+          {last.first === null ? 'now' : `the last, from ${formatDay(last.first)}`}:{' '}
+          {last.why ?? 'no reason kept'}.
+        </p>
+      )}
+    </>
+  );
+}
 
 /** Its verdict: the trades it took against 1,000 random filters of the same size. */
 function nullText(f: MetaFilter): string {
@@ -58,7 +165,7 @@ function nullText(f: MetaFilter): string {
 }
 
 function modelText(r: FilterRefit): string {
-  if (r.choice === 'none') return `No filter: ${r.why ?? ''}`;
+  if (r.choice === 'none') return 'No filter';
   const gam =
     r.choice === 'gam' && r.edf != null ? `, ${format(r.edf, 'number')} effective parameters` : '';
   return `${MODELS[r.choice]} (EPV ${format(r.epv, 'number')}${gam})`;
@@ -127,33 +234,7 @@ export function FilterCard({
         <p role="status">
           <strong data-digits>{nullText(f)}</strong>
         </p>
-        <table className={styles.table} aria-label="With and without the filter">
-          <thead>
-            <tr>
-              <th scope="col">Statistic</th>
-              <th scope="col">Without</th>
-              <th scope="col">With the filter</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([name, value]) => (
-              <tr key={name}>
-                <th scope="row">
-                  <Term>{name}</Term>
-                </th>
-                <td>{value(f.unfiltered_stats, f.trials)}</td>
-                <td>{value(f.filtered_stats, f.trials)}</td>
-              </tr>
-            ))}
-            <tr>
-              <th scope="row">Trades</th>
-              <td>{String(f.total)}</td>
-              <td>
-                {String(f.taken)} taken, {String(f.blocked)} passed on
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <Sides f={f} />
         <EquityChart
           time={curves.time}
           equity={curves.with}
@@ -169,34 +250,7 @@ export function FilterCard({
           Out of sample, then the holdout from {formatDay(f.holdout_from)}; a trade passed on is
           flat over its bars. Rule {f.rule}.
         </p>
-        <table className={styles.table} aria-label="Refits">
-          <thead>
-            <tr>
-              <th scope="col">Window from</th>
-              <th scope="col">Model</th>
-              <th scope="col">Fitted on</th>
-              <th scope="col">Left out</th>
-              <th scope="col">Its trades</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...f.refits, f.current].map((r) => (
-              <tr key={r.first ?? 'now'}>
-                <th scope="row">
-                  {r.first != null ? formatDay(r.first) : 'Now (the recommendations’)'}
-                </th>
-                <td>{modelText(r)}</td>
-                <td>
-                  {String(r.trades)} trades: {String(r.wins)} earned, {String(r.losses)} not
-                </td>
-                <td>{r.left_out.join(', ') || '—'}</td>
-                <td>
-                  {r.first === null ? '—' : `${String(r.taken)} of ${String(r.tested)} taken`}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Refits f={f} />
         {f.curves.length > 0 && (
           <div className={styles.curves} aria-label="The recommendations' model">
             {f.curves.map((c) => (

@@ -532,6 +532,7 @@ def test_the_kill_switch_stops_an_account_for_good(
     assert api.post(f"/api/accounts/{account}/pause").status_code == 409
     (bot,) = api.get("/api/lifecycle").json()["bots"]
     assert bot["needs"] == ["Stopped by its kill switch: retire it, or reset it"]
+    assert (bot["waiting"], bot["left"]) == (True, None)
     notes = api.get("/api/accounts/notes").json()["log"]
     assert [n["title"] for n in notes if "kill switch" in n["title"]] == [
         "Position account: kill switch"

@@ -10,6 +10,7 @@ import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { format, plural } from '../components/formatNumber.ts';
+import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import { holdingId, money, nearSale, unitsText } from './ledgerView.ts';
@@ -38,7 +39,7 @@ export function YearEndList({ said = [] }: { said?: string[] }) {
       {query.error !== null ? (
         <Failed error={query.error} />
       ) : data === undefined ? (
-        <p className={styles.note}>Computing…</p>
+        <Skeleton label="Reading the year-end list…" />
       ) : (
         <>
           <Days data={data} />

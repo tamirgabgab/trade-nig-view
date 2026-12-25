@@ -49,7 +49,8 @@ describe('EquityChart (AG5 band)', () => {
     expect(dates.length).toBeLessThanOrEqual(6);
     expect(dates[0]).toBe('05/11/2025');
     expect(dates.at(-1)).toBe('04/12/2025');
-    expect(texts.filter((t) => t.endsWith('%'))).toHaveLength(3);
+    // The drawdown's ticks are round numbers from 0 down (BT5).
+    expect(texts.filter((t) => t.endsWith('%'))).toEqual(['−5.00%', '0.00%']);
   });
 
   it('names each day once on an intraday curve', () => {
@@ -67,6 +68,9 @@ describe('EquityChart (AG5 band)', () => {
 
   it('says why its scale is what it is, of what it draws (QW4)', () => {
     render(<EquityChart {...BASE} subject="portfolio" />);
-    expect(screen.getByText(/the portfolio fills ¼ or more of the axis/)).toBeInTheDocument();
+    // Auto's rule is the field's tooltip, read out with it (BT5).
+    expect(screen.getByRole('combobox', { name: 'Scale' })).toHaveAccessibleDescription(
+      /the portfolio fills ¼ or more of the axis/,
+    );
   });
 });

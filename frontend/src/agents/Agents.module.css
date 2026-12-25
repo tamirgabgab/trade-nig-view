@@ -171,6 +171,12 @@
   margin-top: var(--space-2);
 }
 
+/* Room under the tickets, and between a row of buttons and an account's title (BT5). */
+.actions + .detail,
+.split + .costs {
+  margin-top: var(--space-4);
+}
+
 /* A destructive button at the end of its row of actions. */
 .end {
   margin-left: auto;
@@ -398,7 +404,6 @@
   margin: 0;
 }
 
-/* The Stages tab (BT4): a column of words wraps, beside the numbers' columns. */
 /* A table of words (BT4): every column from the left but its count. */
 .table.texts th,
 .table.texts td:not(.count) {
@@ -418,4 +423,22 @@
   padding-top: var(--space-4);
   color: var(--color-text-strong);
   font-weight: 600;
+}
+
+/* Home (BT5): its sections apart from each other; what waits for the user, a line each. */
+.home > h2:not(:first-child),
+.home > details {
+  margin-top: calc(1.5 * var(--space-4));
+}
+
+.waits {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waits li {
+  max-width: 80ch;
 }

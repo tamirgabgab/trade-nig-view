@@ -13,7 +13,8 @@ async function cut(root: Locator): Promise<string[]> {
   return root.evaluate((element) => {
     const found: string[] = [];
     for (const el of element.querySelectorAll<HTMLElement>('*')) {
-      if (!el.checkVisibility() || el.closest('svg, [role="tooltip"]') !== null) continue;
+      const unseen = 'svg, [role="tooltip"], .visually-hidden'; // the last: a screen reader's
+      if (!el.checkVisibility() || el.closest(unseen) !== null) continue;
       if (el.querySelector('[role="tooltip"]') !== null) continue;
       const style = getComputedStyle(el);
       const clips =

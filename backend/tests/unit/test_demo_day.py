@@ -95,11 +95,13 @@ def _paper(account: str, status: str, trend: Any, rule: Any) -> dict[str, Any]:
 
 
 def _life() -> dict[str, Any]:
-    """The Stages tab: an idea, the two accounts and a rule that fell."""
-    bots = [
+    """Agents' Home: an idea, the two accounts and a rule that fell."""
+    bots: list[dict[str, Any]] = [
         {"id": SECRET_NAME, "name": SECRET_NAME, "kind": kind, "stage": stage}
+        | {"waiting": stage != "retired", "needs": [SECRET_NAME], "left": None}
         for kind, stage in (("proposal", "idea"), ("account", "paper"), ("account", "retired"))
     ]
+    bots[1]["left"] = 0
     bots[1]["id"], bots[2]["id"] = RUNNING, RETIRED
     fall = {"name": SECRET_NAME, "stage": "holdout", "why": f"Lost {SECRET_AMOUNT}"}
     return {"bots": bots, "failures": [fall]}
@@ -536,7 +538,7 @@ def _good() -> dict[str, Any]:
         "/accounts": (
             200,
             [
-                _paper(RUNNING, "running", {"way": "fixed"}, {"sessions": 60, "need": 60}),
+                _paper(RUNNING, "paused", {"way": "fixed"}, {"sessions": 60, "need": 60}),
                 _paper(RETIRED, "retired", None, None),
             ],
         ),
@@ -1803,6 +1805,9 @@ CASES: list[tuple[str, Change, str, str]] = [
         "PASS",
         "ideas 1, tested 0, on paper 1, retired 1; lines in the failure log: 0",
     ),
+    ("2162 [BT5]", _set(LIFE, "bots", 1, "waiting", to=False), "FAIL", "does not wait"),
+    ("2162 [BT5]", _set(LIFE, "bots", 1, "left", to=None), "FAIL", "that goes on"),
+    ("2162 [BT5]", _set(LIFE, "bots", 0, "needs", to=[]), "FAIL", "for what"),
     ("2132 [BT4]", _set(LIFE, "bots", 1, "stage", to="retired"), "FAIL", "not those of Accounts"),
     ("2132 [BT4]", _set(LIFE, "failures", 0, "why", to=""), "FAIL", "says no reason"),
     (

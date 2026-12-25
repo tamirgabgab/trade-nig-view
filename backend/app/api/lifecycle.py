@@ -49,6 +49,8 @@ router = APIRouter(tags=["accounts"])
 CHECK = "Run the robustness check"
 SAVE = "Save the model: its holdout is run then"
 OPEN = "Open a paper account"
+#: What a rule needs in place of OPEN while its profile's one account runs another (ADR 0090).
+RETIRE = "Retire its profile's paper account, then open one on it"
 
 Board = ProfileId | Literal["portfolio"]
 
@@ -66,6 +68,15 @@ class Bot(BaseModel):
     needs: list[str] = Field(description="What it lacks to move on, in words")
     since: str | None = Field(default=None, description="When it was found, opened or retired")
     why: str | None = Field(default=None, description="Why it was retired, in the user's words")
+    waiting: bool = Field(
+        default=False,
+        description="It waits for the user (BT5): a proposal not decided, a rule that passed its "
+        "robustness check and has no account, an account its stop rule or kill switch stopped",
+    )
+    left: int | None = Field(
+        default=None,
+        description="A running account's: sessions until its record can be judged",
+    )
 
 
 class Lifecycle(BaseModel):
@@ -91,6 +102,7 @@ def get_lifecycle(
     # The rules past their boards: a live account runs them, or they fell and passed no run since.
     live = [a for a in accounts if a.status != "retired"]
     traded = {name for a in live for name in a.models}
+    busy = {a.profile for a in live if not a.portfolio}
     past = {rule_of(desk, store, a).key for a in live if a.trend is not None}
     past |= {k for k, v in lines.items() if v.stage is not None and v.passed is None}
 
@@ -104,29 +116,31 @@ def get_lifecycle(
         for key, name, data in saved:
             if not name.endswith(NO_EDGE):
                 models.setdefault(key, (name, data))
+        opens = RETIRE if profile in busy else OPEN
         for s in seen[profile]:
             row = rows[s.row]
             model = models.pop(s.key, None)
             if s.key not in past:
-                needs = _checks(row.passport)
+                needs = _checks(row.passport, opens)
                 if model is None or run is None or not same_walk(model[1], row, run):
                     needs = [SAVE, *needs]
-                bots.append(_rule(s, profile, needs if row.note is None else [row.note]))
+                needs = needs if row.note is None else [row.note]
+                bots.append(_rule(s, profile, needs, row.passport))
         for key, (name, data) in models.items():
             if key not in past:
-                bots.append(_model(profile, name, data))
+                bots.append(_model(profile, name, data, opens))
     by_way = {s.row: s for s in ways}
     for way, row in way_rows.items():
         if by_way[way].key not in past:
-            bots.append(_rule(by_way[way], portfolio.NAME, _checks(row.passport)))
+            bots.append(_rule(by_way[way], portfolio.NAME, _checks(row.passport), row.passport))
     bots += [_account(desk, a) for a in accounts]
     fell = [f for f in lines.values() if f.stage is not None]
     return Lifecycle(bots=bots, failures=sorted(fell, key=lambda f: f.at, reverse=True))
 
 
-def _checks(passport: Passport | None) -> list[str]:
+def _checks(passport: Passport | None, opens: str = OPEN) -> list[str]:
     """What a rule that passed lacks before an account."""
-    return [OPEN] if passport is not None else [CHECK, OPEN]
+    return [opens] if passport is not None else [CHECK, opens]
 
 
 def _proposal(p: Proposal) -> Bot:
@@ -134,7 +148,7 @@ def _proposal(p: Proposal) -> Bot:
     return Bot(
         stage="idea", kind="proposal", id=p.id, board=None, name=p.title, side=p.side, role=None,
         needs=["Test it as a strategy" + (": only an alert watches it" if alert else "")],
-        since=p.created,
+        since=p.created, waiting=p.state == "proposed",
     )  # fmt: skip
 
 
@@ -149,10 +163,15 @@ def _waiting(store: DocumentStore, profile: ProfileId, walked: set[str]) -> Iter
             )  # fmt: skip
 
 
-def _rule(s: Seen, board: Board, needs: list[str]) -> Bot:
+def _ready(needs: list[str], passport: Passport | None) -> bool:
+    """All it lacks is an account."""
+    return needs == [OPEN] and passport is not None and passed(passport)
+
+
+def _rule(s: Seen, board: Board, needs: list[str], passport: Passport | None) -> Bot:
     return Bot(
         stage="tested", kind="rule", id=s.row, board=board, name=s.name, side=s.side or "long",
-        role=s.role, needs=needs, since=s.at,
+        role=s.role, needs=needs, since=s.at, waiting=_ready(needs, passport),
     )  # fmt: skip
 
 
@@ -171,23 +190,26 @@ def _saved(
     return out
 
 
-def _model(profile: ProfileId, name: str, data: SavedModel) -> Bot:
+def _model(profile: ProfileId, name: str, data: SavedModel, opens: str) -> Bot:
     e = data.evidence
+    passport = None if e is None else e.passport
+    needs = _checks(passport, opens)
     return Bot(
         stage="tested", kind="model", id=name, board=profile, name=name,
         side="long" if e is None else e.side, role=None if e is None else e.role,
-        needs=_checks(None if e is None else e.passport), since=data.data_until.isoformat(),
+        needs=needs, since=data.data_until.isoformat(), waiting=_ready(needs, passport),
     )  # fmt: skip
 
 
 def _account(desk: Desk, a: PaperAccountOut) -> Bot:
     needs: list[str] = []
+    left = None
     if a.status == "stopped":
         needs.append("Stopped by its kill switch: retire it, or reset it")
     elif a.status != "retired":
-        more = MIN_RETURNS - (0 if a.cursor is None else sessions_since(a.start, a.cursor))
-        if more > 0:
-            needs.append(f"{plural(more, 'more session')} before its record can be judged")
+        left = max(MIN_RETURNS - (0 if a.cursor is None else sessions_since(a.start, a.cursor)), 0)
+        if left > 0:
+            needs.append(f"{plural(left, 'more session')} before its record can be judged")
         if a.stop_rule is None:
             needs.append("Add the stop rule")
         if not _robust(desk, a):
@@ -200,7 +222,7 @@ def _account(desk: Desk, a: PaperAccountOut) -> Bot:
         stage="retired" if a.status == "retired" else "paper", kind="account", id=a.id,
         board=portfolio.NAME if a.trend is not None else a.profile, name=a.name, side=a.side,
         role=None if a.trend is None else a.trend.role, needs=needs, since=retired or a.created,
-        why=a.retired_why,
+        why=a.retired_why, waiting=a.status == "stopped" or a.paused_by_rule, left=left,
     )  # fmt: skip
 
 
