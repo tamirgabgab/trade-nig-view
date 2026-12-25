@@ -375,6 +375,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-wall',
+      group: 'View',
+      label: 'Open wall',
+      keywords: 'wall of charts small multiples grid list watchlist holdings screener movers scan',
+      run: () => {
+        ui().setView('wall');
+      },
+    },
+    {
       id: 'go-portfolio',
       group: 'View',
       label: 'Open portfolio',

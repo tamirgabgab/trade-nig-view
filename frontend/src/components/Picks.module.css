@@ -24,6 +24,20 @@
   opacity: 1;
 }
 
+/* A card of the wall (WV4): in its corner, over the start of its chart. */
+.cards .box {
+  top: auto;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  transform: none;
+}
+
+.cards li:hover .box,
+.cards li:focus-within .box,
+.cards[data-picking] .box {
+  opacity: 1;
+}
+
 @media (hover: none) {
   .box {
     opacity: 1;

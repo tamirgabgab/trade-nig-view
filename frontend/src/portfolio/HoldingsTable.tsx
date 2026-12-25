@@ -19,6 +19,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { SortHead } from '../components/SortHead.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
 import { useRowPicks } from '../components/useRowPicks.ts';
+import { WallButton } from '../components/WallButton.tsx';
 import planner from '../planner/Planner.module.css';
 import { sortBy } from '../screener/screenValues.ts';
 import {
@@ -31,6 +32,7 @@ import {
 } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import type { WallSource } from '../store/wallStore.ts';
 import { Failed } from './Failed.tsx';
 import { HoldingsMap } from './HoldingsMap.tsx';
 import { dayPercent, holdingId, gainMoney, money, unitPrice } from './ledgerView.ts';
@@ -177,6 +179,20 @@ export function HoldingsTable({
     sorted.filter((r) => r.has_bars).map((r) => ({ id: holdingId(r), symbol: r.chart_symbol })),
     accounts.map((a) => a.id).join(),
   );
+  /** What is shown here: every account's, one account's list (XY16) or, a Model's having none,
+   *  its symbols. */
+  const wallSource = (): WallSource => {
+    const [account] = accounts;
+    if (accountOf !== null || account === undefined) return { kind: 'holdings' };
+    const name = `Holdings: ${account.name}`;
+    return account.kind === 'model'
+      ? {
+          kind: 'symbols',
+          name,
+          symbols: rows.filter((r) => r.has_bars).map((r) => r.chart_symbol),
+        }
+      : { kind: 'watchlist', name };
+  };
   const head = (column: HoldingSort['column'], label: string, className?: string) => (
     <SortHead
       key={column}
@@ -194,6 +210,7 @@ export function HoldingsTable({
       <div className={styles.headingRow}>
         <h2 className={styles.heading}>Holdings</h2>
         <div className={styles.headingTools}>
+          <WallButton source={wallSource()} disabled={!holdings.some((h) => h.has_bars)} />
           <SegmentedControl
             label="Holdings as"
             options={VIEWS}

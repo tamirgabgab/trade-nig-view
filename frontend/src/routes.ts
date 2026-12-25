@@ -74,6 +74,7 @@ const VIEW_SLUG: Record<View, string> = {
   board: 'board',
   portfolio: 'portfolio',
   today: 'today',
+  wall: 'wall',
 };
 /** A view's name on screen: the window's title, the start-up view, the palette (FL1, ADR 0245). */
 export const VIEW_NAME: Record<View, string> = {
@@ -87,6 +88,7 @@ export const VIEW_NAME: Record<View, string> = {
   board: 'Watch board',
   portfolio: 'Portfolio',
   today: 'Today',
+  wall: 'Wall',
 };
 
 const slug = (name: string) => name.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-');

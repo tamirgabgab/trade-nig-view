@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useSymbols } from '../api/market.ts';
-import { marketDay, valueOf, type MarketGroup, type StockRow } from '../api/markets.ts';
+import { marketDay, type MarketGroup } from '../api/markets.ts';
 import { formatDay } from '../components/calendar.ts';
 import { direction, format, inColor } from '../components/formatNumber.ts';
 import { isMarketOpen } from '../components/marketHours.ts';
@@ -11,8 +11,10 @@ import rowPicks from '../components/Picks.module.css';
 import { Sparkline } from '../components/Sparkline.tsx';
 import { useNow } from '../components/useNow.ts';
 import { useRowPicks } from '../components/useRowPicks.ts';
+import { WallButton } from '../components/WallButton.tsx';
 import { signedPercent } from '../research/format.ts';
 import styles from './Markets.module.css';
+import { moverRows, type MoverList } from './moverRows.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 /** Each list's length (G5-7). */
@@ -21,8 +23,7 @@ const LISTS = [
   ['up', 'Up'],
   ['down', 'Down'],
   ['volume', 'Volume'],
-] as const;
-type List = (typeof LISTS)[number][0];
+] as const satisfies readonly (readonly [MoverList, string])[];
 
 /** `now`'s date ('YYYY-MM-DD') where the market is. */
 const localDate = (now: Date, timeZone: string) =>
@@ -46,11 +47,10 @@ export function Movers({
 }) {
   const markets = [...new Set(groups.map((g) => g.market))];
   const [picked, setPicked] = useState('US');
-  const [list, setList] = useState<List>('up');
+  const [list, setList] = useState<MoverList>('up');
   const market = markets.includes(picked) ? picked : (markets[0] ?? '');
   const { held, session, today, barDay, current } = marketDay(groups, market);
   const day = period === '1D';
-  const counted = day ? today : current;
   const on = day ? session : barDay;
   // The bars are of today where the market is, and it is open: their volume is the day's so far.
   const info = useSymbols().data?.find((s) => s.symbol === current[0]?.symbol);
@@ -58,21 +58,7 @@ export function Movers({
   const running =
     info !== undefined && barDay === localDate(now, info.timezone) && isMarketOpen(info, now);
 
-  let rows: [StockRow, number][];
-  if (list === 'volume') {
-    rows = current
-      .flatMap((r): [StockRow, number][] => (r.volumeRatio === null ? [] : [[r, r.volumeRatio]]))
-      .sort((a, b) => b[1] - a[1]);
-  } else {
-    const sign = list === 'up' ? 1 : -1;
-    rows = counted
-      .flatMap((r): [StockRow, number][] => {
-        const v = valueOf(r, period);
-        return v === null || v * sign <= 0 ? [] : [[r, v]];
-      })
-      .sort((a, b) => (b[1] - a[1]) * sign);
-  }
-  rows = rows.slice(0, SHOWN);
+  const rows = moverRows(groups, market, list, period).slice(0, SHOWN);
   const picks = useRowPicks(
     rows.map(([r]) => ({ id: r.symbol, symbol: r.symbol })),
     `${market} ${list} ${period}`,
@@ -105,7 +91,13 @@ export function Movers({
           setPicked,
         )}
       </div>
-      {choose('List', LISTS, list, setList)}
+      <div className={styles.cardHead}>
+        {choose('List', LISTS, list, setList)}
+        <WallButton
+          source={{ kind: 'movers', market, list, period }}
+          disabled={rows.length === 0}
+        />
+      </div>
       {held === 0 ? (
         <p className={styles.meta}>
           No {market} stock has its daily bars yet: they are downloading.
@@ -178,7 +170,7 @@ export function Movers({
           <p className={styles.meta}>
             {list === 'volume'
               ? `The volume of ${barDay === null ? '' : formatDay(barDay)}${running ? ' so far' : ''} over the mean of the 20 sessions before it, of ${String(current.length)} of ${String(held)} stocks.`
-              : `${day ? `The change on ${when}` : `The ${period} total return to ${when}`}, of the ${String(counted.length)} of ${String(held)} stocks priced on that day.`}
+              : `${day ? `The change on ${when}` : `The ${period} total return to ${when}`}, of the ${String((day ? today : current).length)} of ${String(held)} stocks priced on that day.`}
           </p>
         </>
       )}

@@ -1,0 +1,177 @@
+/* The wall of charts (WV4): a grid of cards of one height. */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+/* About 30, 20 or 12 cards on a screen of 1920 × 1080. */
+.wall {
+  --card: 330px;
+  --tall: 176px;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--card), 100%), 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.wall[data-size='small'] {
+  --card: 270px;
+  --tall: 138px;
+}
+
+.wall[data-size='large'] {
+  --card: 420px;
+  --tall: 246px;
+}
+
+.card {
+  position: relative;
+  height: var(--tall);
+}
+
+.open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover {
+  border-color: var(--color-border-strong);
+}
+
+.card[data-picked] .open {
+  border-color: var(--color-accent);
+  background: var(--color-hover);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.symbol {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-text-strong);
+  text-overflow: ellipsis;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.missing {
+  margin: auto;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.drawing {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.drawing path {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.drawing .up {
+  stroke: var(--color-chart-up);
+}
+
+.drawing .down {
+  stroke: var(--color-chart-down);
+}
+
+.drawing .up[data-body] {
+  fill: var(--color-chart-up);
+  stroke: none;
+}
+
+.drawing .down[data-body] {
+  fill: var(--color-chart-down);
+  stroke: none;
+}
+
+.drawing .line {
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+}
+
+.drawing .line[data-dir='up'] {
+  stroke: var(--color-chart-up);
+}
+
+.drawing .line[data-dir='down'] {
+  stroke: var(--color-chart-down);
+}
+
+.drawing .start {
+  stroke: var(--color-border-strong);
+  stroke-dasharray: 3 3;
+}
+
+.drawing .cost {
+  stroke: var(--color-accent);
+}
+
+.costLabel {
+  position: absolute;
+  left: 0;
+  padding: 0 3px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.3;
+  transform: translateY(-50%);
+}
+
+.costLabel[data-beyond='above'] {
+  top: 0;
+  transform: none;
+}
+
+/* At the end: the card's checkbox is at the start. */
+.costLabel[data-beyond='below'] {
+  right: 0;
+  bottom: 0;
+  left: auto;
+  transform: none;
+}

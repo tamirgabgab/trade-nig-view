@@ -15,6 +15,7 @@ import { Sparkline } from '../components/Sparkline.tsx';
 import { SymbolButton } from '../components/SymbolButton.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { useRowPicks } from '../components/useRowPicks.ts';
+import { WallButton } from '../components/WallButton.tsx';
 import planner from '../planner/Planner.module.css';
 import styles from './Screener.module.css';
 import { KINDS, sortBy } from './screenValues.ts';
@@ -111,6 +112,7 @@ export function ScreenResults({
         >
           Add to {watchlist ?? 'a watchlist'}
         </Button>
+        <WallButton source={{ kind: 'screener' }} disabled={n === 0} />
         {n > 0 && (
           <CsvButton
             name="screen results"

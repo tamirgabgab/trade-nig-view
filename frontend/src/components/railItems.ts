@@ -10,6 +10,7 @@ import {
   CircuitBoard,
   Database,
   FlaskConical,
+  LayoutGrid,
   List,
   ListFilter,
   ListTree,
@@ -208,9 +209,16 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
     group: 'Pages',
     tooltip: 'Open your real portfolio: accounts, transactions, holdings at their cost',
   },
+  {
+    id: 'wall',
+    title: 'Wall',
+    icon: LayoutGrid,
+    group: 'Pages',
+    tooltip: 'Open the wall: every symbol of a list as a small chart',
+  },
 ];
 
-/** The rail's five pages (Today, Calendar, Screener, Watch board, Portfolio). */
+/** The rail's pages (Today, Calendar, Screener, Watch board, Portfolio, Wall). */
 export const RAIL_PAGES = RAIL_ENTRIES.filter((e) => e.group === 'Pages');
 
 /** The pinned entries in the rail's order: by group, and inside a group as pinned. */

@@ -252,13 +252,19 @@ export function withLiveQuote<T extends MarketQuote>(
   };
 }
 
-/** The overview, with the live prices of the symbols the stream has. */
-export function useMarketsOverview() {
-  const query = useQuery({
+/** The overview as read, with no live price. */
+export function usePolledOverview(enabled = true) {
+  return useQuery({
     queryKey: ['markets', 'overview'],
     queryFn: ({ signal }) => apiGet('/markets/overview', parseOverview, { signal }),
+    enabled,
     refetchInterval: (q) => ((q.state.data?.missing.length ?? 0) > 0 ? 3000 : REFRESH_MS),
   });
+}
+
+/** The overview, with the live prices of the symbols the stream has. */
+export function useMarketsOverview() {
+  const query = usePolledOverview();
   const prices = useLiveStore((s) => s.prices);
   const { data: polled, dataUpdatedAt } = query;
   const data = useMemo(() => {

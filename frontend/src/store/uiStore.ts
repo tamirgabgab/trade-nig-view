@@ -61,11 +61,12 @@ export type View =
   | 'screener'
   | 'board'
   | 'portfolio'
-  | 'today';
+  | 'today'
+  | 'wall';
 
 /** The views in the switch's order, then the calendar (the rail's, LP1), the screener (LP9), the
  *  Watch board (NT6) and the real portfolio (XY12): Alt+Shift+1–9 go to them (UX5); then Today
- *  (UT5, the rail and the palette only). */
+ *  (UT5) and the wall of charts (WV4), of the rail and the palette only. */
 export const VIEW_ORDER: readonly View[] = [
   'chart',
   'markets',
@@ -77,6 +78,7 @@ export const VIEW_ORDER: readonly View[] = [
   'board',
   'portfolio',
   'today',
+  'wall',
 ];
 
 export const SIDEBAR_TABS = [

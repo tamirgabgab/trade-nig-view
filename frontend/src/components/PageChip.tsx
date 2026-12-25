@@ -5,7 +5,7 @@ import { PageChipButton } from './PageChipButton.tsx';
 import { RAIL_PAGES } from './railItems.ts';
 
 /** After the view switch while a rail page is open (ER4): its icon and name, and a menu of the
- *  five pages. They stay out of the switch, which already fills the bar (ADR 0192, 0228). */
+ *  rail's pages. They stay out of the switch, which already fills the bar (ADR 0192, 0228). */
 export function PageChip() {
   const view = useUiStore((s) => s.view);
   const page = RAIL_PAGES.find((p) => p.id === view);
