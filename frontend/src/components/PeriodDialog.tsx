@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
 import { isIntraday } from '../api/bars.ts';
-import { MAX_PERIODS, type Period } from '../chart/barsByTime.ts';
+import { inReach, MAX_PERIODS, type Period } from '../chart/barsByTime.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
-import { useCursorStore } from '../store/cursorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
+import { addDays } from './calendar.ts';
 import confirm from './ConfirmDialog.module.css';
 import { DateField } from './DateField.tsx';
 import field from './Field.module.css';
@@ -27,6 +27,13 @@ const wholeYear = (year: number, over: Period['over']): Period => ({
   over,
 });
 
+/** The month before `day`'s, drawn from the first of its month. */
+const lastMonth = (day: string): Period => {
+  const over = `${day.slice(0, 8)}01`;
+  const end = addDays(over, -1);
+  return { start: `${end.slice(0, 8)}01`, end, over };
+};
+
 /** An earlier period of the symbol over its chart (WV2): a year, A over B, or exact dates. */
 export function PeriodDialog() {
   const open = useUiStore((s) => s.modal === 'period');
@@ -38,18 +45,26 @@ function PeriodForm({ attrs }: { attrs: OverlayAttrs }) {
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
   const data = useChartDataStore((s) => s.data);
-  const cursors = cursorPeriod(useCursorStore());
+  const bars = data?.bars ?? [];
+  const cursors = cursorPeriod(bars, data?.cursors ?? { A: null, B: null });
   const zone = data?.zone ?? DEFAULT_EXCHANGE_ZONE;
   const [today] = useState(() => Date.now() / 1000); // before any bar is loaded
-  const dayAt = (i: number) => localDate(data?.bars.at(i)?.time ?? today, zone);
-  const [first, now] = [Number(dayAt(0).slice(0, 4)), Number(dayAt(-1).slice(0, 4))];
-  // Daily and longer bars are loaded to their first years; minutes load as they are needed.
-  const count = isIntraday(interval) ? YEARS_ON_INTRADAY : Math.max(1, now - first);
-  const years = Array.from({ length: count }, (_, i) => now - 1 - i);
+  const dayAt = (i: number) => localDate(bars.at(i)?.time ?? today, zone);
+  const [first, now] = [dayAt(0), Number(dayAt(-1).slice(0, 4))];
+  // Daily and longer bars are loaded to their first years, the one of a listing not whole; minutes
+  // load as they are needed, as far back as they can be.
+  const whole = Number(first.slice(0, 4)) + (first.slice(5) > '01-10' ? 1 : 0);
+  const count = isIntraday(interval) ? YEARS_ON_INTRADAY : Math.max(0, now - whole);
+  const years = Array.from({ length: count }, (_, i) => now - 1 - i).filter((year) =>
+    inReach(bars, `${String(year)}-01-01`),
+  );
 
-  const [picked, setPicked] = useState(cursors === null ? String(now - 1) : 'cursors');
+  const [picked, setPicked] = useState(
+    cursors !== null ? 'cursors' : years.length > 0 ? String(now - 1) : 'dates',
+  );
   const [period, setPeriod] = useState<Period>(
-    cursors?.period ?? wholeYear(now - 1, `${String(now)}-01-01`),
+    cursors?.period ??
+      (years.length > 0 ? wholeYear(now - 1, `${String(now)}-01-01`) : lastMonth(dayAt(-1))),
   );
   const [error, setError] = useState<string | null>(null);
   const { start, end, over } = period;

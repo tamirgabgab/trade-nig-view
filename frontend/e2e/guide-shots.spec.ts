@@ -279,6 +279,25 @@ test('find a condition', async ({ page }) => {
   await page.screenshot(shot('find'));
 });
 
+test('the cursors, and an earlier period', async ({ page }) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  await openTab(page, 'Data window');
+  await page.getByRole('button', { name: 'Place cursors A and B' }).click();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('cursors'));
+  await page.getByRole('button', { name: 'Remove the cursors' }).click();
+  await openTab(page, 'Watchlist');
+  await page.getByRole('button', { name: 'Compare with another symbol' }).click();
+  await page.getByRole('button', { name: 'An earlier period of AAPL…' }).click();
+  await page.getByRole('button', { name: 'Draw the period' }).click();
+  await page.getByRole('button', { name: '1 year', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Earlier periods' })).toContainText('now');
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('period'));
+});
+
 test('the Phase plane', async ({ page }) => {
   await freshStart(page);
   const made = (await (await page.request.post('/api/alerts', { data: LANES })).json()) as {

@@ -87,7 +87,7 @@ export function DataCursors({ data, timeZone }: { data: ChartData; timeZone: str
       </tr>
     );
   };
-  const drawable = cursorPeriod(cursors);
+  const drawable = cursorPeriod(bars, at);
   const outside = CURSORS.filter((name) => cursors[name] !== null && at[name] === null);
 
   return (

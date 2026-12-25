@@ -114,9 +114,9 @@ export class FakeChartEngine {
   }
 
   shownCursors: readonly Cursor[] = [];
-  dragCursor: (name: CursorName, index: number) => void = () => undefined;
+  dragCursor: (name: CursorName, time: Bar['time']) => void = () => undefined;
   readonly cursors = {
-    set: (cursors: readonly Cursor[], onMoved: (name: CursorName, index: number) => void) => {
+    set: (cursors: readonly Cursor[], onMoved: (name: CursorName, time: Bar['time']) => void) => {
       this.shownCursors = cursors;
       this.dragCursor = onMoved;
     },

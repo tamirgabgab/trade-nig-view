@@ -5,6 +5,7 @@ const layer = (cursors: readonly Cursor[], onMoved = vi.fn()) => {
   const made = new CursorLayer({
     indexToX: (index) => index * 10,
     barAt: (x) => Math.min(19, Math.max(0, Math.round(x / 10))),
+    timeAt: (index) => index * 60,
     colors: () => ({ line: '#fff', background: '#000' }),
     font: () => 'sans-serif',
   });
@@ -12,8 +13,8 @@ const layer = (cursors: readonly Cursor[], onMoved = vi.fn()) => {
   return { made, onMoved };
 };
 
-const A = { name: 'A', index: 5 } as const;
-const B = { name: 'B', index: 12 } as const;
+const A = { name: 'A', index: 5, time: 300 } as const;
+const B = { name: 'B', index: 12, time: 720 } as const;
 
 describe('CursorLayer', () => {
   it('drags the nearest cursor from bar to bar, saying each bar once', () => {
@@ -25,8 +26,8 @@ describe('CursorLayer', () => {
     expect(onMoved).not.toHaveBeenCalled();
     for (const x of [133, 134, 151]) made.move({ x, y: 40 });
     expect(onMoved.mock.calls).toEqual([
-      ['B', 13],
-      ['B', 15],
+      ['B', 780],
+      ['B', 900],
     ]);
     made.drop(true);
     made.move({ x: 60, y: 40 });
@@ -37,9 +38,17 @@ describe('CursorLayer', () => {
     const { made, onMoved } = layer([A]);
     made.grab({ x: 50, y: 0 });
     made.move({ x: 90, y: 0 });
+    // Ten older bars loaded meanwhile: its bar is another one now, its time is not.
+    made.set([{ name: 'A', index: 19, time: 540 }]);
     made.drop(false);
-    expect(onMoved.mock.calls.at(-1)).toEqual(['A', 5]);
-    expect(made.grips({ x: 50, y: 0 })).toBe(true);
+    expect(onMoved.mock.calls.at(-1)).toEqual(['A', 300]);
+  });
+
+  it('stays on the time it was placed on when a press moves nothing', () => {
+    const { made, onMoved } = layer([A]);
+    made.grab({ x: 50, y: 0 });
+    made.drop(false);
+    expect(onMoved).not.toHaveBeenCalled();
   });
 
   it('draws the lines on every pane and the letters on the price pane alone', () => {

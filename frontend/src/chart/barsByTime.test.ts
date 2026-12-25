@@ -3,6 +3,7 @@ import {
   barHolding,
   changeSince,
   firstFrom,
+  inReach,
   periodSpan,
   periodValues,
   type Period,
@@ -129,5 +130,17 @@ describe('periodSpan and periodValues', () => {
     const spread = [bar('2026-01-02', 0), bar('2026-01-03', 5), bar('2026-01-04', 6)];
     expect(periodValues(spread, { start: 0, end: 1, over: 2 }, 'close')).toEqual([]);
     expect(changeSince(spread, 0, 1, 'close')).toBeNull();
+  });
+});
+
+describe('inReach', () => {
+  it('counts the bars back to a time by how close the loaded ones stand', () => {
+    const t = (days: number) => utc('2026-12-18T21:00:00Z') - days * DAY;
+    // 1,000 bars a day over ten days: 100,000 are a hundred days.
+    const minutes = Array.from({ length: 10_001 }, (_, i) => bar(t(10 - i / 1000)));
+    expect(inReach(minutes, t(99))).toBe(true);
+    expect(inReach(minutes, t(101))).toBe(false);
+    expect(inReach(DAYS, '1930-01-01')).toBe(true);
+    expect(inReach([], '1930-01-01')).toBe(true); // nothing known yet
   });
 });

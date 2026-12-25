@@ -5,6 +5,7 @@ import { changeSince } from '../chart/barsByTime.ts';
 import type { LineSource } from '../chart/chartTypes.ts';
 import { readChartTheme } from '../chart/theme.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { updateChart, useWorkspaceStore } from '../store/workspaceStore.ts';
 import styles from './CompareLegend.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { format } from './formatNumber.ts';
@@ -16,6 +17,7 @@ import { periodName, type ShownPeriod } from './usePeriods.ts';
  * and the chart's own since the bar it is drawn from.
  */
 export function PeriodLegend({
+  slot,
   periods,
   bars,
   index,
@@ -23,6 +25,7 @@ export function PeriodLegend({
   zone,
   timeZone,
 }: {
+  slot: number;
   periods: readonly ShownPeriod[];
   bars: readonly Bar[];
   /** The hovered (or last) bar. */
@@ -33,7 +36,11 @@ export function PeriodLegend({
   zone: string;
   timeZone: string;
 }) {
-  const removePeriod = useChartStore((s) => s.removePeriod);
+  // In a replay another chart of the grid is not made active by a click on it.
+  const remove = (i: number) => {
+    if (useWorkspaceStore.getState().active === slot) useChartStore.getState().removePeriod(i);
+    else updateChart(slot, { periods: periods.flatMap((p, k) => (k === i ? [] : [p.period])) });
+  };
   if (periods.length === 0) return null;
   const theme = readChartTheme();
   const colors = [theme.period1, theme.period2];
@@ -60,7 +67,7 @@ export function PeriodLegend({
               aria-label={`Remove the period ${name}`}
               title={`Remove ${name}`}
               onClick={() => {
-                removePeriod(i);
+                remove(i);
               }}
             >
               <X size={12} aria-hidden="true" />

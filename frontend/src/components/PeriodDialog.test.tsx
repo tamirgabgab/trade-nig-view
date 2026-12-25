@@ -3,9 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Bar } from '../api/bars.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
-import { useCursorStore } from '../store/cursorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { PeriodDialog } from './PeriodDialog.tsx';
+import type { CursorBars } from './useCursors.ts';
 
 const bar = (time: Bar['time']): Bar => ({
   time,
@@ -16,9 +16,13 @@ const bar = (time: Bar['time']): Bar => ({
   volume: 1,
 });
 
-const open = (bars = ['2023-05-01', '2026-11-20'].map(bar)) => {
+const open = (
+  bars = ['2023-01-03', '2026-11-20'].map(bar),
+  cursors: CursorBars = { A: null, B: null },
+) => {
+  const zone = 'America/New_York';
   useChartDataStore.setState({
-    data: { bars, decimals: 2, hasVolume: true, views: [], gaps: [], zone: 'America/New_York' },
+    data: { bars, decimals: 2, hasVolume: true, views: [], gaps: [], zone, cursors },
   });
   render(<PeriodDialog />);
   act(() => {
@@ -38,7 +42,6 @@ const periods = () => useChartStore.getState().periods;
 beforeEach(() => {
   useChartStore.setState(useChartStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
-  useCursorStore.getState().clear();
 });
 afterEach(() => {
   useChartDataStore.setState(useChartDataStore.getInitialState());
@@ -68,9 +71,24 @@ describe('PeriodDialog', () => {
     expect(periods()).toEqual([{ start: '2020-03-16', end: null, over: '2026-02-02' }]);
   });
 
+  it('does not offer the year of a listing, which has no first days', () => {
+    open(['2024-09-30', '2026-11-20'].map(bar));
+    const years = [...screen.getByRole('combobox', { name: 'Period' }).children];
+    expect(years.map((o) => o.textContent)).toEqual(['2025', 'Exact dates']);
+  });
+
+  it('offers on minutes only the years they can be loaded back to, else the month before', () => {
+    // 390 bars a session: the ten sessions loaded say that 1 January 2025 is 190,000 bars back.
+    useChartStore.setState({ interval: '1m' });
+    const end = Date.UTC(2026, 11, 18, 21) / 1000;
+    open(Array.from({ length: 3900 }, (_, i) => bar(end - (3899 - i) * 60 * 5.17)));
+    expect(screen.getByRole('combobox', { name: 'Period' })).toHaveDisplayValue('Exact dates');
+    draw();
+    expect(periods()).toEqual([{ start: '2026-11-01', end: '2026-11-30', over: '2026-12-01' }]);
+  });
+
   it('offers the cursors first, the earlier over the later, to the minute', () => {
-    useCursorStore.setState({ A: 1_710_000_000, B: 1_700_000_000 });
-    open();
+    open([1_700_000_000, 1_705_000_000, 1_710_000_000].map(bar), { A: 2, B: 0 });
     expect(screen.getByRole('combobox', { name: 'Period' })).toHaveDisplayValue(
       'Cursors: B over A',
     );

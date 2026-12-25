@@ -425,6 +425,7 @@ export class ChartEngine {
   readonly cursors = new CursorLayer({
     indexToX: (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
     barAt: (x) => this.barAtX(x),
+    timeAt: (index) => this.bars[index]?.time,
     colors: () => ({ line: this.theme.text, background: this.theme.background }),
     font: () => this.theme.fontFamily,
   });

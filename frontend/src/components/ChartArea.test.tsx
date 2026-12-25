@@ -15,7 +15,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { GRID_CHARTS, setGrid, useWorkspaceStore } from '../store/workspaceStore.ts';
+import { GRID_CHARTS, setGrid, updateChart, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { engines, liveEngine } from '../test/fakeChartEngine.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { NEWS_BODY } from '../test/newsBody.ts';
@@ -842,6 +842,53 @@ describe('ChartArea', () => {
       expect(liveEngine().periods[0]?.values).toEqual([]);
     });
 
+    it('goes on loading for a period after a page that was left or that failed (WV2)', async () => {
+      const all = days(70);
+      stubPaged(all, 20);
+      const paged = globalThis.fetch;
+      let fail = 0;
+      let held = true;
+      vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+        if (!input.includes('before=')) return paged(input, init);
+        if (held) return new Promise<Response>(() => undefined);
+        if (fail > 0) {
+          fail -= 1;
+          requested.push('failed');
+          return Promise.resolve(new Response('{}', { status: 500 }));
+        }
+        return paged(input, init);
+      });
+      const day = (i: number) => String(all[i]?.time);
+      useChartStore.setState({ periods: [{ start: day(5), end: null, over: day(60) }] });
+      renderWithQuery(<ChartArea />);
+      expect(await screen.findByText('its bars are not loaded yet')).toBeInTheDocument();
+
+      // Left for another interval with the page on its way, and back.
+      act(() => {
+        useChartStore.getState().setInterval('1W');
+      });
+      await waitFor(() => {
+        expect(requested.at(-1)).toBe('1W none -');
+      });
+      held = false;
+      fail = 1;
+      act(() => {
+        useChartStore.getState().setInterval('1D');
+      });
+      await waitFor(() => {
+        expect(requested.at(-1)).toBe('failed');
+      });
+      // Asked for once, not again and again; the next one the user scrolls to brings the rest.
+      expect(await screen.findByText('its bars are not loaded yet')).toBeInTheDocument();
+      expect(requested.filter((r) => r === 'failed')).toHaveLength(1);
+      act(() => {
+        liveEngine().scrollTo({ from: 3, to: 19 });
+      });
+      await waitFor(() => {
+        expect(liveEngine().periods[0]?.values).toHaveLength(55);
+      });
+    });
+
     it('stands the cursors on their dates, and moves one dragged on the chart (WV2)', async () => {
       const all = days(30);
       stubPaged(all, 30);
@@ -849,14 +896,14 @@ describe('ChartArea', () => {
       useCursorStore.setState({ A: day(3), B: '2031-01-01' });
       renderWithQuery(<ChartArea />);
       await waitFor(() => {
-        expect(liveEngine().shownCursors).toEqual([{ name: 'A', index: 3 }]);
+        expect(liveEngine().shownCursors).toEqual([{ name: 'A', index: 3, time: day(3) }]);
       });
       expect(useChartDataStore.getState().data?.cursors).toEqual({ A: 3, B: null });
       act(() => {
-        liveEngine().dragCursor('A', 7);
+        liveEngine().dragCursor('A', day(7));
       });
       expect(useCursorStore.getState().A).toBe(day(7));
-      expect(liveEngine().shownCursors).toEqual([{ name: 'A', index: 7 }]);
+      expect(liveEngine().shownCursors).toEqual([{ name: 'A', index: 7, time: day(7) }]);
       act(() => {
         useCursorStore.getState().clear();
       });
@@ -1292,6 +1339,21 @@ describe('several charts (G9)', () => {
     });
     await renderTwo();
     expect(useLayoutStore.getState().pending[0]).toBeUndefined();
+  });
+
+  it('takes an earlier period off the chart it is on, in a replay too (WV2)', async () => {
+    const period = { start: '2026-11-18', end: null, over: '2026-11-19' };
+    useChartStore.setState({ periods: [period] });
+    updateChart(1, { periods: [{ ...period, over: '2026-11-20' }] });
+    const { groups } = await renderTwo();
+    act(() => {
+      useReplayStore.getState().start('AAPL');
+      useReplayStore.getState().setCursor('2026-11-19', true);
+    });
+    const other = within(groups[1] as HTMLElement);
+    fireEvent.click(await other.findByRole('button', { name: /^Remove the period / }));
+    expect(useWorkspaceStore.getState().charts[1]?.chart.periods).toEqual([]);
+    expect(useChartStore.getState().periods).toEqual([period]);
   });
 
   it('a replay on the active chart: the other one shows only the bars closed by its cursor', async () => {

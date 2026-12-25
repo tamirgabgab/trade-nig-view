@@ -3,7 +3,6 @@ import { useEffect, useMemo } from 'react';
 import type { Bar } from '../api/bars.ts';
 import { barHolding, type Period } from '../chart/barsByTime.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
-import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useCursorStore, type CursorName } from '../store/cursorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -34,17 +33,16 @@ export function placeCursors(): void {
   }
 }
 
-/** The bars from the earlier cursor up to the later one, as a period drawn from the later one. */
-export function cursorPeriod({
-  A,
-  B,
-}: Record<CursorName, Bar['time'] | null>): { label: string; period: Period } | null {
+/** From the bar the earlier cursor stands on up to the later one's, as a period drawn from there:
+ *  the bars' own times, as a cursor's may be a closed day or another interval's. */
+export function cursorPeriod(
+  bars: readonly Bar[],
+  { A, B }: CursorBars,
+): { label: string; period: Period } | null {
   if (A === null || B === null || A === B) return null;
-  const forward = barSeconds(A) < barSeconds(B);
-  return {
-    label: forward ? 'A over B' : 'B over A',
-    period: { start: forward ? A : B, end: null, over: forward ? B : A },
-  };
+  const [start, over] = [bars[Math.min(A, B)]?.time, bars[Math.max(A, B)]?.time];
+  if (start === undefined || over === undefined) return null;
+  return { label: A < B ? 'A over B' : 'B over A', period: { start, end: null, over } };
 }
 
 /**
@@ -67,14 +65,11 @@ export function useCursors(
   useEffect(() => {
     engine?.cursors.set(
       CURSORS.flatMap((name) => {
-        const index = at[name];
-        return index === null ? [] : [{ name, index }];
+        const [index, time] = [at[name], name === 'A' ? a : b];
+        return index === null || time === null ? [] : [{ name, index, time }];
       }),
-      (name, index) => {
-        const bar = bars[index];
-        if (bar !== undefined) useCursorStore.getState().place(name, bar.time);
-      },
+      useCursorStore.getState().place,
     );
-  }, [engine, at, bars]);
+  }, [engine, at, a, b]);
   return at;
 }

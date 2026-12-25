@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import type { Bar, BarHistory } from '../api/bars.ts';
-import { periodSpan, periodValues, type Period, type PeriodSpan } from '../chart/barsByTime.ts';
+import {
+  inReach,
+  periodSpan,
+  periodValues,
+  type Period,
+  type PeriodSpan,
+} from '../chart/barsByTime.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
 import type { LineSource } from '../chart/chartTypes.ts';
 import { useChartSetting } from '../store/workspaceStore.ts';
 import { formatDay } from './calendar.ts';
 import { localDate } from './formatClock.ts';
-
-/** Older pages are not loaded past this many bars: a year of minutes, five of 5-minute bars. */
-const MOST_BARS = 100_000;
 
 /** "2025" for a whole year, else its first and last day. */
 export function periodName({ start, end, over }: Period, zone: string): string {
@@ -49,6 +52,7 @@ export function usePeriods(
   const periods = useChartSetting(slot, 'periods');
   const hasOlder = history?.hasOlder ?? false;
   const loading = history?.isLoadingOlder ?? true;
+  const failed = history?.olderFailed ?? false;
   const drawn = useMemo(
     () =>
       periods.map((period) => {
@@ -65,16 +69,11 @@ export function usePeriods(
     // The colours are the theme's when they are set.
   }, [engine, drawn, theme]);
 
-  // Each older page is asked for once: a failed one is not asked for again and again.
-  const asked = useRef<Bar | undefined>(undefined);
-  const before = drawn.some(({ span }) => span === 'before');
-  const first = history?.bars[0];
+  // Until it is in, or a page fails: the next one the user scrolls to goes on from there.
+  const wanted = drawn.some(({ period, span }) => span === 'before' && inReach(bars, period.start));
   useEffect(() => {
-    if (!before || loading || !hasOlder || asked.current === first) return;
-    if ((history?.bars.length ?? 0) >= MOST_BARS) return;
-    asked.current = first;
-    history?.loadOlder();
-  }, [before, loading, hasOlder, first, history]);
+    if (wanted && hasOlder && !loading && !failed) history?.loadOlder();
+  }, [wanted, hasOlder, loading, failed, history]);
 
   return useMemo(
     () =>
@@ -87,11 +86,13 @@ export function usePeriods(
               ? 'a price at or below zero'
               : null
             : span === 'before'
-              ? loading
-                ? 'loading older bars…'
-                : 'no bars that far back'
+              ? !loading && !hasOlder
+                ? 'no bars that far back'
+                : inReach(bars, period.start)
+                  ? 'its bars are not loaded yet'
+                  : 'too far back for this interval'
               : NOTES[span],
       })),
-    [drawn, loading],
+    [drawn, bars, loading, hasOlder],
   );
 }

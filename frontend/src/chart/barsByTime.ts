@@ -103,6 +103,16 @@ export function periodSpan(
   return { start: a, end: until - 1, over: b };
 }
 
+/** Older bars are not loaded for a period past this many: a year of minutes, five of 5-minute
+ *  bars. */
+const MOST_BARS = 100_000;
+
+/** Whether the bars back to `start` are few enough to load, by how close the loaded ones stand. */
+export function inReach(bars: readonly Bar[], start: Time): boolean {
+  const [first, last] = [barSeconds(bars[0]?.time ?? 0), barSeconds(bars.at(-1)?.time ?? 0)];
+  return last <= first || ((last - barSeconds(start)) * bars.length) / (last - first) <= MOST_BARS;
+}
+
 /** Bar `i`'s change since bar `base` (a fraction); null at or below a zero price. */
 export function changeSince(
   bars: readonly Bar[],

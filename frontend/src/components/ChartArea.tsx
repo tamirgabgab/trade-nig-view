@@ -1522,6 +1522,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
               field={lineField}
             />
             <PeriodLegend
+              slot={slot}
               periods={periods}
               bars={bars}
               index={hoverIndex ?? bars.length - 1}
