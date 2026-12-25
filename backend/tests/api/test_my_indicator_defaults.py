@@ -90,6 +90,7 @@ NEW = {
     "strip",  # QW6: the market strip
     "cash_interest",  # BT1: idle cash earns the risk-free rate
     "risk_fall_pct",  # BT1: the cuts-risk role's share of holding's fall
+    "passport_keep_pct",  # BT3: the Sharpe a robustness check must leave
     *NEW_INDICATORS,
 }
 
