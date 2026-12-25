@@ -16,6 +16,9 @@ const WORDS = symbolWords(
     listed('T'),
     listed('KSM-F74.TA'),
     listed('ILS=X', { display: 'USDILS' }),
+    // Saved pairs: their names are sums of their own.
+    listed('SYN:AAPL-TSLA', { display: 'AAPL-TSLA', type: 'synthetic', legs: ['AAPL', 'TSLA'] }),
+    listed('SYN:TSLA_AAPL', { display: 'TSLA/AAPL', type: 'synthetic', legs: ['TSLA', 'AAPL'] }),
   ]),
 );
 const PRICES: Record<string, Amount> = {
@@ -130,6 +133,11 @@ describe('the calculator (WV3)', () => {
     `${'1+'.repeat(200)}1`,
   ])('%s is a search', (text) => {
     expect(read(text)).toBeNull();
+  });
+
+  it('reads the two symbols of a saved pair, not the pair', () => {
+    expect(answer('10*aapl-tsla')).toEqual({ value: 10 * 23.56 - 400, currency: 'USD' });
+    expect(answer('2*tsla/aapl')).toEqual({ value: (2 * 400) / 23.56, currency: null });
   });
 
   it('says why there is no result', () => {

@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { activateChart, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import { Button } from './Button.tsx';
 import { format } from './formatNumber.ts';
@@ -16,11 +17,14 @@ import { useWatchlistEditor } from './useWatchlistEditor.ts';
 /** The chart's symbol against `symbols` alone, on the chart; Undo brings the earlier lines back. */
 function compareWith(symbols: readonly string[]): void {
   const { compare, scaleMode, setCompare, symbol } = useChartStore.getState();
+  const chart = useWorkspaceStore.getState().active;
   const ui = useUiStore.getState();
   setCompare(symbols);
   ui.setView('chart');
   ui.showToast(`Comparing ${pickedNames([symbol])} with ${pickedNames(symbols)}`, () => {
-    useChartStore.setState({ compare, scaleMode });
+    activateChart(chart); // another may be the active one since, or this one closed
+    if (useWorkspaceStore.getState().active !== chart) return;
+    useChartStore.setState((s) => ({ compare: compare.filter((c) => c !== s.symbol), scaleMode }));
   });
 }
 

@@ -1,4 +1,5 @@
 import type { SymbolInfo } from '../api/market.ts';
+import { isPair } from '../api/synthetic.ts';
 import { DOLLARS, SHEKELS } from './formatNumber.ts';
 
 /**
@@ -50,9 +51,11 @@ const CURRENCIES: readonly (readonly [code: string, words: readonly string[]])[]
 
 class NotACalculation extends Error {}
 
-/** The names a symbol is typed by, longest first (BRK-B before a "BRK" minus "B"). */
+/** The names a symbol is typed by, longest first (BRK-B before a "BRK" minus "B"). A pair's name is
+ *  a sum of its own (AAPL-MSFT): its two symbols are read, so 10*AAPL-MSFT stays 10*AAPL less MSFT. */
 export function symbolWords(symbols: readonly SymbolInfo[]): (readonly [string, string])[] {
   return symbols
+    .filter((s) => !isPair(s))
     .flatMap((s) =>
       [...new Set([s.symbol, s.display])].map((w) => [w.toUpperCase(), s.symbol] as const),
     )

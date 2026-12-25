@@ -5,7 +5,14 @@ import type { IndicatorInfo } from '../api/indicators.ts';
 import { parseQuotes, parseSymbols, useSymbols } from '../api/market.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
-import { jsonResponse, QUOTES, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import {
+  INDICATORS,
+  jsonResponse,
+  QUOTES,
+  renderWithQuery,
+  stubApi,
+  SYMBOLS,
+} from '../test/render.tsx';
 import { pickedAlerts, type EachAlert } from './pickedAlerts.ts';
 import { PickedAlertsDialog } from './PickedAlertsDialog.tsx';
 
@@ -140,6 +147,13 @@ describe('PickedAlertsDialog (WV3)', () => {
       '/api/symbols': { body: SYMBOLS },
       '/api/quotes': { body: QUOTES },
       '/api/alerts': { body: alertsBody(0, [], []) },
+      '/api/indicators': {
+        body: [
+          ...INDICATORS,
+          // It reads minute bars alone (the daily ones have nothing for it).
+          { ...INDICATORS[0], id: 'vwap', name: 'VWAP', short_name: 'VWAP', intraday_only: true },
+        ],
+      },
       '/api/alerts/made-AAPL': gone,
       '/api/alerts/made-GBPU': gone,
       '/api/alerts/batch': (_url, init) => {
@@ -199,6 +213,27 @@ describe('PickedAlertsDialog (WV3)', () => {
     });
     await waitFor(() => {
       expect(deleted).toEqual(['made-AAPL', 'made-GBPU']);
+    });
+  });
+
+  it('drops what the new bars cannot read, not to send it unseen', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<Shell />);
+    const dialog = await open(['AAPL']);
+    await user.selectOptions(dialog.getByLabelText('Alert'), 'One condition for all');
+    await user.selectOptions(await dialog.findByLabelText('Condition: left interval'), '1W');
+    await user.selectOptions(dialog.getByLabelText('Bars'), '1M'); // no longer bars: no menu
+    expect(dialog.queryByLabelText('Condition: left interval')).toBeNull();
+    await user.selectOptions(dialog.getByLabelText('Bars'), '5m');
+    expect(dialog.getByLabelText('Condition: left interval')).toHaveValue('');
+    await user.selectOptions(dialog.getByLabelText('Condition: left'), 'ind:vwap:ma');
+    await user.selectOptions(dialog.getByLabelText('Bars'), '1D'); // VWAP reads minutes alone
+    await user.click(dialog.getByRole('button', { name: 'Create 1 alert' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.alerts[0]).toMatchObject({
+      rule: { interval: '1D', indicators: [{ id: 'rsi', interval: null }] },
     });
   });
 

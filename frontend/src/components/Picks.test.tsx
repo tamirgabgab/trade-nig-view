@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
+import { activateChart, setGrid, useWorkspaceStore } from '../store/workspaceStore.ts';
 import {
   defaultWatchlists,
   jsonResponse,
@@ -71,6 +72,7 @@ beforeEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
   useChartStore.setState({ ...useChartStore.getInitialState(), symbol: 'NVDA' });
   useWatchlistStore.setState(useWatchlistStore.getInitialState());
+  useWorkspaceStore.setState(useWorkspaceStore.getInitialState());
   stubApi({ '/api/symbols': { body: SYMBOLS } });
 });
 
@@ -164,6 +166,31 @@ it('compares the picked symbols alone with the chart’s, and Undo brings the ea
     useUiStore.getState().toast?.action?.run();
   });
   expect(useChartStore.getState()).toMatchObject({ compare: ['^GSPC'], scaleMode: 'log' });
+
+  // The chart shows an earlier line's symbol since: Undo does not draw it against itself.
+  fireEvent.click(compare());
+  act(() => {
+    useChartStore.getState().setSymbol('^GSPC');
+    useUiStore.getState().toast?.action?.run();
+  });
+  expect(useChartStore.getState()).toMatchObject({ symbol: '^GSPC', compare: [] });
+  act(() => {
+    useChartStore.setState({ symbol: 'AAPL', compare: ['^GSPC'] });
+  });
+
+  // Another chart is the active one since: the lines come back on the one they left.
+  act(() => {
+    setGrid('1x2');
+  });
+  fireEvent.click(compare());
+  act(() => {
+    activateChart(1);
+    useChartStore.setState({ symbol: 'BTC-USD', compare: ['TSLA'] });
+    useUiStore.getState().toast?.action?.run();
+  });
+  expect(useWorkspaceStore.getState().active).toBe(0);
+  expect(useChartStore.getState()).toMatchObject({ symbol: 'AAPL', compare: ['^GSPC'] });
+  expect(useWorkspaceStore.getState().charts[1]?.chart).toMatchObject({ compare: ['TSLA'] });
 
   act(() => {
     useUiStore.setState({ scaleLock: 'the spread is at or below 0' });

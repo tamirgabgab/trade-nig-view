@@ -37,6 +37,7 @@ const RSI: Ref = {
   output: 'rsi',
   interval: null,
 };
+const LIMIT: Ref = { kind: 'value', value: 30 };
 const BARS = INTERVALS.filter((i) => !isSecondInterval(i));
 
 /** Create alerts on the symbols picked in a list (WV3, ADR 0263): one each, all or none. */
@@ -52,7 +53,7 @@ function Opened({ symbols, attrs }: { symbols: readonly string[]; attrs: Overlay
   const [pct, setPct] = useState(String(useSettingsStore((s) => s.alerts.move_pct)));
   const [left, setLeft] = useState<Ref>(RSI);
   const [op, setOp] = useState(OPS[1]?.id ?? 'crosses_below');
-  const [right, setRight] = useState<Ref>({ kind: 'value', value: 30 });
+  const [right, setRight] = useState<Ref>(LIMIT);
   const [interval, setInterval] = useState<Interval>('1D');
   const [trigger, setTrigger] = useState<Trigger>('once');
   const [error, setError] = useState<string | null>(null);
@@ -60,9 +61,24 @@ function Opened({ symbols, attrs }: { symbols: readonly string[]; attrs: Overlay
   const { createAll, remove } = useAlertActions();
   const infos = useSymbols().data;
   const quotes = useLiveQuotes(kind === 'distance' ? symbols : []).data;
-  const indicators = (useIndicatorList().data ?? []).filter(
-    (i) => isIntraday(interval) || !i.intradayOnly,
-  );
+  const all = useIndicatorList().data ?? [];
+  const indicators = all.filter((i) => isIntraday(interval) || !i.intradayOnly);
+  const longer = (than: Interval) =>
+    HIGHER_INTERVALS.filter((h) => INTERVALS.indexOf(h) > INTERVALS.indexOf(than));
+  // What the new bars cannot read has no option left on the form: it is not kept unseen.
+  const changeBars = (bars: Interval) => {
+    const fit = (ref: Ref, other: Ref): Ref =>
+      ref.kind !== 'indicator'
+        ? ref
+        : !isIntraday(bars) && all.find((i) => i.id === ref.id)?.intradayOnly === true
+          ? other
+          : longer(bars).some((h) => h === ref.interval)
+            ? ref
+            : { ...ref, interval: null };
+    setInterval(bars);
+    setLeft((ref) => fit(ref, RSI));
+    setRight((ref) => fit(ref, LIMIT));
+  };
   const decimalsOf = (symbol: string) => infos?.find((i) => i.symbol === symbol)?.decimals ?? 2;
 
   const each: EachAlert =
@@ -148,7 +164,7 @@ function Opened({ symbols, attrs }: { symbols: readonly string[]; attrs: Overlay
         setError(null);
       }}
       indicators={indicators}
-      intervals={HIGHER_INTERVALS.filter((h) => INTERVALS.indexOf(h) > INTERVALS.indexOf(interval))}
+      intervals={longer(interval)}
       allowNumber={allowNumber}
       label={label}
       own={`${interval} bars`}
@@ -179,7 +195,7 @@ function Opened({ symbols, attrs }: { symbols: readonly string[]; attrs: Overlay
               'Bars',
               BARS.map((i) => ({ id: i, label: i })),
               interval,
-              setInterval,
+              changeBars,
             )}
             <div className={styles.condition} role="group" aria-label="Condition">
               {side('Condition: left', left, setLeft, false)}
