@@ -267,13 +267,17 @@ def _traded(desk: Desk, day: date, on: Callable[[float, str | None], date]) -> l
     return out
 
 
-def _settled(service: BarService, rows: list[Row], now: float) -> list[Row]:
-    """``rows`` with the outcomes the Journal has not joined yet: joined as it does, never kept."""
+def _settled(
+    service: BarService, rows: list[Row], day: date, on: Callable[[float, str | None], date],
+    now: float,
+) -> list[Row]:  # fmt: skip
+    """``rows`` with the outcomes the Journal has not joined yet of the decisions up to ``day``:
+    joined as it does, never kept."""
     done = {r.decision for r in rows if r.kind in {"outcome", "void"}}
     frames: dict[tuple[str, str], tuple[BarFrame, SymbolInfo] | None] = {}
     joined: list[Row] = []
     for r in rows:
-        if r.kind != "decision" or r.decision in done:
+        if r.kind != "decision" or r.decision in done or on(r.body["time"], r.body["symbol"]) > day:
             continue
         got = _outcome(service, DecisionRecord.model_validate(r.body), now, frames)
         if got is not None:
@@ -370,7 +374,7 @@ def get_day(
 
     midnight = date_to_ts(day)
     messages = inbox.since(midnight - SECONDS_PER_DAY, midnight + 2 * SECONDS_PER_DAY)
-    rows = _settled(service, decisions.rows(), now.timestamp())
+    rows = _settled(service, decisions.rows(), day, on, now.timestamp())
     made, closed, later = _decided(rows, day, on)
 
     n = _number(day)
