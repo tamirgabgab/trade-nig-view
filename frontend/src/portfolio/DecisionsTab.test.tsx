@@ -6,6 +6,7 @@ import type { LedgerAccount, LedgerDecisions } from '../api/ledger.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { DecisionsTab } from './DecisionsTab.tsx';
+import type { Way } from './wayRows.ts';
 
 const ACCOUNTS = [{ id: 7, name: 'Pension', kind: 'pension' }] as unknown as LedgerAccount[];
 const LINE = { price: 0, dollar: 0, dividends: 0, fees: 0, account_id: null, name: '' };
@@ -19,6 +20,19 @@ const DATA: LedgerDecisions = {
     { ...LINE, kind: 'cash', value: 10, total: -8, price: -9, dollar: 1 },
     { ...LINE, kind: 'costs', value: 0, total: -12, fees: -12 },
   ],
+  way: {
+    start: 0,
+    put_in: 1280,
+    prices: 120,
+    dollar: 25,
+    dividends: 10,
+    interest: 0,
+    fees: -21,
+    tax: -4,
+    value: 1410,
+    sale_tax: -30,
+    sale_fees: -2,
+  },
   days: ['2024-01-01', '2024-01-02', '2024-01-03'],
   ahead_index: [0, -5, -40],
   ahead_untouched: [],
@@ -233,4 +247,30 @@ test('one account asks for itself and has no switch of the funds; an empty ledge
   expect(asked[0]).toContain('account_id=7');
   expect(screen.queryByRole('checkbox', { name: 'With the funds' })).toBeNull();
   expect(screen.queryByRole('table')).toBeNull();
+});
+
+describe('Where the value comes from (WV5)', () => {
+  const section = () => screen.findByRole('region', { name: 'Where the value comes from' });
+
+  test('goes from the money put in to the value, and to what a sale of everything leaves', async () => {
+    stub();
+    renderWithQuery(<DecisionsTab account={null} accounts={ACCOUNTS} />);
+    const way = await section();
+    expect(
+      within(way).getByRole('img', {
+        name: 'Put in ₪1,280.00, Prices +₪120.00, The dollar +₪25.00, Dividends, before tax +₪10.00, Fees −₪21.00, Tax paid −₪4.00, Value ₪1,410.00, Tax if all were sold today −₪30.00, Fees of that sale −₪2.00, Left after that sale ₪1,378.00',
+      }),
+    ).toBeInTheDocument();
+    // Each row's amount is written beside it: there is nothing to hover to read the chart.
+    expect(within(way).getByText('−₪21.00')).toBeInTheDocument();
+    expect(way).toHaveTextContent('an estimate on top of this year’s sales, not tax advice');
+  });
+
+  test('ends at the value of one account, and says why', async () => {
+    stub({ ...DATA, way: { ...(DATA.way as Way), sale_tax: null, sale_fees: null } });
+    renderWithQuery(<DecisionsTab account={7} accounts={ACCOUNTS} />);
+    const way = await section();
+    expect(within(way).getByRole('img', { name: /Value ₪1,410\.00$/ })).toBeInTheDocument();
+    expect(way).toHaveTextContent('the tax of one account depends on the losses of the others');
+  });
 });

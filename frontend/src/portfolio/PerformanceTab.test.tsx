@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { setAmountsHidden } from '../components/formatNumber.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
 import { PerformanceTab } from './PerformanceTab.tsx';
@@ -127,6 +128,55 @@ describe('The Performance tab (XY13)', () => {
       expect(asked.at(-1)).toBe('?currency=USD&benchmark=%5ETA125.TA');
     });
     expect(screen.getByText(/is a price index/)).toBeInTheDocument();
+  });
+});
+
+describe('Day by day (WV5)', () => {
+  const YEARS = {
+    ...PERFORMANCE,
+    days: ['2023-05-03', '2025-12-31', '2026-01-01', '2026-01-02', '2026-01-05'],
+    value: [1000, 1000, 1010, 989.8, 1484.7],
+    invested: [1000, 1000, 1000, 1000, 1000],
+    growth: [1, 1, 1.01, 0.9898, 1.4847],
+    benchmark_growth: [1, 1, 1, 1, 1],
+    anchors: [{ ...PERFORMANCE.anchors[0], day: '2026-01-05' }],
+  };
+  const section = () => screen.findByRole('region', { name: 'Day by day' });
+
+  it('shows the newest year and the others by the picker', async () => {
+    const user = userEvent.setup();
+    stubApi({ '/api/ledger/performance': { body: YEARS } });
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    const days = await section();
+    // The day of the balance is framed, said, and not the best.
+    expect(days).toHaveTextContent(
+      'Days up 1, down 1; best +1.00% on 01/01/2026, worst −2.00% on 02/01/2026',
+    );
+    expect(days).toHaveTextContent('A framed day had a balance typed in');
+    expect(
+      within(days).getByText(
+        '05/01/2026: +50.00% (+₪494.90), with what a balance typed on this day corrected',
+      ),
+    ).toBeInTheDocument();
+    expect(within(days).getByRole('img', { name: /By month: Jan \+48\.47%$/ })).toBeInTheDocument();
+    expect(
+      within(days)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['2026', '2025', '2023']);
+    await user.selectOptions(within(days).getByRole('combobox', { name: 'Year' }), '2023');
+    expect(days).toHaveTextContent('No day moved');
+    expect(days).not.toHaveTextContent('A framed day');
+  });
+
+  it('hides a day’s amount with Hide amounts, and keeps its percent', async () => {
+    setAmountsHidden(true);
+    stubApi({ '/api/ledger/performance': { body: YEARS } });
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    expect(within(await section()).getByText(/^01\/01\/2026: /)).toHaveTextContent(
+      '01/01/2026: +1.00% (••••)',
+    );
+    setAmountsHidden(false);
   });
 });
 

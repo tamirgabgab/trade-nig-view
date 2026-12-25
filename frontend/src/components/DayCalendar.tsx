@@ -1,18 +1,12 @@
 import { useMemo } from 'react';
 
 import { formatDay } from './calendar.ts';
-import { MONTHS } from './dateSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { calendarYears, dayReturns, MS_PER_DAY } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
-import { shade } from './equityCurve.ts';
 import { format } from './formatNumber.ts';
+import { YearSquares } from './YearSquares.tsx';
 
-const CELL = 11;
-const STEP = CELL + 2;
-const LEFT = 30;
-const TOP = 16;
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** A day this big colours its square fully. */
 const FULL = 0.03;
 
@@ -49,7 +43,6 @@ export function DayCalendar({
       </p>
     );
   }
-  const height = TOP + grid.rows * STEP;
   return (
     <div className={styles.calendar}>
       {grid.years.map((y) => {
@@ -65,65 +58,19 @@ export function DayCalendar({
           (best === undefined || worst === undefined
             ? ''
             : `; best ${format(best.ret, 'fraction', { signed: true })} on ${dayText(best.day)}, worst ${format(worst.ret, 'fraction', { signed: true })} on ${dayText(worst.day)}`);
-        // A month's label over the column of its first day.
-        const labels = MONTHS.map((name, m) => {
-          const first = y.cells.find((c) => new Date(c.day.day * MS_PER_DAY).getUTCMonth() === m);
-          return first === undefined ? null : { name, column: first.column };
-        }).filter((l) => l !== null);
         return (
-          <figure key={y.year} className={styles.year}>
-            <figcaption className={styles.caption}>{y.year}</figcaption>
-            <div
-              className={styles.scroll}
-              tabIndex={0}
-              role="group"
-              aria-label={`${String(y.year)}'s days, scrolls sideways`}
-            >
-              <svg
-                width={LEFT + y.weeks * STEP}
-                height={height}
-                role="img"
-                aria-label={`Daily returns ${summary}`}
-              >
-                {labels.map((l) => (
-                  <text key={l.name} className={styles.label} x={LEFT + l.column * STEP} y={11}>
-                    {l.name}
-                  </text>
-                ))}
-                {(grid.sundayFirst ? ['Sun', ...WEEKDAYS.slice(0, 6)] : WEEKDAYS)
-                  .slice(0, grid.rows)
-                  .map((name, row) =>
-                    row % 2 === 0 ? (
-                      <text
-                        key={name}
-                        className={styles.label}
-                        x={0}
-                        y={TOP + row * STEP + CELL - 2}
-                      >
-                        {name}
-                      </text>
-                    ) : null,
-                  )}
-                {y.cells.map(({ row, column, day }) => {
-                  const { tone, strength } = shade(day.strategy, FULL);
-                  return (
-                    <rect
-                      key={day.day}
-                      className={styles[tone]}
-                      fillOpacity={tone === 'none' ? 1 : 0.2 + 0.8 * strength}
-                      x={LEFT + column * STEP}
-                      y={TOP + row * STEP}
-                      width={CELL}
-                      height={CELL}
-                      rx={2}
-                    >
-                      <title>{`${dayText(day.day)}: strategy ${format(day.strategy, 'fraction', { signed: true })}, buy & hold ${format(day.held, 'fraction', { signed: true })}`}</title>
-                    </rect>
-                  );
-                })}
-              </svg>
-            </div>
-          </figure>
+          <YearSquares
+            key={y.year}
+            year={y}
+            rows={grid.rows}
+            sundayFirst={grid.sundayFirst}
+            full={FULL}
+            label={`Daily returns ${summary}`}
+            value={(d) => d.strategy}
+            title={(d) =>
+              `${dayText(d.day)}: strategy ${format(d.strategy, 'fraction', { signed: true })}, buy & hold ${format(d.held, 'fraction', { signed: true })}`
+            }
+          />
         );
       })}
       <p className={styles.note}>

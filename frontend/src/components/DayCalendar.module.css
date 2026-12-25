@@ -1,4 +1,4 @@
-/* The day calendar of a backtest's Calendar tab (G3, ADR 0075). */
+/* The day calendar of a backtest's Calendar tab (G3, ADR 0075) and the portfolio's (WV5). */
 .calendar {
   margin-top: var(--space-3);
 }
@@ -37,6 +37,27 @@
 
 .down {
   fill: var(--color-loss-fill);
+}
+
+/* The portfolio's (WV5): a day a balance was typed in, and each month's return. */
+.year rect[data-marked] {
+  stroke: var(--color-text-strong);
+  stroke-width: 1.5;
+}
+
+.month {
+  fill: var(--color-text);
+  font-size: var(--text-caption);
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+.month[data-dir='up'] {
+  fill: var(--color-gain-text);
+}
+
+.month[data-dir='down'] {
+  fill: var(--color-loss-text);
 }
 
 .note {

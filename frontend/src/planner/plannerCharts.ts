@@ -22,6 +22,10 @@ export interface WaterfallRow {
   label: string;
   /** Each option's amount, A first. */
   amounts: number[];
+  /** Where it stands, drawn from zero, and not a step. */
+  total?: boolean;
+  /** A step's own colour in place of its series'. */
+  tone?: 'gain' | 'loss';
 }
 
 /** The steps shown: each step, or the steps of a group added up, in their order; a step that is

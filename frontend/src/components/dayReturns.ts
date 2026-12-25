@@ -38,11 +38,17 @@ export function dayReturns(
 export const MAX_CALENDAR_DAYS = 504;
 export const MAX_CALENDAR_DAYS_ALL_WEEK = 731;
 
-export interface CalendarYear {
+export interface CalendarYear<T extends { day: number } = DayReturn> {
   year: number;
   /** Week columns, the first holding 1 January. */
   weeks: number;
-  cells: { row: number; column: number; day: DayReturn }[];
+  cells: { row: number; column: number; day: T }[];
+}
+
+export interface Calendar<T extends { day: number } = DayReturn> {
+  rows: number;
+  sundayFirst: boolean;
+  years: CalendarYear<T>[];
 }
 
 export const MS_PER_DAY = 86_400_000;
@@ -55,16 +61,16 @@ export const weekday = (day: number) => (((day + 3) % 7) + 7) % 7; // before 197
  * time; a five-row week is always Monday first). Null when there are more than two years of
  * sessions.
  */
-export function calendarYears(
-  days: readonly DayReturn[],
+export function calendarYears<T extends { day: number }>(
+  days: readonly T[],
   weekStart: 'sunday' | 'monday' = 'monday',
-): { rows: number; sundayFirst: boolean; years: CalendarYear[] } | null {
+): Calendar<T> | null {
   const rows = days.some((d) => weekday(d.day) > 4) ? 7 : 5;
   const most = rows === 7 ? MAX_CALENDAR_DAYS_ALL_WEEK : MAX_CALENDAR_DAYS;
   if (days.length === 0 || days.length > most) return null;
   const sundayFirst = rows === 7 && weekStart === 'sunday';
   const place = (day: number) => (sundayFirst ? (weekday(day) + 1) % 7 : weekday(day));
-  const years = new Map<number, CalendarYear>();
+  const years = new Map<number, CalendarYear<T>>();
   for (const d of days) {
     const year = new Date(d.day * MS_PER_DAY).getUTCFullYear();
     const jan1 = Date.UTC(year, 0, 1) / MS_PER_DAY;

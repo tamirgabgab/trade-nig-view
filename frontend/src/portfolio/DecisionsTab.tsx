@@ -23,6 +23,7 @@ import { PastSales } from './PastSales.tsx';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
+import { ValueWay } from './ValueWay.tsx';
 import { useTaxKey } from './useTaxKey.ts';
 
 type Period = 'all' | 'ytd' | 'year';
@@ -357,7 +358,7 @@ function Years({ data, currency }: { data: LedgerDecisions; currency: LedgerCurr
 /**
  * Did the decisions add value (RM7, ADR 0234): the same money in an index and in the portfolio left
  * untouched, both after tax, whether the gap can be told from luck, what followed each sale (RM8),
- * what made the profit, and every calendar year. An account, or every real one; no Claude tool reads it.
+ * the way from the money put in to the value (WV5), what made the profit, and every calendar year. An account, or every real one; no Claude tool reads it.
  */
 export function DecisionsTab({
   account,
@@ -515,6 +516,9 @@ export function DecisionsTab({
             </p>
           </section>
           <PastSales account={account} accounts={accounts} currency={currency} index={index} />
+          {data.way != null && (
+            <ValueWay way={data.way} currency={currency} start={start} alone={account !== null} />
+          )}
           <Contributions data={data} currency={currency} accounts={accounts} />
           <Years data={data} currency={currency} />
         </>

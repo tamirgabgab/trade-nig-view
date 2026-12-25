@@ -9,6 +9,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
+import { DayByDay } from './DayByDay.tsx';
 import { CURRENCIES, gainMoney, money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -22,7 +23,8 @@ const PRICE_ONLY = new Set(['^TA125.TA', 'TA35.TA']);
 
 /**
  * The value and returns of an account, or of every real one (XY13, ADR 0191): the daily value
- * against the money put in, or the time-weighted growth against a benchmark; each period's
+ * against the money put in, or the time-weighted growth against a benchmark; each day by its
+ * return (WV5); each period's
  * time- and money-weighted returns; in shekels, what the prices and the dollar's move made; and
  * each balance against the value just before it.
  */
@@ -138,6 +140,7 @@ export function PerformanceTab({
               />
             )}
           </section>
+          <DayByDay data={data} currency={currency} />
           <section className={styles.section} aria-label="Returns">
             <h2 className={styles.heading}>Returns</h2>
             <table className={planner.table} aria-label="Returns by period">
