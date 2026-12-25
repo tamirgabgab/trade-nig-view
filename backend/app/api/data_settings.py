@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app import privacy
-from app.api.deps import get_backups, get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_agents, get_backups, get_bar_service, get_macro_service, get_universe
 from app.config import Settings, get_settings
 from app.data.bar_service import BarService
 from app.data.universe import Universe
@@ -26,6 +26,7 @@ from app.models.settings import ProviderId
 from app.planner.data import FxSource, usd_ils
 from app.settings_live import LiveSettings
 from app.storage.backup import BackupService
+from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["settings"])
 
@@ -164,11 +165,18 @@ def settings_status(
 
 
 @router.post("/bars-cache/clear", response_model=ClearOut)
-def clear_bars_cache(service: Annotated[BarService, Depends(get_bar_service)]) -> ClearOut:
+def clear_bars_cache(
+    service: Annotated[BarService, Depends(get_bar_service)],
+    agents: Annotated[DocumentStore, Depends(get_agents)],
+) -> ClearOut:
     """Move every series that can be downloaded again aside (Yahoo's intraday bars older than
     Yahoo serves and a stopped symbol's daily ones stay); strategies, accounts, settings and every
     other table are untouched."""
-    return ClearOut(bars=service.clear_cache(), can_undo=True)
+    used: set[str] = set()
+    for *_, document in agents.list():
+        definition = cast("dict[str, dict[str, list[str]] | None]", document["definition"])
+        used |= set((definition.get("trend") or {}).get("symbols", []))
+    return ClearOut(bars=service.clear_cache(used), can_undo=True)
 
 
 @router.post("/bars-cache/undo", response_model=ClearOut)

@@ -22,7 +22,7 @@ could bring them back.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Generator
+from collections.abc import Collection, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -229,13 +229,13 @@ class BarCache:
                 (symbol, interval, covered_start_ts, covered_end_ts, fetched_at, source),
             )
 
-    def clear(self, keep: dict[str, int]) -> int:
+    def clear(self, keep: dict[str, int], unlisted: Collection[str] = ()) -> int:
         """Move every series but the ones ``keep`` protects aside; the bars moved.
 
         ``keep`` maps an interval to the oldest time Yahoo still serves it: a series of that
         interval with a Yahoo bar before it stays. So does the daily one of a symbol that stopped
-        trading. The tables are renamed, not copied (the file does not grow); the last clear's
-        side tables go first.
+        trading, or of one ``unlisted``: no one asks for its bars any more. The tables are renamed,
+        not copied (the file does not grow); the last clear's side tables go first.
         """
         with self._connect() as conn:
             # One transaction, DDL included (sqlite3 opens one only before DML): no reader sees
@@ -257,6 +257,7 @@ class BarCache:
                 " - MAX(b.ts) > ?",
                 (ENDED,),
             )
+            conn.executemany("INSERT INTO kept VALUES (?, '1D')", [(s,) for s in unlisted])
             for statement in _CLEAR:
                 conn.execute(statement)
             return int(conn.execute("SELECT COUNT(*) FROM cleared_bars").fetchone()[0])

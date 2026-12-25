@@ -32,7 +32,7 @@ from __future__ import annotations
 import copy
 import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
@@ -443,14 +443,21 @@ class BarService:
         a symbol listed after 2016 is covered from 2016 and has its first bar later."""
         return self._cache.depths()
 
-    def clear_cache(self) -> int:
+    def clear_cache(self, used: Iterable[str] = ()) -> int:
         """Settings > Storage's *Clear the bars cache* (DEF5): every series that can be
-        downloaded again, kept aside for :meth:`undo_clear`; the bars moved."""
+        downloaded again, kept aside for :meth:`undo_clear`; the bars moved. The daily bars of a
+        symbol ``used`` that the universe no longer knows stay."""
         now = int(self._clock())
         keep: dict[str, int] = {}
         for base, days in INTRADAY_MAX_DAYS.items():
             keep[series_key(base)] = keep[series_key(base, True)] = now - days * SECONDS_PER_DAY
-        return self._cache.clear(keep)
+        unlisted: set[str] = set()
+        for symbol in used:
+            try:
+                self.resolve(symbol)
+            except SymbolNotFoundError:
+                unlisted.add(symbol)
+        return self._cache.clear(keep, unlisted)
 
     def undo_clear(self) -> int:
         """Put the last clear's bars back (none after a restart); the bars back."""

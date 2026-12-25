@@ -15,7 +15,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from app.data.cache.bar_cache import BarCache
 from app.main import create_app
+from app.models.bars import BarFrame
 from app.models.settings import AppSettings
 from app.storage.documents import DocumentStore
 from tests.api.conftest import E2E_DATA
@@ -145,6 +147,31 @@ def test_clear_the_bars_cache_moves_bars_aside_and_undo_puts_them_back(tmp_path:
         client.post("/api/bars-cache/clear")
     with TestClient(create_app(settings)) as client:
         assert client.post("/api/bars-cache/undo").json()["bars"] == 0
+
+
+def test_clear_keeps_the_bars_of_an_account_s_asset_the_universe_no_longer_has(
+    tmp_path: Path,
+) -> None:
+    """ADR 0271: no one downloads them again, and the account is computed from them."""
+    settings = IsolatedSettings(
+        offline=True,
+        chartlab_data_dir=tmp_path / "data",
+        universe_file=E2E_DATA / "universe.toml",
+        fixtures_dir=E2E_DATA,
+    )
+    with TestClient(create_app(settings)) as client:
+        state = cast("FastAPI", client.app).state
+        cache = BarCache(settings.chartlab_data_dir / "bars.db")
+        for symbol in ("AAPL", "OLDX", "LEFT"):
+            frame = BarFrame.from_columns([0], [1.0], [1.0], [1.0], [1.0])
+            cache.store(
+                symbol, "1D", frame, covered_start_ts=0, covered_end_ts=0, fetched_at=1.0,
+                source="yahoo",
+            )  # fmt: skip
+        trend = {"symbols": ["AAPL", "OLDX"]}
+        cast("DocumentStore", state.agents).put("a", 0, {"definition": {"trend": trend}})
+        assert client.post("/api/bars-cache/clear").json()["bars"] == 2
+        assert [s for s in ("AAPL", "OLDX", "LEFT") if len(cache.read(s, "1D"))] == ["OLDX"]
 
 
 def test_the_second_backup_folder_must_be_a_writable_folder_outside_the_data(
