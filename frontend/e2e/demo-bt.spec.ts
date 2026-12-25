@@ -1,14 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { agentLog } from './agentLog.ts';
-import { deleteStrategy, removeModel } from './agentModel.ts';
+import { deleteStrategy, pastTrendAccount, removeModel, saveEdgeModel } from './agentModel.ts';
 import { demoStep, RECORDING, saveDemo } from './demo.ts';
 import { expectAccessible, expectUncut, freshStart } from './fixtures.ts';
 
 /**
  * Phase BT's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos BT` records it. BT0 and BT1 (ADR 0259): 2085 to 2091; BT2 (ADR 0261) and
- * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0264 to 0266): 2127 to 2131.
+ * BT3 (ADR 0262): 2106 to 2111; BT4 (ADRs 0264 to 0266): 2127 to 2131; BT5
+ * (ADR 0267): 2137 to 2140.
  */
 
 let model: string | null = null;
@@ -365,6 +366,104 @@ test("the research agent's proposal as a strategy", async ({ page }) => {
       await go.click();
       const board = page.getByRole('region', { name: 'Leaderboard', exact: true });
       await expect(board.getByRole('radio', { name: 'Position' })).toBeChecked();
+    },
+  );
+});
+
+test("Agents' Home, and how far a recommendation is proven", async ({ page }) => {
+  test.setTimeout(RECORDING ? 600_000 : 300_000);
+  model = await saveEdgeModel(page.request); // before the account: it needs a clean list
+  await pastTrendAccount(page.request);
+  // No condition survives on the E2E data: the agent's log is served, and so is what it asks for.
+  await page.route('**/api/research/agent/log', (route) => route.fulfill({ json: agentLog() }));
+  await page.route('**/api/lifecycle', async (route) => {
+    const life = (await (await route.fetch()).json()) as { bots: object[] };
+    const proposal = { kind: 'proposal', stage: 'idea', id: 'p1', name: 'RSI(14) below 30' };
+    const none = { board: null, side: 'long', role: null, since: null, why: null, left: null };
+    life.bots.push({ ...none, ...proposal, needs: ['Approve it'], waiting: true });
+    await route.fulfill({ json: life });
+  });
+  await freshStart(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const agents = page.getByRole('region', { name: 'Agents', exact: true });
+
+  await demoStep(
+    page,
+    '2137',
+    'Agents opens on Home: what waits for you first, then each paper account in a row, then every rule by its stage',
+    async () => {
+      await page.getByRole('button', { name: 'Agents', exact: true }).click();
+      await expect(agents.getByRole('tab', { name: 'Home' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(agents.getByRole('list', { name: 'Waiting for you' })).toContainText(
+        'RSI(14) below 30 of the research agent',
+      );
+      const row = agents
+        .getByRole('table', { name: 'Paper accounts' })
+        .getByRole('row', { name: /^Trend portfolio, Fixed/ });
+      await expect(row).toContainText(/₪[\d,.]+/);
+      await expect(row).toContainText('Not judged yet');
+      await expect(row.locator('polyline')).toBeVisible();
+      await expectAccessible(page, 'Home');
+      await expectUncut(page, agents);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.screenshot({ path: 'test-results/bt-home.png' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2138',
+    'The research agent is a tab of Agents now, and its old address in Sectors leads there',
+    async () => {
+      await agents.getByRole('button', { name: 'RSI(14) below 30' }).first().click();
+      const card = agents.getByRole('article', { name: 'Proposal: RSI(14) below 30' });
+      await expect(card).toBeVisible();
+      await page.evaluate(() => {
+        location.hash = '#/sectors/agent';
+      });
+      await expect(card).toBeVisible();
+      await expect(page).toHaveURL(/#\/agents\/research$/);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2139',
+    'A recommendation: beside the expected value, how far its model is proven (Deflated Sharpe, record, holdout)',
+    async () => {
+      await agents.getByRole('tab', { name: 'Recommendations' }).click();
+      await agents
+        .getByRole('radiogroup', { name: 'Profile' })
+        .getByRole('radio', { name: 'Long-term' })
+        .click();
+      const ticket = agents.getByRole('article');
+      await expect(ticket).toBeVisible({ timeout: 60_000 });
+      const top = ticket.getByLabel('Key numbers');
+      for (const name of [
+        'Expected value after costs',
+        'Deflated Sharpe',
+        'Track record',
+        'Holdout, a year',
+      ])
+        await expect(top.getByText(name)).toBeVisible();
+      await page.screenshot({ path: 'test-results/bt-ticket.png' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2140',
+    'Ranking: one line says what is missing, in place of tables full of "Not tested"',
+    async () => {
+      await agents.getByRole('tab', { name: 'Ranking' }).click();
+      const recompute = agents.getByRole('button', { name: 'Recompute', exact: true });
+      await recompute.click();
+      await expect(recompute).toBeEnabled({ timeout: 180_000 });
+      await expect(agents.getByText(/^Not tested: a day needs 30 stocks/)).toHaveCount(2);
+      await page.screenshot({ path: 'test-results/bt-ranking.png' });
     },
   );
 });

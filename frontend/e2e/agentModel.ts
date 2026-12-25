@@ -108,3 +108,28 @@ export async function removeModel(request: APIRequestContext, name: string | nul
     expect(gone.ok(), await gone.text()).toBe(true);
   }
 }
+
+/** A paper account on the Portfolio board's Fixed row, as the app opens it, moved to a start in the
+ *  past: the clock's own account would be flat until the next session. */
+export async function pastTrendAccount(request: APIRequestContext) {
+  const post = async (url: string, data: unknown) => {
+    const r = await request.post(url, { data });
+    if (!r.ok()) throw new Error(await r.text());
+    return (await r.json()) as { id: string };
+  };
+  const name = 'Trend portfolio, Fixed';
+  const opened = await post('/api/accounts/trend', { name, way: 'fixed' });
+  const { definition } = (await (await request.get(`/api/agents/${opened.id}`)).json()) as {
+    definition: { account: { capital: number }; settings: object };
+  };
+  await removeModel(request, null);
+  const rate = 3.063; // the Bank of Israel's of that day
+  const past = {
+    ...definition,
+    start: '2026-10-01',
+    settings: { ...definition.settings, capital: definition.account.capital / rate },
+    account: { ...definition.account, rate, rate_day: '2026-09-30' },
+  };
+  const { id } = await post('/api/agents', { name, definition: past });
+  await post(`/api/agents/${id}/run`, { cursor: null });
+}
