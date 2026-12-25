@@ -33,6 +33,7 @@ export const START_PROFILE: Schemas['ProfileId'] = 'position';
 export const CALC_RANGES = {
   risk_free_pct: [0, 20],
   risk_fall_pct: [10, 100],
+  passport_keep_pct: [10, 100],
   seed: [0, 2 ** 31 - 1],
   holdout_pct: [10, 50],
   min_trades: [10, 200],
@@ -45,7 +46,13 @@ export const CALC_RANGES = {
 } as const;
 type Ranged = keyof typeof CALC_RANGES;
 /** Whole numbers only. */
-const WHOLE: readonly Ranged[] = ['seed', 'holdout_pct', 'min_trades', 'risk_fall_pct'];
+const WHOLE: readonly Ranged[] = [
+  'seed',
+  'holdout_pct',
+  'min_trades',
+  'risk_fall_pct',
+  'passport_keep_pct',
+];
 /** Above the minimum, not at it. */
 const ABOVE: readonly Ranged[] = ['capital'];
 
@@ -63,6 +70,7 @@ export const CALCULATIONS_DEFAULTS: Calculations = {
   risk_free_pct: 2,
   cash_interest: true,
   risk_fall_pct: 50,
+  passport_keep_pct: 50,
   var_levels: [0.9, 0.95, 0.99],
   draws: 1_000,
   seed: 0,
@@ -114,6 +122,7 @@ export function sanitizeCalculations(raw: unknown): Calculations {
     sigma: oneOf(SIGMAS, r['sigma'], D.sigma),
     cash_interest: typeof r['cash_interest'] === 'boolean' ? r['cash_interest'] : D.cash_interest,
     risk_fall_pct: ranged('risk_fall_pct', r['risk_fall_pct']) ?? D.risk_fall_pct,
+    passport_keep_pct: ranged('passport_keep_pct', r['passport_keep_pct']) ?? D.passport_keep_pct,
     var_levels: varLevels(r['var_levels']),
     draws: DRAWS_CHOICES.find((d) => d === r['draws']) ?? D.draws,
     seed: ranged('seed', r['seed']) ?? D.seed,

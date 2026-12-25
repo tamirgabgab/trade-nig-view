@@ -1,98 +1,19 @@
-import { Fragment } from 'react';
-
-import type { LeaderboardRow } from '../api/leaderboard.ts';
+import type { LeaderboardRow, PassportRun } from '../api/leaderboard.ts';
+import { AccountTable } from './AccountTable.tsx';
 import { FamilyVerdict } from './FamilyVerdict.tsx';
 import f from './ForecastPanel.module.css';
 import { formatFraction } from './formatNumber.ts';
 import t from './Leaderboard.module.css';
-import { passText, ratio } from './leaderboardText.ts';
-import { ROLES, type ModelRole } from './modelRole.ts';
+import { ratio } from './leaderboardText.ts';
+import type { ModelRole } from './modelRole.ts';
+import { PassportSection } from './PassportSection.tsx';
 import { datesIn } from './calendar.ts';
 import { Button } from './Button.tsx';
 import { symbolName } from './symbolName.ts';
 
-type Against = NonNullable<LeaderboardRow['account']>;
-
-const ACCOUNT_ROWS: readonly [string, (a: Against) => string, (a: Against) => string][] = [
-  [
-    'Return a year',
-    (a) => formatFraction(a.strategy.cagr),
-    (a) => formatFraction(a.buy_and_hold.cagr),
-  ],
-  ['After tax', (a) => formatFraction(a.after_tax), (a) => formatFraction(a.hold_after_tax)],
-  ['Sharpe', (a) => ratio(a.strategy.sharpe), (a) => ratio(a.buy_and_hold.sharpe)],
-  [
-    'Deepest fall',
-    (a) => formatFraction(a.strategy.max_drawdown),
-    (a) => formatFraction(a.buy_and_hold.max_drawdown),
-  ],
-];
-
-/** BT1 (ADR 0259): the model on one account over all its symbols, beside holding them all. */
-function AccountTable({ row, role }: { row: LeaderboardRow; role: ModelRole }) {
-  const held = row.holdout?.account;
-  const parts = [row.account, held].filter((a) => a !== null && a !== undefined);
-  if (parts.length === 0) return null;
-  return (
-    <>
-      <p className={f.note}>
-        {ROLES[role]}, on one account of all its symbols? Out of sample: {passText(row.passes)}. On
-        the holdout: {passText(row.holdout?.passes)}.
-      </p>
-      <table
-        className={`${f.table} ${t.compact} ${t.account}`}
-        aria-label={`Account of ${row.name}`}
-      >
-        <thead>
-          <tr>
-            <td />
-            {row.account && (
-              <th colSpan={2} scope="colgroup">
-                Out of sample
-              </th>
-            )}
-            {held && (
-              <th colSpan={2} scope="colgroup">
-                Holdout
-              </th>
-            )}
-          </tr>
-          <tr>
-            <td />
-            {parts.map((_, i) => (
-              <Fragment key={i}>
-                <th>Model</th>
-                <th>Holding</th>
-              </Fragment>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {ACCOUNT_ROWS.map(([name, mine, holding]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
-              {parts.map((a, i) => (
-                <Fragment key={i}>
-                  <td>{mine(a)}</td>
-                  <td>{holding(a)}</td>
-                </Fragment>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className={f.note}>
-        After tax is an estimate for information, not part of the judgement: 25% a year on the
-        model&apos;s realised gains and interest, and on holding&apos;s gain when it is sold at the
-        end.
-      </p>
-    </>
-  );
-}
-
 /**
  * A leaderboard row in full: its numbers, its account against holding (BT1), out-of-sample
- * summary, holdout and symbols; Save. QB3 (ADR 0147): on each symbol, whether it survives the
+ * summary, holdout and symbols; its robustness check (BT3); Save. QB3 (ADR 0147): on each symbol, whether it survives the
  * run's rows as one family.
  */
 export function LeaderboardDetail({
@@ -100,6 +21,9 @@ export function LeaderboardDetail({
   role,
   version,
   disabled,
+  check,
+  busy,
+  onCheck,
   onSave,
 }: {
   row: LeaderboardRow;
@@ -107,6 +31,11 @@ export function LeaderboardDetail({
   role: ModelRole | null;
   version: number;
   disabled: boolean;
+  /** Its robustness check, when it is the one asked for last (BT3). */
+  check: PassportRun | null;
+  /** A run goes on: no check starts. */
+  busy: boolean;
+  onCheck: () => void;
   onSave: () => void;
 }) {
   const last = row.values;
@@ -129,7 +58,25 @@ export function LeaderboardDetail({
           {formatFraction(h.median_hold_return)}; {h.trades} trades.
         </p>
       )}
-      {role !== null && <AccountTable row={row} role={role} />}
+      {role !== null && (
+        <>
+          <AccountTable
+            name={row.name}
+            role={role}
+            account={row.account}
+            passes={row.passes}
+            holdout={h}
+          />
+          <PassportSection
+            name={row.name}
+            passport={row.passport}
+            run={check}
+            sharpe={row.account?.strategy.sharpe}
+            disabled={busy}
+            onCheck={onCheck}
+          />
+        </>
+      )}
       <div
         className={t.frame}
         tabIndex={0}

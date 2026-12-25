@@ -337,6 +337,7 @@ export const INDEX: readonly Entry[] = [
   ['Held out', 'calculations', 'calculations.holdout_pct'],
   ['Trades a leaderboard row needs', 'calculations', 'calculations.min_trades'],
   ['Cuts risk: fall against holding’s', 'calculations', 'calculations.risk_fall_pct'],
+  ['Robustness check: Sharpe left', 'calculations', 'calculations.passport_keep_pct'],
 
   ['Capital', 'backtests', 'backtests.capital'],
   ['Commission', 'backtests', 'backtests.cost_pct'],

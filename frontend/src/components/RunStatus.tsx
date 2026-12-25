@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { BACKFILL_KEY, fetchBackfill } from '../api/backfill.ts';
-import { useLeaderboard, type ProfileId } from '../api/leaderboard.ts';
+import { useLeaderboard, type ProfileId, type Running } from '../api/leaderboard.ts';
+import { useTrendPortfolio } from '../api/trendPortfolio.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { useJobStore, type Run } from '../store/jobStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
@@ -28,16 +29,90 @@ function useTracked(run: Run, active: boolean, done: string | null) {
   });
 }
 
+const share = (run: { done: number; total: number } | null | undefined) =>
+  run && run.total > 0 ? (100 * run.done) / run.total : null;
+
+/** To the Leaderboard, on `board`. */
+function showBoard(board: ProfileId | 'portfolio') {
+  const { setProfile, showPortfolio } = useProfileStore.getState();
+  if (board === 'portfolio') showPortfolio();
+  else setProfile(board);
+  useUiStore.getState().openSidebar('strategy');
+  useUiStore.getState().setView('chart');
+}
+
 /**
- * A leaderboard run (B7), whichever profile runs: the current profile's board (one request when
- * nothing runs, every 1.5 s while any profile runs) says which profile runs, and that profile's
- * board is watched until its run ends.
+ * The leaderboards' runs: the current profile's board (one request when nothing runs, every 1.5 s
+ * while any runs) says which one runs: a profile's (B7), the trend portfolio's (BT2) or a row's
+ * robustness check (BT3).
  */
-function LeaderboardRun() {
+function LeaderboardRuns() {
   const shared = useProfileStore((s) => s.profile);
-  const running = useLeaderboard(shared).data?.running ?? null;
+  const board = useLeaderboard(shared).data;
+  const running = board?.running ?? null;
+  const check = board?.passport;
+  const client = useQueryClient();
+  useEffect(() => {
+    if (running !== 'passport') return undefined;
+    // Ended, it is on the saved models of its row too: what an account starts on is read again.
+    return () => void client.invalidateQueries({ queryKey: ['accounts'] });
+  }, [running, client]);
+  useTracked(
+    {
+      id: 'passport',
+      label: 'Robustness check',
+      pct: share(check),
+      left: null,
+      show: () => {
+        if (check) showBoard(check.board);
+      },
+      here: () => onSidebar('strategy'),
+    },
+    running === 'passport',
+    check?.status === 'done' ? 'Robustness check done' : null,
+  );
+  return (
+    <>
+      <LeaderboardRun shared={shared} running={running} />
+      <PortfolioRun running={running === 'portfolio'} />
+    </>
+  );
+}
+
+/** The trend portfolio's run (BT2), read from the moment it runs. */
+function PortfolioRun({ running }: { running: boolean }) {
+  const [seen, setSeen] = useState(false);
+  if (running && !seen) setSeen(true);
+  const board = useTrendPortfolio(seen).data;
+  const run = board?.run;
+  useTracked(
+    {
+      id: 'trend-portfolio',
+      label: 'Portfolio',
+      pct: share(run),
+      left: null,
+      show: () => {
+        showBoard('portfolio');
+      },
+      here: () => onSidebar('strategy'),
+    },
+    board?.running === 'portfolio' && run?.status === 'running',
+    run?.status === 'done' ? 'Portfolio leaderboard done' : null,
+  );
+  return null;
+}
+
+/** A profile's run (B7), whichever profile runs: its board is watched until its run ends. */
+function LeaderboardRun({ shared, running }: { shared: ProfileId; running: Running | null }) {
   const [profile, setProfile] = useState<ProfileId>(shared);
-  if (running !== null && running !== profile) setProfile(running);
+  if (
+    running !== null &&
+    running !== 'portfolio' &&
+    running !== 'passport' &&
+    running !== profile
+  ) {
+    setProfile(running);
+  }
   const data = useLeaderboard(profile).data;
   const label = useProfiles().data?.find((p) => p.id === profile)?.label ?? profile;
   const run = data?.run;
@@ -46,12 +121,10 @@ function LeaderboardRun() {
     {
       id: 'leaderboard',
       label: 'Leaderboard',
-      pct: run && run.total > 0 ? (100 * run.done) / run.total : null,
+      pct: share(run),
       left: null,
       show: () => {
-        useProfileStore.getState().setProfile(profile);
-        useUiStore.getState().openSidebar('strategy');
-        useUiStore.getState().setView('chart');
+        showBoard(profile);
       },
       here: () => onSidebar('strategy'),
     },
@@ -104,7 +177,7 @@ export function RunStatus() {
   const runs = useJobStore((s) => s.runs);
   return (
     <>
-      <LeaderboardRun />
+      <LeaderboardRuns />
       <BackfillRun />
       {runs.map((run) => {
         const pct = run.pct === null ? '' : ` ${format(Math.floor(run.pct), 'count')}%`;

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { Account, AccountView } from '../api/accounts.ts';
 import { setSymbolNames } from '../components/symbolName.ts';
 import { captureDownloads } from '../test/downloads.ts';
+import { passport } from '../test/passports.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { AccountDetail } from './AccountDetail.tsx';
 
@@ -113,6 +114,27 @@ describe('AccountDetail', () => {
     expect(journal[1]).toBe(
       '1,2026-11-03T21:16:00+00:00,fill,2025-11-03T21:00:00Z,,,AAPL,,,false,,,,,,230.123456789,,"{""equity"":100000.5}",',
     );
+  });
+
+  it("shows its model's robustness check beside it (BT3)", async () => {
+    const model = { edge: true, side: 'both' };
+    stubApi({
+      '/api/accounts/acc1': { body: VIEW },
+      '/api/symbols': { body: [] },
+      '/api/accounts/models/position': {
+        body: [
+          { ...model, name: ACCOUNT.model, passport: passport('costs') },
+          { ...model, name: 'Position — v2 · long only', passport: null },
+        ],
+      },
+    });
+    renderWithQuery(<AccountDetail account={ACCOUNT} onRetired={vi.fn()} />);
+    await userEvent
+      .setup()
+      .click(await screen.findByText(`${ACCOUNT.model}. Robustness: passed 5 of 6 tests`));
+    const table = screen.getByRole('table', { name: `Robustness of ${ACCOUNT.model}` });
+    expect(within(table).getByRole('row', { name: /^Costs doubled 20\.00% .* No/ })).toBeVisible();
+    expect(screen.queryByText(/v2 · long only/)).not.toBeInTheDocument();
   });
 
   it('names the symbol of a position, an order and a closed trade, each a button (FL1)', async () => {

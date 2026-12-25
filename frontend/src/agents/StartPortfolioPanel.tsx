@@ -10,12 +10,14 @@ import {
 import { errorText } from '../api/client.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { NumberField } from '../components/NumberField.tsx';
+import { passportWarnings, unseen } from '../components/passportText.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { AGENTS_DEFAULTS, strictest } from '../store/agentSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
 import { LimitsFields } from './LimitsFields.tsx';
+import { PassportWarning } from './PassportWarning.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
 import { useEscape } from '../components/useEscape.ts';
@@ -60,13 +62,17 @@ export function StartPortfolioPanel({
   // Fixed weights: each model's, an equal share until one is typed.
   const weight = (model: string) => weights[model] ?? Math.floor(100 / Math.max(picked.length, 1));
 
+  // Their robustness (BT3): as in Start an account.
+  const warnings = passportWarnings(chosen);
+  const [seen, setSeen] = useState('');
+
   const start = () => {
     const missing =
       name.trim() === ''
         ? 'Name the portfolio.'
         : chosen.length === 0
           ? 'Choose one model at least.'
-          : null;
+          : unseen(warnings, seen);
     if (missing !== null) {
       setError(missing);
       return;
@@ -155,6 +161,7 @@ export function StartPortfolioPanel({
             </div>
           ))}
         </fieldset>
+        <PassportWarning warnings={warnings} seen={seen} onSeen={setSeen} />
         <WeightingFields
           name="portfolio-weighting"
           weighting={weighting}

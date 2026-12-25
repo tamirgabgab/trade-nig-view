@@ -1165,8 +1165,8 @@ def get_board(
     """The profile's families, its defaults, its last run (ranked) and its saved models. With
     ``sector`` (E4), the run's rows are read on the sector's symbols and ranked again; nothing
     runs and nothing stored changes."""
+    running = jobs.running()  # before the rows: what a run writes as it ends is read, or read again
     _, document = read_run(store, profile)
-    alive = jobs.running() == profile
     names, place = placed(universe)
 
     def sector_of(symbol: str) -> str:
@@ -1185,7 +1185,9 @@ def get_board(
         profile=profile,
         families=[_family_out(f) for f in families(store, profile)],
         defaults=DEFAULTS[profile],
-        run=None if document is None else _run_out(document, alive, jobs.progress(profile), keep),
+        run=None
+        if document is None
+        else _run_out(document, running == profile, jobs.progress(profile), keep),
         sectors=[
             SectorChoice(
                 sector=name,
@@ -1196,7 +1198,7 @@ def get_board(
         ],
         diversified=[s for s in DIVERSIFIED_ETFS if universe.resolve(s) is not None],
         saved=[name for _, name in saved_models(strategies, profile)],
-        running=jobs.running(),
+        running=running,
         passport=jobs.passport_run(),
     )
 

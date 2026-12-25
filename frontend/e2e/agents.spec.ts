@@ -134,6 +134,9 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await start.getByRole('button', { name: 'Cancel' }).click();
   } else {
     await expect(start.getByLabel('Model')).toHaveValue(name);
+    // BT3: its robustness was not checked: told, and ticked before a start.
+    await expect(start.getByRole('button', { name: 'Start the account' })).toBeDisabled();
+    await start.getByLabel('I have seen this').check();
     await start.getByRole('button', { name: 'Start the account' }).click();
     await expect(start).toHaveCount(0);
     const account = view.getByRole('region', { name: 'Long-term account' });
@@ -186,6 +189,7 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await panel.getByLabel(name).check();
     await expect(panel.getByLabel('Kill switch %')).toHaveValue('25'); // the Long-term profile's
     await expectAccessible(page, 'Start a portfolio');
+    await panel.getByLabel('I have seen this').check();
     await panel.getByRole('button', { name: 'Start the portfolio' }).click();
     await expect(panel).toHaveCount(0);
     const portfolio = view.getByRole('region', { name: 'E2E portfolio' });

@@ -200,6 +200,7 @@ test('no amount is left in the Agents, with a model’s board and an account', a
     await accounts.getByRole('button', { name: /^Long-term/ }).click();
     await accounts.getByRole('button', { name: 'Start an account' }).click();
     await bothWays(page, 'Agents › Start an account', 1);
+    await agents.getByLabel('I have seen this').check();
     await agents.getByRole('button', { name: 'Start the account' }).click();
     await agents.getByRole('region', { name: 'Long-term account' }).waitFor();
     await bothWays(page, 'Agents › Accounts', 1);

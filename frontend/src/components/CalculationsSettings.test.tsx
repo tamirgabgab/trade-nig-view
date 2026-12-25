@@ -40,6 +40,8 @@ describe('Settings › Calculations (DEF6)', () => {
     commit("Cuts risk: fall against holding's (%)", '40');
     const c = useSettingsStore.getState().calculations;
     expect([c.cash_interest, c.risk_fall_pct]).toEqual([false, 40]);
+    commit('Robustness check: Sharpe left (%)', '60');
+    expect(useSettingsStore.getState().calculations.passport_keep_pct).toBe(60);
     commit("Cuts risk: fall against holding's (%)", '52.5'); // the backend takes a whole number
     expect(useSettingsStore.getState().calculations.risk_fall_pct).toBe(53);
   });

@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react';
 
-import { useAccountActions, useAccountView, type Account, type Control } from '../api/accounts.ts';
+import {
+  useAccountActions,
+  useAccountView,
+  usePortfolioModels,
+  type Account,
+  type Control,
+} from '../api/accounts.ts';
 import { useReconciliationLabel } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import { drawnBand, useEvaluation, useEvaluationLabel } from '../api/evaluation.ts';
@@ -10,6 +16,8 @@ import { useProfiles } from '../api/strategies.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { CsvButton } from '../components/CsvButton.tsx';
 import { CUTS_RISK_NOTE, cutsRisk } from '../components/modelRole.ts';
+import { PassportTable } from '../components/PassportTable.tsx';
+import { passportText } from '../components/passportText.ts';
 import { csvFileName } from '../components/csv.ts';
 import { accountJournal, accountTrades, zonesOf } from '../components/csvTables.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
@@ -71,6 +79,7 @@ export function AccountDetail({
   const zone = useDisplayTimeZone();
   const actions = useAccountActions();
   const view = useAccountView(account.id);
+  const passports = usePortfolioModels().filter((m) => account.models.includes(m.name));
   const [tab, setTab] = useState<Tab>('positions');
   // A paper account's marker on the chart (LP2): the Journal tab, on its row.
   const box = useRef<HTMLTableSectionElement>(null);
@@ -132,6 +141,14 @@ export function AccountDetail({
         </span>
       </header>
       {account.models.some(cutsRisk) && <p className={styles.muted}>{CUTS_RISK_NOTE}</p>}
+      {passports.map((m) => (
+        <details key={m.name}>
+          <summary>
+            {m.name}. {passportText(m.passport)}
+          </summary>
+          {m.passport && <PassportTable passport={m.passport} name={m.name} />}
+        </details>
+      ))}
       {account.status !== 'retired' && (
         <div className={styles.actions}>
           {account.status === 'stopped' ? null : account.status === 'live' ? (

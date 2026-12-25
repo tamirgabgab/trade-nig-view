@@ -73,7 +73,7 @@ const modelsQuery = (profile: ProfileId) => ({
   queryFn: () =>
     apiGet(`/accounts/models/${encodeURIComponent(profile)}`, (b) => {
       if (!Array.isArray(b)) throw new Error('Unexpected models response');
-      return b as Schemas['ModelChoice'][];
+      return b as Schemas['AccountModel'][];
     }),
 });
 

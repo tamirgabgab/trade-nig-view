@@ -88,6 +88,7 @@ describe('the sanitizers keep only what the backend accepts', () => {
       min_trades: 5,
       cash_interest: 'yes',
       risk_fall_pct: 5,
+      passport_keep_pct: 101,
     });
     expect(c).toEqual({
       ...CALCULATIONS_DEFAULTS,

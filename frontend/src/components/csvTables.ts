@@ -10,6 +10,9 @@ import type { StudyResult } from '../api/eventResearch.ts';
 import type { FollowUpRecord, ShadowTrade } from '../api/followUps.ts';
 import type { JournalDay, JournalEntry, JournalTag } from '../api/journal.ts';
 import type { LeaderboardRow } from '../api/leaderboard.ts';
+import type { TrendRow } from '../api/trendPortfolio.ts';
+import { passportScore } from './passportText.ts';
+import { pointText } from './trendText.ts';
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
 import type { ScreenResult } from '../api/screens.ts';
 import type { ChartData } from '../store/chartDataStore.ts';
@@ -452,6 +455,7 @@ export function leaderboard(rows: readonly LeaderboardRow[], judged: boolean): C
     account_hold_sharpe: row.account?.buy_and_hold.sharpe,
     account_drawdown: row.account?.strategy.max_drawdown,
     account_hold_drawdown: row.account?.buy_and_hold.max_drawdown,
+    robust: passportScore(row.passport),
   }));
   return fields(flat, [
     'rank',
@@ -479,9 +483,47 @@ export function leaderboard(rows: readonly LeaderboardRow[], judged: boolean): C
           'account_hold_sharpe',
           'account_drawdown',
           'account_hold_drawdown',
+          'robust',
         ] as const)
       : []),
     'note',
+  ]);
+}
+
+/** The trend portfolio's three ways (BT2), each account beside holding the same assets. */
+export function trendPortfolio(rows: readonly TrendRow[]): CsvTable {
+  const flat = rows.map((row) => ({
+    ...row,
+    choice: row.model.map(pointText).join(' + '),
+    return: row.account.strategy.cagr,
+    hold_return: row.account.buy_and_hold.cagr,
+    after_tax: row.account.after_tax,
+    hold_after_tax: row.account.hold_after_tax,
+    sharpe: row.account.strategy.sharpe,
+    hold_sharpe: row.account.buy_and_hold.sharpe,
+    drawdown: row.account.strategy.max_drawdown,
+    hold_drawdown: row.account.buy_and_hold.max_drawdown,
+    robust: passportScore(row.passport),
+  }));
+  return fields(flat, [
+    'rank',
+    'way',
+    'choice',
+    'deflated_sharpe',
+    'trials',
+    'passes',
+    'return',
+    'hold_return',
+    'after_tax',
+    'hold_after_tax',
+    'sharpe',
+    'hold_sharpe',
+    'drawdown',
+    'hold_drawdown',
+    'invested',
+    'turnover',
+    'rebalances',
+    'robust',
   ]);
 }
 

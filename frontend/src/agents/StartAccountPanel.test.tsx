@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
+import { passport } from '../test/passports.ts';
 import { jsonResponse, renderWithQuery } from '../test/render.tsx';
 import { StartAccountPanel } from './StartAccountPanel.tsx';
 import { AGENTS_DEFAULTS } from '../store/agentSettings.ts';
@@ -10,7 +11,7 @@ const MODELS = [
   { name: 'Position — v3 · long+short', edge: true, side: 'both' },
   { name: 'Position — v2 · long only (does not beat buy-and-hold)', edge: false, side: 'long' },
   { name: 'Position — v1 · long only', edge: true, side: 'long' },
-];
+].map((m) => ({ ...m, passport: passport() }));
 
 /** The Position profile's limits (AG4; Settings › Agents' at first). */
 const LIMITS = {
@@ -75,7 +76,8 @@ describe('StartAccountPanel (AG2)', () => {
   });
 
   it('says that a model that cuts risk is not expected to beat holding (BT1)', async () => {
-    const risk = { name: 'Position — v4 · long only · cuts risk', edge: true, side: 'long' };
+    const name = 'Position — v4 · long only · cuts risk';
+    const risk = { name, edge: true, side: 'long', passport: passport() };
     vi.stubGlobal('fetch', () => Promise.resolve(jsonResponse([risk, ...MODELS])));
     panel();
     await waitFor(() => {
@@ -87,6 +89,36 @@ describe('StartAccountPanel (AG2)', () => {
       target: { value: 'Position — v1 · long only' },
     });
     expect(screen.queryByText(/not expected to beat holding/)).not.toBeInTheDocument();
+  });
+
+  it('tells what its robustness check found, to be ticked before a start (BT3)', async () => {
+    const [both, , long] = MODELS.map((m) => m.name);
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        jsonResponse([
+          { name: both, edge: true, side: 'both', passport: null },
+          { name: long, edge: true, side: 'long', passport: passport('late', 'shuffled') },
+          { name: 'Position — v0 · long only', edge: true, side: 'long', passport: passport() },
+        ]),
+      ),
+    );
+    panel();
+    const button = screen.getByRole('button', { name: 'Start the account' });
+    expect(await screen.findByText(/v3 .*: its robustness was not checked/)).toBeInTheDocument();
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription('Tick the robustness warning first.');
+    fireEvent.click(screen.getByLabelText('I have seen this'));
+    expect(button).toBeEnabled();
+    // Another model's warning is another one to tick.
+    fireEvent.click(screen.getByLabelText('Long only'));
+    expect(screen.getByText(/v1 .* 4 of 6 .* Failed: a bar late, against shuffled/)).toBeVisible();
+    expect(screen.getByLabelText('I have seen this')).not.toBeChecked();
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Model'), {
+      target: { value: 'Position — v0 · long only' },
+    });
+    expect(screen.queryByLabelText('I have seen this')).not.toBeInTheDocument();
+    expect(button).toBeEnabled();
   });
 
   it('opens on the model it was asked for (UX6), and Esc closes it', async () => {

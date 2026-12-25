@@ -1,4 +1,4 @@
-import type { LeaderboardConfig } from '../api/leaderboard.ts';
+import type { LeaderboardConfig, Running } from '../api/leaderboard.ts';
 import { format } from './formatNumber.ts';
 
 /** A ratio with two decimals; none: a dash. */
@@ -7,6 +7,10 @@ export const ratio = (v: number | null | undefined) => format(v, 'ratio');
 /** Whether an account does what the run's role asks (BT1); null: it was not judged. */
 export const passText = (passes: boolean | null | undefined) =>
   passes === true ? 'Yes' : passes === false ? 'No' : '—';
+
+/** Why a board's buttons are held: another run goes on. */
+export const runningText = (running: Running) =>
+  `${running === 'passport' ? 'A robustness check' : `The ${running.replace('_', '-')} leaderboard`} is running: one runs at a time.`;
 
 /** The same choices (a run with them resumes). */
 export const same = (a: LeaderboardConfig, b: LeaderboardConfig) =>

@@ -924,6 +924,7 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     const start = view.getByRole('complementary', { name: 'Start the Long-term account' });
     await expect(start.getByLabel('Model')).toHaveValue(name);
     await collect('Agents: start an account');
+    await start.getByLabel('I have seen this').check(); // its robustness was not checked (BT3)
     await button(start, 'Start the account').click();
     const account = view.getByRole('region', { name: 'Long-term account' });
     // Starting runs the model to now: slow on the Windows runner.

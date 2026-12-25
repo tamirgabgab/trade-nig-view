@@ -182,12 +182,24 @@ export function CalculationsSettings() {
               set({ risk_fall_pct: Math.round(v) });
             }}
           />
+          <NumberField
+            label="Robustness check: Sharpe left (%)"
+            text="Robustness check: Sharpe left"
+            unit="%"
+            value={c.passport_keep_pct}
+            min={CALC_RANGES.passport_keep_pct[0]}
+            max={CALC_RANGES.passport_keep_pct[1]}
+            step={5}
+            onCommit={(v) => {
+              set({ passport_keep_pct: Math.round(v) });
+            }}
+          />
         </div>
         <p className={styles.hint}>
           The held-out share is the last part of the history that Ideas and a new leaderboard run
           never fit on; each run records the values it used. A model passes as &quot;Cuts risk&quot;
           when its account falls at most this share of holding&apos;s deepest fall, with a better
-          Sharpe.
+          Sharpe, and passes a robustness check that leaves at least the last share of its Sharpe.
         </p>
       </fieldset>
     </>

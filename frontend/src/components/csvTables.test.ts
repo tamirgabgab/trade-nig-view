@@ -697,6 +697,7 @@ describe('the leaderboard and the ranking', () => {
       'account_hold_sharpe',
       'account_drawdown',
       'account_hold_drawdown',
+      'robust',
       'note',
     ]);
     expect(leaderboard([row], false)).toEqual({

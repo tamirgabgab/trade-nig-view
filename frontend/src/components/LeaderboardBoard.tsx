@@ -6,6 +6,7 @@ import { errorText } from '../api/client.ts';
 import {
   saveLeaderboardModel,
   startLeaderboard,
+  startPassport,
   stopLeaderboard,
   useLeaderboard,
   type LeaderboardConfig,
@@ -29,7 +30,7 @@ import t from './Leaderboard.module.css';
 import { LeaderboardClaude } from './LeaderboardClaude.tsx';
 import { LeaderboardDetail } from './LeaderboardDetail.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
-import { nextVersion, passText, ratio, same, sameWalk } from './leaderboardText.ts';
+import { nextVersion, passText, ratio, runningText, same, sameWalk } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { CUTS_RISK_NOTE, cutsRisk, noEdgeText, ROLES, type ModelRole } from './modelRole.ts';
 import { NumberField } from './NumberField.tsx';
@@ -62,7 +63,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   // and the risk role's fall (BT1),
   const calculations = useSettingsStore((s) => s.calculations);
   const quant = useSettingsStore((s) => s.quant);
-  const { holdout_pct, min_trades, risk_fall_pct } = calculations;
+  const { holdout_pct, min_trades, risk_fall_pct, passport_keep_pct } = calculations;
   const data = board.data;
   if (board.isError) {
     return (
@@ -91,7 +92,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   // One leaderboard runs at a time: another profile's run holds this one's buttons too.
   const running = run?.status === 'running' || (data.running ?? null) !== null;
   const resume = run !== null && run.status !== 'done' && !running && sameWalk(run.config, asked);
-  const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard', profile] });
+  // Every board's (the top bar reads the shared profile's).
+  const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard'] });
   const edit = (change: Partial<LeaderboardConfig>) => {
     setDraft({ ...config, ...change });
   };
@@ -326,7 +328,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           >
             {resume ? 'Resume' : 'Run'}
           </Button>
-          {running && (
+          {running && data.running !== 'passport' && (
             <Button
               size="sm"
               onClick={() => {
@@ -349,7 +351,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         {run !== null && <LeaderboardStatus run={run} />}
         {data.running && data.running !== profile && (
           <p className={f.note} role="status">
-            The {data.running.replace('_', '-')} leaderboard is running: one runs at a time.
+            {runningText(data.running)}
           </p>
         )}
         {error !== null && (
@@ -472,6 +474,15 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                             role={run?.config.role ?? null}
                             version={version}
                             disabled={running || row.values === null}
+                            check={
+                              data.passport?.board === profile && data.passport.row === key
+                                ? data.passport
+                                : null
+                            }
+                            busy={running}
+                            onCheck={() => {
+                              act(startPassport(profile, row.family, row.side, passport_keep_pct));
+                            }}
                             onSave={() => {
                               save(row);
                             }}
