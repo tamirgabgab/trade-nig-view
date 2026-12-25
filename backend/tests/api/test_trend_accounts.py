@@ -3,6 +3,7 @@ close by close on the fake clock, read by everything that reads an account."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any, cast
 
@@ -19,9 +20,11 @@ from app.backtest.market import close_times
 from app.data.bar_service import BarService
 from app.data.trading_calendar import nyse_hours
 from app.models.bars import Interval
+from app.tools import catalog
 from tests.api import test_accounts as live
 from tests.api.test_accounts import WHY, Clock
 from tests.api.test_trend_portfolio import config, ran
+from tests.skills.conftest import Ran, skill  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from tests.unit.test_trend_portfolio import info
 
 _at = live._at  # pyright: ignore[reportPrivateUsage]
@@ -138,7 +141,10 @@ def test_it_opens_on_the_row_as_it_stands_and_buys_at_its_first_open(
 
 
 def test_a_restart_and_every_reader(
-    api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
+    api: TestClient,
+    clock: Clock,
+    monkeypatch: pytest.MonkeyPatch,
+    skill: Callable[..., Ran],  # noqa: F811
 ) -> None:
     monkeypatch.setattr(board, "date", Friday)
     _board(api, rhythms=["week"])
@@ -187,6 +193,17 @@ def test_a_restart_and_every_reader(
     assert api.get(f"/api/accounts/{account}/factors").status_code == 200
     # Not one of the profile's own accounts, nor of its Claude reviews.
     assert api.get("/api/recommendations/position/calibration").json()["since"] is None
+
+    # Claude's two readers of the accounts: the tool and the skill.
+    def send(method: str, url: str, body: Any) -> tuple[int, Any]:
+        r = api.request(method, f"/api{url}", json=body)
+        return r.status_code, r.json()
+
+    [row] = catalog.call("paper_accounts", {}, send)["answer"]
+    assert row["display"]["equity"].startswith("₪")
+    said = skill(api, "chartlab-agents", "position")
+    assert said.code == 0, said.out
+    assert row["display"]["equity"].split(" ")[0] in said.out
 
 
 def _desk(api: TestClient) -> Desk:
