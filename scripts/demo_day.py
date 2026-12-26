@@ -762,11 +762,11 @@ def _planner_assumptions(api: Api) -> str:
     )
     if done.returncode == SKILL_DOWN:
         raise NotRunningError(NOT_RUNNING)
-    # Not its output: a failure is the exit code only, and the command to see why.
+    # Not its output: a failure is the exit code only, and the plan to see why.
     need(
         done.returncode == 0,
-        f"the skill exited {done.returncode}: to see why, run it by hand (chartlab-planner market "
-        f"--body '{json.dumps(PLAN)}')",
+        f"the skill exited {done.returncode}: chartlab-planner's Market plan with the body "
+        f"{json.dumps(PLAN)} says why",
     )
     lines = done.stdout.splitlines()
     need("Assumptions:" in lines, "the skill printed no 'Assumptions:' line")

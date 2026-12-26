@@ -1951,7 +1951,7 @@ def test_the_planner_skill_prints_its_assumptions_after_its_warnings(
     line = _line("1449 [UT7]", answers)
     assert "FAIL  1449 [UT7]" in line
     assert "the skill exited 1" in line
-    assert "chartlab-planner market --body '{" in line
+    assert "chartlab-planner's Market plan with the body {" in line
     assert SECRET_NAME not in line
     monkeypatch.setattr(demo_day.subprocess, "run", _planned(code=3))
     with pytest.raises(NotRunningError):
