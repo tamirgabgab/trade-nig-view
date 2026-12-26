@@ -125,5 +125,9 @@ def test_the_page_starts_it_at_the_address_the_app_listens_on(
     asked: list[str] = []
     monkeypatch.setattr(DemoDay, "start", lambda _self, api: asked.append(api))  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
     assert client.post("/api/demo/day").status_code == 200
-    assert asked == ["http://127.0.0.1:80/api"]  # TestClient's server
+    # The desktop app's page is on 5173, where the same process answers: the app on 8000.
+    page = TestClient(client.app, base_url="http://localhost:5173")
+    assert page.post("/api/demo/day").status_code == 200
+    # TestClient's server first.
+    assert asked == ["http://127.0.0.1:80/api", "http://127.0.0.1:8000/api"]
     assert client.delete("/api/demo/day").json()["running"] is False

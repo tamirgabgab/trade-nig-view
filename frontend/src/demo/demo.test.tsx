@@ -44,6 +44,7 @@ let sent: (MarkChange & { id: string })[] = [];
 let day = DAY;
 let methods: string[] = [];
 let down = 0; // how many saves find no server
+let refused = 0; // how many saves the server fails
 let read = (of: Mark[]) => Promise.resolve(jsonResponse(of));
 
 beforeEach(() => {
@@ -52,6 +53,7 @@ beforeEach(() => {
   methods = [];
   day = DAY;
   down = 0;
+  refused = 0;
   read = (of) => Promise.resolve(jsonResponse(of));
   useDemoStore.setState({ ...DEMO_DEFAULTS, open: true });
   useSettingsStore.setState(useSettingsStore.getInitialState());
@@ -69,6 +71,10 @@ beforeEach(() => {
       if (down > 0) {
         down -= 1;
         return Promise.reject(new TypeError('Failed to fetch'));
+      }
+      if (refused > 0) {
+        refused -= 1;
+        return Promise.resolve(jsonResponse({ detail: 'The database is locked' }, 500));
       }
       const change = JSON.parse(init.body as string) as MarkChange & { id: string };
       sent.push(change);
@@ -154,6 +160,32 @@ describe('the demo window (DC1)', () => {
       },
       { timeout: 4000 },
     );
+  });
+
+  it('sends a note the server failed to save with the next change of its step', async () => {
+    refused = 1;
+    renderWithQuery(<DemoWindow />);
+    await open('Phase AG');
+    const row = screen.getByRole('listitem', { name: 'Step 109 [AG8]' });
+    await userEvent.click(within(row).getByRole('button', { name: 'Add a note' }));
+    await userEvent.type(within(row).getByLabelText('Note'), 'long');
+    await userEvent.tab();
+    await screen.findByText('The database is locked');
+    // Another step's change neither hides the error nor takes the note off the screen.
+    const other = screen.getByRole('listitem', { name: 'Step 1701 [AG9]' });
+    await userEvent.click(within(other).getByRole('button', { name: 'Passed' }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ id: '1701 [AG9]', result: 'passed' }]);
+    });
+    expect(screen.getByText('The database is locked')).toBeInTheDocument();
+    expect(within(row).getByLabelText('Note')).toHaveValue('long');
+    await userEvent.click(within(row).getByRole('button', { name: 'Failed' }));
+    await waitFor(() => {
+      expect(sent.at(-1)).toEqual({ id: '109 [AG8]', note: 'long', result: 'failed' });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('The database is locked')).toBeNull();
+    });
   });
 
   it('runs the demo day, shows how far it is, and its verdict beside its step', async () => {
