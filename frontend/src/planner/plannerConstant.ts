@@ -25,7 +25,13 @@ const CASES: readonly (readonly [id: string, name: string, moved: (of: Plan) => 
   ],
   ['prices', 'No inflation', () => ({ inflation: 0 })],
   ['cash', 'No loan', (plan) => ({ equity: at(plan, plan.has('equity') ? 'price' : 'equity') })],
-  ['rate', 'The market earns the loan’s rate', (plan) => ({ market: at(plan, 'loan_rate') })],
+  // The loan's rate as the bank writes it is paid monthly: at its yearly equivalent, borrowing a
+  // shekel and leaving one in the market cancel out.
+  [
+    'rate',
+    'The market earns the loan’s rate',
+    (plan) => ({ market: (1 + at(plan, 'loan_rate') / 12) ** 12 - 1 }),
+  ],
   ['same', 'The apartment grows like the market', (plan) => ({ appreciation: at(plan, 'market') })],
 ];
 type Plan = ReadonlyMap<ConstantAxis['id'], ConstantAxis>;

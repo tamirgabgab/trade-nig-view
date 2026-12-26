@@ -89,7 +89,7 @@ describe('PlannerConstant', () => {
     // Each case is the plan with its own inputs moved, not over the one before it.
     await user.selectOptions(select, 'The market earns the loan’s rate');
     await waitFor(() => {
-      expect(asked.at(-1)?.values).toEqual({ market: 0.045 });
+      expect(asked.at(-1)?.values).toEqual({ market: (1 + 0.045 / 12) ** 12 - 1 });
     });
   });
 

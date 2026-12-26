@@ -23,6 +23,10 @@ from app.models.bars import FloatArray
 from app.planner import fan, tracking
 from app.planner.breakeven_map import APPRECIATIONS, MARKET_RETURNS
 from app.planner.breakeven_map import cell as map_cell
+from app.planner.constant import Case, Terms
+from app.planner.constant import returns as constant_returns
+from app.planner.constant import run as constant_run
+from app.planner.constant_data import POINTS
 from app.planner.deposit_rules import Rates, averaging, dip, glide
 from app.planner.deposits import Deposit, Recurring, add_months, day_number, expand
 from app.planner.explain import forced_sale, lead, shapley, yearly_correlation
@@ -1045,6 +1049,52 @@ def test_breakeven_map_page() -> None:
         f"/ 0.98)^{{1/10}} - 1 =$ **{pct(star)}**",
         f"{(star - 0.05) * 100:.2f} points a year faster",
         "3,653 calendar days",
+    )
+
+
+# ---------------------------------------------------------------- constant-rates.md (CR2)
+
+
+def test_constant_rates_page() -> None:
+    price, down, months = 1_000_000.0, 400_000.0, 120
+
+    def case(market: float, equity: float = down) -> Case:
+        track = Track(price - equity, 240, rate=0.05)
+        tracks = [track] if equity < price else []
+        exempt = Betterment(rate=0.0)
+        plan = HomePlan(date(2020, 1, 15), months, price, equity, tracks, betterment=exempt)
+        untaxed = Terms(Fees(), NO_TAX)
+        return Case(plan, 0.04, 0.0, 0.0, market, beside=untaxed, against=untaxed)
+
+    def gap(market: float, equity: float = down) -> float:
+        return constant_run(case(market, equity)).difference
+
+    # The page's closed form, by hand.
+    r = 0.05 / 12
+    payment = 600_000 * r / (1 - (1 + r) ** -240)
+    owed = 600_000 * (1 + r) ** months - payment * ((1 + r) ** months - 1) / r
+    stream = payment * sum(1.06 ** ((months - k) / 12) for k in range(1, months + 1))
+    closed = price * 1.04**10 - owed - down * 1.06**10 - stream
+    assert gap(0.06) == pytest.approx(closed, abs=1e-6)
+    star = root(gap, 0.0, 0.2)
+    own = constant_returns(case(star), constant_run(case(star)))[0]
+    assert own == pytest.approx(star, abs=1e-4)  # days against equal months
+    cash = gap(0.06, price)
+    same = (1 + r) ** 12 - 1
+    assert gap(same) == pytest.approx(gap(same, price), abs=1e-6)
+    shows(
+        "constant-rates",
+        f"The payment is ₪{money(payment)} a month and ₪{money(owed)} is still",
+        f"₪{money(price * 1.04**10)}",
+        f"₪{money(down * 1.06**10)}",
+        f"₪{money(stream)}",
+        f"which is **{MINUS}₪{money(-closed)}**: the market ahead",
+        f"**{pct(star)}**",
+        f"**{MINUS}₪{money(-cash)}**",
+        f"the loan helped by ₪{money(closed - cash)}",
+        f"At a market return of {pct(same)}",
+        f"{MINUS}₪{money(-gap(same))}",
+        f"computed at {POINTS} points",
     )
 
 

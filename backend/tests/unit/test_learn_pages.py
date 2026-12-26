@@ -99,6 +99,8 @@ PLANNER_PAGES: set[str] = {
     "outcome-scatter",
     "waterfall",
     "breakeven-map",
+    # CR2 (ADR 0277).
+    "constant-rates",
     # Phase TY (TY10, ADR 0211).
     "plan-against-reality",
     "real-rate",
