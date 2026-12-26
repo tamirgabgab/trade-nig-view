@@ -15,9 +15,10 @@ export function opensShortcuts(event: KeyboardEvent): boolean {
   return event.key === '?' && isBareKeyOutsideField(event);
 }
 
-/** Ctrl+K (Cmd+K on a Mac), also inside text fields, as in most apps: the command palette. */
+/** Ctrl+K (Cmd+K on a Mac), also inside text fields, as in most apps, by physical key (a Hebrew
+ *  layout too): the command palette. */
 export function opensPalette(event: KeyboardEvent): boolean {
-  return (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
+  return (event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyK';
 }
 
 /** Ctrl+/ (Cmd+/), also inside text fields, by physical key (`Slash` on a Hebrew layout too):

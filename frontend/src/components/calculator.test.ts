@@ -140,6 +140,13 @@ describe('the calculator (WV3)', () => {
     expect(answer('2*tsla/aapl')).toEqual({ value: (2 * 400) / 23.56, currency: null });
   });
 
+  it('a sum that is nothing is 0, and a small one is itself (WV9)', () => {
+    for (const text of ['0.1+0.2-0.3', '100*1.1-110', '1.10-1.00-0.10', '-0.3+0.1+0.2'])
+      expect(answer(text).value).toBe(0);
+    expect(answer('1.000001-1').value).toBeCloseTo(1e-6, 12);
+    expect(answer('0.000001*3').value).toBeCloseTo(3e-6, 12);
+  });
+
   it('says why there is no result', () => {
     const why = (text: string) => {
       try {

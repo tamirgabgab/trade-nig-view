@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useUiStore } from '../store/uiStore.ts';
 import { filterCommands, type Command } from './commands.ts';
 import { copyText } from './copyText.ts';
+import { amountsIn } from './formatNumber.ts';
 import styles from './IndicatorsDialog.module.css';
 import { SearchDialog, type SearchGroup } from './SearchDialog.tsx';
 import { useCalculation } from './useCalculation.ts';
@@ -64,7 +65,8 @@ export function CommandPaletteSearch({
       renderItem={(command) => (
         <>
           <span className={styles.name}>
-            {command.label}
+            {/* What was written (a note, a watcher's name) can say amounts; a sum's result is typed. */}
+            {command.id === CALCULATOR ? command.label : amountsIn(command.label)}
             {command.detail !== undefined && command.detail !== '' && (
               <span className={styles.used}>{command.detail}</span>
             )}

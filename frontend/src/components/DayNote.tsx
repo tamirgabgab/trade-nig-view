@@ -6,7 +6,7 @@ import { useNoteDrafts, type NoteDrafts } from '../store/noteDraftStore.ts';
 import { Button } from './Button.tsx';
 import { datesIn } from './calendar.ts';
 import own from './DayNote.module.css';
-import { format } from './formatNumber.ts';
+import { amountsIn, format } from './formatNumber.ts';
 
 const MAX_NOTE = 2_000;
 
@@ -39,6 +39,9 @@ export function DayNote({
     setText(note.text);
   }
   const [status, setStatus] = useState<string | null>(null);
+  // Its amounts hidden like the rest (QW5) until it is written in; no key reaches the dots.
+  const [writing, setWriting] = useState(false);
+  const shown = writing ? text : amountsIn(text);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (focus === 0) return;
@@ -56,7 +59,14 @@ export function DayNote({
         <textarea
           ref={box}
           className={own.text}
-          value={text}
+          value={shown}
+          readOnly={shown !== text}
+          onFocus={() => {
+            setWriting(true);
+          }}
+          onBlur={() => {
+            setWriting(false);
+          }}
           maxLength={MAX_NOTE}
           rows={3}
           onChange={(event) => {

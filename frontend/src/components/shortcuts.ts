@@ -28,7 +28,10 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
       { keys: ['Alt+Q'], action: 'Quick look at the focused row’s symbol, or close it' },
       { keys: ['Alt+Shift+M'], action: 'Hide or show your amounts' },
-      { keys: ['Alt+click'], action: 'Where a number comes from (hold Alt to see which have it)' },
+      {
+        keys: ['Alt+click'],
+        action: 'Where a number comes from (with Alt held, the pointer shows a number that has it)',
+      },
       { keys: ['Alt+W'], action: 'Explain mode: each number with an explanation is a button' },
       { keys: ['Ctrl+S'], action: 'Save the layout' },
       {

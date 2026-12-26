@@ -10,6 +10,7 @@ import { PickBox } from '../components/PickBox.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import type { RowPicks } from '../components/useRowPicks.ts';
 import { signedPercent } from '../research/format.ts';
+import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import type { WallRange } from '../store/wallStore.ts';
 import { useNear } from './useNear.ts';
 import styles from './Wall.module.css';
@@ -48,7 +49,10 @@ export function WallCard({
 }) {
   const ref = useRef<HTMLLIElement>(null);
   const near = useNear(ref);
-  const { data: chart, error } = useWallChart(symbol, range, near);
+  // A bar replay of this symbol hides the bars this card would draw (WV9).
+  const replayed = useReplayStore(replayedSymbol) === symbol;
+  const read = useWallChart(symbol, range, near && !replayed);
+  const chart = replayed ? undefined : read.data;
   const tick = useLiveStore((s) => s.prices[symbol]);
   const quote = polled && withLivePrice(polled, tick, polledAt / 1000);
   const last = quote?.last ?? null;
@@ -57,14 +61,16 @@ export function WallCard({
     chart?.change == null || chart.base == null || last === null ? null : last / chart.base - 1;
   const span = chart === undefined || (common && scale === null) ? null : spanOf(chart, scale);
   const name = symbolName(symbol);
-  const missing =
-    chart?.pending === true
-      ? 'Downloading its history…'
-      : (chart?.error ??
-        error?.message ??
-        (common && chart?.low != null && chart.low <= 0
-          ? 'Its price is not above zero: it has no percent.'
-          : null));
+  const missing = replayed
+    ? 'Its chart waits until the bar replay ends.'
+    : chart === undefined
+      ? (read.error?.message ?? null)
+      : chart.pending
+        ? 'Downloading its history…'
+        : (chart.error ??
+          (common && chart.low != null && chart.low <= 0
+            ? 'Its price is not above zero: it has no percent.'
+            : null));
 
   return (
     <li ref={ref} className={styles.card} {...picks.row(symbol)}>

@@ -232,7 +232,10 @@ export function workOut(
       const by = op === '+' ? 1 : -1;
       if (right.kind === 'percent') return { ...a, value: a.value * (1 + by * b.value) };
       const [x, y] = together(a, b);
-      return { value: x.value + by * y.value, currency: x.currency };
+      const value = x.value + by * y.value;
+      // What binary fractions leave of 0.1 + 0.2 - 0.3 is not a result.
+      const noise = 1e-12 * Math.max(Math.abs(x.value), Math.abs(y.value));
+      return { value: Math.abs(value) <= noise ? 0 : value, currency: x.currency };
     }
     if (op === '^') {
       if (a.currency !== null || b.currency !== null)

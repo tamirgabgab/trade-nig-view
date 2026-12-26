@@ -511,7 +511,8 @@
   margin: var(--space-3) 0 0;
 }
 
-.histogram svg {
+/* The chart, not a button's icon. */
+.histogram svg:not(button > svg) {
   display: block;
   width: 100%;
   height: auto;

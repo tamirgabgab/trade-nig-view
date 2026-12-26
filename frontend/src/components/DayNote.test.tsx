@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import type { JournalDay } from '../api/journal.ts';
 import { DayNote } from './DayNote.tsx';
+import { setAmountsHidden } from './formatNumber.ts';
 
 // XY4 (code review): a save is on the revision of the text it started from.
 
@@ -53,6 +54,21 @@ function setUp(first: JournalDay | undefined) {
   );
   return render(<DayNote day="2026-11-03" note={first} focus={0} />, { wrapper });
 }
+
+it('hides the amounts in it until it is written in, and saves what was written (WV9)', async () => {
+  const user = userEvent.setup();
+  setAmountsHidden(true);
+  setUp(note('Sold 100 for ₪28,000', 1));
+  const box = screen.getByRole('textbox');
+  expect((box as HTMLTextAreaElement).value).not.toMatch(/100|28,000/);
+  expect(box).toHaveAttribute('readonly');
+  await user.type(box, '!');
+  expect(box).toHaveValue('Sold 100 for ₪28,000!');
+  await user.click(screen.getByRole('button', { name: 'Save note' }));
+  expect(sent[0]).toEqual({ revision: 1, text: 'Sold 100 for ₪28,000!' });
+  expect((box as HTMLTextAreaElement).value).not.toMatch(/100|28,000/);
+  setAmountsHidden(false);
+});
 
 it('an edit started on revision 1 is saved on 1, though a newer one came meanwhile', async () => {
   const user = userEvent.setup();

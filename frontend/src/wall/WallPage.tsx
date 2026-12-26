@@ -16,6 +16,7 @@ import { useRowPicks } from '../components/useRowPicks.ts';
 import planner from '../planner/Planner.module.css';
 import { sortBy } from '../screener/screenValues.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import {
@@ -96,7 +97,12 @@ export function WallPage({ className }: { className: string | undefined }) {
   const infos = useMemo(() => new Map(universe?.map((s) => [s.symbol, s])), [universe]);
   const quotes = useQuotes(listed);
   const quoteOf = new Map(quotes.data?.map((q) => [q.symbol, q]));
-  const whole = useWallNumbers(listed, range, sameScale || sort === 'range');
+  const replayed = useReplayStore(replayedSymbol); // its card waits: its numbers are not used
+  const whole = useWallNumbers(
+    useMemo(() => listed.filter((s) => s !== replayed), [listed, replayed]),
+    range,
+    sameScale || sort === 'range',
+  );
   const numbers = whole.data;
   const scale = sameScale ? commonScale(numbers ?? []) : null;
   // The cost line would say an amount of the user's.

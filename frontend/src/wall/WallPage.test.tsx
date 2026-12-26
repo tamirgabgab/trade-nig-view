@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLiveStore } from '../api/live.ts';
 import type { WallChart } from '../api/wall.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -61,6 +62,7 @@ const chart = (symbol: string, points: boolean, over: Partial<WallChart> = {}): 
 };
 
 const asked: string[] = [];
+let failing = false;
 let over: Record<string, Partial<WallChart>> = {};
 
 function open(symbols = ['AAPL', 'TSLA', '^GSPC'], accounts = jsonResponse({ watchlists: [] })) {
@@ -97,6 +99,7 @@ function open(symbols = ['AAPL', 'TSLA', '^GSPC'], accounts = jsonResponse({ wat
     '/api/wall': (url) => {
       const { range, points, symbols: list } = Object.fromEntries(url.searchParams);
       asked.push(`${range ?? ''} ${points === 'true' ? 'points' : 'numbers'} ${list ?? ''}`);
+      if (failing) return jsonResponse({ detail: 'No bars today' }, 500);
       return jsonResponse((list ?? '').split(',').map((s) => chart(s, points === 'true', over[s])));
     },
     '/api/ledger/holdings': {
@@ -138,6 +141,7 @@ beforeEach(() => {
   observers.length = 0;
   asked.length = 0;
   over = {};
+  failing = false;
   useWallStore.setState(useWallStore.getInitialState());
   useScreenerDraft.setState(useScreenerDraft.getInitialState());
   useLiveStore.setState(useLiveStore.getInitialState());
@@ -335,6 +339,43 @@ describe('the wall as it was left', () => {
       sort: 'list',
       sameScale: false,
     });
+  });
+
+  it('draws nothing of a symbol whose bar replay is on, nor its numbers (WV9)', async () => {
+    useReplayStore.setState({ mode: 'on', symbol: 'AAPL' });
+    open();
+    const aapl = await card('AAPL');
+    show('AAPL', 'TSLA');
+    const tsla = await card('TSLA');
+    await waitFor(() => {
+      expect(tsla.querySelector('svg')).not.toBeNull();
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Same scale' }));
+    await waitFor(() => {
+      expect(asked).toEqual(['6M points TSLA', '6M numbers TSLA,^GSPC']);
+    });
+    expect(aapl).toHaveTextContent('Its chart waits until the bar replay ends.');
+    expect(aapl.querySelector('svg')).toBeNull();
+    act(() => {
+      useReplayStore.getState().exit();
+    });
+    await waitFor(() => {
+      expect(aapl.querySelector('svg')).not.toBeNull();
+    });
+  });
+
+  it('keeps a good chart as it is when a later read fails (WV9)', async () => {
+    const { client } = open(['AAPL']);
+    const aapl = await card('AAPL');
+    show('AAPL');
+    await waitFor(() => {
+      expect(aapl.querySelector('svg')).not.toBeNull();
+    });
+    failing = true;
+    await act(() => client.refetchQueries({ queryKey: ['wall'] }));
+    expect(client.getQueryState(['wall', '6M', 'AAPL'])?.status).toBe('error');
+    expect(aapl.querySelector('svg')).not.toBeNull();
+    expect(aapl).not.toHaveTextContent('No bars today');
   });
 
   it('is opened on a list by its button', () => {
