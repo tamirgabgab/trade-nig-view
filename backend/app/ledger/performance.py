@@ -707,10 +707,11 @@ def period(
     )
 
 
-def starts(days: Sequence[date], first: int) -> dict[str, int]:
+def starts(days: Sequence[date], first: int, today: date | None = None) -> dict[str, int]:
     """Where each named period starts: its own first day, or the portfolio's (``first``) when
-    that is later; none that starts after the last day."""
-    last = days[-1]
+    that is later; none that starts after the last day. The year is ``today``'s (None: the last
+    day's), whatever is typed ahead of it."""
+    last = min(days[-1], today or days[-1])
     wanted = {
         "Since start": days[first],
         "Year to date": date(last.year, 1, 1),
@@ -726,9 +727,13 @@ def periods(
     x: FloatArray,
     view: View,
     bench: FloatArray | None,
+    today: date | None = None,
 ) -> list[Period]:
     """Since the start, the year to date and the last year, up to the last day."""
     first = first_index(*in_view(parts, x, view))
     if first is None:
         return []
-    return [period(name, days, parts, x, view, bench, a) for name, a in starts(days, first).items()]
+    return [
+        period(name, days, parts, x, view, bench, a)
+        for name, a in starts(days, first, today).items()
+    ]

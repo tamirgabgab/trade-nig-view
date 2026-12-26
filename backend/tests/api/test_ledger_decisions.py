@@ -162,12 +162,11 @@ def test_a_portfolio_in_shekels_needs_no_dollar_rate_for_the_sales_tax(
     assert sold.status_code == 200, sold.text
     assert sold.json()["tax"] > 0
     assert read(e2e_client)["way"]["sale_tax"] == pytest.approx(-sold.json()["tax"])
-    assert read(e2e_client, currency="USD")["way"]["sale_tax"] is None
-    # A dollar with no rate: Net worth refuses, and the way ends at the value.
+    # A dollar with no rate: Net worth refuses, and so do the rest (ADR 0274).
     usd = account(e2e_client, "Broker")
     add(e2e_client, usd, "deposit", "2024-02-05", amount=100)
-    assert e2e_client.get("/api/ledger/if-sold").status_code == 422
-    assert read(e2e_client)["way"]["sale_tax"] is None
+    for path in ("if-sold", "decisions"):
+        assert e2e_client.get(f"/api/ledger/{path}").status_code == 422
 
 
 def test_the_index_and_the_portfolio_left_untouched(e2e_client: TestClient) -> None:

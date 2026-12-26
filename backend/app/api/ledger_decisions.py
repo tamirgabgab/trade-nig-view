@@ -27,7 +27,14 @@ from app.api.ledger_allocation import (
     israel_today,
     not_modelled,
 )
-from app.api.ledger_performance import Market, days_of, engine_accounts, from_bars, market
+from app.api.ledger_performance import (
+    Market,
+    days_of,
+    engine_accounts,
+    from_bars,
+    market,
+    need_dollar,
+)
 from app.api.ledger_sale import Desk, no_cost
 from app.data.issuers import Issuer, issuer_of
 from app.ledger import decisions as dec
@@ -210,6 +217,7 @@ class _Compared:
         self.days = days_of(txns)
         self.parts = {a.id: perf.values(a, txns, self.days, m.price_of, m.x) for a in chosen}
         self.whole = self.side(self.parts)
+        need_dollar(m, txns, self.whole.values, currency)
         self.traded = self.side(i for i in self.parts if i not in balances)
         self.taxed = self.side(i for i in self.parts if taxes[i] is not None)
         self.untaxed = self.side(i for i in self.parts if taxes[i] is None)
@@ -230,9 +238,10 @@ class _Compared:
         return dec.same_money(self.days, float(self.whole.value[end]), pools, a, end)
 
     def index_return(self, a: int, end: int) -> float:
-        """The index's own return, as the taxed accounts' money had it when there are any."""
+        """The index's own return, as the taxed accounts' money had it when there are any; the
+        first money ever put in buys it at that day's close (``days`` start the day before)."""
         growth = self.pools[0 if self.taxed.flow.any() else 1][1]
-        return float(growth[end] / growth[max(a - 1, 0)]) - 1.0
+        return float(growth[end] / growth[max(a - 1, 1)]) - 1.0
 
     def to_untouched(self, a: int, end: int) -> dec.Same | None:
         """The accounts of securities alone: the funds are the same on both sides."""
@@ -399,8 +408,8 @@ def _way(c: _Compared, a: int, desk: Desk | None) -> tuple[LedgerWay, list[str]]
     way = LedgerWay(
         **asdict(dec.way(c.whole.values, c.balances, c.txns, c.days, c.m.x, c.currency, a))
     )
-    # A portfolio in shekels alone needs no rate, but to be read in dollars.
-    if desk is None or desk.lacks_dollars() or (c.currency == "USD" and not c.m.known):
+    # A portfolio in shekels alone needs no rate.
+    if desk is None or desk.lacks_dollars():
         return way, []
     sales, owed = desk.sell_all()
     view = 1.0 if c.currency == "ILS" else 1.0 / float(c.m.x[-1])

@@ -33,7 +33,7 @@ from app.api.ledger import (
 )
 from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, israel_day, israel_today
 from app.api.ledger_decisions import DEFAULT_INDEX
-from app.api.ledger_performance import Market, engine_accounts, market
+from app.api.ledger_performance import Market, days_of, engine_accounts, market
 from app.ledger import after_sale as aft
 from app.ledger import book
 from app.ledger import performance as perf
@@ -267,10 +267,6 @@ def _facts(
     return own.Facts(world, share, {s: israel_today() for s in written} | first)
 
 
-def _days(txns: Sequence[Txn], end: date) -> list[date]:
-    return perf.calendar(min(t.day for t in txns), end)
-
-
 def _side(
     rule: RuleName,
     judged: Sequence[own.Judged],
@@ -324,7 +320,7 @@ def portfolio_rules(
     warnings: list[str] = []
     world: aft.World | None = None
     if any(v and v[-1].limit is not None for v in history.values()) and txns:
-        days = _days(txns, today)
+        days = days_of(txns, today)
         m = market(store, universe, service, macro, days)
         if info is not None and m.price_of(info.symbol) is None:
             info = None
@@ -422,7 +418,7 @@ def check_rules(
         return []
     end = max(israel_today(), txn.day)
     txns = [*(t for t in _real(store, end) if t.id != body.instead), txn]
-    days = _days(txns, end)
+    days = days_of(txns, end)
     m = market(store, universe, service, macro, days)
     facts = _facts(store, txns, days, m, [txn.symbol or ""] if body.thesis else ())
     key = (txn.account_id, txn.day, txn.symbol, txn.kind)

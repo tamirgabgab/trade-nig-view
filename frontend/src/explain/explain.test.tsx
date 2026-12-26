@@ -267,6 +267,9 @@ describe('the window', () => {
     await waitFor(() => {
       expect(again).toHaveBeenCalledWith({ queryKey: ['ledger', 'overview'] });
     });
+    // Net worth's rows are of two of them: read again together, or they would not add up (WV9).
+    expect(again).toHaveBeenCalledWith({ queryKey: ['ledger', 'performance'] });
+    expect(again).toHaveBeenCalledWith({ queryKey: ['ledger', 'if-sold'] });
   });
 
   it('Explain mode makes each number a button; Esc closes the window, then the mode', async () => {

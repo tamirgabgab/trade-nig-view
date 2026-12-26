@@ -75,7 +75,12 @@ function Did({ data, transactions, failed }: { data: Day } & Transactions) {
     <p className={styles.note}>The transactions could not be read.</p>
   );
   if (known.length + data.decisions.length + data.closed.length === 0) {
-    return unread || <p className={styles.note}>No transaction and no decision.</p>;
+    // A day the arrows stop at can have one of another account, or of a Model.
+    return (
+      unread || (
+        <p className={styles.note}>No transaction of the accounts shown, and no decision.</p>
+      )
+    );
   }
   return (
     <>

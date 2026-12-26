@@ -21,7 +21,7 @@ from app.api.ledger import (
     _out,  # pyright: ignore[reportPrivateUsage]
 )
 from app.api.ledger_allocation import Bars, Macro, Symbols, israel_today
-from app.api.ledger_performance import days_of, engine_accounts, market
+from app.api.ledger_performance import days_of, engine_accounts, market, need_dollar
 from app.explain import Fact, less, made, total
 from app.ledger import decisions as dec
 from app.ledger import performance as perf
@@ -134,13 +134,12 @@ def one_day(
     days = days_of(txns) if txns else []
     if not days or day < days[0]:
         return out
-    if day > days[-1]:  # after midnight in Israel UTC is still on the day before
-        days = perf.calendar(days[0], day)
     m = market(store, universe, service, macro, days)
     at = (day - days[0]).days
     days, x = days[: at + 1], m.x[: at + 1]  # nothing after the day is counted
     parts = {a.id: perf.values(a, txns, days, m.price_of, x) for a in chosen}
     whole = perf.together(parts.values(), len(days))
+    need_dollar(m, txns, whole, currency)
     value, flow = perf.in_view(whole, x, currency)
     if perf.first_index(value, flow) is None:
         return out

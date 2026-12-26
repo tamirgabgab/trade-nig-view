@@ -295,7 +295,9 @@ test('a quiet day that is kept, no portfolio yet, and a weekend', async () => {
   served.ledger = { since: null, value: null, causes: [], transactions: [] };
   show();
   expect(await card('What fired')).toHaveTextContent('Nothing fired.');
-  expect(await card('What you did')).toHaveTextContent('No transaction and no decision.');
+  expect(await card('What you did')).toHaveTextContent(
+    'No transaction of the accounts shown, and no decision.',
+  );
   await waitFor(() => {
     expect(screen.getByRole('group', { name: 'Your portfolio' })).toHaveTextContent(
       'No transactions here yet.',

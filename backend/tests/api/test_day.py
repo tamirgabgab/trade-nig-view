@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from app.agent.journal import JournalRow
 from app.api import day as day_api
-from app.api import ledger_one_day
 from app.api.ledger_allocation import israel_today
 from app.data.bar_service import BarService
 from app.data.news import Headline
@@ -113,20 +112,6 @@ def test_a_day_ahead_and_an_unknown_account_are_refused(client: TestClient) -> N
     assert client.get("/api/ledger/day", params=asked).status_code == 404
     empty = _ok(client, "/api/ledger/day", day="2026-01-05")
     assert (empty["since"], empty["value"], empty["transactions"]) == (None, None, [])
-
-
-def test_after_midnight_in_israel_today_is_a_day_though_utc_is_still_behind(
-    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    held(e2e_client)
-    utc = datetime.now(UTC).date()
-    whole = _ok(e2e_client, "/api/ledger/performance")
-    assert whole["days"][-1] == utc.isoformat()
-    ahead = utc + timedelta(days=1)
-    monkeypatch.setattr(ledger_one_day, "israel_today", lambda: ahead)
-    got = _ok(e2e_client, "/api/ledger/day", day=ahead.isoformat())
-    assert got["value"] == pytest.approx(whole["value"][-1])
-    assert got["made"] == pytest.approx(0, abs=1e-6)
 
 
 # The rest of it

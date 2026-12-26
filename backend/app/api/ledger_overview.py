@@ -104,8 +104,11 @@ class Face:
         items = store.accounts()
         accounts = engine_accounts(store, items)
         self.names = {a.id: a.name for a in items}
-        self.txns = [t for t in store.transactions() if t.account_id in accounts]
-        self.days = days = days_of(self.txns, today)
+        txns = [t for t in store.transactions() if t.account_id in accounts]
+        # A Model's row typed ahead moves no real number (ADR 0274): it counts from its day on.
+        end = days_of([t for t in txns if not accounts[t.account_id].model], today)[-1]
+        self.txns = [t for t in txns if t.day <= end]
+        self.days = days = days_of(self.txns, end)
         self.market = m = market(store, universe, service, macro, days)
         self.x = m.x
         self.values = {
