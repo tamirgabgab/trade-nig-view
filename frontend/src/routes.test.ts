@@ -218,6 +218,23 @@ describe('the router (UX9)', () => {
     expect(window.location.hash).toBe('#/agents/accounts/swing');
   });
 
+  it('shows an address typed over an overlay, and closes it', async () => {
+    window.history.replaceState(null, '', '#/chart');
+    stop = startRouter();
+    const close = vi.fn();
+    openOverlay(close);
+    await popTo('#/agents/accounts/position', null);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(useUiStore.getState().view).toBe('agents');
+    expect(window.location.hash).toBe('#/agents/accounts/position');
+    // From then on it is an entry like the others: Back to it keeps what was picked over it.
+    const under: unknown = window.history.state;
+    openOverlay(vi.fn());
+    useProfileStore.getState().setProfile('swing');
+    await popTo('#/agents/accounts/position', under);
+    expect(window.location.hash).toBe('#/agents/accounts/swing');
+  });
+
   it('starts a reload on a fresh place, not on the overlay it left', () => {
     window.history.replaceState({ key: 1, open: [1] }, '', '#/chart');
     stop = startRouter();

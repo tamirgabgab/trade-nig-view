@@ -10,7 +10,7 @@
 ## In one paragraph
 The phase set out to find things faster, show the whole picture on one page and say where a number comes from. It holds: on a
 ledger with a row of every kind, the headline, the days, the way to the value, a day's page and every explanation give one
-number. The review found 26 gaps, many of them where two rounds meet: a page that said what a replay hides, an amount that
+number. The review found 27 gaps, many of them where two rounds meet: a page that said what a replay hides, an amount that
 stayed while amounts were hidden, one `Esc` that closed two things. Seven were in the portfolio's numbers, in ledgers that
 are not ordinary. All are fixed but one, which is a known limit.
 
@@ -70,6 +70,7 @@ are not ordinary. All are fixed but one, which is a known limit.
 | 24 | low | The zero line crossed the names of the steps in the way to the value; the gaps between a day's cards were uneven; the **Download PNG** icon of the charts of the Planner and of Markets took the chart's size | **fixed** | read on the screen |
 | 25 | low | Nine sentences of the guide: a button's old name, what Ctrl+K lists, where a day opens from, where the symbol menu works | **fixed** | read against the app |
 | 26 | low | Three random tests of the nightly run failed on the rounding of their own numbers | **fixed** in the tests alone | the tests, at their failing examples |
+| 27 | low | An address typed while a window was open, or in the quarter second it takes to close, only closed the window (older than the phase, UX9) | **fixed:** the window closes and the address is shown | `routes.test.ts` |
 
 ### The review of the fixes themselves
 Read again before the push; the six below were made by the fixes, or stood beside them, and none reached the user.

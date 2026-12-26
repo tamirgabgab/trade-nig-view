@@ -278,7 +278,9 @@ function apply(hash: string) {
   }
   // An unknown or partial address becomes the place's own.
   const own = formatRoute(current());
-  if (own !== window.location.hash) window.history.replaceState(window.history.state, '', own);
+  if (own !== window.location.hash || entry() === null) {
+    window.history.replaceState(entry() ?? ({ key: ++seq, open: [] } satisfies Entry), '', own);
+  }
 }
 
 /** The address of the entry Back landed on follows the stores (a profile picked meanwhile). */
@@ -294,14 +296,18 @@ function onPop() {
     later(own);
     return;
   }
-  // Back past an overlay's entry closes it (the newest first) and stays in place.
+  // Back past an overlay's entry closes it (the newest first) and stays in place. An address
+  // typed over one closes it too, and is shown: its entry is not ours yet.
+  const typed = entry() === null;
   const open = entry()?.open ?? [];
   const closing = overlays.filter((o) => !open.includes(o.key)).reverse();
   if (closing.length > 0) {
     for (const o of closing) overlays.splice(overlays.indexOf(o), 1);
     for (const o of closing) o.close();
-    own();
-    return;
+    if (!typed) {
+      own();
+      return;
+    }
   }
   apply(window.location.hash);
 }
