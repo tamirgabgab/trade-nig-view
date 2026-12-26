@@ -14,8 +14,8 @@ whose :math:`p` rose counts in the positive flow, one whose :math:`p` fell in th
    \end{cases}
 
 (Pine ``ta.mfi`` on hlc3). No flow at all (a symbol without volume, a flat window) is ``NaN``,
-never a made-up 0 or 50. A negative typical price (CL=F's on 2020-04-20) makes a negative flow,
-which can take the MFI out of 0 to 100, as Pine's (on CL=F it stayed within: 39.83). The first
+never a made-up 0 or 50. A negative typical price makes a negative flow, which can take the MFI
+out of 0 to 100, as Pine's (``validate_bars`` drops CL=F's own, of 2020-04-20 and 21). The first
 change needs a prior bar, so the MFI starts at bar :math:`n` (Pine counts bar 0's flow as positive
 and starts one bar earlier). TradingView defaults: length 14, levels 80 / 50 / 20. Each window is
 summed on its own (no running sum, so no drift).

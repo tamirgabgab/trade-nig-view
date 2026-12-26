@@ -88,7 +88,10 @@ FIRST_MONTHS = {"HRL-F4.TA": "2019-08", "MTF-F115.TA": "2023-02"}
 CARRIED_SHARE = 0.02
 #: AAPL's open days with no bar (about 0); TEVA.TA's before 2026 (about a fifth: no Sundays).
 AAPL_GAP, TEVA_GAP = 0.005, (0.1, 0.3)
-OIL, MFI_DAY, MFI_VALUE = "CL=F", "2020-04-20", 39.83
+#: Oil closed below zero on 2020-04-20 and opened below zero the day after: ``validate_bars`` drops
+#: both, and the MFI of the next day reads the bars ChartLab keeps.
+OIL, BELOW_ZERO = "CL=F", ("2020-04-20", "2020-04-21")
+MFI_DAY, MFI_VALUE = "2020-04-22", 36.31
 MFI_SPAN = (1_585_699_200, 1_588_204_800)  # 2020-04-01 and 2020-04-30, UTC
 FACTOR_STOCKS = ("AAPL", "MSFT", "JPM")
 #: The dollar of the Bank of Israel and of Yahoo, a day or two between them, at most this apart.
@@ -110,6 +113,8 @@ SKILL_TIMEOUT_S, SKILL_DOWN = 300, 3
 DEFAULT_BENCHMARK = "SPXTR"
 ELBIT_HEBREW = "\u05d0\u05dc\u05d1\u05d9\u05d8"  # "Elbit" in Hebrew letters
 ESLT_FROM = "2002"
+#: The most of a share's bars the checks may drop.
+SHARE_DROPPED = 0.02
 
 
 class Fail(Exception):  # noqa: N818 - a check's verdict, not an error of the script
@@ -671,6 +676,10 @@ def _mfi_negative_oil(api: Api) -> str:
     start, end = MFI_SPAN
     body = {"symbol": OIL, "id": "mfi", "params": {"length": 14}, "start": start, "end": end}
     out = api.post("/indicators/compute", body)
+    need(
+        not set(BELOW_ZERO) & set(out["time"]),
+        f"{OIL} has a bar on {' or '.join(BELOW_ZERO)}: a price below zero is dropped",
+    )
     need(MFI_DAY in out["time"], f"{OIL} has no bar on {MFI_DAY}")
     value = out["outputs"]["mfi"][out["time"].index(MFI_DAY)]
     need(
@@ -680,8 +689,8 @@ def _mfi_negative_oil(api: Api) -> str:
     page = api.get("/learn/mfi")["markdown"]
     need("A price below zero" in page, "Learn > MFI has no 'A price below zero' line")
     return (
-        f"MFI (14) on {OIL} {MFI_DAY}: {fmt(value, 'number')}, inside 0 to 100; Learn > MFI > "
-        "Limits has 'A price below zero'"
+        f"{OIL} has no bar on {' and '.join(BELOW_ZERO)} (a price below zero is dropped); MFI (14) "
+        f"on {MFI_DAY}: {fmt(value, 'number')}; Learn > MFI > Limits has 'A price below zero'"
     )
 
 
@@ -756,7 +765,8 @@ def _planner_assumptions(api: Api) -> str:
     # Not its output: a failure is the exit code only, and the command to see why.
     need(
         done.returncode == 0,
-        f"the skill exited {done.returncode}: run it by hand (chartlab-planner market) to see why",
+        f"the skill exited {done.returncode}: to see why, run it by hand (chartlab-planner market "
+        f"--body '{json.dumps(PLAN)}')",
     )
     lines = done.stdout.splitlines()
     need("Assumptions:" in lines, "the skill printed no 'Assumptions:' line")
@@ -800,7 +810,11 @@ def _tase_preview(api: Api) -> str:
     need("Elbit" in eslt["info"]["name"], "ESLT.TA's card is not Elbit Systems")
     need(eslt["first"].startswith(ESLT_FROM), f"ESLT.TA's daily bars from {eslt['first']}")
     need(eslt["info"]["decimals"] == SHARE_DECIMALS, "ESLT.TA is not shown with 2 decimals")
-    need(eslt["dropped"] == 0, f"ESLT.TA: {eslt['dropped']} bars dropped, expected 0")
+    # Yahoo repeats one open on 44 days of 2005: a share loses a few bars, a bond fund most.
+    need(
+        eslt["dropped"] <= SHARE_DROPPED * eslt["bars"],
+        f"ESLT.TA: {eslt['dropped']} bars dropped of {eslt['bars']} kept",
+    )
     need(0 < eslt["unpriced_days"] < eslt["open_days"], "ESLT.TA: no open day without a price")
     bond = api.get(f"/symbols/tase/{BOND_FUNDS[0]}")
     need(
@@ -811,7 +825,8 @@ def _tase_preview(api: Api) -> str:
     return (
         f"ESLT.TA ({eslt['info']['name']}): daily from {eslt['first']}, 2 decimals, "
         f"{fmt(eslt['unpriced_days'], 'count')} of {fmt(eslt['open_days'], 'count')} open days "
-        f"with no price, 0 dropped; {BOND_FUNDS[0]}: {BOND_DECIMALS} decimals, "
+        f"with no price, {fmt(eslt['dropped'], 'count')} dropped; {BOND_FUNDS[0]}: {BOND_DECIMALS} "
+        "decimals, "
         f"{fmt(bond['dropped'], 'count')} bars dropped"
     )
 
@@ -861,7 +876,13 @@ def _ledger_returns(api: Api) -> str:
         all(p["twr_yearly"] is None for p in view["periods"] if p["name"] != "Since start"),
         "a period of a year or less shows a yearly return",
     )
-    need(starts_at_one(view["growth"]), "the portfolio's growth does not start at 100")
+    # The first day's own return is in it: a buy's fee and its price against the close.
+    paid = view["invested"][0]
+    start = view["value"][0] / paid if paid > 0 else 1.0
+    need(
+        math.isclose(view["growth"][0], start, rel_tol=TOLERANCE),
+        "the portfolio's growth does not start at 100 and its first day's return",
+    )
     need(
         view["benchmark"] == DEFAULT_BENCHMARK and starts_at_one(view["benchmark_growth"]),
         f"the default benchmark is not {DEFAULT_BENCHMARK} from 100",
@@ -878,8 +899,8 @@ def _ledger_returns(api: Api) -> str:
     )
     return (
         "Returns by period: Since start, Year to date and 1 year (a yearly return only over a "
-        f"year); the portfolio and {DEFAULT_BENCHMARK} both from 100; QQQ replaces it, an empty "
-        "field gives none"
+        f"year); the portfolio from 100 and its first day's return, {DEFAULT_BENCHMARK} from 100; "
+        "QQQ replaces it, an empty field gives none"
     )
 
 

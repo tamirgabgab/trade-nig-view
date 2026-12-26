@@ -327,7 +327,8 @@ MEMORY: dict[str, list[float | None]] = {
 
 def _compute(
     qqq: tuple[float | None, ...] = (None, 0.9, 1.0),
-    mfi: float = 39.83,
+    mfi: float = 36.31,
+    oil: tuple[str, str] = ("2020-04-17", "2020-04-22"),
     band: tuple[float | None, ...] = BAND,
     rsi: list[float | None] = BAND_RSI,
     memory: dict[str, list[float | None]] | None = None,
@@ -338,7 +339,7 @@ def _compute(
 
     def compute(body: Any) -> tuple[int, Any]:
         if body["id"] == "mfi":
-            return 200, {"time": ["2020-04-17", "2020-04-20"], "outputs": {"mfi": [45.0, mfi]}}
+            return 200, {"time": list(oil), "outputs": {"mfi": [45.0, mfi]}}
         if body["id"] == "rsi":
             time = [f"2026-12-{day:02}" for day in range(1, 7)]
             return 200, {"time": time, "outputs": {"rsi": [None, 31.0, 29.0, 28.0, 30.0, 25.0]}}
@@ -512,7 +513,8 @@ def _good() -> dict[str, Any]:
     eslt = {
         "info": {"name": "Elbit Systems", "decimals": 2},
         "first": "2002-01-02",
-        "dropped": 0,
+        "bars": 5215,
+        "dropped": 44,
         "unpriced_days": 300,
         "open_days": 6000,
     }
@@ -531,7 +533,10 @@ def _good() -> dict[str, Any]:
             {"name": "Since start", "twr": 0.1, "twr_yearly": 0.08},
             {"name": "Year to date", "twr": SECRET_AMOUNT, "twr_yearly": None},
         ],
-        "growth": [None, 1.0, 1.1],
+        # The first buy cost its fee: the growth starts at 100 and that day's return.
+        "value": [995.0, 1100.0],
+        "invested": [1000.0, 1000.0],
+        "growth": [0.995, 1.1],
         "benchmark": "SPXTR",
         "benchmark_growth": [1.0, 1.02],
     }
@@ -1494,7 +1499,13 @@ CASES: list[tuple[str, Change, str, str]] = [
         "SKIP",
         "no daily bars of AAPL kept here",
     ),
-    ("1254 [AB5]", _set("/indicators/compute", to=_compute(mfi=40.5)), "FAIL", "expected 39.83"),
+    ("1254 [AB5]", _set("/indicators/compute", to=_compute(mfi=40.5)), "FAIL", "expected 36.31"),
+    (
+        "1254 [AB5]",
+        _set("/indicators/compute", to=_compute(oil=("2020-04-20", "2020-04-22"))),
+        "FAIL",
+        "a price below zero is dropped",
+    ),
     ("1254 [AB5]", _set("/learn/mfi", "markdown", to="## Limits"), "FAIL", "A price below zero"),
     (
         "1358 [DEF12]",
@@ -1517,11 +1528,16 @@ CASES: list[tuple[str, Change, str, str]] = [
         "AAPL, MSFT name",
     ),
     ("1519 [XY11b]", _set(HEBREW, to=(200, [{"symbol": "ESLT.TA"}])), "FAIL", "Hebrew finds"),
-    ("1520 [XY11b]", _set("/symbols/tase/ESLT.TA", "dropped", to=3), "FAIL", "3 bars dropped"),
+    (
+        "1520 [XY11b]",
+        _set("/symbols/tase/ESLT.TA", "dropped", to=900),
+        "FAIL",
+        "900 bars dropped of 5215",
+    ),
     ("1528 [XY12]", _set("/ledger/transactions", to=(200, [])), "SKIP", "the ledger is empty"),
     ("1528 [XY12]", _set("/ledger/splits", "proposals", 0, "ratio", to=0), "FAIL", "no ratio"),
     ("1530 [XY13]", _set("/ledger/performance", "days", to=[]), "SKIP", "no transactions"),
-    ("1530 [XY13]", _set("/ledger/performance", "growth", to=[1.5, 1.6]), "FAIL", "start at 100"),
+    ("1530 [XY13]", _set("/ledger/performance", "growth", to=[1.0, 1.1]), "FAIL", "first day's"),
     ("1530 [XY13]", _set("/ledger/performance", "benchmark", to=None), "FAIL", "not SPXTR"),
     ("1697 [TY10]", _set("/planner/tracked", "plans", to=[]), "SKIP", "no plan is tracked"),
     ("1697 [TY10]", _set(TRACKED, to=(404, {})), "FAIL", "a tracked plan: HTTP 404"),
@@ -1935,6 +1951,7 @@ def test_the_planner_skill_prints_its_assumptions_after_its_warnings(
     line = _line("1449 [UT7]", answers)
     assert "FAIL  1449 [UT7]" in line
     assert "the skill exited 1" in line
+    assert "chartlab-planner market --body '{" in line
     assert SECRET_NAME not in line
     monkeypatch.setattr(demo_day.subprocess, "run", _planned(code=3))
     with pytest.raises(NotRunningError):
