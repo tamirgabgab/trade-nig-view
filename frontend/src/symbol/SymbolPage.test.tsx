@@ -88,7 +88,6 @@ const decision = (id: string, symbol: string, more: object = {}) => ({
 });
 
 const PAGE = {
-  symbol: 'AAPL',
   names: ['aapl.us'],
   fired: [1, 2, 3, 4, 5, 6].map(message),
   fired_count: 240,
@@ -273,7 +272,7 @@ test('its note, alerts, what fired and headlines, each opening its own place', a
 
 test('never held, and the parts with nothing each say so', async () => {
   show('^GSPC');
-  body['/api/symbol-page'] = { ...PAGE, symbol: '^GSPC', names: [], fired: [], fired_count: 0, kept_from: null, watched: [] }; // prettier-ignore
+  body['/api/symbol-page'] = { ...PAGE, names: [], fired: [], fired_count: 0, kept_from: null, watched: [] }; // prettier-ignore
   body['/api/calendar'] = { events: [], pending: [] };
   expect(await screen.findByText('Not held.')).toBeVisible();
   for (const line of [

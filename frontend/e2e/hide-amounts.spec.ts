@@ -117,7 +117,7 @@ test('no amount is left in the Portfolio, Today and the pages of the market', as
   };
   const quotes = holdings.holdings.flatMap((h) => (h.price === null ? [] : [h.price]));
   const list = [...quotes, 60, 100, 120, 130].map((p) => p.toFixed(2).replace('.', '\\.'));
-  const market = new RegExp(`^[₪$](?:${list.join('|')})$`);
+  const market = new RegExp(`^(?:[₪$](?:${list.join('|')})|(?:${list.join('|')}) USD)$`);
 
   const portfolio = await go(page, 'portfolio', null);
   await portfolio.getByRole('table', { name: 'Holdings' }).waitFor();

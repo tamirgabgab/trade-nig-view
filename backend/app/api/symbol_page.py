@@ -31,7 +31,6 @@ router = APIRouter(tags=["symbol page"])
 
 
 class SymbolPage(BaseModel):
-    symbol: str = Field(description="As the chart names it; the asked one when it has no bars")
     names: list[str] = Field(description="Its spellings in the ledger and the theses")
     fired: list[Message] = Field(description="Newest first, at most 200")
     fired_count: int = Field(description="All that are kept")
@@ -61,7 +60,6 @@ def get_symbol_page(
     typed = {t.symbol for t in ledger.transactions() if t.symbol} | ledger.theses().keys()
     fired, count = inbox.of_symbol(name, FIRED_KINDS)
     return SymbolPage(
-        symbol=name,
         names=sorted(s for s in typed if charted(s) == name),
         fired=fired,
         fired_count=count,

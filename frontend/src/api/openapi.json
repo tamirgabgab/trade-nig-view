@@ -82982,11 +82982,6 @@
       },
       "SymbolPage": {
         "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol",
-            "description": "As the chart names it; the asked one when it has no bars"
-          },
           "names": {
             "items": {
               "type": "string"
@@ -83031,7 +83026,6 @@
         },
         "type": "object",
         "required": [
-          "symbol",
           "names",
           "fired",
           "fired_count",

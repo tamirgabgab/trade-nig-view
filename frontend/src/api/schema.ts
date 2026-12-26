@@ -36046,11 +36046,6 @@ export interface components {
         /** SymbolPage */
         SymbolPage: {
             /**
-             * Symbol
-             * @description As the chart names it; the asked one when it has no bars
-             */
-            symbol: string;
-            /**
              * Names
              * @description Its spellings in the ledger and the theses
              */

@@ -45,8 +45,7 @@ def test_every_spelling_of_a_symbol_in_the_ledger_and_the_theses(e2e_client: Tes
     assert charted["^GSPC"] == {"SPX", "^GSPC"}
     for symbol, names in charted.items():
         for asked in (symbol, *names, symbol.lower()):
-            got = page(e2e_client, asked)
-            assert (got["symbol"], set(got["names"])) == (symbol, names)
+            assert page(e2e_client, asked)["names"] == sorted(names)
     assert page(e2e_client, "QQQ")["names"] == ["QQQ"]  # a thesis alone
     never = page(e2e_client, "NVDA")
     assert (never["names"], never["fired"], never["fired_count"]) == ([], [], 0)
