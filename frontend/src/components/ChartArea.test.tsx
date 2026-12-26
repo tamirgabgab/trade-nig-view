@@ -830,6 +830,47 @@ describe('ChartArea', () => {
       expect(older).toBe(2);
     });
 
+    it('goes to an old bar though the loaded ones are being read again when it is asked (WV9)', async () => {
+      const all = days(30);
+      stubPaged(all, 20);
+      const paged = globalThis.fetch;
+      let release: () => void = () => undefined;
+      const { client } = renderWithQuery(<ChartArea />);
+      await waitFor(() => {
+        expect(liveEngine().calls.at(-1)?.bars).toHaveLength(20);
+      });
+      for (const changed of [false, true]) {
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+          if (input.includes('before=')) return paged(input, init);
+          if (input.includes('/api/bars')) await held;
+          const last = all.at(-1);
+          if (changed && last !== undefined) last.close += 1;
+          return paged(input, init);
+        });
+        act(() => {
+          void client.invalidateQueries({ queryKey: ['bars'] });
+        });
+        const at = String(all[changed ? 2 : 5]?.time);
+        act(() => {
+          useChartDataStore.getState().focusBar(at);
+        });
+        release();
+        await waitFor(() => {
+          expect(liveEngine().shownBar).toBe(changed ? 2 : 5);
+        });
+        client.setQueriesData<{ pages: unknown[]; pageParams: unknown[] }>(
+          { queryKey: ['bars'] },
+          (old) => old && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) },
+        );
+        await waitFor(() => {
+          expect(liveEngine().calls.at(-1)?.bars).toHaveLength(20);
+        });
+      }
+    });
+
     it('loads older pages until an earlier period is in, and draws it from its bar on (WV2)', async () => {
       const all = days(70);
       stubPaged(all, 20);

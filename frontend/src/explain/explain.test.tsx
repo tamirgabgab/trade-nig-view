@@ -304,6 +304,9 @@ describe('the window', () => {
         <div role="dialog">
           <input aria-label="in a dialog" onKeyDown={heard} />
         </div>
+        <div role="alertdialog">
+          <input aria-label="in a question" onKeyDown={heard} />
+        </div>
         <input aria-label="in the page" onKeyDown={heard} />
       </>,
     );
@@ -311,13 +314,14 @@ describe('the window', () => {
       useExplainStore.setState({ mode: true });
     });
     fireEvent.keyDown(screen.getByLabelText('in a dialog'), { key: 'Escape' });
-    expect(heard).toHaveBeenCalledOnce();
+    fireEvent.keyDown(screen.getByLabelText('in a question'), { key: 'Escape' });
+    expect(heard).toHaveBeenCalledTimes(2);
     expect(useExplainStore.getState().mode).toBe(true);
     fireEvent.keyDown(screen.getByLabelText('in the page'), { key: 'Escape' });
-    expect(heard).toHaveBeenCalledOnce(); // the mode's alone
+    expect(heard).toHaveBeenCalledTimes(2); // the mode's alone
     expect(useExplainStore.getState().mode).toBe(false);
     fireEvent.keyDown(screen.getByLabelText('in the page'), { key: 'Escape' });
-    expect(heard).toHaveBeenCalledTimes(2);
+    expect(heard).toHaveBeenCalledTimes(3);
   });
 
   it('closes when its page shows another day or symbol, and under a dialog', () => {

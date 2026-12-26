@@ -99,16 +99,17 @@ class Face:
         universe: Universe,
         service: BarService,
         macro: MacroService,
-        today: date | None = None,
+        *,
+        model: bool = False,
     ) -> None:
+        """The real accounts, or the Models."""
         items = store.accounts()
-        accounts = engine_accounts(store, items)
+        accounts = {k: a for k, a in engine_accounts(store, items).items() if a.model == model}
         self.names = {a.id: a.name for a in items}
-        txns = [t for t in store.transactions() if t.account_id in accounts]
-        # A Model's row typed ahead moves no real number (ADR 0274): it counts from its day on.
-        end = days_of([t for t in txns if not accounts[t.account_id].model], today)[-1]
-        self.txns = [t for t in txns if t.day <= end]
-        self.days = days = days_of(self.txns, end)
+        every = store.transactions()
+        self.txns = [t for t in every if t.account_id in accounts]
+        # A Model's row typed ahead does not take the real accounts' days with it (ADR 0274).
+        self.days = days = days_of(every if model else self.txns)
         self.market = m = market(store, universe, service, macro, days)
         self.x = m.x
         self.values = {
@@ -121,7 +122,7 @@ class Face:
                 for (a, s), h in held.items()
                 if (p := m.price_of(s)) is not None and p.currency != h.currency
             }
-            if any(not accounts[a].model for a in abroad):
+            if abroad and not model:
                 raise LedgerRefusedError(
                     "No Bank of Israel dollar rate: the value in shekels needs it"
                 )
@@ -214,8 +215,9 @@ def overview(
 ) -> LedgerOverview:
     """The page's headline and Holdings' numbers of today, at the last closes."""
     face = Face(store, universe, service, macro)
+    faces = [face, Face(store, universe, service, macro, model=True)]
     return LedgerOverview(
         total=face.headline(None),
-        accounts={a: face.headline(a) for a in face.accounts},
-        holdings=face.rows,
+        accounts={a: f.headline(a) for f in faces for a in f.accounts},
+        holdings=[r for f in faces for r in f.rows],
     )

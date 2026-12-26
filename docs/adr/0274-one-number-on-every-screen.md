@@ -22,8 +22,8 @@ row of every kind, 143 answers of 20 endpoints were the same field by field befo
    that starts today was refused.
 3. **A Model portfolio's row typed ahead moves no real number.** The overview reads the accounts together, and such a row stretched everyone's days to
    its own: a fund was charged its yearly fee up to it (₪31.57 of ₪933,431.71), Day's change lost the dollar cash's part (₪5,527.54 for ₪5,601.55), and the
-   explanation of what is left after a sale answered 500. The overview counts a Model's row from its day on. A real account's row typed ahead still counts
-   (ADR 0268).
+   explanation of what is left after a sale answered 500. The overview and the explanations now read the real accounts apart from the
+   Models. A Model's own number still counts its row ahead, as Performance does, and so does a real account's (ADR 0268).
 4. **"Year to date" and "1 year" are today's**, whatever is typed ahead. A deposit dated 10 January started Performance's year on 1 January next year.
 5. **With no Bank of Israel rate at all, a dollar is never a shekel.** The overview and the sale refused it. Performance, Decisions and the page of a day
    counted one dollar as one shekel beside a warning: ₪719,850 for a portfolio worth ₪930,930. They refuse it now too, with the same sentence, and still

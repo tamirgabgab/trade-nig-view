@@ -234,7 +234,7 @@ export function workOut(
       const [x, y] = together(a, b);
       const value = x.value + by * y.value;
       // What binary fractions leave of 0.1 + 0.2 - 0.3 is not a result.
-      const noise = 1e-12 * Math.max(Math.abs(x.value), Math.abs(y.value));
+      const noise = 4 * Number.EPSILON * Math.max(Math.abs(x.value), Math.abs(y.value));
       return { value: Math.abs(value) <= noise ? 0 : value, currency: x.currency };
     }
     if (op === '^') {

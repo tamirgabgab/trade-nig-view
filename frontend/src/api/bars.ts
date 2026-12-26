@@ -330,7 +330,10 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
     hasOlder: result.hasNextPage,
     loadOlder: () => {
       const before = refreshes.current;
-      void fetchNextPage({ cancelRefetch: false }).then(() => {
+      const older = () => fetchNextPage({ cancelRefetch: false });
+      // While the loaded pages are read again it answers with them alone: asked for after them.
+      const reading = result.isRefetching && !result.isPlaceholderData;
+      void (reading ? older().then(older) : older()).then(() => {
         if (refreshes.current !== before) refreshNewest();
       });
     },

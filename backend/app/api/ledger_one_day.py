@@ -100,7 +100,7 @@ def _explained(out: LedgerDay, before: float) -> tuple[Fact, Fact | None]:
     result = less("What the day made", now, [was, moved])
     if out.ret is None:
         return result, None
-    base = [f for f in (was, moved) if f.value > 0]
+    base = [was] * (before != 0) + [moved] * (out.put_in > 0)
     parts = [result, total("What it is a percent of", base)]
     return result, made("The day's return", "percent", parts, kind="percent", currency=None)
 

@@ -50,7 +50,8 @@ export function ExplainLayer() {
       // The window closes first (its own Esc).
       if (e.key !== 'Escape' || !mode || useExplainStore.getState().shown !== null) return;
       // A dialog over the numbers closes first, by its own Esc; of the rest one press ends the mode.
-      if (e.target instanceof Element && e.target.closest('[role="dialog"]') !== null) return;
+      const dialog = '[role="dialog"], [role="alertdialog"]';
+      if (e.target instanceof Element && e.target.closest(dialog) !== null) return;
       e.preventDefault();
       e.stopPropagation();
       useExplainStore.setState({ mode: false });

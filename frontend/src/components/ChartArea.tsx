@@ -1139,7 +1139,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   ]);
   // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once the bars
   // of the chart's symbol are here (a trade of another symbol switches the chart first). One older
-  // than them loads older pages until it is in, or until one brings nothing; a bar not found
+  // than them loads older pages until it is in, or until one fails; a bar not found
   // otherwise drops the request (each request scrolls once, or never). It is the active chart's:
   // another one does not carry it out when it becomes active (WV9).
   const focusBar = useChartDataStore((s) => s.focus);
@@ -1176,7 +1176,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     if ((index === undefined || day !== null) && older && h.hasOlder) {
       if (h.isLoadingOlder) return;
       const from = `${String(focusBar.seq)} ${String(times[0])}`;
-      if (askedFrom.current !== from) {
+      if (askedFrom.current !== from || !history.olderFailed) {
         askedFrom.current = from;
         h.loadOlder();
         return;
@@ -1193,6 +1193,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     interval,
     ownBars,
     history.isLoadingOlder,
+    history.olderFailed,
     active,
   ]);
   // Find (WV1): the bars its condition became true on, up to the replay's.

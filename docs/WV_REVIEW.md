@@ -70,6 +70,18 @@ are not ordinary. All are fixed but one, which is a known limit.
 | 25 | low | Nine sentences of the guide: a button's old name, what Ctrl+K lists, where a day opens from, where the symbol menu works | **fixed** | read against the app |
 | 26 | low | Three random tests of the nightly run failed on the rounding of their own numbers | **fixed** in the tests alone | the tests, at their failing examples |
 
+### The review of the fixes themselves
+Read again before the push; the six below were made by the fixes, or stood beside them, and none reached the user.
+
+| # | Severity | What | Now | Checked by |
+|---|---|---|---|---|
+| 27 | medium | With the days one day longer, a period's benchmark counted the index's move before the first money came in | **fixed:** from the first day's close, as its line | `test_ledger_one_number.py` |
+| 28 | medium | A Model with a row dated ahead had one value in the headline and another on Performance | **fixed:** the real accounts and the Models are read apart | `test_ledger_one_number.py` |
+| 29 | medium | The explanation of a day's percent left out a value below zero the day before | **fixed** | `test_ledger_one_number.py` |
+| 30 | medium | Going to an old bar while the chart read its bars again did nothing | **fixed:** the older page is asked for after them | `ChartArea.test.tsx` |
+| 31 | low | The calculator's 0 took a real difference of two very large numbers too | **fixed** | `calculator.test.ts` |
+| 32 | low | In Explain mode, `Esc` on a question ended the mode and left the question open | **fixed** | `explain.test.tsx` |
+
 **Added by the user's choice:** the result of [a day's page](guide/chart.md#a-day), in money and in percent, says where it comes from (step 2202 of
 the demo); and the guide has a table of [what is new and where](guide/getting-started.md#phase-wv-whats-new-and-where).
 

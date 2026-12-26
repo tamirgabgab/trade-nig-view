@@ -18,10 +18,25 @@ __all__ = ["rich_client"]
 
 def test_a_models_row_typed_ahead_moves_no_real_number(rich_client: TestClient) -> None:
     ids = write_ledger(rich_client)
-    before = ok(rich_client, "overview")
-    more: dict[str, Any] = {"amount": 1000, "currency": "USD"}
-    add(rich_client, ids["Model"], "2026-12-10", "deposit", **more)
-    assert ok(rich_client, "overview") == before
+    model = ids["Model"]
+
+    def real() -> Any:
+        got = ok(rich_client, "overview")
+        del got["accounts"][str(model)]
+        return got | {"holdings": [h for h in got["holdings"] if h["account_id"] != model]}
+
+    before = real()
+    dollars: dict[str, Any] = {"currency": "USD"}
+    add(rich_client, model, "2026-12-10", "deposit", amount=1000, **dollars)
+    add(rich_client, model, "2026-12-11", "buy", symbol="AAPL", units=5, amount=900, **dollars)
+    assert real() == before
+    # The Model's own number is the same on every screen, its row ahead in it.
+    now = ok(rich_client, "overview")
+    value = ok(rich_client, "performance", account_id=model)["value"][-1]
+    assert now["accounts"][str(model)]["value"] == pytest.approx(value)
+    assert (model, "AAPL") in {(h["account_id"], h["symbol"]) for h in now["holdings"]}
+    units = ok(rich_client, "explain", number="units", account_id=model, symbol="AAPL")
+    assert units["value"] == pytest.approx(5)
     # Its explanation makes the number of /if-sold, and did not (a 500).
     sold = ok(rich_client, "if-sold")["after_tax"]
     assert ok(rich_client, "explain", number="after_tax")["value"] == pytest.approx(sold)
@@ -108,3 +123,26 @@ def test_a_dollar_with_no_rate_at_all_is_never_a_shekel(
     # A holding in shekels whose bars are in dollars.
     add(rich_client, bank, "2026-04-14", "buy", symbol="JPM", units=1, amount=90)
     assert codes() == {422}
+
+
+@pytest.mark.parametrize("currency", ["ILS", "USD"])
+def test_a_period_from_the_start_counts_the_benchmark_as_its_line_does(
+    rich_client: TestClient, currency: str
+) -> None:
+    """From the close of the first day, when the money came in, and not the day before's."""
+    bank = account(rich_client, "Bank")
+    add(rich_client, bank, "2025-04-08", "deposit", amount=1000, currency="USD")
+    got = ok(rich_client, "performance", currency=currency, benchmark="SPY")
+    since = next(p for p in got["periods"] if p["name"] == "Since start")
+    assert since["benchmark"] == pytest.approx(got["benchmark_growth"][-1] - 1)
+
+
+def test_a_day_after_a_value_below_zero_says_the_percent_it_shows(rich_client: TestClient) -> None:
+    fund = account(rich_client, "Pension", "pension")
+    add(rich_client, fund, "2026-02-02", "balance", amount=100)
+    add(rich_client, fund, "2026-03-02", "withdrawal", amount=150)
+    add(rich_client, fund, "2026-03-03", "deposit", amount=200)
+    add(rich_client, fund, "2026-03-03", "interest", amount=10)
+    day = ok(rich_client, "day", day="2026-03-03")
+    assert day["ret"] == pytest.approx(10 / 150)
+    assert day["ret_of"]["value"] == pytest.approx(100 * day["ret"])

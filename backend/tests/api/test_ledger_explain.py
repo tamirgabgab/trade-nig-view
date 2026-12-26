@@ -115,10 +115,12 @@ def one_reading(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("Face", "Desk"):
         real, kept = getattr(ledger_explain, name), {}
 
-        def reading(store: LedgerStore, *rest: Any, real: Any = real, kept: Any = kept) -> Any:
-            key = (len(store.transactions()), real)
+        def reading(
+            store: LedgerStore, *rest: Any, real: Any = real, kept: Any = kept, **more: Any
+        ) -> Any:
+            key = (len(store.transactions()), *more.values())
             if key not in kept:
-                kept[key] = real(store, *rest)
+                kept[key] = real(store, *rest, **more)
             return kept[key]
 
         monkeypatch.setattr(ledger_explain, name, reading)
@@ -256,9 +258,10 @@ def test_a_sale_today_is_shown_as_one_and_not_as_a_row_of_the_ledger(
 def test_the_tax_with_no_loss_also_after_midnight_in_israel(
     rich_client: TestClient, monkeypatch: pytest.MonkeyPatch, day: str
 ) -> None:
-    """The ledger's days end at UTC's, a sale is on Israel's; and gains alone, whose sum may
-    differ from the year's in the last bit."""
-    monkeypatch.setattr("app.api.ledger_allocation.israel_today", lambda: date.fromisoformat(day))
+    """Both end on Israel's day; and gains alone, whose sum may differ from the year's in the last
+    bit."""
+    for module in ("ledger_allocation", "ledger_performance"):
+        monkeypatch.setattr(f"app.api.{module}.israel_today", lambda: date.fromisoformat(day))
     bank = account(rich_client, "Bank")
     for i in range(12):
         lot: dict[str, Any] = {"units": 7 + i, "price": 10.1 + i / 7, "currency": "USD"}

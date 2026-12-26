@@ -145,6 +145,7 @@ describe('the calculator (WV3)', () => {
       expect(answer(text).value).toBe(0);
     expect(answer('1.000001-1').value).toBeCloseTo(1e-6, 12);
     expect(answer('0.000001*3').value).toBeCloseTo(3e-6, 12);
+    expect(answer('1000000000001-1000000000000').value).toBe(1);
   });
 
   it('says why there is no result', () => {

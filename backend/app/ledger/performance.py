@@ -684,9 +684,11 @@ def period(
     span = (last - days[a]).days + 1
     b = None
     if bench is not None:
-        # The day before the period, else the benchmark's first close in it (listed later).
-        known = np.flatnonzero(np.isfinite(bench[max(a - 1, 0) : end + 1]))
-        base = max(a - 1, 0) + int(known[0]) if len(known) else end
+        # The day before the period, but not before the portfolio's own first (its money buys at
+        # that day's close), else the benchmark's first close in it (listed later).
+        since = max(a - 1, first_index(value, flow) or 0)
+        known = np.flatnonzero(np.isfinite(bench[since : end + 1]))
+        base = since + int(known[0]) if len(known) else end
         if np.isfinite(bench[base]) and np.isfinite(bench[end]) and bench[base] > 0:
             b = float(bench[end] / bench[base]) - 1.0
     before = value[a - 1] if a > 0 else 0.0
