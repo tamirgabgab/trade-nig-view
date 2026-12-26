@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { DemoDay, DemoStep } from '../api/demo.ts';
-import { useUnsaved, type Mark, type MarkChange } from '../api/marks.ts';
+import type { Mark, MarkChange } from '../api/marks.ts';
 import { DEMO_DEFAULTS, toggleDemo, useDemoStore } from '../store/demoStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -45,7 +45,6 @@ let day = DAY;
 let methods: string[] = [];
 let down = 0; // how many saves find no server
 let refused = 0; // how many saves the server fails
-let reads = 0;
 let read = (of: Mark[]) => Promise.resolve(jsonResponse(of));
 
 beforeEach(() => {
@@ -55,8 +54,6 @@ beforeEach(() => {
   day = DAY;
   down = 0;
   refused = 0;
-  reads = 0;
-  useUnsaved.setState({ changes: new Map(), error: null });
   read = (of) => Promise.resolve(jsonResponse(of));
   useDemoStore.setState({ ...DEMO_DEFAULTS, open: true });
   useSettingsStore.setState(useSettingsStore.getInitialState());
@@ -70,10 +67,7 @@ beforeEach(() => {
       return Promise.resolve(jsonResponse(day));
     },
     '/api/marks': (_url, init) => {
-      if (init?.method !== 'PATCH') {
-        reads += 1;
-        return read(marks);
-      }
+      if (init?.method !== 'PATCH') return read(marks);
       if (down > 0) {
         down -= 1;
         return Promise.reject(new TypeError('Failed to fetch'));
@@ -168,32 +162,31 @@ describe('the demo window (DC1)', () => {
     );
   });
 
-  it('sends a note the server failed to save with the next change of its step', async () => {
+  it('tries a note the server failed to save again, on the screen over any read until then', async () => {
     refused = 1;
-    renderWithQuery(<DemoWindow />);
+    const { client } = renderWithQuery(<DemoWindow />);
     await open('Phase AG');
     const row = screen.getByRole('listitem', { name: 'Step 109 [AG8]' });
     await userEvent.click(within(row).getByRole('button', { name: 'Add a note' }));
     await userEvent.type(within(row).getByLabelText('Note'), 'long');
-    await userEvent.tab();
-    await screen.findByText('The database is locked');
-    // Another step's change, and the read after it, neither hides the error nor takes the note off
-    // the screen.
-    const other = screen.getByRole('listitem', { name: 'Step 1701 [AG9]' });
-    await userEvent.click(within(other).getByRole('button', { name: 'Passed' }));
-    await waitFor(() => {
-      expect(sent).toEqual([{ id: '1701 [AG9]', result: 'passed' }]);
-    });
-    await waitFor(() => {
-      expect(reads).toBe(2);
-    });
-    await new Promise((read) => setTimeout(read, 20)); // what it read is on the screen
-    expect(screen.getByText('The database is locked')).toBeInTheDocument();
-    expect(within(row).getByLabelText('Note')).toHaveValue('long');
     await userEvent.click(within(row).getByRole('button', { name: 'Failed' }));
-    await waitFor(() => {
-      expect(sent.at(-1)).toEqual({ id: '109 [AG8]', note: 'long', result: 'failed' });
-    });
+    await screen.findByText('The database is locked');
+    await act(() => client.refetchQueries({ queryKey: ['marks'] }));
+    expect(sent).toEqual([]);
+    expect(within(row).getByLabelText('Note')).toHaveValue('long');
+    expect(within(row).getByRole('button', { name: 'Failed' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await waitFor(
+      () => {
+        expect(sent).toEqual([
+          { id: '109 [AG8]', note: 'long' },
+          { id: '109 [AG8]', result: 'failed' },
+        ]);
+      },
+      { timeout: 4000 },
+    );
     await waitFor(() => {
       expect(screen.queryByText('The database is locked')).toBeNull();
     });

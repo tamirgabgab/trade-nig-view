@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { create } from 'zustand';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { apiGet, apiPatch, ServerDownError, type Schemas } from './client.ts';
+import { ApiError, apiGet, apiPatch, ServerDownError, type Schemas } from './client.ts';
 
 /** What the user marked as checked (DC1, ADR 0276), `/api/marks`: a demo step, passed or failed
  *  with a note, or one of the year's bank checks. */
@@ -10,11 +9,8 @@ export type Mark = Schemas['Mark'];
 export type MarkChange = Partial<Pick<Mark, 'result' | 'note'>>;
 
 const KEY = ['marks'];
-
-/** The changes the server failed to save, by mark, and the last failure. */
-export const useUnsaved = create<{ changes: ReadonlyMap<string, MarkChange>; error: Error | null }>(
-  () => ({ changes: new Map(), error: null }),
-);
+/** The changes on their way to the server, the oldest first. */
+const WAITING = { mutationKey: KEY, status: 'pending' } as const;
 
 /** The marks with one changed; neither a result nor a note is no mark. */
 function changed(marks: ReadonlyMap<string, Mark>, id: string, change: MarkChange) {
@@ -30,62 +26,50 @@ export const useMarks = (enabled = true) =>
   useQuery({
     queryKey: KEY,
     enabled,
-    queryFn: ({ signal }) =>
-      apiGet(
+    queryFn: async ({ signal, client }) => {
+      let marks: ReadonlyMap<string, Mark> = await apiGet(
         '/marks',
         (b) => {
           if (!Array.isArray(b)) throw new Error('Unexpected marks');
-          return [...useUnsaved.getState().changes].reduce<ReadonlyMap<string, Mark>>(
-            (marks, [id, change]) => changed(marks, id, change),
-            new Map((b as Mark[]).map((m) => [m.id, m])),
-          );
+          return new Map((b as Mark[]).map((m) => [m.id, m]));
         },
         { signal },
-      ),
+      );
+      for (const { state } of client.getMutationCache().findAll(WAITING)) {
+        const { id, ...change } = state.variables as MarkChange & { id: string };
+        marks = changed(marks, id, change);
+      }
+      return marks;
+    },
   });
 
 /** Change a mark (neither a result nor a note: it is no mark), shown at once. Only what changed is
  *  sent, one change after another, and the server keeps the rest: a note is saved as its field is
- *  left, by the very click that picks the result. A server that does not answer is waited for;
- *  after any other failure what was typed stays on the screen, beside the error, and goes out again
- *  with the next change of its mark. */
+ *  left, by the very click that picks the result. A save the server fails, or does not answer, is
+ *  tried again until it is saved, the changes after it waiting; what it fails with is the error. */
 export function useSaveMark() {
   const client = useQueryClient();
-  const error = useUnsaved((s) => s.error);
   const save = useMutation({
     mutationKey: KEY,
     scope: { id: 'marks' },
-    mutationFn: ({ id, change }: { id: string; change: MarkChange }) =>
-      apiPatch(
-        '/marks',
-        { id, ...useUnsaved.getState().changes.get(id), ...change },
-        () => undefined,
-      ),
-    retry: (_times, e) => e instanceof ServerDownError,
+    mutationFn: (change: MarkChange & { id: string }) =>
+      apiPatch('/marks', change, () => undefined),
+    retry: (_times, e) => !(e instanceof ApiError) || e.status >= 500,
     retryDelay: 2000,
-    onError: (error, { id, change }) => {
-      useUnsaved.setState(({ changes }) => ({
-        changes: new Map(changes).set(id, { ...changes.get(id), ...change }),
-        error,
-      }));
-    },
-    onSuccess: (_saved, { id }) => {
-      useUnsaved.setState((was) => {
-        const changes = new Map(was.changes);
-        changes.delete(id);
-        return { changes, error: changes.size === 0 ? null : was.error };
-      });
+    onSuccess: () => {
       if (client.isMutating({ mutationKey: KEY }) === 1) {
         void client.invalidateQueries({ queryKey: KEY });
       }
     },
   });
+  const failing = useMutationState({ filters: WAITING, select: (m) => m.state.failureReason });
   return {
-    error,
+    // A server that does not answer has its own note over every page.
+    error: failing.find((e) => e !== null && !(e instanceof ServerDownError)) ?? save.error,
     save: (id: string, change: MarkChange) => {
       // Not read yet: the answer will have it.
       client.setQueryData<ReadonlyMap<string, Mark>>(KEY, (was) => was && changed(was, id, change));
-      save.mutate({ id, change });
+      save.mutate({ id, ...change });
     },
   };
 }

@@ -92,7 +92,7 @@
 
 /* There the separators narrow too, as under 1000 px: the Demo steps button's last pixels (DC1). */
 @media (min-width: 1440px) and (max-width: 1559px) {
-  .bar .separator {
+  .bar:not(.vertical) .separator {
     margin: 0 2px;
   }
 }
@@ -120,7 +120,7 @@
     display: none;
   }
 
-  .bar .separator {
+  .bar:not(.vertical) .separator {
     margin: 0 2px;
   }
 }
