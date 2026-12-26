@@ -310,5 +310,6 @@ def test_a_paper_fill_on_a_daily_bar_is_of_its_date_and_an_intraday_one_of_new_y
 
 def test_no_claude_tool_reads_a_day_it_carries_the_ledger() -> None:
     """CLAUDE.md §10 (ADR 0190)."""
-    names = [str(entry) for entry in catalog.ALLOWED]
-    assert not any("/api/day" in n or "ledger/day" in n for n in names)
+    endpoints = {*catalog.ALLOWED, *(t.endpoint for t in catalog.PORTFOLIO.values())}
+    assert "GET /settings" in endpoints  # as they are written
+    assert not {"GET /day", "GET /ledger/day"} & endpoints

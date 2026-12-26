@@ -148,6 +148,7 @@ from app.api import (
 from app.api import (
     settings as settings_api,
 )
+from app.api import symbol_page as symbol_page_api
 from app.api import today as today_api
 from app.api.deps import LARGEST
 from app.api.ranking_run import Ranking
@@ -1046,6 +1047,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         inbox_api.router,
         today_api.router,
         day_api.router,
+        symbol_page_api.router,
         ledger_api.router,
         ledger_performance_api.router,
         ledger_allocation_api.router,

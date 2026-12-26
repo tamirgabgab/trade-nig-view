@@ -61,7 +61,7 @@ DAY = 86_400.0
 MOVERS = 8
 #: An opened import shows so many of its rows; the portfolio has them all.
 IMPORT_SHOWN = 100
-FIRED_KINDS = frozenset({"alert", "watcher", "follow_up", "portfolio"})
+FIRED_KINDS: frozenset[Kind] = frozenset({"alert", "watcher", "follow_up", "portfolio"})
 
 
 class AccountFill(BaseModel):
