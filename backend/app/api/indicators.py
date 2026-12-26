@@ -6,6 +6,7 @@ import time
 from collections.abc import Mapping
 from contextlib import nullcontext
 from datetime import date
+from functools import reduce
 from typing import Annotated
 
 import numpy as np
@@ -27,13 +28,15 @@ from app.indicators.registry import (
     Input,
     Params,
     ParamType,
+    PeerFrames,
     PlotStyle,
+    bar_keys,
     bind_symbol,
     check_higher,
     load_peers,
     resolve_params,
 )
-from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
+from app.models.bars import BarFrame, FloatArray, IntArray, Interval, ts_to_iso_dates
 from app.models.symbols import SymbolInfo
 
 router = APIRouter(tags=["indicators"])
@@ -226,7 +229,8 @@ class ComputeResponse(BaseModel):
         ),
     )
     note: str | None = Field(
-        default=None, description="Why the values are empty although nothing failed (no volume)"
+        default=None,
+        description="Why the values are empty although nothing failed (no volume, no benchmark)",
     )
 
 
@@ -235,6 +239,38 @@ def volume_note(spec: IndicatorSpec, params: Params, symbol: SymbolInfo) -> str 
     if symbol.has_volume or not spec.needs_volume(params):
         return None
     return f"No volume on {symbol.display}: {spec.short_name} reads volume"
+
+
+def benchmark_note(
+    spec: IndicatorSpec,
+    params: Params,
+    symbol: SymbolInfo,
+    frame: BarFrame,
+    peers: PeerFrames | None,
+    interval: Interval,
+) -> str | None:
+    """Why ``spec``, bound to ``symbol``, has nothing to compare ``frame`` with: "auto" found no
+    benchmark, a benchmark has no bars, or none of them is on the chart's."""
+    if spec.with_peers is None:
+        return None
+    param = next(p for p in spec.params if p.name == "benchmark")
+    if peers is None:
+        what = param.label[0].lower() + param.label[1:]
+        return f"No automatic {what} for {symbol.display}: choose one"
+    # As the settings write them: "SPX · S&P 500 Index" is ^GSPC.
+    labels = dict(zip(param.options, param.option_labels, strict=True))
+    names = {n: labels.get(n, n).split(" · ")[0] for n in spec.peers(params)}
+    missing = [name for n, name in names.items() if n not in peers]
+    if missing:
+        return f"No bars of {', '.join(missing)} to compare with"
+
+    def keys(time: IntArray) -> IntArray:
+        return time if interval.is_intraday else bar_keys(time, interval)
+
+    shared = reduce(np.intersect1d, [keys(p.time) for p in peers.values()], keys(frame.time))
+    if len(shared) == 0:
+        return f"No bar shared with {', '.join(names.values())} here"
+    return None
 
 
 def _values(y: FloatArray) -> list[float | None]:
@@ -350,7 +386,8 @@ def compute_indicator(
         lookback=lookback,
         display_shift=spec.display_shift(params),
         offsets=dict(spec.offsets(params)),
-        note=volume_note(spec, bound, result.symbol),
+        note=volume_note(spec, bound, result.symbol)
+        or benchmark_note(spec, bound, result.symbol, part, peers, request.interval),
     )
 
 
@@ -402,6 +439,8 @@ def _on_higher(
     quiet = np.errstate(all="ignore") if bool(np.any(upper.close <= 0)) else nullcontext()
     with quiet:
         outputs = source(spec.id, higher, params)
+    bound = bind_symbol(spec, params, result.symbol)
+    peers = load_peers(spec, bound, lambda symbol: bars(symbol, higher).frame)
     markers = [o.name for o in spec.outputs if o.plot == "markers"]
     if markers:
         # From the bar before the window too: a window that starts mid-session is no new bar.
@@ -426,7 +465,8 @@ def _on_higher(
         warmup=spec.warmup(params),
         lookback=0,
         display_shift=0,
-        note=volume_note(spec, params, result.symbol),
+        note=volume_note(spec, params, result.symbol)
+        or benchmark_note(spec, bound, result.symbol, upper, peers, higher),
     )
 
 

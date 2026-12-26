@@ -86,3 +86,21 @@ test('MFI on a symbol without volume says why it has no values', async ({ page }
   const pane = page.getByRole('list', { name: 'MFI 14 pane' });
   await expect(pane).toContainText('No volume on SPX: MFI reads volume');
 });
+
+test('Beta on a symbol with no automatic benchmark says so, until one is chosen', async ({
+  page,
+}) => {
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.type('teva');
+  const search = page.getByRole('dialog', { name: 'Symbol search' });
+  await expect(search.getByRole('option').first()).toContainText('TEVA.TA');
+  await page.keyboard.press('Enter');
+  await addIndicator(page, 'beta', 'Rolling Beta');
+  const pane = page.getByRole('list', { name: /^Beta .* pane$/ });
+  const note = 'No automatic benchmark for TEVA.TA: choose one';
+  await expect(pane).toContainText(note);
+  await pane.getByRole('button', { name: /^Edit settings: Beta/ }).click();
+  await page.getByRole('combobox', { name: 'Benchmark' }).selectOption('SPY');
+  await page.keyboard.press('Escape');
+  await expect(pane).not.toContainText(note);
+});

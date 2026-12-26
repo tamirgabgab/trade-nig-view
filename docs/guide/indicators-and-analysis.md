@@ -281,7 +281,9 @@ calendar.
 ### Versus a benchmark
 
 How the symbol moves against another symbol, chosen in its settings (**Auto**: its sector ETF, else SPY). Where the
-benchmark has no bar the value is empty, never a guess.
+benchmark has no bar the value is empty, never a guess. A line that is empty throughout says why in its legend:
+"No automatic benchmark for TEVA.TA: choose one" (Auto has none for a symbol in another currency, a crypto or SPY
+itself), "No bars of QQQ to compare with", or "No bar shared with BTC here" (their hours start at other minutes).
 
 - [Beta](learn:beta-vs): how far the symbol moves for each 1% of the benchmark, over the last 60 bars.
 - [Correlation](learn:corr-vs): how closely the two move together, from -1 to 1.

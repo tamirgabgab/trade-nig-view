@@ -504,7 +504,7 @@ Contract details other sections rely on: `/bars` returns `{symbol, interval, adj
 has_more_before, source, stale, warnings, history_start, provider_window_days, regular_hours, provisional_from}`;
 `/indicators/compute` returns column arrays aligned with `time` (`null` = warm-up/NaN) plus `warmup`, `lookback`
 (= `total_lookback`), `display_shift` (§3.2, §5.1), `offsets` (bars each named output is drawn right or left of its
-bar, ADR 0177) and `note` (why the values are empty: a symbol without the volume the indicator reads). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
+bar, ADR 0177) and `note` (why the values are empty: a symbol without the volume the indicator reads, or nothing to compare it with: no automatic benchmark, one without bars, or none on the chart's bars). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
 1W, 1M, longer than `interval`, on an indicator whose registry entry has `higher_interval`) the indicator runs on
 that interval's bars closed by now and each chart bar gets the last of them closed by then (`align_context`, the
 backtester's context rule): `lookback` 0, `warmup` in bars of that interval, a marker on the first chart bar of
@@ -796,7 +796,8 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   `assistant/claude.py`; the frontend shows them in the Strategy tab.
 - Data validation (R1): bars are sorted by time; duplicates (the last one is kept), non-finite or non-positive prices,
   `high < max(open, close)`, `low > min(open, close)`, negative volume → bar dropped; the number of dropped duplicate/invalid bars is reported in the response's `warnings`
-  (`app/data/validate.py`). Calendar-gap warnings (missing sessions) are not implemented (backlog).
+  (`app/data/validate.py`). A price at or below zero stays dropped for futures too (the user's decision, 2026-12-26):
+  crude oil has no bar on 2020-04-20 and 2020-04-21. Calendar-gap warnings (missing sessions) are not implemented (backlog).
 - Frontend: `api/client.ts` turns a problem+json into an `ApiError` (`status`, `code`, `detail`, `field`, `fix`); load errors (chart,
   watchlist, panels) are shown as inline states with a Retry button; toasts are used for undo, confirmations and save
   failures. Lazy-loaded parts (planner, Strategy tab, learn drawer) sit behind a `LazyBoundary`.

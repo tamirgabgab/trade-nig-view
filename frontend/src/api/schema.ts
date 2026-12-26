@@ -10789,7 +10789,7 @@ export interface components {
             };
             /**
              * Note
-             * @description Why the values are empty although nothing failed (no volume)
+             * @description Why the values are empty although nothing failed (no volume, no benchmark)
              */
             note?: string | null;
         };
