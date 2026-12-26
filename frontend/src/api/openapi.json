@@ -12933,6 +12933,51 @@
         }
       }
     },
+    "/api/symbol-page": {
+      "get": {
+        "tags": [
+          "symbol page"
+        ],
+        "summary": "Get Symbol Page",
+        "description": "What the stores hold of ``symbol`` (module docstring).",
+        "operationId": "get_symbol_page_api_symbol_page_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymbolPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/chart": {
       "get": {
         "tags": [
@@ -19397,7 +19442,19 @@
           "time": {
             "type": "integer",
             "title": "Time",
-            "description": "The fill's bar (UTC s)"
+            "description": "The fill's bar (UTC s; a daily bar's: its day's midnight)"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval",
+            "description": "Its bars' interval"
           },
           "action": {
             "type": "string",
@@ -19437,6 +19494,7 @@
         "required": [
           "seq",
           "time",
+          "interval",
           "action",
           "side",
           "symbol",
@@ -82934,6 +82992,60 @@
           "beat"
         ],
         "title": "SymbolOut"
+      },
+      "SymbolPage": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names",
+            "description": "Its spellings in the ledger and the theses"
+          },
+          "fired": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "title": "Fired",
+            "description": "Newest first, at most 200"
+          },
+          "fired_count": {
+            "type": "integer",
+            "title": "Fired Count",
+            "description": "All that are kept"
+          },
+          "kept_from": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept From",
+            "description": "When the oldest message still kept was written (UTC s); null: none is"
+          },
+          "watched": {
+            "items": {
+              "$ref": "#/components/schemas/WatchRow"
+            },
+            "type": "array",
+            "title": "Watched",
+            "description": "Each active watcher that covers it, as its last check left it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "names",
+          "fired",
+          "fired_count",
+          "kept_from",
+          "watched"
+        ],
+        "title": "SymbolPage"
       },
       "SymbolRow": {
         "properties": {

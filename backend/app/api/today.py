@@ -51,7 +51,7 @@ from app.macro.service import MacroService
 from app.models.agent import Proposal
 from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
-from app.storage.inbox import Inbox, Message
+from app.storage.inbox import Inbox, Kind, Message
 from app.storage.ledger import LedgerStore
 
 router = APIRouter(tags=["today"])
@@ -61,12 +61,13 @@ DAY = 86_400.0
 MOVERS = 8
 #: An opened import shows so many of its rows; the portfolio has them all.
 IMPORT_SHOWN = 100
-FIRED_KINDS = frozenset({"alert", "watcher", "follow_up", "portfolio"})
+FIRED_KINDS: frozenset[Kind] = frozenset({"alert", "watcher", "follow_up", "portfolio"})
 
 
 class AccountFill(BaseModel):
     seq: int
-    time: int = Field(description="The fill's bar (UTC s)")
+    time: int = Field(description="The fill's bar (UTC s; a daily bar's: its day's midnight)")
+    interval: str | None = Field(description="Its bars' interval")
     action: Literal["entry", "exit"]
     side: int = Field(description="1 long, -1 short")
     symbol: str | None

@@ -1,8 +1,5 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
 import { useDay, useLedgerDay } from '../api/day.ts';
 import { useLedgerAccounts } from '../api/ledger.ts';
-import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { DateField } from '../components/DateField.tsx';
 import { MS_PER_DAY, weekday } from '../components/dayReturns.ts';
@@ -10,6 +7,7 @@ import { localToday, WEEKDAYS } from '../components/lessonsView.ts';
 import { PageBackdrop } from '../components/PageBackdrop.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
+import { StepButton } from '../components/StepButton.tsx';
 import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
 import { Failed } from '../portfolio/Failed.tsx';
@@ -27,27 +25,16 @@ const open = (day: string) => {
   useUiStore.getState().openPage('day', day);
 };
 
-/** An arrow to the nearest day that has something; with none it stays, so the focus does. */
-function Step({ to, by }: { to: string | null | undefined; by: 'Previous' | 'Next' }) {
-  const Icon = by === 'Previous' ? ChevronLeft : ChevronRight;
-  return (
-    <Button
-      variant="ghost"
-      aria-label={`${by} day`}
-      aria-disabled={to == null || undefined}
-      title={
-        to == null
-          ? undefined
-          : `${formatDay(to)}: the nearest day with a session, or something of yours`
-      }
-      onClick={() => {
-        if (to != null) open(to);
-      }}
-    >
-      <Icon size={16} aria-hidden />
-    </Button>
-  );
-}
+/** The nearest day that has something. */
+const step = (to: string | null | undefined) =>
+  to == null
+    ? {}
+    : {
+        title: `${formatDay(to)}: the nearest day with a session, or something of yours`,
+        go: () => {
+          open(to);
+        },
+      };
 
 /**
  * A page for a day (WV6, ADR 0270): what the portfolio made and what moved it, the market, what
@@ -70,9 +57,9 @@ export function DayPage({ className }: { className: string | undefined }) {
 
   const actions = (
     <>
-      <Step by="Previous" to={data?.previous} />
+      <StepButton label="Previous day" {...step(data?.previous)} />
       <DateField label="Day" value={day} onChange={open} min={FIRST_DAY} max={now} />
-      <Step by="Next" to={data?.next} />
+      <StepButton label="Next day" forward {...step(data?.next)} />
     </>
   );
 

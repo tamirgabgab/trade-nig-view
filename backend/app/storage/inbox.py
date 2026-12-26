@@ -14,7 +14,7 @@ import json
 import math
 import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -140,6 +140,26 @@ class Inbox:
                 (boundary, until),
             ).fetchall()
         return _messages(rows)
+
+    def of_symbol(
+        self, symbol: str, kinds: Collection[Kind], limit: int = 200
+    ) -> tuple[list[Message], int]:
+        """The newest ``limit`` messages of ``kinds`` on ``symbol``, and how many are kept (a
+        symbol's page, WV7)."""
+        where = (
+            "FROM inbox WHERE json_extract(link, '$.symbol') = ? "
+            f"AND kind IN ({', '.join('?' * len(kinds))})"
+        )
+        asked = (symbol, *sorted(kinds))
+        with self._lock, self._conn:
+            self._purge(self._clock())
+            rows = self._conn.execute(
+                "SELECT id, created, kind, title, body, link, read "
+                f"{where} ORDER BY created DESC, id DESC LIMIT ?",
+                (*asked, limit),
+            ).fetchall()
+            count = self._conn.execute(f"SELECT COUNT(*) {where}", asked).fetchone()[0]
+        return _messages(rows), int(count)
 
     def oldest(self) -> float | None:
         """When the oldest message still here was created: what is before it was not kept."""

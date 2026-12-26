@@ -4547,6 +4547,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/symbol-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Symbol Page
+         * @description What the stores hold of ``symbol`` (module docstring).
+         */
+        get: operations["get_symbol_page_api_symbol_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/chart": {
         parameters: {
             query?: never;
@@ -7173,9 +7193,14 @@ export interface components {
             seq: number;
             /**
              * Time
-             * @description The fill's bar (UTC s)
+             * @description The fill's bar (UTC s; a daily bar's: its day's midnight)
              */
             time: number;
+            /**
+             * Interval
+             * @description Its bars' interval
+             */
+            interval: string | null;
             /**
              * Action
              * @enum {string}
@@ -36023,6 +36048,34 @@ export interface components {
             /** @description Against buy-and-hold among the run's rows on this symbol (QB3); null: not tested (the run has not finished, or ran before QB3) */
             family?: components["schemas"]["FamilyTestRow"] | null;
         };
+        /** SymbolPage */
+        SymbolPage: {
+            /**
+             * Names
+             * @description Its spellings in the ledger and the theses
+             */
+            names: string[];
+            /**
+             * Fired
+             * @description Newest first, at most 200
+             */
+            fired: components["schemas"]["Message"][];
+            /**
+             * Fired Count
+             * @description All that are kept
+             */
+            fired_count: number;
+            /**
+             * Kept From
+             * @description When the oldest message still kept was written (UTC s); null: none is
+             */
+            kept_from: number | null;
+            /**
+             * Watched
+             * @description Each active watcher that covers it, as its last check left it
+             */
+            watched: components["schemas"]["WatchRow"][];
+        };
         /** SymbolRow */
         SymbolRow: {
             /** Symbol */
@@ -48897,6 +48950,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_symbol_page_api_symbol_page_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SymbolPage"];
                 };
             };
             /** @description Validation Error */

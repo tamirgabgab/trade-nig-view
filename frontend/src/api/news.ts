@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 
 import { useSettingsStore } from '../store/settingsStore.ts';
+import type { Interval } from './bars.ts';
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { keepsPrevious } from './replayPlaceholder.ts';
 import { settled } from './settled.ts';
@@ -132,7 +133,7 @@ export function useMarkSeen() {
 
 export interface NewsQuery {
   symbol: string;
-  interval: string;
+  interval: Interval;
   /** The replay cursor's bar (its open, UTC epoch seconds); null = the last bar. */
   origin: number | null;
   /** Only this bar (its open, UTC epoch seconds); null = the newest bars with headlines. */

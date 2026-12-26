@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { QUOTES, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { SymbolCard } from './SymbolCard.tsx';
 import { Watchlist } from './Watchlist.tsx';
@@ -25,6 +27,21 @@ describe('SymbolCard', () => {
     expect(card).toHaveTextContent("Day's range340.10350.20");
     expect(card).toHaveTextContent('52-week range250.00360.00');
     expect(within(card).getByText(/^Market (open|closed)$/)).toBeInTheDocument();
+  });
+
+  it('opens the symbol’s page, but not while a replay of it is on (WV7)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<SymbolCard />);
+    const page = await screen.findByRole('button', { name: 'Open its page' });
+    act(() => {
+      useReplayStore.setState({ mode: 'on', symbol: 'AAPL' });
+    });
+    expect(page).toBeDisabled();
+    act(() => {
+      useReplayStore.setState(useReplayStore.getInitialState());
+    });
+    await user.click(page);
+    expect(useUiStore.getState()).toMatchObject({ view: 'symbol', pageTabs: { symbol: 'AAPL' } });
   });
 
   it('collapses to its header', async () => {

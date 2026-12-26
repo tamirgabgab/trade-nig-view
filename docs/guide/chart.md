@@ -1013,7 +1013,8 @@ background: see [Settings](learn:guide-settings#chart).
   one, a right-click opens its menu. Settings turns them off.
 - **Symbol details** (the active symbol, folds with a click): the last price and currency, the change, the market's
   state and exchange, and where the price sits in the day's range and the 52-week range; then your note with the
-  day it was last changed, and **Add note** or **Edit note**.
+  day it was last changed, **Add note** or **Edit note**, and **Open its page** ([the page of the
+  symbol](#the-page-of-a-symbol)).
 
 ### Several symbols
 
@@ -1053,6 +1054,8 @@ Watch board, Scan, the agents' recommendations, positions and trades, and the Po
 - **Open in chart 2 (MSFT)**, one for each other chart of the grid, named by the symbol it shows; with one chart, **Open
   beside the chart** puts a second one beside it. Off during a bar replay, and not there while **Sync symbol** is on
   (every chart would take the symbol).
+- **Open its page** opens [everything the app has of it](#the-page-of-a-symbol): what you hold, why, and what you did. Off
+  while a bar replay of this symbol is on.
 - **Create alert…** opens the [alert's dialog](#alerts) on this symbol, over the page you are on, with its last price as
   the level.
 - **Add note…** or **Edit note…:** [your note](#the-chart-area) on it.
@@ -1208,6 +1211,42 @@ Information, not advice.
 - **Your note:** the Journal's note of that day; **Save note** keeps it.
 - **Paper accounts' trades** and **Known later** are folded at the end, each with its count. Known later is what nobody
   knew on the day: how its decisions ended and what you wrote on them after it, each with its date.
+
+## The page of a symbol
+
+![The page of a symbol: its price and chart, what you hold, why and what you did, and what watches it](img/symbol.png)
+
+One page of everything the app has of one symbol. It opens from **Open its page**: in the menu of a right click on a
+symbol in any list, under the symbol's details below [the watchlist](#the-watchlist), and in
+[Ctrl+K](#keyboard-shortcuts-and-the-command-palette), in a line of its own after the symbol. Its address holds the symbol (`#/symbol/AAPL`), so
+Back returns to the symbol you looked at before, and a bookmark opens the same one. Its numbers are those of the pages
+they come from; the page computes nothing of its own. Information, not advice.
+
+- **Previous symbol** and **Next symbol** go over the open watchlist in its own order; their tip says which list and which
+  symbol. **Change symbol** finds any other. The chart stays on its own symbol until you click the page's chart.
+- **At the top:** the price, the market it trades on, its next known event, and its closes (candles on **1M** and **3M**)
+  over the range you pick. The line **Cost** is your average cost over all your accounts; it is not drawn when
+  [the amounts are hidden](learn:guide-settings#keys-privacy). A click on the chart opens the full one.
+- **What you hold:** a row for each account, with the numbers of
+  [Portfolio › Holdings](learn:guide-portfolio#holdings-and-cost), and a total of the real accounts when there are
+  several. A **Model** account is marked and never in the total. A symbol you sold in full shows what it made while you
+  held it, the line of [What made the profit](learn:guide-portfolio#decisions); one you never held says **Not held**. A
+  sale you dated ahead of its day counts already, as in Holdings, and the page says so.
+- **Thesis:** why you bought it and what would make you sell. **Write**, **Edit**, **Still holds** and **Delete** are
+  [the Portfolio's own](learn:guide-portfolio#theses).
+- **What you did:** your transactions in it and the [Trade plan](learn:guide-indicators-and-analysis#trade-plan) decisions
+  you recorded on it, the newest first. A transaction opens [the page of its day](#a-day), a decision opens itself.
+  Transactions are edited in the Portfolio.
+- **Your note:** the symbol's note, the same one its menu edits.
+- **Alerts and watchers:** the symbol's own, the active ones first, then the watchers of a whole list or universe that
+  cover it, which open [the watch board](#the-watch-board). **What fired** lists the messages
+  [the notification centre](#the-notification-centre) still keeps on it, and says since when it keeps them.
+- **Events:** the known ones of the next three months. **Headlines:** those of
+  [the News tab](learn:guide-indicators-and-analysis#news), which reading them here does not mark as seen.
+- **Paper accounts' trades** and **Saved backtests** are folded at the end, each with its count. They are not your money.
+
+A long part shows its 5 newest and a **Show all** button with the count. While a [bar replay](#bar-replay) of a symbol is
+on, its page waits until the replay ends, so it does not say what came after; the pages of other symbols open as usual.
 
 ## The calendar
 
@@ -1464,7 +1503,7 @@ The numbers do not change: the frame only draws the same series.
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and
     Save indicators as template;
-  - after those, **Tabs** (the tabs of Sectors, Planner, Agents and the Portfolio, and the Portfolio's sections) and
+  - after those, **Symbol pages** ([the page](#the-page-of-a-symbol) of a symbol you typed), **Tabs** (the tabs of Sectors, Planner, Agents and the Portfolio, and the Portfolio's sections) and
     **Settings** (every section and every setting; Enter opens Settings on it);
   - then what you saved, each kind under its own heading, ten of each at most: **Notes** on symbols (found by their
     text too), **Watchers**, **Saved screens**, **Saved runs**, **Layouts**, **Watchlists** and **Saved expressions**.

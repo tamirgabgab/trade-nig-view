@@ -63,7 +63,8 @@ export type View =
   | 'portfolio'
   | 'today'
   | 'wall'
-  | 'day';
+  | 'day'
+  | 'symbol';
 
 /** The views in the switch's order, then the calendar (the rail's, LP1), the screener (LP9), the
  *  Watch board (NT6) and the real portfolio (XY12): Alt+Shift+1–9 go to them (UX5); then Today
@@ -82,6 +83,7 @@ export const VIEW_ORDER: readonly View[] = [
   'today',
   'wall',
   'day',
+  'symbol',
 ];
 
 export const SIDEBAR_TABS = [
@@ -111,6 +113,7 @@ export type SidebarTab = (typeof SIDEBAR_TABS)[number];
 /** The modal dialogs; at most one is open, so they can never stack. */
 export type Modal =
   | 'symbols'
+  | 'symbolPage'
   | 'compare'
   | 'period'
   | 'indicators'

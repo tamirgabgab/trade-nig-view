@@ -56,6 +56,7 @@ STRESS = "/ledger/stress?spy_pct=-20"
 DECISIONS = "/ledger/decisions"
 A_DAY = "/ledger/day?day=2026-01-06"
 DAY_PAGE = "/day?day=2026-01-06"
+SYMBOL_PAGE = "/symbol-page?symbol=CHARTED"
 VAR = "/ledger/var"
 SALES = "/ledger/sales"
 COSTS = "/ledger/costs"
@@ -779,7 +780,26 @@ def _good() -> dict[str, Any]:
         "/ledger/allocation": (200, {"total": SECRET_AMOUNT}),
         "/ledger/holdings": (
             200,
-            {"holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "units": 5.0}]},
+            {
+                "holdings": [
+                    {
+                        "account_id": 1,
+                        "symbol": SECRET_SYMBOL,
+                        "units": 5.0,
+                        "has_bars": True,
+                        "chart_symbol": "CHARTED",
+                    }
+                ]
+            },
+        ),
+        SYMBOL_PAGE: (
+            200,
+            {
+                "names": ["OTHER", SECRET_SYMBOL],
+                "fired": [{}],
+                "fired_count": 3,
+                "watched": [{"symbol": "CHARTED"}],
+            },
         ),
         "/ledger/sale": (200, {"now": {"tax": 500.0}}),
         "/ledger/year-end": (
@@ -1822,6 +1842,11 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2172 [WV6]", _set(DAY_PAGE, "next", to="2026-01-06"), "FAIL", "the arrows"),
     ("2172 [WV6]", _set(DAY_PAGE, "later", 0, "day", to="2026-01-06"), "FAIL", "Known later"),
     ("2172 [WV6]", _set(DAY_PAGE, "previous", to=None), "PASS", "5 of 6 symbols"),
+    ("2188 [WV7]", _set(SYMBOL_PAGE, "fired_count", to=4), "PASS", "1 of them written another way"),
+    ("2188 [WV7]", _set("/ledger/holdings", "holdings", 0, "has_bars", to=False), "SKIP", "bars"),
+    ("2188 [WV7]", _set(SYMBOL_PAGE, "names", to=["OTHER"]), "FAIL", "is not found"),
+    ("2188 [WV7]", _set(SYMBOL_PAGE, "watched", 0, "symbol", to="X"), "FAIL", "another symbol"),
+    ("2188 [WV7]", _set(SYMBOL_PAGE, "fired_count", to=0), "FAIL", "more fired"),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

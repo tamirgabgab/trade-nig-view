@@ -102,6 +102,9 @@ const TodayPage = lazy(() =>
 );
 const WallPage = lazy(() => import('./wall/WallPage.tsx').then((m) => ({ default: m.WallPage })));
 const DayPage = lazy(() => import('./day/DayPage.tsx').then((m) => ({ default: m.DayPage })));
+const SymbolPage = lazy(() =>
+  import('./symbol/SymbolPage.tsx').then((m) => ({ default: m.SymbolPage })),
+);
 const AgentsPage = lazy(() =>
   import('./agents/AgentsPage.tsx').then((m) => ({ default: m.AgentsPage })),
 );
@@ -146,6 +149,7 @@ const PAGES: [View, string, PageComponent][] = [
   ['today', 'today', TodayPage],
   ['wall', 'wall', WallPage],
   ['day', 'day', DayPage],
+  ['symbol', 'symbol', SymbolPage],
 ];
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
@@ -265,7 +269,7 @@ export function App() {
   // The address follows the place, and Back and a reload keep it (UX9).
   useEffect(() => startAtStartPlace(), []);
   useEffect(() => startBacktestFollow(), []);
-  useEffect(() => startRouter(), []);
+  useEffect(() => startRouter(() => useChartStore.getState().symbol), []);
   return (
     <div
       className={[

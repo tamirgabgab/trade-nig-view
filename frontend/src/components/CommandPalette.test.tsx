@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../App.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -25,6 +26,8 @@ vi.mock('../chart/ChartEngine.ts', () => import('../test/fakeChartEngine.ts'));
 beforeEach(() => {
   useChartStore.setState(useChartStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
+  window.history.replaceState(null, '', '#/chart'); // a test before may have left another page
+  useReplayStore.setState(useReplayStore.getInitialState());
   useThemeStore.setState({ theme: 'dark' });
   useIndicatorStore.setState({ instances: [], seq: 0 });
   useSettingsStore.setState(useSettingsStore.getInitialState());
@@ -286,10 +289,34 @@ describe('CommandPalette', () => {
     await user.keyboard('{Control>}k{/Control}');
     const palette = screen.getByRole('dialog', { name: 'Command palette' });
     await user.keyboard('aapl/tsla');
-    expect(await within(palette).findByRole('option', { name: /AAPL\/TSLA/ })).toBeInTheDocument();
+    // The symbol, then its page (WV7).
+    expect(await within(palette).findAllByRole('option', { name: /AAPL\/TSLA/ })).toHaveLength(2);
     expect(within(palette).queryByText(/^(=|No price|Reading)/)).toBeNull();
     await user.keyboard('*2');
     expect(await within(palette).findByText(/^No price for TSLA/)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+  });
+
+  it('opens a symbol’s page, but not while a replay of it is on (WV7)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findByText('Apple Inc. · 1D · NASDAQ');
+    act(() => {
+      useReplayStore.setState({ mode: 'on', symbol: 'AAPL' });
+    });
+    for (const [symbol, view] of [
+      ['aapl', 'chart'],
+      ['tsla', 'symbol'],
+    ]) {
+      await user.keyboard(`{Control>}k{/Control}${symbol ?? ''} page`);
+      await user.click(await screen.findByRole('option', { name: /· its page/ }));
+      expect(useUiStore.getState().view).toBe(view);
+    }
+    expect(useUiStore.getState().pageTabs.symbol).toBe('TSLA');
+    // A part of the page named alone is that part's own place, not every symbol's page.
+    await user.keyboard('{Control>}k{/Control}notes');
+    await screen.findAllByRole('option');
+    expect(screen.queryByRole('option', { name: /· its page/ })).toBeNull();
     await user.keyboard('{Escape}');
   });
 

@@ -1,8 +1,6 @@
-import type { ReactNode } from 'react';
-
 import type { Day } from '../api/day.ts';
 import { formatDay } from '../components/calendar.ts';
-import { EventTime } from '../components/EventTime.tsx';
+import { FillTime } from '../components/FillTime.tsx';
 import { amountsIn, format } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { OUTCOMES } from '../components/journalView.ts';
@@ -12,18 +10,7 @@ import { fillName } from '../today/fillName.ts';
 import { Row } from '../today/Row.tsx';
 import today from '../today/Today.module.css';
 import styles from './Day.module.css';
-
-function Folded({ title, count, children }: { title: string; count: number; children: ReactNode }) {
-  if (count === 0) return null;
-  return (
-    <details className={styles.fold}>
-      <summary>
-        {title} · {format(count, 'count')}
-      </summary>
-      {children}
-    </details>
-  );
-}
+import { Folded } from './Folded.tsx';
 
 const laterText = (x: Day['later'][number]) =>
   x.kind === 'outcome'
@@ -53,7 +40,7 @@ export function DayFolds({ data }: { data: Day }) {
                   {a.name}: {fillName(f)} {symbolName(f.symbol ?? '')}
                 </span>
                 <span>{format(f.price, 'price')}</span>
-                <EventTime time={f.time} />
+                <FillTime time={f.time} interval={f.interval} />
               </Row>
             )),
           )}

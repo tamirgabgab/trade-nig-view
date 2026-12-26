@@ -22,6 +22,9 @@ import { formatDay } from '../components/calendar.ts';
 import type { CsvTable } from '../components/csv.ts';
 import { format, plural } from '../components/formatNumber.ts';
 
+/** What Decisions compares with before another is typed. */
+export const DEFAULT_INDEX = 'SPY';
+
 /** The holdings a sale can be tried on (RM1): a Model portfolio has nothing real to sell. */
 export const sellable = (rows: readonly LedgerHolding[] | undefined) =>
   (rows ?? []).filter((h) => !h.model);

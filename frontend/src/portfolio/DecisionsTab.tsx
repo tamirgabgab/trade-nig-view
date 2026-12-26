@@ -16,7 +16,7 @@ import { RollingChart, type RollingLine } from '../components/RollingChart.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
-import { causeName, CURRENCIES, gainMoney, money, sign } from './ledgerView.ts';
+import { causeName, CURRENCIES, DEFAULT_INDEX, gainMoney, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import { MyRules } from './MyRules.tsx';
 import { PastSales } from './PastSales.tsx';
@@ -30,7 +30,6 @@ type Period = 'all' | 'ytd' | 'year';
 type Evidence = LedgerDecisions['evidence_untouched'];
 type Contribution = LedgerDecisions['contributions'][number];
 
-const DEFAULT_INDEX = 'SPY';
 /** Years past which a number says no more than "never in practice". */
 const MOST_YEARS = 100;
 

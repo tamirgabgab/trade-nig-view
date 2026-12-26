@@ -38,6 +38,9 @@ export interface ReplayState {
   exit: () => void;
 }
 
+/** The symbol whose later bars a replay hides (WV7: its page waits); null: no replay. */
+export const replayedSymbol = (s: ReplayState) => (s.mode === 'off' ? null : s.symbol);
+
 /**
  * Bar replay (R7): the chart shows the history only up to the cursor, then steps forward bar by
  * bar. Not saved: a reload is back to the present.

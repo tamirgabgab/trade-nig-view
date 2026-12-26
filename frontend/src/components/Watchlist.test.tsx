@@ -148,7 +148,13 @@ describe('Watchlist', () => {
       fireEvent.contextMenu(await rowFor(display));
       return screen.getAllByRole('menuitem').map((item) => item.textContent);
     };
-    const shared = ['Open on the chart', 'Open beside the chart', 'Create alert…', 'Add note…'];
+    const shared = [
+      'Open on the chart',
+      'Open beside the chart',
+      'Open its page',
+      'Create alert…',
+      'Add note…',
+    ];
     expect(await labels('SPX')).toEqual([
       ...shared,
       'Copy SPX',

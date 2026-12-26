@@ -54,7 +54,7 @@ beforeEach(() => {
   useUiStore.setState({ ...useUiStore.getInitialState(), view: 'markets' });
 });
 afterEach(() => {
-  useReplayStore.setState({ mode: 'off' });
+  useReplayStore.setState(useReplayStore.getInitialState());
   useWorkspaceStore.setState(useWorkspaceStore.getInitialState());
   vi.unstubAllGlobals();
 });
@@ -63,6 +63,7 @@ test('one chart: a symbol is charted, put beside it, or added to the open list',
   expect(await rows('^GSPC', true)).toEqual([
     'Open on the chart',
     'Open beside the chart',
+    'Open its page',
     'Create alert…',
     'Add note…',
     'Add to Tech',
@@ -106,7 +107,7 @@ test('several charts: each other one is named by its place and symbol', async ()
 });
 
 test('a replay holds the other charts; a shared symbol leaves them out', async () => {
-  useReplayStore.setState({ mode: 'on' });
+  useReplayStore.setState({ mode: 'on', symbol: 'AAPL' });
   await rows('TSLA', true);
   const beside = screen.getByRole('menuitem', { name: /Open beside the chart/ });
   expect(beside).toHaveAttribute('aria-disabled', 'true');
@@ -115,6 +116,19 @@ test('a replay holds the other charts; a shared symbol leaves them out', async (
     setSync('symbol', true);
   });
   expect(screen.queryByRole('menuitem', { name: /beside/ })).toBeNull();
+});
+
+test('a symbol’s page opens at its address, but not while a replay of it is on (WV7)', async () => {
+  useReplayStore.setState({ mode: 'on', symbol: 'AAPL' });
+  await rows('TSLA', true);
+  await pick('Open its page');
+  expect(useUiStore.getState()).toMatchObject({ view: 'symbol', pageTabs: { symbol: 'TSLA' } });
+  act(() => {
+    useReplayStore.setState({ symbol: 'TSLA' });
+  });
+  const page = screen.getByRole('menuitem', { name: /Open its page/ });
+  expect(page).toHaveAttribute('aria-disabled', 'true');
+  expect(page).toHaveTextContent('after the replay');
 });
 
 test('an account’s holdings list takes no symbol (XY16); an alert opens on the one picked', async () => {

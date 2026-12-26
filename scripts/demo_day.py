@@ -1226,6 +1226,33 @@ def _a_day(api: Api) -> str:
     )
 
 
+def _a_symbol(api: Api) -> str:
+    """The page of each symbol held finds it by the ledger's own spelling, and nothing on it is of
+    another symbol."""
+    held = {
+        (h["chart_symbol"], h["symbol"])
+        for h in private(api, "/ledger/holdings", "Holdings")["holdings"]
+        if h["has_bars"]
+    }
+    if not held:
+        raise Skip("the ledger holds no security that has bars")
+    alerts = watched = fired = 0
+    for symbol in sorted({charted for charted, _ in held}):
+        page = private(api, f"/symbol-page?symbol={q(symbol)}", "The page of a symbol")
+        spelled = {typed for charted, typed in held if charted == symbol}
+        need(spelled <= set(page["names"]), "a holding is not found on its symbol's page")
+        need(all(w["symbol"] == symbol for w in page["watched"]), "a watcher of another symbol")
+        need(len(page["fired"]) <= page["fired_count"], "more fired than the page counts")
+        alerts += bool(page["fired_count"])
+        watched += bool(page["watched"])
+        fired += page["fired_count"]
+    apart = sum(charted != typed for charted, typed in held)
+    return (
+        f"{len(held)} held, {apart} of them written another way than on the chart; {watched} "
+        f"watched now, and {fired} messages kept on {alerts}"
+    )
+
+
 def _past_sales(api: Api) -> str:
     """Each average of After each sale is that of the sales listed under it."""
     got = private(api, "/ledger/sales", "The sales of the Decisions tab")
@@ -2138,6 +2165,7 @@ CHECKS: list[Check] = [
     Check("2153 [WV5]", "the way of the money, and the days, against the profit", _value_way),
     Check("2162 [BT5]", "Agents' Home: what waits for you, and why", _home),
     Check("2172 [WV6]", "the page of a day against its square and its causes", _a_day),
+    Check("2188 [WV7]", "the page of each symbol held, by the ledger's own names", _a_symbol),
 ]
 
 

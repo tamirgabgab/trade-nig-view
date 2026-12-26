@@ -751,6 +751,9 @@ user's machine.
 - **A page for a day** (WV6, ADR 0270): click a day's square, or a day in the calendar or the Journal, for one page of it: what
   the portfolio made and what moved it, line by line, the market's largest moves, what fired, what you bought, sold and
   decided, the headlines and your note. What became known only later (how a decision ended) is kept apart, with its date.
+- **A page for a symbol** (WV7, ADR 0272): **Open its page** in a symbol's menu, under the watchlist or in Ctrl+K gathers what the app
+  has of it: the price and a chart with your cost, what you hold in each account, why you bought it, every trade and decision, your
+  note, its alerts and what fired, events and headlines. The numbers are the other pages' own.
 - **After each sale, and what it all costs** (RM8, ADR 0238): every sale of yours 1, 3, 6 and 12 months on, against what its
   money bought and against the index, with an average from ten sales and the range luck explains; whether you sell gains
   more readily than losses, against a blind pick; and what a year costs in commissions, conversions, account fees and the

@@ -41,6 +41,19 @@ describe('the address (UX9)', () => {
       expect(parseRoute(`#/day/${wrong}`)).toEqual({ ...day, tab: null });
   });
 
+  it('has the symbol of a symbol’s page in it (WV7), whatever its letters', () => {
+    for (const tab of ['AAPL', '^GSPC', 'BRK/B', 'EURILS=X', 'SYN:AAPL_TSLA', 'a%b'])
+      expect(parseRoute(formatRoute({ view: 'symbol', tab, profile: null }))).toEqual({
+        view: 'symbol',
+        tab,
+        profile: null,
+      });
+    expect(formatRoute({ view: 'symbol', tab: 'BRK/B', profile: null })).toBe('#/symbol/BRK%2FB');
+    // With no symbol, or a broken one, the page shows the chart's.
+    for (const none of ['#/symbol', '#/symbol/', '#/symbol/%E0%A4%A'])
+      expect(parseRoute(none)).toEqual({ view: 'symbol', tab: null, profile: null });
+  });
+
   it('reads an address back, Research as an alias of Sectors', () => {
     expect(parseRoute('#/agents/accounts/long_term')).toEqual({
       view: 'agents',
@@ -125,6 +138,19 @@ describe('the router (UX9)', () => {
       view: 'day',
       pageTabs: { day: '2026-11-19' },
     });
+  });
+
+  it('names the chart’s symbol in a symbol’s address with none, so Back returns to it (WV7)', async () => {
+    window.history.replaceState(null, '', '#/symbol');
+    stop = startRouter(() => 'AAPL');
+    expect(window.location.hash).toBe('#/symbol/AAPL');
+    useUiStore.getState().openPage('symbol', 'MSFT');
+    await popTo('#/symbol/AAPL', null);
+    expect(useUiStore.getState().pageTabs.symbol).toBe('AAPL');
+    // Typed with none after a visit to another: the chart's again, not the last visited.
+    useUiStore.getState().openPage('symbol', 'MSFT');
+    await popTo('#/symbol', null);
+    expect(window.location.hash).toBe('#/symbol/AAPL');
   });
 
   it('closes an overlay on Back, and takes its entry back when it closes by itself', async () => {

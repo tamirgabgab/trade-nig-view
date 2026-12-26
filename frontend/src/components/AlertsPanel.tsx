@@ -18,7 +18,7 @@ import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { deleteAlert } from './alertChanges.ts';
-import { datesIn } from './calendar.ts';
+import { alertStatus, watching } from './alertText.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { CsvButton } from './CsvButton.tsx';
 import { csvFileName } from './csv.ts';
@@ -43,12 +43,6 @@ import { useRowFocus } from './useRowFocus.ts';
 import { Button } from './Button.tsx';
 
 const ICON = 15;
-const HOW: Record<Alert['trigger'], string> = {
-  once: 'only once',
-  every: 'every time',
-  rearm: 're-arms',
-};
-
 type Permission = NotificationPermission | 'unsupported';
 type Tab = 'alerts' | 'watchers' | 'follow-ups';
 const TABS = [
@@ -56,27 +50,6 @@ const TABS = [
   ['watchers', 'Watchers'],
   ['follow-ups', 'Follow-ups'],
 ] as const;
-
-/** A watcher's symbols and bars (NT2). */
-function watching(a: Alert): string | null {
-  const rule = a.body.rule;
-  if (rule.kind !== 'watcher') return null;
-  const who =
-    rule.scope?.watchlist != null
-      ? `watchlist ${rule.scope.watchlist}`
-      : rule.scope?.universe === 'trading'
-        ? 'the trading universe'
-        : rule.scope?.universe === 'research'
-          ? 'the research universe, nightly'
-          : symbolName(a.symbol);
-  const what =
-    rule.strategy != null
-      ? ` · strategies/${rule.strategy.name}.py, ${rule.strategy.side} entry`
-      : rule.machine != null
-        ? ` · a machine of ${plural(rule.machine.states.length, 'state')}`
-        : '';
-  return `${who} · ${rule.interval} bars${what}`;
-}
 
 /** Why its lanes and schematic, or its `plane`, are off (null: they are on). */
 const without = ({ body: { rule } }: Alert, plane = false) =>
@@ -129,20 +102,6 @@ export function AlertsPanel() {
     else openModal('alert');
   };
   const createLabel = watchers ? 'Create watcher' : 'Create alert';
-  const status = (a: Alert) => {
-    const state = a.expired
-      ? 'Expired'
-      : a.active
-        ? a.disarmed
-          ? 'Waiting for the price back'
-          : 'Active'
-        : a.fired > 0 && a.trigger === 'once'
-          ? 'Fired'
-          : 'Paused';
-    const fired = a.fired > 0 ? ` · fired ${plural(a.fired, 'time')}` : '';
-    const day = a.date === null ? '' : ` · on ${datesIn(a.date)}`;
-    return `${state} · ${HOW[a.trigger]}${day}${fired}`;
-  };
   const data = alerts.data;
   const listed = data?.alerts.filter((a) => (a.kind === 'watcher') === watchers) ?? [];
   const expired = listed.filter((a) => a.expired).length;
@@ -235,7 +194,7 @@ export function AlertsPanel() {
                         <span>{a.title}</span>
                         {a.kind === 'watcher' && <span className={styles.meta}>{watching(a)}</span>}
                         <span className={styles.meta}>
-                          {status(a)}
+                          {alertStatus(a)}
                           {a.fired > 0 && a.firedAt !== null && (
                             <>
                               , last <EventTime time={Math.round(a.firedAt)} />

@@ -31,6 +31,7 @@ const DAY = {
         {
           seq: 7,
           time: 1_797_040_000,
+          interval: '1h',
           action: 'entry',
           side: 1,
           symbol: 'MSFT',
@@ -40,6 +41,7 @@ const DAY = {
         {
           seq: 8,
           time: 1_797_040_000,
+          interval: '1h',
           action: 'exit',
           side: 1,
           symbol: 'IEF',

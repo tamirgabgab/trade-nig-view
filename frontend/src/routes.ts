@@ -6,7 +6,8 @@ import { useUiStore, VIEW_ORDER, type View } from './store/uiStore.ts';
 /**
  * Hash routes (UX9, ADR 0112): `#/<view>[/<tab>[/<profile>]]`, e.g. `#/agents/accounts/long_term`.
  * The address names the view, its page's tab and, in Agents' profile tabs, the shared profile;
- * a day's page has its day there (`#/day/2026-11-19`, WV6);
+ * a day's page has its day there (`#/day/2026-11-19`, WV6), a symbol's its symbol (`#/symbol/BRK%2FB`,
+ * WV7; with none it is the chart's);
  * the chart's symbol and side panel are not in it (the layout and `uiStore` keep them). A view or
  * a tab pushes a history entry, a profile replaces it. On load the address wins over the kept
  * state. A modal dialog or an Agents side panel adds an entry of its own (`useBackCloses`), so
@@ -85,6 +86,7 @@ const VIEW_SLUG: Record<View, string> = {
   today: 'today',
   wall: 'wall',
   day: 'day',
+  symbol: 'symbol',
 };
 /** A view's name on screen: the window's title, the start-up view, the palette (FL1, ADR 0245). */
 export const VIEW_NAME: Record<View, string> = {
@@ -100,6 +102,7 @@ export const VIEW_NAME: Record<View, string> = {
   today: 'Today',
   wall: 'Wall',
   day: 'Day',
+  symbol: 'Symbol',
 };
 
 const slug = (name: string) => name.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-');
@@ -135,6 +138,7 @@ export function formatRoute({ view, tab, profile }: Route): string {
     if (view === 'agents' && PROFILE_TABS.includes(id) && profile !== null) parts.push(profile);
   }
   if (view === 'day') parts.push(tab ?? localToday());
+  if (view === 'symbol' && tab !== null) parts.push(encodeURIComponent(tab));
   return `#/${parts.join('/')}`;
 }
 
@@ -142,6 +146,15 @@ export function formatRoute({ view, tab, profile }: Route): string {
 const isDay = (text: string) => {
   const at = /^\d{4}-\d\d-\d\d$/.test(text) ? Date.parse(text) : NaN;
   return !Number.isNaN(at) && new Date(at).toISOString().startsWith(text);
+};
+
+/** The symbol an address names; null: none, or an address typed with a broken escape. */
+const symbolIn = (text: string) => {
+  try {
+    return decodeURIComponent(text).trim() || null;
+  } catch {
+    return null;
+  }
 };
 
 /** The place an address names, or null when it names none (`#/research` reads as Sectors). */
@@ -153,9 +166,11 @@ export function parseRoute(hash: string): Route | null {
   const tab = tabbed(view)
     ? (PAGE_TABS[view].find(([id, label]) => slug(label) === tabName || id === tabName)?.[0] ??
       null)
-    : view === 'day' && tabName !== undefined && isDay(tabName)
-      ? tabName
-      : null;
+    : view === 'symbol'
+      ? symbolIn(tabName ?? '')
+      : view === 'day' && tabName !== undefined && isDay(tabName)
+        ? tabName
+        : null;
   const profile = PROFILE_IDS.find((p) => p === profileName) ?? null;
   return { view, tab, profile };
 }
@@ -241,13 +256,17 @@ function write() {
   });
 }
 
+let charted: () => string | null = () => null;
+
 /** Show the place an address names (the address wins over the kept state). */
 function apply(hash: string) {
   const route = parseRoute(hash);
   if (route !== null) {
     applying = true;
     const ui = useUiStore.getState();
-    if (route.tab !== null) ui.setPageTab(route.view, route.tab);
+    // A symbol's page with none in its address is the chart's symbol, from then on by its name.
+    const tab = route.tab ?? (route.view === 'symbol' ? charted() : null);
+    if (tab !== null) ui.setPageTab(route.view, tab);
     if (ui.view !== route.view) ui.setView(route.view);
     if (route.profile !== null) {
       useProfileStore.getState().setProfile(route.profile);
@@ -292,9 +311,11 @@ export function takeLinkedProfile(): boolean {
   return was;
 }
 
-/** Start following the address (once, from the shell); returns the stop. */
-export function startRouter(): () => void {
+/** Start following the address (once, from the shell); returns the stop. `chartSymbol`: the
+ *  chart's symbol now (its store reads this module, so it is given and not imported). */
+export function startRouter(chartSymbol: () => string | null = () => null): () => void {
   started = true;
+  charted = chartSymbol;
   // A reload over an overlay's entry: no overlay is open now.
   window.history.replaceState({ key: ++seq, open: [] } satisfies Entry, '', window.location.hash);
   if (window.location.hash === '') {

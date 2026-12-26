@@ -17,9 +17,10 @@ export interface Command {
 /** Most entries shown at once (the list scrolls; typing narrows it). */
 export const MAX_RESULTS = 60;
 
-/** The groups after the symbols and the actions, in this order (WV3, ADR 0263): where things are,
- *  then what the user saved. */
+/** The groups after the symbols and the actions, in this order (WV3, ADR 0263): the symbols' pages
+ *  (WV7), where things are, then what the user saved. */
 export const LATER_GROUPS = [
+  'Symbol pages',
   'Tabs',
   'Settings',
   'Notes',

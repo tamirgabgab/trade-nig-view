@@ -11,7 +11,7 @@ import { SIDEBAR_TABS, VIEW_ORDER, type View } from './uiStore.ts';
  */
 
 /** Where the app opens: a view of the switch (not these pages of the rail or of links), or the last. */
-const RAIL_ONLY = ['calendar', 'screener', 'portfolio', 'wall', 'day'] as const;
+const RAIL_ONLY = ['calendar', 'screener', 'portfolio', 'wall', 'day', 'symbol'] as const;
 type RailPage = (typeof RAIL_ONLY)[number];
 export type StartView = Exclude<View, RailPage> | 'last';
 export const START_VIEWS: readonly StartView[] = [
@@ -156,7 +156,10 @@ export function startPlace(
     const tab = general.startTabs[view] === 'last' ? last.pageTabs[view] : general.startTabs[view];
     if (tab !== undefined) pageTabs[view] = tab;
   }
-  return { view: general.startView === 'last' ? last.view : general.startView, pageTabs };
+  if (general.startView !== 'last') return { view: general.startView, pageTabs };
+  // A symbol's page is the symbol it was left on (WV7).
+  const { symbol } = last.pageTabs;
+  return { view: last.view, pageTabs: symbol === undefined ? pageTabs : { ...pageTabs, symbol } };
 }
 
 /** Only well-formed values survive; anything else is today's default. */

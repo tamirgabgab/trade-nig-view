@@ -1,7 +1,8 @@
 # Phase WV — Find it, see it whole, know where it came from (plan)
 
 - Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260), **WV3 done** (2026-12-25, ADR 0263), **WV4
-  done** (2026-12-25, ADR 0267), **WV5 done** (2026-12-25, ADR 0268), **WV6 done** (2026-12-25, ADR 0270).
+  done** (2026-12-25, ADR 0267), **WV5 done** (2026-12-25, ADR 0268), **WV6 done** (2026-12-25, ADR 0270), **WV7 done**
+  (2026-12-26, ADR 0272).
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.
@@ -166,6 +167,24 @@ symbol with no bar on the day is left out, never shown with the bar before it; t
 rescales the closes); "not kept" is said of the days before the oldest message that is stored, not by the setting; no number of the ledger
 moves, and no Claude tool reads the page.
 
+## WV7 — a page for a symbol
+The user's answers (2026-12-26), before any code:
+
+- **The order, what is mine first:** the name, the price, the next event and the chart on top; what I hold, the thesis and what I did; my note, the
+  alerts and what fired, the events and the headlines; folded at the end, the paper accounts and the saved backtests.
+- **Where it opens from:** a symbol's menu, the card under the watchlist, and Ctrl+K. Not picked: the symbol's name in Holdings and on a day's page,
+  which keeps charting it.
+- **Editing:** through today's own windows (the thesis, the note, an alert). Transactions are edited in Portfolio alone.
+- **Not held:** the page opens; a symbol sold in full shows what it made and its transactions, one never held says "Not held".
+- **The chart:** the wall's, with my average cost and a choice of range; a click opens the full one.
+- **How far back:** the 5 newest of each part, and Show all with the count.
+- **To another symbol:** a search in the header, and arrows over the open watchlist; every symbol has its own address.
+- **In a bar replay** the page of that symbol waits until the replay ends; others open.
+
+Decided without asking: a holding a row by account, with a total of the real ones; a model account is marked and out of it; the watchers of a list or
+a universe are shown and not paused or deleted from here; a transaction opens the page of its day; the page shows the chart's symbol when its
+address has none; no number is computed on it, and no Claude tool reads it.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
 - **WV2:** asked and answered (above).
@@ -173,7 +192,7 @@ moves, and no Claude tool reads the page.
 - **WV4:** asked and answered (above).
 - **WV5:** asked and answered (above).
 - **WV6:** asked and answered (above).
-- **WV7:** what stands on the page and in which order; from where it opens.
+- **WV7:** asked and answered (above).
 - **WV8:** which numbers first; what opens it on a touch screen and from the keyboard.
 
 ## Left out

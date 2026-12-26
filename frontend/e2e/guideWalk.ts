@@ -878,6 +878,17 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await day.getByRole('table', { name: 'What moved it' }).waitFor();
     await day.getByRole('group', { name: 'Your note' }).waitFor();
     await collect('Day');
+    // The page of a symbol (WV7): one held, and the search that picks another.
+    await page.goto('/#/symbol/AAPL');
+    const symbol = page.getByRole('region', { name: 'Symbol', exact: true });
+    await symbol.getByRole('table', { name: 'What you hold' }).waitFor();
+    await symbol.getByRole('group', { name: /^What you did · / }).waitFor();
+    await symbol.getByRole('group', { name: 'Headlines' }).getByRole('link').first().waitFor();
+    await collect('Symbol');
+    await symbol.getByRole('button', { name: 'Change symbol' }).click();
+    await page.getByRole('dialog', { name: 'Open the page of a symbol' }).waitFor();
+    await collect('Symbol: another');
+    await page.keyboard.press('Escape');
   } finally {
     await clearLedger(page); // the e2e backend is shared
   }
