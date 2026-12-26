@@ -221,7 +221,10 @@ describe('the router (UX9)', () => {
   it('shows an address typed over an overlay, and closes it', async () => {
     window.history.replaceState(null, '', '#/chart');
     stop = startRouter();
-    const close = vi.fn();
+    // As the palette's: its place in the store changes with it.
+    const close = vi.fn(() => {
+      useUiStore.setState({});
+    });
     openOverlay(close);
     await popTo('#/agents/accounts/position', null);
     expect(close).toHaveBeenCalledTimes(1);

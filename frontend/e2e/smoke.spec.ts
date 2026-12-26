@@ -257,6 +257,27 @@ test('Ctrl+K finds a symbol and an action', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
+test('an address typed over the palette, open or still closing, is shown; Back returns (WV9)', async ({
+  page,
+}) => {
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  const portfolio = page.getByRole('region', { name: 'Portfolio', exact: true });
+  for (const closing of [false, true]) {
+    await page.goto('/#/chart');
+    await expect(portfolio).toHaveCount(0);
+    await page.keyboard.press('Control+k');
+    await expect(palette).toBeVisible();
+    if (closing) await page.keyboard.press('Escape');
+    await page.goto('/#/portfolio/holdings');
+    await expect(palette).toHaveCount(0);
+    await expect(portfolio).toBeVisible();
+    await expect(page).toHaveURL(/#\/portfolio\/holdings$/);
+    await page.goBack();
+    await expect(portfolio).toHaveCount(0);
+    await expect(palette).toHaveCount(0);
+  }
+});
+
 test('right-click opens the chart menu', async ({ page }) => {
   // Bars loaded (the close is shown): only then is there a price under the pointer.
   await expect(legend(page).locator('[data-field="C"]')).toBeVisible();

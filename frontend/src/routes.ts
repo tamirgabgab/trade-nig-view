@@ -303,11 +303,11 @@ function onPop() {
   const closing = overlays.filter((o) => !open.includes(o.key)).reverse();
   if (closing.length > 0) {
     for (const o of closing) overlays.splice(overlays.indexOf(o), 1);
+    // First, as a close changes the stores and the address follows them.
+    if (typed) apply(window.location.hash);
     for (const o of closing) o.close();
-    if (!typed) {
-      own();
-      return;
-    }
+    own();
+    return;
   }
   apply(window.location.hash);
 }
