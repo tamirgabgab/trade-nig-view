@@ -11,9 +11,8 @@ from fastapi import APIRouter, Depends, Request, Response
 from app.config import Settings, get_settings
 from app.demo.day import DemoDay, DemoDayState
 from app.demo.steps import DemoStep, read
-from app.serve import UI_PORT
+from app.serve import API, UI_PORT
 from app.storage.marks import Mark, MarkChange, Marks
-from app.tools.http import BASE
 
 router = APIRouter(tags=["demo"])
 
@@ -46,7 +45,7 @@ def run_demo_day(request: Request, day: Day) -> DemoDayState:
     # Vite's port, and the tests' server is not on 8000. ``app.serve`` answers on the page's port
     # too, where the browser asks: there it is the app on 8000, the one the Planner's skill asks.
     port = request.scope["server"][1]
-    day.start(BASE if port == UI_PORT else f"http://127.0.0.1:{port}/api")
+    day.start(f"http://127.0.0.1:{API[1] if port == UI_PORT else port}/api")
     return day.state()
 
 
