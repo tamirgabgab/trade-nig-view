@@ -185,6 +185,22 @@ Decided without asking: a holding a row by account, with a total of the real one
 a universe are shown and not paused or deleted from here; a transaction opens the page of its day; the page shows the chart's symbol when its
 address has none; no number is computed on it, and no Claude tool reads it.
 
+## WV8 — where a number comes from
+The user's answers (2026-12-26), before any code:
+
+- **Which numbers:** the real portfolio (its value, the day's change, the gains, the return, the rows of Holdings and the tax if sold today; the same
+  numbers on Today and on a symbol's page), and a symbol's price and change (the watchlist, a symbol's card and page). Not picked: a backtest's
+  results and the indicators' values.
+- **How it opens:** `Alt`+click. With no mouse and on a touch screen, **a mode**: `Alt+W` or Ctrl+K makes every number with an explanation a button
+  (Tab or a tap), and Esc ends it.
+- **How it shows:** a dotted line under those numbers while `Alt` is held or the mode is on; nothing otherwise.
+- **How deep:** to the source, a step at a time, with Back: the transaction itself, the bar's close, the Bank of Israel's rate.
+- **Where:** a small window beside the number, which it does not cover.
+- **Digits:** 2 as everywhere, a line that says the calculation is at full precision, and **Copy** with the full values.
+- **A long sum:** its 5 largest rows, one row for the rest with their sum, and Show all: the rows shown always add up.
+- **Also in it:** a mark, with the reason, on what is old, typed by hand or left out; and a link to the source (a transaction's day, the symbol's
+  chart, the setting an assumption comes from). Not picked: a link to Learn.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
 - **WV2:** asked and answered (above).
@@ -193,7 +209,7 @@ address has none; no number is computed on it, and no Claude tool reads it.
 - **WV5:** asked and answered (above).
 - **WV6:** asked and answered (above).
 - **WV7:** asked and answered (above).
-- **WV8:** which numbers first; what opens it on a touch screen and from the keyboard.
+- **WV8:** asked and answered (above).
 
 ## Left out
 - **Not picked:** the trades that differ between two runs (4), and a small window that stays on top (9). Not to be offered again as new.
