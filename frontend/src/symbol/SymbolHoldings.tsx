@@ -129,7 +129,10 @@ export function SymbolHoldings({ symbol, page }: { symbol: string; page: SymbolP
                 <Skeleton label="Reading whether it was held…" />
               )
             ) : mine.some((t) => ENTRIES.includes(t.kind)) ? (
-              <SymbolSold names={names} ahead={mine.some((t) => t.day > localToday())} />
+              <SymbolSold
+                names={names}
+                ahead={mine.some((t) => t.kind === 'sell' && t.day > localToday())}
+              />
             ) : (
               <p className={day.note}>Not held.</p>
             ))}

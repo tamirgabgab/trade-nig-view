@@ -288,7 +288,12 @@ test('never held, and the parts with nothing each say so', async () => {
 
 test('sold in full: its line of what made the profit, from the Decisions answer', async () => {
   body['/api/ledger/holdings'] = { holdings: [], cash: [], balances: [], warnings: [] };
-  body['/api/ledger/transactions'] = [transaction(1, '2026-10-01')];
+  // A dividend dated ahead changes nothing: it is sold already.
+  body['/api/ledger/transactions'] = [
+    transaction(1, '2026-10-01'),
+    transaction(2, '2026-10-02', { kind: 'sell' }),
+    transaction(3, '2098-01-04', { kind: 'dividend' }),
+  ];
   const made = { kind: 'holding', account_id: null, value: 0, dividends: 5, fees: -3 };
   body['/api/ledger/decisions'] = {
     years: [],
@@ -370,7 +375,7 @@ test('a sale dated ahead is not told as one made', async () => {
   refuse();
   show('AAPL');
   const held = await card('What you hold');
-  await within(held).findByText(/^Not held once the transactions you dated ahead are counted/);
+  await within(held).findByText(/^Not held once the sale you dated ahead is counted/);
   expect(held).not.toHaveTextContent('sold in full');
 });
 

@@ -849,9 +849,11 @@ test('the page of a symbol (WV7)', async ({ page }) => {
     '2183',
     'What you did: every transaction and decision, the newest first; one opens the page of its day',
     async () => {
-      const did = part(/^What you did · 4$/).getByRole('listitem');
-      await expect(did.first()).toContainText('07/04/2025');
-      await did.first().getByRole('button').click();
+      // A spec before this one may have written a decision on AAPL: only transactions are asserted.
+      const did = part(/^What you did · \d+$/).getByRole('listitem');
+      const newest = did.filter({ hasNotText: 'Decision' }).first();
+      await expect(newest).toContainText('07/04/2025');
+      await newest.getByRole('button').click();
       await expect(page).toHaveURL(/#\/day\/2025-04-07$/);
       await page.goBack();
       await expect(page).toHaveURL(/#\/symbol\/AAPL$/);

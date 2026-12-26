@@ -15,7 +15,7 @@ export function SymbolSold({
   ahead,
 }: {
   names: readonly string[];
-  /** A transaction in it is dated after today: the holdings count it already, what it made does not. */
+  /** A sale in it is dated after today: the holdings count it already, what it made does not. */
   ahead: boolean;
 }) {
   const { data, error } = useLedgerDecisions(
@@ -35,7 +35,7 @@ export function SymbolSold({
     <>
       <p className={day.note}>
         {ahead
-          ? 'Not held once the transactions you dated ahead are counted. What it made until today:'
+          ? 'Not held once the sale you dated ahead is counted. What it made until today:'
           : 'Not held now: sold in full. What it made while you held it:'}
       </p>
       <Failed error={error} what="What it made could not be read" />

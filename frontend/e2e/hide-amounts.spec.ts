@@ -143,7 +143,8 @@ test('no amount is left in the Portfolio, Today and the pages of the market', as
   // WV7: a symbol held, by its holding and its transactions.
   const symbol = await go(page, 'symbol', 'AAPL');
   await symbol.getByRole('table', { name: 'What you hold' }).waitFor();
-  await symbol.getByRole('group', { name: 'What you did · 3' }).waitFor();
+  // Its three transactions, and any decision a spec before this one wrote on it.
+  await symbol.getByRole('group', { name: /^What you did · \d+$/ }).waitFor();
   await bothWays(page, 'Symbol', 8, market);
   for (const view of ['markets', 'research', 'screener', 'calendar', 'board', 'wall'] as const) {
     await go(page, view, null);
