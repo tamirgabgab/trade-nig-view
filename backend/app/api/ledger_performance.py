@@ -11,9 +11,10 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timedelta
 from http import HTTPStatus
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 import numpy as np
 from fastapi import APIRouter, Depends, Path, Query, Response
@@ -308,11 +309,30 @@ def market(
     return Market(x, price_of, fx, warnings, known)
 
 
+def israel_today() -> date:
+    """The date in Israel, whose tax year it is: UTC's is a day behind for its first hours."""
+    return datetime.now(ZoneInfo("Asia/Jerusalem")).date()
+
+
 def days_of(txns: Sequence[Txn], today: date | None = None) -> list[date]:
-    """Every day from the first of ``txns`` (none: today) to ``today`` (None: UTC's), or to one
-    typed ahead."""
-    days = [today or datetime.now(UTC).date(), *(t.day for t in txns)]
-    return perf.calendar(min(days[1:], default=days[0]), max(days))
+    """Every day from the one before the first of ``txns`` (none: today), whose dollar the first
+    one's is counted from (ADR 0274), to ``today`` (None: Israel's), or to one typed ahead."""
+    days = [today or israel_today(), *(t.day for t in txns)]
+    return perf.calendar(min(days[1:], default=days[0]) - timedelta(days=1), max(days))
+
+
+def need_dollar(m: Market, txns: Sequence[Txn], parts: perf.Values, view: perf.View) -> None:
+    """Refused with no Bank of Israel rate at all, unless everything is in shekels: a dollar at one
+    shekel would be nonsense (ADR 0274)."""
+    if m.known:
+        return
+    other = (
+        (p := m.price_of(t.symbol)) is not None and p.currency != t.currency
+        for t in txns
+        if t.symbol is not None
+    )
+    if view == "USD" or parts.usd.any() or parts.flow_usd.any() or any(other):
+        raise LedgerRefusedError("No Bank of Israel dollar rate: the value in shekels needs it")
 
 
 def _gap(a: perf.Anchor) -> float | None:
@@ -361,6 +381,7 @@ def performance(
     m = market(store, universe, service, macro, days)
     x, price_of, warnings = m.x, m.price_of, list(m.warnings)
     parts = perf.together((perf.values(a, txns, days, price_of, x) for a in chosen), len(days))
+    need_dollar(m, txns, parts, currency)
     value, flow = perf.in_view(parts, x, currency)
     first = perf.first_index(value, flow)
     if first is None:
@@ -387,7 +408,10 @@ def performance(
         benchmark_growth=[]
         if bench is None
         else _floats(bench[first:] / base if np.isfinite(base) else bench[first:] * np.nan),
-        periods=[LedgerPeriod(**asdict(p)) for p in perf.periods(days, parts, x, currency, bench)],
+        periods=[
+            LedgerPeriod(**asdict(p))
+            for p in perf.periods(days, parts, x, currency, bench, israel_today())
+        ],
         anchors=[LedgerAnchor(**asdict(a), gap=_gap(a)) for a in parts.anchors],
         warnings=[*warnings, *dict.fromkeys(parts.warnings)],
     )

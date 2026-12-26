@@ -320,6 +320,28 @@ describe('CommandPalette', () => {
     await user.keyboard('{Escape}');
   });
 
+  it('hides the amounts of a note while they are hidden, and still finds it by them (WV9)', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/health': { body: HEALTH_OK },
+      '/api/symbols': { body: SYMBOLS },
+      '/api/symbol-notes': {
+        body: { notes: [{ symbol: 'AAPL', note: 'Cost ₪66,700 for 120 shares', updated_at: '' }] },
+      },
+    });
+    renderWithQuery(<App />);
+    act(() => {
+      setAmountsHidden(true);
+    });
+    await user.keyboard('{Control>}k{/Control}66,700');
+    const found = await screen.findByRole('option', { name: /^AAPL: Cost/ });
+    expect(found).not.toHaveTextContent(/66,700|120/);
+    act(() => {
+      setAmountsHidden(false);
+    });
+    await user.keyboard('{Escape}');
+  });
+
   it('says when nothing matches and closes with Esc', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
@@ -333,9 +355,10 @@ describe('CommandPalette', () => {
 
   it('opens with Ctrl+K or Cmd+K, also from a text field', () => {
     const key = (init: KeyboardEventInit) => opensPalette(new KeyboardEvent('keydown', init));
-    expect(key({ key: 'k', ctrlKey: true })).toBe(true);
-    expect(key({ key: 'K', metaKey: true })).toBe(true);
-    expect(key({ key: 'k' })).toBe(false);
-    expect(key({ key: 'k', ctrlKey: true, altKey: true })).toBe(false);
+    expect(key({ code: 'KeyK', key: 'k', ctrlKey: true })).toBe(true);
+    expect(key({ code: 'KeyK', key: 'K', metaKey: true })).toBe(true);
+    expect(key({ code: 'KeyK', key: 'ל', ctrlKey: true })).toBe(true); // a Hebrew layout (WV9)
+    expect(key({ code: 'KeyK', key: 'k' })).toBe(false);
+    expect(key({ code: 'KeyK', key: 'k', ctrlKey: true, altKey: true })).toBe(false);
   });
 });

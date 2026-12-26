@@ -1092,5 +1092,25 @@ test('where a number comes from (WV8)', async ({ page }) => {
       await expect(change).not.toHaveAttribute('role', 'button');
     },
   );
+
+  await demoStep(
+    page,
+    '2202',
+    'The page of a day: its result opens too, and the money put in on the day is taken off it',
+    async () => {
+      await page.goto('/#/day/2025-06-02');
+      const made = page
+        .getByRole('group', { name: 'Your portfolio', exact: true })
+        .locator('[data-explained]')
+        .first();
+      const text = (await made.textContent()) ?? '';
+      await made.click(alt);
+      await expect(result).toHaveText(text);
+      await expect(
+        box.getByText('= Worth at its end − Worth the day before − Money in'),
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+    },
+  );
   await clearLedger(page);
 });

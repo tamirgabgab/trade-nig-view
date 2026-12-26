@@ -1,6 +1,6 @@
 /** Where a number comes from (WV8): each step the page builds makes its number again from the parts
  *  it shows, and the window's way through them. */
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Fact } from '../api/explain.ts';
@@ -267,6 +267,9 @@ describe('the window', () => {
     await waitFor(() => {
       expect(again).toHaveBeenCalledWith({ queryKey: ['ledger', 'overview'] });
     });
+    // Net worth's rows are of two of them: read again together, or they would not add up (WV9).
+    expect(again).toHaveBeenCalledWith({ queryKey: ['ledger', 'performance'] });
+    expect(again).toHaveBeenCalledWith({ queryKey: ['ledger', 'if-sold'] });
   });
 
   it('Explain mode makes each number a button; Esc closes the window, then the mode', async () => {
@@ -278,6 +281,9 @@ describe('the window', () => {
     act(() => {
       number.focus();
     });
+    // Ctrl+Space picks the row it is in (WV3).
+    await userEvent.keyboard('{Control>} {/Control}');
+    expect(screen.queryByRole('dialog')).toBeNull();
     await userEvent.keyboard('{Enter}');
     await screen.findByRole('dialog');
     await userEvent.keyboard('{Escape}');
@@ -286,7 +292,57 @@ describe('the window', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('status')).toBeNull();
     expect(number).not.toHaveAttribute('role');
+    expect(screen.getByRole('button', { name: /Row/ })).toHaveFocus(); // what the number is in
     expect(document.documentElement).not.toHaveAttribute('data-explain');
+  });
+
+  it('one Esc closes one thing: a dialog over the numbers first, then the mode, then the rest', () => {
+    const heard = vi.fn();
+    show();
+    render(
+      <>
+        <div role="dialog">
+          <input aria-label="in a dialog" onKeyDown={heard} />
+        </div>
+        <div role="alertdialog">
+          <input aria-label="in a question" onKeyDown={heard} />
+        </div>
+        <input aria-label="in the page" onKeyDown={heard} />
+      </>,
+    );
+    act(() => {
+      useExplainStore.setState({ mode: true });
+    });
+    fireEvent.keyDown(screen.getByLabelText('in a dialog'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByLabelText('in a question'), { key: 'Escape' });
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(useExplainStore.getState().mode).toBe(true);
+    fireEvent.keyDown(screen.getByLabelText('in the page'), { key: 'Escape' });
+    expect(heard).toHaveBeenCalledTimes(2); // the mode's alone
+    expect(useExplainStore.getState().mode).toBe(false);
+    fireEvent.keyDown(screen.getByLabelText('in the page'), { key: 'Escape' });
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
+  it('closes when its page shows another day or symbol, and under a dialog', () => {
+    const { number } = show();
+    for (const leave of [
+      () => {
+        useUiStore.getState().openPage('symbol', 'TSLA');
+      },
+      () => {
+        useUiStore.getState().openModal('palette');
+      },
+    ]) {
+      act(() => {
+        useUiStore.setState({ view: 'symbol', pageTabs: { symbol: 'AAPL' }, modal: null });
+      });
+      fireEvent.click(number, { altKey: true });
+      expect(useExplainStore.getState().shown).not.toBeNull();
+      act(leave);
+      expect(useExplainStore.getState().shown).toBeNull();
+    }
+    useUiStore.setState(useUiStore.getInitialState());
   });
 
   it('marks the numbers while Alt is held, not for AltGr, and stops when the window is left', () => {

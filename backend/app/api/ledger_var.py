@@ -155,7 +155,8 @@ def portfolio_var(
             today.classify,
         )
         old, then = tail.held(series, today.days[0], price_of, build)
-        first = int(np.searchsorted(old.grid, today.days[0].toordinal()))
+        # The day of the first transaction: the one before it has nothing yet.
+        first = int(np.searchsorted(old.grid, today.days[1].toordinal()))
         was = _walks(tail.paths(old, price_of, fx), then, model, real=True, begin=first)
     return LedgerVar(
         level=level,

@@ -739,7 +739,8 @@ to each one.
 - **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
 - **Hide amounts** (`Alt+Shift+M`, on every view, in a dialog too): every amount of yours is written `••••`, so the
   screen can be shown or shared: the money and the units in the Portfolio, Today, the Agents, the Planner, a position's
-  size, a backtest and the chat, in titles, messages and a chart's axis too. Percents, weights and market prices stay.
+  size, a backtest and the chat, on the wall, a day's page, a symbol's page and in the window that explains a number, in titles,
+  messages and a chart's axis too. Percents, weights and market prices stay.
   A field with an amount shows what it holds only while you type in it. It stays on, after a restart too, until you
   press it again; resetting or importing the settings leaves it on; while it is on, its button is lit with a crossed eye, and on every page but the chart, in a window of
   1,440 px and wider, it says **Amounts hidden**. A file you export holds the full numbers, and a message says so. A
@@ -1022,7 +1023,8 @@ background: see [Settings](learn:guide-settings#chart).
 ### Several symbols
 
 One action on several symbols at once, the same in four lists: the watchlist, the [screener's](#the-screener) result,
-the [Movers](learn:guide-markets#movers) and the Portfolio's [holdings](learn:guide-portfolio#holdings-and-cost).
+the [Movers](learn:guide-markets#movers) and the Portfolio's [holdings](learn:guide-portfolio#holdings-and-cost). The cards of
+[the wall](#the-wall) are picked in the same way.
 
 - **Pick:** `Ctrl`+click a row to add it, or to let it go again; `Shift`+click picks every row from the last one you
   picked to it. A row's checkbox (**Select AAPL**) shows when the pointer is on the row, and on every row while one is
@@ -1050,7 +1052,8 @@ the [Movers](learn:guide-markets#movers) and the Portfolio's [holdings](learn:gu
 ### The symbol menu
 
 A right-click on a symbol opens the same menu in every list: the watchlist, Today, Markets, Sectors, the Screener, the
-Watch board, Scan, the agents' recommendations, positions and trades, and the Portfolio's holdings. From the keyboard:
+Watch board, Scan, the agents' recommendations, positions and trades, the Portfolio's holdings, [the wall](#the-wall) and the
+market's rows on [a day's page](#a-day). From the keyboard:
 `Shift+F10` or the Menu key on the symbol.
 
 - **Open on the chart**.
@@ -1185,14 +1188,18 @@ Today can be the page the app opens on: [Settings › General](learn:guide-setti
 One page of everything the app has of one day, any day up to today. It opens from a square of the Portfolio's
 [Day by day](learn:guide-portfolio#value-and-returns) (or its **Open a day** field), from a day's number in
 [the calendar](#the-calendar), from **Open the day's page** under a day's note in
-[the Journal](learn:guide-indicators-and-analysis#journal), and from **Last session** on [Today](#today). Its address
+[the Journal](learn:guide-indicators-and-analysis#journal), from **Last session** on [Today](#today), from a transaction on
+[a symbol's page](#the-page-of-a-symbol), and from a transaction in the window that says
+[where a number comes from](learn:guide-portfolio#where-a-number-comes-from). Its address
 holds the day (`#/day/2026-11-19`), so Back returns to the day you looked at before, and a bookmark opens the same day.
 Information, not advice.
 
-- **Previous day** and **Next day** go to the nearest day with a session, a transaction, a decision or a note.
+- **Previous day** and **Next day** go to the nearest day with a session, a transaction (of any account), a decision or a
+  note.
   **Day** goes to any date up to today. The day in progress says **so far** and reads again every minute.
 - **Your portfolio:** what the day made in money and percent, its square's own numbers: money you put in or took out is
-  said, and is not a gain or a loss. **Account** and **Currency** are the Portfolio's: a change here changes them there
+  said, and is not a gain or a loss. A click on either with `Alt` held says [where it comes
+  from](learn:guide-portfolio#where-a-number-comes-from). **Account** and **Currency** are the Portfolio's: a change here changes them there
   too. **Open performance** goes back to the squares. A day a fund's balance was typed on can hold the gain of months,
   and says so.
 - **What moved it:** a line for each holding (its dividends and commissions in it) and each fund, for conversions and
@@ -1221,7 +1228,8 @@ Information, not advice.
 
 One page of everything the app has of one symbol. It opens from **Open its page**: in the menu of a right click on a
 symbol in any list, under the symbol's details below [the watchlist](#the-watchlist), and in
-[Ctrl+K](#keyboard-shortcuts-and-the-command-palette), in a line of its own after the symbol. Its address holds the symbol (`#/symbol/AAPL`), so
+[Ctrl+K](#keyboard-shortcuts-and-the-command-palette), as **AAPL · its page** under **Symbol pages**, after the
+symbols and the actions. Its address holds the symbol (`#/symbol/AAPL`), so
 Back returns to the symbol you looked at before, and a bookmark opens the same one. Its numbers are those of the pages
 they come from; the page computes nothing of its own. Information, not advice.
 
@@ -1419,7 +1427,7 @@ symbol by symbol.
   [holdings](learn:guide-portfolio#holdings-and-cost), of the [screener's](#the-screener) result and of the
   [Movers](learn:guide-markets#movers) opens the wall on that list. The **Wall** button of the bar under a list opens it
   on the [rows you picked](#several-symbols) alone.
-- **By itself:** the rail's **More** menu, the page menu in the top bar, or `Ctrl+K` and **wall**. It opens on the list it was
+- **By itself:** the rail's **More tabs**, the page menu in the top bar, or `Ctrl+K` and **wall**. It opens on the list it was
   left on, or the first time on the watchlist shown. Its address is `#/wall`.
 - **List** changes the list on the wall: your watchlists, each account's holdings and **All holdings**, the screener's
   result, and the day's movers up and down in the US and Tel Aviv (30 of them; the card on Markets shows five).
@@ -1436,6 +1444,8 @@ symbol by symbol.
   card's prices, **Cost ↑** or **Cost ↓** says on which side, so the chart is not squeezed for it. The cost is what you paid
   and the chart is with dividends reinvested, so on a long range an old close can be under the price of that day. **Hide
   amounts** hides the line. There is none on a Model portfolio, nor where the cost is known in another currency only.
+- During a [bar replay](#bar-replay) the replayed symbol's card keeps its chart and its change over the range back until the replay
+  ends, so the wall does not show what comes next. Its price today stays, as in the watchlist.
 - A click opens the symbol's daily chart. A right-click opens [its menu](#the-symbol-menu) and resting on it [the quick
   look](#the-quick-look), as in every list. `Ctrl`+click, or the box at the card's corner, [picks it](#several-symbols).
 
@@ -1502,15 +1512,17 @@ The numbers do not change: the frame only draws the same series.
   - chart commands: every interval (seconds included), chart type (Baseline too), grid and sync, range, scale
     (%, indexed to 100, log, auto) and ADJ, Create alert, Find a condition on the chart, Place the cursors A and B and
     Draw an earlier period over the chart;
-  - view commands: the theme, every sidebar tab, the other views (and each page **in a new window**), the shortcuts;
+  - view commands: the theme, every sidebar tab, the other views (and each of them **in a new window**), **Hide my amounts**,
+    **Explain mode** and the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and
     Save indicators as template;
   - after those, **Symbol pages** ([the page](#the-page-of-a-symbol) of a symbol you typed), **Tabs** (the tabs of Sectors, Planner, Agents and the Portfolio, and the Portfolio's sections) and
     **Settings** (every section and every setting; Enter opens Settings on it);
-  - then what you saved, each kind under its own heading, ten of each at most: **Notes** on symbols (found by their
+  - then what you saved, each kind under its own heading: **Notes** on symbols (found by their
     text too), **Watchers**, **Saved screens**, **Saved runs**, **Layouts**, **Watchlists** and **Saved expressions**.
     Your decision journal and your theses are not searched.
+  - From **Symbol pages** on, each heading shows ten at most: type more of the name for the others.
 - **The calculator** in the palette: type a sum and the first line is its result, which `Enter` copies.
   - Arithmetic with brackets and powers, and percents: `15% of 2400`, `250 + 17%` (292.50), `(120 - 95) / 95`.
   - A symbol is its last price: `aapl*100`, `5000$/tsla`. Beside the result are the price it used and its date.

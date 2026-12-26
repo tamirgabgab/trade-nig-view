@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.calendar import get_calendar_refresher, get_calendar_store
 from app.api.deps import get_bar_service, get_macro_service, get_universe
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbol_info
-from app.api.ledger_performance import Market, engine_accounts, market
+from app.api.ledger_performance import Market, days_of, engine_accounts, israel_today, market
 from app.data.bar_service import BarService
 from app.data.calendar_events import CalendarRefresher, CalendarStore
 from app.data.issuers import Issuer
@@ -305,11 +305,6 @@ def israel_day(moment: float) -> date:
     return datetime.fromtimestamp(moment, ZoneInfo("Asia/Jerusalem")).date()
 
 
-def israel_today() -> date:
-    """The date in Israel, whose tax year it is: UTC's is a day behind for its first hours."""
-    return datetime.now(ZoneInfo("Asia/Jerusalem")).date()
-
-
 def _before(later: Sequence[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf:
     """``price_of`` in the units an account held before its ``later`` splits: the prices are
     adjusted for the ones up to the day they were read."""
@@ -352,8 +347,7 @@ class Today:
         if day is not None:
             later = [t for t in self.txns if t.kind == "split" and t.day > day]
             self.txns = [t for t in self.txns if t.day <= day]
-        end = max([self.day, *(t.day for t in self.txns)])  # a day typed ahead is reached too
-        self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)
+        self.days = days_of(self.txns, self.day)
         self.market: Market = market(store, universe, service, macro, self.days)
         chosen = perf.accounts_of(self.accounts, None)
         self.lines: list[alloc.Position] = []

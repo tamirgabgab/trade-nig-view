@@ -106,6 +106,7 @@ it('Ctrl+click picks a row, Shift+click a range, and a plain click still charts 
 
   fireEvent.click(bar().getByRole('button', { name: 'Clear the selection' }));
   expect(screen.queryByRole('toolbar')).toBeNull();
+  expect(screen.getByRole('button', { name: 'AAPL' })).toHaveFocus(); // the first one picked
 });
 
 it('keeps only rows that are shown, starts afresh in another list, and counts a symbol once', () => {

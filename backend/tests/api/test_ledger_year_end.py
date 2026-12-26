@@ -26,7 +26,7 @@ def _clock(monkeypatch: pytest.MonkeyPatch, utc: datetime) -> None:
         def now(cls, tz: tzinfo | None = None) -> datetime:
             return utc.astimezone(tz)
 
-    monkeypatch.setattr("app.api.ledger_allocation.datetime", Clock)
+    monkeypatch.setattr("app.api.ledger_performance.datetime", Clock)
 
 
 @pytest.fixture(autouse=True)

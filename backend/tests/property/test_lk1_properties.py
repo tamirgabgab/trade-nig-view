@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.indicators.catalog import CATALOG
-from app.models.bars import BarFrame
+from app.models.bars import BarFrame, FloatArray
 from tests.golden.harness import check_no_lookahead
 from tests.property.test_bands_oscillators_properties import bars
 
@@ -27,20 +27,46 @@ def test_no_lookahead(data: st.DataObject, frame: BarFrame, indicator: str) -> N
     check_no_lookahead(CATALOG[indicator], frame, PARAMS[indicator], ks)
 
 
+def _narrow() -> BarFrame:
+    """Four closes at the high of a range of 1e-5 (the nightly search's case of 2026-12-24,
+    FLAKES.md): the close location is 1, computed to about 1e-11."""
+    close = np.ones(4)
+    low = close - 1e-5
+    return BarFrame.from_columns(
+        time=np.arange(4) * 3_600, open=low, high=close, low=low, close=close, volume=close
+    )
+
+
+EPS = float(np.finfo(np.float64).eps)
+
+
+def _location_error(frame: BarFrame) -> FloatArray:
+    """How far rounding can take a close location out of -1 to +1: the rounding of a price, over
+    the bar's range, so a narrow range is known less exactly than a wide one."""
+    span = frame.high - frame.low
+    size = 4 * EPS * (np.abs(frame.high) + np.abs(frame.low))
+    return 1e-12 + np.divide(size, span, out=np.zeros_like(span), where=span > 0)
+
+
 @given(frame=bars())
+@example(frame=_narrow())
 def test_accdist_moves_by_at_most_the_volume(frame: BarFrame) -> None:
-    """Each step is the close location (-1 to +1, for low <= close <= high) times the volume."""
+    """Each step is the close location (-1 to +1, for low <= close <= high) times the volume. A step
+    is read back from the running total, so the total's own rounding is allowed too."""
     ad = CATALOG["accdist"].run(frame, {})["ad"]
     step = np.diff(ad, prepend=0.0)
-    assert (np.abs(step) <= frame.volume * (1 + 1e-12)).all()
+    total = 2 * EPS * np.abs(ad).max()
+    assert (np.abs(step) <= frame.volume * (1 + _location_error(frame)) + total).all()
     assert (step[frame.high == frame.low] == 0).all()
 
 
 @given(frame=bars())
+@example(frame=_narrow())
 def test_cmf_is_within_minus_one_and_one(frame: BarFrame) -> None:
+    """An average of close locations, so no further out than the least exact of them."""
     cmf = CATALOG["cmf"].run(frame, PARAMS["cmf"])["cmf"]
     valid = cmf[~np.isnan(cmf)]
-    assert ((valid >= -1 - 1e-12) & (valid <= 1 + 1e-12)).all()
+    assert (np.abs(valid) <= 1 + _location_error(frame).max()).all()
 
 
 @given(frame=bars())

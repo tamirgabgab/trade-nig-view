@@ -51,6 +51,14 @@ function Bar({ picks: { symbols, clear } }: { picks: RowPicks }) {
       : others.length > MAX_COMPARE
         ? `${String(MAX_COMPARE)} compared symbols at most`
         : lock;
+  // The bar goes with the selection: the focus goes to the first row that was picked.
+  const leave = (at: HTMLElement) => {
+    const row = at
+      .closest('[role="toolbar"]')
+      ?.parentElement?.querySelector<HTMLElement>('[data-picked]');
+    clear();
+    (row?.matches('[tabindex]') ? row : row?.querySelector<HTMLElement>('button, input'))?.focus();
+  };
   // In the window's frame: what scrolls around the bar would cut a menu of its own.
   const [at, setAt] = useState({ left: 0, top: 0 });
   return (
@@ -126,7 +134,13 @@ function Bar({ picks: { symbols, clear } }: { picks: RowPicks }) {
         Alerts…
       </Button>
       <WallButton icon source={{ kind: 'symbols', name: 'Selected symbols', symbols }} />
-      <IconButton label="Clear the selection" icon={<X size={14} />} onClick={clear} />
+      <IconButton
+        label="Clear the selection"
+        icon={<X size={14} />}
+        onClick={(event) => {
+          leave(event.currentTarget);
+        }}
+      />
     </div>
   );
 }

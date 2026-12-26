@@ -20,8 +20,8 @@
   gap: var(--space-4);
 }
 
-/* The gap between them is the grid's. */
-.column > * {
+/* The gap between them is the grid's, and not also a card's own margin. */
+.columns .column > * {
   margin: 0;
 }
 

@@ -7,7 +7,7 @@ Personal, as the ledger (CLAUDE.md §10): no Claude tool reads it.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
@@ -21,7 +21,8 @@ from app.api.ledger import (
     _out,  # pyright: ignore[reportPrivateUsage]
 )
 from app.api.ledger_allocation import Bars, Macro, Symbols, israel_today
-from app.api.ledger_performance import days_of, engine_accounts, market
+from app.api.ledger_performance import days_of, engine_accounts, market, need_dollar
+from app.explain import Fact, less, made, total
 from app.ledger import decisions as dec
 from app.ledger import performance as perf
 
@@ -51,6 +52,8 @@ class LedgerDay(BaseModel):
     put_in: float = Field(default=0.0, description="Deposits less withdrawals")
     made: float = Field(default=0.0, description="The value's change less what was put in")
     ret: float | None = Field(default=None, description="Time-weighted, a fraction")
+    made_of: Fact | None = Field(default=None, description="Where ``made`` comes from")
+    ret_of: Fact | None = Field(default=None, description="Where ``ret`` comes from")
     balance: bool = Field(
         default=False, description="A fund's balance typed on it: it can hold months of gain"
     )
@@ -67,6 +70,39 @@ def _move(prices: perf.Prices | None, day: date) -> float | None:
     if at < 1 or int(prices.days[at]) != day.toordinal() or prices.close[at - 1] <= 0:
         return None
     return float(prices.close[at] / prices.close[at - 1]) - 1.0
+
+
+def _explained(out: LedgerDay, before: float) -> tuple[Fact, Fact | None]:
+    """Where the day's result and its return come from (WV9), of the same numbers they are made of;
+    no return: there was nothing to be a percent of."""
+
+    def money(label: str, value: float, source: str, day: date, mark: str | None = None) -> Fact:
+        return Fact(
+            label=label,
+            value=value,
+            kind="money",
+            currency=out.currency,
+            source=source,
+            day=day,
+            mark=mark,
+        )
+
+    closes = "Your ledger, at the last closes by that day"
+    typed = "A balance was typed in on this day" if out.balance else None
+    now = money("Worth at its end", out.value or 0.0, closes, out.day, typed)
+    was = money("Worth the day before", before, closes, out.day - timedelta(days=1))
+    moved = money(
+        "Money in" if out.put_in > 0 else "Money out",
+        out.put_in,
+        "Your ledger, at that day's rate",
+        out.day,
+    )
+    result = less("What the day made", now, [was, moved])
+    if out.ret is None:
+        return result, None
+    base = [was] * (before != 0) + [moved] * (out.put_in > 0)
+    parts = [result, total("What it is a percent of", base)]
+    return result, made("The day's return", "percent", parts, kind="percent", currency=None)
 
 
 @router.get("/day", response_model=LedgerDay)
@@ -98,13 +134,12 @@ def one_day(
     days = days_of(txns) if txns else []
     if not days or day < days[0]:
         return out
-    if day > days[-1]:  # after midnight in Israel UTC is still on the day before
-        days = perf.calendar(days[0], day)
     m = market(store, universe, service, macro, days)
     at = (day - days[0]).days
     days, x = days[: at + 1], m.x[: at + 1]  # nothing after the day is counted
     parts = {a.id: perf.values(a, txns, days, m.price_of, x) for a in chosen}
     whole = perf.together(parts.values(), len(days))
+    need_dollar(m, txns, whole, currency)
     value, flow = perf.in_view(whole, x, currency)
     if perf.first_index(value, flow) is None:
         return out
@@ -115,6 +150,7 @@ def one_day(
     if base > perf.EMPTY:
         out.ret = out.made / base
     out.balance = any(a.anchored and a.day == day for a in whole.anchors)
+    out.made_of, out.ret_of = _explained(out, before)
     balances = frozenset(
         a.id for a in chosen if perf.by_balances(a, [t for t in txns if t.account_id == a.id])
     )

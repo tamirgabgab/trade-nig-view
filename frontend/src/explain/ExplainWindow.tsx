@@ -39,7 +39,7 @@ export function ExplainWindow({ of, value, opener: from }: Omit<Shown, 'id'>) {
     now !== undefined && value !== undefined && Math.abs(now - value) > 1e-9 * Math.abs(now) + 1e-6;
   useEffect(() => {
     if (!moved) return;
-    for (const key of ['overview', 'holdings', 'if-sold']) {
+    for (const key of ['overview', 'holdings', 'if-sold', 'performance']) {
       void client.invalidateQueries({ queryKey: [...LEDGER_KEY, key] });
     }
   }, [moved, client]);

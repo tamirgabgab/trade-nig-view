@@ -35,7 +35,7 @@ export function Explained({
         tabIndex: 0,
         'aria-haspopup': 'dialog',
         onKeyDown: (e) => {
-          if (e.key === 'Enter' || e.key === ' ') open(e);
+          if ((e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey) open(e);
         },
       })}
     >

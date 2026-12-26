@@ -55,6 +55,8 @@ export function FindBar() {
 
   const opener = useRef<Element | null>(null);
   useEffect(() => {
+    if (useFindStore.getState().answered === calls) return;
+    useFindStore.setState({ answered: calls });
     if (bar.current?.contains(document.activeElement) !== true)
       opener.current = document.activeElement;
     const field = bar.current?.querySelector<HTMLInputElement>('input:not([type])');

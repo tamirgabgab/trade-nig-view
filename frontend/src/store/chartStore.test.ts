@@ -5,6 +5,7 @@ import {
   sanitizePersisted,
   useChartStore,
 } from './chartStore.ts';
+import { useReplayStore } from './replayStore.ts';
 
 const DEFAULTS = {
   symbol: DEFAULT_SYMBOL,
@@ -137,6 +138,20 @@ describe('useChartStore', () => {
     store.selectRange('1Y');
     store.setInterval('1h');
     expect(useChartStore.getState()).toMatchObject({ range: null, rangeRequest: null });
+  });
+
+  it('a replay locks its own symbol’s interval, not another’s that it ends at (WV9)', () => {
+    const store = useChartStore.getState();
+    store.setSymbol('AAPL');
+    store.setInterval('1h');
+    useReplayStore.setState({ mode: 'on', symbol: 'AAPL' });
+    store.setInterval('1D');
+    store.selectRange('5Y');
+    expect(useChartStore.getState()).toMatchObject({ interval: '1h', range: null });
+    store.setSymbol('TSLA');
+    store.setInterval('1D');
+    expect(useChartStore.getState().interval).toBe('1D');
+    useReplayStore.getState().exit();
   });
 });
 

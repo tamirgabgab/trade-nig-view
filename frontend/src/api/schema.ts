@@ -19948,6 +19948,10 @@ export interface components {
              * @description Time-weighted, a fraction
              */
             ret?: number | null;
+            /** @description Where ``made`` comes from */
+            made_of?: components["schemas"]["Fact"] | null;
+            /** @description Where ``ret`` comes from */
+            ret_of?: components["schemas"]["Fact"] | null;
             /**
              * Balance
              * @description A fund's balance typed on it: it can hold months of gain

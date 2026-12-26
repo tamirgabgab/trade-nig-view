@@ -18,7 +18,7 @@ import {
 } from '../chart/chartTypes.ts';
 import { MAX_PERIODS, type Period } from '../chart/barsByTime.ts';
 import { RANGE_INTERVAL, type RangeId } from '../chart/visibleRange.ts';
-import { useReplayStore } from './replayStore.ts';
+import { replayedSymbol, useReplayStore } from './replayStore.ts';
 import { PANEL_FIELDS, PANEL_PATHS, withEquity } from './equityFollow.ts';
 import { BACKDROPS, type Backdrop } from './backdrops.ts';
 import { useSettingsStore } from './settingsStore.ts';
@@ -199,9 +199,13 @@ export const firstPanel = () =>
     new Date().getFullYear(),
   );
 
+/** A bar replay locks its symbol's interval (R7), whoever asks: buttons, palette, undo. One of
+ *  another symbol is over: the chart ends it as it comes to `symbol`. */
+const replayLocks = (symbol: string) => replayedSymbol(useReplayStore.getState()) === symbol;
+
 export const useChartStore = create<ChartState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       symbol: DEFAULT_SYMBOL,
       interval: DEFAULT_INTERVAL,
       chartType: DEFAULT_CHART_TYPE,
@@ -263,8 +267,7 @@ export const useChartStore = create<ChartState>()(
         );
       },
       setInterval: (interval) => {
-        // Locked during a bar replay (R7), whoever asks: buttons, palette, undo.
-        if (useReplayStore.getState().mode !== 'off') return;
+        if (replayLocks(get().symbol)) return;
         set({ interval, range: null, rangeRequest: null });
       },
       setChartType: (chartType) => {
@@ -289,7 +292,7 @@ export const useChartStore = create<ChartState>()(
         set({ spread });
       },
       selectRange: (id) => {
-        if (useReplayStore.getState().mode !== 'off') return;
+        if (replayLocks(get().symbol)) return;
         set((s) => ({
           interval: RANGE_INTERVAL[id],
           range: id,

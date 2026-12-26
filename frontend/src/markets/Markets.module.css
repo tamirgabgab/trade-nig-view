@@ -256,7 +256,8 @@
   min-width: 0;
 }
 
-.macroChart svg {
+/* The chart, not a button's icon. */
+.macroChart svg:not(button > svg) {
   display: block;
   width: 100%;
   height: auto;

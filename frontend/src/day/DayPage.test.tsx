@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Day, LedgerDay } from '../api/day.ts';
@@ -6,6 +6,7 @@ import { localToday } from '../components/lessonsView.ts';
 import { setAmountsHidden } from '../components/formatNumber.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { closeExplain, useExplainStore } from '../store/explainStore.ts';
 import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
@@ -294,7 +295,9 @@ test('a quiet day that is kept, no portfolio yet, and a weekend', async () => {
   served.ledger = { since: null, value: null, causes: [], transactions: [] };
   show();
   expect(await card('What fired')).toHaveTextContent('Nothing fired.');
-  expect(await card('What you did')).toHaveTextContent('No transaction and no decision.');
+  expect(await card('What you did')).toHaveTextContent(
+    'No transaction of the accounts shown, and no decision.',
+  );
   await waitFor(() => {
     expect(screen.getByRole('group', { name: 'Your portfolio' })).toHaveTextContent(
       'No transactions here yet.',
@@ -342,6 +345,40 @@ test('transactions that are not read are not said to be none', async () => {
     expect(did).toHaveTextContent('The transactions could not be read.');
   });
   expect(did).not.toHaveTextContent('No transaction');
+});
+
+test('the result and its percent say where they come from (WV9)', async () => {
+  const money = (label: string, value: number) =>
+    ({ label, value, kind: 'money', currency: 'ILS', source: 'Your ledger' }) as const;
+  const made = {
+    ...money('What the day made', 190),
+    how: 'difference' as const,
+    parts: [
+      money('Worth at its end', 10_000),
+      money('Worth the day before', 9_310),
+      money('Money in', 500),
+    ],
+  };
+  served.ledger = {
+    made_of: made as unknown as NonNullable<LedgerDay['made_of']>,
+    ret_of: {
+      ...made,
+      label: 'The day’s return',
+      kind: 'percent',
+    } as unknown as NonNullable<LedgerDay['ret_of']>,
+  };
+  show();
+  await card('What moved it');
+  const [amount, share] = [...(await card('Your portfolio')).querySelectorAll('[data-explained]')];
+  expect(amount).toHaveTextContent('+₪190.00');
+  expect(share).toHaveTextContent('+2.00%');
+  expect(amount?.closest('[data-dir]')).toBe(share?.closest('[data-dir]')); // one coloured number
+  fireEvent.click(amount as HTMLElement, { altKey: true });
+  expect(useExplainStore.getState().shown).toMatchObject({
+    value: 190,
+    of: { label: 'What the day made', signed: true },
+  });
+  closeExplain();
 });
 
 test('with no day in the address it is today, so far', async () => {

@@ -1155,7 +1155,15 @@ def _good() -> dict[str, Any]:
         ),
         A_DAY: (
             200,
-            {"made": SECRET_AMOUNT - 100.0, "causes": [{"amount": SECRET_AMOUNT - 100.0}]},
+            {
+                "made": SECRET_AMOUNT - 100.0,
+                "causes": [{"amount": SECRET_AMOUNT - 100.0}],
+                "made_of": {
+                    "value": SECRET_AMOUNT - 100.0,
+                    "how": "difference",
+                    "parts": [{"value": SECRET_AMOUNT}, {"value": 100.0}],
+                },
+            },
         ),
         DAY_PAGE: (
             200,
@@ -1847,6 +1855,12 @@ CASES: list[tuple[str, Change, str, str]] = [
         "a year of daily",
     ),
     ("2153 [WV5]", _set(DECISIONS, "way", to=None), "SKIP", "no way to show"),
+    (
+        "2153 [WV5]",
+        _set(DECISIONS, to=(422, {"detail": "No Bank of Israel dollar rate: the value"})),
+        "SKIP",
+        "dollar rate",
+    ),
     ("2153 [WV5]", _set(DECISIONS, "way", "fees", to=0.0), "FAIL", "do not make the profit"),
     ("2153 [WV5]", _set(DECISIONS, "way", "put_in", to=0.0), "FAIL", "do not end at the value"),
     ("2153 [WV5]", _set(DECISIONS, "way", "sale_tax", to=-1.0), "FAIL", "not Net worth's tax"),
@@ -1865,6 +1879,8 @@ CASES: list[tuple[str, Change, str, str]] = [
     ),
     ("2172 [WV6]", _set(A_DAY, "made", to=1.0), "FAIL", "not its square's amount"),
     ("2172 [WV6]", _set(A_DAY, "causes", to=[]), "FAIL", "do not make the day"),
+    ("2172 [WV6]", _set(A_DAY, "made_of", "value", to=1.0), "FAIL", "the day's explanation"),
+    ("2172 [WV6]", _set(A_DAY, "made_of", "parts", 1, "value", to=1.0), "FAIL", "its own number"),
     ("2172 [WV6]", _set(DAY_PAGE, "next", to="2026-01-06"), "FAIL", "the arrows"),
     ("2172 [WV6]", _set(DAY_PAGE, "later", 0, "day", to="2026-01-06"), "FAIL", "Known later"),
     ("2172 [WV6]", _set(DAY_PAGE, "previous", to=None), "PASS", "5 of 6 symbols"),

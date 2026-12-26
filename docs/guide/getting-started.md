@@ -139,6 +139,26 @@ Indicators and logic for alerts (Phase LK, 2026-12). The page to start from is
 | A rule as gates and wires with their values, changed there by hand | The circuit button beside a rule, and the full editor of an expression ([Schematic](learn:guide-indicators-and-analysis#schematic)) | [The schematic](learn:rules-and-logic#the-schematic) |
 | State machines: steps that wait for each other, remember values and end by a time limit, with their drawing, their history and what followed each state | **Create watcher** › **A state machine** ([State machines](learn:guide-chart#state-machines)) | [Memory, and how to choose it](learn:rules-and-logic#memory-and-how-to-choose-it) |
 
+## Phase WV: what's new and where
+
+Finding things, the whole picture on one page, and where a number comes from (Phase WV, 2026-12). Two of them are pages
+opened from what you are looking at, not from the rail: a day (`#/day/2026-11-19`) and a symbol (`#/symbol/AAPL`).
+
+| What | Where | Learn more |
+|---|---|---|
+| Where a condition became true over a symbol's whole history: a count, and the chart taken to each one | `Ctrl+F` on the chart ([Find a condition](learn:guide-chart#find-a-condition)) | [Expressions](learn:expression) |
+| A replay that runs until a condition becomes true | The flag in the replay's bar ([Bar replay](learn:guide-chart#bar-replay)) | — |
+| Two cursors, A and B: what changed between two bars | The sidebar's **Data window** › **Place cursors A and B** ([Data window](learn:guide-chart#data-window)) | — |
+| An earlier period of a symbol drawn over its chart | `+` in the toolbar › **An earlier period of AAPL…** ([An earlier period](learn:guide-chart#an-earlier-period-over-the-chart)) | — |
+| `Ctrl+K` finds every tab, every setting and what you saved, and works out a sum: `15% of 2400`, `aapl*100 in ₪` | `Ctrl+K`, on every view ([The command palette](learn:guide-chart#keyboard-shortcuts-and-the-command-palette)) | — |
+| One action on several symbols: compare them, add them to a list, an alert on each | `Ctrl`+click on rows of a list ([Several symbols](learn:guide-chart#several-symbols)) | — |
+| **Wall**: every symbol of a list as a small chart | A list's **Wall** button, or the rail's **More tabs** ([The wall](learn:guide-chart#the-wall)) | — |
+| A year of days as coloured squares | **Portfolio › Performance**, **Day by day** ([Value and returns](learn:guide-portfolio#value-and-returns)) | — |
+| The way from the money you put in to the value, a step a cause | **Portfolio › Decisions**, **Where the value comes from** ([Where the value comes from](learn:guide-portfolio#where-the-value-comes-from)) | — |
+| A page for a day: what the portfolio made and what moved it, the market, what fired, what you did | A square of **Day by day**, a day's number in the Calendar, or **Last session** on Today ([A day](learn:guide-chart#a-day)) | — |
+| A page for a symbol: what you hold, why, and what you did; what watches it, its events and headlines | Right click on a symbol › **Open its page** ([The page of a symbol](learn:guide-chart#the-page-of-a-symbol)) | — |
+| Where a number comes from: what it was computed from, down to the transaction, the close and the rate | `Alt`+click on a number of your portfolio, on a day's result or on a symbol's price ([Where a number comes from](learn:guide-portfolio#where-a-number-comes-from)) | — |
+
 ## Help inside the app
 
 - **Learn pages** (the book icon in the sidebar's icons, above Calendar, or `Ctrl+K` and "Open a learn page…"): a

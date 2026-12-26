@@ -31,9 +31,8 @@ from app.api.ledger_allocation import (
     taxed,
 )
 from app.api.ledger_decisions import DEFAULT_INDEX
-from app.api.ledger_performance import market
+from app.api.ledger_performance import days_of, market
 from app.ledger import after_sale as aft
-from app.ledger import performance as perf
 from app.ledger.bought_back import Row
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
@@ -171,7 +170,7 @@ def past_sales(
     txns = [t for t in every if account_id in (None, t.account_id)]
     days, m = today.days, today.market
     if model and txns:  # a Model portfolio is not in the real ledger: days of its own, and no tax
-        days = perf.calendar(min(t.day for t in txns), today.day)
+        days = days_of(txns, today.day)
         m = market(store, universe, service, macro, days)
     info = symbol_info(universe, index.strip().upper())
     if info is None or m.price_of(info.symbol) is None:

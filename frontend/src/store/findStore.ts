@@ -6,6 +6,8 @@ interface FindState {
   open: boolean;
   /** Bumped by every call: the field takes the focus again. */
   calls: number;
+  /** The last call the field took the focus for: coming back to the chart is not a call. */
+  answered: number;
   /** The condition, as typed. */
   text: string;
   /** Look for the firings of the watcher open in the Logic analyzer instead. */
@@ -28,6 +30,7 @@ interface FindState {
 export const useFindStore = create<FindState>()((set) => ({
   open: false,
   calls: 0,
+  answered: 0,
   text: '',
   watcher: false,
   pauses: true,

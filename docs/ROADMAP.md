@@ -1189,7 +1189,7 @@ review found: [BT_REVIEW.md](BT_REVIEW.md).
 
 ### Phase WV — Find it, see it whole, know where it came from (planned 2026-12-24)
 Picked by the user on 2026-12-24 out of 14 proposals ([WV_PLAN.md](WV_PLAN.md)): twelve of them, and four small faults.
-No calculated number moves. The models, the efforts and the questions of each round are in the plan.
+No calculated number moves, but those WV9 corrected (ADR 0274). The models, the efforts and the questions of each round are in the plan.
 - [x] WV1 — Find a condition on the chart and jump between its occurrences; a bar replay that runs until it; four faults (2026-12-24, ADR 0258)
 - [x] WV2 — Two cursors with the difference between them; one period of a symbol over another; the top bar with a run in it (2026-12-25, ADR 0260)
 - [x] WV3 — Ctrl+K reaches tabs, settings, notes, watchers and saved things, with a calculator; an action on several symbols (2026-12-25, ADR 0263)
@@ -1198,7 +1198,7 @@ No calculated number moves. The models, the efforts and the questions of each ro
 - [x] WV6 — A page for a day (2026-12-25, ADR 0270)
 - [x] WV7 — A page for a symbol (2026-12-26, ADR 0272)
 - [x] WV8 — Where a number comes from (2026-12-26, ADR 0273)
-- [ ] WV9 — The close: the guide, a review of the phase, one combined demo
+- [x] WV9 — The close: a review of the phase ([WV_REVIEW.md](WV_REVIEW.md)), one number on every screen of the portfolio, the guide, one combined demo (2026-12-26, ADR 0274); the user's approval is awaited
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

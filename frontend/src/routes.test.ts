@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { localToday } from './components/lessonsView.ts';
 import { formatRoute, openOverlay, parseRoute, startRouter } from './routes.ts';
 import { useProfileStore } from './store/profileStore.ts';
 import { useUiStore } from './store/uiStore.ts';
@@ -140,6 +141,15 @@ describe('the router (UX9)', () => {
     });
   });
 
+  it('opens today for a day’s address with none or an impossible one, not the last seen (WV9)', async () => {
+    stop = startRouter();
+    for (const hash of ['#/day', '#/day/2026-02-30']) {
+      useUiStore.getState().openPage('day', '2026-11-19');
+      await popTo(hash, null);
+      expect(window.location.hash).toBe(`#/day/${localToday()}`);
+    }
+  });
+
   it('names the chart’s symbol in a symbol’s address with none, so Back returns to it (WV7)', async () => {
     window.history.replaceState(null, '', '#/symbol');
     stop = startRouter(() => 'AAPL');
@@ -205,6 +215,26 @@ describe('the router (UX9)', () => {
     useProfileStore.getState().setProfile('swing');
     await popTo('#/agents/accounts/position', under);
     expect(useProfileStore.getState().profile).toBe('swing');
+    expect(window.location.hash).toBe('#/agents/accounts/swing');
+  });
+
+  it('shows an address typed over an overlay, and closes it', async () => {
+    window.history.replaceState(null, '', '#/chart');
+    stop = startRouter();
+    // As the palette's: its place in the store changes with it.
+    const close = vi.fn(() => {
+      useUiStore.setState({});
+    });
+    openOverlay(close);
+    await popTo('#/agents/accounts/position', null);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(useUiStore.getState().view).toBe('agents');
+    expect(window.location.hash).toBe('#/agents/accounts/position');
+    // From then on it is an entry like the others: Back to it keeps what was picked over it.
+    const under: unknown = window.history.state;
+    openOverlay(vi.fn());
+    useProfileStore.getState().setProfile('swing');
+    await popTo('#/agents/accounts/position', under);
     expect(window.location.hash).toBe('#/agents/accounts/swing');
   });
 

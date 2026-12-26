@@ -1,4 +1,5 @@
 import { CALCULATIONS_DEFAULTS } from './calcSettings.ts';
+import { NOTIFICATION_DEFAULTS } from './notificationSettings.ts';
 import { sanitizePersisted as sanitizeSettings, useSettingsStore } from './settingsStore.ts';
 import {
   useSystemDark,
@@ -94,6 +95,23 @@ describe('appearance settings from storage', () => {
     }
     localStorage.removeItem('chartlab.settings');
     useSettingsStore.setState({ calculations: CALCULATIONS_DEFAULTS });
+  });
+
+  it("reads the local copy's 30 days of notifications saved before WV6 as the new default", async () => {
+    for (const [version, days, read] of [
+      [3, 30, 365],
+      [3, 60, 60],
+      [4, 30, 30],
+    ] as const) {
+      localStorage.setItem(
+        'chartlab.settings',
+        JSON.stringify({ state: { notifications: { inbox_days: days } }, version }),
+      );
+      await useSettingsStore.persist.rehydrate();
+      expect(useSettingsStore.getState().notifications.inbox_days).toBe(read);
+    }
+    localStorage.removeItem('chartlab.settings');
+    useSettingsStore.setState({ notifications: NOTIFICATION_DEFAULTS });
   });
 
   it('reads an old on/off heatmap as Normal or Off, and keeps the DEF3 look (DEF3)', () => {

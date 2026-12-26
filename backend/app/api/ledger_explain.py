@@ -24,7 +24,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 
 from app.api.ledger import LedgerNotFoundError, Store
-from app.api.ledger_allocation import Bars, Macro, Settings, Symbols
+from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, israel_today
 from app.api.ledger_explain_tax import TaxExplainer
 from app.api.ledger_overview import Face
 from app.api.ledger_sale import Desk
@@ -80,6 +80,9 @@ class ExplanationMismatchError(ChartLabError):
 
 
 def on_day(day: date) -> FactLink:
+    """The page of ``day``; a row typed ahead has none yet, and is seen among the holdings."""
+    if day > israel_today():
+        return FactLink(to="portfolio", id="holdings")
     return FactLink(to="day", id=day.isoformat())
 
 
@@ -670,9 +673,9 @@ def explain(
     missing = LedgerNotFoundError("The portfolio has no such number now")
     if symbol is not None and key is None:
         raise missing
-    # A sale is on Israel's day, after its midnight one past the overview's (UTC's).
     desk = Desk(store, universe, service, macro, settings) if number in SOLD else None
-    face = Face(store, universe, service, macro, desk and desk.day)
+    model = any(a.id == account_id and a.kind == "model" for a in store.accounts())
+    face = Face(store, universe, service, macro, model=model)
     if (account_id is not None and account_id not in face.accounts) or (
         key is not None and key not in face.held
     ):

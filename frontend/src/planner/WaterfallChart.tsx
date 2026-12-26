@@ -62,6 +62,9 @@ export function WaterfallChart({
     plot: { left: SIDE, right: SIDE, top: TOP, bottom: AXIS },
   });
   const { plot, x: px } = view;
+  // The names start after the zero line where they would cross it.
+  const zero = px(0);
+  const nameAt = zero >= SIDE && zero < W / 3 ? zero + 4 : SIDE;
   const read = rows[hovered ?? rows.length - 1];
   const amount = (r: WaterfallRow, o: number) =>
     (r.total === true ? money : signedMoney)(r.amounts[o] ?? 0);
@@ -96,12 +99,11 @@ export function WaterfallChart({
               </text>
             </g>
           ))}
-          {/* Under the names, whose halo covers it. */}
           {view.from <= 0 && view.to >= 0 && (
             <line className={styles.zero} x1={px(0)} x2={px(0)} y1={TOP} y2={H - AXIS} />
           )}
           {rows.map((r, k) => (
-            <text key={r.label} className={styles.stepName} x={SIDE} y={TOP + k * row + 12}>
+            <text key={r.label} className={styles.stepName} x={nameAt} y={TOP + k * row + 12}>
               {r.label}
             </text>
           ))}
