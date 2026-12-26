@@ -24,6 +24,7 @@ from app.planner.vehicles import (
     run_vehicles,
     split,
 )
+from tests.unit.planner.test_equity_rules import OFFICIAL_HOSTS
 from tests.unit.planner.test_market import END, FLAT_CPI, START, asset
 
 DEPOSITS = expand(
@@ -128,12 +129,13 @@ def _rising(doubled: date) -> AssetData:
     return replace(a, open=close, high=close, low=close, close=close)
 
 
-def test_each_vehicle_taxes_its_own_gain() -> None:
+@pytest.mark.parametrize(("nominal", "tax"), [(False, 900.0), (True, 1_000.0)])
+def test_each_vehicle_taxes_its_own_gain(nominal: bool, tax: float) -> None:
     # 10,000 put in on 2020-01-01; the price doubles; the CPI rises 10 % by the end (the
     # ceilings do not move: a flat index for them).
     cpi = CpiPath(np.array([day_number(START), day_number(END)]), np.array([100.0, 110.0]))
     vehicles = [
-        Vehicle(Kind.STUDY_FUND, ceiling=6_000.0, management=0.0),
+        Vehicle(Kind.STUDY_FUND, ceiling=6_000.0, management=0.0, nominal=nominal),
         Vehicle(Kind.PROVIDENT_FUND, ceiling=100_000.0, management=0.0),
     ]
     account, (study, provident) = _run(
@@ -145,10 +147,11 @@ def test_each_vehicle_taxes_its_own_gain() -> None:
         cpi=cpi,
     )
     assert account.value == pytest.approx(20_000.0)
-    # The study fund: 6,000 within (12,000, exempt), 4,000 above (8,000: 25 % of its 4,000).
+    # The study fund: 6,000 within (12,000, exempt), 4,000 above (8,000: 25 % of its real gain,
+    # 8,000 - 4,400, or by the strict choice of its 4,000).
     assert (study.deposited, study.above) == (10_000.0, 4_000.0)
-    assert study.tax == pytest.approx(1_000.0)
-    assert study.net_value == pytest.approx(19_000.0)
+    assert study.tax == pytest.approx(tax)
+    assert study.net_value == pytest.approx(20_000.0 - tax)
     # Less than 6 years: its exempt money is locked.
     assert study.locked_until == date(2026, 1, 1)
     # The provident fund: 25 % of the real gain, 20,000 - 11,000; as an annuity, no tax.
@@ -182,11 +185,9 @@ def test_a_funds_fee_lowers_its_tax_and_the_money_above_a_provident_fund_waits_i
 
 
 def test_every_fact_names_its_source_and_date() -> None:
-    assert all(f.source and f.url.startswith("https://www.gov.il/") and f.read for f in FACTS)
+    assert all(f.source and f.url.startswith(OFFICIAL_HOSTS) and f.read for f in FACTS)
     assert {f.id for f in FACTS if not f.verified} == {
-        "study_above",
         "study_early",
-        "study_above_real",
         "provident_partial",
         "provident_recognized",
     }

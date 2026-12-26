@@ -97,6 +97,32 @@ def test_the_parts_match_the_scalar_model(a: Award, terms: Terms) -> None:
     assert emp.parts(a, TODAY, prices, 3.5, terms) == pytest.approx((work, capital), rel=1e-9)
 
 
+def test_the_parts_linked_to_the_cpi_by_hand() -> None:
+    # 100 units granted at a mean of 100 dollars, sold at 150: at 3.7 on the grant's day, the CPI
+    # up by 5 % since. By the law's index, 100 x 3.7 x 1.05 a unit is work income.
+    a = Award(1, "rsu", "X", date(2022, 6, 30), 100, vest_years=1)
+    days = np.arange(FIRST.toordinal(), TODAY.toordinal() + 1)
+    close = np.where(days < a.day.toordinal(), 100.0, 150.0)
+    prices = Prices(days, close, close, "USD")
+    link = emp.Link(3.7, 1.05)
+    for rate, work, capital in (
+        (3.7, 38_850.0, 16_650.0),
+        (4.2, 38_850.0, 24_150.0),
+        (2.0, 30_000.0, 0.0),  # never more than what is left of the gain
+    ):
+        assert emp.parts(a, TODAY, prices, rate, Terms(), link) == pytest.approx((work, capital))
+    # Bought at 80 dollars and worth 150 that day: the cost, 80 x 3.7 x 1.05 a unit, moves with
+    # the index, and the benefit above it is more than what is left of the gain.
+    bought = Award(1, "espp", "X", date(2023, 5, 31), 100, 80.0)
+    got = emp.parts(bought, TODAY, prices, 3.7, Terms(), link)
+    assert got == pytest.approx((55_500 - 80 * 388.5, 0.0))
+    # Without a trustee the discount was salary already, and the gain stays in dollars.
+    free = Terms(track="3i")
+    assert emp.parts(bought, TODAY, prices, 4.2, free, link) == emp.parts(
+        bought, TODAY, prices, 4.2, free
+    )
+
+
 @given(
     start=st.dates(date(2022, 3, 1), date(2026, 11, 1)),
     years=st.integers(1, 6),

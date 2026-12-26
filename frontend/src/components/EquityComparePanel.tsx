@@ -32,7 +32,7 @@ import { useWorkspaceStore } from '../store/workspaceStore.ts';
 
 /**
  * The Equity compare tab (ES3a, ADR 0109): a regular buyer, an ESPP buyer and an RSU holder from
- * one day picked on the chart, under section 102 (every rule not verified until ES7). The chart
+ * one day picked on the chart, under section 102. The chart
  * shows the marks and the gain pane; this panel holds the terms and the card at the crosshair.
  */
 export function EquityComparePanel() {
@@ -368,8 +368,9 @@ export function EquityComparePanel() {
         currency={currency}
       />
       <p className={`${styles.note} ${styles.section}`}>
-        Not verified: the section 102 rules here (the 24 months, the work-income part, the rates)
-        are a model until checked with a tax adviser. Planning only, not advice.
+        The section 102 rules here (the 24 months, the work-income part, the rates) were read in
+        official documents on 26 December 2026, and a gain is in the share’s currency, right when
+        the company chose it. An estimate, not tax advice.
       </p>
     </div>
   );

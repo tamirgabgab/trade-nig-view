@@ -4,7 +4,7 @@ The chart's Equity compare panel, and later ES3c's sweep, ES3 and ES4, follow th
 same day: one who bought a share at the price :math:`R_0 = S_{t_0}`, one whose ESPP bought it at
 :math:`E_0 = P_{t_0}` (``espp_price``), and one granted RSUs worth :math:`A = A_{t_0}` (the 30-day
 reference value). At every later bar :math:`t` each one's value, gross and net gain under section
-102 (``equity_rules``; every rule ``verified=False`` until ES7):
+102 (``equity_rules``), in the share's currency:
 
 * **Regular:** :math:`g_r = S_t - R_0`, :math:`\text{net}_r = (1-c)\,g_r` (a loss offset at
   :math:`c`).

@@ -49,6 +49,8 @@ class GLot:
     capital_from: int
     track_3i: bool
     spent: float
+    #: An RSU's grant day; an ESPP lot is set on its own bar.
+    granted: int | None = None
 
 
 def golden_espp(  # noqa: PLR0912, PLR0915 - one plain walk, the model's point
@@ -128,10 +130,30 @@ def _tax(pay: float, y: int, work: float, capital: float, points: float) -> list
     return [t.income, t.capital, t.surtax, t.insurance]
 
 
+def _linked(
+    time: Sequence[int], rate: Sequence[float], cpi: Sequence[float], lot: GLot, j: int, sold: float
+) -> tuple[float, float]:
+    """A share's work and capital, in shekels, its cost and benefit linked to the CPI (ES7)."""
+    base = lot.bar if lot.granted is None else _on_or_before(time, lot.granted)
+    rise = cpi[j] / cpi[base]
+    cost = lot.paid * rate[base]
+    linked = cost * rise
+    if sold >= cost:
+        gain = max(sold - max(cost, linked), 0.0)
+    else:
+        gain = min(sold - min(cost, linked), 0.0)
+    if gain <= 0:
+        return 0.0, gain
+    if time[j] < lot.capital_from:
+        return gain, 0.0
+    benefit = max(lot.reference - lot.paid, 0.0) * rate[base] * rise
+    return min(benefit, gain), gain - min(benefit, gain)
+
+
 def golden_settle(  # noqa: PLR0915 - one plain walk, the model's point
     time: Sequence[int], s: Sequence[float], rate: Sequence[float], lots: Sequence[GLot],
     sale: Sequence[int], *, monthly: float, growth: float, year0: int, points: float,
-    insurance: bool,
+    insurance: bool, cpi: Sequence[float] | None = None,
 ) -> list[dict[str, float]]:  # fmt: skip
     """Per lot: proceeds, work, capital, income, surtax, insurance, capital_tax, net."""
     last = len(time) - 1
@@ -155,6 +177,9 @@ def golden_settle(  # noqa: PLR0915 - one plain walk, the model's point
             k = gain - w
         work = w * lot.shares * x
         cap = k * lot.shares * x
+        if cpi is not None and not lot.track_3i:
+            w, k = _linked(time, rate, cpi, lot, j, price * x)
+            work, cap = w * lot.shares, k * lot.shares
         rows.append(
             {"proceeds": price * lot.shares * x, "work": disc if lot.track_3i else work,
              "capital": cap, "income": 0.0, "surtax": 0.0, "insurance": 0.0,
@@ -231,5 +256,5 @@ def golden_rsu(
             if bar < 0:
                 unvested += n
             else:
-                lots.append(GLot(bar, n, 0.0, a, _after(when, 24), False, 0.0))
+                lots.append(GLot(bar, n, 0.0, a, _after(when, 24), False, 0.0, when))
     return lots, unvested, skipped

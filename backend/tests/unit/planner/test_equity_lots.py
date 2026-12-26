@@ -268,9 +268,9 @@ def test_curve_ends_with_everything_valued_on_the_last_bar() -> None:
     assert c.time[-1] == time[-1]
 
 
-def test_years_and_unverified() -> None:
+def test_years_and_verified() -> None:
     assert years(np.array([_t("2019-12-31"), _t("2020-01-01")])).tolist() == [2019, 2020]
-    assert verified() is False
+    assert verified()
 
 
 def test_the_offering_s_24_months_count_from_its_own_start() -> None:

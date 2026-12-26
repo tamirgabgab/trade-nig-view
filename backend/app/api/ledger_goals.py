@@ -21,7 +21,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store
 from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, Today, israel_today
-from app.api.ledger_employer import Shares, shares, sold_today, terms_of, unknown_references
+from app.api.ledger_employer import (
+    Shares,
+    link_notes,
+    link_of,
+    shares,
+    sold_today,
+    terms_of,
+    unknown_references,
+)
 from app.api.ledger_sale import Desk, no_cost
 from app.api.ledger_stress import portfolio_of, saved_stand_ins
 from app.ledger import employer as emp
@@ -204,7 +212,7 @@ class _Past:
     def stocks(self, got: Shares, equity: Equity) -> list[engine.Stock] | str:
         """The employer's shares held today, or why one cannot be followed."""
         terms = terms_of(equity)
-        rate = self.work_rate(sold_today(self.today, got, equity)[0], equity)
+        rate = self.work_rate(sold_today(self.desk, got, equity)[0], equity)
         out: list[engine.Stock] = []
         p = self.portfolio(got.vested_lines)
         if p.excluded:
@@ -213,7 +221,7 @@ class _Past:
         for c in p.columns:
             prices = self.today.market.price_of(c.name)
             assert prices is not None  # noqa: S101 - it was valued
-            lots: list[tuple[float, float, float, int]] = []
+            lots: list[tuple[float, float, float, int, float, float]] = []
             for a in got.awards:
                 if a.symbol != c.name:
                     continue
@@ -221,8 +229,10 @@ class _Past:
                 in_3i = a.kind == "espp" and terms.track == "3i"
                 paid = a.price if known is None or not in_3i else known
                 after = emp.capital_from(a, terms).toordinal()
+                link = None if in_3i else link_of(self.desk, a, prices.currency, equity)
+                then, rise = (np.nan, 1.0) if link is None else (link.rate, link.rise)
                 lots += [
-                    (n, paid, np.inf if known is None else known, after)
+                    (n, paid, np.inf if known is None else known, after, then, rise)
                     for _, n in emp.held(a, self.today.day)
                 ]
             close = float(prices.close[-1])
@@ -237,6 +247,9 @@ class _Past:
                     engine.by_month(self.grid, c.growth)[1],
                     prices.currency == "USD",
                     rate,
+                    None
+                    if equity.linkage == "currency"
+                    else (np.array([x[4] for x in lots]), np.array([x[5] for x in lots])),
                 )
             )
         return out
@@ -350,7 +363,13 @@ def goals(
     if sum(g.employer for g in saved) > 1:
         shared.append("The employer's shares")
     counted = any(g.employer for g in saved)
-    said = [] if isinstance(got, str) else [*got.warnings, *unknown_references(today, got)]
+    said: list[str] = []
+    if not isinstance(got, str):
+        said = [
+            *got.warnings,
+            *unknown_references(today, got),
+            *link_notes(desk, got, settings.equity),
+        ]
     monthly = _monthly(desk)
     return LedgerGoals(
         goals=out,

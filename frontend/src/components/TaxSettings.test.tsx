@@ -38,6 +38,13 @@ describe('Settings › Tax (RM0)', () => {
     expect(part.disabled).toBe(true);
   });
 
+  it('taxes a study fund’s real gain, or by a stricter tick the nominal one (ES7)', () => {
+    const nominal = box('Tax a study fund’s nominal gain above its ceiling, not the real one');
+    expect(nominal.checked).toBe(false);
+    fireEvent.click(nominal);
+    expect(useSettingsStore.getState().planner.study_nominal).toBe(true);
+  });
+
   it('Strict counts losses against gains only; its first switch turns them off, and back', () => {
     fireEvent.click(radio('Strict'));
     expect(losses()).toEqual(LOSS_MODES.strict);

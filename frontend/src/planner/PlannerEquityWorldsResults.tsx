@@ -89,7 +89,7 @@ export function PlannerEquityWorldsResults({
         assumptions={result.assumptions}
       />
       {!result.verified && (
-        <Notice>Not verified: the tax rules are copied from their sources, unchecked (ES7).</Notice>
+        <Notice>Not verified: a tax rule used here was not read in an official document.</Notice>
       )}
       <div className={styles.grid}>
         <PlannerSelect label="Values" value={values} options={VALUES} onChange={setValues} />

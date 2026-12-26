@@ -209,10 +209,7 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
         ]}
       />
       {!plan.verified && (
-        <Notice>
-          Not verified: the tax rules (section 102, 3(i), the surtax, National Insurance) are copied
-          from their sources, unchecked (ES7).
-        </Notice>
+        <Notice>Not verified: a tax rule used here was not read in an official document.</Notice>
       )}
       <PlannerTable label="Sale rules compared" columns={rules} rows={plan.rules} />
       <PlannerHeading csv={`${name} lots`} rows={csvLots} fields={LOT_FIELDS}>

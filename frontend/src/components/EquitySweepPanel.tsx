@@ -189,8 +189,8 @@ export function EquitySweepPanel({ className }: { className?: string | undefined
           </table>
         )}
         <p className={f.note}>
-          Not verified: the section 102 rules are a model until checked with a tax adviser. Planning
-          only, not advice.
+          By section 102 as read in official documents on 26 December 2026, each gain in the share’s
+          currency. An estimate, not tax advice.
         </p>
       </div>
     </section>

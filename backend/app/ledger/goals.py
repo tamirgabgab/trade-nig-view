@@ -64,6 +64,7 @@ from app.ledger.stress import FIRST, Portfolio
 from app.models.bars import FloatArray, IntArray
 from app.planner.capital_gains import taxable
 from app.planner.deposits import add_months
+from app.planner.equity_lots import linked_parts
 from app.planner.equity_rules import CAPITAL_RATE
 from app.planner.income_tax import tax_year
 from app.planner.inflation import CpiPath
@@ -134,7 +135,7 @@ class Stock:
     units: FloatArray
     paid: FloatArray
     #: The 102 reference value; infinite when it is unknown: all of the gain is work income. Under
-    #: section 3(i) ``paid`` is it too, the discount having been taxed as salary at the purchase.
+    #: no trustee ``paid`` is it too, the discount having been taxed as salary at the purchase.
     reference: FloatArray
     #: The day (its ordinal) from which the gain above the reference is capital: the 24 months' end.
     capital_from: IntArray
@@ -144,6 +145,9 @@ class Stock:
     dollar: bool
     #: What a shekel of the work part pays.
     work_rate: float
+    #: Rows linked to the CPI (Settings > Equity): their shekel rate on their day (NaN: a row in
+    #: the share's currency), and the CPI's rise since. None: every row is in the currency.
+    link: tuple[FloatArray, FloatArray] | None = None
 
     @property
     def value(self) -> float:
@@ -340,11 +344,22 @@ def ends(
         after = stock.capital_from <= day.toordinal()
         cap = np.where(after, np.maximum(stock.reference - stock.paid, 0.0), np.inf)
         w = np.clip(gain, 0.0, cap)
+        k = gain - w
+        if stock.link is not None:
+            then, rise = stock.link
+            sold_at = price * np.reshape(x, (-1, 1))
+            work_, capital_ = linked_parts(
+                sold_at, stock.paid * then, cap * then, rise * level[:, None], after
+            )
+            # Back in the share's currency, as the other rows are.
+            own = np.isnan(then)
+            w = np.where(own, w, work_ / np.reshape(x, (-1, 1)))
+            k = np.where(own, k, capital_ / np.reshape(x, (-1, 1)))
         held += price[:, 0] * stock.units.sum() * x
         earned = (w @ stock.units) * x
         work += earned
         work_tax += earned * stock.work_rate
-        capital += ((gain - w) @ stock.units) * x
+        capital += (k @ stock.units) * x
     return Ends(
         (value, value_d),
         (cost, cost_d),

@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any
 
+import numpy as np
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -17,6 +18,7 @@ from app.api.deps import get_macro_service
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
 from app.models.bars import date_to_ts
+from app.planner.inflation import historical_cpi
 
 BODY: dict[str, Any] = {"salary": 40_000, "year": 2026, "growth_pct": 3}
 
@@ -59,7 +61,7 @@ def test_lots_are_priced_off_the_closes(e2e_client: TestClient) -> None:
         if lot["sold"]:
             assert lot["sale"] >= lot["capital_from"]
             assert lot["sale"] - lot["capital_from"] < 5 * 86_400
-    assert out["verified"] is False
+    assert out["verified"] is True
     assert any("Dividends" in w for w in out["assumptions"])
     # The offering's own start date (1 January, 1 July), not the bar before it.
     starts = {datetime.fromtimestamp(lot["start"], UTC).date() for lot in out["lots"]}
@@ -279,3 +281,50 @@ def test_both_plans_together_on_two_stocks(e2e_client: TestClient) -> None:
 )  # fmt: skip
 def test_bad_rsu_fields_are_422(e2e_client: TestClient, plans: dict[str, Any]) -> None:
     post_plans(e2e_client, 422, **plans)
+
+
+def test_the_cost_linked_to_the_cpi(e2e_client: TestClient) -> None:
+    """ES7: each part from the formula, off the response's own prices, the Bank of Israel's rate
+    on the day each cost was set and the CPI known then and at the sale; the default's numbers
+    are its own whether it is sent or left out."""
+    app: FastAPI = e2e_client.app  # pyright: ignore[reportAssignmentType]
+    macro: MacroService = app.state.macro_service
+    cpi, fx = historical_cpi(macro.get("cpi").data), macro.get("usd_ils_boi").data
+    plans: dict[str, Any] = {"espp": {"symbol": "AAPL", "start": "2021-01-01"}, "rsu": RSU}
+    plain = post_plans(e2e_client, **plans)
+    assert post_plans(e2e_client, linkage="currency", **plans)["lots"] == plain["lots"]
+    out = post_plans(e2e_client, linkage="cpi", **plans)
+    assert any("linked to the CPI" in w for w in out["assumptions"])
+    assert [lot["work"] for lot in out["lots"]] != [lot["work"] for lot in plain["lots"]]
+    checked = 0
+    for lot in out["lots"]:
+        if not lot["sold"]:
+            continue
+        # An ESPP's cost is set at the purchase, an RSU's value at the grant.
+        since = (lot["bought"] if lot["kind"] == "espp" else lot["start"]) // 86_400
+        rate = fx.values[fx.days <= since][-1]
+        first, last = cpi.at(np.array([since, lot["sale"] // 86_400]))
+        cost, value = (lot[k] * lot["shares"] * rate for k in ("price_paid", "reference"))
+        gain = lot["proceeds"] - cost
+        real = max(gain - max(cost * last / first - cost, 0), 0) if gain >= 0 else gain
+        work = min(max(value - cost, 0) * last / first, max(real, 0))
+        assert lot["work"] == pytest.approx(work, rel=1e-6)
+        assert lot["capital"] == pytest.approx(real - work, rel=1e-6, abs=0.01)
+        checked += 1
+    assert checked > 10
+
+
+def test_what_the_form_chooses_against_the_official_rule_is_said(e2e_client: TestClient) -> None:
+    def said(**plan: Any) -> str:
+        return " ".join(post(e2e_client, **plan)["assumptions"])
+
+    plain = said()
+    for words, plan in (
+        ("section 345A", {"insurance": False}),
+        ("form 926", {"period_start": "offering"}),
+        ("shekels is taxed on its nominal gain", {"symbol": "TEVA.TA"}),
+    ):
+        assert words not in plain
+        assert words in said(**plan)
+    # Without a trustee there are no 24 months.
+    assert "form 926" not in said(period_start="offering", track="3i")

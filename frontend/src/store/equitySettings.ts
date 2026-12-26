@@ -30,6 +30,7 @@ export const EQUITY_SETTINGS_DEFAULTS: EquitySettings = {
   growth_pct: 0,
   points: 2.25,
   insurance: true,
+  linkage: 'currency',
   index_symbol: 'SPY',
   // 1 January five years ago (the user's answer, 2026-12-05).
   start_years_back: 5,
@@ -142,6 +143,7 @@ export const EQUITY_WHOLE: readonly string[] = [
 const SALES = ['quick', 'capital', 'hold', 'keep'] as const;
 /** Each choice's options, as the backend's model says. */
 export const EQUITY_CHOICES: Readonly<Record<string, readonly (string | number)[]>> = {
+  linkage: ['currency', 'cpi'],
   'espp.leftover': ['carry', 'fraction', 'refund'],
   'espp.track': ['102', '3i'],
   'espp.period_start': ['purchase', 'offering'],

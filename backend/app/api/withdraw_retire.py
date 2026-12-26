@@ -37,6 +37,7 @@ from app.api.deps import (
 )
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import (
+    STUDY_GAIN,
     InvalidPlanError,
     boi_rates,
     fees_of,
@@ -340,18 +341,10 @@ def _vehicles(body: RetireRequest, first: dt.date, macro: Macro) -> list[Vehicle
     # The plan's own index (a random path keeps its draws), back to its first 1 January.
     own = cpi_path(spec, start, max(last, given), macro, anchor=start, cover=last)
     known = reaching_back(own, cpi_path(spec, min(january, given), start, macro, anchor=start))
-    terms = {
-        Kind.STUDY_FUND: market.vehicles.study_fund,
-        Kind.PROVIDENT_FUND: market.vehicles.provident_fund,
-    }
-    out: list[Vehicle] = []
-    for kind, t in terms.items():
-        given_vehicle = Vehicle(
-            kind, t.ceiling, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100
-        )
-        ceiling = ceilings(given_vehicle, known, [first.year])[first.year]
-        out.append(replace(given_vehicle, ceiling=ceiling))
-    return out
+    return [
+        replace(v, ceiling=ceilings(v, known, [first.year])[first.year])
+        for v in market.vehicles.terms()
+    ]
 
 
 def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
@@ -372,15 +365,16 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
                 "world's CPI on every 1 January (the study fund's frozen in 2025-2027, moved "
                 "with a window of history)",
                 f"A study fund pays {body.retire.early_pct:g}% on all it gives in its first 6 "
-                f"years (3 from age {body.retire.retirement_age}), then the tax on the nominal "
-                "gain of its part above the ceiling. A fund's loss is not carried forward",
+                f"years (3 from age {body.retire.retirement_age}), then the tax on its part above "
+                "the ceiling. A fund's loss is not carried forward",
+                STUDY_GAIN[vehicles[0].nominal],
                 "A provident fund is taken as a lump sum: the tax on its real gain at any age"
                 if body.retire.provident == "lump_sum"
                 else "A provident fund is taken as an annuity: the tax on its real gain until the "
                 "month of age 60 and nothing after, without its actuarial factor (the pension is "
                 "not modelled). Not confirmed: whether the annuity must be a recognized one",
-                "Chosen by the user, not confirmed officially: the study fund's rate on all both "
-                "its parts give and its nominal (not real) gain; the provident fund's gain taken "
+                "Chosen by the user: the study fund's early rate on all both its parts give, more "
+                "than the law, which leaves out your own deposits; the provident fund's gain taken "
                 "pro rata",
             ]
         )

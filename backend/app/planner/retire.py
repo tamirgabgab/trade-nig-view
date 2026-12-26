@@ -11,14 +11,14 @@ realization's deposits until the switch day :math:`E`.
 
 * the plain account: its lots as the Market tab would tax them on :math:`E`
   (``withdraw.handover``), and the loss it carries;
-* a fund: one lot an asset, its cost the vehicle's (the deposits for a study fund's part above its
-  ceiling, the deposits moved by the CPI to :math:`E` for a provident fund), so a withdrawal's
-  taxed gain is pro rata to the fund's;
+* a fund: one lot an asset, its cost the vehicle's (the deposits moved by the CPI to :math:`E`, for
+  a provident fund and for a study fund's part above its ceiling; the deposits themselves for the
+  latter with ``Vehicle.nominal``), so a withdrawal's taxed gain is pro rata to the fund's;
 * a provident fund's money above its ceiling waited in a market account: its lots join the plain
   account's.
 
-The cost of a fund's lot is on its own index level :math:`\\ell`: 1 for a study fund (a nominal
-gain) and the CPI for a provident fund (a real gain), and its dividends are reinvested whole, so
+The cost of a fund's lot is on its own index level :math:`\\ell`: the CPI for a real gain and 1 for
+a nominal one, and its dividends are reinvested whole, so
 selling everything on :math:`E` pays M5's tax.
 
 **The capital** (the plain account's money on the plan's first day :math:`F`, at a cost share)
@@ -32,7 +32,8 @@ history moves the plan, its lock and the birth date alike):
 
 * a study fund before its lock (``LOCK_YEARS`` after its first deposit, or ``RETIRED_YEARS`` once
   the member is of retirement age): the early rate on all that its two parts give; after it,
-  nothing within the ceiling and :math:`\\tau` of the nominal gain above it;
+  nothing within the ceiling and :math:`\\tau` of the real gain above it (the nominal one with
+  ``Vehicle.nominal``);
 * a provident fund: :math:`\\tau` of the real gain, as a lump sum at any age (the default); as an
   annuity, nothing from the month of age 60 (without its actuarial factor).
 """
@@ -60,6 +61,7 @@ from app.planner.vehicles import (
     VehicleParts,
     put_in,
     real_cost,
+    study_cost,
     vehicle_parts,
 )
 from app.planner.withdraw import (
@@ -211,11 +213,13 @@ def phase_one(terms: Terms, path: Realization, months: int) -> Switched:
         within_rows = [] if got is None else got.within_rows
         above_rows = [] if got is None else got.above_rows
         if vehicle.kind is Kind.STUDY_FUND:
+            taxed = nominal if vehicle.nominal else real
+            cost = study_cost(vehicle, above_rows, path.cpi, day_number(path.switch))
             pieces.append(
                 [
                     (account, _empty(account), 0.0),
                     (nominal, _fund(within, nominal, put_in(within_rows)), 0.0),
-                    (nominal, _fund(above, nominal, put_in(above_rows)), 0.0),
+                    (taxed, _fund(above, taxed, cost), 0.0),
                 ]
             )
         else:

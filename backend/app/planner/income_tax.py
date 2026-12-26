@@ -4,8 +4,8 @@ contributions. Defaults to start from, not tax advice.
 
 The numbers of 2022 to 2026 are copied from official tables (``YEARS``, each with its sources):
 the Israel Tax Authority's monthly withholding booklets, and the National Insurance Institute's
-rates and income limits. Every year is ``verified=False`` until ES7 checks the copy (the user's
-decision, 2026-12-05), and so is every modelling choice in ``RULES``.
+rates and income limits. ES7 compared every cell with them (ADR 0275), and read what ``RULES`` say
+in official documents; the model's own choices are in their ``choice``.
 
 **A year.** With :math:`B` the year's bracket table (annual slices :math:`[l_i, u_i)` at rate
 :math:`r_i`), :math:`p` credit points worth :math:`c` a month, work income :math:`W` (the
@@ -30,7 +30,10 @@ up to :math:`R` and the full rate :math:`b` up to the ceiling :math:`C`:
     N(m) = a \\min(m, R) + b\\,\\big(\\min(m, C) - R\\big)^+
 
 By month (the default), eleven months of :math:`S/12` and the sale month of :math:`S/12 + X`;
-by year, :math:`N` with :math:`12R` and :math:`12C` on :math:`S + X`.
+by year, :math:`N` with :math:`12R` and :math:`12C` on :math:`S + X`. An extra payment of 25% of
+the minimum wage or more is spread over the month it is paid in and the 11 before it
+(``insurance_month``), so by year is the one for a sale of shares (``equity_lots``; a calendar year
+stands for those twelve months), and by month the one for a few shekels more of a wage.
 
 **Years.** Before 2022 the 2022 table; 2027 is 2026's (the law froze the amounts in 2025-2027);
 from 2028 every amount moves by the CPI from 1 January 2027, without catching up the frozen years.
@@ -44,7 +47,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from app.models.equity import ASSUMED_CPI_PCT
-from app.planner.equity_rules import CAPITAL_RATE, EquityRule, Source
+from app.planner.equity_rules import (
+    CAPITAL_RATE,
+    READ,
+    EquityRule,
+    Source,
+    ordinance,
+)
 from app.planner.home import Bracket, bracket_tax
 
 #: A resident man's credit points (the 2022 booklet, chapter 7: a single man, 2.25).
@@ -76,7 +85,6 @@ _NII_2026 = Source(
     "https://www.btl.gov.il/Insurance/Rates/Pages/"
     "%d7%9c%d7%a2%d7%95%d7%91%d7%93%d7%99%d7%9d%20%d7%a9%d7%9b%d7%99%d7%a8%d7%99%d7%9d.aspx",
 )
-READ = "2026-12-05"
 
 
 def _booklet(year: int) -> Source:
@@ -100,7 +108,7 @@ class TaxYear:
     reduced_rate: float
     full_rate: float
     sources: tuple[Source, ...]
-    #: Required, no default: True only once ES7 checks the copy.
+    #: Required, no default: every cell was compared with its sources.
     verified: bool
     read: str = READ
 
@@ -123,7 +131,7 @@ YEARS: dict[int, TaxYear] = {
         0.035,
         0.12,
         (_booklet(2022), _NII_LIMITS, _NII_RATES),
-        verified=False,
+        verified=True,
     ),
     2023: TaxYear(
         2023,
@@ -137,7 +145,7 @@ YEARS: dict[int, TaxYear] = {
         0.035,
         0.12,
         (_booklet(2023), _NII_LIMITS, _NII_RATES),
-        verified=False,
+        verified=True,
     ),
     2024: TaxYear(
         2024,
@@ -151,7 +159,7 @@ YEARS: dict[int, TaxYear] = {
         0.035,
         0.12,
         (_booklet(2024), _NII_LIMITS, _NII_RATES),
-        verified=False,
+        verified=True,
     ),
     # January 2025's full rate was 12.16%; the year takes the 12.17% of February on.
     2025: TaxYear(
@@ -166,7 +174,7 @@ YEARS: dict[int, TaxYear] = {
         0.0427,
         0.1217,
         (_booklet(2025), _NII_LIMITS, _NII_RATES),
-        verified=False,
+        verified=True,
     ),
     2026: TaxYear(
         2026,
@@ -180,60 +188,65 @@ YEARS: dict[int, TaxYear] = {
         0.0427,
         0.1217,
         (_booklet(2026), _NII_2026, _NII_RATES),
-        verified=False,
+        verified=True,
     ),
 }
 
-_CHESHBONAI = Source("cheshbonai, the surtax", "https://cheshbonai.co.il/glossary/surtax")
+_NII_EXTRA = Source(
+    "National Insurance Institute, how an extra payment is counted in the income test",
+    "https://www.btl.gov.il/benefits/old_age/Conditions_of_eligibility/Pages/HacnasaZikna.aspx",
+)
+_POSITION_5 = Source(
+    "Israel Tax Authority, reportable position 05/2025, 6",
+    "https://www.gov.il/BlobFolder/policy/report-positions-05-2025/he/"
+    "IncomeTax_report-positions-05-2025.pdf",
+)
 
-#: The engine's choices where no table settles the question (``verified=False``).
+#: What the engine applies beside the tables, and its own choices.
 RULES: tuple[EquityRule, ...] = (
     EquityRule(
         "taxable_income",
-        "The engine takes the year's taxable work income; pension deposits' credits and "
-        "deductions are out of scope",
+        "The brackets apply to the year's taxable income",
         (_booklet(2026),),
-        verified=False,
-        choice="Taxable income, no pension (the user, 2026-12-05)",
-        read=READ,
+        verified=True,
+        choice="The engine is given the taxable work income: pension deposits' credits and "
+        "deductions are out of scope (the user, 2026-12-05)",
     ),
     EquityRule(
         "credit_points",
         "A resident single man has 2.25 credit points, a woman 2.75; children, a degree and a "
         "town add more",
         (_booklet(2022),),
-        verified=False,
+        verified=True,
         choice="A field, 2.25 by default (the user, 2026-12-05)",
-        read=READ,
     ),
     EquityRule(
         "capital_surtax",
         "From 2025, 2% more on taxable income from capital sources above the surtax threshold",
-        (_booklet(2025), _CHESHBONAI),
-        verified=False,
+        (_booklet(2025), _POSITION_5, ordinance("section 121B")),
+        verified=True,
         choice="Capital income counts against the threshold by itself, the Tax Authority's "
         "wording, not as the top slice of the year (the user, 2026-12-22)",
-        read=READ,
     ),
     EquityRule(
         "insurance_month",
-        "National Insurance and health are charged on a month's wage up to that month's ceiling",
-        (_NII_2026, _NII_LIMITS),
-        verified=False,
-        choice="A one-time work-income amount joins the wage of the month it is paid; the "
-        "year's twelve ceilings are an option on the form (the user, 2026-12-05)",
-        read=READ,
+        "National Insurance and health are charged on a month's wage up to that month's ceiling. "
+        "An extra payment under 25% of the minimum wage joins the month it is paid in; a larger "
+        "one is divided by 12 and joins that month and the 11 before it",
+        (_NII_2026, _NII_LIMITS, _NII_EXTRA),
+        verified=True,
+        choice="A sale of shares is measured against the calendar year's twelve ceilings, which "
+        "stands for the twelve months that end with it",
     ),
     EquityRule(
         "years",
-        "The income-tax amounts were frozen on 1 January 2025 to 2027 (the Economic Efficiency "
-        "Law, 26 December 2024); National Insurance's ceiling moves by the CPI each January",
+        "The income-tax amounts were frozen on 1 January 2025 to 2027; National Insurance's "
+        "ceiling moves each January",
         (_booklet(2026), _NII_2026),
-        verified=False,
+        verified=True,
         choice="2022-2026 from the tables, 2027 as 2026, then the CPI from 1 January 2027 "
         "without catching up (as M8's ceilings); without a CPI path an assumed 2% a year; "
         "before 2022 the 2022 table (the user, 2026-12-05)",
-        read=READ,
     ),
 )
 

@@ -103,7 +103,6 @@ _F1399 = (
     "individuals/he/Service_Pages_Income_tax_annual-report-2026_itc1399y-acc.pdf"
 )
 _LAW = "https://www.btl.gov.il/Laws1/02_0103_000000.pdf"
-_C26 = "https://www.capitax.co.il/Attachments/262002.pdf"
 _REGS = "https://www.btl.gov.il/Laws1/02_0103_100223.pdf"
 _I525 = "https://www.gov.il/BlobFolder/policy/inst-05-2025/he/IncomeTax_inst-05-2025.pdf"
 _F1325 = (
@@ -286,13 +285,15 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "foreign_credit_whole",
-        "The income of a source at a special rate has one ceiling, all of it together. After a "
-        "loss was set against the income, the whole tax paid abroad stands against that ceiling "
-        "(the example of 5.2, of a company). Tax that a treaty does not allow is no credit",
-        "Income Tax Circular 26/2002, 2.3.3, 4.1.2 and 5.2, as Capitax keeps it",
-        _C26,
-        "2026-12-24",
-        verified=False,
+        "The tax paid abroad on a source's income is credited up to Israel's tax on that income, "
+        "one ceiling for all the source's income at a special rate, so what a loss set against "
+        "the income leaves of Israel's tax is the ceiling of the whole tax paid. Circular 26/2002 "
+        "(2.3.3, 4.1.2 and the example of 5.2, of a company) says the same, read only as Capitax "
+        "keeps it. Tax that a treaty does not allow is no credit",
+        "The Income Tax Ordinance, sections 200(a) and 204(b), the National Insurance Institute's "
+        "copy",
+        _LAW,
+        "2026-12-26",
     ),
     Rule(
         "credit_years",

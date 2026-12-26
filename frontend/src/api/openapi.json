@@ -32081,6 +32081,15 @@
             "title": "Insurance",
             "default": true
           },
+          "linkage": {
+            "type": "string",
+            "enum": [
+              "currency",
+              "cpi"
+            ],
+            "title": "Linkage",
+            "default": "currency"
+          },
           "index_symbol": {
             "type": "string",
             "maxLength": 20,
@@ -32791,7 +32800,7 @@
           "capital_from": {
             "type": "integer",
             "title": "Capital From",
-            "description": "When its 24 months end (3(i): the purchase)"
+            "description": "When its 24 months end (no trustee: the purchase)"
           },
           "sold": {
             "type": "boolean",
@@ -32823,7 +32832,7 @@
           "work": {
             "type": "number",
             "title": "Work",
-            "description": "The work-income part, ₪ (3(i): the discount at purchase)"
+            "description": "The work-income part, ₪ (no trustee: the discount, at the purchase)"
           },
           "capital": {
             "type": "number",
@@ -32945,6 +32954,16 @@
             "title": "Insurance",
             "description": "National Insurance and health on the work-income part",
             "default": true
+          },
+          "linkage": {
+            "type": "string",
+            "enum": [
+              "currency",
+              "cpi"
+            ],
+            "title": "Linkage",
+            "description": "What a lot's price paid and reference value are linked to until its sale: the share's currency (by the company's choice in its plan) or the CPI",
+            "default": "currency"
           },
           "index_symbol": {
             "type": "string",
@@ -33757,6 +33776,16 @@
             "title": "Insurance",
             "description": "National Insurance and health on the work-income part",
             "default": true
+          },
+          "linkage": {
+            "type": "string",
+            "enum": [
+              "currency",
+              "cpi"
+            ],
+            "title": "Linkage",
+            "description": "What a lot's price paid and reference value are linked to until its sale: the share's currency (by the company's choice in its plan) or the CPI",
+            "default": "currency"
           },
           "index_symbol": {
             "type": "string",
@@ -64568,6 +64597,11 @@
               "deposit_pct": 0.0
             }
           },
+          "study_nominal": {
+            "type": "boolean",
+            "title": "Study Nominal",
+            "default": false
+          },
           "retirement_age": {
             "type": "integer",
             "maximum": 75.0,
@@ -88491,6 +88525,18 @@
               "deposit_pct": 0.0,
               "gains_pct": 25.0
             }
+          },
+          "study_nominal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Nominal",
+            "description": "A study fund's gain above its ceiling is the nominal one; null: Settings > Tax's (off: the real one, ES7)"
           }
         },
         "type": "object",

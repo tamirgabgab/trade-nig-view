@@ -115,6 +115,7 @@ def test_the_index_leg_by_hand() -> None:
     h = _Held(
         Bars(np.arange(3) * DAY, np.ones(3), np.ones(3)), Lots.__new__(Lots), none,
         np.array([100.0, 0.0, 120.0]), np.array([2.0, 2.0, 2.5]), none, np.zeros(0),
+        None,
     )  # fmt: skip
     gross, net = _in_index(h, np.array([0, 1]), np.array([1000.0, 500.0]), 2)
     np.testing.assert_allclose(gross, [1500.0, 500.0], rtol=1e-12)
@@ -328,6 +329,14 @@ def test_the_proceeds_are_the_lots_net_and_the_refunds_before_the_end() -> None:
     ).net
     lots = np.array([k != "refund" for k in got.kind])
     np.testing.assert_allclose(np.sort(got.amount[lots]), np.sort(net), rtol=1e-12)
+    # Linked to the CPI (ES7): the same lots, the engine's own net by the index on the bars.
+    index = h.cpi.at(b.days)
+    linked = settle(
+        b.time, b.close, b.rate, e.lots, np.where(sale >= 0, sale, len(b.time) - 1), t.salary,
+        cpi=index,
+    ).net  # fmt: skip
+    by_cpi = proceeds(h.stocks, t, end, h.cpi)
+    np.testing.assert_allclose(np.sort(by_cpi.amount[lots]), np.sort(linked), rtol=1e-12)
     # The refunds, and the offering still running at the end refunded on the last bar: what
     # the full history paid into it before the end.
     full = espp_lots(h.stocks["X"].time, h.stocks["X"].close, h.stocks["X"].rate, plan, t.salary,

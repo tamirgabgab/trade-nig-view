@@ -42,7 +42,7 @@ def _check_bands(out: dict[str, Any]) -> None:
         assert len(w["end"]) == len(w["end_real"]) == out["count"]
         assert w["stats"]["p10"] <= w["stats"]["median"] <= w["stats"]["p90"]
     assert 0.0 <= out["won"] <= 1.0
-    assert out["verified"] is False
+    assert out["verified"] is True
 
 
 def test_every_start_of_history(e2e_client: TestClient) -> None:
@@ -136,3 +136,11 @@ def test_refusals(e2e_client: TestClient) -> None:
     assert "before the last bar" in post(e2e_client, 422, years=1)["detail"]
     response = e2e_client.post("/api/planner/equity-worlds", json={"salary": 40_000, "year": 2026})
     assert response.status_code == 422, response.text
+
+
+def test_the_worlds_cost_linked_to_the_cpi(e2e_client: TestClient) -> None:
+    plain = post(e2e_client, mode="history", years=3)
+    linked = post(e2e_client, mode="history", years=3, linkage="cpi", insurance=False)
+    assert linked["hold"]["end"] != plain["hold"]["end"]
+    assert any("linked to the CPI" in w for w in linked["assumptions"])
+    assert any("section 345A" in w for w in linked["assumptions"])

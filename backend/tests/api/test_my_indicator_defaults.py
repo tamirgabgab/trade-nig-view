@@ -83,6 +83,8 @@ NEW = {
     "navigator",  # UT8: the strip under the chart
     "portfolio",  # XY14, XY15: Settings > Portfolio
     "objective",  # TY0: Settings > Planner > What counts as better
+    "linkage",  # ES7: Settings > Equity > Cost linked to
+    "study_nominal",  # ES7: Settings > Tax
     "losses",  # RM0: Settings > Tax
     "lanes",  # LK9b: the names, colours and buses of the Logic analyzer's lanes
     "lane_style",  # LK9b: a line or filled blocks

@@ -2,9 +2,9 @@
 hishtalmut) and an investment provident fund (kupat gemel lehashkaa), on the account's own
 deposits, mix and buy prices. Defaults to start from, not advice.
 
-Every number and rule below is from an official Israeli document read on 2026-12-03
-(``FACTS``, each with its source); those no official source confirmed are ``verified=False`` and
-are said on screen. No statute or regulation text was read: the documents restate the law.
+Every number and rule below is from an official Israeli document (``FACTS``, each with its source
+and the day it was read; ES7 read the Income Tax Ordinance too, ADR 0275); those no official
+source confirmed are ``verified=False`` and are said on screen.
 
 **The ceiling.** A calendar year's deposits fill its ceiling first come, first in, and a deposit
 that crosses it is split on its own day. A ceiling moves on 1 January by the CPI of the year
@@ -22,8 +22,9 @@ account's own prices on the same days, and is rebalanced when the account is. At
 
 - study fund, within the ceiling: exempt (6 years after its first deposit; before that its money
   is locked, said on screen);
-- study fund, above it, a separate part: :math:`\\tau \\max(V - \\sum_j D_j, 0)` (the nominal gain:
-  whether nominal or real is not settled officially);
+- study fund, above it, a separate part: the real gain (section 3(e4)(1)) as the provident fund's
+  below; with Settings > Tax's strict choice (``nominal``), as before ES7,
+  :math:`\\tau \\max(V - \\sum_j D_j, 0)`;
 - provident fund, a lump sum: :math:`\\tau \\max(V - \\sum_j D_j I_{\\text{end}} / I_{t_j}, 0)` (the
   real gain); as an annuity (from 60): no tax;
 - provident fund, above its ceiling: the market account's, with its own fees and taxes.
@@ -88,6 +89,9 @@ class Vehicle:
     deposit_fee: float = 0.0
     #: On the taxed gain of a withdrawal.
     gains_tax: float = GAINS_TAX_PCT / 100
+    #: A study fund's gain above its ceiling is the nominal one (the strict choice, ES7), not the
+    #: real one.
+    nominal: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +138,9 @@ _CIRCULAR_2013 = (
     "https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-02-2013/he/"
     "Policy_IncomeTaxInst_hoz02-2013.pdf"
 )
+_LAW = "https://www.btl.gov.il/Laws1/02_0103_000000.pdf"
+#: The Ordinance was read on this day (ES7).
+LAW_READ = "2026-12-26"
 #: The withdrawals' rules (M6) were read on this day.
 WITHDRAWALS_READ = "2026-12-04"
 
@@ -160,12 +167,14 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "study_above",
-        "Gains on deposits above the ceiling are a separate part taxed at no more than 25%; "
-        "whether on the nominal or the real gain is not settled: the model takes the nominal, "
-        "chosen by the user (2026-12-04), not confirmed officially",
-        "Israel Tax Authority, the 2025 annual-return guide, section 15",
-        _GUIDE,
-        verified=False,
+        "Gains on deposits above the ceiling are a separate part, interest income taxed at no "
+        "more than 25%, and the part of them equal to the deposits' linkage differences is not "
+        "interest but linkage differences: the real gain is taxed. A strict choice in Settings > "
+        "Tax takes the nominal gain (the user, 2026-12-26)",
+        "The Income Tax Ordinance, section 3(e4)(1), the National Insurance Institute's copy; the "
+        "25%: Israel Tax Authority, the 2025 annual-return guide, section 15",
+        _LAW,
+        LAW_READ,
     ),
     Fact(
         "study_fee",
@@ -211,9 +220,9 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "study_early",
         "Before its lock a study fund withholds 47% of a withdrawal, and its gains are income not "
-        "from personal exertion (31% to 47% in 2026); which parts are taxed is not confirmed: "
-        "the model takes the rate entered on all that both parts give, chosen by the user "
-        "(2026-12-04), not confirmed officially",
+        "from personal exertion (31% to 47% in 2026). Not modelled: the employee's own deposits, "
+        "already taxed, are not income. The model takes the rate entered on all that both parts "
+        "give, more than the law, chosen by the user (2026-12-04)",
         "Israel Tax Authority, the 2026 withholding booklet, chapter 7 (47%); the 2025 "
         "annual-return guide, section 11",
         _BOOKLET,
@@ -230,17 +239,17 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "study_above_real",
         "The Ministry of Finance's chief economist reads the exemption as 25% of the real gains "
-        "(the nominal gains less the CPI's rise); the model keeps the nominal gain",
+        "(the nominal gains less the CPI's rise)",
         "The Ministry of Finance's chief economist, October 2025, a footnote",
         _MOF_STUDY,
         WITHDRAWALS_READ,
-        verified=False,
     ),
     Fact(
         "provident_partial",
-        "A partial lump sum pays 25% of its real gain; how a partial withdrawal's gain is "
-        "computed is not confirmed: the model takes it pro rata, the fund's own share of gain, "
-        "chosen by the user (2026-12-04), not confirmed officially",
+        "A partial lump sum pays 25% of its real gain, taken pro rata, the fund's own share of "
+        "gain (the user, 2026-12-04). Section 3(e4)(3) of the Ordinance says so of an investment "
+        "provident fund in Wikisource's text; the official copy read is older and says it of "
+        "another fund only",
         "The Civil Service Commission, the retirement guide, 11th edition, January 2026",
         _CSC_GUIDE,
         WITHDRAWALS_READ,
@@ -255,9 +264,11 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "provident_recognized",
-        "Whether the annuity must be a recognized one, paid by a pension fund or an insurer, is "
-        "not confirmed: as an annuity (the user's choice on the form; a lump sum by default) the "
-        "model takes every withdrawal from 60 as untaxed, without an actuarial factor",
+        "The gains are exempt under the conditions of section 22(a1) of the provident-funds law "
+        "(the 2025 annual-return guide, section 9(18b)), which were not read: whether the annuity "
+        "must be paid by a pension fund or an insurer is not confirmed. As an annuity (the user's "
+        "choice on the form; a lump sum by default) the model takes every withdrawal from 60 as "
+        "untaxed, without an actuarial factor",
         "Israel Tax Authority, circular 2/2013 (a recognized annuity, before the investment "
         "provident fund existed)",
         _CIRCULAR_2013,
@@ -424,6 +435,13 @@ def real_cost(rows: Sequence[tuple[int, Deposit]], cpi: CpiPath, day: int) -> fl
     return float((amounts * cpi.at(np.array([day])) / cpi.at(days)).sum())
 
 
+def study_cost(
+    vehicle: Vehicle, rows: Sequence[tuple[int, Deposit]], cpi: CpiPath, day: int
+) -> float:
+    """What a study fund's gain above its ceiling is measured from on ``day``."""
+    return put_in(rows) if vehicle.nominal else real_cost(rows, cpi, day)
+
+
 def _fees(ran: MarketResult | None) -> float:
     return 0.0 if ran is None else ran.deposit_fees + ran.account_fees + ran.commissions
 
@@ -472,7 +490,7 @@ def run_vehicles(
         vehicle, within, above = got.vehicle, got.within_rows, got.above_rows
         rate = vehicle.gains_tax
         if vehicle.kind is Kind.STUDY_FUND:
-            tax = rate * max(_value(got.above) - put_in(above), 0.0)
+            tax = rate * max(_value(got.above) - study_cost(vehicle, above, cpi, end_day), 0.0)
             value = _value(got.within) + _value(got.above)
             first = min(d.day for d in deposits)
             unlocked = add_months(first, 12 * LOCK_YEARS)

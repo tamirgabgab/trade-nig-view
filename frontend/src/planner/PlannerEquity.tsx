@@ -24,6 +24,7 @@ import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import type { EquityView } from './equityPlan.ts';
 import { EquityDefaultButtons } from './EquityDefaultButtons.tsx';
+import { INSURANCE_NOTE, LINKAGE, LINKAGE_NOTE } from './equityNames.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityEspp } from './PlannerEquityEspp.tsx';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
@@ -202,7 +203,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               {(!t.verified || t.assumed) && (
                 <Notice>
                   {!t.verified &&
-                    'Not verified: the tables are copied from the Tax Authority’s and National Insurance’s, unchecked (ES7). '}
+                    'Not verified: a rule of these tables was not read in an official document. '}
                   {t.assumed &&
                     `From 2027 National Insurance’s limits, and from 2028 the tax amounts, move by an assumed ${format(t.assumed_cpi_pct, 'percent')} CPI a year.`}
                 </Notice>
@@ -232,7 +233,17 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               />
               National Insurance and health on the work income
             </label>
+            <PlannerSelect
+              label="Cost linked to"
+              value={data.linkage}
+              options={LINKAGE}
+              onChange={(linkage) => {
+                data.update({ linkage });
+              }}
+            />
           </div>
+          {!data.insurance && <p className={styles.note}>{INSURANCE_NOTE}</p>}
+          <p className={styles.note}>{LINKAGE_NOTE}</p>
           <PlannerLearn page="section-102">Section 102</PlannerLearn>
         </Card>
         <div className={styles.actions}>

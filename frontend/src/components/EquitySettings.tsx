@@ -3,10 +3,14 @@ import { MONTHS } from '../planner/equityPlan.ts';
 import {
   EVERY,
   GRANT_IN,
+  INSURANCE_NOTE,
   LEFTOVER,
+  LINKAGE,
+  LINKAGE_NOTE,
   METHOD_NAMES,
   MODE_NAMES,
   PERIOD,
+  PERIOD_NOTE,
   RSU_SALES,
   TRACK,
 } from '../planner/equityNames.ts';
@@ -114,6 +118,11 @@ export function EquitySettings() {
         </div>
         {choice('start_month', 'Start month', named(MONTHS))}
         {check('insurance', 'National Insurance and health on the work income')}
+        {!e.insurance && <p className={styles.hint}>{INSURANCE_NOTE}</p>}
+        {choice('linkage', 'Cost linked to', named(LINKAGE), true)}
+        <p className={styles.hint}>
+          {LINKAGE_NOTE} The real portfolio’s employer shares and goals use this one too.
+        </p>
         <p className={styles.hint}>
           The Equity tab’s fields follow these until a value is typed there; Reset inputs puts them
           back. The stocks, the salary and the savings are each plan’s own.
@@ -131,6 +140,9 @@ export function EquitySettings() {
         {choice('espp.leftover', 'Leftover', named(LEFTOVER), true)}
         {choice('espp.track', 'Track', named(TRACK), true)}
         {choice('espp.period_start', 'The 24 months start at', named(PERIOD), true)}
+        {e.espp.track === '102' && e.espp.period_start === 'offering' && (
+          <p className={styles.hint}>{PERIOD_NOTE}</p>
+        )}
         {choice('espp.sale', 'ESPP sale', named(SALE_NAMES), true)}
       </fieldset>
       <fieldset className={styles.group}>

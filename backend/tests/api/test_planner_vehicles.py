@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import planner as planner_api
+from app.api.planner import STUDY_GAIN
 
 
 @pytest.fixture
@@ -38,7 +39,8 @@ def market(client: TestClient, **changes: Any) -> dict[str, Any]:
 def test_the_presets_are_2026s(client: TestClient) -> None:
     # The request's defaults, in the OpenAPI document the frontend's form is checked against.
     schemas = client.get("/api/openapi.json").json()["components"]["schemas"]
-    got = {k: v["default"] for k, v in schemas["VehiclesIn"]["properties"].items()}
+    fields = schemas["VehiclesIn"]["properties"]
+    got = {k: fields[k]["default"] for k in ("study_fund", "provident_fund")}
     assert got["study_fund"] == pytest.approx(
         {"ceiling": 18_854.0, "management_pct": 0.55, "deposit_pct": 0.0, "gains_pct": 25.0}
     )
@@ -96,7 +98,7 @@ def test_a_scenario_moves_the_ceilings_of_a_plan_before_2026(client: TestClient)
     assert high["vehicles"][0]["above"] > study["above"]
 
 
-def test_the_vehicles_are_asked_for_and_say_what_is_not_confirmed(client: TestClient) -> None:
+def test_the_vehicles_are_asked_for_and_say_which_gain_is_taxed(client: TestClient) -> None:
     plain = market(client)
     assert plain["vehicles"] == []
     assert not any("Savings vehicles" in w for w in plain["assumptions"])
@@ -104,9 +106,30 @@ def test_the_vehicles_are_asked_for_and_say_what_is_not_confirmed(client: TestCl
     assert [v["kind"] for v in body["vehicles"]] == ["study_fund", "provident_fund"]
     warnings = " ".join(body["assumptions"])
     assert "Savings vehicles" in warnings
-    assert "Chosen by the user (2026-12-04), not confirmed officially" in warnings
+    assert STUDY_GAIN[False] in body["assumptions"]
     # The market account's own numbers do not move.
     assert body["summary"] == plain["summary"]
+
+
+def test_the_study_fund_is_taxed_on_its_real_gain_unless_settings_are_strict(
+    client: TestClient,
+) -> None:
+    def study(**vehicles: Any) -> dict[str, Any]:
+        body = market(client, vehicles=vehicles, inflation={"mean_pct": 3})
+        return body["vehicles"][0] | {"assumptions": body["assumptions"]}
+
+    real, strict = study(), study(study_nominal=True)
+    assert real["tax"] < strict["tax"]
+    assert STUDY_GAIN[True] in strict["assumptions"]
+    # Settings > Tax's choice is a new plan's; one that says its own keeps it.
+    settings = client.get("/api/settings").json()
+    settings["settings"]["planner"]["study_nominal"] = True
+    put = client.put(
+        "/api/settings", json={"revision": settings["revision"], "settings": settings["settings"]}
+    )
+    assert put.status_code == 200, put.text
+    assert study()["tax"] == strict["tax"]
+    assert study(study_nominal=False)["tax"] == real["tax"]
 
 
 def test_a_random_inflation_path_moves_the_ceilings_by_its_own_draws(

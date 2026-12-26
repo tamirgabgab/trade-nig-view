@@ -91,6 +91,7 @@ export function planRequest(
     year: now,
     points: data.points,
     insurance: data.insurance,
+    linkage: data.linkage,
     index_symbol: data.indexSymbol,
     ...(cpi === undefined ? {} : { assumed_cpi_pct: cpi }),
   };

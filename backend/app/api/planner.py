@@ -341,12 +341,38 @@ def _preset(kind: Kind) -> VehicleIn:
     )
 
 
-class VehiclesIn(BaseModel):
+class VehiclesIn(FromSettings):
     """The study fund and the provident fund, beside the market account. The defaults are the
     2026 presets (``app.planner.vehicles``), which the frontend's form starts from."""
 
     study_fund: VehicleIn = _preset(Kind.STUDY_FUND)
     provident_fund: VehicleIn = _preset(Kind.PROVIDENT_FUND)
+    study_nominal: bool | None = Field(
+        default=None,
+        description="A study fund's gain above its ceiling is the nominal one; null: Settings > "
+        "Tax's (off: the real one, ES7)",
+    )
+
+    def with_settings(self, p: Planner) -> Self:
+        if self.study_nominal is not None:
+            return self
+        return self.model_copy(update={"study_nominal": p.study_nominal})
+
+    def terms(self) -> list[Vehicle]:
+        return [
+            Vehicle(
+                kind,
+                v.ceiling,
+                v.management_pct / 100,
+                v.deposit_pct / 100,
+                v.gains_pct / 100,
+                nominal=bool(self.study_nominal),
+            )
+            for kind, v in (
+                (Kind.STUDY_FUND, self.study_fund),
+                (Kind.PROVIDENT_FUND, self.provident_fund),
+            )
+        ]
 
 
 class DepositRuleIn(BaseModel):
@@ -791,14 +817,18 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
     return [Assumption(n) for n in notes]
 
 
-VEHICLE_NOTES = (
+VEHICLE_NOTE = (
     "Savings vehicles: a ceiling moves on every 1 January by the plan's CPI, from 2026's; the "
     "study fund's stays frozen in 2025-2027, as the law says. A fund is taxed once, on its "
     "payout less its deposits, without the tax shield. The annuity is the provident fund "
-    "untaxed (only a pension from 60 is); the pension itself is not modelled",
-    "Chosen by the user (2026-12-04), not confirmed officially: the study fund's tax on the "
-    "nominal gain above its ceiling",
+    "untaxed (only a pension from 60 is); the pension itself is not modelled"
 )
+STUDY_GAIN = {
+    False: "Above its ceiling a study fund's real gain is taxed, by section 3(e4)(1) of the "
+    "Ordinance",
+    True: "Above its ceiling a study fund's nominal gain is taxed, by Settings > Tax: stricter "
+    "than the law, which taxes the real one",
+}
 
 
 VEHICLES_RULED = Assumption(
@@ -824,19 +854,12 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
     )
     before = cpi_path(spec, min(january, ceiling_day), ran.first, macro, anchor=ran.first)
     ceiling_cpi = reaching_back(own, before)
-    terms = {
-        Kind.STUDY_FUND: body.vehicles.study_fund,
-        Kind.PROVIDENT_FUND: body.vehicles.provident_fund,
-    }
     got = run_vehicles(
         [a.data for a in ran.assets],
         [Deposit(row.day, row.amount) for row in ran.result.deposits],
         body.end,
         ran.result,
-        vehicles=[
-            Vehicle(kind, t.ceiling, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100)
-            for kind, t in terms.items()
-        ],
+        vehicles=body.vehicles.terms(),
         fees=fees_of(body),
         taxes=taxes_of(body),
         cpi=ran.cpi,
@@ -1072,9 +1095,9 @@ def with_rule(summary: Summary, rule: DepositRuleOut | None, ran: Accumulated) -
     )
 
 
-EQUITY_UNVERIFIED = Assumption(
-    "Not verified: the Equity tab's deposits are taxed by section 102 rules copied from "
-    "secondary sources, unchecked (ES7)"
+EQUITY_TAXED = Assumption(
+    "The Equity tab's deposits are after section 102's tax, by rules read in official documents "
+    "(2026-12-26): an estimate, not tax advice"
 )
 
 
@@ -1083,12 +1106,12 @@ def with_equity(
     warnings: list[str],
 ) -> tuple[MarketRequest, list[EquityDepositOut]]:  # fmt: skip
     """``body`` with the Equity tab's proceeds among its deposits (ES5), and those deposits;
-    their notes (the dollar's source, "Not verified") go to ``warnings``."""
+    their notes (the dollar's source, the tax's rules) go to ``warnings``."""
     if body.equity is None:
         return body, []
     got = equity_deposits(body.equity, body.end, service, macro, universe, warnings)
     if got:
-        warnings.append(EQUITY_UNVERIFIED)
+        warnings.append(EQUITY_TAXED)
     deposits = [*body.deposits, *(DepositIn(date=d.date, amount=d.amount) for d in got)]
     if len(deposits) > MAX_DEPOSITS:
         raise PlanError(
@@ -1107,8 +1130,9 @@ def _run(
     result, assets, fx, cpi = ran.result, ran.assets, ran.fx, ran.cpi
     warnings = [*ran.warnings, *(n for n in notes if n not in ran.warnings)]
     vehicles = [] if body.vehicles is None else vehicles_of(body, ran, macro)
-    if vehicles:
-        warnings.extend(map(Assumption, VEHICLE_NOTES))
+    if vehicles and body.vehicles:
+        study = STUDY_GAIN[bool(body.vehicles.study_nominal)]
+        warnings.extend((Assumption(VEHICLE_NOTE), Assumption(study)))
     first, last = ran.first, ran.last
     lots: dict[int, list[LotOut]] = {}
     for lot in result.lots:

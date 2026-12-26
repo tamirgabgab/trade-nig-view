@@ -21,7 +21,7 @@ def test_the_year_is_the_engines(client: TestClient) -> None:
     assert out["insurance"] == pytest.approx(tax.insurance)
     assert out["total"] == pytest.approx(tax.total)
     assert out["net"] == pytest.approx(300_000.0 - tax.total)
-    assert out["verified"] is False
+    assert out["verified"] is True
     assert out["assumed"] is False
 
 

@@ -208,15 +208,43 @@ def terms_of(equity: Equity) -> emp.Terms:
     return emp.Terms(e.track, e.period_start, e.offering_months)
 
 
-def sold_today(today: Today, got: Shares, equity: Equity) -> tuple[float, float]:
+def link_of(desk: Desk, a: emp.Award, currency: str, equity: Equity) -> emp.Link | None:
+    """What ``a``'s cost is linked to the CPI by; None: it stays in its share's currency."""
+    ix = desk.indexes
+    rate = ix.rate(a.day) if currency == "USD" else 1.0
+    if equity.linkage == "currency" or rate is None:
+        return None
+    return emp.Link(rate, ix.rise(a.day, desk.day))
+
+
+def link_notes(desk: Desk, got: Shares, equity: Equity) -> list[str]:
+    """What is missing to link the held awards to the CPI."""
+    if equity.linkage == "currency":
+        return []
+    return [
+        *desk.no_index,
+        *(
+            f"{a.symbol} {a.day.isoformat()}: no dollar rate on its day, so its cost stays in "
+            "dollars"
+            for a in got.awards
+            if (p := desk.today.market.price_of(a.symbol)) is not None
+            and got.held[a.id] > 0
+            and link_of(desk, a, p.currency, equity) is None
+        ),
+    ]
+
+
+def sold_today(desk: Desk, got: Shares, equity: Equity) -> tuple[float, float]:
     """The work income and the capital gain of selling all that is held today."""
+    today = desk.today
     work = capital = 0.0
     for a in got.awards:
         prices = today.market.price_of(a.symbol)
         if prices is None or a.symbol not in got.price:
             continue
         rate = got.price[a.symbol] / float(prices.close[-1])
-        w, k = emp.parts(a, today.day, prices, rate, terms_of(equity))
+        link = link_of(desk, a, prices.currency, equity)
+        w, k = emp.parts(a, today.day, prices, rate, terms_of(equity), link)
         work += w
         capital += k
     return work, capital
@@ -263,7 +291,7 @@ def employer_shares(
     desk.need_dollars()
     today, equity = desk.today, settings.equity
     got = shares(store, today)
-    work, capital = sold_today(today, got, equity)
+    work, capital = sold_today(desk, got, equity)
     besides, unused = _besides(desk)
     owed = emp.tax(
         work,
@@ -306,7 +334,11 @@ def employer_shares(
             )
             for r in emp.exposure(today.lines, got.vested_lines, got.unvested_lines)
         ],
-        warnings=[*got.warnings, *unknown_references(today, got)],
+        warnings=[
+            *got.warnings,
+            *unknown_references(today, got),
+            *link_notes(desk, got, equity),
+        ],
     )
 
 

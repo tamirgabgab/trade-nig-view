@@ -329,3 +329,14 @@ def test_a_baskets_fees_are_of_an_account_kept_by_its_balances(client: TestClien
     assert client.put(f"/api/ledger/baskets/{study}", json=basket).status_code == 204
     [after] = read(client)["goals"]
     assert after["outlook"] == before["outlook"]
+
+
+def test_the_employers_cost_linked_to_the_cpi(client: TestClient) -> None:
+    portfolio(client)
+    award(client, RSU)
+    goal(client, employer=True, accounts=[])
+    plain = read(client)["goals"][0]["outlook"]
+    setting(client, "equity", linkage="cpi")
+    linked = read(client)["goals"][0]["outlook"]
+    assert linked["history"]["median"] != plain["history"]["median"]
+    assert linked["history"]["median"] == pytest.approx(plain["history"]["median"], rel=0.2)

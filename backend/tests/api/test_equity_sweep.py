@@ -33,7 +33,7 @@ def test_the_default_sweep_every_5_bars_of_5_years_held_24_months(e2e_client: Te
     # The purchases from 5 years back of the last bar; the later 2 years cannot be sold yet.
     assert stats["skipped"] > 0
     assert stats["independent"] is not None
-    assert out["verified"] is False
+    assert out["verified"] is True
 
 
 def test_a_case_is_the_comparison_read_at_its_sale_bar(e2e_client: TestClient) -> None:

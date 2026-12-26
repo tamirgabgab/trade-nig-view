@@ -22,6 +22,7 @@ from app.planner.income_tax import (
     tax_year,
     year_tax,
 )
+from tests.unit.planner.test_equity_rules import OFFICIAL_HOSTS
 
 RTOL = 1e-9
 ATOL = 1e-12
@@ -147,12 +148,12 @@ def test_a_year_cannot_be_made_without_saying_whether_it_was_verified() -> None:
     assert verified.default is MISSING
 
 
-def test_every_year_and_rule_names_its_sources_and_none_is_verified() -> None:
+def test_every_year_and_rule_names_its_official_sources() -> None:
     for item in (*YEARS.values(), *RULES):
         assert item.sources
         assert item.read
-        assert all(s.name and s.url.startswith("https://") for s in item.sources)
-        assert item.verified is False
+        assert all(s.name and s.url.startswith(OFFICIAL_HOSTS) for s in item.sources)
+        assert item.verified
     assert len({r.id for r in RULES}) == len(RULES)
 
 

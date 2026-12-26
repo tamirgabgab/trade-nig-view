@@ -45,6 +45,7 @@ export const PLANNER_DEFAULTS: PlannerSettings = {
   // The backend's 2026 presets (`app.planner.vehicles.PRESETS`).
   study_fund: { ceiling: 18_854, management_pct: 0.55, deposit_pct: 0 },
   provident_fund: { ceiling: 81_711, management_pct: 0.64, deposit_pct: 0 },
+  study_nominal: false,
   retirement_age: 67,
   provident: 'lump_sum',
   early_study_tax_pct: 47,
@@ -120,6 +121,7 @@ export function sanitizePlanner(raw: unknown): PlannerSettings {
     losses: sanitizeLosses(r['losses']),
     study_fund: fund(r['study_fund'], D.study_fund),
     provident_fund: fund(r['provident_fund'], D.provident_fund),
+    study_nominal: r['study_nominal'] === true,
     retirement_age: n('retirement_age'),
     provident: oneOf(PROVIDENTS, r['provident'], D.provident),
     early_study_tax_pct: n('early_study_tax_pct'),

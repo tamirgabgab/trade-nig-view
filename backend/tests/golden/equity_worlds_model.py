@@ -48,7 +48,7 @@ def golden_evaluate(
     time: Sequence[int], s: Sequence[float], rate: Sequence[float], index: Sequence[float],
     index_rate: Sequence[float], *, espp: dict[str, Any] | None, rsu: dict[str, Any] | None,
     monthly: float, growth: float, year0: int, years: int, savings: float, anchor: int,
-    insurance: bool = True,
+    insurance: bool = True, cpi: Sequence[float] | None = None,
 ) -> tuple[list[list[float]], list[list[float]]]:  # fmt: skip
     """Hold's and diversify's wealth and concentration at each anniversary of one stock's
     plans (``index`` on the stock's bars, 0 before it has a price), on every bar given (each
@@ -100,6 +100,7 @@ def golden_evaluate(
                     year0=year0,
                     points=2.25,
                     insurance=insurance,
+                    cpi=None if cpi is None else cpi[: b + 1],
                 )
                 if held
                 else []

@@ -20,6 +20,7 @@ export type EsppLeftover = EsppIn['leftover'];
 export type EsppTrack = EsppIn['track'];
 export type EsppPeriodStart = EsppIn['period_start'];
 export type EquitySale = EsppIn['sale'];
+export type EquityLinkage = Schemas['EquityPlanRequest']['linkage'];
 type RsuIn = Schemas['RsuPlanIn'];
 type WorldsIn = Schemas['EquityWorldsRequest'];
 export type WorldsMode = NonNullable<WorldsIn['mode']>;
@@ -28,6 +29,7 @@ export type RsuGrantIn = RsuIn['grant_in'];
 type RsuVestEvery = RsuIn['vest_every'];
 
 // Settings › Equity's options are the one copy (DEF9).
+const LINKAGES = EQUITY_CHOICES['linkage'] as readonly EquityLinkage[];
 const LEFTOVERS = EQUITY_CHOICES['espp.leftover'] as readonly EsppLeftover[];
 export const TRACKS = EQUITY_CHOICES['espp.track'] as readonly EsppTrack[];
 const PERIOD_STARTS = EQUITY_CHOICES['espp.period_start'] as readonly EsppPeriodStart[];
@@ -114,6 +116,8 @@ export interface EquityData {
   rsuPlan: RsuSettings;
   /** National Insurance and health on the work-income part. */
   insurance: boolean;
+  /** What a lot's cost is linked to until its sale (ES7). */
+  linkage: EquityLinkage;
   /** The index the same shekels are compared with. */
   indexSymbol: string;
   worlds: WorldsSettings;
@@ -126,7 +130,7 @@ interface EquityState extends EquityData {
   follows: string[];
   setStock: (kind: EquityKind, symbol: string | null) => void;
   update: (
-    changes: Partial<Pick<EquityData, 'salary' | 'growthPct' | 'points' | 'insurance'>>,
+    changes: Partial<Pick<EquityData, 'salary' | 'growthPct' | 'points' | 'insurance' | 'linkage'>>,
   ) => void;
   updateEspp: (changes: Partial<EsppSettings>) => void;
   updateRsu: (changes: Partial<RsuSettings>) => void;
@@ -209,6 +213,7 @@ const BLANK: EquityData = {
     holdYears: 1,
   },
   insurance: true,
+  linkage: 'currency',
   indexSymbol: 'SPY',
   worlds: {
     mode: 'simulate',
@@ -286,6 +291,7 @@ export function readEquity(persisted: unknown): EquityData {
       holdYears: whole(rsu['holdYears'], r.holdYears, 1, HOLD_MAX),
     },
     insurance: flag(from['insurance'], EQUITY_DEFAULTS.insurance),
+    linkage: one(from['linkage'], LINKAGES, EQUITY_DEFAULTS.linkage),
     indexSymbol: stock(from['indexSymbol']) ?? EQUITY_DEFAULTS.indexSymbol,
     worlds: {
       mode: one(worlds['mode'], MODES, w.mode),

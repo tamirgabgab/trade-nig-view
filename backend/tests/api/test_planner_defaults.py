@@ -3,8 +3,8 @@
 Each ``fixtures/def8_<name>_before.json`` was recorded on the code before DEF8 (``DEF8_RECORD=1``,
 commit ``22c97197``): Compare's simulation, Withdraw's simulation, both phases of a retirement and
 the Market plan, each sent with no worlds, seed, block, inflation, taxes or funds' terms, so each
-takes its defaults. Floats within the golden tolerance (numpy's SIMD differs in the last bits
-between CPUs), the rest exactly.
+takes its defaults (but the study fund's nominal gain, the default until ES7). Floats within the
+golden tolerance (numpy's SIMD differs in the last bits between CPUs), the rest exactly.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import withdraw_retire
+from tests.api.es7_notes import NOMINAL, before_es7
 from tests.api.test_planner_scenario import HISTORICAL, HOME, MARKET
 from tests.api.test_planner_withdraw_retire import RETIRE
 from tests.api.test_planner_withdraw_study import MIX
@@ -49,7 +50,7 @@ def client(e2e_client: TestClient) -> TestClient:
 
 def _close(got: Any, want: Any, at: str = "") -> None:
     if isinstance(want, dict):
-        got = as_recorded(got, want)  # pyright: ignore[reportUnknownArgumentType]
+        got = as_recorded(before_es7(got, want), want)  # pyright: ignore[reportUnknownArgumentType]
         added = set(got) - set(want)  # pyright: ignore[reportUnknownArgumentType]
         assert added <= NEW, f"{at}: {added}"
         assert set(want) <= set(got), at  # pyright: ignore[reportUnknownArgumentType]
@@ -106,7 +107,10 @@ def test_withdraws_simulation_reads_as_before(client: TestClient) -> None:
     _close(got, _before("withdraw", got))
 
 
-RETIREMENT: dict[str, Any] = {**plain(RETIRE), "plan": {**plain(RETIRE["plan"]), "vehicles": {}}}
+RETIREMENT: dict[str, Any] = {
+    **plain(RETIRE),
+    "plan": {**plain(RETIRE["plan"]), "vehicles": NOMINAL},
+}
 
 
 def test_a_retirement_reads_as_before(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -116,5 +120,5 @@ def test_a_retirement_reads_as_before(client: TestClient, monkeypatch: pytest.Mo
 
 
 def test_the_market_plan_reads_as_before(client: TestClient) -> None:
-    got = _post(client, "market", {**plain(RETIRE["plan"]), "vehicles": {}})
+    got = _post(client, "market", {**plain(RETIRE["plan"]), "vehicles": NOMINAL})
     _close(got, _before("market", got))

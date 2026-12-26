@@ -1,17 +1,13 @@
-"""Israel's tax rules for an employee's equity, an ESPP and RSUs under section 102 (ES0, ADR 0104).
-Defaults to start from, not tax advice.
+"""Israel's tax rules for an employee's equity, an ESPP and RSUs under section 102 (ES0, ADR 0104),
+checked against the official sources in ES7 (ADR 0275). Defaults to start from, not tax advice.
 
-Israel's rules below come from **secondary sources** only (tax advisers' and lawyers' guides,
-calculators and the press; ``docs/ES_PLAN.md``, "Secondary sources read"). They were found in a
-search on 2026-12-04, but their pages could not be opened from that session, so each rule is
-``verified=False`` until ES7 checks it against the Income Tax Ordinance, the Tax Authority's
-circulars and rulings and the National Insurance rulings. A rule's sources are only the links
-whose title is about it; a rule no title covers cites the general guides. A US plan's limits
-(``us_423``) cite the U.S. Code itself, a primary source, but its page was not opened either.
+**What** ``verified`` **says:** a document of the Tax Authority, the National Insurance Institute
+(its copies of the Income Tax Ordinance and of its own law included) or the U.S. Code was read on
+``read`` and states what ``rule`` says. It says nothing of ``choice``: what the user or the model
+decided where the source leaves room, or against it.
 
-A rule that rests on one already read from an official source (M4's ``capital_gains.RULES``,
-M5's ``vehicles.FACTS``) names it in ``see``; a number it repeats is tested against it. Where
-the sources disagree, ``choice`` holds the user's decision, the default of a field on the form.
+A rule that rests on one read elsewhere (M4's ``capital_gains.RULES``, M5's ``vehicles.FACTS``)
+names it in ``see``; a number it repeats is tested against it.
 
 **The split at a sale** (section 102(b)(3), the capital track with a trustee, a listed company).
 A lot bought for :math:`E` (0 for an RSU) with the reference value :math:`W_0` and sold for
@@ -22,8 +18,9 @@ A lot bought for :math:`E` (0 for an RSU) with the reference value :math:`W_0` a
 
 where :math:`w \\ge 0` is work income at the marginal rate and :math:`k` a capital gain at 25%
 (a capital loss when negative). Before the holding period ends, all of :math:`\\max(S - E, 0)`
-is work income, and a loss (:math:`S < E`) is a capital loss. The income-tax engine (brackets,
-credit points, National Insurance) is ES1's.
+is work income, and a loss (:math:`S < E`) is a capital loss. :math:`E` and :math:`W_0` are moved to
+the sale by the plan's index, the dollar or the CPI (``foreign_share``). The income-tax engine
+(brackets, credit points, National Insurance) is ES1's.
 """
 
 from __future__ import annotations
@@ -43,8 +40,8 @@ SURTAX_THRESHOLD = 721_560.0
 SURTAX_RATE = 0.03
 SURTAX_CAPITAL_RATE = 0.02
 
-#: What ``read`` says of a page found in the search but never opened.
-SEARCHED = "searched 2026-12-04, page not opened"
+#: The day the official sources were read (ES7).
+READ = "2026-12-26"
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,85 +55,66 @@ class EquityRule:
     id: str
     rule: str
     sources: tuple[Source, ...]
-    #: Required, no default: True only once ES7 checks the rule against a primary source.
+    #: Required, no default: an official document states the rule (the module docstring).
     verified: bool
-    #: The user's decision where the sources disagree (the form's default), with its date.
+    #: The user's or the model's decision where the source leaves room, with its date.
     choice: str = ""
     #: Rules read from an official source that this one rests on (``module.id``).
     see: tuple[str, ...] = ()
-    read: str = SEARCHED
+    read: str = READ
 
 
-_BIZ_EARLY = Source(
-    "Bizportal, options and RSU, an early sale",
-    "https://www.bizportal.co.il/guides/news/article/20038375",
+_GOV = "https://www.gov.il/BlobFolder/"
+_LAW = "https://www.btl.gov.il/Laws1/02_0103_000000.pdf"
+
+
+def ordinance(sections: str) -> Source:
+    return Source(
+        f"The Income Tax Ordinance, {sections}, the National Insurance Institute's copy", _LAW
+    )
+
+
+_F926 = Source(
+    "Israel Tax Authority, form 926 (the green track for an ESPP with a trustee)",
+    _GOV + "service/pre-ruling-green-lane-tax/he/GreenLane_itc926yarok.pdf",
 )
-_BIZ_CALC = Source(
-    "Bizportal, the 102 calculator",
-    "https://www.bizportal.co.il/additives/324/options-rsu-tax-2026.html",
+_F927 = Source(
+    "Israel Tax Authority, form 927 (the green track for an ESPP without a trustee)",
+    _GOV + "service/pre-ruling-green-lane-tax/he/GreenLane_itc927yarok.pdf",
 )
-_HOZER = Source("hozer.co.il, section 102", "https://hozer.co.il/section-102")
-_ISRAELTAX = Source(
-    "israeltax.org, options under 102",
-    "https://israeltax.org/he/mas-khavarot/startapim/optsiout-102.php",
+_C1_2024 = Source(
+    "Income Tax Circular 1/2024, 4.3.3.8",
+    _GOV + "policy/procedures-091224/he/IncomeTax_procedures-091224.pdf",
 )
-_VTAX_RSU = Source(
-    "vtaxlaw, options and RSU",
-    "https://www.vtaxlaw.co.il/practice-areas/income-tax-international/"
-    "options-taxation-executive-compensation",
+_C9_2025 = Source(
+    "Income Tax Circular 9/2025, 3.4 (ruling 139/06)",
+    _GOV + "policy/professional-directives-111125-1/he/"
+    "IncomeTax_professional-directives-111125-1.pdf",
 )
-_VTAX_BRACKETS = Source(
-    "vtaxlaw, the 2026 brackets",
-    "https://www.vtaxlaw.co.il/insights/tax-regulation-news/income-tax-brackets",
+_C10_2025 = Source(
+    "Income Tax Circular 10/2025, 3.3 and 6.6",
+    _GOV + "policy/professional-directives-271125-1/he/"
+    "IncomeTax_professional-directives-271125-1.pdf",
 )
-_OVER_VASHAV = Source(
-    "over-vashav, RSU: the period from the grant",
-    "https://over-vashav.co.il/blog/rsu-optzyot-hightech-mas",
+_C18_2018 = Source(
+    "Income Tax Circular 18/2018, 3",
+    _GOV + "policy/income-tax-professional-inst-18-2018/he/"
+    "Policy_IncomeTaxProfessionalInst_hoz-18-2018-acc.pdf",
 )
-_CAPITAX_TRUSTEE = Source(
-    "capitax, the deposit with the trustee", "https://www.capitax.co.il/content/2/827"
+_POSITION_5 = Source(
+    "Israel Tax Authority, reportable position 05/2025, 6 and 7",
+    _GOV + "policy/report-positions-05-2025/he/IncomeTax_report-positions-05-2025.pdf",
 )
-_CAPITAX_NII = Source(
-    "capitax, National Insurance next to 102", "https://www.capitax.co.il/content/2/2622"
+_B26 = Source(
+    "Israel Tax Authority, the 2026 withholding booklet",
+    _GOV + "generalpage/income-tax-monthly-deductions-booklet/he/"
+    "generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf",
 )
-_RAPOPORT = Source(
-    "Rapoport, 102 and National Insurance (Mizrahi-Tefahot v. NII)",
-    "http://www.rapoport.co.il/%D7%94%D7%9B%D7%A0%D7%A1%D7%94-%D7%9E%D7%9E%D7%99%D7%9E%D7%95%D7%A9-"
-    "%D7%90%D7%95%D7%A4%D7%A6%D7%99%D7%95%D7%AA-%D7%9C%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%9D-"
-    "%D7%9E%D7%9B%D7%97-%D7%A1%D7%A2%D7%99%D7%A3-102-%D7%94%D7%99%D7%A9%D7%9F-%D7%90%D7%99%D7%A0"
-    "%D7%94-%D7%97%D7%99%D7%99%D7%91%D7%AA-%D7%91%D7%93%D7%9E%D7%99-%D7%91%D7%99%D7%98%D7%95%D7%97"
-    "-%D7%9C%D7%90%D7%95%D7%9E%D7%99--%D7%91%D7%A0%D7%A7-%D7%9E%D7%96%D7%A8%D7%97%D7%99-%D7%91%D7%A0"
-    "%D7%A7-%D7%98%D7%A4%D7%97%D7%95%D7%AA-%D7%A0-%D7%94%D7%9E%D7%95%D7%A1%D7%93-%D7%9C%D7%91%D7%99"
-    "%D7%98%D7%95%D7%97-%D7%9C%D7%90%D7%95%D7%9E%D7%99.htm",
-)
-_KPMG = Source(
-    "KPMG Israel, taxing equity rewards",
-    "https://kpmg.co.il/media/jokh1imp/"
-    "%D7%9E%D7%99%D7%A1%D7%95%D7%99-%D7%AA%D7%92%D7%9E%D7%95%D7%9C%D7%99%D7%9D-"
-    "%D7%94%D7%95%D7%A0%D7%99%D7%99%D7%9D_%D7%9E%D7%A2%D7%95%D7%A6%D7%91.pdf",
-)
-_NASPP_PITFALLS = Source(
-    "NASPP, section 102 pitfalls",
-    "https://www.naspp.com/blog/israel-section-102--equity-plan-pitfalls-to-avoid",
-)
-_NASPP_HIRING = Source(
-    "NASPP, hiring in Israel",
-    "https://www.naspp.com/blog/hiring-in-israel--how-section-102-shapes-equity-compensation",
-)
-_RSU_CALC = Source("rsu-calculator.com, the guide", "https://www.rsu-calculator.com/guide")
-_CHESHBONAI = Source("cheshbonai, the surtax", "https://cheshbonai.co.il/glossary/surtax")
-_DAILY = Source(
-    "dailymagazine, the 2026 brackets", "https://dailymagazine.co.il/income-tax-brackets-2026/"
+_NI_LAW = Source(
+    "The National Insurance Law, section 345A, the National Insurance Institute's copy",
+    "https://www.btl.gov.il/Laws1/00_0001_000000.pdf",
 )
 _USC_423 = Source("26 U.S.C. section 423", "https://uscode.house.gov/us/usc/t26/s423/")
-_FINDLAW = Source(
-    "Findlaw, designing a section 423 ESPP",
-    "https://corporate.findlaw.com/corporate-governance/"
-    "designing-and-implementing-a-section-423-espp.html",
-)
-
-#: General guides, cited by a rule no source's title covers.
-_GENERAL = (_KPMG, _NASPP_HIRING)
 
 RULES: tuple[EquityRule, ...] = (
     EquityRule(
@@ -144,107 +122,114 @@ RULES: tuple[EquityRule, ...] = (
         "Section 102(b)(3), a listed company, the capital track with a trustee: the work-income "
         "part of a sale is the average price of the 30 trading days before the grant, less what "
         "was paid; it is taxed at the marginal rate and capped by the actual gain",
-        (_BIZ_CALC, _HOZER, _ISRAELTAX, _VTAX_RSU),
-        verified=False,
+        (ordinance("section 102(b)(3)"),),
+        verified=True,
     ),
     EquityRule(
         "split_capital",
-        "The rest of the gain is a capital gain at 25% (30% for a holder of 10% or more: "
-        "recorded, not modelled)",
-        (_BIZ_CALC, _VTAX_RSU),
-        verified=False,
-        choice="A holder of 10% or more is out of scope: the model keeps 25% and says so "
-        "(the user, 2026-12-05)",
+        "The rest of the gain is a capital gain at 25%; a controlling holder is no employee to "
+        "section 102, so its track is not theirs",
+        (ordinance("section 102(a) and (b)(3)"),),
+        verified=True,
+        choice="A controlling holder is out of scope: the model keeps 25% (the user, 2026-12-05)",
         see=("capital_gains.rate",),
     ),
     EquityRule(
         "surtax",
         "The surtax: 3% above 721,560 a year on both parts, and 2% more on the capital part "
         "only (capital income); the threshold is frozen in 2025 to 2027",
-        (_CHESHBONAI,),
-        verified=False,
+        (_POSITION_5, _B26, ordinance("section 121B")),
+        verified=True,
         see=("capital_gains.surtax", "vehicles.study_frozen"),
     ),
     EquityRule(
         "rsu_work",
-        "An RSU is not paid for, so its work-income part is the grant's value: the average of "
-        "the 30 trading days before the grant",
-        (_VTAX_RSU, _OVER_VASHAV, _RSU_CALC),
-        verified=False,
+        "Section 102 treats an RSU as an option; it is not paid for, so its work-income part is "
+        "the grant's value: the average of the 30 trading days before the grant",
+        (_C9_2025, ordinance("section 102(b)(3)")),
+        verified=True,
     ),
     EquityRule(
         "espp_work",
-        "An ESPP's discount is always work income, in the 102 trustee track too",
-        _GENERAL,
-        verified=False,
-        choice="Measured against the price on the purchase day, less the price paid: the whole "
-        "discount, the lookback's gain included; the 30-day average before the offering start "
-        "is an option on the form (the user, 2026-12-04, ES_PLAN answer 9)",
+        "The work-income part of an ESPP with a trustee is the close of the purchase day less the "
+        "price paid, for each savings period apart: the whole discount, the lookback's gain "
+        "included",
+        (_F926,),
+        verified=True,
     ),
     EquityRule(
         "holding_period",
-        "The trustee holds the shares 24 months from the grant or the deposit; the sources "
-        "disagree on the start (the grant, the deposit, the end of the grant's tax year, and "
-        "for an ESPP the offering start or the plan's end)",
-        (_CAPITAX_TRUSTEE, _OVER_VASHAV, _HOZER, _NASPP_PITFALLS),
-        verified=False,
-        choice="An ESPP's 24 months run from the purchase day, when the shares are deposited "
-        "with the trustee, the offering start an option (the user, 2026-12-04, ES_PLAN answer "
-        "3); an RSU's from the grant",
+        "The trustee holds the shares 24 months from the day they were granted and deposited; an "
+        "ESPP's start at the purchase, the end of its savings period",
+        (_F926, _C18_2018, ordinance("section 102(a)")),
+        verified=True,
+        choice="An RSU's 24 months run from the grant. An ESPP's can be counted from the offering "
+        "start on the form, against form 926, and the plan then says so (the user, 2026-12-26)",
     ),
     EquityRule(
         "early_sale",
         "A sale or a withdrawal from the trustee before the holding period ends makes the whole "
         "gain work income",
-        (_BIZ_EARLY, _NASPP_PITFALLS),
-        verified=False,
-        choice="The whole gain over the price paid, at the marginal rate; a loss is offset at "
-        "the capital rate (the user, 2026-12-05)",
+        (ordinance("section 102(b)(4)"),),
+        verified=True,
+        choice="Section 102 does not speak of a loss then: the model offsets it at the capital "
+        "rate (the user, 2026-12-05)",
     ),
     EquityRule(
         "tax_event",
         "The tax event is the earlier of the sale and the transfer from the trustee; the "
         "trustee or the employer withholds at the sale, so this track pays no tax at the vest",
-        (_CAPITAX_TRUSTEE, _HOZER),
-        verified=False,
+        (ordinance("section 102(a) and (b)"), _F926),
+        verified=True,
     ),
     EquityRule(
         "capital_loss",
         "A capital loss offsets only capital income (capital gains, and the same year's "
         "dividends and interest taxed at up to 25%), never the work-income part",
-        _GENERAL,
-        verified=False,
+        (_C10_2025,),
+        verified=True,
         choice="A lot's loss is offset at the capital rate (the user, 2026-12-04)",
         see=("capital_gains.set_off",),
     ),
     EquityRule(
         "ni_health",
-        "The capital part pays no National Insurance or health tax (rulings on the old section "
-        "102: Mizrahi-Tefahot v. NII, 'Haggai Katz'); on the work-income part and on an early "
-        "sale the sources disagree",
-        (_CAPITAX_NII, _RAPOPORT),
-        verified=False,
-        choice="Charged on the work-income part by default, a choice on the form; never on the "
-        "capital part (the user, 2026-12-04, ES_PLAN answer 5)",
+        "Income that section 102 makes work income pays National Insurance and health tax at the "
+        "tax event, added to the month's wage; the capital part pays none",
+        (
+            _NI_LAW,
+            Source(
+                "National Insurance Institute, circular 1460/1479 (2019-02-21), item 6",
+                "https://www.btl.gov.il/Insurance/HozrimBituah/Hozrim/"
+                "%D7%94%D7%9B%D7%A0%D7%A1%D7%95%D7%AA%20%D7%A2%D7%95%D7%91%D7%93%20"
+                "%D7%A9%D7%9B%D7%99%D7%A8%20%D7%A4%D7%98%D7%95%D7%A8%D7%95%D7%AA%20"
+                "%D7%9E%D7%AA%D7%A9%D7%9C%D7%95%D7%9D%20%D7%93%D7%9E%D7%99%20"
+                "%D7%91%D7%99%D7%98%D7%95%D7%97.pdf",
+            ),
+        ),
+        verified=True,
+        choice="Charged by default; it can be left out on the form, against section 345A, and the "
+        "plan then says so (the user, 2026-12-26)",
     ),
     EquityRule(
         "track_3i",
-        "An ESPP outside section 102 (section 3(i), or through the payroll): the discount is "
-        "salary on the purchase day, and the gain from there is a capital gain",
-        _GENERAL,
-        verified=False,
-        choice="The 102 capital track with a trustee by default, 3(i) an option (the user, "
-        "2026-12-04, ES_PLAN answer 2)",
+        "An ESPP without a trustee, section 102(c): the discount is salary on the purchase day, "
+        "and the gain from there is a capital gain. Section 3(i) does not apply to an employee "
+        "(section 102(e))",
+        (_F927, ordinance("section 102(c) and (e)")),
+        verified=True,
+        choice="The 102 capital track with a trustee by default, this one an option (the user, "
+        "2026-12-04)",
     ),
     EquityRule(
         "foreign_share",
-        "A share in a foreign currency: the sources disagree whether the gain is in dollars, "
-        "nominal shekels or real shekels",
-        _GENERAL,
-        verified=False,
-        choice="Everything in the share's currency, turned into shekels at the sale day's "
-        "rate, work income and capital alike (the user, 2026-12-05, before ES3 and ES4; "
-        "it replaces ES_PLAN answer 10's indexation)",
+        "The price paid and the reference value are moved to the sale by the CPI, in shekels of "
+        "the day they were set. For a share listed abroad and priced in its currency the company "
+        "may choose, with the plan's filing, the exchange rate instead: everything is then in "
+        "that currency, at the sale day's rate",
+        (_F926, _C1_2024, ordinance("section 102(a) and (b)(3)")),
+        verified=True,
+        choice="The share's currency by default, the CPI a choice on the form (the user, "
+        "2026-12-26)",
         see=("capital_gains.currency_index",),
     ),
     EquityRule(
@@ -252,14 +237,14 @@ RULES: tuple[EquityRule, ...] = (
         "Monthly brackets, 2026: 10% to 7,010, 14% to 10,060, 20% to 19,000, 31% to "
         "25,100, 35% to 46,690, 47% to 60,130, then the surtax (50%); the 20% and 31% "
         "brackets were widened for 2026",
-        (_VTAX_BRACKETS, _DAILY),
-        verified=False,
+        (_B26,),
+        verified=True,
     ),
     EquityRule(
         "credit_point",
         "A credit point is worth 242 a month in 2026 (frozen)",
-        (_VTAX_BRACKETS, _DAILY),
-        verified=False,
+        (_B26,),
+        verified=True,
     ),
     EquityRule(
         "us_423",
@@ -267,7 +252,7 @@ RULES: tuple[EquityRule, ...] = (
         "purchases of at most $25,000 a calendar year valued at the offering start, and a "
         "qualifying disposition more than 24 months after the offering start and 12 after the "
         "purchase (the US tax amounts are not modelled)",
-        (_USC_423, _FINDLAW),
-        verified=False,
+        (_USC_423,),
+        verified=True,
     ),
 )

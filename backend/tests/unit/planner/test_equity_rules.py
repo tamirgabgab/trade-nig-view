@@ -10,6 +10,8 @@ from app.planner import capital_gains, vehicles
 from app.planner import equity_rules as eq
 from app.planner.equity_rules import RULES, EquityRule
 
+#: The hosts an official document is read on (ES7).
+OFFICIAL_HOSTS = ("https://www.gov.il/", "https://www.btl.gov.il/", "https://uscode.house.gov/")
 OFFICIAL = {f"capital_gains.{r.id}": r.verified for r in capital_gains.RULES} | {
     f"vehicles.{f.id}": f.verified for f in vehicles.FACTS
 }
@@ -52,13 +54,13 @@ def test_a_rule_cannot_be_made_without_saying_whether_it_was_verified() -> None:
         EquityRule("x", "text", (eq.Source("s", "https://a"),))  # type: ignore[call-arg]
 
 
-def test_every_rule_names_its_sources_and_none_is_verified_before_es7() -> None:
+def test_every_rule_names_its_official_sources() -> None:
     for r in RULES:
         assert r.rule, r.id
         assert r.read, r.id
         assert r.sources, r.id
-        assert all(s.name and s.url.startswith(("https://", "http://")) for s in r.sources), r.id
-        assert r.verified is False, r.id
+        assert all(s.name and s.url.startswith(OFFICIAL_HOSTS) for s in r.sources), r.id
+        assert r.verified, r.id
 
 
 def test_what_a_rule_rests_on_is_an_official_rule_already_read() -> None:

@@ -102,7 +102,7 @@ describe('EquityComparePanel', () => {
     expect(screen.getByText(/40 days held/)).toBeInTheDocument();
     expect(screen.getByText(/Tax track: before the 24 months \(until 2026-03-02\)/)).toBeVisible();
     expect(screen.getByText(/ESPP ahead by 3.55/)).toBeVisible();
-    expect(screen.getByText(/Not verified/)).toBeVisible();
+    expect(screen.getByText(/An estimate, not tax advice/)).toBeVisible();
     expect(sent).toMatchObject({ symbol: 'AAPL', time: T0, vesting_months: null, amount: null });
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(useChartStore.getState().equityCompare).toBeNull();

@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from app.models.bars import SECONDS_PER_DAY, BarFrame
+from app.models.equity import Linkage
 from app.planner.equity_lots import EsppPlan, RsuPlan, Salary
 from app.planner.equity_worlds import (
     DIVERSIFY,
@@ -51,9 +52,12 @@ def _index(frame: BarFrame) -> np.ndarray:
     return out
 
 
+@pytest.mark.parametrize("linkage", ["currency", "cpi"])
 @pytest.mark.parametrize("case", CASES, ids=["capital", "quick-hold", "keep-quick-moved"])
 @pytest.mark.parametrize("data", sorted(DAILY))
-def test_worlds_match_golden_model(case: tuple[Any, ...], data: str, scoreboard: list[Row]) -> None:
+def test_worlds_match_golden_model(
+    case: tuple[Any, ...], data: str, linkage: Linkage, scoreboard: list[Row]
+) -> None:
     frame = DAILY[data]
     espp_sale, rsu_sale, years, savings, shift = case
     time, s, rate = frame.time, frame.close, _rate(frame)
@@ -69,10 +73,11 @@ def test_worlds_match_golden_model(case: tuple[Any, ...], data: str, scoreboard:
             PlanTerms("X", EsppPlan(start, 0.15, 0.15, 6), espp_sale, 2),
             PlanTerms("X", RsuPlan(start + 31 * SECONDS_PER_DAY, 20_000.0), rsu_sale, 1),
         ),
-        salary, years, savings,
+        salary, years, savings, linkage=linkage,
     )  # fmt: skip
     anchor = int(time[len(time) // 2])
-    cpi = CpiPath(np.array([0, 100_000]), np.array([100.0, 100.0]))
+    # 3 % a year; the tax tables of the years read are the published ones, which it does not move.
+    cpi = CpiPath(np.array([0, 100_000]), np.array([100.0, 100.0 * 1.03 ** (100_000 / 365.25)]))
     r = Realization(
         {"X": Bars(time, s, rate, True)}, Bars(time, index, index_rate, True), cpi, shift, anchor
     )
@@ -87,6 +92,7 @@ def test_worlds_match_golden_model(case: tuple[Any, ...], data: str, scoreboard:
              "grant_in": "value", "grants": 5, "vest_years": 4, "cliff_months": 12,
              "vest_every": 3, "sale": rsu_sale, "hold_years": 1},
         monthly=40_000.0, growth=0.03, year0=2024, years=years, savings=savings, anchor=anchor,
+        cpi=cpi.at(time // SECONDS_PER_DAY).tolist() if linkage == "cpi" else None,
     )  # fmt: skip
     stats = compare(out.wealth[HOLD], wealth[0])
     compare(out.wealth[DIVERSIFY], wealth[1])
@@ -96,7 +102,7 @@ def test_worlds_match_golden_model(case: tuple[Any, ...], data: str, scoreboard:
         {
             "check": "golden",
             "indicator": "equity_worlds",
-            "params": f"{espp_sale},{rsu_sale},Y={years},S={savings},shift={shift}",
+            "params": f"{linkage},{espp_sale},{rsu_sale},Y={years},S={savings},shift={shift}",
             "data": data,
             "bars_compared": stats.compared,
             "max_abs_err": stats.max_abs,

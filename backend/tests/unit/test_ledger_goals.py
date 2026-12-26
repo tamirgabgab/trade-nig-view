@@ -4,6 +4,7 @@ docstring, against closed forms, and by its properties."""
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
 
@@ -33,6 +34,12 @@ def past(rng: np.random.Generator, *, still: bool = False) -> g.Months:
 
 def growth(rng: np.random.Generator, mean: float = 0.008, sd: float = 0.04) -> np.ndarray:
     return np.exp(rng.normal(mean, sd, N))
+
+
+def linked_stock(rng: np.random.Generator) -> g.Stock:
+    """Its first two rows' cost linked to the CPI (ES7), the third in dollars."""
+    link = (np.array([3.8, 3.2, np.nan]), np.array([1.12, 1.03, 1.0]))
+    return replace(stock(rng), link=link)
 
 
 def stock(rng: np.random.Generator) -> g.Stock:
@@ -103,16 +110,20 @@ def scalar(
     held = 0.0
     for q, s in zip(prices, shares, strict=True):
         x = s.rate * (dollar if s.dollar else 1.0)
-        for n, paid, reference, since in zip(
-            s.units, s.paid, s.reference, s.capital_from, strict=True
+        then, rise = s.link or (np.full(3, np.nan), np.ones(3))
+        for n, paid, reference, since, x0, c in zip(
+            s.units, s.paid, s.reference, s.capital_from, then, rise, strict=True
         ):
-            gain = q - paid
+            gain, benefit = (q - paid) * x, max(reference - paid, 0.0) * x
+            if not math.isnan(x0):
+                gain = _taxable(q * x, paid * x0, paid * x0 * c * level)
+                benefit = max(reference - paid, 0.0) * x0 * c * level
             w = max(gain, 0.0)
             if goal.day.toordinal() >= since:
-                w = min(w, max(reference - paid, 0.0))
+                w = min(w, benefit)
             held += n * q * x
-            work += n * w * x
-            capital += n * (gain - w) * x
+            work += n * w
+            capital += n * (gain - w)
     net = gains + (losses if taxes.set_off else 0.0)
     ours = max(max(capital, 0.0) + min(net, 0.0), 0.0)  # section 102's, less an unused loss
     pool = max(net, 0.0)
@@ -134,9 +145,12 @@ def scalar(
     ],
 )
 @pytest.mark.parametrize("day", [date(2026, 12, 20), date(2031, 6, 1), date(2041, 1, 1)])
-def test_every_world_is_the_scalar_models(linked: bool, taxes: g.Taxes, day: date) -> None:
+@pytest.mark.parametrize("shares_of", [stock, linked_stock])
+def test_every_world_is_the_scalar_models(
+    linked: bool, taxes: g.Taxes, day: date, shares_of: Callable[[np.random.Generator], g.Stock]
+) -> None:
     rng = np.random.default_rng(7)
-    months, accounts, shares = past(rng), pots(rng), [stock(rng)]
+    months, accounts, shares = past(rng), pots(rng), [shares_of(rng)]
     goal = g.Goal(1, "Home", day, 400_000, linked, deposit=1_500)
     h = g.months_until(TODAY, day)
     index = g.drawn(N, g.BLOCK, h, 25, g.SEED)

@@ -10,7 +10,9 @@ employee's on its day. What was sold comes off the oldest tranches.
 the purchase day's close), from the 24 months' end the work-income part is
 :math:`\min(\max(R - E, 0), \max(S - E, 0))` and the rest is a capital gain; before it, the whole
 gain is work income. An award with no :math:`R` (no closes before it) counts the whole gain as work
-income. Under section 3(i) the discount was taxed at the purchase, and :math:`S - R` is capital.
+income. Without a trustee (``3i``, section 102(c)) the discount was taxed at the purchase, and
+:math:`S - R` is capital. Settings > Equity links :math:`E` and :math:`R` to the share's currency or
+to the CPI (``Link``, ES7).
 
 With :math:`W` and :math:`K` the parts of everything held (:math:`K` no less than 0: a loss is not
 counted as a saving, and less the loss that selling the whole portfolio too leaves unused),
@@ -71,6 +73,15 @@ class Terms:
     track: eq.Track = eq.TRACK
     period_start: eq.PeriodStart = eq.PERIOD_START
     offering_months: int = eq.OFFERING_MONTHS
+
+
+@dataclass(frozen=True, slots=True)
+class Link:
+    """For an award whose cost is linked to the CPI: the shekels of a unit of its currency on its
+    day, and the CPI's rise since."""
+
+    rate: float
+    rise: float
 
 
 def tranches(a: Award) -> list[tuple[date, float]]:
@@ -134,7 +145,7 @@ def reference(a: Award, prices: Prices) -> float | None:
 
 
 def capital_from(a: Award, terms: Terms) -> date:
-    """The day the 24 months end; under section 3(i) the purchase."""
+    """The day the 24 months end; without a trustee the purchase."""
     if a.kind == "espp" and terms.track == "3i":
         return a.day
     months = HOLDING_MONTHS
@@ -144,9 +155,11 @@ def capital_from(a: Award, terms: Terms) -> date:
     return ts_to_date(int(add_months(start, months)[0]))
 
 
-def parts(a: Award, today: date, prices: Prices, rate: float, terms: Terms) -> tuple[float, float]:
+def parts(
+    a: Award, today: date, prices: Prices, rate: float, terms: Terms, link: Link | None = None
+) -> tuple[float, float]:
     """The work income and the capital gain, in shekels, of selling what is held of ``a`` at the
-    last close; ``rate`` the shekels of a unit of its currency."""
+    last close; ``rate`` the shekels of a unit of its currency (``link``: linked to the CPI)."""
     lots = held(a, today)
     if not lots:
         return 0.0, 0.0
@@ -154,15 +167,17 @@ def parts(a: Award, today: date, prices: Prices, rate: float, terms: Terms) -> t
     each = np.ones(len(lots))
     known = reference(a, prices)
     track_3i = a.kind == "espp" and terms.track == "3i" and known is not None
+    close = float(prices.close[-1])
     # No reference: one as high as the price makes all of the gain work income.
-    value = float(prices.close[-1]) if known is None else known
+    value = close if known is None else known
     since = date_to_ts(capital_from(a, terms))
-    time = np.array([date_to_ts(today)], dtype=np.int64)
+    # The award's day and today.
+    time = np.array([date_to_ts(a.day), date_to_ts(today)], dtype=np.int64)
     zeros = np.zeros(len(lots), dtype=np.int64)
     got = split(
         time,
-        prices.close[-1:],
-        np.array([rate]),
+        np.array([close, close]),
+        np.array([rate if link is None else link.rate, rate]),
         Lots(
             kind=zeros + (ESPP if a.kind == "espp" else RSU),
             bar=zeros,
@@ -176,6 +191,7 @@ def parts(a: Award, today: date, prices: Prices, rate: float, terms: Terms) -> t
             invested=each * 0.0,
         ),
         zeros - 1,
+        None if link is None else np.array([1.0, link.rise]),
     )
     return float(got.work.sum()), float(got.capital.sum())
 

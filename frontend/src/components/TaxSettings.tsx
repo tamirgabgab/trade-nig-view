@@ -57,8 +57,8 @@ const HINTS: Record<LossMode, string> = {
  * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
  * real portfolio use, the rates of interest on cash (RM11), how a sale's gain is counted, the
  * yearly income the surtax needs (RM1), what a tax year does with its losses: strict, by the law or
- * lenient, or each rule on its own, and a loss bought back and the year-end list's smallest saving
- * (RM2), and the half-year advance's losses and its reminder (RM3).
+ * lenient, or each rule on its own, a study fund's gain above its ceiling (ES7), a loss bought back
+ * and the year-end list's smallest saving (RM2), and the half-year advance's losses and its reminder (RM3).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);
@@ -197,6 +197,23 @@ export function TaxSettings() {
           Portfolio › Income &amp; tax counts by these at once, and the Planner in its next run: a
           plan taxed every year, and Withdraw. Without “Set losses against gains”, the rebalancing
           plan’s tax counts no loss either. An estimate, not tax advice.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>A study fund above its ceiling</legend>
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={planner.study_nominal}
+            onChange={(event) => {
+              set({ planner: { ...planner, study_nominal: event.target.checked } });
+            }}
+          />
+          Tax a study fund’s nominal gain above its ceiling, not the real one
+        </label>
+        <p className={styles.hint}>
+          Unticked, by section 3(e4)(1) of the Ordinance: 25% on the gain above prices. Ticked is
+          stricter, as ChartLab counted before 26 December 2026. The Planner’s next run uses it.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

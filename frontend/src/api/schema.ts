@@ -12917,6 +12917,12 @@ export interface components {
              */
             insurance: boolean;
             /**
+             * Linkage
+             * @default currency
+             * @enum {string}
+             */
+            linkage: "currency" | "cpi";
+            /**
              * Index Symbol
              * @default SPY
              */
@@ -13317,7 +13323,7 @@ export interface components {
             reference: number;
             /**
              * Capital From
-             * @description When its 24 months end (3(i): the purchase)
+             * @description When its 24 months end (no trustee: the purchase)
              */
             capital_from: number;
             /** Sold */
@@ -13343,7 +13349,7 @@ export interface components {
             proceeds: number;
             /**
              * Work
-             * @description The work-income part, ₪ (3(i): the discount at purchase)
+             * @description The work-income part, ₪ (no trustee: the discount, at the purchase)
              */
             work: number;
             /** Capital */
@@ -13398,6 +13404,13 @@ export interface components {
              * @default true
              */
             insurance: boolean;
+            /**
+             * Linkage
+             * @description What a lot's price paid and reference value are linked to until its sale: the share's currency (by the company's choice in its plan) or the CPI
+             * @default currency
+             * @enum {string}
+             */
+            linkage: "currency" | "cpi";
             /**
              * Index Symbol
              * @default SPY
@@ -13755,6 +13768,13 @@ export interface components {
              * @default true
              */
             insurance: boolean;
+            /**
+             * Linkage
+             * @description What a lot's price paid and reference value are linked to until its sale: the share's currency (by the company's choice in its plan) or the CPI
+             * @default currency
+             * @enum {string}
+             */
+            linkage: "currency" | "cpi";
             /**
              * Index Symbol
              * @default SPY
@@ -27721,6 +27741,11 @@ export interface components {
              */
             provident_fund: components["schemas"]["FundTerms"];
             /**
+             * Study Nominal
+             * @default false
+             */
+            study_nominal: boolean;
+            /**
              * Retirement Age
              * @default 67
              */
@@ -38444,6 +38469,11 @@ export interface components {
              *     }
              */
             provident_fund: components["schemas"]["VehicleIn"];
+            /**
+             * Study Nominal
+             * @description A study fund's gain above its ceiling is the nominal one; null: Settings > Tax's (off: the real one, ES7)
+             */
+            study_nominal?: boolean | null;
         };
         /** VerdictOut */
         VerdictOut: {

@@ -26,6 +26,7 @@ from fastapi.testclient import TestClient
 
 from app.models.bars import date_to_ts
 from app.planner.income_tax import added_tax, year_tax
+from tests.api.es7_notes import before_es7
 from tests.api.ut7_notes import as_recorded
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -61,7 +62,7 @@ def client(e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> TestClien
 
 def _close(got: Any, want: Any, at: str = "") -> None:
     if isinstance(want, dict):
-        got = as_recorded(got, want)  # pyright: ignore[reportUnknownArgumentType]
+        got = as_recorded(before_es7(got, want), want)  # pyright: ignore[reportUnknownArgumentType]
         added = set(got) - set(want)  # pyright: ignore[reportUnknownArgumentType]
         assert added <= NEW, f"{at}: {added}"
         assert set(want) <= set(got), at  # pyright: ignore[reportUnknownArgumentType]

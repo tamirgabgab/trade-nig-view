@@ -7,9 +7,12 @@ from datetime import date
 from typing import Any
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.deps import get_macro_service
 from app.data.corporate_actions import Event
+from app.errors import DataUnavailableError
 
 DAY = date(2026, 11, 20)
 RSU = {"kind": "rsu", "symbol": "AAPL", "day": "2023-05-15", "units": 160}
@@ -271,3 +274,27 @@ def test_a_loss_of_the_portfolio_is_set_off_first(client: TestClient) -> None:
     assert joint["capital"] == alone["capital"]
     assert joint["tax"] == pytest.approx(0.47 * joint["work"])
     assert alone["tax"] > joint["tax"]
+
+
+def test_the_cost_linked_to_the_cpi(client: TestClient) -> None:
+    portfolio(client)
+    award(client, RSU, ESPP)
+    plain = read(client)
+    setting(client, "equity", linkage="cpi")
+    linked = read(client)
+    assert linked["value"] == plain["value"]
+    assert linked["work"] != plain["work"]
+    assert linked["warnings"] == plain["warnings"]
+    app: FastAPI = client.app  # pyright: ignore[reportAssignmentType]
+
+    class NoCpi:
+        def get(self, series: str) -> Any:
+            if series == "cpi":
+                raise DataUnavailableError("no CPI")
+            return app.state.macro_service.get(series)
+
+    app.dependency_overrides[get_macro_service] = NoCpi
+    try:
+        assert any("No CPI" in w for w in read(client)["warnings"])
+    finally:
+        app.dependency_overrides.clear()

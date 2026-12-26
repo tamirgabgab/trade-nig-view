@@ -39,10 +39,10 @@ TIME = np.array([ts(d) for d in DAYS], dtype=np.int64)
 PRICE = np.array([100.0, 120.0, 120.0, 120.0, 80.0, 90.0])
 
 
-def test_every_rule_it_applies_exists_and_is_not_verified() -> None:
+def test_every_rule_it_applies_exists_and_is_verified() -> None:
     ids = {r.id for r in RULES}
     assert set(RULE_IDS) <= ids
-    assert equity_compare(TIME, PRICE, 0, 85.0, 90.0, Terms()).verified is False
+    assert equity_compare(TIME, PRICE, 0, 85.0, 90.0, Terms()).verified
 
 
 def test_the_three_buyers_per_share_from_the_purchase() -> None:

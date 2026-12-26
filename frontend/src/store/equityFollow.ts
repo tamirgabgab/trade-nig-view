@@ -21,6 +21,7 @@ export const PLAN_FIELDS: Fields = {
   growthPct: 'growth_pct',
   points: 'points',
   insurance: 'insurance',
+  linkage: 'linkage',
   indexSymbol: 'index_symbol',
   'rsuPlan.startYear': 'start_years_back',
   'rsuPlan.startMonth': 'start_month',

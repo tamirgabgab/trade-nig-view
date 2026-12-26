@@ -53,6 +53,12 @@ def _rate(frame: BarFrame) -> np.ndarray:
     return 3.6 + 0.4 * np.sin(np.arange(len(frame)) / 90.0)
 
 
+def _cpi(frame: BarFrame) -> np.ndarray:
+    """A made-up index: 3 % a year, with falls."""
+    at = np.arange(len(frame))
+    return 100.0 * 1.03 ** (at / 252) * (1.0 + 0.01 * np.sin(at / 40.0))
+
+
 @pytest.mark.parametrize("plan_args", PLANS, ids=["default", "fraction-offering", "3i-refund"])
 @pytest.mark.parametrize("data", sorted(DAILY))
 def test_lots_match_golden_model(
@@ -81,14 +87,16 @@ def test_lots_match_golden_model(
     for rule in SALES:
         sale = sale_bars(time, r.lots, rule, 3)
         assert sale.tolist() == [golden_sale(time.tolist(), lot, rule, 3) for lot in lots]
-        out = settle(time, s, rate, r.lots, sale, salary)
-        want = golden_settle(
-            time.tolist(), s.tolist(), rate.tolist(), lots, sale.tolist(), monthly=monthly,
-            growth=growth, year0=2022, points=2.25, insurance=True,
-        )  # fmt: skip
-        for key in ("proceeds", "work", "capital", "income", "surtax", "insurance", "net"):
-            compare(getattr(out, key), [row[key] for row in want])
-        compare(out.capital_tax, [row["capital_tax"] for row in want])
+        for cpi in (None, _cpi(frame)):  # in the share's currency, and linked to the CPI (ES7)
+            out = settle(time, s, rate, r.lots, sale, salary, cpi=cpi)
+            want = golden_settle(
+                time.tolist(), s.tolist(), rate.tolist(), lots, sale.tolist(), monthly=monthly,
+                growth=growth, year0=2022, points=2.25, insurance=True,
+                cpi=None if cpi is None else cpi.tolist(),
+            )  # fmt: skip
+            for key in ("proceeds", "work", "capital", "income", "surtax", "insurance", "net"):
+                compare(getattr(out, key), [row[key] for row in want])
+            compare(out.capital_tax, [row["capital_tax"] for row in want])
     scoreboard.append(
         {
             "check": "golden",
@@ -148,15 +156,19 @@ def test_rsu_lots_and_both_plans_together_match_golden_model(
     both = _glots(e.lots) + want
     for rule in SALES:
         ea, ra = sale_bars(time, e.lots, rule, 3), sale_bars(time, r.lots, rule, 2)
-        out = tax_lots(join(split(time, s, rate, e.lots, ea), split(time, s, rate, r.lots, ra)),
-                       salary)  # fmt: skip
-        expect = golden_settle(
-            time.tolist(), s.tolist(), rate.tolist(), both, [*ea.tolist(), *ra.tolist()],
-            monthly=60_000.0, growth=0.03, year0=2022, points=2.25, insurance=True,
-        )  # fmt: skip
-        for key in ("proceeds", "work", "capital", "income", "surtax", "insurance", "net"):
-            compare(getattr(out, key), [row[key] for row in expect])
-        compare(out.capital_tax, [row["capital_tax"] for row in expect])
+        for cpi in (None, _cpi(frame)):
+            parts = [
+                split(time, s, rate, lots, at, cpi) for lots, at in ((e.lots, ea), (r.lots, ra))
+            ]
+            out = tax_lots(join(*parts), salary)
+            expect = golden_settle(
+                time.tolist(), s.tolist(), rate.tolist(), both, [*ea.tolist(), *ra.tolist()],
+                monthly=60_000.0, growth=0.03, year0=2022, points=2.25, insurance=True,
+                cpi=None if cpi is None else cpi.tolist(),
+            )  # fmt: skip
+            for key in ("proceeds", "work", "capital", "income", "surtax", "insurance", "net"):
+                compare(getattr(out, key), [row[key] for row in expect])
+            compare(out.capital_tax, [row["capital_tax"] for row in expect])
     scoreboard.append(
         {
             "check": "golden",

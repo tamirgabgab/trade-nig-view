@@ -6,6 +6,7 @@ Bank of Israel's dollar and an index."""
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Iterable
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Annotated, Literal, Self
@@ -62,6 +63,7 @@ from app.planner.equity_lots import (
 )
 from app.planner.equity_rules import CAPITAL_RATE
 from app.planner.income_tax import DEFAULT_POINTS, assumed
+from app.planner.inflation import CpiPath, historical_cpi
 from app.planner.notes import Assumption, Noted
 
 router = APIRouter(tags=["planner"])
@@ -125,6 +127,11 @@ class EquityPlanRequest(BaseModel):
     insurance: bool = Field(
         default=eq.INSURANCE, description="National Insurance and health on the work-income part"
     )
+    linkage: eq.Linkage = Field(
+        default=eq.LINKAGE,
+        description="What a lot's price paid and reference value are linked to until its sale: "
+        "the share's currency (by the company's choice in its plan) or the CPI",
+    )
     index_symbol: Annotated[str, Field(min_length=1, max_length=20)] = eq.INDEX_SYMBOL
     fx_source: Literal["boi", "yahoo"] | None = Field(
         default=None,
@@ -167,14 +174,16 @@ class EquityLotOut(BaseModel):
         description="The 102 reference value a share: the purchase day's close (ESPP), the "
         "grant's 30-day mean (RSU)"
     )
-    capital_from: int = Field(description="When its 24 months end (3(i): the purchase)")
+    capital_from: int = Field(description="When its 24 months end (no trustee: the purchase)")
     sold: bool
     sale: int = Field(description="The sale bar's time; the last bar when unsold")
     sale_price: float
     rate: float = Field(description="Shekels per unit of the stock's currency on the sale day")
     spent: float = Field(description="Shekels paid")
     proceeds: float
-    work: float = Field(description="The work-income part, ₪ (3(i): the discount at purchase)")
+    work: float = Field(
+        description="The work-income part, ₪ (no trustee: the discount, at the purchase)"
+    )
     capital: float
     income: float
     surtax: float
@@ -313,6 +322,46 @@ def boi_rate(
     return fx
 
 
+def linked_cpi(body: EquityPlanRequest, macro: Macro) -> CpiPath | None:
+    """The CPI the lots' cost is linked to; None: the share's currency."""
+    return None if body.linkage == "currency" else actual_cpi(macro)
+
+
+def actual_cpi(macro: Macro) -> CpiPath:
+    try:
+        return historical_cpi(macro.get("cpi").data)
+    except DataUnavailableError as exc:
+        raise EquityPlanError(f"The CPI is unavailable: {exc.detail}") from exc
+
+
+def tax_notes(body: EquityPlanRequest, currencies: Iterable[str]) -> list[str]:
+    """What the form's tax choices mean where they differ from the official rule (ES7)."""
+    notes: list[str] = []
+    e = body.espp
+    if not body.insurance:
+        notes.append(
+            "National Insurance is left out by the form, but section 345A of its law charges it "
+            "on the work-income part: the tax here is too low"
+        )
+    if e is not None and e.track == "102" and e.period_start == "offering":
+        notes.append(
+            "The ESPP's 24 months run from the offering's start by the form, but the Tax "
+            "Authority (form 926) counts them from the purchase: a lot sold in between is taxed "
+            "too little here"
+        )
+    if body.linkage == "cpi":
+        notes.append(
+            "The price paid and the 102 reference value are linked to the CPI from the purchase "
+            "(ESPP) or the grant (RSU) to the sale; a lot without a trustee is not"
+        )
+    elif "ILS" in currencies:
+        notes.append(
+            "A share priced in shekels is taxed on its nominal gain here: by the law its cost is "
+            "linked to the CPI (Cost linked to)"
+        )
+    return [Assumption(n) for n in notes]
+
+
 def load_stock(symbol: str, service: BarService, universe: Universe, fx: FxSeries | None) -> Stock:
     try:
         info = asset_info(universe, AssetRequest(symbol))
@@ -358,11 +407,13 @@ class _Plan:
     refunds: FloatArray
     skipped: int
     unvested: float = 0.0
+    #: The CPI on the stock's bars, for lots linked to it.
+    cpi: FloatArray | None = None
 
     def split(self, rule: Sale | None = None) -> tuple[IntArray, Split]:
         """The lots' sale bars by ``rule`` (the plan's own by default) and their split."""
         bars = sale_bars(self.b.time, self.lots, rule or self.sale, self.hold_years)
-        return bars, split(self.b.time, self.b.close, self.b.rate, self.lots, bars)
+        return bars, split(self.b.time, self.b.close, self.b.rate, self.lots, bars, self.cpi)
 
 
 def espp_plan(e: EsppPlanIn) -> EsppPlan:
@@ -388,7 +439,13 @@ def salary_of(body: EquityPlanRequest) -> Salary:
     return Salary(body.salary, body.growth_pct / 100, body.year, body.points, assumed(cpi_of(body)))
 
 
-def _espp(e: EsppPlanIn, b: Stock, salary: Salary, idx: Stock, warnings: list[str]) -> _Plan:
+def _cpi_on(b: Stock, cpi: CpiPath | None) -> FloatArray | None:
+    return None if cpi is None else cpi.at(b.time // SECONDS_PER_DAY)
+
+
+def _espp(
+    e: EsppPlanIn, b: Stock, salary: Salary, idx: Stock, cpi: CpiPath | None, warnings: list[str]
+) -> _Plan:
     plan = espp_plan(e)
     dollars = b.currency == "USD"
     if e.limit and not dollars:
@@ -404,13 +461,14 @@ def _espp(e: EsppPlanIn, b: Stock, salary: Salary, idx: Stock, warnings: list[st
     return _Plan(
         "espp", e.symbol.upper(), b, r.lots, e.sale, e.hold_years, *_on(b.time, idx),
         r.paid_time, r.paid, b.time[[o.bar for o in r.offerings]],
-        np.array([o.refunded for o in r.offerings]), r.skipped,
+        np.array([o.refunded for o in r.offerings]), r.skipped, cpi=_cpi_on(b, cpi),
     )  # fmt: skip
 
 
 def _rsu(
-    u: RsuPlanIn, b: Stock, salary: Salary, idx: Stock, insurance: bool, warnings: list[str]
-) -> _Plan:
+    u: RsuPlanIn, b: Stock, salary: Salary, idx: Stock, cpi: CpiPath | None, insurance: bool,
+    warnings: list[str],
+) -> _Plan:  # fmt: skip
     plan = rsu_plan(u)
     r = rsu_lots(b.time, b.close, plan)
     if r.skipped:
@@ -419,11 +477,12 @@ def _rsu(
             "shekel rate: left out"
         )
     none = np.zeros(0)
-    lots = at_vest(b.time, b.close, b.rate, r.lots, salary, insurance=insurance)
+    level = _cpi_on(b, cpi)
+    lots = at_vest(b.time, b.close, b.rate, r.lots, salary, insurance=insurance, cpi=level)
     return _Plan(
         "rsu", u.symbol.upper(), b, lots, u.sale, u.hold_years,
         *_on(b.time, idx), none.astype(np.int64), none, none.astype(np.int64), none, r.skipped,
-        r.unvested,
+        r.unvested, level,
     )  # fmt: skip
 
 
@@ -431,7 +490,7 @@ def _year_rows(
     s: Settled, plans: list[_Plan], salary: Salary, last_year: int
 ) -> list[EquityYearOut]:
     """Every year from the first contribution to the last bar: the money in and out, and the
-    tax (each sold lot in its sale year, a 3(i) discount in its purchase year)."""
+    tax (each sold lot in its sale year, a no-trustee discount in its purchase year)."""
     by_year = {r.year: r for r in s.years}
     paid = np.concatenate([p.paid for p in plans])
     refunds = np.concatenate([p.refunds for p in plans])
@@ -517,13 +576,15 @@ def equity_plan(
     fx = boi_rate(body, service, macro, universe, warnings)
     salary = salary_of(body)
     idx = load_stock(body.index_symbol, service, universe, fx)
+    cpi = linked_cpi(body, macro)
     plans: list[_Plan] = []
     if body.espp is not None:
         b = load_stock(body.espp.symbol, service, universe, fx)
-        plans.append(_espp(body.espp, b, salary, idx, warnings))
+        plans.append(_espp(body.espp, b, salary, idx, cpi, warnings))
     if body.rsu is not None:
         b = load_stock(body.rsu.symbol, service, universe, fx)
-        plans.append(_rsu(body.rsu, b, salary, idx, body.insurance, warnings))
+        plans.append(_rsu(body.rsu, b, salary, idx, cpi, body.insurance, warnings))
+    warnings.extend(tax_notes(body, {p.b.currency for p in plans}))
     last = max(int(p.b.time[-1]) for p in plans)
     dollars = [int(p.b.time[-1]) // SECONDS_PER_DAY for p in plans if p.b.currency != "ILS"]
     if fx is not None and dollars and max(dollars) > fx.days[-1] + 7:
@@ -553,7 +614,7 @@ def equity_plan(
     holdings = [
         Holding(
             p.b.time, p.b.close, p.b.rate, p.lots, sale, np.nan_to_num(p.index_close),
-            np.nan_to_num(p.index_rate), vest_net=p.kind == "rsu",
+            np.nan_to_num(p.index_rate), vest_net=p.kind == "rsu", cpi=p.cpi,
         )
         for p, sale in zip(plans, bars, strict=True)
     ]  # fmt: skip

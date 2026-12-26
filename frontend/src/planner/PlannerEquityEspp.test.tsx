@@ -153,6 +153,7 @@ describe('PlannerEquityEspp', () => {
       year: now,
       points: 2.25,
       insurance: true,
+      linkage: 'currency',
       index_symbol: 'SPY',
       assumed_cpi_pct: 2,
     });
@@ -177,19 +178,32 @@ describe('PlannerEquityEspp', () => {
     expect(hold).toBeDisabled();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sell each lot' }), 'hold');
     expect(hold).toBeEnabled();
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Tax track' }), '3i');
+    // A choice against the official rule says so under it (ES7).
+    expect(screen.queryByText(/form 926/)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: '24 months from' }), 'offering');
+    expect(screen.getByText(/form 926/)).toBeVisible();
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Tax track' }),
+      'No trustee, section 102(c)',
+    );
     expect(screen.getByRole('combobox', { name: '24 months from' })).toBeDisabled();
+    expect(screen.queryByText(/form 926/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Section 345A/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: /National Insurance/ }));
+    expect(screen.getByText(/Section 345A/)).toBeVisible();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Cost linked to' }), 'The CPI');
     await waitFor(() => {
       expect(sent.at(-1)).toMatchObject({
         espp: { sale: 'hold', track: '3i' },
         insurance: false,
+        linkage: 'cpi',
       });
     });
     expect(useEquityStore.getState().esppPlan).toEqual({
       ...ESPP_DEFAULTS,
       sale: 'hold',
       track: '3i',
+      periodStart: 'offering',
     });
   });
 
@@ -257,6 +271,7 @@ describe('PlannerEquity plan views', () => {
       year: now,
       points: 2.25,
       insurance: true,
+      linkage: 'currency',
       index_symbol: 'SPY',
       assumed_cpi_pct: 2,
     });

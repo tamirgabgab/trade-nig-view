@@ -9,7 +9,7 @@ import {
   useEquityStore,
 } from '../store/equityStore.ts';
 import { MONTHS, startYears } from './equityPlan.ts';
-import { LEFTOVER, PERIOD, TRACK } from './equityNames.ts';
+import { LEFTOVER, PERIOD, PERIOD_NOTE, TRACK } from './equityNames.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
 import { PlannerField } from './PlannerField.tsx';
@@ -135,6 +135,9 @@ export function PlannerEquityEspp({ hidden }: { hidden: boolean }) {
             $25,000 a year limit
           </label>
         </div>
+        {plan.track === '102' && plan.periodStart === 'offering' && (
+          <p className={styles.note}>{PERIOD_NOTE}</p>
+        )}
         <PlannerLearn page="espp">ESPP</PlannerLearn>
       </Card>
       <PlannerEquityPlan view="espp" hidden={hidden} />

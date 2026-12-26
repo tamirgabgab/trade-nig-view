@@ -106,16 +106,20 @@ class Indexes:
     base: TaxBase = "law"
 
     def cpi_rise(self, p: Piece) -> float:
-        """The CPI known on the piece's sale day over the one known on its buy day, each from
-        1994 on; 1 without a CPI. A day before the first print takes the first."""
+        """The CPI's rise from the piece's buy day to its sale day."""
+        return self.rise(p.buy_day, p.day)
+
+    def rise(self, since: date, day: date) -> float:
+        """The CPI known on ``day`` over the one known on ``since``, each from 1994 on; 1 without
+        a CPI. A day before the first print takes the first."""
         # shortcut: a CPI counts from the 16th (`derived.KNOWN_DAY`); one published early, the
         # 15th being a Friday, a Saturday or a holiday, is a sale of the 15th off by a month.
         if self.cpi is None:
             return 1.0
-        days = np.array([day_number(p.day), day_number(p.buy_day)])
+        days = np.array([day_number(day), day_number(since)])
         known = known_on(self.cpi, np.maximum(days, HISTORICAL_FROM))
-        sale, buy = self.cpi.values[np.maximum(known, 0)]
-        return float(sale / buy)
+        last, first = self.cpi.values[np.maximum(known, 0)]
+        return float(last / first)
 
 
 def shekels(p: Piece, ix: Indexes) -> tuple[float | None, float | None, float]:

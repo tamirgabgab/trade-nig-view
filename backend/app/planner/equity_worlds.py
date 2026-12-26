@@ -61,6 +61,7 @@ from typing import Literal
 import numpy as np
 
 from app.indicators.espp_price import add_months
+from app.models import equity as eq
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.planner.equity_lots import (
     EsppPlan,
@@ -144,6 +145,8 @@ class Terms:
     #: Other savings on the anchor day, shekels.
     savings: float = 0.0
     insurance: bool = True
+    #: What a lot's cost is linked to until its sale: a realization's own CPI, or nothing.
+    linkage: eq.Linkage = eq.LINKAGE
 
     @property
     def start(self) -> int:
@@ -203,20 +206,22 @@ class _Held:
     index_rate: FloatArray
     paid_time: IntArray
     paid: FloatArray
+    #: The realization's CPI on each bar, for lots linked to it.
+    cpi: FloatArray | None
 
 
-def _held(p: PlanTerms, r: Realization, salary: Salary) -> _Held:
+def _held(p: PlanTerms, r: Realization, terms: Terms) -> _Held:
     b = r.stocks[p.symbol]
     plan = replace(p.plan, start=int(add_months(np.array([p.plan.start]), r.shift)[0]))
     paid_time, paid = np.zeros(0, dtype=np.int64), np.zeros(0)
     if isinstance(plan, EsppPlan):
-        e = espp_lots(b.time, b.close, b.rate, plan, salary, dollars=b.dollar)
+        e = espp_lots(b.time, b.close, b.rate, plan, terms.salary, dollars=b.dollar)
         lots, paid_time, paid = e.lots, e.paid_time, e.paid
     else:
         lots = rsu_lots(b.time, b.close, plan).lots
     return _Held(
         b, lots, sale_bars(b.time, lots, p.sale, p.hold_years), *aligned(b.time, r.index),
-        paid_time, paid,
+        paid_time, paid, r.cpi.at(b.days) if terms.linkage == "cpi" else None,
     )  # fmt: skip
 
 
@@ -250,7 +255,8 @@ def _at(held: list[_Held], t: int, terms: Terms, diversify: bool) -> tuple[float
         sale = h.sale[mine]
         cut = np.where(diversify & (sale >= 0) & (sale <= b), sale, -1)
         upto = h.bars.upto(int(h.bars.time[b]))
-        parts.append(split(upto.time, upto.close, upto.rate, sub, cut))
+        cpi = None if h.cpi is None else h.cpi[: b + 1]
+        parts.append(split(upto.time, upto.close, upto.rate, sub, cut, cpi))
         kept.append((h, sub, b))
     wealth, stock, rest = cash, 0.0, cash
     if not parts:
@@ -274,7 +280,7 @@ def evaluate(r: Realization, terms: Terms) -> Outcome:
     """Hold and diversify at each anniversary of the plans on ``r`` (the module docstring)."""
     start = int(add_months(np.array([terms.start]), r.shift)[0])
     at = points(start, terms.years)
-    held = [_held(p, r, terms.salary) for p in terms.plans]
+    held = [_held(p, r, terms) for p in terms.plans]
     level = r.index.close * r.index.rate
 
     def savings(t: int) -> float:
@@ -538,10 +544,13 @@ class Proceeds:
     kind: tuple[DepositKind, ...]
 
 
-def proceeds(stocks: Mapping[str, Bars], terms: Terms, end: int) -> Proceeds:
+def proceeds(
+    stocks: Mapping[str, Bars], terms: Terms, end: int, cpi: CpiPath | None = None
+) -> Proceeds:
     """The plans' proceeds on ``stocks`` before the time ``end`` (ES5, the Market plan's deposits):
     every lot acquired before it sold by its plan's rule, or on the last bar before it, all of
-    them taxed together a year at a time (``tax_lots``)."""
+    them taxed together a year at a time (``tax_lots``); ``cpi``: the index their cost is linked
+    to (None: the share's currency)."""
     parts: list[Split] = []
     sold: list[bool] = []
     refunds: list[tuple[int, float]] = []
@@ -573,7 +582,9 @@ def proceeds(stocks: Mapping[str, Bars], terms: Terms, end: int) -> Proceeds:
             continue
         sale = sale_bars(b.time, lots, p.sale, p.hold_years)
         last = np.where(sale >= 0, sale, len(b.time) - 1)
-        parts.append(split(b.time, b.close, b.rate, lots, last))
+        parts.append(
+            split(b.time, b.close, b.rate, lots, last, None if cpi is None else cpi.at(b.days))
+        )
         sold += (sale >= 0).tolist()
     time = [t for t, _ in refunds]
     amount = [a for _, a in refunds]

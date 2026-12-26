@@ -1451,6 +1451,9 @@ class Planner(BaseModel):
     losses: LossSettings = LossSettings()
     study_fund: FundTerms = _fund(Kind.STUDY_FUND)
     provident_fund: FundTerms = _fund(Kind.PROVIDENT_FUND)
+    #: Settings > Tax's strict choice (ES7, ADR 0275): a study fund's gain above its ceiling is
+    #: the nominal one, not the real one of the law.
+    study_nominal: bool = False
     retirement_age: int = Field(default=RETIREMENT_AGE, ge=60, le=75)
     provident: Provident = PROVIDENT
     early_study_tax_pct: float = Field(default=EARLY_STUDY_TAX_PCT, ge=0, lt=100)
@@ -1542,6 +1545,8 @@ class Equity(BaseModel):
     growth_pct: float = Field(default=eq.GROWTH_PCT, ge=-50, le=100)
     points: float = Field(default=DEFAULT_POINTS, ge=0, le=20)
     insurance: bool = eq.INSURANCE
+    #: A new plan's, and the real portfolio's employer shares'.
+    linkage: eq.Linkage = eq.LINKAGE
     index_symbol: Annotated[str, Field(min_length=1, max_length=20)] = eq.INDEX_SYMBOL
     start_years_back: int = Field(default=eq.START_YEARS_BACK, ge=0, le=25)
     start_month: int = Field(default=eq.START_MONTH, ge=1, le=12)

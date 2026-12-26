@@ -5,7 +5,8 @@ Settings > Equity fills a new plan's forms and a chart's panel when it first ope
 that sends no worlds, seed, block or assumed CPI takes Settings' (``app.api.equity_plan``,
 ``app.api.equity_worlds``); a run returns what it used.
 
-* **The base**: the salary's growth, National Insurance on the work part and the index (the
+* **The base**: the salary's growth, National Insurance on the work part, what a lot's cost is
+  linked to until its sale (the share's currency, or the CPI; ES7, ADR 0275) and the index (the
   credit points are ``app.planner.income_tax.DEFAULT_POINTS``); the plans start ``START_YEARS_BACK``
   years before this year, in ``START_MONTH``. The salary is at most ``SALARY_MAX`` a month.
 * **ESPP and RSU**: the terms and the sale (the 24 months and the $25,000 are law,
@@ -29,6 +30,9 @@ INDEX_SYMBOL = "SPY"
 SALARY_MAX = 1_000_000.0
 START_YEARS_BACK = 5
 START_MONTH = 1
+
+Linkage = Literal["currency", "cpi"]
+LINKAGE: Linkage = "currency"
 
 Leftover = Literal["carry", "fraction", "refund"]
 Track = Literal["102", "3i"]

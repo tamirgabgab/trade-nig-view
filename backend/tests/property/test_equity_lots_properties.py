@@ -159,6 +159,35 @@ def test_agrees_with_the_scalar_model(
     compare(out.net, [row["net"] for row in want])
 
 
+@settings(max_examples=25, deadline=None)
+@given(m=market(), plan=PLANS, sale=st.sampled_from(SALES), rise=st.floats(-0.02, 0.1))
+def test_linked_to_the_cpi(
+    m: tuple[np.ndarray, np.ndarray, np.ndarray], plan: EsppPlan, sale: Sale, rise: float
+) -> None:
+    time, s, rate = m
+    lots = espp_lots(time, s, rate, plan, Salary(20_000.0, 0.0, 2020, 2.25), dollars=True).lots
+    bars = sale_bars(time, lots, sale, 2)
+    # Prices moving as the dollar did: linked to either is the same, where the dollar rose and
+    # both results are gains (a loss is the nominal one, and a fallen index makes no gain larger).
+    a, b = split(time, s, rate, lots, bars), split(time, s, rate, lots, bars, rate / rate[0])
+    gains = (a.work + a.capital >= 0) & (a.proceeds >= lots.spent) & (rate[a.bar] >= rate[lots.bar])
+    np.testing.assert_allclose(b.work[gains], a.work[gains], rtol=1e-9, atol=1e-6)
+    np.testing.assert_allclose(b.capital[gains], a.capital[gains], rtol=1e-9, atol=1e-6)
+    # A real result lies between nothing and the nominal gain, and never past the nominal loss.
+    cpi = (1.0 + rise) ** np.linspace(0.0, 5.0, len(time))
+    c = split(time, s, rate, lots, bars, cpi)
+    own = ~lots.track_3i
+    nominal = (c.proceeds - lots.spent)[own]
+    real = (c.work + c.capital)[own]
+    slack = 1e-9 * (1.0 + c.proceeds[own])
+    assert (c.work >= 0).all()
+    if rise >= 0:
+        assert (real <= np.maximum(nominal, 0.0) + slack).all()
+        assert (real >= np.minimum(nominal, 0.0) - slack).all()
+    # A lot without a trustee is not moved.
+    np.testing.assert_array_equal(c.capital[~own], a.capital[~own])
+
+
 RSUS = st.builds(
     RsuPlan,
     start=st.integers(START, START + 400 * DAY),

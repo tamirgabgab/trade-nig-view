@@ -19,17 +19,19 @@ from app.api.equity_plan import (
     EquityPlanError,
     EquityPlanRequest,
     EquityUsed,
+    actual_cpi,
     boi_rate,
     espp_plan,
+    linked_cpi,
     load_stock,
     rsu_plan,
     salary_of,
+    tax_notes,
 )
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.display import fmt
-from app.errors import DataUnavailableError
 from app.indicators.espp_price import add_months
 from app.macro.service import MacroService
 from app.models import equity as eq
@@ -56,7 +58,6 @@ from app.planner.equity_worlds import (
     simulated,
     splice_day,
 )
-from app.planner.inflation import historical_cpi
 from app.planner.market import PlanError
 from app.planner.notes import Assumption, Noted
 
@@ -223,7 +224,9 @@ def plans_of(
         plans.append(PlanTerms(stock(e.symbol), espp_plan(e), e.sale, e.hold_years))
     if (u := body.rsu) is not None:
         plans.append(PlanTerms(stock(u.symbol), rsu_plan(u), u.sale, u.hold_years))
-    return Terms(tuple(plans), salary_of(body), insurance=body.insurance), stocks, fx
+    warnings.extend(tax_notes(body, {"USD" if b.dollar else "ILS" for b in stocks.values()}))
+    terms = Terms(tuple(plans), salary_of(body), insurance=body.insurance, linkage=body.linkage)
+    return terms, stocks, fx
 
 
 def history_of(
@@ -233,10 +236,7 @@ def history_of(
     """The real series, the plans' terms of ``body`` and the dollar."""
     terms, stocks, fx = plans_of(body, service, macro, universe, warnings)
     idx = load_stock(body.index_symbol, service, universe, fx)
-    try:
-        cpi = historical_cpi(macro.get("cpi").data)
-    except DataUnavailableError as exc:
-        raise EquityPlanError(f"The CPI is unavailable: {exc.detail}") from exc
+    cpi = actual_cpi(macro)
     dollar = idx.currency == "USD" or any(b.dollar for b in stocks.values())
     history = History(
         stocks,
@@ -262,7 +262,7 @@ def equity_deposits(
 ) -> list[EquityDepositOut]:  # fmt: skip
     """The plans' proceeds on history before ``end``, a deposit each (``proceeds``)."""
     terms, stocks, _ = plans_of(body, service, macro, universe, warnings)
-    got = proceeds(stocks, terms, date_to_ts(end))
+    got = proceeds(stocks, terms, date_to_ts(end), linked_cpi(body, macro))
     return [
         EquityDepositOut(date=ts_to_date(t), amount=a, kind=k)
         for t, a, k in zip(got.time.tolist(), got.amount.tolist(), got.kind, strict=True)

@@ -6,7 +6,7 @@ One engine for every lot source: ES3's ESPP purchases (``espp_lots``) and ES4's 
 is a number of shares acquired on a bar for a price paid :math:`E` a share (0 for an RSU), with a
 section 102 reference value :math:`R` a share (the purchase day's price for an ESPP, answer 9;
 the grant's 30-day mean for an RSU) and the date its 24 months end. Every rule is
-``equity_rules``' and ``verified=False`` until ES7. Defaults to start from, not tax advice.
+``equity_rules``'. Defaults to start from, not tax advice.
 
 **The ESPP's offerings** (``docs/ES_PLAN.md``, "Answers (2026-12-05, before ES3 and ES4)"):
 back-to-back offerings of :math:`L` months from the first one's start :math:`t_s`; offering
@@ -30,11 +30,24 @@ carried to the next offering, refunded at once, or 0 with fractions; the last ca
 gain :math:`G = S_j - E`; from the 24 months' date the work-income part is
 :math:`w = \min(\max(R - E, 0), \max(G, 0))`, before it :math:`w = \max(G, 0)`; the capital part
 :math:`k = G - w`. Both are in the stock's currency and converted at the sale day's rate
-:math:`x_j` (the user's choice, 2026-12-05, replacing M4's indexation for these lots). Under
-section 3(i) the discount :math:`(R - E)` is salary on the purchase day (at its rate) and the gain
-from :math:`R` is capital: :math:`w = 0`, :math:`k = S_j - R`.
+:math:`x_j` (the user's choice, 2026-12-05, replacing M4's indexation for these lots; the law's
+when the company chose the exchange rate, ``foreign_share``). Without a trustee (``3i``, section
+102(c)) the discount :math:`(R - E)` is salary on the purchase day (at its rate) and the gain from
+:math:`R` is capital: :math:`w = 0`, :math:`k = S_j - R`.
 
-**A year's tax** over every lot sold in it (and every 3(i) purchase): with the year's salary
+**Linked to the CPI** (``cpi``, ES7, ADR 0275; the law's when the company did not choose the
+exchange rate): :math:`E` and the benefit :math:`R - E` are shekels of the day they were set,
+:math:`b` (an ESPP's purchase, an RSU's grant), moved to the sale by the index :math:`I`. With
+:math:`c = I_j/I_b`, a share's real result :math:`G` is ``capital_gains.taxable`` of the proceeds
+:math:`S_j x_j`, the cost :math:`E x_b` and its linked :math:`E x_b c` (a rise of the index never
+makes a gain a loss), and from the 24 months' date
+
+.. math::
+    w = \min(\max(R - E, 0)\,x_b\,c,\ \max(G, 0)), \qquad k = G - w
+
+(before it :math:`w = \max(G, 0)`), in shekels already. A lot without a trustee is not moved.
+
+**A year's tax** over every lot sold in it (and every no-trustee purchase): with the year's salary
 :math:`12M_y`, its lots' work income :math:`W_y` and capital gains :math:`K_y` (each lot's
 :math:`k^+`),
 
@@ -70,6 +83,7 @@ from app.indicators.espp_price import add_months, rsu_reference
 from app.models import equity as eq
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.models.equity import GrantIn, Leftover, PeriodStart, Sale, Track
+from app.planner.capital_gains import taxable
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, RULES
 from app.planner.income_tax import DEFAULT_POINTS, Tax, assumed_index, tax_year, year_tax
 
@@ -115,9 +129,9 @@ class Salary:
 class Lots:
     """One entry a lot: the acquisition bar, the shares, the price paid and the 102 reference
     value a share (the stock's currency), the time the split starts (the 24 months' end; the
-    acquisition under 3(i)), 3(i), the shekels paid, the offering's start or the grant (UTC
-    epoch seconds), and the shekels the index comparison puts in on the acquisition day (an
-    ESPP lot's spent; an RSU lot's net if sold at the vest)."""
+    acquisition without a trustee), its track, the shekels paid, the offering's start or the
+    grant (UTC epoch seconds), and the shekels the index comparison puts in on the acquisition
+    day (an ESPP lot's spent; an RSU lot's net if sold at the vest)."""
 
     kind: IntArray
     bar: IntArray
@@ -399,9 +413,9 @@ class Split:
     price: FloatArray
     rate: FloatArray
     proceeds: FloatArray
-    #: The work-income part at the sale (0 under 3(i)).
+    #: The work-income part at the sale (0 without a trustee).
     work: FloatArray
-    #: 3(i): the discount, salary on the purchase day at its rate (0 otherwise).
+    #: No trustee: the discount, salary on the purchase day at its rate (0 otherwise).
     discount: FloatArray
     capital: FloatArray
     track_3i: BoolArray
@@ -417,11 +431,25 @@ def join(*parts: Split) -> Split:
     return Split(*(np.concatenate([getattr(p, f.name) for p in parts]) for f in fields(Split)))
 
 
+def linked_parts(
+    sold_at: FloatArray, cost: FloatArray, benefit: FloatArray, rise: FloatArray, after: BoolArray
+) -> tuple[FloatArray, FloatArray]:
+    """The work and capital parts of a share sold at ``sold_at``, its ``cost`` and ``benefit``
+    (shekels of the day they were set) linked to the CPI's ``rise`` since (the module docstring);
+    ``after``: the 24 months are over."""
+    real = taxable(sold_at, cost, cost * rise)
+    gain = np.maximum(real, 0.0)
+    w = np.where(after, np.minimum(benefit * rise, gain), gain)
+    return w, real - w
+
+
 def split(
-    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray
-) -> Split:
+    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray,
+    cpi: FloatArray | None = None,
+) -> Split:  # fmt: skip
     """Split every lot sold on ``sale`` (-1: unsold, valued on the last bar) into its work and
-    capital parts (the module docstring)."""
+    capital parts (the module docstring): in the stock's currency, or linked to ``cpi``, the
+    index on each bar."""
     sold = sale >= 0
     bar = np.where(sold, sale, len(time) - 1).astype(np.int64)
     price, x = source[bar].astype(np.float64), rate[bar].astype(np.float64)
@@ -431,14 +459,22 @@ def split(
     w = np.where(after, np.minimum(cap, np.maximum(gain, 0.0)), np.maximum(gain, 0.0))
     w = np.where(lots.track_3i, 0.0, w)
     k = np.where(lots.track_3i, price - lots.reference, gain - w)
-    # 3(i): the discount is salary on the purchase day, at that day's rate.
+    work, capital = w * lots.shares * x, k * lots.shares * x
+    if cpi is not None:
+        base = np.where(lots.kind == RSU, _last_on_or_before(time, lots.start), lots.bar)
+        w, k = linked_parts(
+            price * x, lots.paid * rate[base], cap * rate[base], cpi[bar] / cpi[base], after
+        )
+        work = np.where(lots.track_3i, work, w * lots.shares)
+        capital = np.where(lots.track_3i, capital, k * lots.shares)
+    # No trustee: the discount is salary on the purchase day, at that day's rate.
     discount = np.where(
         lots.track_3i, (lots.reference - lots.paid) * lots.shares * rate[lots.bar], 0.0
     )
     return Split(
         sold=sold, bar=bar, time=time[bar], price=price, rate=x,
-        proceeds=price * lots.shares * x, work=w * lots.shares * x, discount=discount,
-        capital=k * lots.shares * x, track_3i=lots.track_3i,
+        proceeds=price * lots.shares * x, work=work, discount=discount,
+        capital=capital, track_3i=lots.track_3i,
         buy_year=years(time[lots.bar]),
     )  # fmt: skip
 
@@ -465,7 +501,7 @@ class Settled:
     """Each lot split (``Split``) and taxed, in shekels, and the years."""
 
     split: Split
-    #: The work-income part at the sale; under 3(i) the discount, taxed at the purchase.
+    #: The work-income part at the sale; without a trustee the discount, taxed at the purchase.
     work: FloatArray
     income: FloatArray
     surtax: FloatArray
@@ -564,7 +600,8 @@ def tax_lots(s: Split, salary: Salary, *, insurance: bool = True) -> Settled:
     taxes = _Taxes(*(np.zeros(len(sold)) for _ in range(4)))
 
     def realized(y: int) -> tuple[FloatArray, FloatArray]:
-        """Year ``y``'s work (sold lots' at the sale, 3(i) discounts at the purchase) and gains."""
+        """Year ``y``'s work (sold lots' at the sale, a no-trustee discount at the purchase) and
+        gains."""
         in_sale = sold & (sale_year == y)
         w_part = np.where(in_sale, work, 0.0) + np.where(
             s.track_3i & (buy_year == y), discount, 0.0
@@ -601,22 +638,22 @@ def tax_lots(s: Split, salary: Salary, *, insurance: bool = True) -> Settled:
 
 def settle(
     time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray,
-    salary: Salary, *, insurance: bool = True,
+    salary: Salary, *, insurance: bool = True, cpi: FloatArray | None = None,
 ) -> Settled:  # fmt: skip
     """Split and tax every lot of one stock sold on ``sale`` (-1: unsold, valued on the last
     bar), a year at a time over all of them (the module docstring)."""
-    return tax_lots(split(time, source, rate, lots, sale), salary, insurance=insurance)
+    return tax_lots(split(time, source, rate, lots, sale, cpi), salary, insurance=insurance)
 
 
 def at_vest(
     time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, salary: Salary, *,
-    insurance: bool = True,
+    insurance: bool = True, cpi: FloatArray | None = None,
 ) -> Lots:  # fmt: skip
     """RSU ``lots`` whose ``invested`` is each one's net if sold on its vest, these lots taxed
     alone (ADR 0114): what goes into the index. A year's tax reads every lot of ``lots`` that
     vests in it, so the curve calls it on the bars up to each point (no later vest)."""
     quick = sale_bars(time, lots, "quick", 1)
-    net = settle(time, source, rate, lots, quick, salary, insurance=insurance).net
+    net = settle(time, source, rate, lots, quick, salary, insurance=insurance, cpi=cpi).net
     return replace(lots, invested=net)
 
 
@@ -654,6 +691,8 @@ class Holding:
     index_rate: FloatArray
     #: RSU lots: ``invested`` is recomputed by ``at_vest`` on the bars up to each point.
     vest_net: bool = False
+    #: The CPI on each bar, for lots linked to it; None: in the stock's currency.
+    cpi: FloatArray | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -695,11 +734,12 @@ def curve(
                 continue
             sub = h.lots.take(held)
             upto = slice(0, b + 1)
+            cpi = None if h.cpi is None else h.cpi[upto]
             if h.vest_net:
                 sub = at_vest(h.time[upto], h.source[upto], h.rate[upto], sub, salary,
-                              insurance=insurance)  # fmt: skip
+                              insurance=insurance, cpi=cpi)  # fmt: skip
             cut = np.where((h.sale[held] >= 0) & (h.sale[held] <= b), h.sale[held], -1)
-            sp = split(h.time[upto], h.source[upto], h.rate[upto], sub, cut)
+            sp = split(h.time[upto], h.source[upto], h.rate[upto], sub, cut, cpi)
             parts.append(sp)
             spent += float(sub.spent.sum())
             idx = index_net(h.time[upto], h.index_close[upto], h.index_rate[upto], sub, sp.bar)
