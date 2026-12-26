@@ -4,7 +4,7 @@ import { around, closest, usePageChart } from '../components/pageChart/usePageCh
 import { axisRoom, extent, niceTicks, scale } from '../components/plotScale.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import styles from './Planner.module.css';
-import { axisValue, type ConstantAxis } from './plannerConstant.ts';
+import { axisValue, type ConstantAxis } from './constantRates.ts';
 import { inline, shekels, signedShekels } from './plannerFormat.ts';
 import { useChartWidth } from './useChartWidth.ts';
 

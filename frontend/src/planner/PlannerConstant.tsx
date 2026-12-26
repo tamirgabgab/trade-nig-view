@@ -14,7 +14,7 @@ import {
   constantCases,
   type ConstantAxis,
   type Moved,
-} from './plannerConstant.ts';
+} from './constantRates.ts';
 import { PlannerConstantChart } from './PlannerConstantChart.tsx';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerFold } from './PlannerFold.tsx';
