@@ -52,6 +52,7 @@ export function useSaveMark() {
   const save = useMutation({
     mutationKey: KEY,
     scope: { id: 'marks' },
+    networkMode: 'always', // the backend is on this computer: a save does not wait for the internet
     mutationFn: (change: MarkChange & { id: string }) =>
       apiPatch('/marks', change, () => undefined),
     retry: (_times, e) => !(e instanceof ApiError) || e.status >= 500,
