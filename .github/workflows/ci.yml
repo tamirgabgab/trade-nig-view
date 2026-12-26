@@ -402,14 +402,16 @@ jobs:
       - run: uv run python -m pytest -m perf --perf
 
   e2e:
-    name: End-to-end (Playwright, Chromium, ${{ matrix.os }})
+    name: End-to-end (Playwright, Chromium, ${{ matrix.os }}${{ matrix.part && format(', {0}', matrix.part) }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        # The nightly run is Windows only: ubuntu runs every spec on every push already.
-        os: ${{ fromJSON(github.event_name == 'schedule' && '["windows-latest"]' || '["ubuntu-latest","windows-latest"]') }}
+        # The nightly run is Windows only: ubuntu runs every spec on every push already, in two
+        # parts of about 20 minutes each (DC1, ADR 0276): --shard cuts by the count of tests, 25
+        # minutes against 14.
+        include: ${{ fromJSON(github.event_name == 'schedule' && '[{"os":"windows-latest"}]' || '[{"os":"ubuntu-latest","part":"walkthroughs"},{"os":"ubuntu-latest","part":"screens"},{"os":"windows-latest"}]') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -447,19 +449,26 @@ jobs:
         working-directory: frontend
         shell: bash
         env:
+          PART: ${{ matrix.part }}
           SUBSET: ${{ runner.os == 'Windows' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
         run: |
           specs=""
           if [ "$SUBSET" = "true" ]; then
             specs="e2e/smoke.spec.ts e2e/shell.spec.ts e2e/workspace.spec.ts e2e/drawings.spec.ts e2e/backfill.spec.ts e2e/strategy.spec.ts e2e/planner.spec.ts"
           fi
-          npm run e2e -- --trace off $specs
+          # The demo walkthroughs, the guide's coverage and accessibility, against all the others:
+          # one pattern, so a new spec is always in exactly one part.
+          part=()
+          walkthroughs='(demo|guide)-[a-z-]+\.spec|a11y\.spec'
+          if [ "$PART" = "walkthroughs" ]; then part=(--grep "$walkthroughs"); fi
+          if [ "$PART" = "screens" ]; then part=(--grep-invert "$walkthroughs"); fi
+          npm run e2e -- --trace off "${part[@]}" $specs
 
       - name: Report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.os }}
+          name: playwright-report-${{ matrix.os }}${{ matrix.part && format('-{0}', matrix.part) }}
           path: frontend/playwright-report
           retention-days: 7
 
