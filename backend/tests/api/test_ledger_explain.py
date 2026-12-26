@@ -221,6 +221,19 @@ def test_an_empty_portfolio_and_a_number_it_has_not(rich_client: TestClient) -> 
     assert rich_client.get("/api/ledger/explain", params={"number": "odds"}).status_code == 422
 
 
+def test_a_transaction_typed_ahead_leads_to_the_holdings_and_not_to_a_day_with_no_page(
+    rich_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ledger_explain, "israel_today", lambda: date(2026, 11, 20))
+    bank = write_ledger(rich_client)["Bank"]
+    add(rich_client, bank, "2026-12-10", "buy", symbol="TEVA.TA", units=100, price=31)
+    of = {"number": "units", "account_id": bank, "symbol": "TEVA.TA"}
+    links = {f["day"]: f["link"] for f in facts_of(ok(rich_client, "explain", **of)) if "link" in f}
+    assert links.pop("2026-12-10") == {"to": "portfolio", "id": "holdings"}
+    assert links
+    assert all(link == {"to": "day", "id": day} for day, link in links.items())
+
+
 def facts_of(f: Any) -> list[Any]:
     return [f, *(g for part in f.get("parts", []) for g in facts_of(part))]
 

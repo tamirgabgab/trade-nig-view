@@ -24,7 +24,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 
 from app.api.ledger import LedgerNotFoundError, Store
-from app.api.ledger_allocation import Bars, Macro, Settings, Symbols
+from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, israel_today
 from app.api.ledger_explain_tax import TaxExplainer
 from app.api.ledger_overview import Face
 from app.api.ledger_sale import Desk
@@ -80,6 +80,9 @@ class ExplanationMismatchError(ChartLabError):
 
 
 def on_day(day: date) -> FactLink:
+    """The page of ``day``; a row typed ahead has none yet, and is seen among the holdings."""
+    if day > israel_today():
+        return FactLink(to="portfolio", id="holdings")
     return FactLink(to="day", id=day.isoformat())
 
 

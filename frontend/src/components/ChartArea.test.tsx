@@ -15,7 +15,13 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { GRID_CHARTS, setGrid, updateChart, useWorkspaceStore } from '../store/workspaceStore.ts';
+import {
+  activateChart,
+  GRID_CHARTS,
+  setGrid,
+  updateChart,
+  useWorkspaceStore,
+} from '../store/workspaceStore.ts';
 import { engines, liveEngine } from '../test/fakeChartEngine.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { NEWS_BODY } from '../test/newsBody.ts';
@@ -790,6 +796,40 @@ describe('ChartArea', () => {
       expect(requested).toHaveLength(4);
     });
 
+    it('asks once for a page that fails, for a bar and for a range button (WV9)', async () => {
+      let older = 0;
+      stubApi({
+        '/api/symbols': { body: SYMBOLS },
+        '/api/bars': async (url) => {
+          if (url.searchParams.get('before') !== null) {
+            older += 1;
+            await new Promise((resolve) => setTimeout(resolve, 5)); // the chart sees it loading
+            return jsonResponse({ detail: 'down' }, 502);
+          }
+          return jsonResponse({
+            ...barsBody('AAPL', url.searchParams.get('interval') ?? '', days(20)),
+            has_more_before: true,
+          });
+        },
+      });
+      renderWithQuery(<ChartArea />);
+      await waitFor(() => {
+        expect(liveEngine().calls.at(-1)?.bars).toHaveLength(20);
+      });
+      const quiet = () => new Promise((resolve) => setTimeout(resolve, 100));
+      act(() => {
+        useChartDataStore.getState().focusBar('2020-01-02');
+      });
+      await act(quiet);
+      expect(older).toBe(1);
+      expect(liveEngine().shownBar).toBeNull();
+      act(() => {
+        useChartStore.getState().selectRange('1Y');
+      });
+      await act(quiet);
+      expect(older).toBe(2);
+    });
+
     it('loads older pages until an earlier period is in, and draws it from its bar on (WV2)', async () => {
       const all = days(70);
       stubPaged(all, 20);
@@ -1312,6 +1352,22 @@ describe('several charts (G9)', () => {
     fireEvent.pointerLeave(groups[1] as HTMLElement);
     expect(first.syncedCrosshair).toBeNull();
     expect(close(groups[0])).toBe('342.56');
+  });
+
+  it('a bar asked of the active chart is not gone to by another that becomes active (WV9)', async () => {
+    await renderTwo();
+    act(() => {
+      useChartDataStore.getState().focusBar('2026-11-19');
+    });
+    expect(engines.map((e) => e.shownBar)).toEqual([1, null]);
+    act(() => {
+      activateChart(1);
+    });
+    expect(engines.map((e) => e.shownBar)).toEqual([1, null]);
+    act(() => {
+      useChartDataStore.getState().focusBar('2026-11-18');
+    });
+    expect(engines.map((e) => e.shownBar)).toEqual([1, 0]);
   });
 
   it('a chart hidden by the grid keeps its view, unless another layout took its place', async () => {

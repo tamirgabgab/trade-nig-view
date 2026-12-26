@@ -265,7 +265,9 @@ function apply(hash: string) {
     applying = true;
     const ui = useUiStore.getState();
     // A symbol's page with none in its address is the chart's symbol, from then on by its name.
-    const tab = route.tab ?? (route.view === 'symbol' ? charted() : null);
+    // A day's with none (or an impossible one) is today's, not the last one seen.
+    const none = route.view === 'symbol' ? charted() : route.view === 'day' ? localToday() : null;
+    const tab = route.tab ?? none;
     if (tab !== null) ui.setPageTab(route.view, tab);
     if (ui.view !== route.view) ui.setView(route.view);
     if (route.profile !== null) {

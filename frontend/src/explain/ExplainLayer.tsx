@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
 import { Button } from '../components/Button.tsx';
 import { altKey } from '../components/keyTarget.ts';
@@ -19,8 +19,18 @@ export function ExplainLayer() {
   const mode = useExplainStore((s) => s.mode);
   const shown = useExplainStore((s) => s.shown);
   const view = useUiStore((s) => s.view);
+  const tab = useUiStore((s) => s.pageTabs[s.view]);
+  const modal = useUiStore((s) => s.modal);
   useGlobalHotkey(altKey('KeyW'), toggleExplainMode, true);
-  useEffect(() => closeExplain, [view]); // the number it is beside went with its page
+  // The number it is beside went with its page (another day's or symbol's too), or is under a dialog.
+  useEffect(() => closeExplain, [view, tab, modal]);
+
+  // A number stops being a button with the mode: the focus goes to what it lies in, not away.
+  useLayoutEffect(() => {
+    if (mode) return;
+    const at = document.activeElement?.closest('[data-explained]');
+    at?.parentElement?.closest<HTMLElement>('button, a, [tabindex]')?.focus();
+  }, [mode]);
 
   useEffect(() => {
     mark(mode);
@@ -39,7 +49,10 @@ export function ExplainLayer() {
     const escape = (e: KeyboardEvent) => {
       // The window closes first (its own Esc).
       if (e.key !== 'Escape' || !mode || useExplainStore.getState().shown !== null) return;
+      // A dialog over the numbers closes first, by its own Esc; of the rest one press ends the mode.
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]') !== null) return;
       e.preventDefault();
+      e.stopPropagation();
       useExplainStore.setState({ mode: false });
     };
     window.addEventListener('keydown', held);

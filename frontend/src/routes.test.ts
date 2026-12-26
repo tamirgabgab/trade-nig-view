@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { localToday } from './components/lessonsView.ts';
 import { formatRoute, openOverlay, parseRoute, startRouter } from './routes.ts';
 import { useProfileStore } from './store/profileStore.ts';
 import { useUiStore } from './store/uiStore.ts';
@@ -138,6 +139,15 @@ describe('the router (UX9)', () => {
       view: 'day',
       pageTabs: { day: '2026-11-19' },
     });
+  });
+
+  it('opens today for a day’s address with none or an impossible one, not the last seen (WV9)', async () => {
+    stop = startRouter();
+    for (const hash of ['#/day', '#/day/2026-02-30']) {
+      useUiStore.getState().openPage('day', '2026-11-19');
+      await popTo(hash, null);
+      expect(window.location.hash).toBe(`#/day/${localToday()}`);
+    }
   });
 
   it('names the chart’s symbol in a symbol’s address with none, so Back returns to it (WV7)', async () => {

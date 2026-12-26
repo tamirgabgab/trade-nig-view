@@ -697,8 +697,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   ]);
   useEffect(() => {
     const h = latest.current;
+    // Again only when bars came in: a page that failed is not asked for without end (WV9).
     if (rangeTarget !== null && !rangeTarget.covered && !h.isLoadingOlder) h.loadOlder();
-  }, [rangeTarget, history.isLoadingOlder]);
+  }, [rangeTarget]);
   const focus = useMemo<FocusRequest | null>(
     () =>
       rangeRequest !== null && rangeTarget?.covered === true
@@ -1138,12 +1139,16 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   ]);
   // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once the bars
   // of the chart's symbol are here (a trade of another symbol switches the chart first). One older
-  // than them loads older pages until it is in; a bar not found otherwise drops the request (each
-  // request scrolls once, or never).
+  // than them loads older pages until it is in, or until one brings nothing; a bar not found
+  // otherwise drops the request (each request scrolls once, or never). It is the active chart's:
+  // another one does not carry it out when it becomes active (WV9).
   const focusBar = useChartDataStore((s) => s.focus);
   const focused = useRef(0);
+  const askedFrom = useRef('');
   useEffect(() => {
-    if (focusBar === null || focusBar.seq === focused.current || !ownBars || !active) return;
+    if (focusBar === null || focusBar.seq === focused.current) return;
+    if (!active) focused.current = focusBar.seq;
+    if (!ownBars || !active) return;
     const day = focusBar.day === true ? String(focusBar.time) : null;
     // A day (the calendar): its first intraday bar; on daily and longer bars the one that holds it
     // (a week's or month's starts before it); the last bar when the day is past them.
@@ -1169,8 +1174,13 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         ? barSeconds(focusBar.time) < (times[0] ?? -Infinity)
         : first !== undefined && day < localDate(first.time, timeZone);
     if ((index === undefined || day !== null) && older && h.hasOlder) {
-      if (!h.isLoadingOlder) h.loadOlder();
-      return;
+      if (h.isLoadingOlder) return;
+      const from = `${String(focusBar.seq)} ${String(times[0])}`;
+      if (askedFrom.current !== from) {
+        askedFrom.current = from;
+        h.loadOlder();
+        return;
+      }
     }
     focused.current = focusBar.seq;
     if (index !== undefined && index >= 0) engineRef.current?.showBar(index);
@@ -1342,7 +1352,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     const bar = allBars[cursorIndex + 1];
     if (stopAt === undefined || bar === undefined || barSeconds(bar.time) < barSeconds(stopAt))
       return;
-    useReplayStore.getState().setPlaying(false);
+    useReplayStore.getState().runTo(bar.time); // brought into view, though scrolled back from it
     useFindStore.getState().setFound(findKey, stopAt);
     useUiStore.getState().showToast('Paused: the condition became true');
   }, [step, allBars, cursorIndex, stopAt, findKey]);

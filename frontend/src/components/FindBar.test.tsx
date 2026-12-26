@@ -255,6 +255,46 @@ describe('a replay until a condition (WV1)', () => {
     expect(useReplayStore.getState().playing).toBe(false);
   });
 
+  it('Play brings the bar it pauses on into view, though the chart was scrolled back (WV9)', async () => {
+    stub();
+    useFindStore.setState({ text: 'close > 1' });
+    const bar = await find();
+    replayFrom('2026-11-06');
+    await settled(bar, '1 so far');
+    act(() => {
+      liveEngine().scrollTo({ from: 0, to: 2 });
+      useReplayStore.setState({ speed: 10, playing: true });
+    });
+    const before = liveEngine().scrolledToLatest;
+    await waitFor(() => {
+      expect(cursor()).toBe('2026-11-07');
+    });
+    await waitFor(() => {
+      expect(liveEngine().scrolledToLatest).toBe(before + 1);
+    });
+    expect(useReplayStore.getState().playing).toBe(false);
+  });
+
+  it('takes the focus when it is called, not when the chart is come back to (WV9)', async () => {
+    stub();
+    await find();
+    const field = () => screen.getByRole('textbox', { name: 'Condition to find' });
+    expect(field()).toHaveFocus();
+    act(() => {
+      field().blur();
+      useUiStore.getState().setView('planner');
+    });
+    expect(screen.queryByRole('search')).toBeNull();
+    act(() => {
+      useUiStore.getState().setView('chart');
+    });
+    expect(field()).not.toHaveFocus();
+    act(() => {
+      useFindStore.getState().show();
+    });
+    expect(field()).toHaveFocus();
+  });
+
   it('Play waits for the answer, and does not run when there is none to stop at', async () => {
     let answer: (times: unknown) => void = () => undefined;
     stub(
