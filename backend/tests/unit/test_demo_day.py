@@ -1855,6 +1855,12 @@ CASES: list[tuple[str, Change, str, str]] = [
         "a year of daily",
     ),
     ("2153 [WV5]", _set(DECISIONS, "way", to=None), "SKIP", "no way to show"),
+    (
+        "2153 [WV5]",
+        _set(DECISIONS, to=(422, {"detail": "No Bank of Israel dollar rate: the value"})),
+        "SKIP",
+        "dollar rate",
+    ),
     ("2153 [WV5]", _set(DECISIONS, "way", "fees", to=0.0), "FAIL", "do not make the profit"),
     ("2153 [WV5]", _set(DECISIONS, "way", "put_in", to=0.0), "FAIL", "do not end at the value"),
     ("2153 [WV5]", _set(DECISIONS, "way", "sale_tax", to=-1.0), "FAIL", "not Net worth's tax"),

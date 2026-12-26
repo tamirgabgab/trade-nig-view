@@ -176,6 +176,8 @@ def private(api: Api, path: str, what: str) -> Any:  # noqa: ANN401 - JSON
     """A read whose path or answer may hold something of yours (the ledger, the paper accounts, a
     research's name, a symbol you added): a failure is ``what`` and its status only."""
     status, answer = api.answer("GET", path)
+    if status >= 400 and "No Bank of Israel dollar rate" in str(answer):  # noqa: PLR2004
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
     need(status < 400, f"{what}: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
     return answer
 
