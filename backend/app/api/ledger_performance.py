@@ -308,9 +308,10 @@ def market(
     return Market(x, price_of, fx, warnings, known)
 
 
-def days_of(txns: Sequence[Txn]) -> list[date]:
-    """Every day from the first of ``txns`` (none: today) to today, or to one typed ahead."""
-    days = [datetime.now(UTC).date(), *(t.day for t in txns)]
+def days_of(txns: Sequence[Txn], today: date | None = None) -> list[date]:
+    """Every day from the first of ``txns`` (none: today) to ``today`` (None: UTC's), or to one
+    typed ahead."""
+    days = [today or datetime.now(UTC).date(), *(t.day for t in txns)]
     return perf.calendar(min(days[1:], default=days[0]), max(days))
 
 

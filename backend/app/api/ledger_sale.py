@@ -199,7 +199,9 @@ class Desk:
         account's."""
         return self.ground.counted(
             [
-                self.ground.row(replace(p, day=day), v, exempt=seller.terms.exempt)
+                self.ground.row(
+                    p if p.day == day else replace(p, day=day), v, exempt=seller.terms.exempt
+                )
                 for seller, sale in sales
                 for p, v in sale.pieces
             ]

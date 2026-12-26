@@ -12,6 +12,7 @@ import { NotComputed } from './NotComputed.tsx';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
+import { TakenOff } from './TakenOff.tsx';
 import { NO_APARTMENT, useApartment } from './useApartment.ts';
 import { useEmployer } from './useEmployer.ts';
 import { useTaxKey } from './useTaxKey.ts';
@@ -36,6 +37,25 @@ function soldFact(portfolio: number, apartment: number | undefined, shares: numb
   const label = 'If all were sold today';
   return { label, value, kind: 'money', currency: 'ILS', how: 'sum', parts } satisfies Fact;
 }
+
+/** The tax row when the losses would save tax (`tax` below 0): 0, as the row has it (WV8). */
+const noTax = (tax: number): Fact => ({
+  label: 'Portfolio’s tax if sold today',
+  value: 0,
+  kind: 'money',
+  currency: 'ILS',
+  how: 'rule',
+  rule: 'What the losses would save is not counted here',
+  parts: [
+    {
+      label: 'Tax if all were sold today',
+      value: tax,
+      kind: 'money',
+      currency: 'ILS',
+      ask: { number: 'tax' },
+    },
+  ],
+});
 
 /**
  * Net worth (XY16, answer 8): every real account's value in shekels, and with an apartment
@@ -116,17 +136,19 @@ export function NetWorthTab() {
                   <tr>
                     <th scope="row">Portfolio’s tax if sold today</th>
                     <td className={styles.num}>
-                      <Explained of={{ number: 'tax' }} value={sold.data.tax}>
-                        {ils(-Math.max(sold.data.tax, 0))}
-                      </Explained>
+                      {sold.data.tax > 0 ? (
+                        <TakenOff number="tax" value={sold.data.tax} />
+                      ) : (
+                        <Explained of={noTax(sold.data.tax)} value={0}>
+                          {ils(0)}
+                        </Explained>
+                      )}
                     </td>
                   </tr>
                   <tr>
                     <th scope="row">Portfolio’s fees if sold today</th>
                     <td className={styles.num}>
-                      <Explained of={{ number: 'fees' }} value={sold.data.fees}>
-                        {ils(-sold.data.fees)}
-                      </Explained>
+                      <TakenOff number="fees" value={sold.data.fees} />
                     </td>
                   </tr>
                   {last !== undefined && (

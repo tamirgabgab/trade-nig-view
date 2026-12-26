@@ -259,9 +259,7 @@ class Explainer:
         """The holding's value at the end of ``day``, in shekels."""
         h = self.held(key, day)
         if h is None:
-            return Fact(
-                label=label, value=0.0, kind="money", currency="ILS", source=f"{LEDGER}: none held"
-            )
+            return nothing(label, "none held")
         price = self.price(h, day)
         if price is None:
             cost = self.cost(h, shekels=False)
@@ -279,6 +277,8 @@ class Explainer:
         """The last session's change of a holding: its value at the two closes, and what was put
         in between them."""
         key, days = (m.account_id, m.symbol or ""), self.face.days
+        if m.end < 0:
+            return nothing(label, "not held yet at the last close")
         after = days[m.start] if m.start >= 0 else None
         now = self.worth(key, days[m.end], "Value at the last close")
         facts: list[Fact] = []
@@ -347,9 +347,9 @@ class Explainer:
         if path.balance is not None:
             t, value = path.balance
             parts.append(row(t, value, account.currency, "Last balance you typed"))
-        kept = account.basket is not None and account.basket.fee_deposit > 0
+        kept = {"deposit"} if account.basket and account.basket.fee_deposit > 0 else ()
         parts += [
-            row(t, n, account.currency, "Deposit, less its fee" if kept and n > 0 else None)
+            row(t, n, account.currency, "Deposit, less its fee" if t.kind in kept else None)
             for t, n in path.rows
         ]
         if account.basket is not None:
@@ -581,15 +581,8 @@ class Explainer:
     def holding(self, number: Number, key: tuple[int, str]) -> Fact | None:  # noqa: PLR0911 - one number a case
         face, h = self.face, self.face.held[key]
         own = next((r for r in face.rows if (r.account_id, r.symbol) == key), None)
-        if own is None:
-            return None
         today = face.days[-1]
         match number:
-            case "value":
-                return self.worth(key, today, f"Value of {h.symbol}")
-            case "price":
-                price = self.price(h, today)
-                return price and price.model_copy(update={"label": f"Price of {h.symbol}"})
             case "units":
                 return self.units(h, today).model_copy(update={"label": f"Units of {h.symbol}"})
             case "cost" | "cost_ils" if number == "cost" or h.cost_ils is not None:
@@ -598,6 +591,13 @@ class Explainer:
             case "average_cost":
                 parts = [self.cost(h, shekels=False), self.units(h, today)]
                 return made(f"Average cost of {h.symbol}", "quotient", parts)
+            case _ if own is None:  # worth nothing: the overview has no row of it
+                return None
+            case "value":
+                return self.worth(key, today, f"Value of {h.symbol}")
+            case "price":
+                price = self.price(h, today)
+                return price and price.model_copy(update={"label": f"Price of {h.symbol}"})
             case "gain" if own.gain is not None:
                 return self.holding_gain(key, f"Gain on {h.symbol}")
             case "gain_pct" if own.gain_pct is not None:
@@ -645,8 +645,8 @@ def chained(label: str, parts: list[Fact]) -> Fact:
     return made(label, "chain", parts, kind="percent")
 
 
-def nothing(label: str) -> Fact:
-    return Fact(label=label, value=0.0, kind="money", currency="ILS", source=f"{LEDGER}: nothing")
+def nothing(label: str, why: str = "nothing") -> Fact:
+    return Fact(label=label, value=0.0, kind="money", currency="ILS", source=f"{LEDGER}: {why}")
 
 
 #: The numbers of the tax if all were sold today.
@@ -670,14 +670,15 @@ def explain(
     missing = LedgerNotFoundError("The portfolio has no such number now")
     if symbol is not None and key is None:
         raise missing
-    face = Face(store, universe, service, macro)
+    # A sale is on Israel's day, after its midnight one past the overview's (UTC's).
+    desk = Desk(store, universe, service, macro, settings) if number in SOLD else None
+    face = Face(store, universe, service, macro, desk and desk.day)
     if (account_id is not None and account_id not in face.accounts) or (
         key is not None and key not in face.held
     ):
         raise missing
     explainer = Explainer(face)
-    if number in SOLD:
-        desk = Desk(store, universe, service, macro, settings)
+    if desk is not None:
         got = TaxExplainer(explainer, desk).explain(number, key)
     elif key is not None:
         got = (explainer.holding(number, key), shown_holding(face, number, key))
@@ -695,13 +696,13 @@ def explain(
 
 def shown_holding(face: Face, number: Number, key: tuple[int, str]) -> float | None:
     """A holding's number as `/overview` and `/holdings` give it."""
-    own = next(r for r in face.rows if (r.account_id, r.symbol) == key)
-    h = face.held[key]
+    own = next((r for r in face.rows if (r.account_id, r.symbol) == key), None)
+    h, day = face.held[key], own and own.day
     match number:
         case "day":
-            return own.day and own.day.amount
+            return day and day.amount
         case "day_pct":
-            return 100.0 * own.day.amount / own.day.base if own.day and own.day.base else None
+            return 100.0 * day.amount / day.base if day and day.base else None
         case "units" | "cost" | "cost_ils":
             return getattr(h, number)
         case "average_cost":

@@ -37,7 +37,7 @@ class TaxExplainer:
         self.of = explainer
         self.desk = desk
         self.sales, self.together = desk.sell_all()
-        #: The sale each piece sold today is of.
+        #: The sale each piece sold today is of (``Desk.counted`` keeps today's pieces as they are).
         self.today = {id(p): sold for sold in self.sales.values() for p, _ in sold[1].pieces}
 
     def explain(self, number: str, key: tuple[int, str] | None) -> tuple[Fact | None, float | None]:
@@ -162,7 +162,8 @@ class TaxExplainer:
         gains = [self.piece(row, v, abs) for row, v in pieces if v > 0]
         losses = [self.piece(row, v, abs) for row, v in pieces if v < 0]
         made_gains = total("Gains", gains) if gains else shekels("Gains", 0.0, source="None sold")
-        if made_gains.value - y.taxable == 0.0:
+        lost = bool(losses or y.carried_in)
+        if not lost or math.isclose(made_gains.value, y.taxable, rel_tol=1e-12):
             return made_gains.model_copy(update={"label": "Taxable gains"})
         if y.carried_in:
             losses.append(

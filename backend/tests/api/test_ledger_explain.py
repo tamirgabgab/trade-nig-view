@@ -4,6 +4,7 @@ before it, and every explanation, computed again from the inputs it shows, is it
 from __future__ import annotations
 
 import json
+from datetime import date
 from typing import Any, cast
 
 import pytest
@@ -12,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.api import ledger_explain
 from app.api.ledger_overview import LedgerHeadline, LedgerHoldingNow
 from app.storage.ledger import LedgerStore
-from tests.api.rich_ledger import add, ok, rich_client, tax_settings, write_ledger
+from tests.api.rich_ledger import account, add, ok, rich_client, tax_settings, write_ledger
 from tests.conftest import FIXTURES_DIR
 
 __all__ = ["rich_client"]
@@ -217,3 +218,68 @@ def test_an_empty_portfolio_and_a_number_it_has_not(rich_client: TestClient) -> 
     explained(rich_client, None, "price", symbol="AAPL")
     explained(rich_client, None, "price", account_id=99, symbol="AAPL")
     assert rich_client.get("/api/ledger/explain", params={"number": "odds"}).status_code == 422
+
+
+def facts_of(f: Any) -> list[Any]:
+    return [f, *(g for part in f.get("parts", []) for g in facts_of(part))]
+
+
+def test_a_sale_today_is_shown_as_one_and_not_as_a_row_of_the_ledger(
+    rich_client: TestClient,
+) -> None:
+    bank = write_ledger(rich_client)["Bank"]
+    add(rich_client, bank, "2026-10-20", "sell", symbol="TEVA.TA", units=300, price=28)
+    facts = facts_of(explained(rich_client, ok(rich_client, "if-sold")["tax"], "tax"))
+    typed = [f["day"] for f in facts if f["label"] == "Sold for, less the commission"]
+    assert set(typed) == {"2026-10-20"}
+    assert all(f.get("link") != {"to": "day", "id": "2026-11-24"} for f in facts)
+    assert {"Units of this lot", "Close", "Its share of the sale's fee"} <= {
+        f["label"] for f in facts
+    }
+
+
+@pytest.mark.parametrize("day", ["2026-11-24", "2026-11-25"])
+def test_the_tax_with_no_loss_also_after_midnight_in_israel(
+    rich_client: TestClient, monkeypatch: pytest.MonkeyPatch, day: str
+) -> None:
+    """The ledger's days end at UTC's, a sale is on Israel's; and gains alone, whose sum may
+    differ from the year's in the last bit."""
+    monkeypatch.setattr("app.api.ledger_allocation.israel_today", lambda: date.fromisoformat(day))
+    bank = account(rich_client, "Bank")
+    for i in range(12):
+        lot: dict[str, Any] = {"units": 7 + i, "price": 10.1 + i / 7, "currency": "USD"}
+        add(rich_client, bank, f"2023-{i + 1:02}-03", "buy", symbol="AAPL", **lot)
+        sold = ok(rich_client, "if-sold")
+        assert sold["tax"] > 0
+        for number in ("tax", "fees", "after_tax"):
+            explained(rich_client, sold[number], number)
+
+
+def test_a_holding_bought_after_the_last_close_has_no_change_yet(rich_client: TestClient) -> None:
+    bank = account(rich_client, "Bank")
+    lot: dict[str, Any] = {"units": 5, "price": 20, "currency": "USD"}
+    add(rich_client, bank, "2026-11-24", "buy", symbol="AAPL", **lot)
+    fact = explained(rich_client, 0.0, "day", account_id=bank, symbol="AAPL")
+    assert fact["source"] == "Your ledger: not held yet at the last close"
+    every_number(rich_client)
+
+
+def test_a_holding_worth_nothing_still_has_its_units_and_cost(rich_client: TestClient) -> None:
+    bank = account(rich_client, "Bank")
+    add(rich_client, bank, "2026-11-02", "opening_lot", symbol="FREE", units=10, amount=0)
+    of = {"account_id": bank, "symbol": "FREE"}
+    for number, want in {"units": 10.0, "cost": 0.0, "average_cost": 0.0}.items():
+        explained(rich_client, want, number, **of)
+    explained(rich_client, None, "value", **of)
+    explained(rich_client, None, "day", **of)
+
+
+def test_a_funds_deposit_alone_pays_the_deposit_fee(rich_client: TestClient) -> None:
+    pension = write_ledger(rich_client)["Pension"]
+    add(rich_client, pension, "2026-09-10", "interest", amount=100)
+    want = ok(rich_client, "overview")["accounts"][str(pension)]["value"]
+    parts = explained(rich_client, want, "value", account_id=pension)["parts"]
+    assert {(p["label"], p["value"]) for p in parts[1:3]} == {
+        ("Deposit, less its fee", 1970.0),
+        ("Interest", 100.0),
+    }

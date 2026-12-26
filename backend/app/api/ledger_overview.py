@@ -94,13 +94,18 @@ class Face:
     ``/explain`` takes apart (WV8)."""
 
     def __init__(
-        self, store: Store, universe: Universe, service: BarService, macro: MacroService
+        self,
+        store: Store,
+        universe: Universe,
+        service: BarService,
+        macro: MacroService,
+        today: date | None = None,
     ) -> None:
         items = store.accounts()
         accounts = engine_accounts(store, items)
         self.names = {a.id: a.name for a in items}
         self.txns = [t for t in store.transactions() if t.account_id in accounts]
-        self.days = days = days_of(self.txns)
+        self.days = days = days_of(self.txns, today)
         self.market = m = market(store, universe, service, macro, days)
         self.x = m.x
         self.values = {

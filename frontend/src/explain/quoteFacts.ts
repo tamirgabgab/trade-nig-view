@@ -35,7 +35,9 @@ export function quoteFacts(
     label: liveAt === null ? 'Last close' : 'Last trade',
     value: last,
     source:
-      liveAt === null ? bars : `IEX, live, at ${formatClock(new Date(liveAt * 1000), timeZone)}`,
+      liveAt === null
+        ? bars
+        : `${info.type === 'crypto' ? 'Alpaca crypto' : 'IEX'}, live, at ${formatClock(new Date(liveAt * 1000), timeZone)}`,
     ...(liveAt === null && { day: quote.time }),
     ...(mark !== undefined && { mark }),
     link,

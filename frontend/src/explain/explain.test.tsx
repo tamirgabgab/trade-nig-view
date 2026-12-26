@@ -55,6 +55,8 @@ describe('a quote taken apart', () => {
     expect(last?.label).toBe('Last trade');
     expect(last?.source).toMatch(/^IEX, live, at 15:00:00 /);
     expect(change?.parts?.[1]).toMatchObject({ value: 342.56, day: '2026-11-20' });
+    const coin = quoteFacts({ ...APPLE, type: 'crypto' }, live, 'UTC');
+    expect(coin.last?.source).toMatch(/^Alpaca crypto, live, at /);
   });
 
   it('says what is old and why', () => {

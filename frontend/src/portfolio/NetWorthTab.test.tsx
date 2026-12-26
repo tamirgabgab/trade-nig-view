@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { format } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { captureScenario } from '../planner/scenarioState.ts';
+import { closeExplain, useExplainStore } from '../store/explainStore.ts';
 import { HOME_RESULT, TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { NetWorthTab } from './NetWorthTab.tsx';
@@ -177,4 +178,24 @@ test('the employer’s shares are there with no account of value yet (RM10)', as
   expect(today().getByRole('row', { name: /^Portfolio ₪/ })).toHaveTextContent('₪0.00');
   expect(screen.queryByRole('region', { name: 'Net worth chart' })).toBeNull();
   expect(screen.queryByText(/No value yet/)).toBeNull();
+});
+
+test('the tax and the fees explain the number their row shows, a saving as 0 (WV8)', async () => {
+  const user = userEvent.setup();
+  stub([], { ...IF_SOLD, tax: -500, after_tax: 1200 });
+  renderWithQuery(<NetWorthTab />);
+  const cell = async (name: RegExp) =>
+    (await screen.findByRole('row', { name })).querySelector('[data-explained]') as HTMLElement;
+  await user.keyboard('{Alt>}');
+  await user.click(await cell(/^Portfolio’s tax/));
+  expect(useExplainStore.getState().shown?.of).toMatchObject({
+    value: 0,
+    parts: [{ value: -500, ask: { number: 'tax' } }],
+  });
+  await user.click(await cell(/^Portfolio’s fees/));
+  expect(useExplainStore.getState().shown).toMatchObject({ of: { number: 'fees' }, value: 10 });
+  expect(await cell(/^Portfolio’s fees/)).toHaveTextContent(/^₪10.00$/);
+  expect(screen.getByRole('row', { name: /^Portfolio’s fees/ })).toHaveTextContent('−₪10.00');
+  await user.keyboard('{/Alt}');
+  closeExplain();
 });

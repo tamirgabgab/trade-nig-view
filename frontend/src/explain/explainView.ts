@@ -56,11 +56,12 @@ export function howText({ how, rule, parts = [] }: Fact): string | null {
   }
 }
 
+const sourceOf = ({ source, provider }: Fact): string =>
+  source ?? (provider ? sourceLabel(provider) : '');
+
 /** Where a fact is from, and of which day. */
-export const whereText = ({ source, provider, day }: Fact): string =>
-  [source ?? (provider ? sourceLabel(provider) : null), day ? formatDay(day) : null]
-    .filter((s) => s !== null)
-    .join(', ');
+export const whereText = (f: Fact): string =>
+  [sourceOf(f), f.day ? formatDay(f.day) : ''].filter((s) => s !== '').join(', ');
 
 /** `parts` of a sum or a chain as one row. */
 function together(how: 'sum' | 'chain', parts: readonly Fact[], of: Fact): Fact {
@@ -89,7 +90,7 @@ export function copyOf(fact: Fact): string {
       f.label,
       toCopy(f.value),
       f.kind === 'percent' ? '%' : (f.currency ?? ''),
-      f.source ?? (f.provider ? sourceLabel(f.provider) : ''),
+      sourceOf(f),
       f.day ?? '',
       f.mark ?? '',
     ].join('\t');
