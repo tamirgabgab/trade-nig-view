@@ -87,7 +87,7 @@ test('MFI on a symbol without volume says why it has no values', async ({ page }
   await expect(pane).toContainText('No volume on SPX: MFI reads volume');
 });
 
-test('Beta on a symbol with no automatic benchmark says so, until one is chosen', async ({
+test('Beta says why it has no line: no automatic benchmark, or one that did not load', async ({
   page,
 }) => {
   await page.getByTestId('chart-canvas').click();
@@ -103,4 +103,9 @@ test('Beta on a symbol with no automatic benchmark says so, until one is chosen'
   await page.getByRole('combobox', { name: 'Benchmark' }).selectOption('SPY');
   await page.keyboard.press('Escape');
   await expect(pane).not.toContainText(note);
+  // One the settings offer and the E2E data does not have.
+  await pane.getByRole('button', { name: /^Edit settings: Beta/ }).click();
+  await page.getByRole('combobox', { name: 'Benchmark' }).selectOption('QQQ');
+  await page.keyboard.press('Escape');
+  await expect(pane).toContainText('1D bars of QQQ could not be loaded');
 });
