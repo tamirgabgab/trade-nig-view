@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { backdrop, toTrend, topTint } from './backdropPixels.ts';
-import { freshStart } from './fixtures.ts';
+import { freshStart, reload } from './fixtures.ts';
 
 /**
  * Settings › Appearance › Chart background as tiles by kind (ER2, ADR 0224): the four patterns,
@@ -40,7 +40,7 @@ test('the gallery: the arrows move through the tiles, each pattern drawn and kep
   expect(await image()).toContain('repeating-linear-gradient');
 
   await page.keyboard.press('Escape');
-  await page.reload();
+  await reload(page);
   await expect(drawn).toHaveAttribute('data-backdrop', 'hatch');
 });
 

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { clearLedger, freshStart, openTab } from './fixtures.ts';
+import { clearLedger, freshStart, openTab, reload } from './fixtures.ts';
 import {
   israelToday,
   seedDecisions,
@@ -1439,7 +1439,7 @@ test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
       });
       expect(added.ok()).toBe(true);
     }
-    await page.reload();
+    await reload(page);
     await region.getByRole('tab', { name: 'Income & tax' }).click();
 
     await demoStep(
@@ -1481,7 +1481,7 @@ test('interest, Form 1324 and the way to a goal (RM11)', async ({ page }) => {
       },
     });
     expect(saved.ok()).toBe(true);
-    await page.reload();
+    await reload(page);
 
     await demoStep(
       page,

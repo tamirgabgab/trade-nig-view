@@ -335,7 +335,7 @@ test('Ctrl+K reaches what you saved, and works a sum out (WV3)', async ({ page }
     'What you saved, each kind under its own heading: your note on a symbol opens',
     async () => {
       await page.request.put('/api/symbol-notes/MSFT', { data: { note: 'cloud margin' } });
-      await page.reload();
+      await reload(page);
       await look('cloud margin');
       await expect(palette.getByRole('group', { name: 'Notes' })).toBeVisible();
       await page.keyboard.press('Enter');
