@@ -744,7 +744,6 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               <PlannerConstant
                 key={JSON.stringify(shown.bodies.run)}
                 request={shown.bodies.run}
-                plan={scenario.difference}
                 names={pairNames(shown)}
               />
             )}

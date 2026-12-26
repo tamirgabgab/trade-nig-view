@@ -11014,6 +11014,11 @@ export interface components {
              */
             engine: number;
             /**
+             * Own
+             * @description The difference of the pair alone on the plan's own paths, to its own sale
+             */
+            own: number;
+            /**
              * Refinance Gain
              * @description What the refinancing adds to the apartment's side; null: none
              */
@@ -35010,7 +35015,7 @@ export interface components {
             input: "appreciation" | "market_return" | "mortgage_shift" | "rent_scale";
             /**
              * Solutions
-             * @description Where one option's lead ends and the other's starts
+             * @description Where the leader changes, the ends of a stretch of equality among them
              */
             solutions: number[];
             /**

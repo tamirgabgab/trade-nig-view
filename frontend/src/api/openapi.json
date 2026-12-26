@@ -28038,6 +28038,11 @@
             "title": "Engine",
             "description": "``plain`` on Compare's own engine at the same rates"
           },
+          "own": {
+            "type": "number",
+            "title": "Own",
+            "description": "The difference of the pair alone on the plan's own paths, to its own sale"
+          },
           "refinance_gain": {
             "anyOf": [
               {
@@ -28086,6 +28091,7 @@
           "parts",
           "plain",
           "engine",
+          "own",
           "refinance_gain",
           "curve",
           "solutions",
@@ -80598,7 +80604,7 @@
             },
             "type": "array",
             "title": "Solutions",
-            "description": "Where one option's lead ends and the other's starts"
+            "description": "Where the leader changes, the ends of a stretch of equality among them"
           },
           "ranges": {
             "items": {

@@ -43,7 +43,8 @@ function Slider({
   moved: number | undefined;
   onMove: (value: number) => void;
 }) {
-  const value = moved ?? axis.value;
+  // Held in its range as the answer holds it: another input (the price) may have shortened it.
+  const value = Math.min(Math.max(moved ?? axis.value, axis.low), axis.high);
   const text = axisValue(axis.unit, value);
   return (
     <label className={styles.slider}>
@@ -62,7 +63,7 @@ function Slider({
       />
       <output>
         {text}
-        {moved !== undefined && moved !== axis.plan && (
+        {moved !== undefined && value !== axis.plan && (
           <span className={styles.foldState}>plan {axisValue(axis.unit, axis.plan)}</span>
         )}
       </output>
@@ -78,12 +79,9 @@ function Slider({
  */
 export function PlannerConstant({
   request,
-  plan,
   names,
 }: {
   request: ScenarioRequest;
-  /** The plan's own difference, on its paths. */
-  plan: number;
   names: [string, string];
 }) {
   const [moved, setMoved] = useState<Moved>({});
@@ -109,11 +107,17 @@ export function PlannerConstant({
   const live = Object.fromEntries(
     Object.entries(moved).filter(([id]) => data?.axes.some((a) => a.id === id)),
   );
-  const current = caseOf(cases, live);
+  const parts = base !== 'plan' || refinance || surtax;
+  const current = parts ? null : caseOf(cases, live);
   const along = data?.axes.find((a) => a.id === data.axis);
   const [x, y] = names;
   const minus = `${x} minus ${inline(y)}`;
-  const touched = Object.keys(moved).length > 0 || base !== 'plan' || refinance || surtax;
+  const only = (inputs: Moved) => {
+    setMoved(inputs);
+    setBase('plan');
+    setRefinance(false);
+    setSurtax(false);
+  };
   const inGroup = (group: string) => data?.axes.filter((a) => a.group === group) ?? [];
   const show = (value: number) => (along === undefined ? '' : axisValue(along.unit, value));
   return (
@@ -169,7 +173,7 @@ export function PlannerConstant({
                 ...(current === null ? [['moved', 'Moved by hand'] as const] : []),
               ]}
               onChange={(id) => {
-                setMoved(cases.find((c) => c.id === id)?.moved ?? moved);
+                only(cases.find((c) => c.id === id)?.moved ?? moved);
               }}
             />
           </div>
@@ -204,7 +208,7 @@ export function PlannerConstant({
             day-by-day engine gives {shekels(data.engine)} at these rates
             {(refinance || surtax) &&
               `, without the refinancing and the surtax (${shekels(data.plain)} here)`}
-            , and gave {shekels(plan)} on the plan’s own paths.
+            , and {shekels(data.own)} on the plan’s own paths.
           </p>
           {GROUPS.map((group) => {
             const axes = inGroup(group);
@@ -276,12 +280,9 @@ export function PlannerConstant({
         </>
       )}
       <Button
-        disabled={!touched}
+        disabled={!parts && Object.keys(moved).length === 0}
         onClick={() => {
-          setMoved({});
-          setBase('plan');
-          setRefinance(false);
-          setSurtax(false);
+          only({});
         }}
       >
         Reset to the plan

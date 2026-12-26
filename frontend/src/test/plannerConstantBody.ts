@@ -33,6 +33,7 @@ export const CONSTANT_RESULT = {
   ],
   plain: -120_000,
   engine: -119_940,
+  own: -150_000,
   refinance_gain: null,
   curve: [
     { value: -0.05, difference: -50_000 },

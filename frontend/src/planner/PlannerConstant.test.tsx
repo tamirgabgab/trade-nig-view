@@ -21,7 +21,6 @@ function show(answer: (asked: ConstantRequest) => object = () => ({})) {
   renderWithQuery(
     <PlannerConstant
       request={PLAN as unknown as ScenarioRequest}
-      plan={-150_000}
       names={['Apartment', 'Market']}
     />,
   );
@@ -57,7 +56,7 @@ describe('PlannerConstant', () => {
     const parts = screen.getByRole('img', { name: /What adds up to apartment minus market/ });
     expect(parts).toHaveTextContent('Capital gains tax');
     expect(parts).toHaveTextContent('+₪80,000.00');
-    expect(screen.getByText(/and gave −₪150,000.00 on the plan’s own paths/)).toBeInTheDocument();
+    expect(screen.getByText(/and −₪150,000.00 on the plan’s own paths/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reset to the plan' })).toBeDisabled();
   });
 
@@ -90,6 +89,34 @@ describe('PlannerConstant', () => {
     await user.selectOptions(select, 'The market earns the loan’s rate');
     await waitFor(() => {
       expect(asked.at(-1)?.values).toEqual({ market: (1 + 0.045 / 12) ** 12 - 1 });
+    });
+  });
+
+  it('names a case only when nothing else is changed, and a case turns the rest off', async () => {
+    const user = userEvent.setup();
+    const asked = show();
+    const select = await screen.findByLabelText('Case');
+    await user.click(screen.getByLabelText('Surtax in the year of the sale'));
+    expect(select).toHaveValue('moved');
+    await user.selectOptions(select, 'No inflation');
+    expect(select).toHaveValue('prices');
+    await waitFor(() => {
+      expect(asked.at(-1)).toMatchObject({ values: { inflation: 0 }, surtax: false });
+    });
+  });
+
+  it('shows a moved input as the answer held it when another shortened its range', async () => {
+    show((body) => ({
+      axes: CONSTANT_RESULT.axes.map((a) =>
+        a.id === 'equity' && body.values.price === 1_000_000 ? { ...a, high: 1_000_000 } : a,
+      ),
+    }));
+    const equity = await screen.findByLabelText('Equity');
+    fireEvent.change(equity, { target: { value: '1500000' } });
+    expect(equity.closest('label')).toHaveTextContent('₪1,500,000.00');
+    fireEvent.change(screen.getByLabelText('Price'), { target: { value: '1000000' } });
+    await waitFor(() => {
+      expect(equity.closest('label')).toHaveTextContent('₪1,000,000.00');
     });
   });
 
@@ -157,7 +184,6 @@ describe('PlannerConstant', () => {
     renderWithQuery(
       <PlannerConstant
         request={PLAN as unknown as ScenarioRequest}
-        plan={0}
         names={['Apartment', 'Market']}
       />,
     );

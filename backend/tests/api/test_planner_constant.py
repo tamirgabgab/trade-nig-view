@@ -217,6 +217,46 @@ def test_any_inputs_together_add_up(client: TestClient) -> None:
         adds_up(body)
 
 
+def test_a_fee_moved_far_stays_a_fee_in_the_other_account(client: TestClient) -> None:
+    """The market's 0.02% a year up to 2% is a hundredfold: the other's 1.2% stops at the end."""
+    dear = {**MARKET, "fees": {"management_pct": 1.2}}
+    body = ask(
+        client,
+        x={"home": HOME, "market": dear},
+        y={"market": {**PLAN, "fees": {"management_pct": 0.02}}},
+        axis="management_fee",
+        values={"management_fee": 0.02},
+    )
+    adds_up(body)
+
+
+def test_the_curve_is_the_card_moved_there(client: TestClient) -> None:
+    """The inputs that follow the moved one (the equity held to the price, the refinancing's month
+    to the sale) follow it along the curve too."""
+    asked: dict[str, Any] = {"values": {"equity": 700_000, "price": 500_000}, "refinance": True}
+    for name, there in (("price", 1_000_000), ("months", 12), ("months", 360)):
+        point = ask(client, **asked, axis=name)
+        near = min(point["curve"], key=lambda p, to=there: abs(p["value"] - to))
+        moved = {**asked["values"], name: near["value"]}
+        card = ask(client, **{**asked, "values": moved}, axis=name)
+        assert near["difference"] == pytest.approx(card["difference"], abs=0.01)
+
+
+def test_among_more_options_the_pair_ends_at_its_own_sale(client: TestClient) -> None:
+    """Another apartment sold later moves Compare's end and shares its money, not this pair's."""
+    sale = "2015-01-15"
+    alone = ask(client, end=sale)
+    ran = client.post("/api/planner/run", json={**BASE, "end": sale}).json()
+    assert alone["own"] == pytest.approx(ran["x"]["wealth"] - ran["y"]["wealth"])
+    more = [{"home": {**HOME, "price": 2_000_000}}]
+    later = ask(client, x={"home": HOME, "sold_on": sale}, more=more)
+    assert axes(later)["months"]["plan"] == axes(alone)["months"]["plan"]
+    assert later["own"] == pytest.approx(alone["own"])
+    assert any(
+        "their apartment's sale" in note for note in later["warnings"] + later["assumptions"]
+    )
+
+
 def test_a_plan_of_a_few_months_can_be_held_longer(client: TestClient) -> None:
     body = ask(client, end="2010-07-15", axis="months")
     adds_up(body)

@@ -139,6 +139,9 @@ class ConstantOut(Noted):
     )
     plain: float = Field(description="The difference without the refinancing and the surtax")
     engine: float = Field(description="``plain`` on Compare's own engine at the same rates")
+    own: float = Field(
+        description="The difference of the pair alone on the plan's own paths, to its own sale"
+    )
     refinance_gain: float | None = Field(
         description="What the refinancing adds to the apartment's side; null: none"
     )
@@ -159,7 +162,10 @@ def _notes(body: ConstantRequest, basis: constant_data.Basis) -> list[str]:
     if yearly:
         notes.append("The gains tax is charged once, at the end, though the plan taxes as it goes")
     if len(body.more) > 0:
-        notes.append("Only the two options compared share the money here, not every option")
+        notes.append(
+            "Only the two options compared are here, to their apartment's sale: another option "
+            "shares no money with them and does not move the end"
+        )
     if body.refinance:
         notes.append(
             "A refinancing borrows every track's balance again for the months it has left; an "
@@ -177,17 +183,18 @@ def _notes(body: ConstantRequest, basis: constant_data.Basis) -> list[str]:
 def _answer(
     body: ConstantRequest,
     basis: constant_data.Basis,
-    picked: constant_data.Picked,
+    moves: constant_data.Moves,
     macro: Macro,
     warnings: list[str],
 ) -> ConstantOut:
+    picked = constant_data.pick(basis, moves)
     case = constant_data.case(basis, picked)
     out = constant.run(case)
     plain = replace(case, refinance=None, income=None)
     # x minus y, whichever of them has the apartment.
     sign = 1 if basis.first else -1
     axis: AxisName = body.axis if body.axis in picked.axes else "market"
-    curve = constant_data.curve(basis, picked, axis)
+    curve = constant_data.curve(basis, moves, axis)
     ranges = [replace(s, leader=s.leader * sign) for s in curve.leads]
     deflate = (1.0 + case.inflation) ** (-len(out.against_money) / 12.0)
     apartment, market = (
@@ -224,6 +231,7 @@ def _answer(
         ],
         plain=sign * constant.run(plain).difference,
         engine=sign * constant_data.engine_difference(basis, plain, macro),
+        own=sign * basis.own,
         refinance_gain=None
         if case.refinance is None
         else sign * (out.difference - constant.run(replace(case, refinance=None)).difference),
@@ -248,13 +256,12 @@ def constant_rates(
     try:
         spec, warnings, _ = scenario_spec(body, service, memo, universe)
         basis = constant_data.basis(spec, memo)
-        picked = constant_data.pick(
-            basis,
+        moves = constant_data.Moves(
             {str(name): value for name, value in body.values.items()},
             base=None if body.tax_base is None else TaxBase(body.tax_base),
             refinance=body.refinance,
             surtax=body.surtax,
         )
-        return _answer(body, basis, picked, memo, warnings)
+        return _answer(body, basis, moves, memo, warnings)
     except PlanError as exc:
         raise compare_error(exc) from exc

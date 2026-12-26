@@ -20,9 +20,9 @@ forecast: the user compares it with their own expectation. An input can have sev
 ADR 0277): the difference is a sum of flows, each grown at its own rate, so it may cross zero more
 than once, and two options may be equal over a whole range (a drawdown of nothing in both).
 :func:`leads` reads the difference on a grid and bisects between two points where the leader
-changes, so it returns who leads on each stretch of the range; a breakeven is where one lead ends
-and the other's starts (:func:`crossings`). Two crossings between the same two points of the grid
-are not seen.
+changes, so it returns who leads on each stretch of the range; a breakeven is where a lead ends:
+the other's starts, or the two are equal for a stretch, whose two ends count (:func:`crossings`).
+Two crossings between the same two points of the grid are not seen.
 
 **The win map** runs the plan for every start and every horizon of a grid.
 
@@ -284,8 +284,9 @@ def leads(
 
 
 def crossings(found: Sequence[Lead]) -> list[float]:
-    """The inputs at which one option's lead ends and the other's starts (not over a gap)."""
-    return [b.low for a, b in pairwise(found) if a.leader * b.leader < 0 and a.high == b.low]
+    """The inputs at which the leader changes, the ends of a stretch of equality among them (not
+    over a gap)."""
+    return [b.low for a, b in pairwise(found) if a.high == b.low]
 
 
 def win_map(

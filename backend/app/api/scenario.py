@@ -189,7 +189,7 @@ class SolvedOut(BaseModel):
 
     input: Input
     solutions: list[float] = Field(
-        description="Where one option's lead ends and the other's starts"
+        description="Where the leader changes, the ends of a stretch of equality among them"
     )
     ranges: list[LeadRange] = Field(description="Who leads on each stretch between them")
 

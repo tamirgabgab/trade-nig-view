@@ -148,11 +148,15 @@ def test_leads_finds_every_crossing_and_who_leads_between_them() -> None:
 
 
 def test_leads_reads_a_stretch_of_equality_a_gap_and_an_exact_point() -> None:
-    # Equal from 0.1 on (two drawdowns of nothing): an edge, not a crossing.
+    # Equal from 0.1 on (two drawdowns of nothing): the lead ends there.
     flat = leads(lambda v: 1e4 * min(v - 0.1, 0.0), GRID)
     assert [s.leader for s in flat] == [-1, 0]
     assert flat[0].high == flat[1].low == pytest.approx(0.1, abs=1e-6)
-    assert crossings(flat) == []
+    assert crossings(flat) == pytest.approx([0.1], abs=1e-6)
+    # Equal between two leads: the stretch's two ends.
+    between = leads(lambda v: 1e4 * (max(v - 0.2, 0.0) + min(v - 0.03, 0.0)), GRID)
+    assert [s.leader for s in between] == [-1, 0, 1]
+    assert crossings(between) == pytest.approx([0.03, 0.2], abs=1e-6)
     # A grid point that is itself the crossing is one solution.
     exact = leads(lambda v: 1e4 * v, GRID)
     assert [s.leader for s in exact] == [-1, 1]

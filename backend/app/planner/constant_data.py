@@ -14,15 +14,16 @@ its inputs as axes that can be moved one by one, and the curve and the breakeven
 
 **What a move changes.** The equity stays in shekels when the price moves, up to the price; the
 loan is the rest, split between the tracks as in the plan. A fee or a tax moves both options'
-accounts: the value shown is the market option's, and the other's moves by the same factor. The
-purchase tax is the plan's bracket table until it is moved, and then one rate on the whole price.
+accounts: the value shown is the market option's, and the other's moves by the same factor, up to
+the end of the axis. The purchase tax is the plan's bracket table until it is moved, and then one
+rate on the whole price.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 import numpy as np
@@ -81,8 +82,21 @@ class Basis:
     against_terms: Terms
     #: The pair's first option is the apartment's.
     first: bool
+    #: The apartment's end value less the market's as the pair itself ran, on the plan's paths.
+    own: float
     #: The axes the plan has, by id.
     axes: dict[str, Axis]
+
+
+@dataclass(frozen=True, slots=True)
+class Moves:
+    """What the card asks: the axes moved, as asked, and the parts that are on."""
+
+    values: Mapping[str, float] = field(default_factory=dict[str, float])
+    #: What the gains tax is charged on; None: each account's own.
+    base: TaxBase | None = None
+    refinance: bool = False
+    surtax: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,28 +106,17 @@ class Picked:
     axes: dict[str, Axis]
     #: The moved axes alone, each inside its range.
     moved: dict[str, float]
-    #: What the gains tax is charged on; None: each account's own.
-    base: TaxBase | None = None
+    base: TaxBase | None
 
     def __getitem__(self, name: str) -> float:
         """An axis's value: the one it was moved to, or the plan's."""
         return self.moved.get(name, self.axes[name].plan)
 
-    def move(self, name: str, value: float) -> Picked:
-        return replace(self, moved={**self.moved, name: value})
 
-
-def pick(
-    basis: Basis,
-    values: Mapping[str, float],
-    *,
-    base: TaxBase | None = None,
-    refinance: bool = False,
-    surtax: bool = False,
-) -> Picked:
-    """The card's inputs: ``values`` moves axes (held inside their ranges; one the plan does not
-    have is left out), and the refinancing and the surtax bring axes of their own."""
-    axes = dict(basis.axes)
+def pick(basis: Basis, moves: Moves) -> Picked:
+    """The card's inputs: the moved axes are held inside their ranges (one the plan does not have
+    is left out), and the refinancing and the surtax bring axes of their own."""
+    axes, values = dict(basis.axes), moves.values
 
     def add(name: str, low: float, high: float, step: float, start: float) -> None:
         axes[name] = Axis(name, low, high, step, start)
@@ -128,14 +131,14 @@ def pick(
     if "equity" in axes:
         equity = axes["equity"]
         axes["equity"] = replace(equity, high=price, plan=min(equity.plan, price))
-    if refinance and "loan_rate" in axes and months > 1:
-        rate = axes["loan_rate"]
-        add("refinance_month", 1, months - 1, 1, max(months // 24 * 12, 1))
+    if moves.refinance and "loan_rate" in axes and months > 1:
+        rate, middle = axes["loan_rate"], round(axes["months"].plan) // 24 * 12
+        add("refinance_month", 1, months - 1, 1, min(max(middle, 1), months - 1))
         add("refinance_rate", 0.0, rate.high, rate.step, max(rate.plan - 0.01, 0.0))
         add("refinance_cost", 0.0, 0.05, 0.001, 0.005)
-    if surtax:
+    if moves.surtax:
         add("income", 0.0, 2_000_000.0, 10_000.0, 0.0)
-    return Picked(axes, {name: of(name) for name in values if name in axes}, base)
+    return Picked(axes, {name: of(name) for name in values if name in axes}, moves.base)
 
 
 def _asset_dividend(asset: AssetData, first: int, end: int) -> float:
@@ -262,6 +265,7 @@ def basis(spec: ScenarioSpec, macro: Macro) -> Basis:
         beside_terms=terms(beside.account),
         against_terms=mine,
         first=first,
+        own=(result.x.wealth - result.y.wealth) * (1 if first else -1),
         axes=_axes(home_spec, mine, rates),
     )
 
@@ -389,11 +393,12 @@ TAX_AXES = {"gains_tax": "gains", "dividend_tax": "dividend"}
 def _terms(own: Terms, picked: Picked) -> Terms:
     """An option's account terms with the fees and the taxes that were moved. The axis shows the
     market option's; another account's own value moves by the same factor (by the same amount from
-    zero), so an account like it stays like it and zero is zero for both."""
+    zero) up to the axis's end, so an account like it stays like it and zero is zero for both."""
 
-    def to(axis: str, mine: float) -> float:
-        plan, value = picked.axes[axis].plan, picked[axis]
-        return mine * value / plan if plan > 0.0 else mine + value
+    def to(name: str, mine: float) -> float:
+        axis, value = picked.axes[name], picked[name]
+        there = mine * value / axis.plan if axis.plan > 0.0 else mine + value
+        return min(there, max(mine, axis.high))
 
     fees, taxes = own.fees, own.taxes
     return Terms(
@@ -450,13 +455,16 @@ class Curve:
     leads: list[study.Lead]
 
 
-def curve(basis: Basis, picked: Picked, name: str) -> Curve:
-    """The answer along one axis, every other input as picked."""
+def curve(basis: Basis, moves: Moves, name: str) -> Curve:
+    """The answer along one axis, every other input as asked: each point is what the card shows
+    when the axis is moved there."""
+    picked = pick(basis, moves)
     axis = picked.axes[name]
 
     def at(value: float) -> float:
         v = math.floor(value + 0.5) if axis.whole else value
-        return run_case(case(basis, picked.move(name, v))).difference
+        there = pick(basis, replace(moves, values={**moves.values, name: v}))
+        return run_case(case(basis, there)).difference
 
     grid = np.linspace(axis.low, axis.high, POINTS)
     points = sorted({*(np.round(grid) if axis.whole else grid).tolist(), picked[name]})
