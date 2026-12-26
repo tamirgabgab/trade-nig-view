@@ -9781,9 +9781,14 @@ export interface components {
             cells: (components["schemas"]["MapCellOut"] | null)[][];
             /**
              * Line
-             * @description Per row, the appreciation at which x and y end equal (null: none in -20% to 50%)
+             * @description Per row, the appreciation at which x and y end equal (null: none in -20% to 50%, or several: ``solutions``)
              */
             line: (number | null)[];
+            /**
+             * Solutions
+             * @description Per row, every such appreciation
+             */
+            solutions: number[][];
             /**
              * Objective
              * @description What the cells' objective and the line compare: the objective, or the end value when it is not continuous
@@ -9795,7 +9800,8 @@ export interface components {
         };
         /**
          * BreakevenOut
-         * @description The value of one input at which the options end equal (null: none in its range).
+         * @description The value of one input at which the options end equal (null: none in its range, more than
+         *     one, or the two are equal all along it: ``solved`` says which).
          */
         BreakevenOut: {
             /**
@@ -9824,6 +9830,11 @@ export interface components {
              * @enum {string}
              */
             objective: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /**
+             * Solved
+             * @description Every solution of each input the pair has
+             */
+            solved: components["schemas"]["SolvedOut"][];
         };
         /** BuyerResponse */
         BuyerResponse: {
@@ -19022,6 +19033,21 @@ export interface components {
              * @description The exit months checked are this far apart
              */
             step_months: number;
+        };
+        /**
+         * LeadRange
+         * @description A stretch of an input's range and who leads on it.
+         */
+        LeadRange: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * Leader
+             * @description Null: the two are equal all along it
+             */
+            leader: ("x" | "y") | null;
         };
         /** LeaderboardConfig */
         LeaderboardConfig: {
@@ -34758,6 +34784,27 @@ export interface components {
              * @default 420
              */
             height: number;
+        };
+        /**
+         * SolvedOut
+         * @description Every value of one input at which the options end equal (CR1, ADR 0277).
+         */
+        SolvedOut: {
+            /**
+             * Input
+             * @enum {string}
+             */
+            input: "appreciation" | "market_return" | "mortgage_shift" | "rent_scale";
+            /**
+             * Solutions
+             * @description Where one option's lead ends and the other's starts
+             */
+            solutions: number[];
+            /**
+             * Ranges
+             * @description Who leads on each stretch between them
+             */
+            ranges: components["schemas"]["LeadRange"][];
         };
         /**
          * Sounds

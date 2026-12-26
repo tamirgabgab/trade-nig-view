@@ -75,13 +75,14 @@ def test_every_cell_is_the_difference_there(client: TestClient) -> None:
 
 def test_each_rows_line_is_the_breakevens_bisection(client: TestClient) -> None:
     body = post(client)
+    assert body["solutions"] == [[] if a is None else [a] for a in body["line"]]
     spec, macro = engine(client, BASE)
     for m, line, row in zip(MARKET_RETURNS, body["line"], body["cells"], strict=True):
 
         def gap(a: float, m: float = m) -> float:
             return difference(spec, macro, Change(appreciation=a, market_return=m))
 
-        assert line == study.breakeven(gap, *APPRECIATION, tolerance=TOLERANCE)
+        assert line == study.breakeven(gap, APPRECIATION[0], APPRECIATION[-1], tolerance=TOLERANCE)
         if line is not None:  # the cells change sign across it
             left = [c["nominal"] for a, c in zip(APPRECIATIONS, row, strict=True) if a < line]
             right = [c["nominal"] for a, c in zip(APPRECIATIONS, row, strict=True) if a > line]

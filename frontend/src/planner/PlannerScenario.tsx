@@ -11,7 +11,35 @@ import { datesIn } from '../components/calendar.ts';
 import { Button } from '../components/Button.tsx';
 import { objectiveLabel, objectiveValue } from './objective.ts';
 
-const NONE = 'None in range';
+type Solved = ScenarioResult['breakeven']['solved'][number];
+
+/**
+ * A breakeven's card: every value at which the two are equal, and who leads around them when
+ * that is not one crossing (none in the range, several, or equal along a stretch of it).
+ */
+function breakevenCard(
+  label: string,
+  solved: Solved | undefined,
+  names: [string, string],
+  show: (value: number) => string,
+  unit: string,
+  note?: string,
+): PlannerCard[] {
+  if (solved === undefined) return []; // the pair has no such input
+  const { solutions, ranges } = solved;
+  const value =
+    solutions.length > 0
+      ? `${solutions.map(show).join(' or ')} ${unit}`
+      : ranges.every((r) => r.leader === null) && ranges.length > 0
+        ? 'Equal at every value'
+        : 'None in range';
+  const said = ranges.map((r) => {
+    const who = r.leader === null ? 'equal' : `${names[r.leader === 'x' ? 0 : 1]} ahead`;
+    return `${who} from ${show(r.low)} to ${show(r.high)}`;
+  });
+  const plain = solutions.length === 1 && ranges.length === 2;
+  return [[label, value, note, plain ? undefined : said.join('; ')]];
+}
 
 /** Where an option's end value comes from (all in cash, after every cost and tax). */
 function parts(option: ScenarioResult['x']): string {
@@ -43,7 +71,6 @@ export function PlannerScenario({ result, names, rents, clicked = null }: Scenar
   const b = result.breakeven;
   // A breakeven input is moved in every apartment (or account) there is.
   const two = Boolean(result.x.home && result.y.home);
-  const scale = b.rent_scale;
   const cards: PlannerCard[] = [
     ['Put in by each', shekels(result.spent), 'Both options spend it, on the same days'],
     [`${x}: worth at the end`, shekels(result.x.wealth), parts(result.x)],
@@ -77,25 +104,35 @@ export function PlannerScenario({ result, names, rents, clicked = null }: Scenar
       ]);
     }
   }
+  const of = (input: Solved['input']) => b.solved.find((s) => s.input === input);
   const breakeven: PlannerCard[] = [
-    [
+    ...breakevenCard(
       'Apartment appreciation',
-      b.appreciation === null ? NONE : `${percent(b.appreciation)} a year`,
+      of('appreciation'),
+      names,
+      percent,
+      'a year',
       two
         ? 'A constant yearly growth of both apartments’ values alike'
         : 'A constant yearly growth of the apartment’s value',
-    ],
-    ['Market return', b.market_return === null ? NONE : `${percent(b.market_return)} a year`],
-    [
+    ),
+    ...breakevenCard('Market return', of('market_return'), names, percent, 'a year'),
+    ...breakevenCard(
       'Mortgage rates',
-      b.mortgage_shift === null ? NONE : `${points(b.mortgage_shift)} points`,
+      of('mortgage_shift'),
+      names,
+      points,
+      'points',
       'Added to the rate of every track',
-    ],
-    [
+    ),
+    ...breakevenCard(
       'Rent',
-      scale === null ? NONE : `${rents.map((rent) => shekels(rent * scale)).join(' and ')} a month`,
+      of('rent_scale'),
+      names,
+      (scale) => rents.map((rent) => shekels(rent * scale)).join(' and '),
+      'a month',
       rents.length > 1 ? 'Both rents multiplied alike' : 'The rent of the first month',
-    ],
+    ),
   ];
   return (
     <>

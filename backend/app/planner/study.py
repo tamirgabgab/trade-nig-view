@@ -15,10 +15,14 @@ With :math:`n` windows of end values :math:`X_i, Y_i`:
 :math:`T` cover :math:`S + T` of history, which holds about :math:`(S + T) / T` separate terms:
 the effective number of independent samples, far below :math:`n`.
 
-**A breakeven rate** is the value of one input at which the two options end equal, found by
-bisection on the difference of the end values. It needs no forecast: the user compares it with
-their own expectation. When the difference has the same sign at both ends of the range there is
-no breakeven in it.
+**A breakeven rate** is a value of one input at which the two options end equal. It needs no
+forecast: the user compares it with their own expectation. An input can have several (CR1,
+ADR 0277): the difference is a sum of flows, each grown at its own rate, so it may cross zero more
+than once, and two options may be equal over a whole range (a drawdown of nothing in both).
+:func:`leads` reads the difference on a grid and bisects between two points where the leader
+changes, so it returns who leads on each stretch of the range; a breakeven is where one lead ends
+and the other's starts (:func:`crossings`). Two crossings between the same two points of the grid
+are not seen.
 
 **The win map** runs the plan for every start and every horizon of a grid.
 
@@ -33,9 +37,10 @@ purchase costs.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from itertools import pairwise
 
 import numpy as np
 
@@ -48,6 +53,8 @@ from app.planner.risk import dietz_returns, max_drawdown
 from app.planner.scenario import PairResult, SideResult
 
 BISECTIONS = 100
+#: Two options closer than half an agora are equal.
+EQUAL = 0.005
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,10 +198,13 @@ def breakeven(
     difference: Callable[[float], float], low: float, high: float, tolerance: float = 1e-10
 ) -> float | None:
     """The input between ``low`` and ``high`` at which ``difference`` is zero, or None when its
-    sign is the same at both ends (or the plan cannot run there)."""
+    sign is the same at both ends, it is zero at both, or the plan cannot run there. For a
+    difference that crosses zero once; :func:`leads` finds every crossing."""
     try:
         f_low, f_high = difference(low), difference(high)
         if not (np.isfinite(f_low) and np.isfinite(f_high)) or f_low * f_high > 0:
+            return None
+        if f_low == f_high == 0:
             return None
         for _ in range(BISECTIONS):
             if high - low < tolerance:
@@ -208,6 +218,74 @@ def breakeven(
     except PlanError:
         return None
     return (low + high) / 2.0
+
+
+@dataclass(frozen=True, slots=True)
+class Lead:
+    """A stretch of an input's range with one leader: 1 for x, -1 for y, 0 while they are equal."""
+
+    low: float
+    high: float
+    leader: int
+
+
+def leads(
+    difference: Callable[[float], float],
+    grid: Sequence[float],
+    tolerance: float = 1e-10,
+    known: Mapping[float, float] | None = None,
+) -> list[Lead]:
+    """Who leads on each stretch of the rising ``grid`` (see the module docstring), the edges
+    between them to ``tolerance``. A point the plan cannot run at is a gap between two stretches.
+    ``known`` holds values of ``difference`` already computed."""
+    values = dict(known or {})
+
+    def at(v: float) -> float:
+        if v not in values:
+            try:
+                values[v] = difference(v)
+            except PlanError:
+                values[v] = np.nan
+        return values[v]
+
+    def side(v: float) -> int | None:
+        f = at(v)
+        return None if not np.isfinite(f) else 0 if abs(f) < EQUAL else 1 if f > 0 else -1
+
+    sides = [side(v) for v in grid]
+    for k, here in enumerate(sides):
+        beside = [s for s in (*sides[max(k - 1, 0) : k], *sides[k + 1 : k + 2]) if s is not None]
+        # Equal at one point of the grid alone: a crossing or a touch there, not a stretch.
+        if here == 0 and beside and 0 not in beside:
+            sides[k] = beside[0]
+    once = None not in sides and sum(a != b for a, b in pairwise(sides)) == 1
+    out: list[Lead] = []
+    for (a, left), (b, right) in pairwise([(grid[0], None), *zip(grid, sides, strict=True)]):
+        if right is None:
+            continue
+        if left is None:
+            out.append(Lead(b, b, right))
+        elif left == right:
+            out[-1] = replace(out[-1], high=b)
+        else:
+            # A single crossing is the bisection of the whole range: the number is the one the
+            # breakeven always had.
+            ends = (grid[0], grid[-1]) if once else (a, b)
+            edge = breakeven(at, *ends, tolerance) if left and right else None
+            if edge is None:
+                low, high = a, b
+                while high - low > tolerance:
+                    mid = (low + high) / 2.0
+                    low, high = (mid, high) if side(mid) == left else (low, mid)
+                edge = (low + high) / 2.0
+            out[-1] = replace(out[-1], high=edge)
+            out.append(Lead(edge, b, right))
+    return out
+
+
+def crossings(found: Sequence[Lead]) -> list[float]:
+    """The inputs at which one option's lead ends and the other's starts (not over a gap)."""
+    return [b.low for a, b in pairwise(found) if a.leader * b.leader < 0 and a.high == b.low]
 
 
 def win_map(

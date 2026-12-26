@@ -31,7 +31,7 @@ A cell where the plan cannot run (a sale that cannot repay its loan) is left emp
 
 ### The line
 
-On each row $g_m$, the appreciation at which the pair ends equal, searched by bisection like the other breakevens
+On each row $g_m$, the appreciation at which the pair ends equal, searched like the other breakevens
 ([what the answer depends on](learn:what-the-answer-depends-on)):
 
 $$
@@ -40,10 +40,11 @@ $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $g^*(g_m)$ | the breakeven appreciation on the row of $g_m$; none when $\Delta$ keeps one sign over the range | % a year |
+| $g^*(g_m)$ | the breakeven appreciation on the row of $g_m$; none when one of the two leads over the whole range | % a year |
 
 Right of the line A is ahead, left of it B (when A holds the apartment). A row with no breakeven in the range has no
-point of the line, and the line breaks there.
+point of the line, and the line breaks there. A row with several (possible with an objective that is not the end value)
+shows each as a dot, and the line breaks there too.
 
 ### Today's point
 

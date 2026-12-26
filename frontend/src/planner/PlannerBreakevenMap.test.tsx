@@ -19,6 +19,7 @@ const MAP: BreakevenMap = {
     [cell(-400, -320), null, cell(50, 40)],
   ],
   line: [0, null],
+  solutions: [[0], []],
   objective: 'end_value',
   today: { appreciation: 0.2, market_return: 0.03 },
   warnings: [],
@@ -74,6 +75,16 @@ describe('PlannerBreakevenMap', () => {
     expect(chart.querySelectorAll('polyline')).toHaveLength(2);
     expect(screen.getByText(/Its point is off the map: it is drawn on the edge/)).toBeVisible();
     expect(screen.getByText('Apartment ahead, up to ₪400.00')).toBeVisible();
+  });
+
+  it('marks every point of a row on which the two are equal more than once', () => {
+    const twice: BreakevenMap = { ...MAP, line: [0, null], solutions: [[0], [-0.01, 0.01]] };
+    render(<PlannerBreakevenMap map={twice} names={NAMES} values="real" />);
+    const line = screen
+      .getByRole('img', { name: /^Breakeven map/ })
+      .querySelector(`g.${styles.evenLine ?? ''}`);
+    expect(line?.querySelectorAll('circle')).toHaveLength(2);
+    expect(screen.getByText(/equal more than once, each is a dot/)).toBeVisible();
   });
 
   it('compares by the objective when it is not the end value, whatever the values', () => {

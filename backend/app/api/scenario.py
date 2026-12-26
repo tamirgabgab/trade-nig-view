@@ -65,11 +65,12 @@ router = APIRouter(tags=["planner"])
 #: The first start a study ever tries (and the one it tries when the request names none).
 EARLIEST_START = dt.date(1900, 1, 1)
 MAX_WINDOWS = 2000
-#: The ranges the breakeven rates are searched in, and their tolerance.
-APPRECIATION = (-0.2, 0.5)
-MARKET_RETURN = (-0.5, 1.0)
-MORTGAGE_SHIFT = (-0.1, 0.3)
-RENT_SCALE = (0.0, 20.0)
+#: Where each breakeven reads who leads before it bisects, from the range's low end to its high
+#: one (closer where plans usually are), and their tolerance.
+APPRECIATION = (-0.2, -0.1, -0.05, 0.0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.35, 0.5)
+MARKET_RETURN = (-0.5, -0.3, -0.15, -0.05, 0.0, 0.03, 0.06, 0.09, 0.12, 0.2, 0.4, 0.7, 1.0)
+MORTGAGE_SHIFT = (-0.1, -0.05, -0.025, 0.0, 0.025, 0.05, 0.1, 0.2, 0.3)
+RENT_SCALE = (0.0, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0)
 TOLERANCE = 1e-7
 #: The time-averaged net worth samples about this many exit months.
 AVERAGE_POINTS = 60
@@ -172,8 +173,30 @@ class OptionOut(BaseModel):
     account: AccountOut | None
 
 
+class LeadRange(BaseModel):
+    """A stretch of an input's range and who leads on it."""
+
+    low: float
+    high: float
+    leader: Literal["x", "y"] | None = Field(description="Null: the two are equal all along it")
+
+
+Input = Literal["appreciation", "market_return", "mortgage_shift", "rent_scale"]
+
+
+class SolvedOut(BaseModel):
+    """Every value of one input at which the options end equal (CR1, ADR 0277)."""
+
+    input: Input
+    solutions: list[float] = Field(
+        description="Where one option's lead ends and the other's starts"
+    )
+    ranges: list[LeadRange] = Field(description="Who leads on each stretch between them")
+
+
 class BreakevenOut(BaseModel):
-    """The value of one input at which the options end equal (null: none in its range)."""
+    """The value of one input at which the options end equal (null: none in its range, more than
+    one, or the two are equal all along it: ``solved`` says which)."""
 
     appreciation: float | None = Field(description="Yearly growth of the apartment's value")
     market_return: float | None = Field(description="Yearly return of the market asset")
@@ -182,6 +205,7 @@ class BreakevenOut(BaseModel):
     objective: ObjectiveKind = Field(
         description="What they equalize: the objective, or the end value when it is not continuous"
     )
+    solved: list[SolvedOut] = Field(description="Every solution of each input the pair has")
 
 
 class ObjectiveOut(BaseModel):
@@ -673,6 +697,13 @@ def breakeven_value(chosen: Objective) -> Callable[[PairResult, SideResult], flo
     return scored
 
 
+LEADERS: dict[int, Literal["x", "y"] | None] = {1: "x", -1: "y", 0: None}
+
+
+def _ranges(found: Sequence[study.Lead]) -> list[LeadRange]:
+    return [LeadRange(low=s.low, high=s.high, leader=LEADERS[s.leader]) for s in found]
+
+
 def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> BreakevenOut:
     homes = [o.home for o in spec.chosen if o.home is not None]
     accounts = any(o.account is not None for o in spec.options)
@@ -680,23 +711,36 @@ def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> Breakeve
     value = breakeven_value(chosen)
     follows = value is not None
 
+    solved: list[SolvedOut] = []
+
     def solve(
-        applies: bool, bounds: tuple[float, float], change: Callable[[float], Change]
+        applies: bool, name: Input, grid: Sequence[float], change: Callable[[float], Change]
     ) -> float | None:
         if not applies:
             return None
-        return study.breakeven(
-            lambda v: difference(spec, macro, change(v), value), *bounds, tolerance=TOLERANCE
+        found = study.leads(
+            lambda v: difference(spec, macro, change(v), value), grid, tolerance=TOLERANCE
         )
+        solutions = study.crossings(found)
+        solved.append(SolvedOut(input=name, solutions=solutions, ranges=_ranges(found)))
+        return solutions[0] if len(solutions) == 1 else None
 
     return BreakevenOut(
-        appreciation=solve(bool(homes), APPRECIATION, lambda v: Change(appreciation=v)),
-        market_return=solve(accounts, MARKET_RETURN, lambda v: Change(market_return=v)),
-        mortgage_shift=solve(
-            any(h.plan.tracks for h in homes), MORTGAGE_SHIFT, lambda v: Change(rate_shift=v)
+        appreciation=solve(
+            bool(homes), "appreciation", APPRECIATION, lambda v: Change(appreciation=v)
         ),
-        rent_scale=solve(rented, RENT_SCALE, lambda v: Change(rent_scale=v)),
+        market_return=solve(
+            accounts, "market_return", MARKET_RETURN, lambda v: Change(market_return=v)
+        ),
+        mortgage_shift=solve(
+            any(h.plan.tracks for h in homes),
+            "mortgage_shift",
+            MORTGAGE_SHIFT,
+            lambda v: Change(rate_shift=v),
+        ),
+        rent_scale=solve(rented, "rent_scale", RENT_SCALE, lambda v: Change(rent_scale=v)),
         objective=chosen.kind.value if follows else "end_value",
+        solved=solved,
     )
 
 

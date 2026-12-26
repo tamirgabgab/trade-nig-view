@@ -63,6 +63,7 @@ describe('PlannerCompare', () => {
     // The breakeven rates: one without a root, and the rent as shekels a month.
     expect(card('Apartment appreciation')).toHaveTextContent('6.25% a year');
     expect(card('Mortgage rates')).toHaveTextContent('None in range');
+    expect(card('Mortgage rates')).toHaveTextContent('Market ahead from −10.00 to +30.00');
     expect(card('Rent')).toHaveTextContent('₪8,250.00 a month');
     expect(screen.getByText('After the last published CPI it is held flat')).toBeVisible();
     expect(screen.queryByRole('table', { name: 'Win map' })).not.toBeInTheDocument();
@@ -784,6 +785,7 @@ describe('PlannerCompare’s charts (TY8, TY9)', () => {
       ],
     ],
     line: [0.005],
+    solutions: [[0.005]],
     objective: 'end_value',
     today: null,
     warnings: [],
@@ -977,6 +979,7 @@ describe('PlannerCompare’s clicks and map ask for the plan as it ran (TY8, TY9
           market_returns: [0],
           cells: [[{ nominal: 1, real: 1, objective: null }]],
           line: [null],
+          solutions: [[]],
           objective: 'end_value',
           today: null,
           warnings: [],

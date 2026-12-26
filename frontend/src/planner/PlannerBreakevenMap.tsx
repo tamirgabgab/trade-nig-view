@@ -74,6 +74,7 @@ export function PlannerBreakevenMap({
     if (cell === null) return `${where}: the plan cannot run here`;
     return `${where}: ${names[0]} minus ${inline(names[1])} ${said(cellValue(map, cell, values))}`;
   })();
+  const several = map.solutions.some((row) => row.length > 1);
   const minus = `${names[0]} minus ${inline(names[1])}`;
   return (
     <ChartFrame
@@ -120,6 +121,7 @@ export function PlannerBreakevenMap({
             {today !== null &&
               `; the dot is the plan as typed (appreciation ${percent(today.appreciation)}, market return ${percent(today.market_return)})`}
             .{off && ' Its point is off the map: it is drawn on the edge.'}
+            {several && ' On a market return where they are equal more than once, each is a dot.'}
           </p>
         </>
       }
@@ -161,6 +163,11 @@ export function PlannerBreakevenMap({
             </g>
           );
         })}
+        {map.solutions.map((row, r) =>
+          row.length > 1
+            ? row.map((a) => <circle key={a} cx={px(a)} cy={py(up[r] ?? 0)} r={3} />)
+            : null,
+        )}
       </g>
       {dot !== null && (
         <g className={styles.today}>

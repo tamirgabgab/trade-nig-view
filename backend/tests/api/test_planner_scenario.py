@@ -205,6 +205,53 @@ def test_what_the_answer_depends_on(client: TestClient) -> None:
     assert free["liquidity"]["discount"] == 0
 
 
+def test_equal_options_are_equal_at_every_value_and_have_no_breakeven(client: TestClient) -> None:
+    body = post(client, "run", y={"home": HOME, "market": MARKET})["breakeven"]
+    assert body["appreciation"] is None  # was -20%, the low end of the range
+    assert {s["input"] for s in body["solved"]} == {
+        "appreciation", "market_return", "mortgage_shift", "rent_scale",
+    }  # fmt: skip
+    for solved in body["solved"]:
+        assert solved["solutions"] == []
+        assert [r["leader"] for r in solved["ranges"]] == [None]
+    appreciation = body["solved"][0]["ranges"][0]
+    assert (appreciation["low"], appreciation["high"]) == (-0.2, 0.5)
+
+
+def test_every_solution_of_a_breakeven_is_listed(client: TestClient) -> None:
+    body = post(client, "run")["breakeven"]
+    solved = {s["input"]: s for s in body["solved"]}
+    for name in ("appreciation", "market_return", "rent_scale"):
+        assert solved[name]["solutions"] == [body[name]]
+        low, high = solved[name]["ranges"]
+        assert {low["leader"], high["leader"]} == {"x", "y"}
+        assert low["high"] == high["low"] == body[name]
+    # None in the range: the market leads all along it.
+    assert solved["mortgage_shift"]["solutions"] == []
+    assert [r["leader"] for r in solved["mortgage_shift"]["ranges"]] == ["y"]
+    # An input the pair does not have is not solved.
+    alone = post(client, "run", x={"home": {**HOME, "rent": {"mode": "none"}}})["breakeven"]
+    assert "rent_scale" not in {s["input"] for s in alone["solved"]}
+
+
+def test_a_breakeven_with_two_solutions_lists_both(client: TestClient) -> None:
+    other = {
+        **HOME, "price": 1_000_000, "equity": 300_000, "value": {"mean_pct": 5},
+        "tracks": [{"months": 300, "rate_pct": 4.5}], "rent": {"mode": "live", "monthly": 6_000},
+    }  # fmt: skip
+    body = post(
+        client,
+        "run",
+        x={"home": HOME, "market": MARKET},
+        y={"home": other, "market": MARKET},
+        objective={"kind": "slope"},
+    )["breakeven"]
+    assert body["market_return"] is None  # one sign at both ends of the range: "none" was wrong
+    solved = next(s for s in body["solved"] if s["input"] == "market_return")
+    assert solved["solutions"] == pytest.approx([-0.3325, -0.1640], abs=1e-3)
+    assert [r["leader"] for r in solved["ranges"]] == ["y", "x", "y"]
+
+
 def test_a_breakeven_market_return_says_when_the_mixes_differ(client: TestClient) -> None:
     other = {"market": {**MARKET, "assets": [{"symbol": "NVDA"}]}}
     apartment = {"home": {**HOME, "start": "2016-01-15"}, "market": MARKET}

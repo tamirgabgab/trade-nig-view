@@ -295,7 +295,8 @@ it has none). See [Same money](learn:same-money).
   then. The results: each option's end value and yearly return, the net worth over time, the
   sensitivity of the gap to ±1 point of growth, mortgage rate and market return, ±10 % of rent and ±5 points of
   tax, a split of the apartment's result into appreciation, rent, leverage and costs, and who leads at each
-  possible exit.
+  possible exit. **Breakeven** lists every value of an input at which the two end equal; when it is not one value,
+  the card says who is ahead on each stretch (**Equal at every value**: the two never differ).
 - **History:** **First start**, **Last start** (empty: as far as the data goes), **A start every** (1, 3, 6 or 12
   months) and **Move the tracks' rates with the Bank of Israel rate of each start** (it needs **Actual (Bank of
   Israel)** rates in the Apartment tab: your rates are then today's quotes, and a fixed or variable track that is
@@ -354,7 +355,8 @@ it has none). See [Same money](learn:same-money).
   (grey for a tie, A's colour where A leads, B's where B leads, four steps each way; by the objective when it is not
   the end value, else by **Values**), with the line where the two end equal and the plan's own point (on the edge
   when it is off the map). Hover a cell for its rates and the difference. The map stays while the plan is the one
-  it was drawn for. See [The breakeven map](learn:breakeven-map).
+  it was drawn for. A market return on which the two are equal more than once shows each point as a dot. See
+  [The breakeven map](learn:breakeven-map).
 - **Net worth by month** (after **Run history** or **Simulate**): each option's real net worth month by month
   across the windows or worlds, the pair as its median with the middle half and P10 to P90 bands, another option
   as its median, dashed; under it the chance that A is ahead of B on each month by the objective (a goal and a
@@ -776,7 +778,7 @@ the symbol search (or in Compare), or pick the kind **Pair of two symbols (ratio
 - **The mortgage to the shekel.** A monthly model: no mid-month sale, no "known index" lag, no bank rounding; a
   variable track follows the Bank of Israel rate, not bond yields.
 - **Survivorship.** The market data is today's tickers; nothing corrects for the ones that disappeared.
-- **Independent history.** Overlapping windows share their months; a breakeven may not be unique.
+- **Independent history.** Overlapping windows share their months.
 - **Simulation error only.** The intervals reflect the number of worlds, not how short the history is. A block
   bootstrap jumps where blocks meet; a modelled market pays no dividend tax.
 - **Half an apartment.** A split between the options is an indication, not something you can buy.

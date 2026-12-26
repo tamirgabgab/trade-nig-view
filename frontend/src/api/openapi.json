@@ -25320,7 +25320,18 @@
             },
             "type": "array",
             "title": "Line",
-            "description": "Per row, the appreciation at which x and y end equal (null: none in -20% to 50%)"
+            "description": "Per row, the appreciation at which x and y end equal (null: none in -20% to 50%, or several: ``solutions``)"
+          },
+          "solutions": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Solutions",
+            "description": "Per row, every such appreciation"
           },
           "objective": {
             "type": "string",
@@ -25357,6 +25368,7 @@
           "market_returns",
           "cells",
           "line",
+          "solutions",
           "objective",
           "today",
           "assumptions"
@@ -25428,6 +25440,14 @@
             ],
             "title": "Objective",
             "description": "What they equalize: the objective, or the end value when it is not continuous"
+          },
+          "solved": {
+            "items": {
+              "$ref": "#/components/schemas/SolvedOut"
+            },
+            "type": "array",
+            "title": "Solved",
+            "description": "Every solution of each input the pair has"
           }
         },
         "type": "object",
@@ -25436,10 +25456,11 @@
           "market_return",
           "mortgage_shift",
           "rent_scale",
-          "objective"
+          "objective",
+          "solved"
         ],
         "title": "BreakevenOut",
-        "description": "The value of one input at which the options end equal (null: none in its range)."
+        "description": "The value of one input at which the options end equal (null: none in its range, more than\none, or the two are equal all along it: ``solved`` says which)."
       },
       "BuyerResponse": {
         "properties": {
@@ -45490,6 +45511,42 @@
           "step_months"
         ],
         "title": "LeadOut"
+      },
+      "LeadRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "leader": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "x",
+                  "y"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leader",
+            "description": "Null: the two are equal all along it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "leader"
+        ],
+        "title": "LeadRange",
+        "description": "A stretch of an input's range and who leads on it."
       },
       "LeaderboardConfig": {
         "properties": {
@@ -79996,6 +80053,44 @@
         "type": "object",
         "title": "SmallChart",
         "description": "Under either size a chart of a grid is small: a one-line legend and no watermark."
+      },
+      "SolvedOut": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "enum": [
+              "appreciation",
+              "market_return",
+              "mortgage_shift",
+              "rent_scale"
+            ],
+            "title": "Input"
+          },
+          "solutions": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Solutions",
+            "description": "Where one option's lead ends and the other's starts"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/LeadRange"
+            },
+            "type": "array",
+            "title": "Ranges",
+            "description": "Who leads on each stretch between them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input",
+          "solutions",
+          "ranges"
+        ],
+        "title": "SolvedOut",
+        "description": "Every value of one input at which the options end equal (CR1, ADR 0277)."
       },
       "Sounds": {
         "properties": {

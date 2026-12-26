@@ -52,8 +52,9 @@ class BreakevenMapOut(Noted):
     cells: list[list[MapCellOut | None]] = Field(description="Null: the plan cannot run there")
     line: list[float | None] = Field(
         description="Per row, the appreciation at which x and y end equal (null: none in "
-        "-20% to 50%)"
+        "-20% to 50%, or several: ``solutions``)"
     )
+    solutions: list[list[float]] = Field(description="Per row, every such appreciation")
     objective: ObjectiveKind = Field(
         description="What the cells' objective and the line compare: the objective, or the end "
         "value when it is not continuous"
@@ -103,6 +104,7 @@ def _map(
             for row in found.cells
         ],
         line=found.line,
+        solutions=found.solutions,
         objective=chosen.kind.value if value is not None else "end_value",
         today=None if point is None else TodayOut(appreciation=point[0], market_return=point[1]),
         warnings=list(dict.fromkeys(warnings)),

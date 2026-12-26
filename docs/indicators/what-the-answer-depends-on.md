@@ -58,8 +58,12 @@ $$
 | $\Delta(\beta)$ | the difference of the end values when that input is $\beta$ and everything else is as entered | ₪ |
 | $\beta^*$ | the breakeven value | — |
 
-It is found by bisection, as the XIRR is. "None in range" means $\Delta$ has the same sign over the whole range
-searched: no value of that input alone flips the answer.
+$\Delta$ is read at a list of points over the range searched, and between two neighbours whose leader differs the
+crossing is found by bisection, as the XIRR is. An input can have several breakevens: $\Delta$ is a sum of flows, each
+growing at its own rate, so it may cross zero more than once (mostly with an objective other than the end value). The
+card then lists them all ("−32.91% or 4.55%") and says who is ahead on each stretch between them. "None in range"
+means one option leads at every point read, and the card names it; "Equal at every value" means the two never differ
+by half an agora. Two crossings between the same two neighbouring points are not seen.
 
 ### The sensitivity
 

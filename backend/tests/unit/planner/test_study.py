@@ -6,14 +6,19 @@ from datetime import date
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import AssetData, PlanError, Taxes
 from app.planner.scenario import Account, PairResult, Side, run_pair
 from app.planner.study import (
+    Lead,
     breakeven,
+    crossings,
     effective_samples,
+    leads,
     rolling,
     summarize,
     time_average,
@@ -23,6 +28,8 @@ from app.planner.study import (
 
 FLAT_CPI = CpiPath(np.array([0, 40_000]), np.array([100.0, 100.0]))
 FIRST = date(2000, 1, 10)
+#: Where a breakeven reads who leads.
+GRID = (-0.2, -0.1, 0.0, 0.1, 0.2, 0.35, 0.5)
 
 
 def grower(rate: float) -> Account:
@@ -116,6 +123,81 @@ def test_breakeven_finds_the_root_or_says_there_is_none() -> None:
         raise PlanError("cannot run")
 
     assert breakeven(refuses, 0.0, 1.0) is None
+
+
+def test_equal_options_have_no_breakeven() -> None:
+    assert breakeven(lambda _: 0.0, -0.2, 0.5) is None  # was -20%, the range's low end
+    found = leads(lambda _: 0.0, GRID)
+    assert found == [Lead(-0.2, 0.5, 0)]
+    assert crossings(found) == []
+
+
+def test_leads_finds_every_crossing_and_who_leads_between_them() -> None:
+    def two(v: float) -> float:
+        return 1e4 * (v + 0.13) * (v - 0.07)
+
+    assert breakeven(two, -0.2, 0.5) is None  # one sign at both ends
+    found = leads(two, GRID)
+    assert crossings(found) == pytest.approx([-0.13, 0.07], abs=1e-9)
+    assert [s.leader for s in found] == [1, -1, 1]
+    assert (found[0].low, found[-1].high) == (-0.2, 0.5)
+    three = leads(lambda v: 1e6 * (v + 0.13) * (v - 0.07) * (v - 0.3), GRID)
+    assert crossings(three) == pytest.approx([-0.13, 0.07, 0.3], abs=1e-9)
+    # One sign all along: no crossing, and the leader is known.
+    assert leads(lambda v: -5.0 - v, GRID) == [Lead(-0.2, 0.5, -1)]
+
+
+def test_leads_reads_a_stretch_of_equality_a_gap_and_an_exact_point() -> None:
+    # Equal from 0.1 on (two drawdowns of nothing): an edge, not a crossing.
+    flat = leads(lambda v: 1e4 * min(v - 0.1, 0.0), GRID)
+    assert [s.leader for s in flat] == [-1, 0]
+    assert flat[0].high == flat[1].low == pytest.approx(0.1, abs=1e-6)
+    assert crossings(flat) == []
+    # A grid point that is itself the crossing is one solution.
+    exact = leads(lambda v: 1e4 * v, GRID)
+    assert [s.leader for s in exact] == [-1, 1]
+    assert crossings(exact) == pytest.approx([0.0], abs=1e-9)
+    # Touching zero there and turning back is no crossing.
+    assert [s.leader for s in leads(lambda v: 1e4 * v * v, GRID)] == [1]
+
+    # Where the plan cannot run there is a gap, and no crossing is claimed over it.
+    def refuses(v: float) -> float:
+        if -0.06 < v < 0.06:
+            raise PlanError("cannot run")
+        return 1e4 * v
+
+    gap = leads(refuses, GRID)
+    assert gap == [Lead(-0.2, -0.1, -1), Lead(0.1, 0.5, 1)]
+    assert crossings(gap) == []
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    root=st.floats(-0.19, 0.49),
+    slope=st.floats(1e3, 1e7),
+    curve=st.floats(0.0, 1e6),
+    up=st.booleans(),
+)
+def test_a_single_crossing_is_the_number_the_bisection_always_gave(
+    root: float, slope: float, curve: float, up: bool
+) -> None:
+    def gap(v: float) -> float:
+        d = v - root
+        return (slope * d + curve * d**3) * (1 if up else -1)
+
+    found = crossings(leads(gap, GRID, 1e-7))
+    assert found == [breakeven(gap, GRID[0], GRID[-1], 1e-7)]
+
+
+def test_known_values_are_not_run_again() -> None:
+    ran: list[float] = []
+
+    def gap(v: float) -> float:
+        ran.append(v)
+        return v - 0.01
+
+    leads(gap, GRID, 1e-3, known={v: v - 0.01 for v in GRID})
+    assert not set(ran) & set(GRID)
 
 
 def test_a_breakeven_return_reproduces_equality() -> None:

@@ -2,7 +2,8 @@
 yearly appreciation :math:`a` and the market's yearly return :math:`m`, each a constant rate
 (``Change(appreciation=a, market_return=m)``: every apartment's value grows at :math:`a`, every
 account holds one asset growing at :math:`m`, C's and D's too), and on each row of :math:`m` the
-:math:`a^*` at which the pair ends equal, by the breakevens' bisection (``study.breakeven``).
+:math:`a^*` at which the pair ends equal, by the breakevens' search (``study.leads``): usually one,
+the map's line; a row that has several (an objective that is not the end value) lists them all.
 
 Today's point is the plan as typed: the yearly growth of the pair's first apartment's value from
 its purchase to its sale, and the yearly return over that span of the mix that holds the pair's
@@ -11,7 +12,7 @@ money (``fan.mix_return``: dividends in, before fees and tax).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -45,8 +46,13 @@ class Cell:
 class BreakevenMap:
     #: A row per market return, a column per appreciation (None: the plan cannot run there).
     cells: list[list[Cell | None]]
-    #: Per row, the appreciation at which x and y end equal (None: none in ``bounds``).
-    line: list[float | None]
+    #: Per row, every appreciation at which x and y end equal.
+    solutions: list[list[float]]
+
+    @property
+    def line(self) -> list[float | None]:
+        """The rows' only solutions (None: a row has none, or several)."""
+        return [row[0] if len(row) == 1 else None for row in self.solutions]
 
 
 def cell(spec: ScenarioSpec, macro: Macro, change: Change, value: Value | None) -> Cell | None:
@@ -66,27 +72,33 @@ def breakeven_map(
     spec: ScenarioSpec,
     macro: Macro,
     value: Value | None,
-    bounds: tuple[float, float],
+    grid: Sequence[float],
     tolerance: float,
     tick: Callable[[float], None],
 ) -> BreakevenMap:
-    """The map, ``tick`` given the share done before each row."""
+    """The map, ``tick`` given the share done before each row. The rows' solutions are searched on
+    the ``grid``'s points and the map's own, whose cells are not run twice."""
     cells: list[list[Cell | None]] = []
-    line: list[float | None] = []
+    solutions: list[list[float]] = []
     for row, market in enumerate(MARKET_RETURNS):
         tick(row / len(MARKET_RETURNS))
-        cells.append(
-            [
-                cell(spec, macro, Change(appreciation=a, market_return=market), value)
-                for a in APPRECIATIONS
-            ]
-        )
+        ran = {
+            a: cell(spec, macro, Change(appreciation=a, market_return=market), value)
+            for a in APPRECIATIONS
+        }
+        cells.append(list(ran.values()))
+        known = {
+            a: c.nominal if c.objective is None else c.objective
+            for a, c in ran.items()
+            if c is not None
+        }
 
         def gap(a: float, market: float = market) -> float:
             return difference(spec, macro, Change(appreciation=a, market_return=market), value)
 
-        line.append(study.breakeven(gap, *bounds, tolerance=tolerance))
-    return BreakevenMap(cells=cells, line=line)
+        found = study.leads(gap, sorted({*grid, *APPRECIATIONS}), tolerance, known)
+        solutions.append(study.crossings(found))
+    return BreakevenMap(cells=cells, solutions=solutions)
 
 
 def today(spec: ScenarioSpec, result: PairResult) -> tuple[float, float] | None:
