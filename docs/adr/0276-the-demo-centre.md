@@ -29,7 +29,7 @@ button; the bank checks beside the year-end list, ticked for each year.
 - **The steps are Hebrew: the one exception to "the app UI is English only".** They are a document's text, shown right to left as it is; the window's own
   words are English.
 - **It opens from a button of the top bar** too, not from the `⋯` menu and Ctrl+K alone: that menu exists only on the chart, under 1,440 px.
-  On the chart the button shows from 1,680 px: narrower, beside a long run's chip, it left nothing of the layout's name.
+  Its room on the chart, beside a long run's chip: the bar's separators narrow from 1,440 to 1,560 px, and the layout's quiet state (Saved) is left out from 1,680 to 1,760 too.
 - **The report is what is seen:** the preview's text is the copied text, amounts hidden when Hide amounts is on. A note goes out as written, and
   the window says so. No step's text is in it.
 - **Not for Claude's tools.** Marks and notes may hold what the user saw in their portfolio: no chat, MCP or skill tool names `/marks` or `/demo`, and

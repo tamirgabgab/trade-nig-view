@@ -47,9 +47,9 @@
   color: var(--color-error-text);
 }
 
-/* Below 1560px the bar has no room for the quiet state, only for a save that failed; the others
-   stay in the button's accessible name. */
-@media (max-width: 1559px) {
+/* Below 1560px, and from 1680 (the buttons' words are back) to 1760, the bar has no room for the quiet
+   state, only for a save that failed; the others stay in the button's accessible name. */
+@media (max-width: 1559px), (min-width: 1680px) and (max-width: 1759px) {
   .status:not([data-status='error']) {
     display: none;
   }

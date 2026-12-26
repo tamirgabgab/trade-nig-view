@@ -28,6 +28,11 @@ test('the steps that wait for you, in a window over every view', async ({ page, 
       await page.getByRole('combobox', { name: 'Search commands' }).fill('demo steps');
       await page.keyboard.press('Enter');
       await expect(demo).toContainText('0 of 3 marked');
+      // The chart's own bar has the button from 1440 px: a laptop's width.
+      const width = page.viewportSize() ?? { width: 1280, height: 720 };
+      await page.setViewportSize({ width: 1536, height: width.height });
+      await expect(page.getByRole('button', { name: 'Demo steps', exact: true })).toBeVisible();
+      await page.setViewportSize(width);
       await phase('With a last day').click();
       await expect(step('1979 [RM]')).toContainText('By 31/12');
       await expect(step('1979 [RM]').locator('[dir="rtl"]')).toContainText('להשוות את העמלה');

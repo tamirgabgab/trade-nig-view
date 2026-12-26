@@ -82,19 +82,18 @@
   }
 }
 
-/* The chart's bar has room for one more button only from 1680 px: narrower, a run's chip would leave
-   nothing of the layout's name (DC1; More, Ctrl+K and the other views' bar have it). */
-@media (max-width: 1679px) {
-  .bar .roomyOnly {
-    display: none;
-  }
-}
-
 /* Below 1280px, and from 1440 (every button is back in the bar) to 1560, the symbol button gives its
    spare width to the toolbar's buttons. */
 @media (max-width: 1279px), (min-width: 1440px) and (max-width: 1559px) {
   .symbolButton {
     min-width: 96px;
+  }
+}
+
+/* There the separators narrow too, as under 1000 px: the Demo steps button's last pixels (DC1). */
+@media (min-width: 1440px) and (max-width: 1559px) {
+  .bar .separator {
+    margin: 0 2px;
   }
 }
 

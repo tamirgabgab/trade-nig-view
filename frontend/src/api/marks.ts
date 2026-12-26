@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { create } from 'zustand';
 
 import { apiGet, apiPatch, ServerDownError, type Schemas } from './client.ts';
 
@@ -11,7 +11,21 @@ export type MarkChange = Partial<Pick<Mark, 'result' | 'note'>>;
 
 const KEY = ['marks'];
 
-/** The marks by id. */
+/** The changes the server failed to save, by mark, and the last failure. */
+export const useUnsaved = create<{ changes: ReadonlyMap<string, MarkChange>; error: Error | null }>(
+  () => ({ changes: new Map(), error: null }),
+);
+
+/** The marks with one changed; neither a result nor a note is no mark. */
+function changed(marks: ReadonlyMap<string, Mark>, id: string, change: MarkChange) {
+  const next = new Map(marks);
+  const { result = null, note = '' } = { ...marks.get(id), ...change };
+  if (result === null && note === '') next.delete(id);
+  else next.set(id, { id, result, note, at: Date.now() / 1000 });
+  return next;
+}
+
+/** The marks by id, with what was not saved yet: a read never takes it off the screen. */
 export const useMarks = (enabled = true) =>
   useQuery({
     queryKey: KEY,
@@ -21,7 +35,10 @@ export const useMarks = (enabled = true) =>
         '/marks',
         (b) => {
           if (!Array.isArray(b)) throw new Error('Unexpected marks');
-          return new Map((b as Mark[]).map((m) => [m.id, m]));
+          return [...useUnsaved.getState().changes].reduce<ReadonlyMap<string, Mark>>(
+            (marks, [id, change]) => changed(marks, id, change),
+            new Map((b as Mark[]).map((m) => [m.id, m])),
+          );
         },
         { signal },
       ),
@@ -34,23 +51,30 @@ export const useMarks = (enabled = true) =>
  *  with the next change of its mark. */
 export function useSaveMark() {
   const client = useQueryClient();
-  const failed = useRef(new Map<string, MarkChange>());
-  const [error, setError] = useState<Error | null>(null);
+  const error = useUnsaved((s) => s.error);
   const save = useMutation({
     mutationKey: KEY,
     scope: { id: 'marks' },
     mutationFn: ({ id, change }: { id: string; change: MarkChange }) =>
-      apiPatch('/marks', { id, ...failed.current.get(id), ...change }, () => undefined),
+      apiPatch(
+        '/marks',
+        { id, ...useUnsaved.getState().changes.get(id), ...change },
+        () => undefined,
+      ),
     retry: (_times, e) => e instanceof ServerDownError,
     retryDelay: 2000,
-    onError: (e, { id, change }) => {
-      failed.current.set(id, { ...failed.current.get(id), ...change });
-      setError(e);
+    onError: (error, { id, change }) => {
+      useUnsaved.setState(({ changes }) => ({
+        changes: new Map(changes).set(id, { ...changes.get(id), ...change }),
+        error,
+      }));
     },
     onSuccess: (_saved, { id }) => {
-      failed.current.delete(id);
-      if (failed.current.size > 0) return; // a read would take what was not saved off the screen
-      setError(null);
+      useUnsaved.setState((was) => {
+        const changes = new Map(was.changes);
+        changes.delete(id);
+        return { changes, error: changes.size === 0 ? null : was.error };
+      });
       if (client.isMutating({ mutationKey: KEY }) === 1) {
         void client.invalidateQueries({ queryKey: KEY });
       }
@@ -59,14 +83,8 @@ export function useSaveMark() {
   return {
     error,
     save: (id: string, change: MarkChange) => {
-      client.setQueryData<Map<string, Mark>>(KEY, (was) => {
-        if (was === undefined) return undefined; // not read yet: the answer will have it
-        const next = new Map(was);
-        const { result = null, note = '' } = { ...was.get(id), ...change };
-        if (result === null && note === '') next.delete(id);
-        else next.set(id, { id, result, note, at: Date.now() / 1000 });
-        return next;
-      });
+      // Not read yet: the answer will have it.
+      client.setQueryData<ReadonlyMap<string, Mark>>(KEY, (was) => was && changed(was, id, change));
       save.mutate({ id, change });
     },
   };

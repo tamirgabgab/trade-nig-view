@@ -210,7 +210,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
         }}
       />
       <IconButton
-        className={chart ? styles.roomyOnly : ''}
+        className={chart ? styles.spaciousOnly : ''}
         label="Demo steps"
         tooltip="What waits for you to check"
         tooltipSide="bottom-end"
