@@ -1192,7 +1192,8 @@ Information, not advice.
 - **Previous day** and **Next day** go to the nearest day with a session, a transaction, a decision or a note.
   **Day** goes to any date up to today. The day in progress says **so far** and reads again every minute.
 - **Your portfolio:** what the day made in money and percent, its square's own numbers: money you put in or took out is
-  said, and is not a gain or a loss. **Account** and **Currency** are the Portfolio's: a change here changes them there
+  said, and is not a gain or a loss. A click on either with `Alt` held says [where it comes
+  from](learn:guide-portfolio#where-a-number-comes-from). **Account** and **Currency** are the Portfolio's: a change here changes them there
   too. **Open performance** goes back to the squares. A day a fund's balance was typed on can hold the gain of months,
   and says so.
 - **What moved it:** a line for each holding (its dividends and commissions in it) and each fund, for conversions and

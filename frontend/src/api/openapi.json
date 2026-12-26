@@ -47372,6 +47372,28 @@
             "title": "Ret",
             "description": "Time-weighted, a fraction"
           },
+          "made_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where ``made`` comes from"
+          },
+          "ret_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where ``ret`` comes from"
+          },
           "balance": {
             "type": "boolean",
             "title": "Balance",

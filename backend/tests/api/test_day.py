@@ -22,6 +22,7 @@ from app.storage.inbox import Inbox, Link, NewMessage
 from app.tools import catalog
 from tests.api.test_journal import MORNING, NOW, at, journal, record
 from tests.api.test_ledger_decisions import account, add, held
+from tests.api.test_ledger_explain import check
 
 
 def _state(client: TestClient) -> Any:
@@ -68,6 +69,23 @@ def test_a_day_is_its_square_whatever_the_account(e2e_client: TestClient, curren
             assert sum(c["share"] for c in got["causes"]) == pytest.approx(got["ret"], abs=1e-9)
             anchored = {a["day"] for a in whole["anchors"] if a["anchored"]}
             assert got["balance"] == (day in anchored)
+            check(said(got["made_of"]), day)
+            assert got["made_of"]["value"] == pytest.approx(got["made"], abs=1e-6)
+            check(said(got["ret_of"]), day)
+            assert got["ret_of"]["value"] == pytest.approx(100 * got["ret"], abs=1e-7)
+            now, *less = got["made_of"]["parts"] or [got["made_of"]]
+            assert now["value"] == pytest.approx(got["value"])
+            assert (now["mark"] is not None) == got["balance"]
+            others = {f["label"]: f["value"] for f in less}
+            assert others.get("Worth the day before", 0) == pytest.approx(value[i], abs=1e-6)
+            money = others.get("Money in", 0) + others.get("Money out", 0)
+            assert money == pytest.approx(put_in, abs=1e-6)
+
+
+def said(fact: Any) -> Any:
+    """``fact`` without what it leaves null or empty, as ``/ledger/explain`` sends one."""
+    kept = {k: v for k, v in fact.items() if v is not None and v != []}
+    return kept | ({"parts": [said(p) for p in kept["parts"]]} if "parts" in kept else {})
 
 
 def test_a_days_rows_and_each_holdings_own_close(e2e_client: TestClient) -> None:

@@ -1216,6 +1216,11 @@ def _a_day(api: Api) -> str:
     need(math.isclose(got["made"], made[at], abs_tol=AGORA), "the day is not its square's amount")
     total = math.fsum(c["amount"] for c in got["causes"])
     need(math.isclose(total, got["made"], abs_tol=AGORA), "the causes do not make the day")
+    explained = got["made_of"]["value"]
+    need(
+        math.isclose(explained, made[at], abs_tol=AGORA), "the day's explanation is not its amount"
+    )
+    _steps(got["made_of"])
     page = private(api, f"/day?day={day}", "The page of a day")
     near = (page["previous"] or "") < day < (page["next"] or "9999")
     need(near, "the arrows do not go to a day before and a day after")

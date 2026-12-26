@@ -3,10 +3,11 @@ import type { LedgerAccount, LedgerCurrency } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
-import { format } from '../components/formatNumber.ts';
+import { direction, format, inColor } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
+import { Explained } from '../explain/Explained.tsx';
 import planner from '../planner/Planner.module.css';
 import { Failed } from '../portfolio/Failed.tsx';
 import { causeName, CURRENCIES, gainMoney, money } from '../portfolio/ledgerView.ts';
@@ -19,7 +20,9 @@ import styles from './Day.module.css';
 
 const percent = (value: number | null | undefined) => format(value, 'fraction', { signed: true });
 
-/** What the day made, in words and in money. */
+const signed = (fact: LedgerDay['made_of']) => (fact ? { ...fact, signed: true } : undefined);
+
+/** What the day made, in words and in money; its amount and its percent say where they come from. */
 function Result({ data }: { data: LedgerDay }) {
   const { currency } = data;
   if (data.since === null) return <p className={styles.note}>No transactions here yet.</p>;
@@ -31,7 +34,16 @@ function Result({ data }: { data: LedgerDay }) {
   return (
     <>
       <p className={styles.made}>
-        <Gain value={data.made} text={`${gainMoney(data.made, currency)} (${percent(data.ret)})`} />
+        <span data-dir={direction(data.made)}>
+          <Explained of={signed(data.made_of)} value={data.made}>
+            {inColor(gainMoney(data.made, currency))}
+          </Explained>{' '}
+          (
+          <Explained of={signed(data.ret_of)} value={data.ret}>
+            {inColor(percent(data.ret))}
+          </Explained>
+          )
+        </span>
       </p>
       <p className={styles.note}>
         Worth {money(data.value, currency)} at its end.

@@ -1155,7 +1155,15 @@ def _good() -> dict[str, Any]:
         ),
         A_DAY: (
             200,
-            {"made": SECRET_AMOUNT - 100.0, "causes": [{"amount": SECRET_AMOUNT - 100.0}]},
+            {
+                "made": SECRET_AMOUNT - 100.0,
+                "causes": [{"amount": SECRET_AMOUNT - 100.0}],
+                "made_of": {
+                    "value": SECRET_AMOUNT - 100.0,
+                    "how": "difference",
+                    "parts": [{"value": SECRET_AMOUNT}, {"value": 100.0}],
+                },
+            },
         ),
         DAY_PAGE: (
             200,
@@ -1865,6 +1873,8 @@ CASES: list[tuple[str, Change, str, str]] = [
     ),
     ("2172 [WV6]", _set(A_DAY, "made", to=1.0), "FAIL", "not its square's amount"),
     ("2172 [WV6]", _set(A_DAY, "causes", to=[]), "FAIL", "do not make the day"),
+    ("2172 [WV6]", _set(A_DAY, "made_of", "value", to=1.0), "FAIL", "the day's explanation"),
+    ("2172 [WV6]", _set(A_DAY, "made_of", "parts", 1, "value", to=1.0), "FAIL", "its own number"),
     ("2172 [WV6]", _set(DAY_PAGE, "next", to="2026-01-06"), "FAIL", "the arrows"),
     ("2172 [WV6]", _set(DAY_PAGE, "later", 0, "day", to="2026-01-06"), "FAIL", "Known later"),
     ("2172 [WV6]", _set(DAY_PAGE, "previous", to=None), "PASS", "5 of 6 symbols"),

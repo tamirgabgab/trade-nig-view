@@ -73,6 +73,7 @@ The numbers that have an explanation:
   page](learn:guide-chart#the-page-of-a-symbol);
 - **Net worth**'s portfolio, its tax, its fees and **If all were sold today**;
 - the portfolio's line on **Today**;
+- what a day made and its percent, at the top of [the page of a day](learn:guide-chart#a-day);
 - a symbol's price, its change and its percent: in the watchlist, on the card under it and on the symbol's page. During a bar
   replay, not those of its symbol: they are today's.
 
