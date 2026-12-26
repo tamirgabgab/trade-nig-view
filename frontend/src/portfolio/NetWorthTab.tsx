@@ -136,7 +136,7 @@ export function NetWorthTab() {
                   <tr>
                     <th scope="row">Portfolio’s tax if sold today</th>
                     <td className={styles.num}>
-                      {sold.data.tax > 0 ? (
+                      {sold.data.tax >= 0 ? (
                         <TakenOff number="tax" value={sold.data.tax} />
                       ) : (
                         <Explained of={noTax(sold.data.tax)} value={0}>

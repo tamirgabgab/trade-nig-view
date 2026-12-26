@@ -59,6 +59,17 @@ describe('a quote taken apart', () => {
     expect(coin.last?.source).toMatch(/^Alpaca crypto, live, at /);
   });
 
+  it('is no close while today’s session is open', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-20T15:00:00Z') });
+    expect(quoteFacts(APPLE, QUOTE, 'UTC').last).toMatchObject({
+      label: 'Last price',
+      source: 'Yahoo, the session so far',
+    });
+    vi.setSystemTime(Date.parse('2026-11-20T21:30:00Z'));
+    expect(quoteFacts(APPLE, QUOTE, 'UTC').last?.label).toBe('Last close');
+    vi.useRealTimers();
+  });
+
   it('says what is old and why', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-22T12:00:00') });
     expect(quoteFacts(APPLE, QUOTE, 'UTC').last?.mark).toBeUndefined();

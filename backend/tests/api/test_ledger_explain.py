@@ -212,7 +212,8 @@ def test_the_tax_under_each_loss_rule_makes_its_number(
 
 
 def test_an_empty_portfolio_and_a_number_it_has_not(rich_client: TestClient) -> None:
-    assert explained(rich_client, 0.0, "value")["source"]
+    for number in ("value", "tax", "fees", "after_tax"):
+        explained(rich_client, 0.0, number)
     explained(rich_client, None, "twr_pct")
     explained(rich_client, None, "value", account_id=99)
     explained(rich_client, None, "price", symbol="AAPL")

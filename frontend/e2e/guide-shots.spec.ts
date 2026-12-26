@@ -156,6 +156,7 @@ test('where a number comes from', async ({ page }) => {
   const box = page.getByRole('dialog', { name: /^Where / });
   await box.getByRole('button', { name: /^AAPL/ }).click();
   await box.getByText('= Units × Close × Dollar rate').waitFor();
+  await page.mouse.move(0, 0);
   await page.screenshot({ ...shot('explain'), clip: { x: 0, y: 40, width: 1000, height: 560 } });
   await clearLedger(page);
 });

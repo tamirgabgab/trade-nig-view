@@ -1,8 +1,9 @@
 import { sourceLabel } from '../api/bars.ts';
 import type { Fact } from '../api/explain.ts';
 import type { Quote, SymbolInfo } from '../api/market.ts';
-import { formatClock } from '../components/formatClock.ts';
+import { formatClock, localDate } from '../components/formatClock.ts';
 import { localToday } from '../components/lessonsView.ts';
+import { isMarketOpen } from '../components/marketHours.ts';
 import { daysUntil } from '../components/useChartMarks.ts';
 
 /** A close this many days old has no newer one (the ledger's `STALE_DAYS`). */
@@ -30,14 +31,19 @@ export function quoteFacts(
   const bars =
     quote.source === null ? 'The saved daily bars' : sourceLabel(quote.source, info.type);
   const mark = markOf(quote);
+  const clock = new Date();
+  // Today's daily bar while its market is open: its price still moves.
+  const forming =
+    quote.time === localDate(clock.getTime() / 1000, info.timezone) && isMarketOpen(info, clock);
+  const trade = info.type === 'crypto' ? 'Alpaca crypto' : 'IEX';
   const now: Fact = {
     ...price,
-    label: liveAt === null ? 'Last close' : 'Last trade',
+    label: liveAt !== null ? 'Last trade' : forming ? 'Last price' : 'Last close',
     value: last,
     source:
       liveAt === null
-        ? bars
-        : `${info.type === 'crypto' ? 'Alpaca crypto' : 'IEX'}, live, at ${formatClock(new Date(liveAt * 1000), timeZone)}`,
+        ? `${bars}${forming ? ', the session so far' : ''}`
+        : `${trade}, live, at ${formatClock(new Date(liveAt * 1000), timeZone)}`,
     ...(liveAt === null && { day: quote.time }),
     ...(mark !== undefined && { mark }),
     link,

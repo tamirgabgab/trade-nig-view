@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { format } from '../components/formatNumber.ts';
@@ -197,5 +197,15 @@ test('the tax and the fees explain the number their row shows, a saving as 0 (WV
   expect(await cell(/^Portfolio’s fees/)).toHaveTextContent(/^₪10.00$/);
   expect(screen.getByRole('row', { name: /^Portfolio’s fees/ })).toHaveTextContent('−₪10.00');
   await user.keyboard('{/Alt}');
+  closeExplain();
+});
+
+test('no tax at all is explained by the tax itself, not by losses (WV8)', async () => {
+  stub([], { ...IF_SOLD, tax: 0 });
+  renderWithQuery(<NetWorthTab />);
+  const row = await screen.findByRole('row', { name: /^Portfolio’s tax/ });
+  expect(row).toHaveTextContent(/₪0.00$/);
+  fireEvent.click(row.querySelector('[data-explained]') as HTMLElement, { altKey: true });
+  expect(useExplainStore.getState().shown?.of).toEqual({ number: 'tax' });
   closeExplain();
 });

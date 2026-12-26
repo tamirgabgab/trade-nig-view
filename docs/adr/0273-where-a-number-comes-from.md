@@ -26,7 +26,7 @@ it on the user's own ledger.
 
 **What the page adds up, the page explains.** A total of Holdings and Today's largest mover are sums made in the page, so their fact is made there, of the rows
 on screen; each row then asks the server for its own. A symbol's price and change are facts of the quote itself, which now says the close before it, that close's day
-and the provider; a live trade is explained against the close its change is from.
+and the provider; a live trade is explained against the close its change is from, and the daily bar of a session still open is its last price so far, not a close.
 
 **`Alt`+click, and a mode.** `Alt`+click opens the window beside the number before what the number lies in hears the click. For keys and touch, `Alt+W` makes each
 explained number a button. Nothing marks them on the page: a dotted line shown while `Alt` is held or the mode is on was built and taken out (it did not look good; the user's decision,
