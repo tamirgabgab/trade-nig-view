@@ -92,6 +92,26 @@ class Betterment:
     brackets: tuple[Bracket, ...] = ()
 
 
+def betterment_gain(
+    spec: Betterment,
+    *,
+    value: float,
+    net_sale: float,
+    indexed_cost: float,
+    bought: date,
+    sold: date,
+) -> float:
+    """The taxable part of the real gain ``net_sale - indexed_cost`` (see the module docstring)."""
+    gain = max(net_sale - indexed_cost, 0.0)
+    if spec.brackets:
+        return gain
+    if spec.single_home:
+        gain *= max(value - spec.ceiling, 0.0) / value
+    if spec.linear and bought < LINEAR_FROM <= sold:
+        gain *= (sold - LINEAR_FROM).days / (sold - bought).days
+    return gain
+
+
 def betterment_tax(
     spec: Betterment,
     *,
@@ -102,17 +122,10 @@ def betterment_tax(
     sold: date,
 ) -> float:
     """The tax on the real gain ``net_sale - indexed_cost`` (see the module docstring)."""
-    gain = net_sale - indexed_cost
-    if gain <= 0:
-        return 0.0
-    if spec.brackets:
-        return bracket_tax(gain, spec.brackets)
-    taxable = gain
-    if spec.single_home:
-        taxable *= max(value - spec.ceiling, 0.0) / value
-    if spec.linear and bought < LINEAR_FROM <= sold:
-        taxable *= (sold - LINEAR_FROM).days / (sold - bought).days
-    return spec.rate * taxable
+    taxable = betterment_gain(
+        spec, value=value, net_sale=net_sale, indexed_cost=indexed_cost, bought=bought, sold=sold
+    )
+    return bracket_tax(taxable, spec.brackets) if spec.brackets else spec.rate * taxable
 
 
 class RentMode(StrEnum):

@@ -152,7 +152,7 @@ def _own_flows(
     return flows, result, proceeds
 
 
-def _return(days: IntArray, flows: FloatArray) -> float | None:
+def yearly_return(days: IntArray, flows: FloatArray) -> float | None:
     """The XIRR of a ledger; -100% when money went in and nothing came back."""
     rate = xirr(days, flows)
     return -1.0 if rate is None and flows[-1] <= 0 and np.any(flows[:-1] < 0) else rate
@@ -228,8 +228,8 @@ def run_options(
             top_up=top_up,
             wealth=wealth,
             wealth_real=wealth * float(deflate[-1]),
-            xirr=_return(ledger_days, ledger),
-            xirr_real=_return(ledger_days, ledger * deflate),
+            xirr=yearly_return(ledger_days, ledger),
+            xirr_real=yearly_return(ledger_days, ledger * deflate),
         )
 
     results = tuple(side_result(k) for k in range(len(sides)))
