@@ -505,7 +505,10 @@ Contract details other sections rely on: `/bars` returns `{symbol, interval, adj
 has_more_before, source, stale, warnings, history_start, provider_window_days, regular_hours, provisional_from}`;
 `/indicators/compute` returns column arrays aligned with `time` (`null` = warm-up/NaN) plus `warmup`, `lookback`
 (= `total_lookback`), `display_shift` (§3.2, §5.1), `offsets` (bars each named output is drawn right or left of its
-bar, ADR 0177) and `note` (why the values are empty: a symbol without the volume the indicator reads) and `benchmark_note` (why nothing is drawn against the benchmark: no automatic one, its bars could not be loaded, or too few of them on the chart's; it can pass, so the alert form and the CSV keep the indicator). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
+bar, ADR 0177), `note` (why the values are empty for good: a symbol without the volume the indicator reads, or no automatic
+benchmark for it; the alert form and the CSV leave the indicator out) and `benchmark_note` (why nothing is drawn against
+the benchmark there is: its bars could not be loaded, or too few of them are on the chart's; it can pass, so both keep
+the indicator). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
 1W, 1M, longer than `interval`, on an indicator whose registry entry has `higher_interval`) the indicator runs on
 that interval's bars closed by now and each chart bar gets the last of them closed by then (`align_context`, the
 backtester's context rule): `lookback` 0, `warmup` in bars of that interval, a marker on the first chart bar of

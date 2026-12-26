@@ -10814,12 +10814,12 @@ export interface components {
             };
             /**
              * Note
-             * @description Why the values are empty although nothing failed (no volume)
+             * @description Why the values are empty although nothing failed (no volume, no benchmark)
              */
             note?: string | null;
             /**
              * Benchmark Note
-             * @description Why nothing is drawn against the benchmark. Apart from `note`: it can pass (bars that did not load), so an alert on the indicator still makes sense
+             * @description Why nothing is drawn against the benchmark there is. Apart from `note`: it can pass (bars that did not load), so an alert on the indicator still makes sense
              */
             benchmark_note?: string | null;
         };

@@ -13,7 +13,6 @@ from app.data.bar_service import BarService
 from app.errors import ChartLabError, DataUnavailableError, IntervalUnavailableError
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, Interval
-from app.models.symbols import SymbolInfo
 
 AGAINST = [i for i, spec in CATALOG.items() if spec.with_peers is not None]
 
@@ -35,8 +34,11 @@ def test_no_automatic_benchmark(e2e_client: TestClient, indicator: str) -> None:
     what = "sector ETF" if indicator == "residual_mr" else "benchmark"
     answer = compute(e2e_client, "TEVA.TA", indicator)
     assert empty(answer)
-    assert answer["benchmark_note"] == f"No automatic {what} for TEVA.TA: choose one"
-    assert compute(e2e_client, "AAPL", indicator)["benchmark_note"] is None
+    # A reason that lasts: `note`, as no volume is (the alert form leaves the indicator out).
+    assert answer["note"] == f"No automatic {what} for TEVA.TA: choose one"
+    assert answer["benchmark_note"] is None
+    answer = compute(e2e_client, "AAPL", indicator)
+    assert (answer["note"], answer["benchmark_note"]) == (None, None)
 
 
 def test_a_benchmark_with_no_bars(e2e_client: TestClient) -> None:
@@ -66,10 +68,7 @@ def test_on_a_longer_interval(e2e_client: TestClient) -> None:
             e2e_client, symbol, benchmark=benchmark, interval="1h", indicator_interval="1D"
         )
 
-    assert (
-        daily_on_hours("BTC-USD", "auto")["benchmark_note"]
-        == "No automatic benchmark for BTC: choose one"
-    )
+    assert daily_on_hours("BTC-USD", "auto")["note"] == "No automatic benchmark for BTC: choose one"
     assert daily_on_hours("AAPL", "QQQ")["benchmark_note"] == "1D bars of QQQ could not be loaded"
     assert daily_on_hours("AAPL", "SPY")["benchmark_note"] is None
 
@@ -94,11 +93,6 @@ def test_a_benchmark_that_failed_to_load_is_asked_once(
     assert asked == ["SPY"]
 
 
-BTC = SymbolInfo(
-    symbol="BTC-USD", display="BTC", name="Bitcoin", type="crypto", group="", exchange=""
-)
-
-
 def bars(time: np.ndarray[Any, np.dtype[np.int64]]) -> BarFrame:
     close = np.ones(len(time))
     return BarFrame(time, close, close, close, close, close, close)
@@ -111,7 +105,6 @@ def note(read: dict[str, BarFrame | ChartLabError], frame: BarFrame, **more: Any
     return benchmark_note(
         spec,
         params,
-        BTC,
         frame,
         interval,
         read,
@@ -170,10 +163,12 @@ def test_a_weekend_on_a_longer_interval(e2e_client: TestClient) -> None:
             end=window[1],
         )
 
-    # Sunday's hours read Saturday's bar, which SPY does not have; Saturday's read Friday's.
-    sunday = daily_on_hours("2026-11-15T02:00", "2026-11-15T20:00")
-    assert empty(sunday)
-    assert sunday["benchmark_note"] == "Too few bars shared with SPY"
+    # The hours of a day read the bar of the day before: SPY has none on a Saturday or a Sunday
+    # (Monday's own is not read yet).
+    for start, end in (("15T02", "15T20"), ("16T02", "16T20"), ("15T02", "16T20")):
+        weekend = daily_on_hours(f"2026-11-{start}:00", f"2026-11-{end}:00")
+        assert empty(weekend)
+        assert weekend["benchmark_note"] == "Too few bars shared with SPY"
     saturday = daily_on_hours("2026-11-14T02:00", "2026-11-14T20:00")
     assert not empty(saturday)
     assert saturday["benchmark_note"] is None

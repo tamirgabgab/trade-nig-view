@@ -54,7 +54,7 @@ symbol. Rule (CLAUDE.md §6): one Python implementation, no per-indicator fronte
   learn lab, the odds and the backtester's signals to load
   the benchmark's bars (the existing `load_peers`); `aligned` matches them on exact bar times (`beta.align`). No
   benchmark bars, or a bar with none on its time, give NaN: never a guess. Since 2026-12-26 (the user's decision) a
-  line with nothing to compare with says why in the compute response's `benchmark_note`, in the legend.
+  line with nothing to compare with says why in its legend: `note` without a benchmark, `benchmark_note` for a reason that can pass.
   - `beta_vs`: OLS slope of the symbol's log returns on the benchmark's over 60 (the user's answer), centred sums,
     NaN with a missing return in the window or where the benchmark did not move (`NO_SPREAD`). Levels 0 and 1.
   - `corr_vs`: `sectors.rolling_correlation` of the log returns over 60. Levels −1, 0, 1.

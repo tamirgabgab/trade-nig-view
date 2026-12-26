@@ -228,13 +228,14 @@ class ComputeResponse(BaseModel):
         ),
     )
     note: str | None = Field(
-        default=None, description="Why the values are empty although nothing failed (no volume)"
+        default=None,
+        description="Why the values are empty although nothing failed (no volume, no benchmark)",
     )
     benchmark_note: str | None = Field(
         default=None,
         description=(
-            "Why nothing is drawn against the benchmark. Apart from `note`: it can pass (bars that "
-            "did not load), so an alert on the indicator still makes sense"
+            "Why nothing is drawn against the benchmark there is. Apart from `note`: it can pass "
+            "(bars that did not load), so an alert on the indicator still makes sense"
         ),
     )
 
@@ -244,6 +245,14 @@ def volume_note(spec: IndicatorSpec, params: Params, symbol: SymbolInfo) -> str 
     if symbol.has_volume or not spec.needs_volume(params):
         return None
     return f"No volume on {symbol.display}: {spec.short_name} reads volume"
+
+
+def no_benchmark_note(spec: IndicatorSpec, params: Params, symbol: SymbolInfo) -> str | None:
+    """Why ``spec``, bound to ``symbol``, has nothing to compare with: "auto" found no benchmark."""
+    if spec.with_peers is None or spec.peers(params):
+        return None
+    label = next(p.label for p in spec.params if p.name == "benchmark")
+    return f"No automatic {label[0].lower()}{label[1:]} for {symbol.display}: choose one"
 
 
 #: The other symbols' bars an indicator read, or why one could not be.
@@ -267,7 +276,6 @@ def _keeping(load: Callable[[str], BarFrame], read: PeersRead) -> Callable[[str]
 def benchmark_note(
     spec: IndicatorSpec,
     params: Params,
-    symbol: SymbolInfo,
     frame: BarFrame,
     interval: Interval,
     read: PeersRead,
@@ -276,15 +284,11 @@ def benchmark_note(
     since: int,
     extended: bool = False,
 ) -> str | None:
-    """Why ``spec`` drew nothing against its benchmark: "auto" found none for ``symbol``, its bars
-    could not be read, or too few of them are on ``frame``'s (none on the drawn ones, from
-    ``since``). None beside a value."""
-    if spec.with_peers is None or any(np.isfinite(y).any() for y in outputs.values()):
+    """Why ``spec`` drew nothing against its benchmark: its bars could not be read, or too few of
+    them are on ``frame``'s (none on the drawn ones, from ``since``). None beside a value."""
+    if not read or any(np.isfinite(y).any() for y in outputs.values()):
         return None
     param = next(p for p in spec.params if p.name == "benchmark")
-    if not read:
-        what = param.label[0].lower() + param.label[1:]
-        return f"No automatic {what} for {symbol.display}: choose one"
     # As the settings write them: "SPX · S&P 500 Index" is ^GSPC.
     labels = dict(zip(param.options, param.option_labels, strict=True))
     names = {n: labels.get(n, n).split(" · ")[0] for n in read}
@@ -427,11 +431,11 @@ def compute_indicator(
         lookback=lookback,
         display_shift=spec.display_shift(params),
         offsets=dict(spec.offsets(params)),
-        note=volume_note(spec, bound, result.symbol),
+        note=volume_note(spec, bound, result.symbol)
+        or no_benchmark_note(spec, bound, result.symbol),
         benchmark_note=benchmark_note(
             spec,
             params,
-            result.symbol,
             part,
             request.interval,
             read,
@@ -492,9 +496,10 @@ def _on_higher(
     quiet = np.errstate(all="ignore") if bool(np.any(upper.close <= 0)) else nullcontext()
     with quiet:
         outputs = source(spec.id, higher, params)
-    # The first of its bars the drawn ones read.
-    read_from = align_context(shown, request.interval, upper, higher)
-    since = max(int(read_from.min(initial=len(upper))), 0)
+    # Its bars up to the last one a drawn bar reads, and the first one.
+    index = align_context(shown, request.interval, upper, higher)
+    known = upper.take(slice(0, int(index.max(initial=-1)) + 1))
+    since = max(int(index.min(initial=len(known))), 0)
     markers = [o.name for o in spec.outputs if o.plot == "markers"]
     if markers:
         # From the bar before the window too: a window that starts mid-session is no new bar.
@@ -519,10 +524,9 @@ def _on_higher(
         warmup=spec.warmup(params),
         lookback=0,
         display_shift=0,
-        note=volume_note(spec, params, result.symbol),
-        benchmark_note=benchmark_note(
-            spec, params, result.symbol, upper, higher, read, outputs, since=since
-        ),
+        note=volume_note(spec, params, result.symbol)
+        or no_benchmark_note(spec, bind_symbol(spec, params, result.symbol), result.symbol),
+        benchmark_note=benchmark_note(spec, params, known, higher, read, outputs, since=since),
     )
 
 
