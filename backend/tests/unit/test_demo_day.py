@@ -39,7 +39,18 @@ SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
 EVALUATION = f"/agents/{RUNNING}/evaluation"
 COMPARE = f"{EVALUATION}?compare={RETIRED}"
-SYMBOLS = ("AAPL", "MSFT", "JPM", "SPY", "TEVA.TA", "LUMI.TA", "ESLT.TA", "CL=F", *demo_day.FUNDS)
+SYMBOLS = (
+    "AAPL",
+    "MSFT",
+    "JPM",
+    "SPY",
+    "TEVA.TA",
+    "LUMI.TA",
+    "ESLT.TA",
+    "CL=F",
+    "QQQ",
+    *demo_day.FUNDS,
+)
 QUOTES = f"/quotes?symbols={q('KSM-F74.TA,HRL-F4.TA,MTF-F115.TA')}"
 HRL_BARS = "/bars?symbol=HRL-F4.TA&interval=1D&limit=50000"
 MTF_BARS = "/bars?symbol=MTF-F115.TA&interval=1D&limit=50000"
@@ -382,7 +393,7 @@ MEMORY: dict[str, list[float | None]] = {
 
 
 def _compute(
-    qqq: tuple[float | None, ...] = (None, 0.9, 1.0),
+    spy: tuple[float | None, ...] = (None, 0.9, 1.0),
     mfi: float = 36.31,
     oil: tuple[str, str] = ("2020-04-17", "2020-04-22"),
     band: tuple[float | None, ...] = BAND,
@@ -407,7 +418,7 @@ def _compute(
             time = [p["time"] for p in ROTATION_TRAIL]
             lines = {"strength": [101.0, 102.0], "momentum": [99.0, 100.5]}
             return 200, {"time": time, "outputs": lines}
-        lines = {"auto": [None, 1.1, 1.2], "XLK": [None, 1.1, 1.2], "QQQ": list(qqq)}
+        lines = {"auto": [None, 1.1, 1.2], "XLK": [None, 1.1, 1.2], "SPY": list(spy)}
         values = lines[body["params"]["benchmark"]] if body["symbol"] == "AAPL" else [None] * 3
         return 200, {"time": [1, 2, 3], "outputs": {body["id"]: values}}
 
@@ -755,6 +766,7 @@ def _good() -> dict[str, Any]:
             "its return comes from.",
             t=1.0,
         ),
+        "/health": (200, {"offline": False}),
         "/watchlists": (200, {"watchlists": watchlists}),
         QUOTES: (
             200,
@@ -1239,9 +1251,9 @@ def _good() -> dict[str, Any]:
                 {"id": 3, "kind": "model", "name": SECRET_NAME},
             ],
         ),
-        "/ledger/performance?benchmark=QQQ": (
+        "/ledger/performance?benchmark=SPY": (
             200,
-            {"days": ["2024-01-02"], "benchmark": "QQQ", "benchmark_growth": [1.0, 1.03]},
+            {"days": ["2024-01-02"], "benchmark": "SPY", "benchmark_growth": [1.0, 1.03]},
         ),
     }
     for s in SYMBOLS:
@@ -1458,12 +1470,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "FAIL",
         "backup warning",
     ),
-    (
-        "2 [M0]",
-        _set("/backups", "backups", to=[{"name": "app-20261219T120000Z.db", "kind": "app"}]),
-        "FAIL",
-        "no bars-",
-    ),
     ("65 [AG4]", _set("/accounts", to=(200, [])), "SKIP", "no paper account"),
     ("65 [AG4]", _set(f"/accounts/{RUNNING}", "risk", to=None), "FAIL", "before AG4"),
     ("65 [AG4]", _set(f"/accounts/{RUNNING}", "risk", "largest_pct", to=0.9), "FAIL", "agree"),
@@ -1485,7 +1491,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "SKIP",
         "(HTTP 503)",
     ),
-    ("686 [DEF1-DEF11]", _set("/settings", "revision", to=0), "FAIL", "never saved"),
     (
         "686 [DEF1-DEF11]",
         _set(
@@ -1516,12 +1521,12 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("904 [QB8]", _set(RANKING, "result", "gate", to=False), "SKIP", "did not pass"),
     ("904 [QB8]", _set(RANKING, "stale", to=True), "SKIP", "Recompute"),
     ("904 [QB8]", _set(RANKING, "result", "board", 0, "stop", to=205.0), "FAIL", "unordered"),
-    ("910 [QB6]", _set("/indicators/compute", to=_compute(qqq=(None, 1.1, 1.2))), "FAIL", "QQQ"),
+    ("910 [QB6]", _set("/indicators/compute", to=_compute(spy=(None, 1.1, 1.2))), "FAIL", "SPY"),
     (
         "910 [QB6]",
-        _set("/indicators/compute", to=_compute(qqq=(None, None, None))),
+        _set("/indicators/compute", to=_compute(spy=(None, None, None))),
         "FAIL",
-        "with QQQ: no line",
+        "with SPY: no line",
     ),
     (
         "928 [QB10]",
@@ -1575,7 +1580,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "FAIL",
         "1 flat bars",
     ),
-    ("1250 [AB4]", _set(MTF_BARS, "bars", 0, "time", to="2024-01-02"), "FAIL", "expected 2023-02"),
     ("1251 [AB4]", _set("/data-quality?symbol=TEVA.TA", to=_quality(1250, 2500)), "FAIL", "fifth"),
     (
         "1251 [AB4]",
@@ -1622,7 +1626,6 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1528 [XY12]", _set("/ledger/splits", "proposals", 0, "ratio", to=0), "FAIL", "no ratio"),
     ("1530 [XY13]", _set("/ledger/performance", "days", to=[]), "SKIP", "no transactions"),
     ("1530 [XY13]", _set("/ledger/performance", "growth", to=[1.0, 1.1]), "FAIL", "first day's"),
-    ("1530 [XY13]", _set("/ledger/performance", "benchmark", to=None), "FAIL", "not SPXTR"),
     ("1697 [TY10]", _set("/planner/tracked", "plans", to=[]), "SKIP", "no plan is tracked"),
     ("1697 [TY10]", _set(TRACKED, to=(404, {})), "FAIL", "a tracked plan: HTTP 404"),
     ("1697 [TY10]", _set(TRACKED, "bands", "p5", 1, to=15.0), "FAIL", "above its median"),
@@ -1866,7 +1869,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "the strip is off",
     ),
     ("2080 [WV1]", _set("/occurrences", "time", to=["2026-12-04"]), "FAIL", "crosses 30 on 2"),
-    ("2092 [BT1]", _set(BOARD, "diversified", to=["SPY"]), "FAIL", "1 of 20 diversified"),
     (
         "2092 [BT1]",
         _set("/bars?symbol=E7&interval=1D&limit=1", "bars", to=[]),
@@ -2012,6 +2014,89 @@ def test_a_check_on_changed_answers(steps: str, change: Change, verdict: str, re
     assert reason in line, line
     for secret in SECRETS:
         assert secret not in line, line
+
+
+def _without(answers: dict[str, Any], symbol: str) -> None:
+    status, known = answers["/symbols"]
+    answers["/symbols"] = (status, [s for s in known if s["symbol"] != symbol])
+
+
+def _no_oil(answers: dict[str, Any]) -> None:
+    _without(answers, "CL=F")
+
+
+#: What every real app has and the test data may not: a FAIL on yours, a SKIP on an app that runs on
+#: test data.
+NO_DATA: list[tuple[str, Change, str]] = [
+    ("2 [M0]", _set("/backups", "backups", to=[]), "no app-"),
+    (
+        "2 [M0]",
+        _set("/backups", "backups", to=[{"name": "app-20261219T120000Z.db", "kind": "app"}]),
+        "no bars-",
+    ),
+    ("686 [DEF1-DEF11]", _set("/settings", "revision", to=0), "never saved"),
+    ("870 [QB4]", _set(UNIVERSE, "sectors", to=[{"members": 495}]), "1 sectors, expected 11"),
+    (
+        "1249 [AB4]",
+        _set("/watchlists", "watchlists", 1, "sections", 0, "symbols", to=["HRL-F4.TA"]),
+        "has no ",
+    ),
+    ("1250 [AB4]", _set(MTF_BARS, "bars", 0, "time", to="2024-01-02"), "expected 2023-02"),
+    (
+        "1251 [AB4]",
+        _set("/data-quality?symbol=TEVA.TA", to=_quality(0, 1_127)),
+        "expected about a fifth",
+    ),
+    ("1254 [AB5]", _no_oil, "CL=F is not in the universe"),
+    ("1519 [XY11b]", _set("/symbols/tase?query=TA-125", to=(200, [])), "TA-125 does not show"),
+    ("1520 [XY11b]", _set("/symbols/tase/ESLT.TA", "first", to="2024-08-05"), "from 2024-08-05"),
+    ("1530 [XY13]", _set("/ledger/performance", "benchmark", to=None), "not SPXTR"),
+    ("2092 [BT1]", _set(BOARD, "diversified", to=ETFS[:1]), "1 of 20 diversified"),
+]
+
+
+@pytest.mark.parametrize(("steps", "change", "reason"), NO_DATA)
+def test_what_the_test_data_does_not_have_fails_on_real_data_only(
+    steps: str, change: Change, reason: str
+) -> None:
+    answers = _good()
+    change(answers)
+    real = _line(steps, answers)
+    assert real.startswith(f"FAIL  {steps}  "), real
+    assert reason in real
+
+    answers["/health"] = (200, {"offline": True})  # Settings > Market data > Offline: yours still
+    assert _line(steps, answers).split(" (")[0] == real.split(" (")[0]
+
+    _without(answers, "QQQ")
+    on_test_data = _line(steps, answers)
+    assert on_test_data.startswith(f"SKIP  {steps}  "), on_test_data
+    assert reason in on_test_data
+    assert "(this app runs on test data)" in on_test_data
+
+
+def _failed_backup(answers: dict[str, Any]) -> None:
+    answers["/backups"][1].update(backups=[], warning=SECRET_NAME)
+
+
+@pytest.mark.parametrize(
+    ("steps", "change", "reason"),
+    [
+        ("2 [M0]", _failed_backup, "backup warning"),
+        ("870 [QB4]", _set(UNIVERSE, "sectors", to=[]), "do not add up"),
+        ("1251 [AB4]", _set("/data-quality?symbol=TEVA.TA", to=_quality(1250, 2500)), "fifth"),
+        ("1530 [XY13]", _set("/ledger/performance", "benchmark_growth", to=[0.97]), "not SPXTR"),
+    ],
+)
+def test_a_wrong_answer_on_the_test_data_still_fails(
+    steps: str, change: Change, reason: str
+) -> None:
+    answers = {**_good(), "/health": (200, {"offline": True})}
+    _without(answers, "QQQ")
+    change(answers)
+    line = _line(steps, answers)
+    assert line.startswith(f"FAIL  {steps}  "), line
+    assert reason in line
 
 
 def test_check_splits_reads_the_ledger_and_changes_nothing() -> None:
