@@ -1184,6 +1184,8 @@ def _good() -> dict[str, Any]:
         ),
         TODAY: (200, {"month": 12, "percentile": 55.5, "months_left": 108, "survival_now": 0.9}),
         "/planner/withdraw/model-risk": (200, _model_risk()),
+        "/planner/run": (200, {"difference": -7_000.0}),
+        "/planner/constant": (200, _constant()),
         "/ledger/performance?benchmark=": (
             200,
             {
@@ -1429,6 +1431,20 @@ def _set(key: str, *path: str | int, to: Any) -> Change:
         node[path[-1]] = to
 
     return change
+
+
+def _constant(difference: float = 0.0) -> dict[str, Any]:
+    """The pair at constant rates, at a market return that is called equal."""
+    return {
+        "parts": [{"value": 5_000.0}, {"value": difference - 5_000.0}],
+        "difference": difference,
+        "plain": difference,
+        "engine": difference + 300.0,
+        "own": -7_000.0,
+        "x": {"wealth": 900_000.0 + difference},
+        "y": {"wealth": 900_000.0},
+        "solutions": [0.05],
+    }
 
 
 def _held() -> Change:
@@ -1926,6 +1942,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2197 [WV8]", _set(EXPLAINED, "value", to=1.0), "FAIL", "is not the page's"),
     ("2197 [WV8]", _set(EXPLAINED, "parts", 0, "value", to=1.0), "FAIL", "its own number"),
     ("2197 [WV8]", _set(EXPLAINED, to=(500, {})), "FAIL", "Where a value comes from: HTTP 500"),
+    ("2238 [CR2]", _set("/planner/constant", "parts", 0, "value", to=1.0), "FAIL", "do not add"),
+    ("2238 [CR2]", _set("/planner/constant", "engine", to=9_000.0), "FAIL", "over 0.5%"),
+    ("2238 [CR2]", _set("/planner/run", "difference", to=1.0), "FAIL", "the one Compare shows"),
+    ("2238 [CR2]", _set("/planner/constant", to=(200, _constant(40.0))), "FAIL", "called equal"),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

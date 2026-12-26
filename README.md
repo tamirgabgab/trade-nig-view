@@ -589,6 +589,11 @@ user's machine.
   year, where a click draws that window's or world's paths; after a run, a waterfall from the money put in to the
   end value, detailed or grouped, real or nominal, summing exactly, and on request a breakeven map of the apartment's
   appreciation against the market's return with the line where the two end equal and the plan's own point.
+- Compare at constant rates (CR1, CR2): an apartment against the market with every rate constant, starting from the
+  plan's own averages. A slider for each return, loan term, tax and account fee; the parts in shekels that add up to the
+  difference; the difference against any one input with every point the two are equal at; six special cases (no loan, no
+  taxes, no inflation and others); a refinancing on the way and the surtax in the year of the sale. The Apartment tab
+  draws the loan to value.
 - A withdrawal plan against reality (TY10): Withdraw's Track this plan saves a simulated plan with its fan; the
   Planner's Track tab takes the actual balance month by month, typed or read from the portfolio, and shows it on the
   saved fan with its percentile, the share of the plan's worlds lasting from today against at the save, the months

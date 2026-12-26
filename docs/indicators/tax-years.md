@@ -197,7 +197,7 @@ abroad in the same year:
   ([PDF](https://www.btl.gov.il/Laws1/02_0103_100223.pdf), the National Insurance Institute's copy, read 2026-12-22), and
   Income Tax Circular 22/2002, 1.5.1
   ([PDF](https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-22-2002/he/Policy_IncomeTaxInst_hoz22-2002.pdf)).
-- **The surtax** (not modelled): the 2026 withholding booklet
+- **The surtax** (only in Compare's [constant rates](learn:constant-rates)): the 2026 withholding booklet
   ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)).
 
 Of the statute itself, sections 89, 92, 125B1, 199, 200, 204(b) and 205A were read (2026-12-21 and 2026-12-24); for the rest the circulars and the form
@@ -205,7 +205,8 @@ paraphrase and apply it. The code keeps each rule with its source and date in `a
 
 ## Limits
 
-- **Not modelled**: the surtax (3 % above ₪721,560 a year and 2 % more on capital income), the foreign tax one year
+- **Not modelled**: the surtax (3 % above ₪721,560 a year and 2 % more on capital income; Compare's
+  [constant rates](learn:constant-rates) can add it), the foreign tax one year
   leaves credited in a later one (section 205A), a substantial shareholder's 30 %, the annual return a
   carried loss needs, and a bank's own set-off within the year.
 - **Tax withheld abroad above the dividend rate** counts nowhere, not in the credit and not in what is left. A tax above

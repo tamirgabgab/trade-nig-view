@@ -1232,3 +1232,12 @@ capital gain, everything work income on a sale before the trustee period).
 - [x] ES7 — The rules read in official documents, `verified=True`; a lot's cost linked to the dollar or to the CPI; the track
   without a trustee under its right name; a study fund's real gain above its ceiling, with a strict switch (2026-12-26,
   ADR 0275)
+
+### Phase CR — The apartment against the market at constant rates (2026-12-26)
+Picked by the user on 2026-12-26 out of a check of a 28-item list against the code: most of it was there. Two of the four
+rounds offered were approved.
+- [x] CR1 — One model of the comparison when every rate is constant (returns, loan, inflation, taxes and account fees), equal
+  to the engine to rounding; the three engines held to each other by a test; a breakeven gives every solution, and none
+  between identical options (2026-12-26, ADR 0277)
+- [x] CR2 — Compare's section at constant rates: sliders from the plan, the parts of the difference, one chart against any
+  input, the special cases, the surtax and a refinancing; the loan to value's chart (2026-12-26, ADR 0277)

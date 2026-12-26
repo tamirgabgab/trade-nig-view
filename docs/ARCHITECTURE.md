@@ -471,6 +471,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `withdraw_retire` | `/planner/withdraw/retire/study`, `/planner/withdraw/retire/simulate` | Both phases of a retirement plan on every start and world, each vehicle alone, and the months drawn past the data (ADR 0099) |
 | `home` | `/planner/home`, `/planner/tax-presets` | The apartment and mortgage; built-in tax tables (ADR 0020, 0025) |
 | `scenario` | `/planner/run`, `/planner/study` | Two options on the same money; every start in history (ADR 0021, 0023) |
+| `scenario_constant` | `/planner/constant` | An apartment against the market with every rate constant: the parts of the difference and the difference along one input (ADR 0277) |
 | `simulate` | `/planner/simulate` | A scenario over simulated worlds (ADR 0022) |
 | `jobs` | `/planner/withdraw/retire/{study,simulate}/job`, `/planner/simulate/job`, `/planner/jobs/{id}` (GET, DELETE), `/planner/withdraw/jobs/{id}`, `/planner/simulate/jobs/{id}` | The long runs in the background: the share done, the time left, a stop, and the result or the error as the synchronous endpoint gives it; one at a time (ADR 0102) |
 | `scenarios` | `/planner/scenarios` | Saved planner scenarios, stored as the page sends them (ADR 0024) |

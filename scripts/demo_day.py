@@ -112,6 +112,20 @@ PLAN = {
     "end": "2024-12-31",
     "taxes": {"timing": "yearly"},
 }
+#: An apartment against SPY, from the same day (CR2).
+PAIR = {
+    "x": {
+        "home": {
+            "start": "2021-03-01",
+            "price": 2_000_000,
+            "equity": 800_000,
+            "tracks": [{"months": 240, "rate_pct": 4.5}],
+            "rent": {"mode": "live", "monthly": 5_000},
+        }
+    },
+    "y": {"market": {"assets": [{"symbol": "SPY"}]}},
+    "end": "2024-12-01",
+}
 SKILL_TIMEOUT_S, SKILL_DOWN = 300, 3
 #: ^SP500TR's display name, Returns by period's benchmark when none is asked for.
 DEFAULT_BENCHMARK = "SPXTR"
@@ -1737,6 +1751,34 @@ def _stages(api: Api) -> str:
     )
 
 
+def _constant_rates(api: Api) -> str:
+    """The pair at constant rates (CR1, CR2) on your bars: its parts add up, Compare's engine
+    agrees at the same rates, and the market return it calls equal makes the two equal."""
+    path = "/planner/constant"
+    got = api.post(path, PAIR)
+    ran = api.post("/planner/run", PAIR)
+    need(
+        abs(sum(p["value"] for p in got["parts"]) - got["difference"]) < 1.0,
+        "the parts do not add up to the difference",
+    )
+    ends = max(abs(got[side]["wealth"]) for side in "xy")
+    need(
+        abs(got["engine"] - got["plain"]) < 0.005 * ends,
+        "Compare's engine at the same rates is over 0.5% of the end value away",
+    )
+    need(
+        abs(got["own"] - ran["difference"]) < 1.0,
+        "the number on the plan's own paths is not the one Compare shows",
+    )
+    for rate in got["solutions"]:
+        there = api.post(path, {**PAIR, "values": {"market": rate}})
+        need(abs(there["difference"]) < 5.0, "the two are not equal at a return called equal")  # noqa: PLR2004 - shekels
+    return (
+        f"an apartment against SPY: {len(got['parts'])} parts add up, the engine agrees, and "
+        f"{len(got['solutions'])} market returns make the two equal"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -2272,6 +2314,7 @@ CHECKS: list[Check] = [
     Check("2172 [WV6]", "the page of a day against its square and its causes", _a_day),
     Check("2188 [WV7]", "the page of each symbol held, by the ledger's own names", _a_symbol),
     Check("2197 [WV8]", "where the portfolio's numbers come from, step by step", _explained),
+    Check("2238 [CR2]", "an apartment against SPY at constant rates", _constant_rates),
 ]
 
 

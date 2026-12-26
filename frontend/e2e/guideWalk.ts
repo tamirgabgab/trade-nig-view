@@ -1295,6 +1295,20 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
   await run('Run', 'mortgage schedule');
   await side('Compare');
   await run('Compare', 'net worth');
+  // CR2: every part of the constant rates, with the refinancing's and the surtax's own inputs.
+  await planner.getByLabel('Difference against').waitFor({ timeout: 60_000 });
+  for (const part of ['Apartment', 'Taxes', 'Account fees', 'Refinancing'])
+    await planner
+      .locator('summary')
+      .filter({ hasText: new RegExp(`^${part}$`) })
+      .filter({ visible: true })
+      .click();
+  await planner.getByLabel('Refinance the loan on the way').check();
+  await planner.getByLabel('Surtax in the year of the sale').check();
+  await planner.getByLabel('New loan rate').waitFor();
+  await planner.getByLabel('Other income that year').waitFor();
+  await collect('Planner: at constant rates');
+  await planner.getByRole('button', { name: 'Reset to the plan' }).click();
   await run('Run history', 'history windows');
   await planner.getByLabel('Worlds').filter({ visible: true }).fill('60');
   await planner.getByLabel('Monthly net income ₪').fill('25000');

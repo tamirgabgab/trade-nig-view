@@ -147,4 +147,4 @@ regulations on the capital gain of traded securities, and Income Tax Circular 22
 - The cost share is a guess the user makes: the bounds are always shown so it cannot hide.
 - The order of sale is first in, first out only; another order cannot be chosen.
 - A loss is carried within the plan; losses from outside it are not known.
-- The surtax on high incomes is not modelled. Tax rules change; the numbers are a model, not tax advice.
+- The surtax on high incomes is only in Compare's [constant rates](learn:constant-rates). Tax rules change; the numbers are a model, not tax advice.

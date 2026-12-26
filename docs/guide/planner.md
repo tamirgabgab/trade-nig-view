@@ -247,6 +247,8 @@ An apartment bought with equity and a mortgage, held and sold.
 - **The apartment along the plan:** its value, the mortgage's balance and the net worth if it were sold on that day (the
   value less the selling costs, the balance and the tax), from the purchase to the sale; read, zoomed and saved as
   Market's chart.
+- **Loan to value** (with a mortgage): what is still owed as a share of the apartment's value on each month. It falls
+  as the loan is repaid and as the value grows, and rises when the value drops or a linked balance grows.
 - More in [Rent or buy](learn:rent-or-buy) and [Mortgage tracks](learn:mortgage-tracks).
 
 ### Where the tax numbers come from
@@ -257,7 +259,8 @@ An apartment bought with equity and a mortgage, held and sold.
 - The 25 % betterment rate and the linear split are the law's general rules, modelled without their conditions
   (the holding period, who may use the linear split); no source is cited for them in the app.
 - The validity dates are notes only: nothing checks your plan's dates against them.
-- Not modelled: the surtax on high incomes and the ceiling of the rent exemption.
+- Not modelled: the ceiling of the rent exemption, and the surtax on high incomes but in Compare's
+  [At constant rates](#compare).
 
 ## Compare
 
@@ -357,6 +360,29 @@ it has none). See [Same money](learn:same-money).
   when it is off the map). Hover a cell for its rates and the difference. The map stays while the plan is the one
   it was drawn for. A market return on which the two are equal more than once shows each point as a dot. See
   [The breakeven map](learn:breakeven-map).
+- **At constant rates** (after **Compare**, when exactly one of the pair is an apartment): the same plan with every rate
+  constant, starting from its own yearly averages. Its sliders change this section only; the forms stay as they are.
+  - The cards: the difference and each option's end value at these rates, every value of the chosen input at which the
+    two end equal, and what the refinancing alone adds when it is on.
+  - **Difference against** picks the input the chart runs along: the ring is the input now, a dot is a point where the
+    two are equal. The line under it says who is ahead on each stretch.
+  - **Case** sets several inputs at once: **The plan**, **No taxes or account fees**, **No inflation**, **No loan**,
+    **The market earns the loan's rate**, **The apartment grows like the market**; a slider you move makes it
+    **Moved by hand**. A case turns the refinancing and the surtax off.
+  - **What makes the difference:** each part in shekels of the last day; they add up to the difference. Under it, what
+    the comparison's own day-by-day engine gives at the same rates, and on the plan's own paths.
+  - **Rates:** the market's return and its dividend, the apartment's appreciation, the loan's rate, inflation, the
+    rent's growth. **Apartment:** price, equity, holding time, rent, months without a tenant, upkeep, selling costs.
+  - **Taxes:** the capital gains, dividend, purchase and betterment taxes; **Gains tax on** (as planned, the nominal gain,
+    the real gain or the law's); and **Surtax in the year of the sale**, with your other income of that year. **Account
+    fees:** on a deposit, a year, a month, on a purchase and on a sale; one you move changes both options' accounts.
+  - **Refinancing:** **Refinance the loan on the way** borrows the balance again for the months left, at a new rate, with
+    its month and its cost.
+  - **Reset to the plan** puts everything here back.
+  - Constant rates are not a history: two plans with the same average can end far apart. See
+    [Constant rates](learn:constant-rates).
+
+  ![The apartment against the market at constant rates](img/planner-compare-constant.png)
 - **Net worth by month** (after **Run history** or **Simulate**): each option's real net worth month by month
   across the windows or worlds, the pair as its median with the middle half and P10 to P90 bands, another option
   as its median, dashed; under it the chance that A is ahead of B on each month by the objective (a goal and a

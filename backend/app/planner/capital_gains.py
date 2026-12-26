@@ -216,7 +216,8 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "surtax",
-        "3% on taxable income above 721,560 a year, and 2% more on capital income (not modelled)",
+        "3% on taxable income above 721,560 a year, and 2% more on capital income (only "
+        "in Compare's constant rates)",
         "Israel Tax Authority, the 2026 withholding booklet (updated April 2026)",
         _B26,
     ),
