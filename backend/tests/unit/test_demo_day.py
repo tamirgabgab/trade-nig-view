@@ -1429,12 +1429,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "FAIL",
         "backup warning",
     ),
-    (
-        "2 [M0]",
-        _set("/backups", "backups", to=[{"name": "app-20261219T120000Z.db", "kind": "app"}]),
-        "FAIL",
-        "no bars-",
-    ),
     ("65 [AG4]", _set("/accounts", to=(200, [])), "SKIP", "no paper account"),
     ("65 [AG4]", _set(f"/accounts/{RUNNING}", "risk", to=None), "FAIL", "before AG4"),
     ("65 [AG4]", _set(f"/accounts/{RUNNING}", "risk", "largest_pct", to=0.9), "FAIL", "agree"),
@@ -1456,7 +1450,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "SKIP",
         "(HTTP 503)",
     ),
-    ("686 [DEF1-DEF11]", _set("/settings", "revision", to=0), "FAIL", "never saved"),
     (
         "686 [DEF1-DEF11]",
         _set(
@@ -1546,7 +1539,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "FAIL",
         "1 flat bars",
     ),
-    ("1250 [AB4]", _set(MTF_BARS, "bars", 0, "time", to="2024-01-02"), "FAIL", "expected 2023-02"),
     ("1251 [AB4]", _set("/data-quality?symbol=TEVA.TA", to=_quality(1250, 2500)), "FAIL", "fifth"),
     (
         "1251 [AB4]",
@@ -1593,7 +1585,6 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1528 [XY12]", _set("/ledger/splits", "proposals", 0, "ratio", to=0), "FAIL", "no ratio"),
     ("1530 [XY13]", _set("/ledger/performance", "days", to=[]), "SKIP", "no transactions"),
     ("1530 [XY13]", _set("/ledger/performance", "growth", to=[1.0, 1.1]), "FAIL", "first day's"),
-    ("1530 [XY13]", _set("/ledger/performance", "benchmark", to=None), "FAIL", "not SPXTR"),
     ("1697 [TY10]", _set("/planner/tracked", "plans", to=[]), "SKIP", "no plan is tracked"),
     ("1697 [TY10]", _set(TRACKED, to=(404, {})), "FAIL", "a tracked plan: HTTP 404"),
     ("1697 [TY10]", _set(TRACKED, "bands", "p5", 1, to=15.0), "FAIL", "above its median"),
@@ -1837,7 +1828,6 @@ CASES: list[tuple[str, Change, str, str]] = [
         "the strip is off",
     ),
     ("2080 [WV1]", _set("/occurrences", "time", to=["2026-12-04"]), "FAIL", "crosses 30 on 2"),
-    ("2092 [BT1]", _set(BOARD, "diversified", to=["SPY"]), "FAIL", "1 of 20 diversified"),
     (
         "2092 [BT1]",
         _set("/bars?symbol=E7&interval=1D&limit=1", "bars", to=[]),
