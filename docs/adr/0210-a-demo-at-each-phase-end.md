@@ -40,6 +40,11 @@ found in the rest.
   user's hands. A reason never holds an amount, a holding or a key: an
   unexpected exception is reported by its type only, and a test feeds it planted amounts and asserts none reaches
   the report. The user pastes the report into the session.
+  **Amended 2026-12-26:** on an app that runs on test data (`/health` says `offline`), what every real app has and
+  that data lacks (a symbol, a first date, a backup) is a `SKIP` that says so, `need_data`; on the user's app it stays
+  a `FAIL`, and a wrong number fails on both. `backend/tests/skills/test_demo_day_run.py` runs the whole demo day in
+  CI on the app with the E2E data, before and after a sample ledger is written: no `FAIL`, and the ledger's checks
+  pass, so a new check is not first run on the user's portfolio.
 - **The rule** (`CLAUDE.md` §9 step 6): a round adds its UI steps to its phase's walkthrough and its real-data
   checks to the demo day, and writes in `HANDOFF.md` only what needs the user's eye or hands, at most five steps.
   At a phase's end there is one demo: the videos, the demo day and those steps, and the session stops for the

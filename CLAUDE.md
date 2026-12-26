@@ -195,7 +195,8 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
        walkthrough, `frontend/e2e/demo-<phase>.spec.ts`, which does the step and asserts its result on the E2E
        data. It is an E2E test, so a step that breaks fails CI; `scripts/demo-videos` records it;
      - each check on the user's real data becomes a check of `scripts/demo_day.py`, with its step numbers (PASS or
-       FAIL and a short reason, never an amount, a holding or a key);
+       FAIL and a short reason, never an amount, a holding or a key). It must not FAIL on the E2E data either, with
+       and without a sample ledger (`tests/skills/test_demo_day_run.py`);
      - only what needs the user's eye or hands (Windows, Telegram, Claude Desktop, market hours, a judgement on
        real data) is written in `HANDOFF.md` ("דמו שממתין לסוף"), in Hebrew: **at most 5 steps a round**, numbered
        after the last.
