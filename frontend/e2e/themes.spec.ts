@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, reload } from './fixtures.ts';
 
 /**
  * ER3 (ADR 0229): High contrast and True black, the theme's own accent, and Follow Windows: the
@@ -118,7 +118,7 @@ test('Follow Windows: the day’s preset in a light system, the night’s in a d
   await page.emulateMedia({ colorScheme: 'light' });
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(html).toHaveAttribute('data-theme', 'paper');
-  await page.reload();
+  await reload(page); // the palette's Back would cut it off
   await expect(html).toHaveAttribute('data-theme', 'paper');
   await expect(
     (await appearance(page)).getByRole('checkbox', { name: 'Follow Windows' }),

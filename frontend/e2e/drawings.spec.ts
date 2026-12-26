@@ -43,7 +43,12 @@ test('draw a trend line, reload, move it, delete it with Del', async ({ page }) 
   await reload(page);
   await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
   const mid = at(350, 225);
-  await page.mouse.move(mid.x, mid.y);
+  // The line is on the chart once the pointer over it says "move": the legend comes before.
+  await expect(async () => {
+    await page.mouse.move(mid.x, mid.y + 1);
+    await page.mouse.move(mid.x, mid.y);
+    await expect(page.getByTestId('chart-canvas')).toHaveCSS('cursor', 'move', { timeout: 200 });
+  }).toPass();
   await page.mouse.down();
   await page.mouse.move(mid.x, mid.y - 40, { steps: 4 });
   await page.mouse.up();
