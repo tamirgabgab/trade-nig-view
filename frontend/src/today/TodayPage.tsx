@@ -15,6 +15,7 @@ import { Card } from '../components/Card.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { EventTime } from '../components/EventTime.tsx';
+import { FillTime } from '../components/FillTime.tsx';
 import { amountsIn, format, plural } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { goToLink } from '../components/goToLink.ts';
@@ -184,7 +185,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
                   {fillName(f)} {symbolName(f.symbol ?? '')}
                 </span>
                 <span>{format(f.price, 'price')}</span>
-                <EventTime time={f.time} />
+                <FillTime time={f.time} interval={f.interval} />
               </Row>
             ))}
           </ul>

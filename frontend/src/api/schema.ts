@@ -7193,9 +7193,14 @@ export interface components {
             seq: number;
             /**
              * Time
-             * @description The fill's bar (UTC s)
+             * @description The fill's bar (UTC s; a daily bar's: its day's midnight)
              */
             time: number;
+            /**
+             * Interval
+             * @description Its bars' interval
+             */
+            interval: string | null;
             /**
              * Action
              * @enum {string}

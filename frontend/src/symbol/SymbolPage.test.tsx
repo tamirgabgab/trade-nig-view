@@ -288,6 +288,7 @@ test('never held, and the parts with nothing each say so', async () => {
 
 test('sold in full: its line of what made the profit, from the Decisions answer', async () => {
   body['/api/ledger/holdings'] = { holdings: [], cash: [], balances: [], warnings: [] };
+  body['/api/ledger/transactions'] = [transaction(1, '2026-10-01')];
   const made = { kind: 'holding', account_id: null, value: 0, dividends: 5, fees: -3 };
   body['/api/ledger/decisions'] = {
     years: [],
@@ -307,6 +308,85 @@ test('sold in full: its line of what made the profit, from the Decisions answer'
     ['aapl.us', '+₪70.00', '+₪30.00', '₪5.00', '−₪3.00', '+₪102.00'],
   ]);
   expect(await card('What you hold')).toHaveTextContent('Not held now: sold in full.');
+});
+
+const refuse = (...paths: string[]) => {
+  stubApi(
+    Object.fromEntries(
+      Object.keys(body).map((path) => [
+        path,
+        () =>
+          Promise.resolve(
+            paths.includes(path)
+              ? Response.json({ title: 'Broken', detail: `${path} broke` }, { status: 422 })
+              : Response.json(body[path]),
+          ),
+      ]),
+    ),
+  );
+};
+
+test('headlines already downloaded stay listed with no provider now, as in the News tab', async () => {
+  body['/api/news'] = { ...NEWS_BODY, offered: false };
+  show('AAPL');
+  expect(await within(await card('Headlines')).findAllByRole('link')).toHaveLength(3);
+});
+
+test('no total of numbers that are not known', async () => {
+  refuse('/api/ledger/overview');
+  show('AAPL');
+  const table = await screen.findByRole('table', { name: 'What you hold' });
+  expect(await screen.findByText(/^Today’s numbers could not be read: .*broke$/)).toBeVisible();
+  expect(within(table).getAllByRole('row').slice(1).map(cells).map((r) => r[4])).toEqual(['—', '—', '—']); // prettier-ignore
+});
+
+test('a part that could not be read says so: not empty, and not reading for ever', async () => {
+  body['/api/ledger/holdings'] = { holdings: [], cash: [], balances: [], warnings: [] };
+  body['/api/alerts'] = alertsBody(0, [], []);
+  refuse('/api/symbol-page', '/api/symbol-notes');
+  show('AAPL');
+  expect(await screen.findByText(/^The thesis could not be read: /)).toBeVisible();
+  expect(await screen.findByText(/^The note could not be read: /)).toBeVisible();
+  expect(await screen.findByText(/^The lists’ watchers and what fired could not/)).toBeVisible();
+  expect(await screen.findByText('Not held. Whether it was before could not be read.')).toBeVisible(); // prettier-ignore
+  // Its decisions are known: listed, uncounted, beside what is missing.
+  const did = await card('What you did');
+  expect(await within(did).findByText('Decision: long')).toBeVisible();
+  expect(did).toHaveTextContent('The transactions could not be read: ');
+  await waitFor(() => {
+    expect(screen.queryByText(/^Reading/)).toBeNull();
+  });
+  for (const empty of ['Not held.', 'None written.', 'No alert and no watcher.'])
+    expect(screen.queryByText(empty)).toBeNull();
+});
+
+test('a sale dated ahead is not told as one made', async () => {
+  body['/api/ledger/holdings'] = { holdings: [], cash: [], balances: [], warnings: [] };
+  body['/api/ledger/transactions'] = [
+    transaction(1, '2026-10-01'),
+    transaction(2, '2098-01-04', { kind: 'sell' }),
+  ];
+  body['/api/ledger/decisions'] = { years: [], contributions: [] };
+  refuse();
+  show('AAPL');
+  const held = await card('What you hold');
+  await within(held).findByText(/^Not held once the transactions you dated ahead are counted/);
+  expect(held).not.toHaveTextContent('sold in full');
+});
+
+test('a paper trade on a daily bar has its day, one inside a day its hour', async () => {
+  const fill = { account: 'a', name: 'Long', action: 'entry', side: 1, price: 5, strategy: null, win: null }; // prettier-ignore
+  body['/api/accounts/fills'] = [
+    { ...fill, seq: 1, time: at('2026-11-10'), interval: '1D' },
+    { ...fill, seq: 2, time: at('2026-11-09T15:00:00Z'), interval: '1h' },
+  ];
+  useSettingsStore.setState((s) => ({ timeZone: 'America/New_York', dates: s.dates }));
+  show('AAPL');
+  fireEvent.click(await screen.findByText('Paper accounts’ trades · 2'));
+  const rows = screen.getAllByRole('button', { name: /^(?=.*Long: Entry)/ });
+  expect(rows[0]).toHaveTextContent('10/11/2026');
+  expect(rows[0]).not.toHaveTextContent(':00');
+  expect(rows[1]).toHaveTextContent('10:00');
 });
 
 test('the arrows go over the open watchlist in its order, and each symbol is an address', async () => {

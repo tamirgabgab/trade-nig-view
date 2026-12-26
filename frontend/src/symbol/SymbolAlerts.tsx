@@ -1,5 +1,5 @@
 import { useAlerts, type Alert } from '../api/alerts.ts';
-import type { SymbolPageData } from '../api/symbolPage.ts';
+import type { SymbolPageData, SymbolPageQuery } from '../api/symbolPage.ts';
 import { stateText } from '../board/boardView.ts';
 import { alertStatus, watching } from '../components/alertText.ts';
 import { Button } from '../components/Button.tsx';
@@ -27,7 +27,8 @@ function Watching({
 }: {
   symbol: string;
   alerts: readonly Alert[];
-  watched: SymbolPageData['watched'];
+  /** undefined: not known. */
+  watched: SymbolPageData['watched'] | undefined;
 }) {
   const ui = useUiStore.getState;
   const own = alerts
@@ -35,7 +36,7 @@ function Watching({
     .sort((a, b) => Number(b.active) - Number(a.active));
   const rows = [
     ...own.map((a) => {
-      const stands = watched.find((w) => w.alert_id === a.id);
+      const stands = watched?.find((w) => w.alert_id === a.id);
       return (
         <Row
           key={a.id}
@@ -56,7 +57,7 @@ function Watching({
         </Row>
       );
     }),
-    ...watched
+    ...(watched ?? [])
       .filter((w) => !own.some((a) => a.id === w.alert_id))
       .map((w) => {
         const alert = alerts.find((a) => a.id === w.alert_id);
@@ -80,7 +81,7 @@ function Watching({
       }),
   ];
   return rows.length === 0 ? (
-    <p className={day.note}>No alert and no watcher.</p>
+    watched !== undefined && <p className={day.note}>No alert and no watcher.</p>
   ) : (
     <FirstRows rows={rows} what="alerts and watchers" />
   );
@@ -125,13 +126,7 @@ function Fired({ page }: { page: SymbolPageData }) {
 }
 
 /** What watches the symbol now, and what fired on it. */
-export function SymbolAlerts({
-  symbol,
-  page,
-}: {
-  symbol: string;
-  page: SymbolPageData | undefined;
-}) {
+export function SymbolAlerts({ symbol, page }: { symbol: string; page: SymbolPageQuery }) {
   const alerts = useAlerts();
   return (
     <Card
@@ -149,10 +144,11 @@ export function SymbolAlerts({
     >
       <Failed error={alerts.error} what="The alerts could not be read" />
       {alerts.data !== undefined && (
-        <Watching symbol={symbol} alerts={alerts.data.alerts} watched={page?.watched ?? []} />
+        <Watching symbol={symbol} alerts={alerts.data.alerts} watched={page.data?.watched} />
       )}
-      {page !== undefined && <Fired page={page} />}
-      {alerts.isPending && <Skeleton label="Reading the alerts…" />}
+      <Failed error={page.error} what="The lists’ watchers and what fired could not be read" />
+      {page.data !== undefined && <Fired page={page.data} />}
+      {(alerts.isPending || page.isPending) && <Skeleton label="Reading the alerts…" />}
     </Card>
   );
 }

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePaperFills } from '../api/accounts.ts';
 import { useSavedRuns } from '../api/savedRuns.ts';
 import { formatDay } from '../components/calendar.ts';
-import { EventTime } from '../components/EventTime.tsx';
+import { FillTime } from '../components/FillTime.tsx';
 import { formatPrice } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { openSavedRun } from '../components/openSavedRun.ts';
@@ -45,7 +45,7 @@ export function SymbolFolds({ info }: { info: SymbolInfo }) {
                   useUiStore.getState().openRow({ place: 'account', id: f.account, row: f.seq });
                 }}
               >
-                <EventTime time={f.time} />
+                <FillTime time={f.time} interval={f.interval} />
                 <span className={today.main}>
                   {f.name}: {f.action === 'entry' ? 'Entry' : 'Exit'}
                 </span>

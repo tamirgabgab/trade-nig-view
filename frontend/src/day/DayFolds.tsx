@@ -1,6 +1,6 @@
 import type { Day } from '../api/day.ts';
 import { formatDay } from '../components/calendar.ts';
-import { EventTime } from '../components/EventTime.tsx';
+import { FillTime } from '../components/FillTime.tsx';
 import { amountsIn, format } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { OUTCOMES } from '../components/journalView.ts';
@@ -40,7 +40,7 @@ export function DayFolds({ data }: { data: Day }) {
                   {a.name}: {fillName(f)} {symbolName(f.symbol ?? '')}
                 </span>
                 <span>{format(f.price, 'price')}</span>
-                <EventTime time={f.time} />
+                <FillTime time={f.time} interval={f.interval} />
               </Row>
             )),
           )}

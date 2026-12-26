@@ -65,5 +65,10 @@ describe('Settings › General (DEF3)', () => {
       view: 'agents',
       pageTabs: { planner: 'withdraw', agents: 'accounts' },
     });
+    // A symbol's page left open is of the same symbol again (WV7).
+    expect(startPlace(general, { view: 'symbol', pageTabs: { symbol: 'NVDA' } })).toMatchObject({
+      view: 'symbol',
+      pageTabs: { symbol: 'NVDA' },
+    });
   });
 });

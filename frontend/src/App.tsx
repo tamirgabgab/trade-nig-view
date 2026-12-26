@@ -269,7 +269,7 @@ export function App() {
   // The address follows the place, and Back and a reload keep it (UX9).
   useEffect(() => startAtStartPlace(), []);
   useEffect(() => startBacktestFollow(), []);
-  useEffect(() => startRouter(), []);
+  useEffect(() => startRouter(() => useChartStore.getState().symbol), []);
   return (
     <div
       className={[

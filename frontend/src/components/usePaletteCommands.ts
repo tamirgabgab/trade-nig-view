@@ -467,7 +467,7 @@ export function usePaletteCommands(): Command[] {
       group: 'Symbol pages',
       label: `${info.display} · its page`,
       hint: info.symbol === replayed ? 'after the replay' : undefined,
-      keywords: `${info.symbol} ${info.name} symbol holdings thesis note alerts`,
+      keywords: `${info.symbol} ${info.name}`,
       run: () => {
         if (info.symbol === replayed)
           ui().showToast(`${info.display}: its page opens after the replay`);

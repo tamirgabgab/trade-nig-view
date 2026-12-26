@@ -10,6 +10,7 @@ export type SymbolPageData = Schemas['SymbolPage'];
 const POLL_MS = 15_000;
 
 /** Under the ledger's key: a transaction or a thesis typed can be a new spelling of the symbol. */
+export type SymbolPageQuery = ReturnType<typeof useSymbolPage>;
 export const useSymbolPage = (symbol: string) =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'symbol-page', symbol],

@@ -140,6 +140,19 @@ describe('the router (UX9)', () => {
     });
   });
 
+  it('names the chart’s symbol in a symbol’s address with none, so Back returns to it (WV7)', async () => {
+    window.history.replaceState(null, '', '#/symbol');
+    stop = startRouter(() => 'AAPL');
+    expect(window.location.hash).toBe('#/symbol/AAPL');
+    useUiStore.getState().openPage('symbol', 'MSFT');
+    await popTo('#/symbol/AAPL', null);
+    expect(useUiStore.getState().pageTabs.symbol).toBe('AAPL');
+    // Typed with none after a visit to another: the chart's again, not the last visited.
+    useUiStore.getState().openPage('symbol', 'MSFT');
+    await popTo('#/symbol', null);
+    expect(window.location.hash).toBe('#/symbol/AAPL');
+  });
+
   it('closes an overlay on Back, and takes its entry back when it closes by itself', async () => {
     window.history.replaceState(null, '', '#/chart');
     stop = startRouter();

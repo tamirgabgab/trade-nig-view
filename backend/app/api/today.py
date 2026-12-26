@@ -66,7 +66,8 @@ FIRED_KINDS: frozenset[Kind] = frozenset({"alert", "watcher", "follow_up", "port
 
 class AccountFill(BaseModel):
     seq: int
-    time: int = Field(description="The fill's bar (UTC s)")
+    time: int = Field(description="The fill's bar (UTC s; a daily bar's: its day's midnight)")
+    interval: str | None = Field(description="Its bars' interval")
     action: Literal["entry", "exit"]
     side: int = Field(description="1 long, -1 short")
     symbol: str | None

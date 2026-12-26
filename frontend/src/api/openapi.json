@@ -19442,7 +19442,19 @@
           "time": {
             "type": "integer",
             "title": "Time",
-            "description": "The fill's bar (UTC s)"
+            "description": "The fill's bar (UTC s; a daily bar's: its day's midnight)"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval",
+            "description": "Its bars' interval"
           },
           "action": {
             "type": "string",
@@ -19482,6 +19494,7 @@
         "required": [
           "seq",
           "time",
+          "interval",
           "action",
           "side",
           "symbol",

@@ -313,6 +313,11 @@ describe('CommandPalette', () => {
       expect(useUiStore.getState().view).toBe(view);
     }
     expect(useUiStore.getState().pageTabs.symbol).toBe('TSLA');
+    // A part of the page named alone is that part's own place, not every symbol's page.
+    await user.keyboard('{Control>}k{/Control}notes');
+    await screen.findAllByRole('option');
+    expect(screen.queryByRole('option', { name: /· its page/ })).toBeNull();
+    await user.keyboard('{Escape}');
   });
 
   it('says when nothing matches and closes with Esc', async () => {

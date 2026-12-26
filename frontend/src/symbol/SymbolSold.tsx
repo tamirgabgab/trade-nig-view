@@ -10,7 +10,14 @@ import { useTaxKey } from '../portfolio/useTaxKey.ts';
 
 /** What a symbol sold in full made: its line of the Decisions tab's "What made the profit", asked
  *  as that tab first asks it (since the start, in shekels, every real account). */
-export function SymbolSold({ names }: { names: readonly string[] }) {
+export function SymbolSold({
+  names,
+  ahead,
+}: {
+  names: readonly string[];
+  /** A transaction in it is dated after today: the holdings count it already, what it made does not. */
+  ahead: boolean;
+}) {
   const { data, error } = useLedgerDecisions(
     {
       account_id: undefined,
@@ -26,7 +33,11 @@ export function SymbolSold({ names }: { names: readonly string[] }) {
   const made = data?.contributions.filter((c) => c.kind === 'holding' && names.includes(c.name));
   return (
     <>
-      <p className={day.note}>Not held now: sold in full. What it made while you held it:</p>
+      <p className={day.note}>
+        {ahead
+          ? 'Not held once the transactions you dated ahead are counted. What it made until today:'
+          : 'Not held now: sold in full. What it made while you held it:'}
+      </p>
       <Failed error={error} what="What it made could not be read" />
       {made === undefined ? (
         error === null && <Skeleton label="Reading what it made…" />

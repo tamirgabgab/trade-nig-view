@@ -4,10 +4,12 @@ import {
   useLedgerOverview,
   useLedgerTransactions,
 } from '../api/ledger.ts';
+import type { SymbolPageQuery } from '../api/symbolPage.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { format } from '../components/formatNumber.ts';
+import { localToday } from '../components/lessonsView.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import day from '../day/Day.module.css';
 import planner from '../planner/Planner.module.css';
@@ -31,31 +33,26 @@ const ENTRIES: readonly string[] = ['buy', 'opening_lot'];
 
 /** What is held of the symbol, an account a row, by the Holdings tab's own numbers; with nothing
  *  held now, what it made when it was. */
-export function SymbolHoldings({
-  symbol,
-  names,
-}: {
-  symbol: string;
-  /** Its spellings in the ledger; undefined: not read yet. */
-  names: readonly string[] | undefined;
-}) {
+export function SymbolHoldings({ symbol, page }: { symbol: string; page: SymbolPageQuery }) {
   const held = useLedgerHoldings();
   const overview = useLedgerOverview();
-  const accounts = useLedgerAccounts().data;
-  const transactions = useLedgerTransactions().data;
+  const accounts = useLedgerAccounts();
+  const transactions = useLedgerTransactions();
   const rows = holdingRows(
     held.data?.holdings.filter((h) => h.has_bars && h.chart_symbol === symbol) ?? [],
     overview.data,
-    (id) => accounts?.find((a) => a.id === id)?.name ?? '',
+    (id) => accounts.data?.find((a) => a.id === id)?.name ?? '',
   );
   const real = rows.filter((r) => !r.model);
-  const models = new Set(accounts?.filter((a) => a.kind === 'model').map((a) => a.id));
-  const was =
-    names !== undefined &&
-    transactions?.some(
-      (t) =>
-        names.includes(t.symbol ?? '') && ENTRIES.includes(t.kind) && !models.has(t.account_id),
-    ) === true;
+  const models = new Set(accounts.data?.filter((a) => a.kind === 'model').map((a) => a.id));
+  const names = page.data?.names;
+  // Its transactions outside a Model; undefined: not known.
+  const mine =
+    names === undefined || accounts.data === undefined
+      ? undefined
+      : transactions.data?.filter(
+          (t) => names.includes(t.symbol ?? '') && !models.has(t.account_id),
+        );
   const sums = holdingTotal(real);
   return (
     <Card
@@ -104,7 +101,7 @@ export function SymbolHoldings({
                     </tr>
                   ))}
                 </tbody>
-                {real.length > 1 && (
+                {overview.data !== undefined && real.length > 1 && (
                   <tfoot>
                     <tr className={portfolio.total}>
                       <th scope="row">Total</th>
@@ -125,7 +122,17 @@ export function SymbolHoldings({
             </div>
           )}
           {real.length === 0 &&
-            (was ? <SymbolSold names={names} /> : <p className={day.note}>Not held.</p>)}
+            (names === undefined || mine === undefined ? (
+              page.isError || transactions.isError || accounts.isError ? (
+                <p className={day.note}>Not held. Whether it was before could not be read.</p>
+              ) : (
+                <Skeleton label="Reading whether it was held…" />
+              )
+            ) : mine.some((t) => ENTRIES.includes(t.kind)) ? (
+              <SymbolSold names={names} ahead={mine.some((t) => t.day > localToday())} />
+            ) : (
+              <p className={day.note}>Not held.</p>
+            ))}
         </>
       )}
     </Card>

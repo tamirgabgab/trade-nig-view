@@ -1,7 +1,6 @@
 import type { SymbolInfo } from '../api/market.ts';
 import { useSymbolPage } from '../api/symbolPage.ts';
 import day from '../day/Day.module.css';
-import { Failed } from '../portfolio/Failed.tsx';
 import { SymbolAlerts } from './SymbolAlerts.tsx';
 import { SymbolDid } from './SymbolDid.tsx';
 import { SymbolEvents } from './SymbolEvents.tsx';
@@ -14,19 +13,18 @@ import { SymbolThesis } from './SymbolThesis.tsx';
 /** What the app has of a symbol (WV7), always in one order: what is the user's first. */
 export function SymbolBlocks({ info }: { info: SymbolInfo }) {
   const { symbol } = info;
-  const { data, error } = useSymbolPage(symbol);
+  const page = useSymbolPage(symbol);
   return (
     <>
-      <Failed error={error} what="A part of the page could not be read" />
       <div className={day.columns}>
         <div className={day.column}>
-          <SymbolHoldings symbol={symbol} names={data?.names} />
-          <SymbolThesis symbol={symbol} names={data?.names} />
-          <SymbolDid info={info} names={data?.names} />
+          <SymbolHoldings symbol={symbol} page={page} />
+          <SymbolThesis symbol={symbol} page={page} />
+          <SymbolDid info={info} page={page} />
         </div>
         <div className={day.column}>
           <SymbolNote symbol={symbol} />
-          <SymbolAlerts symbol={symbol} page={data} />
+          <SymbolAlerts symbol={symbol} page={page} />
           <SymbolEvents info={info} />
           <SymbolHeadlines info={info} />
         </div>

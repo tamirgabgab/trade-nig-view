@@ -256,13 +256,17 @@ function write() {
   });
 }
 
+let charted: () => string | null = () => null;
+
 /** Show the place an address names (the address wins over the kept state). */
 function apply(hash: string) {
   const route = parseRoute(hash);
   if (route !== null) {
     applying = true;
     const ui = useUiStore.getState();
-    if (route.tab !== null) ui.setPageTab(route.view, route.tab);
+    // A symbol's page with none in its address is the chart's symbol, from then on by its name.
+    const tab = route.tab ?? (route.view === 'symbol' ? charted() : null);
+    if (tab !== null) ui.setPageTab(route.view, tab);
     if (ui.view !== route.view) ui.setView(route.view);
     if (route.profile !== null) {
       useProfileStore.getState().setProfile(route.profile);
@@ -307,9 +311,11 @@ export function takeLinkedProfile(): boolean {
   return was;
 }
 
-/** Start following the address (once, from the shell); returns the stop. */
-export function startRouter(): () => void {
+/** Start following the address (once, from the shell); returns the stop. `chartSymbol`: the
+ *  chart's symbol now (its store reads this module, so it is given and not imported). */
+export function startRouter(chartSymbol: () => string | null = () => null): () => void {
   started = true;
+  charted = chartSymbol;
   // A reload over an overlay's entry: no overlay is open now.
   window.history.replaceState({ key: ++seq, open: [] } satisfies Entry, '', window.location.hash);
   if (window.location.hash === '') {

@@ -1,6 +1,7 @@
 import { useJournal } from '../api/journal.ts';
 import { useLedgerAccounts, useLedgerTransactions } from '../api/ledger.ts';
 import type { SymbolInfo } from '../api/market.ts';
+import type { SymbolPageQuery } from '../api/symbolPage.ts';
 import { Badge } from '../components/Badge.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
@@ -20,13 +21,7 @@ import { FirstRows } from './FirstRows.tsx';
 
 /** The transactions and the decisions of the journal in one list, the newest first: a transaction
  *  opens the page of its day, a decision the journal. */
-export function SymbolDid({
-  info,
-  names,
-}: {
-  info: SymbolInfo;
-  names: readonly string[] | undefined;
-}) {
+export function SymbolDid({ info, page }: { info: SymbolInfo; page: SymbolPageQuery }) {
   const transactions = useLedgerTransactions();
   const accounts = useLedgerAccounts().data;
   const journal = useJournal();
@@ -34,7 +29,7 @@ export function SymbolDid({
   const now = localToday();
   const rows = [
     ...(transactions.data ?? [])
-      .filter((t) => names?.includes(t.symbol ?? ''))
+      .filter((t) => page.data?.names.includes(t.symbol ?? ''))
       .map((t) => {
         const account = accounts?.find((a) => a.id === t.account_id);
         // One typed ahead has no page yet.
@@ -96,23 +91,22 @@ export function SymbolDid({
         };
       }),
   ].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
-  const reading =
-    (names === undefined || transactions.data === undefined || journal.data === undefined) &&
-    !transactions.isError &&
-    !journal.isError;
+  const parts = [page, transactions, journal];
+  // Counted, and called empty, only when all of it was read.
+  const whole = parts.every((p) => p.data !== undefined);
   return (
     <Card
-      title={rows.length === 0 ? 'What you did' : `What you did · ${format(rows.length, 'count')}`}
+      title={
+        whole && rows.length > 0 ? `What you did · ${format(rows.length, 'count')}` : 'What you did'
+      }
     >
-      <Failed error={transactions.error} what="The transactions could not be read" />
+      <Failed error={transactions.error ?? page.error} what="The transactions could not be read" />
       <Failed error={journal.error} what="The decisions could not be read" />
-      {rows.length > 0 ? (
+      {rows.length > 0 && (
         <FirstRows rows={rows.map((r) => r.row)} what="transactions and decisions" />
-      ) : reading ? (
-        <Skeleton label="Reading what you did…" />
-      ) : (
-        <p className={day.note}>No transaction and no decision.</p>
       )}
+      {parts.some((p) => p.isPending) && <Skeleton label="Reading what you did…" />}
+      {whole && rows.length === 0 && <p className={day.note}>No transaction and no decision.</p>}
     </Card>
   );
 }

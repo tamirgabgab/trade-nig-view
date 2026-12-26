@@ -1,4 +1,5 @@
 import { useLedgerTheses } from '../api/ledger.ts';
+import type { SymbolPageQuery } from '../api/symbolPage.ts';
 import { Badge } from '../components/Badge.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
@@ -14,14 +15,11 @@ import styles from './Symbol.module.css';
 
 /** Why it was bought and what would make the user sell (RM9), by whichever name the ledger has it;
  *  a new one is written under the ledger's own name, so the Portfolio finds it. */
-export function SymbolThesis({
-  symbol,
-  names,
-}: {
-  symbol: string;
-  names: readonly string[] | undefined;
-}) {
-  const { data, error } = useLedgerTheses(useSettingsStore((s) => s.portfolio.thesis_months));
+export function SymbolThesis({ symbol, page }: { symbol: string; page: SymbolPageQuery }) {
+  const theses = useLedgerTheses(useSettingsStore((s) => s.portfolio.thesis_months));
+  const { data } = theses;
+  const names = page.data?.names;
+  const error = theses.error ?? page.error;
   const found = data?.symbols.filter((t) => names?.includes(t.symbol)) ?? [];
   const none = { symbol: names?.[0] ?? symbol, held: false, bought: null, versions: [] };
   const rows = found.length > 0 ? found : [none];

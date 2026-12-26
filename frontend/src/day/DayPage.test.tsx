@@ -84,7 +84,15 @@ const DAY: Day = {
       id: 'acc',
       name: 'Swing',
       fills: [
-        { seq: 7, time: at('2026-11-19'), action: 'entry', side: 1, symbol: 'MSFT', price: 410.5 },
+        {
+          seq: 7,
+          time: at('2026-11-19'),
+          interval: '1D',
+          action: 'entry',
+          side: 1,
+          symbol: 'MSFT',
+          price: 410.5,
+        },
       ],
     },
     {
@@ -94,6 +102,7 @@ const DAY: Day = {
         {
           seq: 9,
           time: at('2026-11-19'),
+          interval: '1D',
           action: 'exit',
           side: 1,
           symbol: 'IEF',

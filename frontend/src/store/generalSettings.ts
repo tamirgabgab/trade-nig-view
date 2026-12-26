@@ -156,7 +156,10 @@ export function startPlace(
     const tab = general.startTabs[view] === 'last' ? last.pageTabs[view] : general.startTabs[view];
     if (tab !== undefined) pageTabs[view] = tab;
   }
-  return { view: general.startView === 'last' ? last.view : general.startView, pageTabs };
+  if (general.startView !== 'last') return { view: general.startView, pageTabs };
+  // A symbol's page is the symbol it was left on (WV7).
+  const { symbol } = last.pageTabs;
+  return { view: last.view, pageTabs: symbol === undefined ? pageTabs : { ...pageTabs, symbol } };
 }
 
 /** Only well-formed values survive; anything else is today's default. */

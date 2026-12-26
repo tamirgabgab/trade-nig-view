@@ -15,7 +15,7 @@ export function SymbolHeadlines({ info }: { info: SymbolInfo }) {
   const { symbol } = info;
   const offered = hasNews(info);
   const { data, error } = useNews(
-    offered ? { symbol, interval: '1d', origin: null, at: null, extended: false } : null,
+    offered ? { symbol, interval: '1D', origin: null, at: null, extended: false } : null,
   );
   const headlines = data?.bars.flatMap((b) => b.headlines) ?? [];
   return (
@@ -35,7 +35,7 @@ export function SymbolHeadlines({ info }: { info: SymbolInfo }) {
       }
     >
       <Failed error={error} what="The headlines could not be read" />
-      {!offered || data?.offered === false ? (
+      {!offered || (data?.offered === false && headlines.length === 0) ? (
         <p className={day.note}>
           Headlines are offered for US stocks and ETFs, with Alpaca’s keys.
         </p>

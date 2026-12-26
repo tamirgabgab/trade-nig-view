@@ -807,6 +807,10 @@ test('the page of a symbol (WV7)', async ({ page }) => {
       await expect(top).toContainText('Cost: your average cost, over all your accounts');
       await top.getByRole('radio', { name: '6M' }).check();
       await expect(top.getByRole('button', { name: 'Open AAPL on the chart' })).toBeVisible();
+      // Every part was read by the server that is there, not by a stub.
+      await expect(part('Headlines').getByRole('link').first()).toBeVisible();
+      await expect(symbol.getByText(/^Reading/)).toHaveCount(0);
+      await expect(symbol.getByRole('alert')).toHaveCount(0);
     },
   );
 
