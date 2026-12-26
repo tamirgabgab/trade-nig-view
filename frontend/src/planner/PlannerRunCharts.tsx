@@ -70,7 +70,7 @@ export function PlannerRunCharts({
       <h2 className={styles.heading}>Breakeven map</h2>
       {map.result === null ? (
         <p className={styles.note}>
-          The pair’s difference over every constant yearly appreciation and market return: about 650
+          The pair’s difference over every constant yearly appreciation and market return: about 750
           runs of the plan, in the background.
         </p>
       ) : (

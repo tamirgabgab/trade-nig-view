@@ -28,8 +28,8 @@ chosen); and every solution of a breakeven, with who leads between them.
 - **The start is the plan.** A path becomes its average yearly rate over the plan (a track's rate by the balance it ran on).
   A slider moves one input and nothing else: rates are not tied to each other. Only what must follow does: the
   equity is held to the price, and the purchase tax follows its table until it is moved.
-- **A fee or a tax moves both options' accounts** by the same factor, up to the end of its slider, so equal accounts stay
-  equal and zero is zero in both.
+- **A fee or a tax moves both options' accounts** by the same factor (from zero, by the same amount), up to the end of
+  its slider, so equal accounts stay equal; moved to zero, it is zero in both.
 - **Each point of the curve is the section moved there:** the same inputs, asked again with that one value.
 - **The surtax and the refinancing are in this section only.** Compare's engine, history and the simulations do not have
   them, and the section says so and shows its number without them beside the engine's. The surtax takes the year of
@@ -47,9 +47,12 @@ only those:
 |---|---|---|
 | The two options are identical | −20.00%, the low end of the range | "Equal at every value" |
 | A slope objective, two apartments, by appreciation | none | −33.25% and −16.40%, with who leads between them |
+| Equal over a stretch between two leads (B ahead to 3%, equal to 20%, then A; the test's own function) | 3.00%, one end | 3.00% and 20.00%, both ends |
 | One crossing | the bisection's number | the same number, bit for bit |
 
-A single number (`appreciation`, `market_return` and so on) is null when there are several, and `solved` lists them.
+A single number (`appreciation`, `market_return` and so on) is null when there are several, and `solved` lists them: a
+row of the breakeven map with several shows a dot at each and its line breaks there, where it had one point before. The
+map's search reads more points a row, so it takes about 750 runs of the plan, not 650.
 
 - *Not chosen:* one closed formula for the whole answer (true only without fees and taxes, where a test holds it); a
   derivative or an elasticity per input (the parts and the curve say it in shekels); two inputs at once, which is the

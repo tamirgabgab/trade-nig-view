@@ -240,6 +240,24 @@ def test_a_fee_moved_far_stays_a_fee_in_the_other_account(client: TestClient) ->
     adds_up(body)
 
 
+def test_no_fees_is_none_in_both_accounts_when_the_market_has_none(client: TestClient) -> None:
+    """The market option pays no fee and the apartment's account does: moved to zero, neither."""
+    dear = {**MARKET, "fees": {"management_pct": 1.2, "deposit_pct": 0.5, "monthly": 15}}
+    plan: dict[str, Any] = {
+        # A rent above the bills, so the account beside the apartment holds something.
+        "x": {"home": {**HOME, "rent": {"mode": "live", "monthly": 20_000}}, "market": dear},
+        "axis": "management_fee",
+    }
+    typed = ask(client, **plan)
+    adds_up(typed)
+    assert axes(typed)["management_fee"]["value"] == 0
+    assert "fees" in {p["key"] for p in typed["parts"]}
+    none = {"management_fee": 0, "deposit_fee": 0, "monthly_fee": 0}
+    free = ask(client, **plan, values=none)
+    adds_up(free)
+    assert "fees" not in {p["key"] for p in free["parts"]}
+
+
 def test_the_curve_is_the_card_moved_there(client: TestClient) -> None:
     """The inputs that follow the moved one (the equity held to the price, the refinancing's month
     to the sale) follow it along the curve too."""

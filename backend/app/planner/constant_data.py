@@ -399,6 +399,8 @@ def _terms(own: Terms, picked: Picked) -> Terms:
 
     def to(name: str, mine: float) -> float:
         axis, value = picked.axes[name], picked[name]
+        if name in picked.moved and value == 0.0:
+            return 0.0
         there = mine * value / axis.plan if axis.plan > 0.0 else mine + value
         return min(there, max(mine, axis.high))
 
@@ -465,7 +467,9 @@ def curve(basis: Basis, moves: Moves, name: str) -> Curve:
 
     def at(value: float) -> float:
         v = math.floor(value + 0.5) if axis.whole else value
-        there = pick(basis, replace(moves, values={**moves.values, name: v}))
+        # The value now is not a move of it: another account's own fee stays.
+        now = v == picked[name]
+        there = picked if now else pick(basis, replace(moves, values={**moves.values, name: v}))
         return run_case(case(basis, there)).difference
 
     grid = np.linspace(axis.low, axis.high, POINTS)
