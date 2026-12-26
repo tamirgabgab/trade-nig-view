@@ -6,6 +6,12 @@ export interface SymbolGroup {
   symbols: SymbolInfo[];
 }
 
+/** The symbol a text names, by its ticker or its short name (`^GSPC`, `SPX`), in any case. */
+export function findSymbol(symbols: readonly SymbolInfo[], text: string): SymbolInfo | undefined {
+  const t = text.trim().toUpperCase();
+  return symbols.find((s) => s.symbol.toUpperCase() === t || s.display.toUpperCase() === t);
+}
+
 /**
  * Match rank of `info` for an upper-cased query (lower is better, null = no match):
  * 0 exact ticker, 1 ticker prefix, 2 name word prefix, 3 substring of ticker or name, 4 a word

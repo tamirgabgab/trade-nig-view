@@ -1,10 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAlerts } from '../api/alerts.ts';
-import { errorText } from '../api/client.ts';
 import { useExpressions } from '../api/expressions.ts';
 import { fetchLayouts } from '../api/layouts.ts';
-import { fetchSavedRun, useSavedRuns } from '../api/savedRuns.ts';
+import { useSavedRuns } from '../api/savedRuns.ts';
 import { useScreens } from '../api/screens.ts';
 import { useSymbolNotes } from '../api/symbolNotes.ts';
 import { useShownWatchlists } from '../api/watchlists.ts';
@@ -13,12 +12,12 @@ import { PAGE_TABS, VIEW_NAME } from '../routes.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { openLayout } from '../store/layoutSync.ts';
 import { openScreen } from '../store/screenerDraftStore.ts';
-import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { formatDay } from './calendar.ts';
 import type { Command, LATER_GROUPS } from './commands.ts';
 import { plural } from './formatNumber.ts';
+import { openSavedRun } from './openSavedRun.ts';
 import { runTitle } from './runDiff.ts';
 import { INDEX, SECTIONS } from './settingsIndex.ts';
 import { symbolName } from './symbolName.ts';
@@ -146,16 +145,7 @@ export function usePaletteFinds(): Command[] {
       runTitle(r),
       `saved run backtest ${r.summary.symbol} ${r.summary.strategy}`,
       () => {
-        fetchSavedRun(client, r.id).then(
-          (run) => {
-            ui().setView('chart');
-            ui().openSidebar('strategy');
-            useStrategyStore.getState().showRun({ query: run.query, split: null, saved: r.id });
-          },
-          (e: unknown) => {
-            ui().showError(`Could not open the run ${runTitle(r)}: ${errorText(e)}`);
-          },
-        );
+        openSavedRun(client, r);
       },
       formatDay(r.ran_at.slice(0, 10)),
     );

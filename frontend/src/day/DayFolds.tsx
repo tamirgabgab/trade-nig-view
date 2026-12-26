@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import type { Day } from '../api/day.ts';
 import { formatDay } from '../components/calendar.ts';
 import { EventTime } from '../components/EventTime.tsx';
@@ -12,18 +10,7 @@ import { fillName } from '../today/fillName.ts';
 import { Row } from '../today/Row.tsx';
 import today from '../today/Today.module.css';
 import styles from './Day.module.css';
-
-function Folded({ title, count, children }: { title: string; count: number; children: ReactNode }) {
-  if (count === 0) return null;
-  return (
-    <details className={styles.fold}>
-      <summary>
-        {title} · {format(count, 'count')}
-      </summary>
-      {children}
-    </details>
-  );
-}
+import { Folded } from './Folded.tsx';
 
 const laterText = (x: Day['later'][number]) =>
   x.kind === 'outcome'

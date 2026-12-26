@@ -169,3 +169,8 @@
   font-size: var(--text-small);
   cursor: pointer;
 }
+
+.noteEdit:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}

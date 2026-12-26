@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useFindStore } from '../store/findStore.ts';
+import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
@@ -48,6 +49,7 @@ export function usePaletteCommands(): Command[] {
   const learnPages = useLearnIndex().data;
   const act = useChartStore.getState;
   const ui = useUiStore.getState;
+  const replayed = useReplayStore(replayedSymbol);
   const theme = useShownTheme();
   const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -438,7 +440,7 @@ export function usePaletteCommands(): Command[] {
       },
     },
     // A page beside the chart, on a second screen (FL1, ADR 0245): this window stays where it is.
-    ...VIEW_ORDER.filter((view) => view !== 'chart' && view !== 'day').map((view) => ({
+    ...VIEW_ORDER.filter((view) => !['chart', 'day', 'symbol'].includes(view)).map((view) => ({
       id: `window-${view}`,
       group: 'New window',
       label: `Open ${view === 'today' ? 'Today' : VIEW_NAME[view].toLowerCase()} in a new window`,
@@ -458,6 +460,18 @@ export function usePaletteCommands(): Command[] {
       keywords: info.symbol,
       run: () => {
         act().setSymbol(info.symbol);
+      },
+    });
+    commands.push({
+      id: `page-${info.symbol}`,
+      group: 'Symbol pages',
+      label: `${info.display} · its page`,
+      hint: info.symbol === replayed ? 'after the replay' : undefined,
+      keywords: `${info.symbol} ${info.name} symbol holdings thesis note alerts`,
+      run: () => {
+        if (info.symbol === replayed)
+          ui().showToast(`${info.display}: its page opens after the replay`);
+        else ui().openPage('symbol', info.symbol);
       },
     });
   }

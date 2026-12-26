@@ -51,7 +51,7 @@ from app.macro.service import MacroService
 from app.models.agent import Proposal
 from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
-from app.storage.inbox import Inbox, Message
+from app.storage.inbox import Inbox, Kind, Message
 from app.storage.ledger import LedgerStore
 
 router = APIRouter(tags=["today"])

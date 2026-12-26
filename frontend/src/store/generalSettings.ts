@@ -11,7 +11,7 @@ import { SIDEBAR_TABS, VIEW_ORDER, type View } from './uiStore.ts';
  */
 
 /** Where the app opens: a view of the switch (not these pages of the rail or of links), or the last. */
-const RAIL_ONLY = ['calendar', 'screener', 'portfolio', 'wall', 'day'] as const;
+const RAIL_ONLY = ['calendar', 'screener', 'portfolio', 'wall', 'day', 'symbol'] as const;
 type RailPage = (typeof RAIL_ONLY)[number];
 export type StartView = Exclude<View, RailPage> | 'last';
 export const START_VIEWS: readonly StartView[] = [

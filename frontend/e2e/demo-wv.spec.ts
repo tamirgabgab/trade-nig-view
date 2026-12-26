@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { clearLedger, crosshairTo, freshStart, openTab } from './fixtures.ts';
+import { clearLedger, crosshairTo, freshStart, openTab, reload } from './fixtures.ts';
 import { LANES } from './guideWalk.ts';
 import { seedDecisions, seedLedger } from './ledgerSeed.ts';
 
@@ -9,7 +9,7 @@ import { seedDecisions, seedLedger } from './ledgerSeed.ts';
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
  * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0267): 2137 to 2142. WV5 (ADR 0268): 2148 to 2152.
- * WV6 (ADR 0270): 2165 to 2171.
+ * WV6 (ADR 0270): 2165 to 2171. WV7 (ADR 0272): 2181 to 2187.
  */
 
 test.afterEach(saveDemo);
@@ -760,6 +760,191 @@ test('the page of a day (WV6)', async ({ page }) => {
         .first()
         .click();
       await expect(page).toHaveURL(/#\/day\/\d{4}-\d\d-\d\d$/);
+    },
+  );
+  await clearLedger(page);
+});
+
+test('the page of a symbol (WV7)', async ({ page }) => {
+  await freshStart(page);
+  await seedDecisions(page);
+  // The same symbol in a second account.
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Old broker', currency: 'USD', kind: 'brokerage' },
+  });
+  const second = ((await made.json()) as { id: number }).id;
+  const add = async (row: object) => {
+    const saved = await page.request.post('/api/ledger/transactions', { data: row });
+    expect(saved.ok()).toBe(true);
+  };
+  await add({ account_id: second, kind: 'opening_lot', currency: 'USD', symbol: 'AAPL', units: 10, amount: 150, day: '2022-05-02' }); // prettier-ignore
+
+  const symbol = page.getByRole('region', { name: 'Symbol', exact: true });
+  const part = (name: string | RegExp) => symbol.getByRole('group', { name });
+  /** A table's rows as {column: text}, by the names the columns have on the screen. */
+  const rowsOf = async (table: Locator) => {
+    const columns = await table.locator('thead tr').last().locator('th, td').allTextContents();
+    const rows = await table.locator('tbody tr').all();
+    return Promise.all(
+      rows.map(async (row) => {
+        const cells = await row.locator('th, td').allTextContents();
+        return Object.fromEntries(columns.map((c, i) => [c.trim(), (cells[i] ?? '').trim()]));
+      }),
+    );
+  };
+
+  await demoStep(
+    page,
+    '2181',
+    'A right click on a symbol of the watchlist, Open its page: its price, its next event and a chart with your cost',
+    async () => {
+      const row = page.getByRole('region', { name: 'Watchlist' }).locator('[data-symbol="AAPL"]');
+      await row.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Open its page' }).click();
+      await expect(page).toHaveURL(/#\/symbol\/AAPL$/);
+      const top = part(/^AAPL · Apple/);
+      await expect(top).toContainText('Next: ');
+      await expect(top).toContainText('Cost: your average cost, over all your accounts');
+      await top.getByRole('radio', { name: '6M' }).check();
+      await expect(top.getByRole('button', { name: 'Open AAPL on the chart' })).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2182',
+    'What you hold, an account a row, with the same numbers as Portfolio › Holdings',
+    async () => {
+      const held = symbol.getByRole('table', { name: 'What you hold' });
+      await expect(held.locator('tbody tr')).toHaveCount(2);
+      await expect(held.locator('tbody tr').first()).toContainText('%');
+      const here = await rowsOf(held);
+      await part('What you hold').getByRole('button', { name: 'Open the portfolio' }).click();
+      const holdings = page.getByRole('table', { name: 'Holdings' });
+      await expect(holdings.getByRole('row', { name: /^AAPL/ })).toHaveCount(2);
+      const there = (await rowsOf(holdings)).filter(
+        (r) => r['Symbol']?.startsWith('AAPL') === true,
+      );
+      const shared = (await holdings.locator('thead th').allTextContents()).map((c) => c.trim());
+      for (const row of here) {
+        const same = there.find((r) => r['Account'] === row['Account']);
+        expect(same).toBeDefined();
+        for (const [column, text] of Object.entries(row))
+          if (shared.includes(column)) expect(same?.[column], column).toBe(text);
+      }
+      expect(Object.keys(here[0] ?? {}).filter((c) => shared.includes(c)).length).toBeGreaterThan(
+        3,
+      );
+      await page.goBack();
+      await expect(held).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2183',
+    'What you did: every transaction and decision, the newest first; one opens the page of its day',
+    async () => {
+      const did = part(/^What you did · 4$/).getByRole('listitem');
+      await expect(did.first()).toContainText('07/04/2025');
+      await did.first().getByRole('button').click();
+      await expect(page).toHaveURL(/#\/day\/2025-04-07$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/#\/symbol\/AAPL$/);
+    },
+  );
+
+  await demoStep(page, '2184', 'A thesis written on the page is the Portfolio’s own', async () => {
+    await part('Thesis')
+      .getByRole('button', { name: /^Write/ })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Thesis of AAPL' });
+    await dialog.getByRole('textbox').first().fill('Sells more services every year');
+    await dialog.getByRole('button', { name: /^(Save|Write)/ }).click();
+    await expect(part('Thesis')).toContainText('Sells more services every year');
+    await part('What you hold').getByRole('button', { name: 'Open the portfolio' }).click();
+    await expect(
+      page.getByRole('table', { name: 'Theses' }).getByRole('row', { name: /^AAPL/ }),
+    ).toContainText('Sells more services every year');
+    await page.request.delete('/api/ledger/theses/AAPL');
+  });
+
+  await demoStep(
+    page,
+    '2185',
+    'A symbol sold in full says what it made, as the line of Portfolio › Decisions',
+    async () => {
+      const accounts = (await (await page.request.get('/api/ledger/accounts')).json()) as {
+        id: number;
+        name: string;
+      }[];
+      const main = accounts.find((a) => a.name === 'Main')?.id;
+      await add({ account_id: main, kind: 'sell', currency: 'USD', symbol: 'MSFT', units: 60, price: 505.12, fee: 9, day: '2025-09-02' }); // prettier-ignore
+      await page.goto('/#/symbol/MSFT');
+      await reload(page);
+      const line = symbol.getByRole('table', { name: 'What it made' });
+      await expect(line).toBeVisible();
+      const [here] = await rowsOf(line);
+      await page.goto('/#/portfolio/decisions');
+      const profit = page.getByRole('table', { name: 'What made the profit' });
+      await expect(profit).toBeVisible();
+      const there = (await rowsOf(profit)).find((r) => r['From'] === 'MSFT');
+      for (const column of ['Price', 'Dollar', 'Dividends after tax', 'Costs', 'Total'])
+        expect(here?.[column], column).toBe(there?.[column]);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2186',
+    'The arrows go over the open watchlist, Change symbol picks any other, and Back returns',
+    async () => {
+      await page.goto('/#/symbol/AAPL');
+      const next = symbol.getByRole('button', { name: 'Next symbol' });
+      await expect(part(/^AAPL · /)).toBeVisible();
+      await next.click();
+      await expect(page).not.toHaveURL(/AAPL$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/#\/symbol\/AAPL$/);
+      await symbol.getByRole('button', { name: 'Change symbol' }).click();
+      const search = page.getByRole('dialog', { name: 'Open the page of a symbol' });
+      await search.getByRole('combobox').fill('SPX');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/#\/symbol\/%5EGSPC$/);
+      await expect(symbol).toContainText('Not held.');
+      await page.goBack();
+      await expect(page).toHaveURL(/#\/symbol\/AAPL$/);
+      await expect(part('What you hold')).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2187',
+    'In a bar replay the page of its symbol waits until the replay ends; another symbol’s opens',
+    async () => {
+      await symbol.getByRole('button', { name: 'Open AAPL on the chart' }).click();
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+      await expect(bar).toBeVisible();
+      const entry = () => page.evaluate(() => (history.state as { key: number } | null)?.key);
+      const before = await entry();
+      await page.keyboard.press('Control+k');
+      await page.keyboard.type('aapl its page');
+      await expect(page.getByRole('option', { name: /^AAPL · its page/ })).toContainText(
+        'after the replay',
+      );
+      await page.keyboard.press('Escape');
+      await expect.poll(entry).toBe(before); // the palette's own entry is out of the history
+      await page.goto('/#/symbol/AAPL');
+      await expect(symbol).toContainText('A bar replay of AAPL is on');
+      await expect(part('What you hold')).toHaveCount(0);
+      await page.goto('/#/symbol/MSFT');
+      await expect(part('What you hold')).toBeVisible();
+      await page.goto('/#/chart');
+      await bar.getByRole('button', { name: 'Exit replay' }).click();
+      await page.goto('/#/symbol/AAPL');
+      await expect(part('What you hold')).toBeVisible();
     },
   );
   await clearLedger(page);

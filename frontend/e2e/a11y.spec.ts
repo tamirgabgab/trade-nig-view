@@ -223,6 +223,11 @@ test('Today, a rule row, a term’s definition, the changed settings and the hol
   await expect(page.getByRole('table', { name: 'What moved it' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Your note' })).toBeVisible();
   await expectAccessible(page, 'the page of a day');
+  // WV7: the page of a symbol held.
+  await page.goto('/#/symbol/AAPL');
+  await expect(page.getByRole('table', { name: 'What you hold' })).toBeVisible();
+  await expect(page.getByRole('group', { name: /^What you did · / })).toBeVisible();
+  await expectAccessible(page, 'the page of a symbol');
 
   await page.getByRole('button', { name: 'Sectors', exact: true }).click();
   const sectors = page.getByRole('region', { name: 'Sectors', exact: true });

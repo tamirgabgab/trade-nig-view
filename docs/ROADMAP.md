@@ -1196,7 +1196,7 @@ No calculated number moves. The models, the efforts and the questions of each ro
 - [x] WV4 — A wall of small charts for a watchlist, the Screener's results, Holdings, the Movers or picked rows (2026-12-25, ADR 0267)
 - [x] WV5 — The portfolio's calendar, and the way of the money from the deposits to today's value (2026-12-25, ADR 0268)
 - [x] WV6 — A page for a day (2026-12-25, ADR 0270)
-- [ ] WV7 — A page for a symbol
+- [x] WV7 — A page for a symbol (2026-12-26, ADR 0272)
 - [ ] WV8 — Where a number comes from
 - [ ] WV9 — The close: the guide, a review of the phase, one combined demo
 

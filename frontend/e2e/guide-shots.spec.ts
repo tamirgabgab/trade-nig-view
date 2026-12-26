@@ -121,6 +121,25 @@ test('the page of a day', async ({ page }) => {
   await clearLedger(page);
 });
 
+// WV7's picture: a symbol held, with a thesis and a note.
+test('the page of a symbol', async ({ page }) => {
+  await freshStart(page);
+  await seedDecisions(page);
+  await page.request.post('/api/ledger/theses/AAPL', {
+    data: { why: 'Sells more services every year', sell_when: 'Services stop growing', review: '2027-06-01' },
+  }); // prettier-ignore
+  await page.request.put('/api/symbol-notes/AAPL', { data: { note: 'Watch the gross margin' } });
+  await page.goto('/#/symbol/AAPL');
+  const symbol = page.getByRole('region', { name: 'Symbol', exact: true });
+  await symbol.getByRole('table', { name: 'What you hold' }).waitFor();
+  await symbol.getByText('Services stop growing').waitFor();
+  await symbol.getByRole('group', { name: 'Headlines' }).getByRole('link').first().waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('symbol'));
+  await page.request.delete('/api/symbol-notes/AAPL');
+  await clearLedger(page);
+});
+
 test('the quick look', async ({ page }) => {
   await freshStart(page);
   await page.request.put('/api/symbol-notes/NVDA', { data: { note: 'Trim above $900' } });

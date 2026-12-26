@@ -4,7 +4,7 @@ import { useSymbols } from '../api/market.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 import { symbolName } from './symbolName.ts';
-import { searchSymbols } from './symbolSearch.ts';
+import { findSymbol, searchSymbols } from './symbolSearch.ts';
 
 /**
  * A setting that is a symbol: a known ticker or short name is kept as it is typed, and leaving the
@@ -28,10 +28,7 @@ export function SymbolField({
   const symbols = useSymbols().data ?? [];
   const [typed, setTyped] = useState<string | null>(null);
   const text = typed ?? (symbol === undefined ? '' : symbolName(symbol));
-  const known = (value: string) => {
-    const t = value.trim().toUpperCase();
-    return symbols.find((s) => s.symbol === t || s.display.toUpperCase() === t);
-  };
+  const known = (value: string) => findSymbol(symbols, value);
   const empty = onClear !== undefined && text.trim() === '';
   const matches = searchSymbols(symbols, text)
     .flatMap((g) => g.symbols)

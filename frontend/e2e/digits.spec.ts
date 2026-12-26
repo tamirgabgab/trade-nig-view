@@ -70,7 +70,7 @@ test('the Desk with a drawn plan shows at most 2 decimals in every step (DT14)',
   await clearDrawings(page);
 });
 
-test('Markets, Sectors, a day and the wall show at most 2 decimals', async ({ page }) => {
+test('Markets, Sectors, a day, a symbol and the wall show at most 2 decimals', async ({ page }) => {
   await view(page, /^Markets$/);
   await expect(page.getByRole('region', { name: 'Markets' })).toBeVisible();
   await expect.poll(() => overlong(page)).toEqual([]);
@@ -94,6 +94,9 @@ test('Markets, Sectors, a day and the wall show at most 2 decimals', async ({ pa
   }
   await page.goto('/#/day/2025-06-02');
   await expect(page.getByRole('group', { name: 'The market' })).toContainText('%');
+  await expect.poll(() => overlong(page)).toEqual([]);
+  await page.goto('/#/symbol/AAPL');
+  await expect(page.getByRole('group', { name: /^AAPL · / })).toContainText('1Y +');
   await expect.poll(() => overlong(page)).toEqual([]);
   await page.goto('/#/wall');
   await expect(page.getByRole('region', { name: 'Wall', exact: true })).toContainText('6M +');

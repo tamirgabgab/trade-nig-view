@@ -1,28 +1,18 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { errorText } from '../api/client.ts';
-import {
-  useDeleteThesis,
-  useLedgerTheses,
-  useWriteThesis,
-  type LedgerTheses,
-} from '../api/ledger.ts';
+import { useLedgerTheses } from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { amountsIn } from '../components/formatNumber.ts';
-import { IconButton } from '../components/IconButton.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
 import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
+import { ThesisActions } from './ThesisActions.tsx';
 import { ThesisDialog } from './ThesisDialog.tsx';
-
-type Row = LedgerTheses['symbols'][number];
 
 /**
  * Why each symbol was bought, what would make the user sell it, and when to look at that again
@@ -32,42 +22,12 @@ type Row = LedgerTheses['symbols'][number];
 export function Theses() {
   const months = useSettingsStore((s) => s.portfolio.thesis_months);
   const { data, error } = useLedgerTheses(months);
-  const write = useWriteThesis();
-  const remove = useDeleteThesis();
-  // null: a symbol not in the table.
-  const [open, setOpen] = useState<{ row: Row | null } | null>(null);
-  const showToast = useUiStore((s) => s.showToast);
+  const [writing, setWriting] = useState(false);
   const today = localToday();
   if (error !== null) {
     return <Failed error={error} />;
   }
   if (data === undefined) return null;
-  const failed = {
-    onError: (e: Error) => {
-      useUiStore.getState().showError(errorText(e));
-    },
-  };
-  const askDelete = (symbol: string) => {
-    useUiStore.getState().setAsk({
-      title: `Delete the thesis of ${symbol}`,
-      message: `Delete the thesis of ${symbol} with its earlier versions? This cannot be undone.`,
-      confirmLabel: 'Delete thesis',
-      run: () => {
-        remove.mutate(symbol, failed);
-      },
-    });
-  };
-  const stillHolds = (symbol: string, { why, sell_when }: Row['versions'][number]) => {
-    write.mutate(
-      { symbol, thesis: { why, sell_when } },
-      {
-        ...failed,
-        onSuccess: () => {
-          showToast(`${symbol}: look at it again on ${formatDay(data.next_review)}`);
-        },
-      },
-    );
-  };
   return (
     <section className={styles.section} aria-label="Theses">
       <h2 className={styles.heading}>Theses</h2>
@@ -119,38 +79,7 @@ export function Theses() {
                       </>
                     )}
                     <td>
-                      <div className={styles.rowActions}>
-                        {now !== undefined && (
-                          <Button
-                            size="sm"
-                            aria-label={`The thesis of ${row.symbol} still holds`}
-                            disabled={write.isPending}
-                            onClick={() => {
-                              stillHolds(row.symbol, now);
-                            }}
-                          >
-                            Still holds
-                          </Button>
-                        )}
-                        <Button
-                          size="sm"
-                          aria-label={`${now === undefined ? 'Write' : 'Edit'} the thesis of ${row.symbol}`}
-                          onClick={() => {
-                            setOpen({ row });
-                          }}
-                        >
-                          {now === undefined ? 'Write' : 'Edit'}
-                        </Button>
-                        {now !== undefined && (
-                          <IconButton
-                            label={`Delete the thesis of ${row.symbol}`}
-                            icon={<Trash2 size={14} />}
-                            onClick={() => {
-                              askDelete(row.symbol);
-                            }}
-                          />
-                        )}
-                      </div>
+                      <ThesisActions row={row} nextReview={data.next_review} />
                     </td>
                   </tr>
                 );
@@ -162,18 +91,18 @@ export function Theses() {
       <Button
         size="sm"
         onClick={() => {
-          setOpen({ row: null });
+          setWriting(true);
         }}
       >
         Write a thesis of another symbol
       </Button>
-      {open !== null &&
+      {writing &&
         createPortal(
           <ThesisDialog
-            row={open.row}
+            row={null}
             review={data.next_review}
             onClose={() => {
-              setOpen(null);
+              setWriting(false);
             }}
           />,
           document.body,

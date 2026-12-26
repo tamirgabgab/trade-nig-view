@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { App } from '../App.tsx';
@@ -21,6 +21,7 @@ vi.mock('../chart/ChartEngine.ts', () => import('../test/fakeChartEngine.ts'));
 beforeEach(() => {
   useChartStore.setState(useChartStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
+  window.history.replaceState(null, '', '#/chart'); // a test before may have left another page
   useIndicatorPicks.setState({ recentSymbols: [], recentSymbolsKept: RECENT_SYMBOLS });
   stubApi({
     '/api/health': { body: HEALTH_OK },
@@ -187,6 +188,22 @@ describe('SymbolSearchDialog', () => {
     );
     await user.type(screen.getByRole('textbox', { name: 'Other field' }), 'abc');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('picks another symbol for a symbol’s page, the chart staying as it is (WV7)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findAllByText('TSLA');
+    const charted = useChartStore.getState().symbol;
+    act(() => {
+      useUiStore.setState((s) => ({ pageTabs: { ...s.pageTabs, symbol: '^GSPC' } }));
+      useUiStore.getState().openModal('symbolPage');
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Open the page of a symbol' });
+    expect(within(dialog).getByRole('option', { current: true })).toHaveTextContent('SPX');
+    await user.type(within(dialog).getByRole('combobox'), 'tsla{Enter}');
+    expect(useUiStore.getState()).toMatchObject({ view: 'symbol', pageTabs: { symbol: 'TSLA' } });
+    expect(useChartStore.getState().symbol).toBe(charted);
   });
 
   it('offers a new synthetic symbol, and editing the highlighted one', async () => {

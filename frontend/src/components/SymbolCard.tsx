@@ -1,10 +1,11 @@
-import { ChevronDown, StickyNote } from 'lucide-react';
+import { ChevronDown, FileText, StickyNote } from 'lucide-react';
 import { useState } from 'react';
 
 import { useSymbols, useShownQuotes } from '../api/market.ts';
 import { useSymbolNote } from '../api/symbolNotes.ts';
 import { isSynthetic } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { formatDay } from './calendar.ts';
 import { amountsIn, direction, formatChange, formatPrice, inColor } from './formatNumber.ts';
@@ -23,6 +24,7 @@ export function SymbolCard() {
   const [open, setOpen] = useState(true);
   const flash = usePriceFlash(quote?.last ?? null, symbol);
   const note = useSymbolNote(symbol);
+  const replayed = useReplayStore(replayedSymbol) === symbol;
   if (info === undefined) return null;
   const last = quote?.last ?? null;
   const tone = styles[direction(quote?.change ?? null)] ?? '';
@@ -99,6 +101,18 @@ export function SymbolCard() {
             >
               <StickyNote size={12} aria-hidden="true" />
               {note === undefined ? 'Add note' : 'Edit note'}
+            </button>
+            <button
+              type="button"
+              className={styles.noteEdit}
+              disabled={replayed}
+              title={replayed ? 'After the replay' : 'What you hold, did and wrote of it'}
+              onClick={() => {
+                useUiStore.getState().openPage('symbol', symbol);
+              }}
+            >
+              <FileText size={12} aria-hidden="true" />
+              Open its page
             </button>
           </div>
         </div>

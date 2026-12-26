@@ -41,6 +41,19 @@ describe('the address (UX9)', () => {
       expect(parseRoute(`#/day/${wrong}`)).toEqual({ ...day, tab: null });
   });
 
+  it('has the symbol of a symbol’s page in it (WV7), whatever its letters', () => {
+    for (const tab of ['AAPL', '^GSPC', 'BRK/B', 'EURILS=X', 'SYN:AAPL_TSLA', 'a%b'])
+      expect(parseRoute(formatRoute({ view: 'symbol', tab, profile: null }))).toEqual({
+        view: 'symbol',
+        tab,
+        profile: null,
+      });
+    expect(formatRoute({ view: 'symbol', tab: 'BRK/B', profile: null })).toBe('#/symbol/BRK%2FB');
+    // With no symbol, or a broken one, the page shows the chart's.
+    for (const none of ['#/symbol', '#/symbol/', '#/symbol/%E0%A4%A'])
+      expect(parseRoute(none)).toEqual({ view: 'symbol', tab: null, profile: null });
+  });
+
   it('reads an address back, Research as an alias of Sectors', () => {
     expect(parseRoute('#/agents/accounts/long_term')).toEqual({
       view: 'agents',

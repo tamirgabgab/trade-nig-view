@@ -47,11 +47,17 @@ function queryPair(query: string, symbols: readonly SymbolInfo[]): SymbolInfo | 
   };
 }
 
-/** Modal symbol search: type to filter, arrows to move, Enter to pick, Esc to close. */
+/** Modal symbol search, for the chart, a comparison, the watchlist or a symbol's page (WV7): type to filter, arrows to move, Enter to pick, Esc to close. */
 export function SymbolSearchDialog() {
   const mode = useUiStore((s) =>
-    s.modal === 'symbols' || s.modal === 'watchlistAdd' || s.modal === 'compare' ? s.modal : null,
+    s.modal === 'symbols' ||
+    s.modal === 'watchlistAdd' ||
+    s.modal === 'compare' ||
+    s.modal === 'symbolPage'
+      ? s.modal
+      : null,
   );
+  const paged = useUiStore((s) => s.pageTabs.symbol);
   const compare = useChartStore((s) => s.compare);
   const addCompare = useChartStore((s) => s.addCompare);
   const periodsFull = useChartStore((s) => s.periods.length >= MAX_PERIODS);
@@ -91,6 +97,7 @@ export function SymbolSearchDialog() {
   if (shown === null) return null;
   const adding = shown.mode === 'watchlistAdd';
   const comparing = shown.mode === 'compare';
+  const paging = shown.mode === 'symbolPage';
   const inList = new Set(editor.active?.sections.flatMap((s) => s.symbols) ?? []);
   const close = () => {
     closeModal(shown.mode);
@@ -104,10 +111,18 @@ export function SymbolSearchDialog() {
           ? 'Compare with'
           : adding
             ? `Add to ${editor.active?.name ?? 'the watchlist'}`
-            : 'Symbol search'
+            : paging
+              ? 'Open the page of a symbol'
+              : 'Symbol search'
       }
       icon={<Search size={16} />}
-      guide={adding ? 'guide-chart#the-watchlist' : 'guide-chart#symbol-and-compare'}
+      guide={
+        adding
+          ? 'guide-chart#the-watchlist'
+          : paging
+            ? 'guide-chart#the-page-of-a-symbol'
+            : 'guide-chart#symbol-and-compare'
+      }
       inputLabel="Symbol"
       listLabel="Matching symbols"
       placeholder="e.g. NVDA, nvidia or AAPL/SPY"
@@ -123,7 +138,7 @@ export function SymbolSearchDialog() {
             ? compare.includes(info.symbol)
             : adding
               ? inList.has(info.symbol)
-              : info.symbol === current
+              : info.symbol === (paging ? (paged ?? current) : current)
         )
           ? 'true'
           : undefined,
@@ -159,6 +174,8 @@ export function SymbolSearchDialog() {
             useUiStore
               .getState()
               .showToast(`Added ${info.display} to ${editor.active?.name ?? 'the watchlist'}`);
+          } else if (paging) {
+            useUiStore.getState().openPage('symbol', symbol);
           } else if (isPair(info)) {
             chartPair(symbol);
           } else {
