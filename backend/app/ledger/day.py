@@ -52,6 +52,11 @@ class Move:
     flow: float
     #: The last close's day; None: it had no session.
     day: date | None
+    #: Of the days: the close before the session (-1: before them all), and the last one.
+    start: int = 0
+    end: int = 0
+    #: What a balance typed in the session corrected (the rest's): not in the change.
+    corrected: float = 0.0
 
 
 def newest(prices: Iterable[Prices | None], today: date) -> date:
@@ -109,7 +114,7 @@ def moves(
         if max(abs(value(h, end)), abs(before), abs(put_in)) > EMPTY:  # not one sold long ago
             made = perf.split(h, x, a + 1, b)
             on = None if had is None else had[1]
-            out.append(Move(account.id, symbol, value(h, end), *made, before, put_in, on))
+            out.append(Move(account.id, symbol, value(h, end), *made, before, put_in, on, a, b))
     fund = None if v.holdings else account.basket
     members = () if fund is None else (session(price_of(s), by) for s, _ in fund.members)
     # The day of the basket's newest close alone: its markets need not have traded the day before.
@@ -117,11 +122,14 @@ def moves(
     had = session(dollar, days[-1]) if on is None else (on - timedelta(days=1), on)
     a, b = map(index, had or (days[-1] - timedelta(days=1), days[-1]))
     prices, usd = perf.split(rest, x, a + 1, b)
+    corrected = 0.0
     for g in v.anchors:
         if g.anchored and a < (i := index(g.day)) <= b:
-            prices -= (g.balance - g.estimate) * (float(x[i]) if g.currency == "USD" else 1.0)
+            corrected += (g.balance - g.estimate) * (float(x[i]) if g.currency == "USD" else 1.0)
     now = value(rest, end)
-    return [*out, Move(account.id, None, now, prices, usd, value(v, a), flow(v, a, b), on)]
+    made = (prices - corrected, usd)
+    was = (value(v, a), flow(v, a, b))
+    return [*out, Move(account.id, None, now, *made, *was, on, a, b, corrected)]
 
 
 def base(before: float, flow: float) -> float:

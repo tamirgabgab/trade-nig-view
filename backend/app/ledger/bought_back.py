@@ -75,6 +75,8 @@ class Counted:
     #: Each loss at risk: its symbol, its sale's day and its shekels, above 0 (none under
     #: ``count``).
     risks: list[tuple[str, date, float]]
+    #: Of each of ``sold``, the row it is of (WV8 explains them).
+    of: list[Row] = field(default_factory=list[Row], compare=False)
 
     @property
     def at_risk(self) -> float:
@@ -137,25 +139,29 @@ class BuyBacks:
         is not counted and ``rows`` sell the units that had replaced it, it counts again: it is
         then in the answer too, so the year moves as if ``rows`` were written in the ledger."""
         if self.rule == "count":
-            whole = [(r.piece.day, r.taxable, r.abroad) for r in rows if not r.exempt]
-            return Counted(whole, whole, whole, [])
+            of = [r for r in rows if not r.exempt]
+            whole = [(r.piece.day, r.taxable, r.abroad) for r in of]
+            return Counted(whole, whole, whole, [], of)
         symbols = {r.piece.symbol for r in rows}
         earlier = [r for r in before if r.piece.symbol in symbols]
         shares = self.shares([*earlier, *rows])
         whole: list[Sold] = []
         without: list[Sold] = []
         risks: list[tuple[str, date, float]] = []
+        of: list[Row] = []
         if self.rule == "exclude":
             for r, was, now in zip(earlier, self.shares(earlier), shares, strict=False):
                 if now < was and r.taxable is not None:
                     whole.append((r.piece.day, r.taxable * (was - now), r.abroad))
+                    of.append(r)
             without += whole
         for r, share in zip(rows, shares[len(earlier) :], strict=True):
             if r.exempt:
                 continue
             day, value = r.piece.day, r.taxable
+            of.append(r)
             whole.append((day, value, r.abroad))
             without.append((day, value if value is None else value * (1.0 - share), r.abroad))
             if value is not None and share > 0.0:
                 risks.append((r.piece.symbol, day, -value * share))
-        return Counted(without if self.rule == "exclude" else whole, without, whole, risks)
+        return Counted(without if self.rule == "exclude" else whole, without, whole, risks, of)

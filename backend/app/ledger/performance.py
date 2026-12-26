@@ -95,6 +95,9 @@ class Prices:
     read: date | None = None
     typed: bool = False
     splits: tuple[Txn, ...] = ()
+    #: The provider of the bars, and the symbol they are charted by ("": not bars).
+    source: str = ""
+    symbol: str = ""
 
     def at(self, day: int) -> int:
         """The index of the last close on or before ``day`` (-1: none)."""
@@ -141,6 +144,20 @@ class Anchor:
 
 
 @dataclass(slots=True)
+class Path:
+    """How a fund's last value was reached, in the account's currency: its last balance (None: none
+    typed), what each row since added, and what its basket made less its yearly fee."""
+
+    balance: tuple[Txn, float] | None = None
+    rows: list[tuple[Txn, float]] = field(default_factory=list[tuple[Txn, float]])
+    grown: float = 0.0
+
+    def moved(self, t: Txn, amount: float) -> float:
+        self.rows.append((t, amount))
+        return amount
+
+
+@dataclass(slots=True)
 class Values:
     """An account's (or several accounts') value and flows by day, per currency part."""
 
@@ -156,6 +173,10 @@ class Values:
     holdings: dict[str, Values] = field(
         default_factory=lambda: dict[str, Values]()  # noqa: PLW0108 - not a name yet
     )
+    #: Of an account of securities: the cash its trades lacked, by currency, counted as put in.
+    put_in: dict[Currency, float] = field(default_factory=dict[Currency, float])
+    #: Of an account of balances.
+    path: Path | None = None
 
     @classmethod
     def zeros(cls, n: int) -> Values:
@@ -203,7 +224,7 @@ def _flows_of(t: Txn) -> list[tuple[Currency, float]]:
             return []
 
 
-def _put_into_holding(t: Txn) -> list[tuple[Currency, float]]:
+def put_into_holding(t: Txn) -> list[tuple[Currency, float]]:
     """What ``t`` takes from the cash for its symbol (below 0: gives it), or an opening lot's
     cost, which no cash paid."""
     if t.symbol is None:
@@ -274,6 +295,44 @@ class Flags:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class UnitPrice:
+    """What a unit is worth in its holding's currency: ``close`` times ``factor`` (the splits
+    between the close's day and the one asked for), times ``rate`` when the bars are in dollars and
+    the holding in shekels, over it the other way (None: one currency)."""
+
+    day: date
+    close: float
+    factor: float
+    rate: float | None = None
+    over: bool = False
+
+    @property
+    def value(self) -> float:
+        close = self.close * self.factor
+        if self.rate is None:
+            return close
+        return close / self.rate if self.over else close * self.rate
+
+
+def unit_price(
+    prices: Prices | None, d: date, splits: Iterable[Txn], currency: Currency, rate: float
+) -> UnitPrice | None:
+    """A unit's price on ``d``, of a holding in ``currency`` (``splits``: its account's of the
+    symbol); None before any close."""
+    at = -1 if prices is None else prices.at(d.toordinal())
+    if prices is None or at < 0:
+        return None
+    same = prices.currency == currency
+    return UnitPrice(
+        date.fromordinal(int(prices.days[at])),
+        float(prices.close[at]),
+        split_factor(splits, prices, d),
+        None if same else rate,
+        currency == "USD",
+    )
+
+
 def holding_value(
     h: book.Holding,
     prices: Prices | None,
@@ -282,23 +341,18 @@ def holding_value(
     rate: float,
     flags: Flags,
 ) -> float:
-    """A holding's value on ``d`` in its currency: its units at the close (``splits``: the
-    account's of the symbol; in the holding's currency at ``rate`` when the bars are in the
-    other), or its cost before any close (flagged)."""
-    n = d.toordinal()
-    at = -1 if prices is None else prices.at(n)
+    """A holding's value on ``d`` in its currency: its units at ``unit_price``, or its cost before
+    any close (flagged)."""
     if prices is None:
         flags.unpriced.add(h.symbol)
         return h.cost
-    if at < 0:
+    price = unit_price(prices, d, splits, h.currency, rate)
+    if price is None:
         flags.before.setdefault(h.symbol, date.fromordinal(int(prices.days[0])))
         return h.cost
-    if n - int(prices.days[at]) > STALE_DAYS:
-        flags.stale.setdefault(h.symbol, date.fromordinal(int(prices.days[at])))
-    close = float(prices.close[at]) * split_factor(splits, prices, d)
-    if prices.currency != h.currency:
-        close = close * rate if prices.currency == "USD" else close / rate
-    return h.units * close
+    if (d - price.day).days > STALE_DAYS:
+        flags.stale.setdefault(h.symbol, price.day)
+    return h.units * price.value
 
 
 def securities(
@@ -334,7 +388,7 @@ def securities(
         for currency, amount in (f for t in today for f in _flows_of(t)):
             out.flow(currency, i, amount)
         for t in today:
-            for currency, amount in _put_into_holding(t):
+            for currency, amount in put_into_holding(t):
                 out.of(t.symbol or "").flow(currency, i, amount)
         for h in held:
             worth = holding_value(h, price_of(h.symbol), d, splits[h.symbol], x[i], flags)
@@ -360,6 +414,7 @@ def securities(
             ils, usd = float(out.ils[i]), float(out.usd[i])
             computed = ils + usd * x[i] if t.currency == "ILS" else ils / x[i] + usd
             out.anchors.append(Anchor(account.id, d, t.amount or 0.0, computed, t.currency, False))
+    out.put_in = dict(put_in)
     out.warnings += flags.lines()
     out.warnings += [
         f"{c} cash below 0 (no deposit typed): the shortfall counted as money put in"
@@ -438,7 +493,7 @@ def balances(
             return value
         return value / x[i] if t.currency == "USD" else value * x[i]
 
-    v = 0.0
+    v, path = 0.0, Path()
     for i, d in enumerate(days):
         n = d.toordinal()
         today = by_day.get(d, [])
@@ -446,19 +501,21 @@ def balances(
         for t in today:  # the flows at the day's start (module docstring)
             amount = t.amount or 0.0
             if t.kind == "deposit":
-                v += own(t, amount, i) * deposit_kept
+                v += path.moved(t, own(t, amount, i) * deposit_kept)
                 out.flow(t.currency, i, amount)
             elif t.kind == "withdrawal":
-                v -= own(t, amount, i)
+                v += path.moved(t, -own(t, amount, i))
                 out.flow(t.currency, i, -amount)
         if v > EMPTY and basket is not None:
-            v *= (1.0 + _basket_return(members, n, c, x, i, basket.hedged, late, d)) * daily_fee
+            r = (1.0 + _basket_return(members, n, c, x, i, basket.hedged, late, d)) * daily_fee
+            path.grown += v * (r - 1.0)
+            v *= r
         for t in today:
             amount = t.amount or 0.0
             if t.kind in ("fee", "tax"):
-                v -= own(t, amount, i)
+                v += path.moved(t, -own(t, amount, i))
             elif t.kind in ("dividend", "interest"):
-                v += own(t, amount - t.tax, i)
+                v += path.moved(t, own(t, amount - t.tax, i))
         for t in (t for t in today if t.kind == "balance"):  # the end of its day
             amount = t.amount or 0.0
             if held:
@@ -467,7 +524,9 @@ def balances(
                 out.flow(t.currency, i, amount - theirs(t, v, i))
             held = True
             v = own(t, amount, i)
+            path = Path((t, v))
         out.add(c, i, v)
+    out.path = path
     out.warnings += [f"{s}: no price, left out of the basket" for s in sorted(missing)]
     out.warnings += [f"{s}: no bar before {d}, 0 in the basket until then" for s, d in late.items()]
     return out

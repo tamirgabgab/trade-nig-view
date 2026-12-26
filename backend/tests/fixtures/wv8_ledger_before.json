@@ -1,0 +1,769 @@
+{
+ "overview": {
+  "total": {
+   "value": 933431.7125518053,
+   "day": {
+    "amount": 5601.552085080903,
+    "base": 932510.4230763674,
+    "prices": 3582.3440850808934,
+    "dollar": 2019.20800000001
+   },
+   "closes_from": "2026-11-20",
+   "closes_to": "2026-11-20",
+   "still": [
+    "LOST",
+    "PRIV",
+    "XLF",
+    "Old policy"
+   ],
+   "start": "2022-05-10",
+   "profit": 146835.2835518052,
+   "twr_pct": 275.4966495759817,
+   "gain": 76666.21676666668,
+   "gain_pct": 47.57816942072,
+   "no_gain": [
+    "LOST"
+   ]
+  },
+  "accounts": {
+   "2": {
+    "value": 93248.16360000001,
+    "day": {
+     "amount": 3486.606880000005,
+     "base": 93192.40984000001,
+     "prices": 2364.3868800000037,
+     "dollar": 1122.2200000000012
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2022-05-10",
+    "profit": 58651.73460000001,
+    "twr_pct": 232.34903033347237,
+    "gain": 58651.73460000001,
+    "gain_pct": 169.53118080481664,
+    "no_gain": []
+   },
+   "1": {
+    "value": 430334.9655,
+    "day": {
+     "amount": 2463.667600000009,
+     "base": 430214.8857,
+     "prices": 1566.6796,
+     "dollar": 896.9880000000089
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [
+     "LOST",
+     "PRIV",
+     "XLF"
+    ],
+    "start": "2023-01-10",
+    "profit": 14334.96550000005,
+    "twr_pct": 3.9014239839412213,
+    "gain": 13387.442166666664,
+    "gain_pct": 12.199130552477428,
+    "no_gain": [
+     "LOST"
+    ]
+   },
+   "6": {
+    "value": 41322.95925,
+    "day": {
+     "amount": -1151.3613999999989,
+     "base": 41298.25195,
+     "prices": -1566.546,
+     "dollar": 415.1846000000012
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2025-01-06",
+    "profit": 4962.95925,
+    "twr_pct": 13.649502887788856,
+    "gain": 5996.009249999999,
+    "gain_pct": 25.566937216977507,
+    "no_gain": []
+   },
+   "5": {
+    "value": 48000.0,
+    "day": {
+     "amount": 0.0,
+     "base": 48000.0,
+     "prices": 0.0,
+     "dollar": 0.0
+    },
+    "closes_from": null,
+    "closes_to": null,
+    "still": [
+     "Old policy"
+    ],
+    "start": "2025-02-01",
+    "profit": 0.0,
+    "twr_pct": 0.0,
+    "gain": 0.0,
+    "gain_pct": null,
+    "no_gain": []
+   },
+   "4": {
+    "value": 327221.5434518053,
+    "day": {
+     "amount": -85.4423949191114,
+     "base": 326476.08753636735,
+     "prices": -85.4423949191114,
+     "dollar": 0.0
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2024-01-01",
+    "profit": 69221.54345180531,
+    "twr_pct": 27.495031292507612,
+    "gain": 0.0,
+    "gain_pct": null,
+    "no_gain": []
+   },
+   "3": {
+    "value": 34627.04,
+    "day": {
+     "amount": -263.27999999999884,
+     "base": 34627.04,
+     "prices": -263.27999999999884,
+     "dollar": 0.0
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2024-09-02",
+    "profit": 4627.040000000001,
+    "twr_pct": 15.423466666666519,
+    "gain": 4627.040000000001,
+    "gain_pct": 27.541904761904767,
+    "no_gain": []
+   }
+  },
+  "holdings": [
+   {
+    "account_id": 1,
+    "symbol": "AAPL",
+    "price": 23.56,
+    "currency": "USD",
+    "value": 63046.560000000005,
+    "weight_pct": 6.754276628082843,
+    "day": {
+     "amount": 1301.9200000000008,
+     "base": 61386.528,
+     "prices": 478.944,
+     "dollar": 822.9760000000007
+    },
+    "gain": 11428.065000000002,
+    "gain_pct": 22.139477332688607
+   },
+   {
+    "account_id": 1,
+    "symbol": "JPM",
+    "price": 319.8489,
+    "currency": "ILS",
+    "value": 6396.978,
+    "weight_pct": 0.6853182631337875,
+    "day": {
+     "amount": 67.73559999999998,
+     "base": 6292.906800000001,
+     "prices": 67.73559999999998,
+     "dollar": 0.0
+    },
+    "gain": 284.97800000000007,
+    "gain_pct": 4.662598167539268
+   },
+   {
+    "account_id": 1,
+    "symbol": "LOST",
+    "price": null,
+    "currency": "ILS",
+    "value": 4000.0,
+    "weight_pct": 0.42852625920163395,
+    "day": null,
+    "gain": null,
+    "gain_pct": null
+   },
+   {
+    "account_id": 1,
+    "symbol": "PRIV",
+    "price": 151.5,
+    "currency": "ILS",
+    "value": 15150.0,
+    "weight_pct": 1.6230432067261886,
+    "day": null,
+    "gain": 3150.0,
+    "gain_pct": 26.25
+   },
+   {
+    "account_id": 1,
+    "symbol": "TEVA.TA",
+    "price": 30.93,
+    "currency": "ILS",
+    "value": 30930.0,
+    "weight_pct": 3.3135792992766344,
+    "day": {
+     "amount": 1020.0,
+     "base": 29910.0,
+     "prices": 1020.0,
+     "dollar": 0.0
+    },
+    "gain": -2186.6666666666715,
+    "gain_pct": -6.602918973326637
+   },
+   {
+    "account_id": 1,
+    "symbol": "XLF",
+    "price": 45.47,
+    "currency": "USD",
+    "value": 7604.8575,
+    "weight_pct": 0.8147202840591224,
+    "day": null,
+    "gain": 711.065833333334,
+    "gain_pct": 10.314582565230804
+   },
+   {
+    "account_id": 2,
+    "symbol": "AAPL",
+    "price": 23.56,
+    "currency": "USD",
+    "value": 3940.4100000000003,
+    "weight_pct": 0.42214228925517766,
+    "day": {
+     "amount": 81.37000000000005,
+     "base": 3836.658,
+     "prices": 29.934,
+     "dollar": 51.43600000000004
+    },
+    "gain": -194.4699999999998,
+    "gain_pct": -4.703159462910647
+   },
+   {
+    "account_id": 2,
+    "symbol": "NVDA",
+    "price": 834.34,
+    "currency": "USD",
+    "value": 89307.75360000001,
+    "weight_pct": 9.567679391977316,
+    "day": {
+     "amount": 3405.2368800000045,
+     "base": 85395.23800000001,
+     "prices": 2334.4528800000035,
+     "dollar": 1070.784000000001
+    },
+    "gain": 58846.20460000001,
+    "gain_pct": 193.18191796484152
+   },
+   {
+    "account_id": 3,
+    "symbol": "TA35.TA",
+    "price": 2678.38,
+    "currency": "ILS",
+    "value": 21427.04,
+    "weight_pct": 2.2955123242409448,
+    "day": {
+     "amount": -263.27999999999884,
+     "base": 21690.32,
+     "prices": -263.27999999999884,
+     "dollar": 0.0
+    },
+    "gain": 4627.040000000001,
+    "gain_pct": 27.541904761904767
+   },
+   {
+    "account_id": 6,
+    "symbol": "MSFT",
+    "price": 586.91,
+    "currency": "USD",
+    "value": 29448.20925,
+    "weight_pct": null,
+    "day": {
+     "amount": -1158.4613999999997,
+     "base": 30439.401299999998,
+     "prices": -1566.546,
+     "dollar": 408.08460000000036
+    },
+    "gain": 5996.009249999999,
+    "gain_pct": 25.566937216977507
+   }
+  ]
+ },
+ "if_sold": {
+  "value": 933431.7125518053,
+  "fees": 98.50271640000001,
+  "tax": 17396.328097612484,
+  "after_tax": 915936.8817377929,
+  "holdings": [
+   {
+    "account_id": 1,
+    "symbol": "AAPL",
+    "value": 63046.560000000005,
+    "gain": 11428.065000000002,
+    "fee": 50.437248000000004,
+    "tax": 2473.573604666668
+   },
+   {
+    "account_id": 1,
+    "symbol": "JPM",
+    "value": 6396.978,
+    "gain": 284.97800000000007,
+    "fee": 5.1175824,
+    "tax": 0.0
+   },
+   {
+    "account_id": 1,
+    "symbol": "PRIV",
+    "value": 15150.0,
+    "gain": 3150.0,
+    "fee": 12.120000000000001,
+    "tax": 221.9472598928287
+   },
+   {
+    "account_id": 1,
+    "symbol": "TEVA.TA",
+    "value": 30930.0,
+    "gain": -2186.6666666666715,
+    "fee": 24.744,
+    "tax": 0.0
+   },
+   {
+    "account_id": 1,
+    "symbol": "XLF",
+    "value": 7604.8575,
+    "gain": 711.065833333334,
+    "fee": 6.083886000000001,
+    "tax": 0.0
+   },
+   {
+    "account_id": 2,
+    "symbol": "AAPL",
+    "value": 3940.4100000000003,
+    "gain": -194.4699999999998,
+    "fee": 0.0,
+    "tax": 0.0
+   },
+   {
+    "account_id": 2,
+    "symbol": "NVDA",
+    "value": 89307.75360000001,
+    "gain": 58846.20460000001,
+    "fee": 0.0,
+    "tax": 14332.828066666665
+   },
+   {
+    "account_id": 3,
+    "symbol": "TA35.TA",
+    "value": 21427.04,
+    "gain": 4627.040000000001,
+    "fee": 0.0,
+    "tax": 0.0
+   }
+  ],
+  "whole": [
+   "LOST (no price)",
+   "Old policy",
+   "Pension"
+  ],
+  "not_modelled": [
+   "The surtax (3% above the yearly threshold, 2% more on capital income above it): type your yearly income in Settings > Tax to count it",
+   "The foreign tax an earlier year left, credited in a later one (section 205A)",
+   "A substantial shareholder's 30%",
+   "The annual return a carried loss needs",
+   "Your bank's own set-off during the year",
+   "A lot other than the oldest, when you prove to the assessing officer which one was sold (regulation 5 of 2002)"
+  ],
+  "warnings": [
+   "USD cash below 0 (no deposit typed): the shortfall counted as money put in",
+   "LOST: no price, counted at its cost",
+   "PRIV: at its cost before its first bar (2025-12-31)",
+   "PRIV: price carried from 2025-12-31",
+   "XLF: price carried from 2026-10-30"
+  ]
+ },
+ "if_sold_surtax": {
+  "value": 933431.7125518053,
+  "fees": 98.50271640000001,
+  "tax": 17396.328097612484,
+  "after_tax": 915936.8817377929,
+  "holdings": [
+   {
+    "account_id": 1,
+    "symbol": "AAPL",
+    "value": 63046.560000000005,
+    "gain": 11428.065000000002,
+    "fee": 50.437248000000004,
+    "tax": 2473.573604666668
+   },
+   {
+    "account_id": 1,
+    "symbol": "JPM",
+    "value": 6396.978,
+    "gain": 284.97800000000007,
+    "fee": 5.1175824,
+    "tax": 0.0
+   },
+   {
+    "account_id": 1,
+    "symbol": "PRIV",
+    "value": 15150.0,
+    "gain": 3150.0,
+    "fee": 12.120000000000001,
+    "tax": 221.9472598928287
+   },
+   {
+    "account_id": 1,
+    "symbol": "TEVA.TA",
+    "value": 30930.0,
+    "gain": -2186.6666666666715,
+    "fee": 24.744,
+    "tax": 0.0
+   },
+   {
+    "account_id": 1,
+    "symbol": "XLF",
+    "value": 7604.8575,
+    "gain": 711.065833333334,
+    "fee": 6.083886000000001,
+    "tax": 0.0
+   },
+   {
+    "account_id": 2,
+    "symbol": "AAPL",
+    "value": 3940.4100000000003,
+    "gain": -194.4699999999998,
+    "fee": 0.0,
+    "tax": 0.0
+   },
+   {
+    "account_id": 2,
+    "symbol": "NVDA",
+    "value": 89307.75360000001,
+    "gain": 58846.20460000001,
+    "fee": 0.0,
+    "tax": 14332.828066666665
+   },
+   {
+    "account_id": 3,
+    "symbol": "TA35.TA",
+    "value": 21427.04,
+    "gain": 4627.040000000001,
+    "fee": 0.0,
+    "tax": 0.0
+   }
+  ],
+  "whole": [
+   "LOST (no price)",
+   "Old policy",
+   "Pension"
+  ],
+  "not_modelled": [
+   "The foreign tax an earlier year left, credited in a later one (section 205A)",
+   "A substantial shareholder's 30%",
+   "The annual return a carried loss needs",
+   "Your bank's own set-off during the year",
+   "A lot other than the oldest, when you prove to the assessing officer which one was sold (regulation 5 of 2002)"
+  ],
+  "warnings": [
+   "USD cash below 0 (no deposit typed): the shortfall counted as money put in",
+   "LOST: no price, counted at its cost",
+   "PRIV: at its cost before its first bar (2025-12-31)",
+   "PRIV: price carried from 2025-12-31",
+   "XLF: price carried from 2026-10-30"
+  ]
+ },
+ "ahead": {
+  "total": {
+   "value": 938010.8121270923,
+   "day": {
+    "amount": 5527.540085080895,
+    "base": 935763.3439363673,
+    "prices": 3582.3440850808934,
+    "dollar": 1945.1960000000017
+   },
+   "closes_from": "2026-11-20",
+   "closes_to": "2026-11-20",
+   "still": [
+    "LOST",
+    "PRIV",
+    "XLF",
+    "Old policy"
+   ],
+   "start": "2022-05-10",
+   "profit": 151414.38312709215,
+   "twr_pct": 277.33870885624174,
+   "gain": 78441.09406666666,
+   "gain_pct": 47.760803875614606,
+   "no_gain": [
+    "LOST"
+   ]
+  },
+  "accounts": {
+   "2": {
+    "value": 94223.8544,
+    "day": {
+     "amount": 3486.606880000005,
+     "base": 94223.8544,
+     "prices": 2364.3868800000037,
+     "dollar": 1122.2200000000012
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2022-05-10",
+    "profit": 59627.42539999999,
+    "twr_pct": 235.8265239244055,
+    "gain": 59627.4254,
+    "gain_pct": 172.3513874799044,
+    "no_gain": []
+   },
+   "1": {
+    "value": 432429.362,
+    "day": {
+     "amount": 2389.6556000000005,
+     "base": 432436.36199999996,
+     "prices": 1566.6796,
+     "dollar": 822.9760000000007
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [
+     "LOST",
+     "PRIV",
+     "XLF"
+    ],
+    "start": "2023-01-10",
+    "profit": 16429.361999999965,
+    "twr_pct": 4.407101644793454,
+    "gain": 14186.628666666656,
+    "gain_pct": 12.572233969664552,
+    "no_gain": [
+     "LOST"
+    ]
+   },
+   "6": {
+    "value": 41755.337,
+    "day": {
+     "amount": -1158.4613999999997,
+     "base": 41755.337,
+     "prices": -1566.546,
+     "dollar": 408.08460000000036
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2025-01-06",
+    "profit": 5395.3369999999995,
+    "twr_pct": 14.838660616061672,
+    "gain": 6304.136999999999,
+    "gain_pct": 26.88079156752884,
+    "no_gain": []
+   },
+   "5": {
+    "value": 48000.0,
+    "day": {
+     "amount": 0.0,
+     "base": 48000.0,
+     "prices": 0.0,
+     "dollar": 0.0
+    },
+    "closes_from": null,
+    "closes_to": null,
+    "still": [
+     "Old policy"
+    ],
+    "start": "2025-02-01",
+    "profit": 0.0,
+    "twr_pct": 0.0,
+    "gain": 0.0,
+    "gain_pct": null,
+    "no_gain": []
+   },
+   "4": {
+    "value": 328730.5557270922,
+    "day": {
+     "amount": -85.4423949191114,
+     "base": 326476.08753636735,
+     "prices": -85.4423949191114,
+     "dollar": 0.0
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2024-01-01",
+    "profit": 70730.5557270922,
+    "twr_pct": 28.082986367925233,
+    "gain": 0.0,
+    "gain_pct": null,
+    "no_gain": []
+   },
+   "3": {
+    "value": 34627.04,
+    "day": {
+     "amount": -263.27999999999884,
+     "base": 34627.04,
+     "prices": -263.27999999999884,
+     "dollar": 0.0
+    },
+    "closes_from": "2026-11-20",
+    "closes_to": "2026-11-20",
+    "still": [],
+    "start": "2024-09-02",
+    "profit": 4627.040000000001,
+    "twr_pct": 15.423466666666519,
+    "gain": 4627.040000000001,
+    "gain_pct": 27.541904761904767,
+    "no_gain": []
+   }
+  },
+  "holdings": [
+   {
+    "account_id": 1,
+    "symbol": "AAPL",
+    "price": 23.56,
+    "currency": "USD",
+    "value": 63706.24,
+    "weight_pct": 6.791631735623145,
+    "day": {
+     "amount": 1301.9200000000008,
+     "base": 61386.528,
+     "prices": 478.944,
+     "dollar": 822.9760000000007
+    },
+    "gain": 12087.744999999995,
+    "gain_pct": 23.417468874286232
+   },
+   {
+    "account_id": 1,
+    "symbol": "JPM",
+    "price": 323.1956,
+    "currency": "ILS",
+    "value": 6463.912,
+    "weight_pct": 0.6891084747031889,
+    "day": {
+     "amount": 67.73559999999998,
+     "base": 6292.906800000001,
+     "prices": 67.73559999999998,
+     "dollar": 0.0
+    },
+    "gain": 351.91200000000026,
+    "gain_pct": 5.75772251308901
+   },
+   {
+    "account_id": 1,
+    "symbol": "LOST",
+    "price": null,
+    "currency": "ILS",
+    "value": 4000.0,
+    "weight_pct": 0.4264343169914373,
+    "day": null,
+    "gain": null,
+    "gain_pct": null
+   },
+   {
+    "account_id": 1,
+    "symbol": "PRIV",
+    "price": 151.5,
+    "currency": "ILS",
+    "value": 15150.0,
+    "weight_pct": 1.6151199756050687,
+    "day": null,
+    "gain": 3150.0,
+    "gain_pct": 26.25
+   },
+   {
+    "account_id": 1,
+    "symbol": "TEVA.TA",
+    "price": 30.93,
+    "currency": "ILS",
+    "value": 34023.0,
+    "weight_pct": 3.6271436917499176,
+    "day": {
+     "amount": 1020.0,
+     "base": 29910.0,
+     "prices": 1020.0,
+     "dollar": 0.0
+    },
+    "gain": -2193.6666666666715,
+    "gain_pct": -6.057063966866096
+   },
+   {
+    "account_id": 1,
+    "symbol": "XLF",
+    "price": 45.47,
+    "currency": "USD",
+    "value": 7684.429999999999,
+    "weight_pct": 0.8192261646296275,
+    "day": null,
+    "gain": 790.6383333333333,
+    "gain_pct": 11.468845760980592
+   },
+   {
+    "account_id": 2,
+    "symbol": "AAPL",
+    "price": 23.56,
+    "currency": "USD",
+    "value": 3981.64,
+    "weight_pct": 0.4244769834764466,
+    "day": {
+     "amount": 81.37000000000005,
+     "base": 3836.658,
+     "prices": 29.934,
+     "dollar": 51.43600000000004
+    },
+    "gain": -153.24000000000024,
+    "gain_pct": -3.7060325813566593
+   },
+   {
+    "account_id": 2,
+    "symbol": "NVDA",
+    "price": 834.34,
+    "currency": "USD",
+    "value": 90242.2144,
+    "weight_pct": 9.620594265364712,
+    "day": {
+     "amount": 3405.2368800000045,
+     "base": 85395.23800000001,
+     "prices": 2334.4528800000035,
+     "dollar": 1070.784000000001
+    },
+    "gain": 59780.6654,
+    "gain_pct": 196.24959124698483
+   },
+   {
+    "account_id": 3,
+    "symbol": "TA35.TA",
+    "price": 2678.38,
+    "currency": "ILS",
+    "value": 21427.04,
+    "weight_pct": 2.284306291887052,
+    "day": {
+     "amount": -263.27999999999884,
+     "base": 21690.32,
+     "prices": -263.27999999999884,
+     "dollar": 0.0
+    },
+    "gain": 4627.040000000001,
+    "gain_pct": 27.541904761904767
+   },
+   {
+    "account_id": 6,
+    "symbol": "MSFT",
+    "price": 586.91,
+    "currency": "USD",
+    "value": 29756.337,
+    "weight_pct": null,
+    "day": {
+     "amount": -1158.4613999999997,
+     "base": 30439.401299999998,
+     "prices": -1566.546,
+     "dollar": 408.08460000000036
+    },
+    "gain": 6304.136999999999,
+    "gain_pct": 26.88079156752884
+   }
+  ]
+ }
+}

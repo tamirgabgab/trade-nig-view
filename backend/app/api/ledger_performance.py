@@ -214,7 +214,12 @@ def from_bars(service: BarService, info: SymbolInfo) -> perf.Prices | None:
     days = (frame.time // SECONDS_PER_DAY + EPOCH.toordinal()).astype(np.int64)
     currency: Currency = "ILS" if info.currency == "ILS" else "USD"
     read = ts_to_date(int(cached.fetched_at))
-    return perf.Prices(days, frame.close, frame.adj_close, currency, read=read)
+    return perf.Prices(
+        *(days, frame.close, frame.adj_close, currency),
+        read=read,
+        source=cached.source,
+        symbol=info.symbol,
+    )
 
 
 def _prices_of(
@@ -304,9 +309,9 @@ def market(
 
 
 def days_of(txns: Sequence[Txn]) -> list[date]:
-    """Every day from the first of ``txns`` to today, or to one typed ahead."""
-    typed = [t.day for t in txns]
-    return perf.calendar(min(typed), max([datetime.now(UTC).date(), *typed]))
+    """Every day from the first of ``txns`` (none: today) to today, or to one typed ahead."""
+    days = [datetime.now(UTC).date(), *(t.day for t in txns)]
+    return perf.calendar(min(days[1:], default=days[0]), max(days))
 
 
 def _gap(a: perf.Anchor) -> float | None:

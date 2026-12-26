@@ -386,14 +386,16 @@ class Taxed:
             self.interest,
         )
 
+    def year(self, year: int, sold: Sequence[Sold] = ()) -> TaxYear:
+        """The tax year ``year``, with ``sold`` sold as well."""
+        # A piece worth 0 keeps the year in the answer when nothing else happened in it.
+        nothing: Sold = (date(year, 1, 1), 0.0, False)
+        return next(y for y in self.years(year, [nothing, *sold]) if y.year == year)
+
     def added(self, year: int, sold: Sequence[Sold]) -> Added:
         """The tax of ``sold``, all of ``year``: the year with them less the year without
         (module docstring)."""
-        # A piece worth 0 keeps the year in the answer when nothing else happened in it.
-        nothing: Sold = (date(year, 1, 1), 0.0, False)
-        before, after = (
-            next(y for y in self.years(year, [nothing, *s]) if y.year == year) for s in ((), sold)
-        )
+        before, after = self.year(year), self.year(year, sold)
         return Added(
             year,
             after.due - before.due,

@@ -188,6 +188,8 @@ class Lot:
     units: float
     cost: float
     cost_ils: float | None
+    #: The row that bought it (WV8's explanation of its cost).
+    bought: Txn | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(slots=True)
@@ -296,7 +298,7 @@ def sell(holding: Holding, units: float, t: Txn) -> list[Piece]:
         left = 1.0 - part
         if left > UNITS_RTOL:
             cost_ils = None if lot.cost_ils is None else lot.cost_ils * left
-            kept.append(Lot(lot.day, lot.units - take, lot.cost * left, cost_ils))
+            kept.append(Lot(lot.day, lot.units - take, lot.cost * left, cost_ils, lot.bought))
     holding.lots = kept
     return pieces
 
@@ -349,7 +351,8 @@ def _trade(book: Book, t: Txn, rate: Rate) -> None:
     else:
         cost = (t.amount or 0.0) + t.fee
         usd = rate(t.day) if t.currency == "USD" else 1.0
-        holding.lots.append(Lot(t.day, t.units or 0.0, cost, None if usd is None else cost * usd))
+        cost_ils = None if usd is None else cost * usd
+        holding.lots.append(Lot(t.day, t.units or 0.0, cost, cost_ils, t))
 
 
 def replay(txns: Sequence[Txn], rate: Rate) -> Iterator[tuple[date, Book]]:

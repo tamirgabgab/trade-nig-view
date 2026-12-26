@@ -9,7 +9,7 @@ Personal, as the ledger (CLAUDE.md §10): no Claude tool reads it.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -89,86 +89,98 @@ def _change(moves: Sequence[last.Move], of: Sequence[last.Move]) -> LedgerDayCha
     )
 
 
-@router.get("/overview", response_model=LedgerOverview)
-def overview(
-    store: Store,
-    universe: Annotated[Universe, Depends(get_universe)],
-    service: Annotated[BarService, Depends(get_bar_service)],
-    macro: Annotated[MacroService, Depends(get_macro_service)],
-) -> LedgerOverview:
-    """The page's headline and Holdings' numbers of today, at the last closes."""
-    items = store.accounts()
-    accounts = engine_accounts(store, items)
-    names = {a.id: a.name for a in items}
-    txns = [t for t in store.transactions() if t.account_id in accounts]
-    days = days_of(txns) if txns else [datetime.now(UTC).date()]
-    m = market(store, universe, service, macro, days)
-    x = m.x
-    values = {a.id: perf.values(a, txns, days, m.price_of, x) for a in accounts.values()}
-    held = book.run(txns, m.rate).holdings
-    if not m.known:  # a dollar at one shekel would be nonsense
-        abroad = {a for a, v in values.items() if v.usd.any() or v.flow_usd.any()} | {
-            a
-            for (a, s), h in held.items()
-            if (p := m.price_of(s)) is not None and p.currency != h.currency
+class Face:
+    """The accounts today and what their numbers were computed from: the overview's, and those
+    ``/explain`` takes apart (WV8)."""
+
+    def __init__(
+        self, store: Store, universe: Universe, service: BarService, macro: MacroService
+    ) -> None:
+        items = store.accounts()
+        accounts = engine_accounts(store, items)
+        self.names = {a.id: a.name for a in items}
+        self.txns = [t for t in store.transactions() if t.account_id in accounts]
+        self.days = days = days_of(self.txns)
+        self.market = m = market(store, universe, service, macro, days)
+        self.x = m.x
+        self.values = {
+            a.id: perf.values(a, self.txns, days, m.price_of, m.x) for a in accounts.values()
         }
-        if any(not accounts[a].model for a in abroad):
-            raise LedgerRefusedError("No Bank of Israel dollar rate: the value in shekels needs it")
-        # A Model's dollars are in no total: it alone is left out.
-        accounts = {k: a for k, a in accounts.items() if k not in abroad}
-        held = {k: h for k, h in held.items() if k[0] in accounts}
-    dollar = m.dollar()
-    traded = {s for _, s in held} | {
-        s for a in accounts.values() if a.basket is not None for s, _ in a.basket.members
-    }
-    by = last.newest((m.price_of(s) for s in traded), days[-1])
-    moves = {
-        a.id: last.moves(a, values[a.id], days, m.price_of, x, dollar, by)
-        for a in accounts.values()
-    }
-    whole = sum(o.value for a in perf.accounts_of(accounts, None) for o in moves[a.id])
-    rows: list[LedgerHoldingNow] = []
-    for (account_id, symbol), h in sorted(held.items()):
-        own = next((o for o in moves[account_id] if o.symbol == symbol), None)
+        held = book.run(self.txns, m.rate).holdings
+        if not m.known:  # a dollar at one shekel would be nonsense
+            abroad = {a for a, v in self.values.items() if v.usd.any() or v.flow_usd.any()} | {
+                a
+                for (a, s), h in held.items()
+                if (p := m.price_of(s)) is not None and p.currency != h.currency
+            }
+            if any(not accounts[a].model for a in abroad):
+                raise LedgerRefusedError(
+                    "No Bank of Israel dollar rate: the value in shekels needs it"
+                )
+            # A Model's dollars are in no total: it alone is left out.
+            accounts = {k: a for k, a in accounts.items() if k not in abroad}
+            held = {k: h for k, h in held.items() if k[0] in accounts}
+        self.accounts, self.held = accounts, held
+        dollar = m.dollar()
+        traded = {s for _, s in held} | {
+            s for a in accounts.values() if a.basket is not None for s, _ in a.basket.members
+        }
+        by = last.newest((m.price_of(s) for s in traded), days[-1])
+        self.moves = {
+            a.id: last.moves(a, self.values[a.id], days, m.price_of, m.x, dollar, by)
+            for a in accounts.values()
+        }
+        #: Every real account together.
+        self.whole = sum(o.value for a in self.chosen(None) for o in self.moves[a.id])
+        self.rows = [r for key, h in sorted(held.items()) if (r := self._row(key, h)) is not None]
+
+    def chosen(self, account_id: int | None) -> list[perf.Account]:
+        return perf.accounts_of(self.accounts, account_id)
+
+    def fund(self, a: perf.Account) -> bool:
+        return perf.by_balances(a, [t for t in self.txns if t.account_id == a.id])
+
+    def _row(self, key: tuple[int, str], h: book.Holding) -> LedgerHoldingNow | None:
+        account_id, symbol = key
+        own = next((o for o in self.moves[account_id] if o.symbol == symbol), None)
         if own is None:
-            continue
-        v, prices, cost = values[account_id].holdings[symbol], m.price_of(symbol), h.cost_ils
-        priced = prices is not None and prices.at(days[-1].toordinal()) >= 0
+            return None
+        v, cost = self.values[account_id].holdings[symbol], h.cost_ils
+        prices = self.market.price_of(symbol)
+        priced = prices is not None and prices.at(self.days[-1].toordinal()) >= 0
         gain = own.value - cost if priced and cost is not None else None
-        rows.append(
-            LedgerHoldingNow(
-                account_id=account_id,
-                symbol=symbol,
-                price=float((v.ils if h.currency == "ILS" else v.usd)[-1]) / h.units
-                if priced
-                else None,
-                currency=h.currency,
-                value=own.value,
-                weight_pct=None
-                if accounts[account_id].model or whole <= perf.EMPTY
-                else 100.0 * own.value / whole,
-                day=None if own.day is None else _change([own], [own]),
-                gain=gain,
-                gain_pct=100.0 * gain / cost if gain is not None and cost else None,
-            )
+        return LedgerHoldingNow(
+            account_id=account_id,
+            symbol=symbol,
+            price=float((v.ils if h.currency == "ILS" else v.usd)[-1]) / h.units
+            if priced
+            else None,
+            currency=h.currency,
+            value=own.value,
+            weight_pct=None
+            if self.accounts[account_id].model or self.whole <= perf.EMPTY
+            else 100.0 * own.value / self.whole,
+            day=None if own.day is None else _change([own], [own]),
+            gain=gain,
+            gain_pct=100.0 * gain / cost if gain is not None and cost else None,
         )
 
-    def headline(account_id: int | None) -> LedgerHeadline:
-        chosen = perf.accounts_of(accounts, account_id)
-        mine = [o for a in chosen for o in moves[a.id]]
-        parts = perf.together((values[a.id] for a in chosen), len(days))
-        first = perf.first_index(*perf.in_view(parts, x, "ILS"))
-        since = None if first is None else perf.period("", days, parts, x, "ILS", None, first)
-        lines = [r for r in rows if r.account_id in {a.id for a in chosen}]
+    def headline(self, account_id: int | None) -> LedgerHeadline:
+        chosen = self.chosen(account_id)
+        mine = [o for a in chosen for o in self.moves[a.id]]
+        parts = perf.together((self.values[a.id] for a in chosen), len(self.days))
+        first = perf.first_index(*perf.in_view(parts, self.x, "ILS"))
+        since = (
+            None if first is None else perf.period("", self.days, parts, self.x, "ILS", None, first)
+        )
+        lines = [r for r in self.rows if r.account_id in {a.id for a in chosen}]
         cost = sum(r.value - r.gain for r in lines if r.gain is not None)
         gain = sum(r.gain for r in lines if r.gain is not None)
         closes = [o.day for o in mine if o.day is not None]
         funds = [
-            names[a.id]
+            self.names[a.id]
             for a in chosen
-            if a.basket is None
-            and perf.by_balances(a, [t for t in txns if t.account_id == a.id])
-            and moves[a.id][-1].value > perf.EMPTY
+            if a.basket is None and self.fund(a) and self.moves[a.id][-1].value > perf.EMPTY
         ]
         return LedgerHeadline(
             value=sum(o.value for o in mine),
@@ -184,8 +196,18 @@ def overview(
             no_gain=[r.symbol for r in lines if r.gain is None],
         )
 
+
+@router.get("/overview", response_model=LedgerOverview)
+def overview(
+    store: Store,
+    universe: Annotated[Universe, Depends(get_universe)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+) -> LedgerOverview:
+    """The page's headline and Holdings' numbers of today, at the last closes."""
+    face = Face(store, universe, service, macro)
     return LedgerOverview(
-        total=headline(None),
-        accounts={a: headline(a) for a in accounts},
-        holdings=rows,
+        total=face.headline(None),
+        accounts={a: face.headline(a) for a in face.accounts},
+        holdings=face.rows,
     )
