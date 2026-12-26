@@ -826,8 +826,7 @@ def _tase_preview(api: Api) -> str:
         f"ESLT.TA ({eslt['info']['name']}): daily from {eslt['first']}, 2 decimals, "
         f"{fmt(eslt['unpriced_days'], 'count')} of {fmt(eslt['open_days'], 'count')} open days "
         f"with no price, {fmt(eslt['dropped'], 'count')} dropped; {BOND_FUNDS[0]}: {BOND_DECIMALS} "
-        "decimals, "
-        f"{fmt(bond['dropped'], 'count')} bars dropped"
+        f"decimals, {fmt(bond['dropped'], 'count')} bars dropped"
     )
 
 
