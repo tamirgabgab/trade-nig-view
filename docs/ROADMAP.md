@@ -1166,10 +1166,10 @@ additions that Phase QW does not have. No calculated number moves.
   a file's rows the ledger has already marked and left out, a row of a tab's sections in the five long tabs, one line for an
   import in Today, four ready-made screens (2026-12-24, ADR 0256)
 
-### Phase BT — Bots that stand up to a test (planned 2026-12-24)
+### Phase BT — Bots that stand up to a test (planned 2026-12-24; done 2026-12-25, approved 2026-12-26)
 Asked for by the user on 2026-12-24 after a second review, which also ran the leaderboard's walk-forward on real data
 ([BT_PLAN.md](BT_PLAN.md)). Paper only. What it measured and what its
-review found: [BT_REVIEW.md](BT_REVIEW.md). The phase waits for its demo.
+review found: [BT_REVIEW.md](BT_REVIEW.md).
 - [x] BT0 — The leaderboard's tables no longer cut at 1280 to 1600 px (Phase WV's F1 too), and a script that runs the four
   profiles on the user's real bars, beside the board and with no number of the holdout (2026-12-24, ADR 0259)
 - [x] BT1 — A fair yardstick: interest on idle cash, a row judged as one account by a role chosen before the run, the result
