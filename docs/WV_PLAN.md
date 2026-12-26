@@ -204,7 +204,7 @@ The user's answers (2026-12-26), before any code:
 
 ## WV9 — the close
 The eight rounds are read together, where two of them meet; what is found is fixed, the guide says what is new and where, and the phase has one demo.
-No new screen. The review is written in `docs/WV_REVIEW.md`.
+No new screen. The review is in [WV_REVIEW.md](WV_REVIEW.md).
 
 **The user's answers (2026-12-26):**
 - **The page of a day:** the day's result opens its explanation (its value at the end, less the day before, less what was put in), in shekels and in

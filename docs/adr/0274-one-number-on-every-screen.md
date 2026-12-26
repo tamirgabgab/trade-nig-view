@@ -21,7 +21,7 @@ row of every kind, 143 answers of 20 endpoints were the same field by field befo
    Israel's, so for two or three hours a night Net worth's rows did not add up (by a day of a fund's fee, ₪1.97 in the test ledger) and a period
    that starts today was refused.
 3. **A Model portfolio's row typed ahead moves no real number.** The overview reads the accounts together, and such a row stretched everyone's days to
-   its own: a fund was charged its yearly fee up to it (₪31.57 of ₪933,431.71), the dollar's part of the day's change was lost, and the
+   its own: a fund was charged its yearly fee up to it (₪31.57 of ₪933,431.71), Day's change lost the dollar cash's part (₪5,527.54 for ₪5,601.55), and the
    explanation of what is left after a sale answered 500. The overview counts a Model's row from its day on. A real account's row typed ahead still counts
    (ADR 0268).
 4. **"Year to date" and "1 year" are today's**, whatever is typed ahead. A deposit dated 10 January started Performance's year on 1 January next year.

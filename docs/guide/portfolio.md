@@ -54,7 +54,8 @@ the pointer turns into a question mark over a number that has an explanation.
 - **The line under the number** says how its parts make it: "Units × Close × Dollar rate", "Value − Cost", "The sum of 12 rows".
 - **A part in blue** has parts of its own: click it to go a step down, and **Back** to return. The last step is a source: your
   transaction, a provider's close, the Bank of Israel's rate, a balance or a price you typed, a setting.
-- **The arrow beside a source** opens it: a transaction's day, a price's chart, the setting an assumption of the tax comes from.
+- **The arrow beside a source** opens it: a transaction's day (a transaction dated ahead has none yet: its holding), a price's chart, the
+  setting an assumption of the tax comes from.
 - **In orange**, what is wrong with a source: a close or a rate that is old, a price you typed, a holding counted at its cost
   because it has no price. A line at the end says what is not in the number.
 - **A long sum** shows its five largest rows and one line for all the others, so the rows always add up; **Show all** opens it.
