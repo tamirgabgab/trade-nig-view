@@ -169,11 +169,17 @@ export function withLivePrice(
   const live = liveTick(quote.time, tick, polledSeconds);
   if (live === null || quote.last === null) return quote;
   const sameDay = quote.time === live.day;
-  const previous = sameDay && quote.change !== null ? quote.last - quote.change : quote.last;
+  const [previous, previousTime] =
+    sameDay && quote.previous !== null
+      ? [quote.previous, quote.previousTime]
+      : [quote.last, quote.time];
   const change = live.price - previous;
   return {
     ...quote,
     last: live.price,
+    liveAt: tick?.time ?? null,
+    previous,
+    previousTime,
     change,
     changePct: previous === 0 ? null : (change / previous) * 100,
     dayLow: sameDay && quote.dayLow !== null ? Math.min(quote.dayLow, live.price) : null,

@@ -2,7 +2,7 @@
 
 - Status: **WV1 done** (2026-12-24, ADR 0258), **WV2 done** (2026-12-25, ADR 0260), **WV3 done** (2026-12-25, ADR 0263), **WV4
   done** (2026-12-25, ADR 0267), **WV5 done** (2026-12-25, ADR 0268), **WV6 done** (2026-12-25, ADR 0270), **WV7 done**
-  (2026-12-26, ADR 0272).
+  (2026-12-26, ADR 0272), **WV8 done** (2026-12-26, ADR 0273).
 - Asked for by the user on 2026-12-24: more research on the interface, 14 proposals, of which the user picked twelve (1, 2, 3,
   5, 6, 7, 8, 10, 11, 12, 13, 14) and asked for rounds. The name is the waveform viewer: find a condition, run until it,
   put two cursors on it.

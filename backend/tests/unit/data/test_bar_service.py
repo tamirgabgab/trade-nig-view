@@ -348,6 +348,11 @@ def test_quotes_report_change_and_errors(make_service: Factory) -> None:
     assert aaa.last == CLOSES[-1]
     assert aaa.change == pytest.approx(1.0)
     assert aaa.change_pct == pytest.approx(100.0 / CLOSES[-2])
+    # What the change is from (WV8): the close before it, its day and the provider of both.
+    assert (aaa.previous, aaa.source) == (CLOSES[-2], "p")
+    assert aaa.time is not None
+    assert aaa.previous_time is not None
+    assert [ts_to_date(t) for t in (aaa.previous_time, aaa.time)] == DAYS[-2:]
     assert idx.error is not None
     assert "no provider" in idx.error
     assert nope.error == "unknown symbol"
@@ -374,6 +379,7 @@ def test_quote_with_single_bar_has_no_change(make_service: Factory) -> None:
     service, _ = make_service(FakeProvider("p", bars(DAYS[:1], [5.0])))
     quote = service.quote("AAA")
     assert (quote.last, quote.change, quote.change_pct) == (5.0, None, None)
+    assert (quote.previous, quote.previous_time) == (None, None)
 
 
 # ---------------------------------------------------------------- intraday (1h, 4h)

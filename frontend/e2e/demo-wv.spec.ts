@@ -9,7 +9,7 @@ import { seedDecisions, seedLedger } from './ledgerSeed.ts';
  * Phase WV's demo (OP3): each round's steps on the E2E data, as the screen shows them.
  * `scripts/demo-videos WV` records it. WV1 (ADR 0258): 2073 to 2079. WV2 (ADR 0260): 2096 to 2101.
  * WV3 (ADR 0263): 2115 to 2121. WV4 (ADR 0267): 2137 to 2142. WV5 (ADR 0268): 2148 to 2152.
- * WV6 (ADR 0270): 2165 to 2171. WV7 (ADR 0272): 2181 to 2187.
+ * WV6 (ADR 0270): 2165 to 2171. WV7 (ADR 0272): 2181 to 2187. WV8 (ADR 0273): 2191 to 2196.
  */
 
 test.afterEach(saveDemo);
@@ -951,6 +951,145 @@ test('the page of a symbol (WV7)', async ({ page }) => {
       await bar.getByRole('button', { name: 'Exit replay' }).click();
       await page.goto('/#/symbol/AAPL');
       await expect(part('What you hold')).toBeVisible();
+    },
+  );
+  await clearLedger(page);
+});
+
+test('where a number comes from (WV8)', async ({ page }) => {
+  await freshStart(page);
+  await seedDecisions(page);
+  await page.goto('/#/portfolio/holdings');
+  const portfolio = page.getByRole('region', { name: 'Portfolio', exact: true });
+  const box = page.getByRole('dialog', { name: /^Where .* comes from$/ });
+  const result = box.locator('[data-result]');
+  const part = (name: string | RegExp) => box.getByRole('button', { name });
+  const alt = { modifiers: ['Alt'] as 'Alt'[] };
+  const value = portfolio.locator('[data-explained]').first();
+  await expect(value).toBeVisible();
+  /** "₪1,234.56" as 1234.56. */
+  const number = (text: string | null) =>
+    Number((text ?? '').replace('−', '-').replace(/[^\d.-]/g, ''));
+
+  await demoStep(
+    page,
+    '2191',
+    'Hold Alt: a dotted line under every number that can say where it comes from; a click opens it',
+    async () => {
+      await page.keyboard.down('Alt');
+      await expect(value).toHaveCSS('text-decoration-style', 'dotted');
+      await page.keyboard.up('Alt');
+      await expect(value).not.toHaveCSS('text-decoration-style', 'dotted');
+      const text = (await value.textContent()) ?? '';
+      await value.click(alt);
+      await expect(result).toHaveText(text);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2192',
+    'Its rows make it: the largest five, one line for the rest, and Show all',
+    async () => {
+      const rows = box.getByRole('listitem');
+      const total = async () => {
+        const cells = await rows.locator('> :first-child > :last-child').allTextContents();
+        return cells.reduce((sum, c) => sum + number(c), 0);
+      };
+      const shown = number(await result.textContent());
+      expect(Math.abs((await total()) - shown)).toBeLessThan(0.05);
+      const all = box.getByRole('button', { name: /^Show all \d+$/ });
+      if ((await all.count()) > 0) {
+        await expect(rows).toHaveCount(6);
+        await all.click();
+        expect(Math.abs((await total()) - shown)).toBeLessThan(0.1);
+      }
+    },
+  );
+
+  await demoStep(
+    page,
+    '2193',
+    'A step at a time to the source: an account, a holding, its units, and the transaction, which opens its day',
+    async () => {
+      await part(/^Main/).click();
+      await part(/^AAPL/).click();
+      await expect(box.getByText('= Units × Close × Dollar rate')).toBeVisible();
+      await expect(box.getByText(/^Bank of Israel, /)).toBeVisible();
+      await part(/^Units/).click();
+      await expect(box.getByText(/^Your ledger, /).first()).toBeVisible();
+      await box.getByRole('button', { name: 'Back' }).click();
+      await part(/^Units/).click();
+      await box
+        .getByRole('button', { name: /^Open the page of / })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/#\/day\/\d{4}-\d\d-\d\d$/);
+      await expect(box).toHaveCount(0);
+      await page.goBack();
+      await expect(value).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2194',
+    'Net worth: the tax if all were sold today, by the law’s steps, with a way to its setting',
+    async () => {
+      await page.goto('/#/portfolio/net-worth');
+      const row = portfolio.getByRole('row', { name: /tax/i }).filter({ hasText: '₪' }).first();
+      const tax = row.locator('[data-explained]').first();
+      const text = number(await tax.textContent());
+      await tax.click(alt);
+      await expect(result).toBeVisible();
+      expect(Math.abs(number(await result.textContent()))).toBe(Math.abs(text));
+      await expect(box.getByRole('listitem').first()).toBeVisible();
+      await page.keyboard.press('Escape');
+      const after = portfolio
+        .getByRole('row', { name: /If all were sold today/ })
+        .locator('[data-explained]');
+      const sum = (await after.textContent()) ?? '';
+      await after.click(alt);
+      await expect(result).toHaveText(sum);
+      await page.keyboard.press('Escape');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2195',
+    'Hidden amounts are hidden in the window too, and Copy is off',
+    async () => {
+      await page.goto('/#/portfolio/holdings');
+      await page.keyboard.press('Alt+Shift+m');
+      await value.click(alt);
+      await expect(result).toContainText('••••');
+      await expect(box.getByRole('button', { name: 'Copy' })).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Alt+Shift+m');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2196',
+    'Alt+W: every such number is a button for Tab and Enter; here a price of the watchlist',
+    async () => {
+      await page.goto('/#/chart');
+      await page.keyboard.press('Alt+w');
+      await expect(page.getByRole('status').filter({ hasText: 'Explain mode' })).toBeVisible();
+      const change = page
+        .getByRole('region', { name: 'Watchlist' })
+        .locator('[data-symbol="MSFT"] [data-explained]')
+        .nth(1);
+      await change.focus();
+      const text = (await change.textContent()) ?? '';
+      await page.keyboard.press('Enter');
+      await expect(result).toHaveText(text);
+      await expect(box.getByText('= Last close − The close before it')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await expect(change).not.toHaveAttribute('role', 'button');
     },
   );
   await clearLedger(page);

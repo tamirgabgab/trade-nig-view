@@ -1,8 +1,10 @@
+import type { Fact } from '../api/explain.ts';
 import { useLedgerIfSold, useLedgerPerformance } from '../api/ledger.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { localToday } from '../components/lessonsView.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
+import { Explained } from '../explain/Explained.tsx';
 import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { money, netWorth } from './ledgerView.ts';
@@ -15,6 +17,26 @@ import { useEmployer } from './useEmployer.ts';
 import { useTaxKey } from './useTaxKey.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
+
+/** What stays if all were sold today: the portfolio's, the apartment's and the employer's shares'
+ *  (WV8). */
+function soldFact(portfolio: number, apartment: number | undefined, shares: number | undefined) {
+  const part = (label: string, value: number | undefined, rest: Partial<Fact>): Fact[] =>
+    value === undefined ? [] : [{ label, value, kind: 'money', currency: 'ILS', ...rest }];
+  const parts = [
+    ...part('The portfolio', portfolio, { ask: { number: 'after_tax' } }),
+    ...part('The apartment, less its mortgage, tax and selling costs', apartment, {
+      source: 'The Planner’s simulation of it',
+    }),
+    ...part('The employer’s vested shares, less their tax', shares, {
+      source: 'Planner › Equity',
+    }),
+  ];
+  const value = parts.reduce((s, p) => s + p.value, 0);
+  const label = 'If all were sold today';
+  return { label, value, kind: 'money', currency: 'ILS', how: 'sum', parts } satisfies Fact;
+}
+
 /**
  * Net worth (XY16, answer 8): every real account's value in shekels, and with an apartment
  * picked, its value less the mortgage's balance as the Planner simulates it (a Planner
@@ -33,6 +55,7 @@ export function NetWorthTab() {
   const sold = useLedgerIfSold(useTaxKey());
   const employer = useEmployer();
   const shares = employer.data?.awards.length ? employer.data : undefined;
+  const after = sold.data && soldFact(sold.data.after_tax, last?.net_worth, shares?.after_tax);
   const valued = days.length > 0;
   // The table and the chart come at once, with the rows of the tax and the shares (QW4).
   const read = portfolio.isFetched && sold.isFetched && employer.isFetched;
@@ -60,7 +83,11 @@ export function NetWorthTab() {
             <tbody>
               <tr>
                 <th scope="row">Portfolio</th>
-                <td className={styles.num}>{ils(value.at(-1) ?? 0)}</td>
+                <td className={styles.num}>
+                  <Explained of={{ number: 'value' }} value={value.at(-1)}>
+                    {ils(value.at(-1) ?? 0)}
+                  </Explained>
+                </td>
               </tr>
               {last !== undefined && (
                 <>
@@ -88,11 +115,19 @@ export function NetWorthTab() {
                 <>
                   <tr>
                     <th scope="row">Portfolio’s tax if sold today</th>
-                    <td className={styles.num}>{ils(-Math.max(sold.data.tax, 0))}</td>
+                    <td className={styles.num}>
+                      <Explained of={{ number: 'tax' }} value={sold.data.tax}>
+                        {ils(-Math.max(sold.data.tax, 0))}
+                      </Explained>
+                    </td>
                   </tr>
                   <tr>
                     <th scope="row">Portfolio’s fees if sold today</th>
-                    <td className={styles.num}>{ils(-sold.data.fees)}</td>
+                    <td className={styles.num}>
+                      <Explained of={{ number: 'fees' }} value={sold.data.fees}>
+                        {ils(-sold.data.fees)}
+                      </Explained>
+                    </td>
                   </tr>
                   {last !== undefined && (
                     <tr>
@@ -111,7 +146,9 @@ export function NetWorthTab() {
                   <tr>
                     <th scope="row">If all were sold today</th>
                     <td className={styles.num}>
-                      {ils(sold.data.after_tax + (last?.net_worth ?? 0) + (shares?.after_tax ?? 0))}
+                      <Explained of={after} value={after?.value}>
+                        {ils(after?.value)}
+                      </Explained>
                     </td>
                   </tr>
                 </>

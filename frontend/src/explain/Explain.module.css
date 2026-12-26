@@ -1,0 +1,153 @@
+/* Where a number comes from (WV8): the window beside it, and Explain mode's line. */
+.window {
+  z-index: var(--z-tooltip);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+  font-size: var(--text-small);
+  text-align: left;
+}
+
+/* It takes the focus only so that Tab goes on from it. */
+.window:focus {
+  outline: none;
+}
+
+.window p {
+  margin: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.result {
+  font-size: var(--text-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.how,
+.note,
+.where {
+  color: var(--color-text-muted);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.rows > li {
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1em 1fr auto;
+  align-items: baseline;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 28px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.row {
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+button.row:hover {
+  background: var(--color-hover);
+}
+
+button.row .label {
+  color: var(--color-accent-text);
+}
+
+button.row:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.operator {
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+li > .where {
+  padding-left: calc(1em + var(--space-1));
+}
+
+.mark {
+  display: block;
+  color: var(--color-warning-text);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.foot button {
+  flex: none;
+}
+
+/* Explain mode says it is on, over the page's foot. */
+.mode {
+  position: fixed;
+  bottom: calc(4 * var(--space-4));
+  left: 50%;
+  z-index: var(--z-tooltip);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+  font-size: var(--text-small);
+  transform: translateX(-50%);
+}

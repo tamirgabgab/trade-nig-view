@@ -4,11 +4,14 @@ import { useState } from 'react';
 import { useSymbols, useShownQuotes } from '../api/market.ts';
 import { useSymbolNote } from '../api/symbolNotes.ts';
 import { isSynthetic } from '../api/synthetic.ts';
+import { Explained } from '../explain/Explained.tsx';
+import { QuoteChange } from '../explain/QuoteChange.tsx';
+import { useQuoteFacts } from '../explain/useQuoteFacts.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { formatDay } from './calendar.ts';
-import { amountsIn, direction, formatChange, formatPrice, inColor } from './formatNumber.ts';
+import { amountsIn, direction, formatPrice } from './formatNumber.ts';
 import { MarketStatus } from './MarketStatus.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
@@ -23,6 +26,7 @@ export function SymbolCard() {
   const quote = useShownQuotes().data?.find((q) => q.symbol === symbol);
   const [open, setOpen] = useState(true);
   const flash = usePriceFlash(quote?.last ?? null, symbol);
+  const facts = useQuoteFacts(info, quote);
   const note = useSymbolNote(symbol);
   const replayed = useReplayStore(replayedSymbol) === symbol;
   if (info === undefined) return null;
@@ -46,17 +50,19 @@ export function SymbolCard() {
       {open && (
         <div className={styles.body}>
           <div className={styles.priceRow}>
-            <span
-              key={flash.tick}
-              className={styles.price}
-              data-flash={flash.direction ?? undefined}
-            >
-              {last === null ? '—' : formatPrice(last, info.decimals)}
-            </span>
+            <Explained of={facts.last} value={last}>
+              <span
+                key={flash.tick}
+                className={styles.price}
+                data-flash={flash.direction ?? undefined}
+              >
+                {last === null ? '—' : formatPrice(last, info.decimals)}
+              </span>
+            </Explained>
             <span className={styles.currency}>{info.currency}</span>
             {quote?.change != null && quote.changePct !== null && (
               <span className={tone}>
-                {inColor(formatChange(quote.change, quote.changePct, info.decimals))}
+                <QuoteChange info={info} quote={quote} />
               </span>
             )}
           </div>

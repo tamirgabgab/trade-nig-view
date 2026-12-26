@@ -132,6 +132,19 @@ test('no amount is left in the Portfolio, Today and the pages of the market', as
   await portfolio.getByRole('radio', { name: 'Map' }).check();
   await bothWays(page, 'Portfolio › Holdings › Map', 8, market);
 
+  // WV8: a holding's value taken apart: the units and the value, not the close and the rate.
+  await portfolio.getByRole('radio', { name: 'Table' }).check();
+  const row = portfolio.getByRole('row', { name: /AAPL Select/ });
+  await row
+    .locator('[data-explained]')
+    .filter({ hasText: '₪' })
+    .last()
+    .click({ modifiers: ['Alt'] });
+  const box = page.getByRole('dialog', { name: /^Where / });
+  await box.locator('[data-result]').waitFor();
+  await bothWays(page, 'Where a number comes from', 8, market);
+  await page.keyboard.press('Escape');
+
   await go(page, 'today', null);
   await expect(page.getByRole('button', { name: /moved it most/ })).toBeVisible();
   await bothWays(page, 'Today', 2);

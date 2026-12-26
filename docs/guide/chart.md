@@ -996,6 +996,9 @@ background: see [Settings](learn:guide-settings#chart).
   first time (**…** meanwhile) and refreshed every few minutes; a value of a bar behind the others' of its calendar
   is shown muted, its tooltip saying why. A narrow panel scrolls the columns sideways.
 - **Add symbol to the watchlist** (`+`): a symbol search that adds to the open list.
+- **Where a price comes from:** hold `Alt` and click **Last price**, **Change** or **Change %**: a window beside it shows the closes it is
+  made of, with their day and provider, and says when one is old ([the
+  whole of it](learn:guide-portfolio#where-a-number-comes-from)). The row is not charted by that click.
 - **The table:** the symbol and the columns picked. A click (or `Enter`) charts the symbol. A column's title sorts
   the rows within each section: up, again down, a third time back to the list's own order; an empty value is last
   either way. Unsorted, drag a row onto another to move it before it, or onto a section's title to move it there

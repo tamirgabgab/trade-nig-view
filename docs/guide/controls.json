@@ -19,6 +19,9 @@
     "^App toolbar › Notifications › [^›]+$": "guide-chart#the-notification-centre",
     "^Open layout › ": "guide-chart#layouts",
     "^Create alert on [^›]+ › ": "guide-chart#alerts",
+    "^Where .+ comes from › (Back|Close|Copy|Show all \\d+)$": "guide-portfolio#where-a-number-comes-from",
+    "^Where .+ comes from › Open .+$": "guide-portfolio#where-a-number-comes-from",
+    "^Where .+ comes from › .+ [−+]?[₪$]?[\\d,.]+%?$": "guide-portfolio#where-a-number-comes-from",
     "^Portfolio › Income & tax › Securities and their issuers › (?:Kind|Issuer's country) of \\S+$": "guide-portfolio#income-and-tax-by-year",
     "^Portfolio › Income & tax › Funds' yearly fees › (?:Yearly fee of \\S+|[\\d.,]+%, [\\w.-]+)$": "guide-portfolio#what-it-costs",
     "^Sectors › Relations › Clusters › Cluster \\d+$": "guide-research#relations",
@@ -2296,6 +2299,8 @@
     "Screener › Wall": "guide-chart#opening-the-wall"
   },
   "manual": {
+    "(any page, after Alt+W) › Explain mode › Turn off": "guide-portfolio#where-a-number-comes-from",
+    "(any page, after Alt+W) › a number that has an explanation": "guide-portfolio#where-a-number-comes-from",
     "Settings › Appearance › Theme › Terminal mode": "guide-settings#appearance",
     "Settings › Appearance › Gain and loss colors › My colors › Gains / Losses / Reset colors": "guide-settings#appearance",
     "(over a page, while the server does not answer) › Retry": "guide-troubleshooting#the-server-does-not-answer",

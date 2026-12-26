@@ -44,6 +44,41 @@ nothing to show is not in the row.
 To show the page to someone without its amounts, press [**Hide
 amounts**](learn:guide-chart#the-right-end-of-the-toolbar) (`Alt+Shift+M`): the percents and the weights stay.
 
+## Where a number comes from
+
+Hold `Alt`: a dotted line appears under every number that can say where it comes from. Click one, still holding `Alt`, and a
+small window opens beside it with what the number was computed from.
+
+![Where the portfolio's value comes from](img/explain.png)
+
+- **The line under the number** says how its parts make it: "Units × Close × Dollar rate", "Value − Cost", "The sum of 12 rows".
+- **A part in blue** has parts of its own: click it to go a step down, and **Back** to return. The last step is a source: your
+  transaction, a provider's close, the Bank of Israel's rate, a balance or a price you typed, a setting.
+- **The arrow beside a source** opens it: a transaction's day, a price's chart, the setting an assumption of the tax comes from.
+- **In orange**, what is wrong with a source: a close or a rate that is old, a price you typed, a holding counted at its cost
+  because it has no price. A line at the end says what is not in the number.
+- **A long sum** shows its five largest rows and one line for all the others, so the rows always add up; **Show all** opens it.
+- **Copy** copies the step at full precision, a row a part, to paste into Excel. The screen shows two decimals as everywhere, and
+  the calculation is at full precision. While your amounts are hidden, they are hidden here too and **Copy** is off.
+
+`Esc` or a click outside closes the window.
+
+**Explain mode**, for the keys and for a touch screen: press `Alt+W` (or pick it in `Ctrl+K`), and each of these numbers is a button:
+tap it, or go to it with `Tab` and press `Enter`. `Esc` or **Turn off** ends it.
+
+The numbers that have an explanation:
+
+- the headline's four numbers and their percents, on every tab;
+- each number of a row of **Holdings** (but the count of lots) and of its totals, here and on a [symbol's
+  page](learn:guide-chart#the-page-of-a-symbol);
+- **Net worth**'s portfolio, its tax, its fees and **If all were sold today**;
+- the portfolio's line on **Today**;
+- a symbol's price, its change and its percent: in the watchlist, on the card under it and on the symbol's page. During a bar
+  replay, not those of its symbol: they are today's.
+
+The explanation is made by the code that computes the number, and is not shown if it makes another one. A percent the tax law makes of
+an income is said in words: the steps are its inputs. Claude does not read any of it.
+
 ## Accounts
 
 **Add account** asks for a name, a kind and the currency it is shown in:

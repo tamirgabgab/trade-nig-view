@@ -25,7 +25,9 @@ import { Sparkline } from '../components/Sparkline.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
-import { dayPercent, halfText } from '../portfolio/ledgerView.ts';
+import { DayCell } from '../portfolio/DayCell.tsx';
+import { dayFacts } from '../portfolio/holdingRows.tsx';
+import { halfText } from '../portfolio/ledgerView.ts';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -102,16 +104,15 @@ function TransactionRow({ t }: { t: Today['portfolio']['added'][number] }) {
  *  the holding that moved it most, by shekels. Null: nothing held had a session. */
 function sessionLine({ total, holdings }: LedgerOverview): ReactNode {
   if (total.closes_to === null) return null;
-  const moved = new Map<string, { amount: number; base: number }>();
-  for (const { symbol, day, weight_pct } of holdings) {
-    if (day === null || weight_pct === null) continue; // a Model's is in no total
-    const { amount = 0, base = 0 } = moved.get(symbol) ?? {};
-    moved.set(symbol, { amount: amount + day.amount, base: base + day.base });
-  }
-  const [most] = [...moved].sort(([, a], [, b]) => Math.abs(b.amount) - Math.abs(a.amount));
-  const change = (d: { amount: number; base: number }) => (
-    <Gain value={d.amount} text={`${money(d.amount, 'ILS')} (${pct(dayPercent(d))})`} />
-  );
+  const real = holdings.filter((h) => h.weight_pct !== null); // a Model's is in no total
+  const moved = [...new Set(real.map((h) => h.symbol))].map((symbol) => ({
+    symbol,
+    ...dayFacts(
+      `Day’s change of ${symbol}`,
+      real.filter((h) => h.symbol === symbol),
+    ),
+  }));
+  const [most] = moved.sort((a, b) => Math.abs(b.of.value) - Math.abs(a.of.value));
   return (
     <Row
       title="Open the portfolio"
@@ -120,10 +121,12 @@ function sessionLine({ total, holdings }: LedgerOverview): ReactNode {
       }}
     >
       <span className={styles.session}>
-        {formatDay(total.closes_to)}: {change(total.day)}
-        {most !== undefined && most[1].amount !== 0 && (
+        {formatDay(total.closes_to)}:{' '}
+        <DayCell day={total.day} of={{ number: 'day' }} percent={{ number: 'day_pct' }} />
+        {most !== undefined && most.of.value !== 0 && (
           <>
-            , {most[0]} moved it most: {change(most[1])}
+            , {most.symbol} moved it most:{' '}
+            <DayCell day={most.day} of={most.of} percent={most.percent} />
           </>
         )}
       </span>

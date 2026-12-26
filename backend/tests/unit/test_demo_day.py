@@ -57,6 +57,7 @@ DECISIONS = "/ledger/decisions"
 A_DAY = "/ledger/day?day=2026-01-06"
 DAY_PAGE = "/day?day=2026-01-06"
 SYMBOL_PAGE = "/symbol-page?symbol=CHARTED"
+EXPLAINED = "/ledger/explain?number=value"
 VAR = "/ledger/var"
 SALES = "/ledger/sales"
 COSTS = "/ledger/costs"
@@ -120,6 +121,30 @@ def _row(account: int, value: float, weight: float | None, gain: float | None) -
     """A holding of the Portfolio's overview."""
     row = {"account_id": account, "symbol": SECRET_SYMBOL, "value": value}
     return row | {"weight_pct": weight, "gain": gain}
+
+
+def _explanations() -> dict[str, tuple[int, Any]]:
+    """Where each number of the overview below comes from (WV8): a step, a rule and sources."""
+
+    def fact(value: float, **more: Any) -> dict[str, Any]:
+        return {"label": SECRET_SYMBOL, "value": value} | more
+
+    def summed(value: float) -> tuple[int, Any]:
+        half = fact(value / 2, mark="Old: there is no newer close")
+        ruled = fact(value / 2, how="rule", parts=[fact(3.0), fact(4.0)])
+        return 200, fact(value, how="sum", parts=[half, ruled])
+
+    part = {1: 0.6 * SECRET_AMOUNT, 2: 0.3 * SECRET_AMOUNT, 3: 5.0}
+    of = {i: f"&account_id={i}&symbol={q(SECRET_SYMBOL)}" for i in part}
+    base = "/ledger/explain?number="
+    return {
+        EXPLAINED: summed(SECRET_AMOUNT),
+        f"{base}day": summed(30.0),
+        f"{base}profit": summed(SECRET_AMOUNT - 100.0),
+        f"{base}gain": summed(700.0),
+        f"{base}gain{of[1]}": summed(700.0),
+        f"{base}gain{of[3]}": summed(9.0),
+    } | {f"{base}value{of[i]}": summed(value) for i, value in part.items()}
 
 
 def _goal_odds(reached: float, deposit: float) -> dict[str, Any]:
@@ -801,6 +826,7 @@ def _good() -> dict[str, Any]:
                 "watched": [{"symbol": "CHARTED"}],
             },
         ),
+        **_explanations(),
         "/ledger/sale": (200, {"now": {"tax": 500.0}}),
         "/ledger/year-end": (
             200,
@@ -1847,6 +1873,11 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2188 [WV7]", _set(SYMBOL_PAGE, "names", to=["OTHER"]), "FAIL", "is not found"),
     ("2188 [WV7]", _set(SYMBOL_PAGE, "watched", 0, "symbol", to="X"), "FAIL", "another symbol"),
     ("2188 [WV7]", _set(SYMBOL_PAGE, "fired_count", to=0), "FAIL", "more fired"),
+    ("2197 [WV8]", _set(OVERVIEW, to=(422, {})), "SKIP", "dollar rate"),
+    ("2197 [WV8]", _set(OVERVIEW, "total", "start", to=None), "SKIP", "the ledger is empty"),
+    ("2197 [WV8]", _set(EXPLAINED, "value", to=1.0), "FAIL", "is not the page's"),
+    ("2197 [WV8]", _set(EXPLAINED, "parts", 0, "value", to=1.0), "FAIL", "its own number"),
+    ("2197 [WV8]", _set(EXPLAINED, to=(500, {})), "FAIL", "Where a value comes from: HTTP 500"),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

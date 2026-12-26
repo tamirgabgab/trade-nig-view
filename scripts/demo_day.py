@@ -1253,6 +1253,68 @@ def _a_symbol(api: Api) -> str:
     )
 
 
+def _steps(fact: Any) -> tuple[int, int]:  # noqa: ANN401 - JSON
+    """How many steps of an explanation were computed again from what they show, and how many of
+    its sources are marked (old, typed by hand); a step that makes another number is a failure."""
+    parts = fact.get("parts", [])
+    if not parts:
+        return 0, int("mark" in fact)
+    first, *rest = (p["value"] for p in parts)
+    match fact["how"]:
+        case "sum":
+            value = math.fsum([first, *rest])
+        case "difference":
+            value = first - math.fsum(rest)
+        case "product":
+            value = math.prod([first, *rest])
+        case "quotient":
+            value = first / rest[0]
+        case "percent":
+            value = 100 * first / rest[0]
+        case "chain":
+            value = 100 * (math.prod(1 + v / 100 for v in [first, *rest]) - 1)
+        case _:  # the law's rule, in words: only its own function computes it
+            value = fact["value"]
+    close = math.isclose(value, fact["value"], rel_tol=1e-9, abs_tol=1e-6)
+    need(close, "a step does not make its own number")
+    inner = [_steps(p) for p in parts]
+    return (
+        sum(n for n, _ in inner) + (fact["how"] != "rule"),
+        sum(m for _, m in inner) + int("mark" in fact),
+    )
+
+
+def _explained(api: Api) -> str:
+    """Where a number comes from: the headline's numbers and each holding's value and gain, each
+    step computed again from what it shows."""
+    status, view = api.answer("GET", "/ledger/overview")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The headline: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    head = view["total"]
+    if head["start"] is None:
+        raise Skip("the ledger is empty: nothing to explain")
+    asked = [
+        ("value", "", head["value"]),
+        ("day", "", head["day"]["amount"]),
+        ("profit", "", head["profit"]),
+        ("gain", "", head["gain"]),
+    ]
+    for h in view["holdings"]:
+        of = f"&account_id={h['account_id']}&symbol={q(h['symbol'])}"
+        asked += [(number, of, h[number]) for number in ("value", "gain") if h[number] is not None]
+    steps = marks = 0
+    for number, of, shown in asked:
+        fact = private(api, f"/ledger/explain?number={number}{of}", f"Where a {number} comes from")
+        need(math.isclose(fact["value"], shown, abs_tol=AGORA), f"a {number} is not the page's")
+        n, marked = _steps(fact)
+        steps, marks = steps + n, marks + marked
+    return (
+        f"{len(asked)} numbers, {steps} steps computed again; {marks} sources marked as old, typed "
+        "by hand or without a price"
+    )
+
+
 def _past_sales(api: Api) -> str:
     """Each average of After each sale is that of the sales listed under it."""
     got = private(api, "/ledger/sales", "The sales of the Decisions tab")
@@ -2166,6 +2228,7 @@ CHECKS: list[Check] = [
     Check("2162 [BT5]", "Agents' Home: what waits for you, and why", _home),
     Check("2172 [WV6]", "the page of a day against its square and its causes", _a_day),
     Check("2188 [WV7]", "the page of each symbol held, by the ledger's own names", _a_symbol),
+    Check("2197 [WV8]", "where the portfolio's numbers come from, step by step", _explained),
 ]
 
 

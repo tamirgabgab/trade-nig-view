@@ -190,6 +190,10 @@ class Quote:
     symbol: SymbolInfo
     time: int | None = None
     last: float | None = None
+    #: The session before it, and the provider of both (what ``change`` is from, WV8).
+    previous: float | None = None
+    previous_time: int | None = None
+    source: str | None = None
     change: float | None = None
     change_pct: float | None = None
     stale: bool = False
@@ -1616,6 +1620,7 @@ class BarService:
             symbol=info,
             time=int(frame.time[-1]),
             last=last,
+            source=daily.source,
             stale=daily.stale,
             pending=read is not None
             and not daily.stale
@@ -1629,7 +1634,13 @@ class BarService:
         if len(frame) == 1:
             return ranges
         previous = float(frame.close[-2])
-        return replace(ranges, change=last - previous, change_pct=(last / previous - 1.0) * 100.0)
+        return replace(
+            ranges,
+            previous=previous,
+            previous_time=int(frame.time[-2]),
+            change=last - previous,
+            change_pct=(last / previous - 1.0) * 100.0,
+        )
 
     def quotes(self, symbols: Sequence[str], read: DailyReader | None = None) -> list[Quote]:
         """Quotes for many symbols, fetched in parallel (each provider rate-limits itself)."""

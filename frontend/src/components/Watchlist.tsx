@@ -11,6 +11,8 @@ import { useFieldValues, type FieldValues } from '../api/screens.ts';
 import { useSymbolNotes } from '../api/symbolNotes.ts';
 import { isSynthetic, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
 import { DEFAULT_VIEW, type WatchSort } from '../api/watchlists.ts';
+import { Explained } from '../explain/Explained.tsx';
+import { useQuoteFacts } from '../explain/useQuoteFacts.ts';
 import { KINDS } from '../screener/screenValues.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useEquityStore, type EquityKind } from '../store/equityStore.ts';
@@ -63,6 +65,7 @@ function QuoteCells({
   columns: readonly ColumnId[];
 }) {
   const flash = usePriceFlash(quote?.last ?? null, info.symbol);
+  const facts = useQuoteFacts(info, quote);
   if (quote === undefined || quote.error !== null || quote.last === null) {
     const why = quote?.pending ? 'Downloading its history…' : (quote?.error ?? 'No data');
     return columns.map((id) =>
@@ -97,25 +100,33 @@ function QuoteCells({
               quote.stale ? 'Cached value (refresh failed)' : `Close ${datesIn(quote.time ?? '')}`
             }
           >
-            <span
-              key={flash.tick}
-              className={styles.last}
-              data-flash={flash.direction ?? undefined}
-            >
-              {formatPrice(last, info.decimals)}
-            </span>
+            <Explained of={facts.last} value={last}>
+              <span
+                key={flash.tick}
+                className={styles.last}
+                data-flash={flash.direction ?? undefined}
+              >
+                {formatPrice(last, info.decimals)}
+              </span>
+            </Explained>
           </td>
         );
       case 'chg':
         return (
           <td key={id} className={tone}>
-            {quote.change === null ? DASH : inColor(formatSigned(quote.change, info.decimals))}
+            <Explained of={facts.change} value={quote.change}>
+              {quote.change === null ? DASH : inColor(formatSigned(quote.change, info.decimals))}
+            </Explained>
           </td>
         );
       default:
         return (
           <td key={id} className={tone}>
-            {quote.changePct === null ? DASH : format(quote.changePct, 'percent', { signed: true })}
+            <Explained of={facts.percent} value={quote.changePct}>
+              {quote.changePct === null
+                ? DASH
+                : format(quote.changePct, 'percent', { signed: true })}
+            </Explained>
           </td>
         );
     }

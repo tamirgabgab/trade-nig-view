@@ -55,6 +55,12 @@ export interface Quote {
   symbol: string;
   time: string | null;
   last: number | null;
+  /** The close `change` is from, its day, and whose bars both are (WV8). */
+  previous: number | null;
+  previousTime: string | null;
+  source: string | null;
+  /** When `last` is a live trade: its time (UTC seconds). */
+  liveAt: number | null;
   change: number | null;
   changePct: number | null;
   stale: boolean;
@@ -87,6 +93,10 @@ function strOrNull(value: unknown, field: string): string | null {
 /** A number, or null when missing or null (fields added later than the first API version). */
 function optionalNum(value: unknown): number | null {
   return typeof value === 'number' ? value : null;
+}
+
+function optionalStr(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
 }
 
 function list(body: unknown, what: string): unknown[] {
@@ -142,6 +152,10 @@ export function parseQuotes(body: unknown): Quote[] {
       symbol: str(field('symbol'), 'symbol'),
       time: strOrNull(field('time'), 'time'),
       last: numOrNull(field('last'), 'last'),
+      previous: optionalNum(field('previous')),
+      previousTime: optionalStr(field('previous_time')),
+      source: optionalStr(field('source')),
+      liveAt: null,
       change: numOrNull(field('change'), 'change'),
       changePct: numOrNull(field('change_pct'), 'change_pct'),
       stale: field('stale') === true,

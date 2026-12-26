@@ -22,6 +22,9 @@ class QuoteOut(BaseModel):
     symbol: str
     time: str | None
     last: float | None
+    previous: float | None = Field(description="The close before it, which `change` is from")
+    previous_time: str | None
+    source: str | None = Field(description="The provider of its daily bars")
     change: float | None
     change_pct: float | None
     stale: bool
@@ -53,6 +56,11 @@ def get_quotes(
             symbol=q.symbol.symbol,
             time=None if q.time is None else ts_to_date(q.time).isoformat(),
             last=q.last,
+            previous=q.previous,
+            previous_time=(
+                None if q.previous_time is None else ts_to_date(q.previous_time).isoformat()
+            ),
+            source=q.source,
             change=q.change,
             change_pct=q.change_pct,
             stale=q.stale,

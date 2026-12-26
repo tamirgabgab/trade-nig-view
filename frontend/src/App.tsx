@@ -50,6 +50,7 @@ import { useReducedMotion } from './components/useReducedMotion.ts';
 import { useDefaultChartCheck } from './components/useDefaultChartCheck.ts';
 import { useSessionStart } from './components/useSessionStart.ts';
 import { WindowTitle } from './components/WindowTitle.tsx';
+import { ExplainLayer } from './explain/ExplainLayer.tsx';
 import { startAtStartPlace } from './store/startPlace.ts';
 import { startBacktestFollow } from './store/backtestFollow.ts';
 import { useChartStore } from './store/chartStore.ts';
@@ -340,6 +341,7 @@ export function App() {
       <SymbolNoteDialog />
       <SymbolMenu />
       <QuickLook />
+      <ExplainLayer />
       <ChartBackdropDialog />
       <PeriodDialog />
       <TaseSearchDialog />

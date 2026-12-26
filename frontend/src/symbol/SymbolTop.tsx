@@ -6,13 +6,16 @@ import { eventText } from '../calendar/events.ts';
 import { formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
 import { EquityBadge } from '../components/EquityBadge.tsx';
-import { formatChange, formatPrice } from '../components/formatNumber.ts';
+import { direction, formatPrice } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { MarketStatus } from '../components/MarketStatus.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { SyntheticBadge } from '../components/SyntheticBadge.tsx';
 import { useSymbolEvents } from '../components/useSymbolEvents.ts';
 import day from '../day/Day.module.css';
+import { Explained } from '../explain/Explained.tsx';
+import { QuoteChange } from '../explain/QuoteChange.tsx';
+import { useQuoteFacts } from '../explain/useQuoteFacts.ts';
 import { signedPercent } from '../research/format.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -38,6 +41,7 @@ export function SymbolTop({
 }) {
   const { symbol, display, decimals } = info;
   const quote = useSymbolQuote(symbol).data;
+  const facts = useQuoteFacts(info, quote);
   const { events, none } = useSymbolEvents(info);
   const { data: chart, error } = useWallChart(symbol, range, true);
   const hidden = useSettingsStore((s) => s.privacy.hide_amounts);
@@ -61,13 +65,14 @@ export function SymbolTop({
       <div className={styles.facts}>
         <div>
           <p className={day.made}>
-            {quote?.last == null ? '—' : formatPrice(quote.last, decimals)}{' '}
+            <Explained of={facts.last} value={quote?.last}>
+              {quote?.last == null ? '—' : formatPrice(quote.last, decimals)}
+            </Explained>{' '}
             <span className={today.muted}>{info.currency}</span>{' '}
             {quote?.change != null && quote.changePct !== null && (
-              <Gain
-                value={quote.change}
-                text={formatChange(quote.change, quote.changePct, decimals)}
-              />
+              <span data-dir={direction(quote.change)}>
+                <QuoteChange info={info} quote={quote} />
+              </span>
             )}
           </p>
           <p className={styles.badges}>

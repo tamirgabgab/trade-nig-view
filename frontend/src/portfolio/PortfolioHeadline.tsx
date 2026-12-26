@@ -1,9 +1,13 @@
+import type { ReactNode } from 'react';
+
+import type { ExplainNumber } from '../api/explain.ts';
 import { useLedgerOverview, type LedgerOverview } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
-import { format } from '../components/formatNumber.ts';
+import { format, inColor } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { Kpi } from '../components/Kpi.tsx';
 import strip from '../components/KpiStrip.module.css';
+import { Explained } from '../explain/Explained.tsx';
 import { Failed } from './Failed.tsx';
 import { dayPercent, gainMoney, money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
@@ -27,6 +31,12 @@ const lines = (...of: (string | false)[]) => of.filter((l) => l !== false).join(
 export function PortfolioHeadline({ account, name }: { account: number | null; name: string }) {
   const { data, error, isFetching } = useLedgerOverview();
   const of = account === null ? data?.total : data?.accounts[String(account)];
+  /** A number with where it comes from (WV8). */
+  const explained = (number: ExplainNumber, value: number | null, text: ReactNode) => (
+    <Explained of={{ number, account_id: account }} value={value}>
+      {typeof text === 'string' ? inColor(text) : text}
+    </Explained>
+  );
   return (
     <section className={styles.headline} aria-label="Portfolio value" aria-busy={of === undefined}>
       {of !== undefined ? (
@@ -35,17 +45,21 @@ export function PortfolioHeadline({ account, name }: { account: number | null; n
             <Kpi
               label="Value"
               lead
-              value={money(of.value, 'ILS')}
+              value={explained('value', of.value, money(of.value, 'ILS'))}
               sub={name}
               title="At the last closes, cash and funds included. The employer’s shares are in Net worth."
             />
             <Kpi
               label="Day’s change"
-              value={gainMoney(of.day.amount, 'ILS')}
+              value={explained('day', of.day.amount, gainMoney(of.day.amount, 'ILS'))}
               tone={of.day.amount}
               sub={
                 <>
-                  <Gain value={of.day.amount} text={percent(dayPercent(of.day))} />
+                  {explained(
+                    'day_pct',
+                    dayPercent(of.day),
+                    <Gain value={of.day.amount} text={percent(dayPercent(of.day))} />,
+                  )}
                   {of.closes_to !== null && ` · ${formatDay(of.closes_to)}`}
                 </>
               }
@@ -59,11 +73,20 @@ export function PortfolioHeadline({ account, name }: { account: number | null; n
             />
             <Kpi
               label="Gain since the start"
-              value={gainMoney(of.start === null ? null : of.profit, 'ILS')}
+              value={explained(
+                'profit',
+                of.start === null ? null : of.profit,
+                gainMoney(of.start === null ? null : of.profit, 'ILS'),
+              )}
               tone={of.profit}
               sub={
                 <>
-                  <Gain value={of.twr_pct} text={percent(of.twr_pct)} /> time-weighted
+                  {explained(
+                    'twr_pct',
+                    of.twr_pct,
+                    <Gain value={of.twr_pct} text={percent(of.twr_pct)} />,
+                  )}{' '}
+                  time-weighted
                 </>
               }
               title={lines(
@@ -73,11 +96,16 @@ export function PortfolioHeadline({ account, name }: { account: number | null; n
             />
             <Kpi
               label="Gain on what is held"
-              value={gainMoney(of.gain, 'ILS')}
+              value={explained('gain', of.gain, gainMoney(of.gain, 'ILS'))}
               tone={of.gain}
               sub={
                 <>
-                  <Gain value={of.gain} text={percent(of.gain_pct)} /> of its cost
+                  {explained(
+                    'gain_pct',
+                    of.gain_pct,
+                    <Gain value={of.gain} text={percent(of.gain_pct)} />,
+                  )}{' '}
+                  of its cost
                 </>
               }
               title={lines(

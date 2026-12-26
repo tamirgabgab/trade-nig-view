@@ -211,6 +211,16 @@ test('Today, a rule row, a term’s definition, the changed settings and the hol
   await openTab(page, 'Portfolio');
   await expect(page.getByRole('table', { name: /^Holdings/ })).toBeVisible();
   await expectAccessible(page, 'portfolio: the holdings');
+  // WV8: where a number comes from, in Explain mode: the numbers are buttons, the window is open.
+  await page.keyboard.press('Alt+w');
+  await page
+    .getByRole('button', { name: /^₪[\d,.]+$/ })
+    .first()
+    .click();
+  await expect(page.locator('[data-result]')).toBeVisible();
+  await expectAccessible(page, 'where a number comes from');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   // WV5: the squares of the days, and the way to the value.
   await page.getByRole('tab', { name: 'Performance' }).click();
   await expect(page.getByRole('region', { name: 'Day by day' })).toBeVisible();

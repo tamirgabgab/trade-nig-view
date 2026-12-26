@@ -754,6 +754,9 @@ user's machine.
 - **A page for a symbol** (WV7, ADR 0272): **Open its page** in a symbol's menu, under the watchlist or in Ctrl+K gathers what the app
   has of it: the price and a chart with your cost, what you hold in each account, why you bought it, every trade and decision, your
   note, its alerts and what fired, events and headlines. The numbers are the other pages' own.
+- **Where a number comes from** (WV8, ADR 0273): hold `Alt` and click a number of your portfolio, or a symbol's price or change: a
+  small window shows what it was computed from and where each part is from, a step at a time, down to the transaction, the close and
+  the Bank of Israel's rate. What is old or typed by hand is marked. `Alt+W` does it with the keys or a finger.
 - **After each sale, and what it all costs** (RM8, ADR 0238): every sale of yours 1, 3, 6 and 12 months on, against what its
   money bought and against the index, with an average from ten sales and the range luck explains; whether you sell gains
   more readily than losses, against a blind pick; and what a year costs in commissions, conversions, account fees and the

@@ -14701,6 +14701,106 @@
         }
       }
     },
+    "/api/ledger/explain": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Explain",
+        "description": "Where ``number`` comes from, step by step (module docstring); a 404 when the page has no\nsuch number, or shows none.",
+        "operationId": "explain_api_ledger_explain_get",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "value",
+                "day",
+                "day_pct",
+                "profit",
+                "twr_pct",
+                "gain",
+                "gain_pct",
+                "price",
+                "weight_pct",
+                "units",
+                "average_cost",
+                "cost",
+                "cost_ils",
+                "tax",
+                "fees",
+                "after_tax"
+              ],
+              "type": "string",
+              "description": "As `/overview` and `/if-sold` name it",
+              "title": "Number"
+            },
+            "description": "As `/overview` and `/if-sold` name it"
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: every real account",
+              "title": "Account Id"
+            },
+            "description": "None: every real account"
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One holding's",
+              "title": "Symbol"
+            },
+            "description": "One holding's"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/tax-papers": {
       "get": {
         "tags": [
@@ -35588,6 +35688,187 @@
           "revision"
         ],
         "title": "ExpressionUpdate"
+      },
+      "Fact": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "money",
+              "price",
+              "rate",
+              "percent",
+              "share",
+              "quantity",
+              "factor"
+            ],
+            "title": "Kind",
+            "description": "How it is shown; a share is a fraction, shown in percent"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ILS",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "how": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sum",
+                  "difference",
+                  "product",
+                  "quotient",
+                  "percent",
+                  "chain",
+                  "rule"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "How",
+            "description": "How its parts make it, in their order: the first less the others (difference), the first over the second (quotient; percent: times 100), percents compounded (chain); null: it is a source"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule",
+            "description": "What a rule does with its parts"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Parts",
+            "default": []
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider",
+            "description": "Whose bars, as `/bars` names it"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark",
+            "description": "Old, typed by hand, or not known"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "What is not in it, and why",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value",
+          "kind"
+        ],
+        "title": "Fact",
+        "description": "A number and what made it; a field left out is null or empty."
+      },
+      "FactLink": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "day",
+              "chart",
+              "settings",
+              "portfolio"
+            ],
+            "title": "To"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to",
+          "id"
+        ],
+        "title": "FactLink",
+        "description": "Where a fact is seen or changed: a day's page, a symbol's chart, a section of Settings, a\ntab of the Portfolio."
       },
       "FactorExposure": {
         "properties": {
@@ -67288,6 +67569,41 @@
             ],
             "title": "Last"
           },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous",
+            "description": "The close before it, which `change` is from"
+          },
+          "previous_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Time"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "The provider of its daily bars"
+          },
           "change": {
             "anyOf": [
               {
@@ -67390,6 +67706,9 @@
           "symbol",
           "time",
           "last",
+          "previous",
+          "previous_time",
+          "source",
           "change",
           "change_pct",
           "stale",

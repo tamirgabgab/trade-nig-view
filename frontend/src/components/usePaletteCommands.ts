@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { toggleExplainMode, useExplainStore } from '../store/explainStore.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/workspaceStore.ts';
@@ -52,6 +53,7 @@ export function usePaletteCommands(): Command[] {
   const replayed = useReplayStore(replayedSymbol);
   const theme = useShownTheme();
   const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
+  const explaining = useExplainStore((s) => s.mode);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const narrow = useMediaQuery(NARROW_QUERY);
   const symbols = useSymbols().data ?? [];
@@ -231,6 +233,14 @@ export function usePaletteCommands(): Command[] {
       hint: 'Alt+Shift+M',
       keywords: 'privacy private money mask balance',
       run: toggleAmounts,
+    },
+    {
+      id: 'explain',
+      group: 'View',
+      label: `Explain mode: ${explaining ? 'turn off' : 'show where the numbers come from'}`,
+      hint: 'Alt+W',
+      keywords: 'why source formula how computed breakdown',
+      run: toggleExplainMode,
     },
     ...(
       [

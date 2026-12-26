@@ -254,6 +254,8 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Every view | `Alt+←` | Back: the place before, or close the open dialog |
 | Every view | `Alt+Q` | Quick look at the focused row’s symbol, or close it |
 | Every view | `Alt+Shift+M` | Hide or show your amounts |
+| Every view | `Alt+click` | Where a number comes from (hold Alt to see which have it) |
+| Every view | `Alt+W` | Explain mode: each number with an explanation is a button |
 | Every view | `Ctrl+S` | Save the layout |
 | Every view | `Ctrl+Enter` | Run, in a field of the Planner’s Market, Apartment, Compare or Withdraw, or of Strategy’s Build or Backtest |
 | Every view | `Esc` | Close a dialog, panel or menu |

@@ -5294,6 +5294,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explain
+         * @description Where ``number`` comes from, step by step (module docstring); a 404 when the page has no
+         *     such number, or shows none.
+         */
+        get: operations["explain_api_ledger_explain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/tax-papers": {
         parameters: {
             query?: never;
@@ -14576,6 +14597,74 @@ export interface components {
              * @description Revision the client last read; 0 = create
              */
             revision: number;
+        };
+        /**
+         * Fact
+         * @description A number and what made it; a field left out is null or empty.
+         */
+        Fact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /**
+             * Kind
+             * @description How it is shown; a share is a fraction, shown in percent
+             * @enum {string}
+             */
+            kind: "money" | "price" | "rate" | "percent" | "share" | "quantity" | "factor";
+            /** Currency */
+            currency?: ("ILS" | "USD") | null;
+            /**
+             * How
+             * @description How its parts make it, in their order: the first less the others (difference), the first over the second (quotient; percent: times 100), percents compounded (chain); null: it is a source
+             */
+            how?: ("sum" | "difference" | "product" | "quotient" | "percent" | "chain" | "rule") | null;
+            /**
+             * Rule
+             * @description What a rule does with its parts
+             */
+            rule?: string | null;
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["Fact"][];
+            /** Source */
+            source?: string | null;
+            /**
+             * Provider
+             * @description Whose bars, as `/bars` names it
+             */
+            provider?: string | null;
+            /** Day */
+            day?: string | null;
+            /**
+             * Mark
+             * @description Old, typed by hand, or not known
+             */
+            mark?: string | null;
+            link?: components["schemas"]["FactLink"] | null;
+            /**
+             * Notes
+             * @description What is not in it, and why
+             * @default []
+             */
+            notes: string[];
+        };
+        /**
+         * FactLink
+         * @description Where a fact is seen or changed: a day's page, a symbol's chart, a section of Settings, a
+         *     tab of the Portfolio.
+         */
+        FactLink: {
+            /**
+             * To
+             * @enum {string}
+             */
+            to: "day" | "chart" | "settings" | "portfolio";
+            /** Id */
+            id: string;
         };
         /** FactorExposure */
         FactorExposure: {
@@ -29117,6 +29206,18 @@ export interface components {
             time: string | null;
             /** Last */
             last: number | null;
+            /**
+             * Previous
+             * @description The close before it, which `change` is from
+             */
+            previous: number | null;
+            /** Previous Time */
+            previous_time: string | null;
+            /**
+             * Source
+             * @description The provider of its daily bars
+             */
+            source: string | null;
             /** Change */
             change: number | null;
             /** Change Pct */
@@ -50217,6 +50318,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerOverview"];
+                };
+            };
+        };
+    };
+    explain_api_ledger_explain_get: {
+        parameters: {
+            query: {
+                /** @description As `/overview` and `/if-sold` name it */
+                number: "value" | "day" | "day_pct" | "profit" | "twr_pct" | "gain" | "gain_pct" | "price" | "weight_pct" | "units" | "average_cost" | "cost" | "cost_ils" | "tax" | "fees" | "after_tax";
+                /** @description None: every real account */
+                account_id?: number | null;
+                /** @description One holding's */
+                symbol?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

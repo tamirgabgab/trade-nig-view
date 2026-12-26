@@ -872,6 +872,16 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('img', { name: /^The way to Home/ }).waitFor();
     await collect('Portfolio: goals');
     await region.getByRole('tab', { name: 'Holdings' }).click();
+    // Where a number comes from (WV8), a step down.
+    await region
+      .locator('[data-explained]')
+      .first()
+      .click({ modifiers: ['Alt'] });
+    const box = page.getByRole('dialog', { name: /^Where / });
+    await box.getByRole('button', { name: /^AAPL/ }).click();
+    await box.getByText('= Units × Close × Dollar rate').waitFor();
+    await collect('Portfolio: where a number comes from');
+    await page.keyboard.press('Escape');
     // The page of a day (WV6): one with a sale and a headline.
     await page.goto('/#/day/2026-01-07');
     const day = page.getByRole('region', { name: 'Day', exact: true });
