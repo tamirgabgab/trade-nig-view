@@ -202,6 +202,21 @@ The user's answers (2026-12-26), before any code:
 - **Also in it:** a mark, with the reason, on what is old, typed by hand or left out; and a link to the source (a transaction's day, the symbol's
   chart, the setting an assumption comes from). Not picked: a link to Learn.
 
+## WV9 — the close
+The eight rounds are read together, where two of them meet; what is found is fixed, the guide says what is new and where, and the phase has one demo.
+No new screen. The review is written in `docs/WV_REVIEW.md`.
+
+**The user's answers (2026-12-26):**
+- **The page of a day:** the day's result opens its explanation (its value at the end, less the day before, less what was put in), in shekels and in
+  dollars. The rows of *What moved it* do not: they already are the parts of that result.
+- **A computed number found wrong** is fixed in the round, with an ADR and a test that fails without it, and the user is told how much it moved. One that
+  would move a golden model or a snapshot goes to a separate round.
+- **Looks and comfort:** a text, an alignment or a gap is fixed; a change of what a screen shows or how it works is proposed with a picture, not made.
+- **The guide's pictures:** all taken again and compared; only those whose screen changed are replaced, not for a date or a clock.
+- **The demo:** about 8 steps for the eye, one a screen, on the user's own data and on Windows. What a test asserts moves to the archive with the test's name.
+- **The nightly run:** its three random tests that fail on rounding are fixed in a commit of their own, the tests alone; no indicator and no result moves.
+- **What is new and where:** a table for this phase in the guide, as Phases LP and LK have.
+
 ## Questions to ask before each round
 - **WV1:** asked and answered (above).
 - **WV2:** asked and answered (above).
@@ -211,6 +226,7 @@ The user's answers (2026-12-26), before any code:
 - **WV6:** asked and answered (above).
 - **WV7:** asked and answered (above).
 - **WV8:** asked and answered (above).
+- **WV9:** asked and answered (above).
 
 ## Left out
 - **Not picked:** the trades that differ between two runs (4), and a small window that stays on top (9). Not to be offered again as new.
