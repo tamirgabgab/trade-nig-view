@@ -208,6 +208,7 @@ describe('RightSidebar', () => {
       error: null,
       isFetching: false,
       note: null,
+      benchmarkNote: null,
       outputs: [
         {
           name: 'high',

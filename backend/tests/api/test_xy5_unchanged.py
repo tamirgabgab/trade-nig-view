@@ -14,11 +14,9 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from tests.snapshots import near, without_xy5
+from tests.snapshots import XY5_RESPONSE_KEYS, near, without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
-#: What XY5 adds to a computed response.
-ADDED_RESPONSE = ("offsets", "note")
 TAIL = 30  # the last bars of each output compared (the whole history is thousands of bars)
 
 
@@ -43,7 +41,7 @@ def test_every_indicator_computes_as_before(api: TestClient) -> None:
                 "/api/indicators/compute", json={"symbol": symbol, "id": info["id"]}
             )
             assert response.status_code == 200, (info["id"], response.text)
-            body = {k: v for k, v in response.json().items() if k not in ADDED_RESPONSE}
+            body = {k: v for k, v in response.json().items() if k not in XY5_RESPONSE_KEYS}
             body["count"] = len(body.pop("time"))
             body["outputs"] = {k: v[-TAIL:] for k, v in body["outputs"].items()}
             got[f"{info['id']}@{symbol}"] = body

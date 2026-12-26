@@ -57,6 +57,8 @@ export interface IndicatorView {
   isFetching: boolean;
   /** Why nothing is drawn although nothing failed (LP8: a chart at or past its interval). */
   note: string | null;
+  /** Why nothing is drawn against the benchmark (it can pass: not a reason to leave it out). */
+  benchmarkNote: string | null;
 }
 
 /**
@@ -268,6 +270,7 @@ export function useChartIndicators(
             use === 'none' && own !== undefined
               ? `Needs a chart shorter than ${own}`
               : (result?.data?.note ?? null),
+          benchmarkNote: result?.data?.benchmarkNote ?? null,
         };
       }),
     [instances, specs, results, bars, chartInterval, upTo],

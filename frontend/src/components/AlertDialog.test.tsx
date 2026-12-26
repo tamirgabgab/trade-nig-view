@@ -73,6 +73,7 @@ beforeEach(() => {
         error: null,
         isFetching: false,
         note: null,
+        benchmarkNote: null,
       },
     ],
   });
@@ -272,6 +273,23 @@ describe('AlertDialog', () => {
     expect(posted[0]).toMatchObject({
       rule: { interval: '1h', indicators: [{ id: 'rsi', params: { length: 14 }, interval: '1D' }] },
     });
+  });
+
+  it('offers an indicator whose benchmark did not load, not one with nothing to read', () => {
+    const { data, setData } = useChartDataStore.getState();
+    const view = data?.views[0];
+    if (data === null || view === undefined) throw new Error('no view');
+    setData({
+      ...data,
+      views: [
+        { ...view, label: 'Beta 60', benchmarkNote: '1h bars of QQQ could not be loaded' },
+        { ...view, label: 'MFI 14', note: 'No volume on SPX: MFI reads volume' },
+      ],
+    });
+    renderWithQuery(<AlertDialog />);
+    const watch = screen.getByRole('combobox', { name: 'Watch' });
+    expect(watch).toHaveTextContent('Beta 60');
+    expect(watch).not.toHaveTextContent('MFI 14');
   });
 
   it('offers no indicator alerts on bars under a minute', () => {

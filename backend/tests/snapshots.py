@@ -35,7 +35,7 @@ def near(expected: Any) -> Any:
 #: response; an earlier round's snapshot reads the registry without them.
 XY5_IDS = frozenset({"ichimoku", "psar", "aroon", "cci", "mfi", "willr", "roc"})
 XY5_OUTPUT_KEYS = ("readable",)
-XY5_RESPONSE_KEYS = ("offsets", "note")
+XY5_RESPONSE_KEYS = ("offsets", "note", "benchmark_note")
 #: LK1's money flow indicators; an earlier round's snapshot reads the registry without them.
 LK1_IDS = frozenset({"accdist", "cmf", "chaikin_osc", "efi", "klinger"})
 #: LK2's squeeze and trend-quality indicators, filtered the same way.

@@ -31,6 +31,7 @@ beforeEach(() => {
         error: null,
         isFetching: false,
         note: null,
+        benchmarkNote: null,
       },
     ],
   });

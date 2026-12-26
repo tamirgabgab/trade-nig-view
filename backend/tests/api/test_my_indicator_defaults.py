@@ -75,7 +75,7 @@ NEW = {
     "notifications",  # NT1: Settings > Notifications
     "background_always",  # NT1: the background task around the clock
     *XY5_OUTPUT_KEYS,  # XY5: an output a rule may read
-    *XY5_RESPONSE_KEYS,  # XY5: the drawing offsets and the no-volume note
+    *XY5_RESPONSE_KEYS,  # XY5: the drawing offsets and the notes of an empty line
     "chat",  # XY8: Settings > Claude's Chat task
     "rail",  # UT2: Settings > General > Side panel tabs
     "today_seen",  # UT5: the last look at Today

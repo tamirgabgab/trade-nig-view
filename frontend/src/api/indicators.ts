@@ -287,8 +287,10 @@ export interface ComputeData {
   displayShift: number;
   /** Bars a named output is drawn from its bar: right (> 0, past the last bar too) or left. */
   offsets: Record<string, number>;
-  /** Why the values are empty although nothing failed (no volume, no benchmark). */
+  /** Why the values are empty although nothing failed (a symbol without volume). */
   note: string | null;
+  /** Why nothing is drawn against the benchmark; it can pass, so alerts and exports keep it. */
+  benchmarkNote: string | null;
 }
 
 export function parseCompute(body: unknown): ComputeData {
@@ -318,6 +320,8 @@ export function parseCompute(body: unknown): ComputeData {
     displayShift: Number(field('display_shift') ?? 0),
     offsets: numberRecord(field('offsets')),
     note: typeof field('note') === 'string' ? (field('note') as string) : null,
+    benchmarkNote:
+      typeof field('benchmark_note') === 'string' ? (field('benchmark_note') as string) : null,
   };
 }
 
