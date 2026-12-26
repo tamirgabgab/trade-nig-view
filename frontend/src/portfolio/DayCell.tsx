@@ -1,6 +1,5 @@
 import type { Address, Fact } from '../api/explain.ts';
-import { direction, format } from '../components/formatNumber.ts';
-import { Gain } from '../components/Gain.tsx';
+import { direction, format, inColor } from '../components/formatNumber.ts';
 import { Explained } from '../explain/Explained.tsx';
 import { dayPercent, gainMoney } from './ledgerView.ts';
 
@@ -18,17 +17,15 @@ export function DayCell({
   if (day === null) return '—';
   const pct = dayPercent(day);
   return (
-    <>
+    <span data-dir={direction(day.amount)}>
       <Explained of={of} value={day.amount}>
-        <Gain value={day.amount} text={gainMoney(day.amount, 'ILS')} />
+        {inColor(gainMoney(day.amount, 'ILS'))}
       </Explained>{' '}
-      <span data-dir={direction(day.amount)}>
-        (
-        <Explained of={percent} value={pct}>
-          <Gain value={day.amount} text={format(pct, 'percent', { signed: true })} />
-        </Explained>
-        )
-      </span>
-    </>
+      (
+      <Explained of={percent} value={pct}>
+        {inColor(format(pct, 'percent', { signed: true }))}
+      </Explained>
+      )
+    </span>
   );
 }
