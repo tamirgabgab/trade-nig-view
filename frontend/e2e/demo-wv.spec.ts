@@ -308,6 +308,7 @@ test('Ctrl+K reaches what you saved, and works a sum out (WV3)', async ({ page }
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   const field = palette.getByRole('combobox', { name: 'Search commands' });
   const look = async (text: string) => {
+    await page.getByRole('toolbar', { name: 'App toolbar' }).waitFor(); // after a reload: no app, no key
     await page.keyboard.press('Control+k');
     await field.fill(text);
   };
