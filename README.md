@@ -165,6 +165,9 @@ user's machine.
   the walkthroughs are E2E tests, so CI runs them too. `.\scripts\demo-day.ps1` checks, with ChartLab running, the
   demo steps that need your own data through the app's API, read only, and saves `data/demo-day.txt`: PASS, FAIL
   or SKIP by step number, never an amount, a holding or a key.
+- **The demo centre** (DC1, ADR 0276): **Demo steps** in the top bar opens a window that floats over every view with the
+  steps that wait for you, as `HANDOFF.md` has them; mark each passed or failed with a note, run the demo day from it, and
+  copy a report for Claude after reading it. In December, Portfolio › Income & tax lists three things to ask your bank.
 - **The look matrix** (ER0, ADR 0220): `.\scripts\look-matrix.ps1 before` shoots every theme with every chart
   background, every view in Dark and Light, the page backgrounds, Terminal mode, and the Portfolio and your own gain
   and loss colours in every theme, on the test data into

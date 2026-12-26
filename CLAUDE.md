@@ -23,7 +23,7 @@
   this file). **Exception: `HANDOFF.md` is written in Hebrew** (technical terms, paths, commands in English), and so are
   `docs/history/handoff-log.md` (its older logs, moved there as they were on 2026-11-30) and
   `docs/history/demo-archive.md` (the demo steps that are closed, moved there as they were, OP3).
-- The app UI is English only.
+- The app UI is English only (one exception: the demo centre shows `HANDOFF.md`'s steps as written, ADR 0276).
 
 ## 2. Project
 ChartLab: a personal, local TradingView-style platform (FastAPI + React/TS + Lightweight Charts v5). Phases and rounds,
@@ -73,7 +73,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Retake the user guide's screenshots (`docs/guide/img`, on the E2E data) | `.\scripts\guide-shots.ps1` | `./scripts/guide-shots.sh` |
 | The look matrix: every theme with every chart background, every view in Dark and Light, the page backgrounds, Terminal mode, the Portfolio with a sample ledger and My colors in every theme, at 1440 × 900 on the E2E data into `data/look-matrix/<label>/` (not in git), for a round's before and after (ER0) | `.\scripts\look-matrix.ps1 [Label]` | `./scripts/look-matrix.sh [label]` |
 | Record the demo walkthroughs on the E2E data (`frontend/e2e/demo-<phase>.spec.ts`), one video each, into `data/demo-videos` with a page that lists them (no network; one phase: `TY`, OP3) | `.\scripts\demo-videos.ps1 [Phase]` | `./scripts/demo-videos.sh [PHASE]` |
-| The demo day, ChartLab running: every demo step that needs your real data checked through the app's API, PASS, FAIL or SKIP by step number (saves `data/demo-day.txt`: no amounts, holdings or keys; paste it into the session, OP3) | `.\scripts\demo-day.ps1` | `./scripts/demo-day.sh` |
+| The demo day, ChartLab running: every demo step that needs your real data checked through the app's API, PASS, FAIL or SKIP by step number (saves `data/demo-day.txt`: no amounts, holdings or keys; paste it into the session, OP3; **Run the demo day** in the app's Demo steps window does the same, DC1) | `.\scripts\demo-day.ps1` | `./scripts/demo-day.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
 | Backend tests: one shard as CI runs it / the time budgets / the nightly random search (ADR 0174) | `uv run python -m pytest --shard 2/6` / `uv run python -m pytest -m perf --perf` / `$env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest -m hypothesis` | same / same / `HYPOTHESIS_PROFILE=nightly uv run python -m pytest -m hypothesis` |
 | Rebuild the shards' file times from JUnit reports (CI's `junit-*` artifacts) | `cd backend; uv run python ..\scripts\test_durations.py <junit.xml>...` | same with `../scripts/` |
@@ -92,10 +92,10 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `backend/` — FastAPI app (`app/api`, `app/data/{providers,cache}`, `app/macro`, `app/planner`, `app/indicators`, `app/analysis`, `app/backtest`, `app/models`, `app/storage`, `app/tools` (XY7's read-only tool catalogue and the MCP server on it, ADR 0179), `app/serve.py` + `app/ui.py` (the one process and the built page, OP1, ADR 0207), `app/errors.py`, `app/config.py`), `config/universe.toml`, `config/research/` (the research universe, QB4), and `tests/` (`unit`, `api`, `golden`, `property`, `fixtures`).
 - `.claude/skills/` — the Claude skills over the app's API (`chartlab-*`, DT15, ADR 0136): a `SKILL.md` and a standard-library `run.py` each, and the shared `chartlab-common/chartlab_api.py`.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
-- `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/explain`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`, `src/wall`), `e2e/`.
+- `frontend/` — React app (`src/api`, `src/chart`, `src/demo`, `src/drawings`, `src/components`, `src/explain`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`, `src/wall`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
 - `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `look-matrix`, `backup`, `restore`, `rollback`, `install-skills`, `install-mcp` (over `install_mcp.py`), `research-universe`, `telegram-setup`, `demo-videos` and `demo-day` (over `demo_day.py`) in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py`, `xy_real_run.py`, `bt_real_run.py`, `cpi_rule.py` (the user's machine); `make_appdb_fixture.py`; `check_links.py` (the documents' links, OP2).
-- `.github/workflows/` — CI (a push to `main`: static gates, frontend tests + build and pytest in 6 shards, each on ubuntu + windows; e2e on ubuntu, and on windows a subset; nightly and by hand: every e2e spec on windows, coverage, the random Hypothesis search and the time budgets, ADR 0174). Docs (`docs.yml`): a push that changes Markdown or `docs/` checks its links; a push of documents only (the root's Markdown and `docs/`, not `docs/indicators` or `docs/guide`) runs Docs alone, not CI (OP2, ADR 0209).
+- `.github/workflows/` — CI (a push to `main`: static gates, frontend tests + build and pytest in 6 shards, each on ubuntu + windows; e2e on ubuntu in two jobs (`walkthroughs`, `screens`, ADR 0276), and on windows a subset; nightly and by hand: every e2e spec on windows, coverage, the random Hypothesis search and the time budgets, ADR 0174). Docs (`docs.yml`): a push that changes Markdown or `docs/` checks its links; a push of documents only (the root's Markdown and `docs/`, not `docs/indicators` or `docs/guide`) runs Docs alone, not CI (OP2, ADR 0209).
 
 ## 5. Conventions
 - **Python 3.13** (`>=3.12`), full type hints, `pyright` strict (not mypy: its native `librt` is blocked by SAC), ruff lint+format (line length 100). snake_case; modules small;
@@ -198,7 +198,8 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
        FAIL and a short reason, never an amount, a holding or a key);
      - only what needs the user's eye or hands (Windows, Telegram, Claude Desktop, market hours, a judgement on
        real data) is written in `HANDOFF.md` ("דמו שממתין לסוף"), in Hebrew: **at most 5 steps a round**, numbered
-       after the last.
+       after the last, in the form the demo centre reads (`2219. **[ידני]** [ES7] ...`, DC1, ADR 0276). The user marks
+       steps there and pastes its report; a step it says passed is closed, a failed one is fixed.
      At the end of a **phase**: one demo, in Hebrew: its videos (`scripts/demo-videos <phase>`), the demo day and
      those steps; STOP and wait for the user's approval. A step that is closed (by a test that asserts it, or by
      the user) moves as it is to `docs/history/demo-archive.md`, with what closed it.
