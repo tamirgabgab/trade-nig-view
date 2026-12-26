@@ -192,10 +192,12 @@ def _axes(home: HomeSpec, terms: Terms, rates: Mapping[str, float]) -> dict[str,
     plan, fees, taxes = home.plan, terms.fees, terms.taxes
     owed = plan.price - plan.equity > 0.0 and len(plan.tracks) > 0
     rented = plan.rent_mode is not RentMode.NONE
+    # Its range holds the market's return too: an apartment that grows like it can be asked.
+    like = _around("appreciation", -0.05, 0.10, 0.001, rates["market"])
     rows: list[tuple[bool, str, float, float, float, float]] = [
         (True, "market", -0.05, 0.15, 0.001, rates["market"]),
         (True, "dividend", 0.0, 0.06, 0.001, rates["dividend"]),
-        (True, "appreciation", -0.05, 0.10, 0.001, rates["appreciation"]),
+        (True, "appreciation", like.low, like.high, 0.001, rates["appreciation"]),
         (owed, "loan_rate", 0.0, 0.10, 0.0005, rates["loan_rate"]),
         (True, "inflation", 0.0, 0.10, 0.001, rates["inflation"]),
         (rented and home.rent_growth == "fixed", "rent_growth", -0.02, 0.10, 0.001,

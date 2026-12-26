@@ -59,6 +59,16 @@ def test_the_card_starts_from_the_plan(client: TestClient) -> None:
     assert body["refinance_gain"] is None
 
 
+def test_the_apartment_can_grow_like_the_market(client: TestClient) -> None:
+    start = axes(ask(client))
+    market = start["market"]["plan"]
+    assert market > 0.10  # over the apartment's own range
+    assert start["appreciation"]["high"] > market
+    alike = ask(client, values={"appreciation": market}, axis="appreciation")
+    adds_up(alike)
+    assert axes(alike)["appreciation"]["value"] == market
+
+
 def test_a_solution_makes_the_two_equal(client: TestClient) -> None:
     for axis in ("market", "price", "rent", "management_fee"):
         body = ask(client, axis=axis)

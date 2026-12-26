@@ -52,13 +52,13 @@ test('an apartment against the market at constant rates (CR1, CR2)', async ({ pa
       });
       start = amount(await difference.textContent());
       await expect(reset).toBeDisabled();
-      const written = await parts
-        .locator('text')
-        .evaluateAll((all) => all.map((t) => t.textContent).filter((t) => /^[+−]₪/.test(t)));
-      expect(written.length).toBeGreaterThan(4);
-      // The amounts written, less the difference's own row when it is signed like them.
-      const sum = written.reduce((total, text) => total + amount(text), 0);
-      expect([1, 2].some((times) => Math.abs(sum - times * start) < 1)).toBe(true);
+      // The amounts written after the rows' names, the difference's own last.
+      const texts = await parts.locator('text').allTextContents();
+      const written = texts.slice(texts.findLastIndex((t) => !/₪/.test(t)) + 1).map(amount);
+      expect(written.length).toBeGreaterThan(5);
+      expect(written.at(-1)).toBe(start);
+      const sum = written.slice(0, -1).reduce((total, value) => total + value, 0);
+      expect(Math.abs(sum - start)).toBeLessThan(1);
     },
   );
 

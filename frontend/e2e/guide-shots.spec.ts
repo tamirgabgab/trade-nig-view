@@ -1431,6 +1431,30 @@ test('planner: where the end value comes from, the map and the fan', async ({ pa
     },
   });
 
+  // CR2: the constant rates, from the heading to the end of the parts.
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  const constant = planner.getByRole('heading', { name: 'At constant rates' });
+  await planner.getByLabel('Difference against').waitFor({ timeout: 60_000 });
+  await constant.evaluate((element) => {
+    element.scrollIntoView({ block: 'start' });
+  });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  const rates = await constant.boundingBox();
+  const parts = await planner
+    .getByRole('img', { name: /^What adds up to .+, at constant rates$/ })
+    .boundingBox();
+  if (rates === null || parts === null) throw new Error('no constant rates on screen');
+  await page.screenshot({
+    ...shot('planner-compare-constant'),
+    clip: {
+      x: parts.x - 8,
+      y: rates.y - 8,
+      width: parts.width + 16,
+      height: parts.y + parts.height - rates.y + 16,
+    },
+  });
+
   await planner.getByRole('button', { name: 'Run history', exact: true }).click();
   const fan = planner.getByRole('img', { name: /^Net worth by month, real/ });
   await fan.waitFor({ timeout: 120_000 });

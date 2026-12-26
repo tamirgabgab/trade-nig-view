@@ -369,15 +369,18 @@ it has none). See [Same money](learn:same-money).
   - **Case** sets several inputs at once: **The plan**, **No taxes or account fees**, **No inflation**, **No loan**,
     **The market earns the loan's rate**, **The apartment grows like the market**; a slider you move makes it
     **Moved by hand**. A case turns the refinancing and the surtax off.
-  - **What makes the difference:** each part in shekels of the last day; they add up to the difference. Under it, what
-    the comparison's own day-by-day engine gives at the same rates, and on the plan's own paths.
-  - **Rates:** the market's return and its dividend, the apartment's appreciation, the loan's rate, inflation, the
-    rent's growth. **Apartment:** price, equity, holding time, rent, months without a tenant, upkeep, selling costs.
-  - **Taxes:** the capital gains, dividend, purchase and betterment taxes; **Gains tax on** (as planned, the nominal gain,
-    the real gain or the law's); and **Surtax in the year of the sale**, with your other income of that year. **Account
-    fees:** on a deposit, a year, a month, on a purchase and on a sale; one you move changes both options' accounts.
-  - **Refinancing:** **Refinance the loan on the way** borrows the balance again for the months left, at a new rate, with
-    its month and its cost.
+  - **The parts**, under the chart: each in shekels of the last day; they add up to the difference. Under them, what the
+    comparison's own day-by-day engine gives at the same rates, and what the pair gives on the plan's own paths.
+  - **Rates:** **Market return** and **Of it, dividends**, **Apartment appreciation**, **Loan rate**, **Inflation**, and
+    **Rent growth** when the plan's rent grows at a rate of its own.
+  - **Apartment:** **Price**, **Equity**, **Holding time**, **Rent a month**, **Vacancy** when it is rented out,
+    **Maintenance a year** and **Selling costs**.
+  - **Taxes:** **Capital gains tax**, **Dividend tax**, **Purchase tax** and **Betterment tax**; **Gains tax on** (as planned,
+    the nominal gain, the real gain or the law's); and **Surtax in the year of the sale**, with **Other income that year**.
+  - **Account fees:** **Deposit fee**, **Management fee a year**, **Monthly fee**, **Buy commission** and **Sell commission**.
+    A fee or a tax you move changes both options' accounts.
+  - **Refinancing:** **Refinance the loan on the way** borrows the balance again for the months left: **Refinanced
+    after**, **New loan rate** and **Cost, of the balance**.
   - **Reset to the plan** puts everything here back.
   - Constant rates are not a history: two plans with the same average can end far apart. See
     [Constant rates](learn:constant-rates).
