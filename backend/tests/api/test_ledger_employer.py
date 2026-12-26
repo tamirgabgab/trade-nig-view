@@ -298,3 +298,17 @@ def test_the_cost_linked_to_the_cpi(client: TestClient) -> None:
         assert any("No CPI" in w for w in read(client)["warnings"])
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_purchase_without_a_trustee_is_not_linked(client: TestClient) -> None:
+    """Also one from before the closes, which has no reference value; Goals takes the same."""
+    portfolio(client)
+    award(client, ESPP, ESPP | {"day": "1990-01-02", "price": 0.1})
+    espp = client.get("/api/settings").json()["settings"]["equity"]["espp"]
+    setting(client, "equity", espp=espp | {"track": "3i"})
+    plain = read(client)
+    setting(client, "equity", linkage="cpi")
+    linked = read(client)
+    assert plain["work"] > 0
+    assert (linked["work"], linked["capital"]) == (plain["work"], plain["capital"])
+    assert linked["warnings"] == plain["warnings"]

@@ -229,7 +229,7 @@ class _Past:
                 in_3i = a.kind == "espp" and terms.track == "3i"
                 paid = a.price if known is None or not in_3i else known
                 after = emp.capital_from(a, terms).toordinal()
-                link = None if in_3i else link_of(self.desk, a, prices.currency, equity)
+                link = link_of(self.desk, a, prices.currency, equity)
                 then, rise = (np.nan, 1.0) if link is None else (link.rate, link.rise)
                 lots += [
                     (n, paid, np.inf if known is None else known, after, then, rise)

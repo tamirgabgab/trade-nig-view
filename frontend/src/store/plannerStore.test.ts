@@ -107,6 +107,7 @@ describe('toRequest', () => {
     expect(on.vehicles).toEqual({
       study_fund: properties['study_fund']?.default,
       provident_fund: properties['provident_fund']?.default,
+      study_nominal: false,
     });
   });
 });

@@ -124,9 +124,8 @@ test('a study fund above its ceiling', async ({ page }) => {
       await settings.getByRole('tab', { name: 'Tax' }).click();
       await settings.getByLabel(/^Tax a study fund’s nominal gain/).check();
       await page.keyboard.press('Escape');
-      await expect(async () => {
-        expect(await run()).toBeGreaterThan(real);
-      }).toPass();
+      await expect(market.getByText('The inputs changed since this run.')).toBeVisible();
+      expect(await run()).toBeGreaterThan(real);
     },
   );
 });

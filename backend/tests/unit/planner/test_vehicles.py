@@ -129,6 +129,23 @@ def _rising(doubled: date) -> AssetData:
     return replace(a, open=close, high=close, low=close, close=close)
 
 
+def test_a_fallen_index_does_not_enlarge_a_study_funds_gain() -> None:
+    # 10,000 above the ceiling, a flat price and a CPI down 10 %: no gain, and no tax either way.
+    cpi = CpiPath(np.array([day_number(START), day_number(END)]), np.array([100.0, 90.0]))
+    for nominal in (False, True):
+        study = Vehicle(Kind.STUDY_FUND, ceiling=0.0, management=0.0, nominal=nominal)
+        _, (got,) = _run(
+            [asset("STP", price=10.0)],
+            [Deposit(START, 10_000.0)],
+            fees=Fees(),
+            taxes=Taxes(),
+            vehicles=[study],
+            cpi=cpi,
+        )
+        assert got.above == 10_000.0
+        assert got.tax == 0.0
+
+
 @pytest.mark.parametrize(("nominal", "tax"), [(False, 900.0), (True, 1_000.0)])
 def test_each_vehicle_taxes_its_own_gain(nominal: bool, tax: float) -> None:
     # 10,000 put in on 2020-01-01; the price doubles; the CPI rises 10 % by the end (the

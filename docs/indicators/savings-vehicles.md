@@ -56,8 +56,8 @@ $$
 | $I_{\text{end}}$ | the CPI on the last day | — |
 | $\mu$ | the yearly management fee (editable) | 0.55 % and 0.64 % |
 
-A study fund's part within its ceiling pays no tax; its part above pays $T_{\text{study, above}}$, on the real gain. The strict
-choice in [Settings › Tax](learn:guide-settings#tax) taxes the nominal one, $\tau \max(V - \sum_j D_j,\ 0)$. A provident fund
+A study fund's part within its ceiling pays no tax; its part above pays $T_{\text{study, above}}$, on the real gain (its
+deposits never count for less than what was put in, so a CPI that fell does not enlarge the gain). The strict choice in [Settings › Tax](learn:guide-settings#tax) taxes the nominal one, $\tau \max(V - \sum_j D_j,\ 0)$. A provident fund
 taken as a lump sum pays $T_{\text{provident}}$ on its part within the ceiling, and nothing as an annuity; its money
 above the ceiling waits in the market account, with the account's fees and taxes.
 

@@ -76,7 +76,9 @@ test('planner: the same deposits in a study fund and a provident fund, beside th
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('row').nth(2)).toContainText('Study fund');
   await expect(
-    planner.getByText(/^Chosen by the user \(04\/12\/2026\), not confirmed officially/),
+    planner.getByText(
+      /^Above its ceiling a study fund.s real gain is taxed, by section 3\(e4\)\(1\)/,
+    ),
   ).toBeVisible();
 });
 

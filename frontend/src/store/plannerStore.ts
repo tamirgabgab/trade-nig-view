@@ -300,7 +300,13 @@ export function toMarketRequest(form: PlannerForm): MarketRequest {
   const { on, study, provident } = form.vehicles;
   return {
     ...toRequest(form),
-    vehicles: on ? { study_fund: terms(study), provident_fund: terms(provident) } : null,
+    vehicles: on
+      ? {
+          study_fund: terms(study),
+          provident_fund: terms(provident),
+          study_nominal: useSettingsStore.getState().planner.study_nominal,
+        }
+      : null,
     equity: equityOf(form),
     ...ruleOf(form),
   };

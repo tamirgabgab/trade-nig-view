@@ -438,8 +438,10 @@ def real_cost(rows: Sequence[tuple[int, Deposit]], cpi: CpiPath, day: int) -> fl
 def study_cost(
     vehicle: Vehicle, rows: Sequence[tuple[int, Deposit]], cpi: CpiPath, day: int
 ) -> float:
-    """What a study fund's gain above its ceiling is measured from on ``day``."""
-    return put_in(rows) if vehicle.nominal else real_cost(rows, cpi, day)
+    """What a study fund's gain above its ceiling is measured from on ``day``: a fallen index does
+    not enlarge the gain, as at every sale (``capital_gains.taxable``)."""
+    paid = put_in(rows)
+    return paid if vehicle.nominal else max(paid, real_cost(rows, cpi, day))
 
 
 def _fees(ran: MarketResult | None) -> float:

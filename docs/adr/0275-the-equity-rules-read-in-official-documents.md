@@ -45,7 +45,8 @@ Wikisource's current text, which is not official and is never cited as a rule's 
 - **The track's name is "No trustee, section 102(c)"**; its stored value stays `3i`.
 - **A study fund is taxed on the real gain by default; numbers move.** `planner.study_nominal` in Settings › Tax brings the
   nominal one back. On ₪10,000 above the ceiling for 10 years at 7% with prices up 2.5% a year the tax is ₪1,718 and not ₪2,418. The
-  cost is `real_cost`, a provident fund's: when prices fall over the whole time the real gain is above the nominal one, in both funds.
+  cost is a provident fund's `real_cost`, but never below the deposits: a fallen index does not enlarge the gain, so the tick is never the
+  lighter choice. The page sends the choice with its request, so a result on screen is marked when it changes.
 - **The disclaimers** say when the rules were read and "An estimate, not tax advice". "Not verified" is shown only when the
   engine says a rule it used is not.
 

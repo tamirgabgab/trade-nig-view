@@ -208,11 +208,17 @@ def terms_of(equity: Equity) -> emp.Terms:
     return emp.Terms(e.track, e.period_start, e.offering_months)
 
 
+def linked(a: emp.Award, equity: Equity) -> bool:
+    """``a``'s cost is linked to the CPI; never without a trustee, as in the Planner."""
+    no_trustee = a.kind == "espp" and equity.espp.track == "3i"
+    return equity.linkage == "cpi" and not no_trustee
+
+
 def link_of(desk: Desk, a: emp.Award, currency: str, equity: Equity) -> emp.Link | None:
     """What ``a``'s cost is linked to the CPI by; None: it stays in its share's currency."""
     ix = desk.indexes
     rate = ix.rate(a.day) if currency == "USD" else 1.0
-    if equity.linkage == "currency" or rate is None:
+    if not linked(a, equity) or rate is None:
         return None
     return emp.Link(rate, ix.rise(a.day, desk.day))
 
@@ -229,6 +235,7 @@ def link_notes(desk: Desk, got: Shares, equity: Equity) -> list[str]:
             for a in got.awards
             if (p := desk.today.market.price_of(a.symbol)) is not None
             and got.held[a.id] > 0
+            and linked(a, equity)
             and link_of(desk, a, p.currency, equity) is None
         ),
     ]
