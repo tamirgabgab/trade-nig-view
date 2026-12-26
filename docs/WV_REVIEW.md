@@ -20,7 +20,7 @@ are not ordinary. All are fixed but one, which is a known limit.
 - **The numbers:** 24 random ledgers, each asked for the same number on every screen. Then 143 answers of 20 endpoints on a
   ledger with a row of every kind, field by field, before and after the fixes: none moved.
 - **The look:** each new screen at 1440, 1280 and 960 px, in Dark and in Light.
-- **The guide:** every control and shortcut it names, against the app; and all its 137 pictures taken again, of which the 48 whose
+- **The guide:** every control and shortcut it names, against the app; and all its 137 pictures taken again, of which the 52 whose
   screen had changed were replaced.
 
 ## Findings
