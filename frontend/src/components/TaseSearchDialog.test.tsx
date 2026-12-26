@@ -38,7 +38,7 @@ const PREVIEW = {
   first: '2002-08-12',
   last: '2026-12-17',
   bars: 6123,
-  dropped: 0,
+  dropped: 44,
   open_days: 6400,
   unpriced_days: 277,
 };
@@ -135,7 +135,7 @@ describe('Find a Tel Aviv security (XY11b)', () => {
     expect(card).toHaveTextContent('Daily bars6,123, 2002-08-12 to 2026-12-17');
     expect(card).toHaveTextContent('Agorot on Yahoo, shown in shekels with 2 decimals');
     expect(card).toHaveTextContent('Days with no price277 of 6,400 open days');
-    expect(card).toHaveTextContent('Bars dropped0');
+    expect(card).toHaveTextContent('Bars dropped44 (an open outside the day’s range, such as');
     expect(within(card).getByRole('combobox')).toHaveValue('Default');
     await user.click(within(card).getByRole('button', { name: 'Add ESLT.TA' }));
 

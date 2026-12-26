@@ -136,8 +136,8 @@ and added (XY11b). The dialog opens from **Find a Tel Aviv security…** in the 
   - The unit: Yahoo's agorot, shown in shekels. The decimals come from the prices: 2 for whole agorot, 4 for a
     bond fund that trades in hundredths of an agora.
   - The open days with no price: no bar, none carried over (the Data quality tab counts them the same way).
-  - The bars dropped: a bar whose open lies outside its high-low range (a fund's base price on Yahoo) is dropped,
-    as for every symbol.
+  - The bars dropped: a bar whose open lies outside its high-low range is dropped, as for every symbol. On Yahoo it
+    is a fund's base price, or an open it repeats for weeks (44 of Elbit's days in 2005).
 
   A security Yahoo quotes in shekels rather than agorot is refused: its prices would read a hundred times too
   small.

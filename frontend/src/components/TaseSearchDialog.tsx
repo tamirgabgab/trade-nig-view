@@ -200,7 +200,7 @@ function Card({ picked, onDone }: { picked: TaseFound; onDone: () => void }) {
             <dt>Bars dropped</dt>
             <dd>
               {format(p.dropped, 'count')}
-              {p.dropped > 0 && ' (an open outside the day’s range: a fund’s base price)'}
+              {p.dropped > 0 && ' (an open outside the day’s range, such as a fund’s base price)'}
             </dd>
           </dl>
           <label className={form.label} htmlFor="tase-list">
