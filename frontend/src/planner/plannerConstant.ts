@@ -16,12 +16,14 @@ const CASES: readonly (readonly [id: string, name: string, moved: (of: Plan) => 
   [
     'free',
     'No taxes or account fees',
-    (plan) =>
-      Object.fromEntries(
+    (plan) => ({
+      betterment_tax: 0, // not an input when the plan has a table of its own for it
+      ...Object.fromEntries(
         [...plan.values()]
           .filter((a) => (a.group === 'Taxes' && a.id !== 'income') || a.group === 'Account fees')
           .map((a) => [a.id, 0]),
       ),
+    }),
   ],
   ['prices', 'No inflation', () => ({ inflation: 0 })],
   ['cash', 'No loan', (plan) => ({ equity: at(plan, plan.has('equity') ? 'price' : 'equity') })],

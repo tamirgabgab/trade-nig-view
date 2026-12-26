@@ -13,9 +13,9 @@ its inputs as axes that can be moved one by one, and the curve and the breakeven
 * the dividend tax: what a dividend of the mix lost, the tax withheld abroad where it is more.
 
 **What a move changes.** The equity stays in shekels when the price moves, up to the price; the
-loan is the rest, split between the tracks as in the plan. A fee or a tax moves for both options'
-accounts (each starts from its own; the value shown is the market option's). The purchase tax is
-the plan's bracket table until it is moved, and then one rate on the whole price.
+loan is the rest, split between the tracks as in the plan. A fee or a tax moves both options'
+accounts: the value shown is the market option's, and the other's moves by the same factor. The
+purchase tax is the plan's bracket table until it is moved, and then one rate on the whole price.
 """
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ from app.planner import fan, study
 from app.planner.constant import Case, Refinance, Terms
 from app.planner.constant import run as run_case
 from app.planner.data import InflationSpec, Macro
-from app.planner.deposits import add_months, day_number, expand
-from app.planner.home import Bracket, HomeResult, RentMode, bracket_tax
+from app.planner.deposits import Deposit, add_months, day_number, expand
+from app.planner.home import Bracket, HomePlan, HomeResult, RentMode, bracket_tax
 from app.planner.home_data import HomeSpec
 from app.planner.inflation import assumed_cpi
 from app.planner.market import DAYS_PER_YEAR, AssetData, PlanError, TaxBase, TaxTiming
@@ -118,7 +118,16 @@ def pick(
     def add(name: str, low: float, high: float, step: float, start: float) -> None:
         axes[name] = Axis(name, low, high, step, start)
 
-    months = round(min(max(values.get("months", axes["months"].plan), 1), axes["months"].high))
+    def of(name: str) -> float:
+        axis = axes[name]
+        return min(max(values.get(name, axis.plan), axis.low), axis.high)
+
+    # Another price has its own tax by the table, and an equity up to it.
+    price, months = of("price"), round(of("months"))
+    axes["purchase_tax"] = _purchase_tax(price, basis.home.plan)
+    if "equity" in axes:
+        equity = axes["equity"]
+        axes["equity"] = replace(equity, high=price, plan=min(equity.plan, price))
     if refinance and "loan_rate" in axes and months > 1:
         rate = axes["loan_rate"]
         add("refinance_month", 1, months - 1, 1, max(months // 24 * 12, 1))
@@ -126,8 +135,7 @@ def pick(
         add("refinance_cost", 0.0, 0.05, 0.001, 0.005)
     if surtax:
         add("income", 0.0, 2_000_000.0, 10_000.0, 0.0)
-    moved = {n: min(max(v, axes[n].low), axes[n].high) for n, v in values.items() if n in axes}
-    return Picked(axes, moved, base)
+    return Picked(axes, {name: of(name) for name in values if name in axes}, base)
 
 
 def _asset_dividend(asset: AssetData, first: int, end: int) -> float:
@@ -161,13 +169,19 @@ def _held_rate(track: Schedule, months: int) -> float:
 
 
 def _around(axis: str, low: float, high: float, step: float, plan: float) -> Axis:
-    """An axis whose range holds the plan's value too, off its edge."""
+    """An axis whose range holds the plan's value too, off its edge (no rate reaches -100%)."""
     room = (high - low) / 10
     if plan < low:
-        low = math.floor((plan - room) / step) * step
+        low = max(math.floor((plan - room) / step) * step, -0.99)
     if plan > high:
         high = math.ceil((plan + room) / step) * step
     return Axis(axis, low, high, step, plan)
+
+
+def _purchase_tax(price: float, plan: HomePlan) -> Axis:
+    """The purchase tax as one rate on the price, starting from what the plan's table takes."""
+    paid = bracket_tax(price, plan.purchase_tax) / price
+    return _around("purchase_tax", 0.0, 0.12, 0.001, paid)
 
 
 def _axes(home: HomeSpec, terms: Terms, rates: Mapping[str, float]) -> dict[str, Axis]:
@@ -175,7 +189,6 @@ def _axes(home: HomeSpec, terms: Terms, rates: Mapping[str, float]) -> dict[str,
     plan, fees, taxes = home.plan, terms.fees, terms.taxes
     owed = plan.price - plan.equity > 0.0 and len(plan.tracks) > 0
     rented = plan.rent_mode is not RentMode.NONE
-    paid = bracket_tax(plan.price, plan.purchase_tax) / plan.price
     rows: list[tuple[bool, str, float, float, float, float]] = [
         (True, "market", -0.05, 0.15, 0.001, rates["market"]),
         (True, "dividend", 0.0, 0.06, 0.001, rates["dividend"]),
@@ -186,14 +199,13 @@ def _axes(home: HomeSpec, terms: Terms, rates: Mapping[str, float]) -> dict[str,
          home.rent_growth_rate),
         (True, "price", plan.price / 2, plan.price * 2, 10_000.0, plan.price),
         (owed, "equity", 0.0, plan.price, 10_000.0, plan.equity),
-        (True, "months", 12, LONGEST, 1, plan.months),
+        (True, "months", min(12, plan.months), LONGEST, 1, plan.months),
         (rented, "rent", 0.0, max(plan.rent * 3, 10_000.0), 100.0, plan.rent),
         (plan.rent_mode is RentMode.RENT_OUT, "vacancy", 0.0, 0.5, 0.01, plan.vacancy),
         (True, "maintenance", 0.0, 0.03, 0.0005, plan.maintenance),
         (True, "selling", 0.0, 0.10, 0.001, plan.selling),
         (True, "gains_tax", 0.0, 0.5, 0.01, taxes.gains),
         (True, "dividend_tax", 0.0, 0.5, 0.01, rates["dividend_tax"]),
-        (True, "purchase_tax", 0.0, 0.12, 0.001, paid),
         (not plan.betterment.brackets, "betterment_tax", 0.0, 0.5, 0.01, plan.betterment.rate),
         (True, "deposit_fee", 0.0, 0.06, 0.0005, fees.deposit),
         (True, "management_fee", 0.0, 0.02, 0.0001, fees.management),
@@ -201,11 +213,8 @@ def _axes(home: HomeSpec, terms: Terms, rates: Mapping[str, float]) -> dict[str,
         (True, "buy_fee", 0.0, 0.02, 0.0001, fees.buy),
         (True, "sell_fee", 0.0, 0.02, 0.0001, fees.sell),
     ]  # fmt: skip
-    return {name: _around(name, *numbers) for has, name, *numbers in rows if has}
-
-
-def _yearly(ratio: float, days: int) -> float:
-    return ratio ** (DAYS_PER_YEAR / days) - 1.0
+    axes = {name: _around(name, *numbers) for has, name, *numbers in rows if has}
+    return {**axes, "purchase_tax": _purchase_tax(plan.price, plan)}
 
 
 def basis(spec: ScenarioSpec, macro: Macro) -> Basis:
@@ -229,13 +238,12 @@ def basis(spec: ScenarioSpec, macro: Macro) -> Basis:
     dividend, lost = _dividends(against.account, start, end)
     plan = replace(owned.plan, tracks=_fixed(owned, home))
     loan = sum(t.amount for t in plan.tracks)
-    held_days = day_number(home.dates[-1]) - day_number(home.dates[0])
     rates = {
         "market": market,
         "dividend": dividend,
         "dividend_tax": lost,
         "inflation": fan.inflation_rate(result),
-        "appreciation": _yearly(float(home.value[-1] / home.value[0]), held_days),
+        "appreciation": float(home.value[-1] / home.value[0]) ** (12.0 / plan.months) - 1.0,
         "loan_rate": sum(t.amount * t.rate for t in plan.tracks) / loan if loan else 0.0,
     }
 
@@ -275,19 +283,23 @@ def _month_of(start: date, day: date) -> int:
 Months = dict[int, float]
 
 
+def _own(option: OptionSpec, inflation: float) -> list[Deposit]:
+    """An option's own deposits, the linked ones at a constant inflation."""
+    days = [day_number(d.day) for d in expand(option.one_off, option.recurring)]
+    if not days:
+        return []
+    cpi = assumed_cpi(min(days), max(days), mu=inflation)
+    return expand(option.one_off, option.recurring, cpi)
+
+
 def _deposits(basis: Basis, inflation: float) -> tuple[Months, Months, Months]:
     """Each option's own deposits by month, and those of days that are not month dates (the
     larger of the two on each day): see ``Case.other_days``."""
-    options = basis.beside, basis.against
-    if not any(o.one_off or o.recurring for o in options):
-        return {}, {}, {}
     start = basis.home.plan.start
-    days = [d.day for o in options for d in expand(o.one_off, o.recurring)]
-    cpi = assumed_cpi(day_number(min(days)), day_number(max(days)), mu=inflation)
     by_day: list[dict[date, float]] = []
-    for option in options:
+    for option in (basis.beside, basis.against):
         found: dict[date, float] = {}
-        for d in expand(option.one_off, option.recurring, cpi):
+        for d in _own(option, inflation):
             found[d.day] = found.get(d.day, 0.0) + d.amount
         by_day.append(found)
     on: tuple[Months, Months] = ({}, {})
@@ -331,7 +343,7 @@ def case(basis: Basis, picked: Picked) -> Case:
         vacancy=of("vacancy"),
         maintenance=picked["maintenance"],
         selling=picked["selling"],
-        betterment=replace(plan.betterment, rate=of("betterment_tax")),
+        betterment=replace(plan.betterment, rate=of("betterment_tax", plan.betterment.rate)),
     )
     inflation, appreciation = picked["inflation"], picked["appreciation"]
     own, against, other = _deposits(basis, inflation)
@@ -375,29 +387,40 @@ TAX_AXES = {"gains_tax": "gains", "dividend_tax": "dividend"}
 
 
 def _terms(own: Terms, picked: Picked) -> Terms:
-    """An option's own account terms, with the fees and the taxes that were moved."""
-    moved = picked.moved
-    fees = {f: moved[axis] for axis, f in FEE_AXES.items() if axis in moved}
-    taxes = {f: moved[axis] for axis, f in TAX_AXES.items() if axis in moved}
-    base = own.taxes.base if picked.base is None else picked.base
-    return Terms(replace(own.fees, **fees), replace(replace(own.taxes, **taxes), base=base))
+    """An option's account terms with the fees and the taxes that were moved. The axis shows the
+    market option's; another account's own value moves by the same factor (by the same amount from
+    zero), so an account like it stays like it and zero is zero for both."""
+
+    def to(axis: str, mine: float) -> float:
+        plan, value = picked.axes[axis].plan, picked[axis]
+        return mine * value / plan if plan > 0.0 else mine + value
+
+    fees, taxes = own.fees, own.taxes
+    return Terms(
+        replace(fees, **{f: to(axis, getattr(fees, f)) for axis, f in FEE_AXES.items()}),
+        replace(
+            replace(taxes, **{f: to(axis, getattr(taxes, f)) for axis, f in TAX_AXES.items()}),
+            base=picked.base or taxes.base,
+        ),
+    )
 
 
 def engine_difference(basis: Basis, of: Case, macro: Macro) -> float:
     """The apartment's end value less the market's on Compare's own engine, at the case's rates
     (without its refinancing and surtax, which the engine does not have): what counting days
     instead of equal months changes."""
-    price = (1.0 + of.market) / (1.0 + of.dividend) - 1.0
-    start = min(
-        [day_number(of.home.start)]
-        + [day_number(d.day) for o in (basis.beside, basis.against) for d in o.one_off]
-        + [day_number(r.start) for o in (basis.beside, basis.against) for r in o.recurring]
-    )
     end = add_months(of.home.start, of.home.months)
-    asset = replace(growing_asset(price, start, day_number(end)), dividend_yield=of.dividend)
+    beside, against = (
+        [d for d in _own(option, of.inflation) if d.day < end]
+        for option in (basis.beside, basis.against)
+    )
+    first = min([of.home.start, *(d.day for d in (*beside, *against))])
+    price = (1.0 + of.market) / (1.0 + of.dividend) - 1.0
+    asset = growing_asset(price, day_number(first), day_number(end))
+    asset = replace(asset, dividend_yield=of.dividend)
 
-    def option(own: OptionSpec, terms: Terms, home: HomeSpec | None) -> OptionSpec:
-        return replace(own, home=home, account=Account([asset], terms.fees, terms.taxes))
+    def account(terms: Terms) -> Account:
+        return Account([asset], terms.fees, terms.taxes)
 
     home = replace(
         basis.home,
@@ -410,8 +433,8 @@ def engine_difference(basis: Basis, of: Case, macro: Macro) -> float:
         rent_growth_rate=of.rent_growth,
     )
     spec = ScenarioSpec(
-        option(basis.beside, of.beside, home),
-        option(basis.against, of.against, None),
+        OptionSpec(home, account(of.beside), beside),
+        OptionSpec(None, account(of.against), against),
         end,
         InflationSpec(mode="assumed", mean=of.inflation),
     )

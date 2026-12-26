@@ -3,6 +3,7 @@ agrees with Compare's engine and with itself."""
 
 from __future__ import annotations
 
+import random
 from typing import Any
 
 import pytest
@@ -32,8 +33,9 @@ def adds_up(body: dict[str, Any]) -> None:
     """What every answer must hold: the parts, the engine, and the curve through the value."""
     assert sum(p["value"] for p in body["parts"]) == pytest.approx(body["difference"], abs=0.05)
     assert body["x"]["wealth"] - body["y"]["wealth"] == pytest.approx(body["difference"])
-    # Equal months against days: under 0.2% of the money both put in.
-    assert body["engine"] == pytest.approx(body["plain"], abs=0.002 * body["spent"])
+    # Equal months against days: under 0.2% of what they end with.
+    ends = max(abs(body[side]["wealth"]) for side in "xy")
+    assert body["engine"] == pytest.approx(body["plain"], abs=0.002 * ends)
     here = axes(body)[body["axis"]]["value"]
     at = next(p["difference"] for p in body["curve"] if p["value"] == here)
     assert at == pytest.approx(body["difference"])
@@ -45,7 +47,6 @@ def adds_up(body: dict[str, Any]) -> None:
 def test_the_card_starts_from_the_plan(client: TestClient) -> None:
     body = ask(client, y={"market": PLAN})
     adds_up(body)
-    assert body["apartment"] == "x"
     found = axes(body)
     assert all(a["value"] == a["plan"] for a in found.values())
     assert all(a["low"] <= a["plan"] <= a["high"] for a in found.values())
@@ -73,7 +74,6 @@ def test_a_solution_makes_the_two_equal(client: TestClient) -> None:
 def test_the_sign_follows_the_pair_and_not_the_apartment(client: TestClient) -> None:
     one, other = ask(client), ask(client, x=BASE["y"], y=BASE["x"])
     adds_up(other)
-    assert other["apartment"] == "y"
     assert other["difference"] == pytest.approx(-one["difference"])
     assert other["solutions"] == pytest.approx(one["solutions"])
     assert [r["leader"] for r in other["ranges"]] == ["y", "x"]
@@ -102,33 +102,42 @@ def test_paths_become_their_average_rates(client: TestClient) -> None:
     assert found["inflation"]["plan"] == pytest.approx(0.025, abs=2e-3)
     # The prime track paid 4% + 1% before 2015 and 0.25% + 1% after: its average is between.
     assert (0.05 + 0.0125) / 2 < found["loan_rate"]["plan"] < 0.05
-    assert body["tax_base"] == "law"
+    assert (
+        body["difference"]
+        == ask(
+            client,
+            x={"home": {**HOME, **HISTORICAL}},
+            y={"market": {**PLAN, "taxes": {"base": "nominal"}}},
+            tax_base="law",
+        )["difference"]
+    )
     assert any("charged once, at the end" in note for note in body["assumptions"])
 
 
 def test_own_deposits_on_other_days_are_the_engines(client: TestClient) -> None:
     """Deposits of both options, before the purchase, between its month dates and on them."""
     fifth = {"start": "2009-10-05", "amount": 9_000, "count": 60, "indexed": True}
-    body = ask(
-        client,
-        x={
-            "home": HOME,
-            "market": {**PLAN, "deposits": [{"date": "2012-03-15", "amount": 50_000}]},
-        },
-        y={"market": {**PLAN, "recurring": [fifth]}},
-        values={"market": 0.07},
-    )
+    lump = [{"date": "2012-03-15", "amount": 50_000}]
+    owned = {
+        "x": {"home": HOME, "market": {**PLAN, "deposits": lump}},
+        "y": {"market": {**PLAN, "recurring": [fifth]}},
+    }
+    body = ask(client, **owned, values={"market": 0.07})
     adds_up(body)
-    assert body["spent"] > ask(client)["spent"] + 60 * 9_000
+    without = ask(client, values={"market": 0.07})
+    assert body["y"]["wealth"] > without["y"]["wealth"] + 60 * 9_000
+    # Sold before the last of them: those after the sale are not made.
+    adds_up(ask(client, **owned, values={"months": 24}))
 
 
 def test_the_equity_stays_when_the_price_moves(client: TestClient) -> None:
     dear = ask(client, values={"price": 2_000_000})
     adds_up(dear)
-    assert axes(dear)["equity"]["value"] == 600_000
+    assert (axes(dear)["equity"]["value"], axes(dear)["equity"]["high"]) == (600_000, 2_000_000)
     # Below the equity the apartment is bought in cash: no loan is left and nothing is paid.
     cheap = ask(client, values={"price": 750_000, "equity": 1_000_000})
     adds_up(cheap)
+    assert axes(cheap)["equity"]["value"] == 750_000
     assert not {"loan", "payments"} & {p["key"] for p in cheap["parts"]}
 
 
@@ -142,6 +151,9 @@ def test_the_purchase_tax_is_the_table_until_it_is_moved(client: TestClient) -> 
 
     assert entry() == pytest.approx(600_000)
     assert entry(price=2_000_000) == pytest.approx(600_000 + 0.08 * 400_000)
+    dear = ask(client, x={"home": home}, values={"price": 2_000_000}, axis="purchase_tax")
+    adds_up(dear)
+    assert axes(dear)["purchase_tax"]["value"] == pytest.approx(0.08 * 400_000 / 2_000_000)
     assert entry(purchase_tax=0.05) == pytest.approx(600_000 + 0.05 * 1_500_000)
 
 
@@ -149,11 +161,8 @@ def test_a_fee_or_a_tax_moves_for_both_accounts(client: TestClient) -> None:
     free = ask(client, y={"market": PLAN}, values={"gains_tax": 0, "management_fee": 0,
                "deposit_fee": 0, "buy_fee": 0, "sell_fee": 0, "betterment_tax": 0})  # fmt: skip
     assert not {"fees", "gains_tax", "betterment_tax"} & {p["key"] for p in free["parts"]}
-    by_law = ask(client, tax_base="law")
-    nominal = ask(client)
-    assert (by_law["tax_base"], nominal["tax_base"]) == ("law", "nominal")
     # Less tax for the market: the apartment is further behind.
-    assert by_law["difference"] < nominal["difference"]
+    assert ask(client, tax_base="law")["difference"] < ask(client)["difference"]
 
 
 def test_refinancing_and_the_surtax_bring_their_own_inputs(client: TestClient) -> None:
@@ -185,6 +194,34 @@ def test_an_apartment_paid_in_cash_has_no_loan_to_move(client: TestClient) -> No
 
 def test_a_value_outside_its_range_is_held_at_its_edge(client: TestClient) -> None:
     assert axes(ask(client, values={"vacancy": 0.2, "inflation": 9}))["inflation"]["value"] == 0.1
+
+
+def test_any_inputs_together_add_up(client: TestClient) -> None:
+    """Values drawn over every axis at once, on accounts with fees of their own: no refusal, the
+    parts add up, and the curve passes through the answer."""
+    rng = random.Random(7)
+    dear = {**MARKET, "fees": {"deposit_pct": 0.1, "management_pct": 1.2, "monthly": 15}}
+    let = {"mode": "rent_out", "monthly": 6_000, "vacancy_pct": 5, "tax_pct": 10}
+    plan: dict[str, Any] = {
+        "x": {"home": {**HOME, "rent": let}, "market": dear},
+        "y": {"market": PLAN},
+        "refinance": True,
+        "surtax": True,
+    }
+    inputs = list(axes(ask(client, **plan)).values())
+    assert len(inputs) > 20
+    for _ in range(12):
+        moved = rng.sample(inputs, rng.randint(1, len(inputs)))
+        values = {a["id"]: rng.uniform(a["low"], a["high"]) for a in moved}
+        body = ask(client, **plan, values=values, axis=rng.choice(inputs)["id"])
+        adds_up(body)
+
+
+def test_a_plan_of_a_few_months_can_be_held_longer(client: TestClient) -> None:
+    body = ask(client, end="2010-07-15", axis="months")
+    adds_up(body)
+    months = axes(body)["months"]
+    assert (months["low"], months["value"], months["high"]) == (6, 6, 360)
 
 
 def test_it_needs_one_apartment_and_a_mix(client: TestClient) -> None:

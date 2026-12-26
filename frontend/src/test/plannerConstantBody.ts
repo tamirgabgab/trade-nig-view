@@ -9,7 +9,6 @@ const axis = (
 
 /** POST /api/planner/constant, as the backend sends it: two breakevens along the market's return. */
 export const CONSTANT_RESULT = {
-  apartment: 'x',
   axes: [
     axis('market', 'Market return', 'Rates', 0.07, [-0.05, 0.15, 0.001]),
     axis('appreciation', 'Apartment appreciation', 'Rates', 0.03, [-0.05, 0.1, 0.001]),
@@ -19,13 +18,12 @@ export const CONSTANT_RESULT = {
     axis('equity', 'Equity', 'Apartment', 600_000, [0, 2_000_000, 10_000], 'money'),
     axis('months', 'Holding time', 'Apartment', 120, [12, 360, 1], 'months'),
     axis('gains_tax', 'Capital gains tax', 'Taxes', 0.25, [0, 0.5, 0.01]),
+    axis('betterment_tax', 'Betterment tax', 'Taxes', 0.25, [0, 0.5, 0.01]),
     axis('management_fee', 'Management fee a year', 'Account fees', 0.005, [0, 0.02, 0.0001]),
   ],
   axis: 'market',
-  tax_base: 'nominal',
   x: { wealth: 1_500_000, wealth_real: 1_170_000, xirr: 0.051 },
   y: { wealth: 1_620_000, wealth_real: 1_270_000, xirr: 0.0634 },
-  spent: 900_000,
   difference: -120_000,
   difference_real: -100_000,
   parts: [

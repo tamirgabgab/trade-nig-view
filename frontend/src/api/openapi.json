@@ -27965,15 +27965,6 @@
             "title": "Assumptions",
             "description": "The model's fixed simplifications (UT7)"
           },
-          "apartment": {
-            "type": "string",
-            "enum": [
-              "x",
-              "y"
-            ],
-            "title": "Apartment",
-            "description": "The option that has the apartment"
-          },
           "axes": {
             "items": {
               "$ref": "#/components/schemas/ConstantAxisOut"
@@ -28014,20 +28005,11 @@
             "title": "Axis",
             "description": "What the curve runs along (the market's when not there)"
           },
-          "tax_base": {
-            "$ref": "#/components/schemas/TaxBase",
-            "description": "What the market option's gains tax is charged on"
-          },
           "x": {
             "$ref": "#/components/schemas/ConstantSideOut"
           },
           "y": {
             "$ref": "#/components/schemas/ConstantSideOut"
-          },
-          "spent": {
-            "type": "number",
-            "title": "Spent",
-            "description": "What each puts in before the end"
           },
           "difference": {
             "type": "number",
@@ -28095,13 +28077,10 @@
         "type": "object",
         "required": [
           "warnings",
-          "apartment",
           "axes",
           "axis",
-          "tax_base",
           "x",
           "y",
-          "spent",
           "difference",
           "difference_real",
           "parts",

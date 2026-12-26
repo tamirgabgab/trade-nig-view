@@ -10981,12 +10981,6 @@ export interface components {
              * @description The model's fixed simplifications (UT7)
              */
             assumptions: string[];
-            /**
-             * Apartment
-             * @description The option that has the apartment
-             * @enum {string}
-             */
-            apartment: "x" | "y";
             /** Axes */
             axes: components["schemas"]["ConstantAxisOut"][];
             /**
@@ -10995,15 +10989,8 @@ export interface components {
              * @enum {string}
              */
             axis: "market" | "dividend" | "appreciation" | "loan_rate" | "inflation" | "rent_growth" | "price" | "equity" | "months" | "rent" | "vacancy" | "maintenance" | "selling" | "gains_tax" | "dividend_tax" | "purchase_tax" | "betterment_tax" | "income" | "deposit_fee" | "management_fee" | "monthly_fee" | "buy_fee" | "sell_fee" | "refinance_month" | "refinance_rate" | "refinance_cost";
-            /** @description What the market option's gains tax is charged on */
-            tax_base: components["schemas"]["TaxBase"];
             x: components["schemas"]["ConstantSideOut"];
             y: components["schemas"]["ConstantSideOut"];
-            /**
-             * Spent
-             * @description What each puts in before the end
-             */
-            spent: number;
             /**
              * Difference
              * @description The end value of x minus that of y

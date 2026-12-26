@@ -105,7 +105,11 @@ export function PlannerConstant({
     placeholderData: keepPreviousData,
   });
   const cases = data === undefined ? [] : constantCases(data.axes);
-  const current = caseOf(cases, moved);
+  // Without the inputs of a part that is off: they wait for it, and move nothing now.
+  const live = Object.fromEntries(
+    Object.entries(moved).filter(([id]) => data?.axes.some((a) => a.id === id)),
+  );
+  const current = caseOf(cases, live);
   const along = data?.axes.find((a) => a.id === data.axis);
   const [x, y] = names;
   const minus = `${x} minus ${inline(y)}`;
@@ -264,17 +268,6 @@ export function PlannerConstant({
               </PlannerFold>
             );
           })}
-          <Button
-            disabled={!touched}
-            onClick={() => {
-              setMoved({});
-              setBase('plan');
-              setRefinance(false);
-              setSurtax(false);
-            }}
-          >
-            Reset to the plan
-          </Button>
           {[...data.warnings, ...data.assumptions].map((text) => (
             <p key={text} className={styles.note}>
               {datesIn(text)}
@@ -282,6 +275,17 @@ export function PlannerConstant({
           ))}
         </>
       )}
+      <Button
+        disabled={!touched}
+        onClick={() => {
+          setMoved({});
+          setBase('plan');
+          setRefinance(false);
+          setSurtax(false);
+        }}
+      >
+        Reset to the plan
+      </Button>
       <PlannerLearn page="constant-rates">Constant rates</PlannerLearn>
     </>
   );

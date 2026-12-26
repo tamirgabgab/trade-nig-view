@@ -84,7 +84,7 @@ describe('PlannerConstant', () => {
     expect(within(select).getAllByRole('option')).toHaveLength(6);
     await user.selectOptions(select, 'No taxes or account fees');
     await waitFor(() => {
-      expect(asked.at(-1)?.values).toEqual({ gains_tax: 0, management_fee: 0 });
+      expect(asked.at(-1)?.values).toEqual({ betterment_tax: 0, gains_tax: 0, management_fee: 0 });
     });
     // Each case is the plan with its own inputs moved, not over the one before it.
     await user.selectOptions(select, 'The market earns the loan’s rate');
@@ -128,6 +128,23 @@ describe('PlannerConstant', () => {
         tax_base: 'law',
       });
     });
+  });
+
+  it('keeps a part’s inputs while it is off, and does not count them as moved', async () => {
+    const user = userEvent.setup();
+    const cost = { ...CONSTANT_RESULT.axes[0], id: 'refinance_cost', group: 'Refinancing' };
+    const asked = show((body) =>
+      body.refinance ? { axes: [...CONSTANT_RESULT.axes, { ...cost, label: 'Cost' }] } : {},
+    );
+    const part = await screen.findByLabelText('Refinance the loan on the way');
+    await user.click(part);
+    fireEvent.change(await screen.findByLabelText('Cost'), { target: { value: '0.01' } });
+    expect(screen.getByLabelText('Case')).toHaveValue('moved');
+    await user.click(part);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Case')).toHaveValue('plan');
+    });
+    expect(asked.at(-1)?.values).toEqual({ refinance_cost: 0.01 });
   });
 
   it('says why it cannot answer', async () => {

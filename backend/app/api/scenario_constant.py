@@ -127,13 +127,10 @@ class CurvePointOut(BaseModel):
 
 
 class ConstantOut(Noted):
-    apartment: Literal["x", "y"] = Field(description="The option that has the apartment")
     axes: list[ConstantAxisOut]
     axis: AxisName = Field(description="What the curve runs along (the market's when not there)")
-    tax_base: TaxBase = Field(description="What the market option's gains tax is charged on")
     x: ConstantSideOut
     y: ConstantSideOut
-    spent: float = Field(description="What each puts in before the end")
     difference: float = Field(description="The end value of x minus that of y")
     difference_real: float
     parts: list[PartOut] = Field(
@@ -156,8 +153,8 @@ def _notes(body: ConstantRequest, basis: constant_data.Basis) -> list[str]:
     notes = [
         "Every rate is constant: one that was a path starts at its average yearly rate over the "
         "plan, a track's rate at its average over the months held",
-        "The market is one asset in shekels: by the law its gain is linked to the CPI, where a "
-        "dollar asset's follows the dollar",
+        "Both accounts hold one asset in shekels, with the market option's return: by the law its "
+        "gain is linked to the CPI, where a dollar asset's follows the dollar",
     ]
     if yearly:
         notes.append("The gains tax is charged once, at the end, though the plan taxes as it goes")
@@ -200,7 +197,6 @@ def _answer(
         )
     )
     return ConstantOut(
-        apartment="x" if basis.first else "y",
         axes=[
             ConstantAxisOut(
                 id=name,
@@ -217,10 +213,8 @@ def _answer(
             if (found := picked.axes.get(name)) is not None
         ],
         axis=axis,
-        tax_base=case.against.taxes.base,
         x=apartment if basis.first else market,
         y=market if basis.first else apartment,
-        spent=float(out.against_money.sum()),
         difference=sign * out.difference,
         difference_real=sign * out.difference * deflate,
         parts=[
