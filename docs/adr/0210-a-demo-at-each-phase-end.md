@@ -40,7 +40,7 @@ found in the rest.
   user's hands. A reason never holds an amount, a holding or a key: an
   unexpected exception is reported by its type only, and a test feeds it planted amounts and asserts none reaches
   the report. The user pastes the report into the session.
-  **Amended 2026-12-26:** on an app that runs on test data (`/health` says `offline`), what every real app has and
+  **Amended 2026-12-26:** on an app that runs on test data (offline, with the test universe), what every real app has and
   that data lacks (a symbol, a first date, a backup) is a `SKIP` that says so, `need_data`; on the user's app it stays
   a `FAIL`, and a wrong number fails on both. `backend/tests/skills/test_demo_day_run.py` runs the whole demo day in
   CI on the app with the E2E data, before and after a sample ledger is written: no `FAIL`, and the ledger's checks

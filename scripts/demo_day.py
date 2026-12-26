@@ -7,8 +7,8 @@ Run on your machine while ChartLab runs (the desktop shortcut or ``scripts/dev``
 
 Each check names its steps of ``HANDOFF.md`` and asks the app's own API at
 ``http://127.0.0.1:8000/api`` (no other host); it prints PASS, FAIL or SKIP (nothing of yours to
-check yet, and how to make it checkable; or, on an app that runs on test data, ``OFFLINE=1``, what
-that data does not have) with a short reason. The report is saved to
+check yet, and how to make it checkable; or, on an app that runs on test data, what that data does
+not have) with a short reason. The report is saved to
 ``data/demo-day.txt`` (not in git), to paste into a Claude session: a reason holds counts, dates,
 the universe's symbols, market prices and ratios, never an amount of yours, a holding or a key;
 the checks of the ledger and the paper accounts say only a fixed phrase. Nothing of yours is
@@ -171,9 +171,15 @@ def need(ok: bool, reason: str) -> None:
 
 def need_data(api: Api, ok: bool, reason: str) -> None:
     """:func:`need` for what every real app has and the test data may not (a symbol, a date): on an
-    app that runs on test data, a SKIP."""
+    app that runs on test data, a SKIP. Put what that data can answer before it, and a wrong value
+    in a ``need`` of its own.
+
+    Yours is offline too with Settings > Market data > Offline; only the test universe has no QQQ.
+    """
     if not ok and api.get("/health")["offline"]:
-        raise Skip(f"{reason} (this app runs on test data, OFFLINE=1)")
+        known = {s["symbol"] for s in api.get("/symbols")}
+        if "QQQ" not in known:
+            raise Skip(f"{reason} (this app runs on test data)")
     need(ok, reason)
 
 
@@ -243,6 +249,8 @@ def _backups(api: Api) -> str:
     daily = [b for b in found["backups"] if BACKUP_NAME.match(b["name"])]
     apps = [b for b in daily if b["kind"] == "app"]
     bars = [b for b in daily if b["kind"] == "bars"]
+    # Not the warning's text: it may name a folder of yours.
+    need(found["warning"] is None, "Settings > Data shows a backup warning: read it there")
     need_data(
         api,
         bool(apps),
@@ -254,8 +262,6 @@ def _backups(api: Api) -> str:
         "no bars-<time>Z.db in data/backups (bars.db is backed up weekly, or as Settings > "
         "Storage sets)",
     )
-    # Not the warning's text: it may name a folder of yours.
-    need(found["warning"] is None, "Settings > Data shows a backup warning: read it there")
     newest = datetime.fromtimestamp(max(b["time"] for b in apps), UTC)
     return (
         f"{len(apps)} app.db and {len(bars)} bars.db backups; the newest of app.db "
@@ -363,7 +369,6 @@ def _tase_intraday_odds(api: Api) -> str:
 
 def _saved_settings(api: Api) -> str:
     revision = api.get("/settings")["revision"]
-    need_data(api, revision > 0, "Settings were never saved: nothing you changed is in app.db yet")
     old = [r["name"] for r in api.get("/research") if r["updated_at"] < DEF6]
     default = DEFAULT_CALC.model_dump(mode="json")
     for name in old:
@@ -373,6 +378,7 @@ def _saved_settings(api: Api) -> str:
             calc is None or calc == default,
             "a research saved before DEF6 opens with a 'computed with' line",
         )
+    need_data(api, revision > 0, "Settings were never saved: nothing you changed is in app.db yet")
     return (
         f"Settings saved in app.db (revision {revision}); {len(old)} research runs saved before "
         "DEF6 open with no 'computed with' line"
@@ -388,7 +394,9 @@ def _universe_facts(api: Api) -> str:
         "the sectors' rows and 'Past members, or no sector' do not add up to the members",
     )
     sectors = len(u["sectors"])
-    need_data(api, sectors == SECTORS, f"{sectors} sectors, expected {SECTORS}")
+    wrong = f"{sectors} sectors, expected {SECTORS}"
+    need(sectors <= SECTORS, wrong)
+    need_data(api, sectors == SECTORS, wrong)
     if (u["as_of"], u["since"]) == (MEMBERSHIP_AS_OF, RESEARCH_SINCE):
         need(
             (members, current, past) == MEMBERS,
@@ -636,7 +644,6 @@ def _fund_bars(api: Api) -> str:
         bars = api.get(f"/bars?symbol={q(symbol)}&interval=1D&limit=50000")["bars"]
         need(bool(bars), f"{symbol}: no daily bars")
         first = str(bars[0]["time"])
-        need_data(api, first.startswith(month), f"{symbol} starts {first}, expected {month}")
         need(
             all(b["low"] <= b["open"] <= b["high"] and b["low"] <= b["close"] <= b["high"]
                 for b in bars),
@@ -653,6 +660,7 @@ def _fund_bars(api: Api) -> str:
             f"{symbol}: {carried} flat bars of {len(bars)} repeat the close before (carried)",
         )
         flat.append(f"{symbol} {carried}")
+        need_data(api, first.startswith(month), f"{symbol} starts {first}, expected {month}")
     return (
         f"HRL-F4.TA ({BOND_FUND_NAME}) from {FIRST_MONTHS['HRL-F4.TA']}, MTF-F115.TA from "
         f"{FIRST_MONTHS['MTF-F115.TA']}: every open and close inside its bar's range; flat bars "
@@ -679,12 +687,12 @@ def _unpriced_days(api: Api) -> str:
     need(hrl[0] > 0, "HRL-F4.TA: no open day without a bar")
     need(aapl[0] <= AAPL_GAP * aapl[1], f"{text('AAPL', aapl)} open days have no bar, expected 0")
     share = teva[0] / teva[1]
-    need_data(
-        api,
-        TEVA_GAP[0] <= share <= TEVA_GAP[1],
+    wrong = (
         f"{text('TEVA.TA', teva)} open days have no bar ({fmt(share, 'fraction')}), expected about "
-        "a fifth",
+        "a fifth"
     )
+    need(share <= TEVA_GAP[1], wrong)
+    need_data(api, share >= TEVA_GAP[0], wrong)
     return (
         f"open days with no bar: {text('HRL-F4.TA', hrl)}, {text('AAPL', aapl)}, "
         f"{text('TEVA.TA', teva)} ({fmt(share, 'fraction')}); no count on the intraday series"
@@ -692,6 +700,8 @@ def _unpriced_days(api: Api) -> str:
 
 
 def _mfi_negative_oil(api: Api) -> str:
+    page = api.get("/learn/mfi")["markdown"]
+    need("A price below zero" in page, "Learn > MFI has no 'A price below zero' line")
     known = {s["symbol"] for s in api.get("/symbols")}
     need_data(api, OIL in known, f"{OIL} is not in the universe")
     start, end = MFI_SPAN
@@ -707,8 +717,6 @@ def _mfi_negative_oil(api: Api) -> str:
         value is not None and abs(value - MFI_VALUE) < 0.005,  # noqa: PLR2004 - two decimals
         f"MFI (14) on {OIL} {MFI_DAY}: {fmt(value, 'number')}, expected {MFI_VALUE}",
     )
-    page = api.get("/learn/mfi")["markdown"]
-    need("A price below zero" in page, "Learn > MFI has no 'A price below zero' line")
     return (
         f"{OIL} has no bar on {' and '.join(BELOW_ZERO)} (a price below zero is dropped); MFI (14) "
         f"on {MFI_DAY}: {fmt(value, 'number')}; Learn > MFI > Limits has 'A price below zero'"
@@ -830,14 +838,14 @@ def _tase_search(api: Api) -> str:
 def _tase_preview(api: Api) -> str:
     eslt = api.get("/symbols/tase/ESLT.TA")
     need("Elbit" in eslt["info"]["name"], "ESLT.TA's card is not Elbit Systems")
-    need_data(
-        api, eslt["first"].startswith(ESLT_FROM), f"ESLT.TA's daily bars from {eslt['first']}"
-    )
     need(eslt["info"]["decimals"] == SHARE_DECIMALS, "ESLT.TA is not shown with 2 decimals")
     # Yahoo repeats one open on 44 days of 2005: a share loses a few bars, a bond fund most.
     need(
         eslt["dropped"] <= SHARE_DROPPED * eslt["bars"],
         f"ESLT.TA: {eslt['dropped']} bars dropped of {eslt['bars']} kept",
+    )
+    need_data(
+        api, eslt["first"].startswith(ESLT_FROM), f"ESLT.TA's daily bars from {eslt['first']}"
     )
     need(0 < eslt["unpriced_days"] < eslt["open_days"], "ESLT.TA: no open day without a price")
     bond = api.get(f"/symbols/tase/{BOND_FUNDS[0]}")
@@ -906,25 +914,23 @@ def _ledger_returns(api: Api) -> str:
         math.isclose(view["growth"][0], start, rel_tol=TOLERANCE),
         "the portfolio's growth does not start at 100 and its first day's return",
     )
-    need_data(
-        api,
-        view["benchmark"] == DEFAULT_BENCHMARK and starts_at_one(view["benchmark_growth"]),
-        f"the default benchmark is not {DEFAULT_BENCHMARK} from 100",
-    )
     none = private(api, "/ledger/performance?benchmark=", "Returns by period")
     need(
         none["benchmark"] is None and not none["benchmark_growth"],
         "an empty Benchmark still gives one",
     )
-    qqq = private(api, "/ledger/performance?benchmark=QQQ", "Returns by period")
+    spy = private(api, "/ledger/performance?benchmark=SPY", "Returns by period")
     need(
-        qqq["benchmark"] == "QQQ" and starts_at_one(qqq["benchmark_growth"]),
-        "Benchmark QQQ does not replace it",
+        spy["benchmark"] == "SPY" and starts_at_one(spy["benchmark_growth"]),
+        "Benchmark SPY does not replace it",
     )
+    wrong = f"the default benchmark is not {DEFAULT_BENCHMARK} from 100"
+    need_data(api, view["benchmark"] is not None, wrong)
+    need(view["benchmark"] == DEFAULT_BENCHMARK and starts_at_one(view["benchmark_growth"]), wrong)
     return (
         "Returns by period: Since start, Year to date and 1 year (a yearly return only over a "
         f"year); the portfolio from 100 and its first day's return, {DEFAULT_BENCHMARK} from 100; "
-        "QQQ replaces it, an empty field gives none"
+        "SPY replaces it, an empty field gives none"
     )
 
 
@@ -1633,11 +1639,6 @@ def _yardstick(api: Api) -> str:
     one from before the roles has no account, a later one is judged by its account."""
     boards = [api.get(f"/leaderboard/{p}") for p in LEADERBOARDS]
     listed = boards[0]["diversified"]
-    need_data(
-        api,
-        len(listed) == DIVERSIFIED,
-        f"{len(listed)} of {DIVERSIFIED} diversified ETFs are listed",
-    )
     empty = [s for s in listed if not api.get(f"/bars?symbol={q(s)}&interval=1D&limit=1")["bars"]]
     need(not empty, f"no daily bars yet: {', '.join(empty)}")
     runs = [b["run"] for b in boards if b["run"] is not None]
@@ -1646,6 +1647,9 @@ def _yardstick(api: Api) -> str:
         for row in run["rows"]:
             judged = row["passes"] is not None
             need(judged == (role is not None and row["account"] is not None), "a row's judgement")
+    wrong = f"{len(listed)} of {DIVERSIFIED} diversified ETFs are listed"
+    need(len(listed) <= DIVERSIFIED, wrong)
+    need_data(api, len(listed) == DIVERSIFIED, wrong)
     calc = api.get("/settings")["settings"]["calculations"]
     paid = f"earns {calc['risk_free_pct']:g}% a year" if calc["cash_interest"] else "earns nothing"
     return f"{DIVERSIFIED} ETFs with daily bars; last runs read: {len(runs)}; idle cash {paid}"

@@ -38,7 +38,18 @@ SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
 EVALUATION = f"/agents/{RUNNING}/evaluation"
 COMPARE = f"{EVALUATION}?compare={RETIRED}"
-SYMBOLS = ("AAPL", "MSFT", "JPM", "SPY", "TEVA.TA", "LUMI.TA", "ESLT.TA", "CL=F", *demo_day.FUNDS)
+SYMBOLS = (
+    "AAPL",
+    "MSFT",
+    "JPM",
+    "SPY",
+    "TEVA.TA",
+    "LUMI.TA",
+    "ESLT.TA",
+    "CL=F",
+    "QQQ",
+    *demo_day.FUNDS,
+)
 QUOTES = f"/quotes?symbols={q('KSM-F74.TA,HRL-F4.TA,MTF-F115.TA')}"
 HRL_BARS = "/bars?symbol=HRL-F4.TA&interval=1D&limit=50000"
 MTF_BARS = "/bars?symbol=MTF-F115.TA&interval=1D&limit=50000"
@@ -1210,9 +1221,9 @@ def _good() -> dict[str, Any]:
                 {"id": 3, "kind": "model", "name": SECRET_NAME},
             ],
         ),
-        "/ledger/performance?benchmark=QQQ": (
+        "/ledger/performance?benchmark=SPY": (
             200,
-            {"days": ["2024-01-02"], "benchmark": "QQQ", "benchmark_growth": [1.0, 1.03]},
+            {"days": ["2024-01-02"], "benchmark": "SPY", "benchmark_growth": [1.0, 1.03]},
         ),
     }
     for s in SYMBOLS:
@@ -1975,6 +1986,15 @@ def test_a_check_on_changed_answers(steps: str, change: Change, verdict: str, re
         assert secret not in line, line
 
 
+def _without(answers: dict[str, Any], symbol: str) -> None:
+    status, known = answers["/symbols"]
+    answers["/symbols"] = (status, [s for s in known if s["symbol"] != symbol])
+
+
+def _no_oil(answers: dict[str, Any]) -> None:
+    _without(answers, "CL=F")
+
+
 #: What every real app has and the test data may not: a FAIL on yours, a SKIP on an app that runs on
 #: test data.
 NO_DATA: list[tuple[str, Change, str]] = [
@@ -1997,11 +2017,11 @@ NO_DATA: list[tuple[str, Change, str]] = [
         _set("/data-quality?symbol=TEVA.TA", to=_quality(0, 1_127)),
         "expected about a fifth",
     ),
-    ("1254 [AB5]", _set("/symbols", to=(200, [])), "CL=F is not in the universe"),
+    ("1254 [AB5]", _no_oil, "CL=F is not in the universe"),
     ("1519 [XY11b]", _set("/symbols/tase?query=TA-125", to=(200, [])), "TA-125 does not show"),
     ("1520 [XY11b]", _set("/symbols/tase/ESLT.TA", "first", to="2024-08-05"), "from 2024-08-05"),
     ("1530 [XY13]", _set("/ledger/performance", "benchmark", to=None), "not SPXTR"),
-    ("2092 [BT1]", _set(BOARD, "diversified", to=["SPY"]), "1 of 20 diversified"),
+    ("2092 [BT1]", _set(BOARD, "diversified", to=ETFS[:1]), "1 of 20 diversified"),
 ]
 
 
@@ -2015,17 +2035,38 @@ def test_what_the_test_data_does_not_have_fails_on_real_data_only(
     assert real.startswith(f"FAIL  {steps}  "), real
     assert reason in real
 
-    answers["/health"] = (200, {"offline": True})
-    offline = _line(steps, answers)
-    assert offline.startswith(f"SKIP  {steps}  "), offline
-    assert reason in offline
-    assert "(this app runs on test data, OFFLINE=1)" in offline
+    answers["/health"] = (200, {"offline": True})  # Settings > Market data > Offline: yours still
+    assert _line(steps, answers).split(" (")[0] == real.split(" (")[0]
+
+    _without(answers, "QQQ")
+    on_test_data = _line(steps, answers)
+    assert on_test_data.startswith(f"SKIP  {steps}  "), on_test_data
+    assert reason in on_test_data
+    assert "(this app runs on test data)" in on_test_data
 
 
-def test_a_wrong_answer_on_the_test_data_still_fails() -> None:
+def _failed_backup(answers: dict[str, Any]) -> None:
+    answers["/backups"][1].update(backups=[], warning=SECRET_NAME)
+
+
+@pytest.mark.parametrize(
+    ("steps", "change", "reason"),
+    [
+        ("2 [M0]", _failed_backup, "backup warning"),
+        ("870 [QB4]", _set(UNIVERSE, "sectors", to=[]), "do not add up"),
+        ("1251 [AB4]", _set("/data-quality?symbol=TEVA.TA", to=_quality(1250, 2500)), "fifth"),
+        ("1530 [XY13]", _set("/ledger/performance", "benchmark_growth", to=[0.97]), "not SPXTR"),
+    ],
+)
+def test_a_wrong_answer_on_the_test_data_still_fails(
+    steps: str, change: Change, reason: str
+) -> None:
     answers = {**_good(), "/health": (200, {"offline": True})}
-    _set(UNIVERSE, "sectors", to=[])(answers)
-    assert _line("870 [QB4]", answers).startswith("FAIL  870 [QB4]  ")
+    _without(answers, "QQQ")
+    change(answers)
+    line = _line(steps, answers)
+    assert line.startswith(f"FAIL  {steps}  "), line
+    assert reason in line
 
 
 def test_check_splits_reads_the_ledger_and_changes_nothing() -> None:
