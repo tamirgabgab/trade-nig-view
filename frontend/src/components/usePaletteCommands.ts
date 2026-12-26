@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { toggleDemo } from '../store/demoStore.ts';
 import { toggleExplainMode, useExplainStore } from '../store/explainStore.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
@@ -233,6 +234,13 @@ export function usePaletteCommands(): Command[] {
       hint: 'Alt+Shift+M',
       keywords: 'privacy private money mask balance',
       run: toggleAmounts,
+    },
+    {
+      id: 'demo',
+      group: 'View',
+      label: 'Demo steps',
+      keywords: 'check pending handoff report passed failed demo day claude',
+      run: toggleDemo,
     },
     {
       id: 'explain',

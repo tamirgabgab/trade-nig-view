@@ -34,7 +34,7 @@ the left of every row: a tick there marks what is on, and an empty place a setti
 **Narrow windows.** Under 1,440 px the chart's bar moves buttons into its **More** menu (`⋯`, at the right end),
 which holds exactly what the width leaves out:
 
-- below 1,440 px: **Undo**, **Redo**, **Hide amounts** (while they are hidden it stays in the bar), the theme, **Show keyboard shortcuts** and the snapshot (**Copy image**,
+- below 1,440 px: **Undo**, **Redo**, **Hide amounts** (while they are hidden it stays in the bar), the theme, **Show keyboard shortcuts**, **Demo steps** and the snapshot (**Copy image**,
   **Download PNG**, **With the background**); **Indicators** and **Replay** show their icons only;
 - below 1,120 px: **Create alert** and fullscreen;
 - below 1,000 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
@@ -750,6 +750,8 @@ to each one.
   say the price. A day note's own field shows its text while you write it.
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
+- **Demo steps** (the ticked list), on every view: a window with what waits for you to check
+  ([The demo steps](learn:guide-getting-started#the-demo-steps)). Again closes it.
 - **Notifications** (the bell), on every view, with the unread count: the
   [notification centre](#the-notification-centre) (below).
 - **Claude chat** (`Ctrl+/`), on every view (on the chart from 1440 px wide; the rail's **Show claude chat** below):
@@ -1513,7 +1515,7 @@ The numbers do not change: the frame only draws the same series.
     (%, indexed to 100, log, auto) and ADJ, Create alert, Find a condition on the chart, Place the cursors A and B and
     Draw an earlier period over the chart;
   - view commands: the theme, every sidebar tab, the other views (and each of them **in a new window**), **Hide my amounts**,
-    **Explain mode** and the shortcuts;
+    **Explain mode**, the **Demo steps** and the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and
     Save indicators as template;

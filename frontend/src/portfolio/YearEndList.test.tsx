@@ -180,3 +180,48 @@ test('a refusal is said at once, with no list', async () => {
   renderWithQuery(<YearEndList />);
   expect(await screen.findByRole('alert')).toHaveTextContent('No Bank of Israel dollar rate');
 });
+
+describe('the bank checks (DC1)', () => {
+  let sent: unknown[] = [];
+  beforeEach(() => {
+    sent = [];
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    stubApi({
+      '/api/ledger/accounts': { body: [] },
+      '/api/ledger/year-end': { body: { ...LIST, lines: [], nothing: [] } },
+      '/api/marks': (_url, init) => {
+        if (init?.method === 'PUT') sent.push(JSON.parse(init.body as string));
+        const kept = [{ id: 'bank 2025 fee', result: 'passed', note: '' }, ...sent];
+        return Promise.resolve(jsonResponse(init?.method === 'PUT' ? null : kept));
+      },
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('in December, each year with ticks of its own', async () => {
+    vi.setSystemTime(new Date('2026-12-05T12:00:00'));
+    renderWithQuery(<YearEndList />);
+    const list = await screen.findByRole('group', {
+      name: "Check with your bank before this year's last sales",
+    });
+    const fee = within(list).getByRole('checkbox', { name: /^The fee Simulate sale shows/ });
+    await waitFor(() => {
+      expect(fee).toBeEnabled();
+    });
+    expect(fee).not.toBeChecked(); // 2025's tick is not this year's
+    await userEvent.click(fee);
+    expect(fee).toBeChecked();
+    await waitFor(() => {
+      expect(sent).toEqual([{ id: 'bank 2026 fee', result: 'passed', note: '' }]);
+    });
+  });
+
+  test('not in another month', async () => {
+    vi.setSystemTime(new Date('2027-01-02T12:00:00'));
+    renderWithQuery(<YearEndList />);
+    await screen.findByText(/^No holding would lower/);
+    expect(screen.queryByText(/Check with your bank/)).toBeNull();
+  });
+});

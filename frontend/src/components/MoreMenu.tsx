@@ -2,6 +2,7 @@ import { Ellipsis } from 'lucide-react';
 
 import { MAX_PERIODS } from '../chart/barsByTime.ts';
 import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
+import { toggleDemo } from '../store/demoStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -100,6 +101,7 @@ export function MoreMenu() {
           openModal('shortcuts');
         },
       },
+      { label: 'Demo steps', onSelect: toggleDemo },
       ...(wide
         ? [
             {

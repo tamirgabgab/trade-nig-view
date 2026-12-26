@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Keyboard,
+  ListChecks,
   Maximize2,
   MessageSquare,
   Minimize2,
@@ -19,6 +20,7 @@ import {
 
 import { MAX_PERIODS } from '../chart/barsByTime.ts';
 import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
+import { toggleDemo } from '../store/demoStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
@@ -206,6 +208,14 @@ export function TopToolbar({ className }: TopToolbarProps) {
         onClick={() => {
           openModal('shortcuts');
         }}
+      />
+      <IconButton
+        className={chart ? styles.spaciousOnly : ''}
+        label="Demo steps"
+        tooltip="What waits for you to check"
+        tooltipSide="bottom-end"
+        icon={<ListChecks size={ICON_SIZE} />}
+        onClick={toggleDemo}
       />
       <InboxButton />
       {/* On the chart below 1440 px it leaves the bar: the rail has its own button. */}

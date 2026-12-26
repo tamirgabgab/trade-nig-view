@@ -28,6 +28,7 @@ import planner from '../planner/Planner.module.css';
 import { DayCell } from '../portfolio/DayCell.tsx';
 import { dayFacts } from '../portfolio/holdingRows.tsx';
 import { halfText } from '../portfolio/ledgerView.ts';
+import { useBankChecksLeft } from '../portfolio/bankList.ts';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -400,6 +401,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
 function YearEnd() {
   const december = useNow(60_000).getMonth() === 11;
   const data = useYearEnd(undefined, december).data;
+  const checks = useBankChecksLeft(data?.year);
   if (!december || data === undefined || data.lines.length === 0) return null;
   return (
     <button
@@ -411,6 +413,7 @@ function YearEnd() {
     >
       {plural(data.lines.length, 'holding')} at a loss would lower this year&apos;s tax if sold by
       31 December: {data.days_left === 0 ? 'the last day' : `${plural(data.days_left, 'day')} left`}
+      {checks > 0 && `, ${plural(checks, 'check')} left with your bank`}
     </button>
   );
 }

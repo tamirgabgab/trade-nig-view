@@ -303,7 +303,11 @@ def test_the_summary_counts_a_skip_apart_and_it_fails_nothing(
         demo_day.Check("2 [A2]", "a skip", _nothing_yet),
     ]
     monkeypatch.setattr(demo_day, "CHECKS", checks)
-    monkeypatch.setattr(demo_day, "sender", lambda _api: _send(answers))
+
+    def sender(_api: str) -> Any:
+        return _send(answers)
+
+    monkeypatch.setattr(demo_day, "sender", sender)
     monkeypatch.setattr(demo_day, "OUT", tmp_path / "demo-day.txt")
 
     assert demo_day.main() == 0

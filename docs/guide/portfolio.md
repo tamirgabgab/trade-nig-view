@@ -787,6 +787,9 @@ sells and saves nothing.
   note says too how much of their loss was bought again: the units you keep may be the ones that replace them.
 - **The last days:** the year is the trade's day's. A sale after the date shown may settle only in January; no official
   text was found on which of the two days decides, so ask your bank which year it reports.
+- **Check with your bank before this year's last sales** (in December only): the fee, the tax and the day the bank
+  reports a sale on 31 December, which only its own screen or its answer settles. A tick is kept for the year and
+  changes no number; the line on **Today** says how many are left.
 
 ## Papers for the tax return
 

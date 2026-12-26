@@ -191,8 +191,16 @@ test('Mark all as seen moves the boundary to the response time, and asks from it
 
 describe('the year-end line (RM2)', () => {
   let lists = 0;
+  let marks: { id: string; result: string; note: string; at: number }[] = [];
+  const tick = (check: string) => ({
+    id: `bank 2026 ${check}`,
+    result: 'passed',
+    note: '',
+    at: 1,
+  });
   beforeEach(() => {
     lists = 0;
+    marks = ['fee', 'tax', 'day'].map(tick);
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   });
   afterEach(() => {
@@ -204,8 +212,9 @@ describe('the year-end line (RM2)', () => {
       '/api/today': { body: DAY },
       '/api/ledger/year-end': () => {
         lists += 1;
-        return Promise.resolve(Response.json({ lines, days_left }));
+        return Promise.resolve(Response.json({ lines, days_left, year: 2026 }));
       },
+      '/api/marks': { body: marks },
     });
     renderWithQuery(<TodayPage className={undefined} />);
     await screen.findByRole('group', { name: 'What fired · 1' });
@@ -228,6 +237,12 @@ describe('the year-end line (RM2)', () => {
       view: 'portfolio',
       pageTabs: { portfolio: 'income' },
     });
+  });
+
+  test('it says how many of the bank checks are left (DC1)', async () => {
+    marks = [tick('tax')];
+    await show('2026-12-01', 30, [{}]);
+    expect(await screen.findByText(/: 30 days left, 2 checks left with your bank$/)).toBeVisible();
   });
 
   test('31 December is the last day', async () => {

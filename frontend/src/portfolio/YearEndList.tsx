@@ -13,6 +13,7 @@ import { format, plural } from '../components/formatNumber.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
+import { BankChecks } from './BankChecks.tsx';
 import { holdingId, money, nearSale, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -55,6 +56,7 @@ export function YearEndList({ said = [] }: { said?: string[] }) {
           {data.nothing.length > 0 && (
             <Nothing rows={data.nothing} counted={data.bought_back !== 'exclude'} />
           )}
+          <BankChecks year={data.year} />
           <p className={styles.note}>
             A list to read, not advice: it names no replacement, and nothing is sold or saved. The
             assessing officer may disregard a sale when improperly lowering tax is one of its main

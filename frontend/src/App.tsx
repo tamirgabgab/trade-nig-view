@@ -58,6 +58,7 @@ import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { useFadedView } from './components/useFadedView.ts';
 import { startRouter } from './routes.ts';
+import { useDemoStore } from './store/demoStore.ts';
 import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore, useSidePanelWidth } from './store/panelWidthStore.ts';
@@ -111,6 +112,9 @@ const AgentsPage = lazy(() =>
 );
 const ChatDrawer = lazy(() =>
   import('./chat/ChatDrawer.tsx').then((m) => ({ default: m.ChatDrawer })),
+);
+const DemoWindow = lazy(() =>
+  import('./demo/DemoWindow.tsx').then((m) => ({ default: m.DemoWindow })),
 );
 // Settings and the synthetic symbol's dialog (their forms) too: with their first opening (OP1).
 const SettingsDialog = lazy(() =>
@@ -186,6 +190,7 @@ export function App() {
   const amountsHidden = useSettingsStore((s) => s.privacy.hide_amounts);
   // The view shown, behind the store's by one cross-fade (UT2).
   const view = useFadedView();
+  const demoOpen = useDemoStore((s) => s.open);
   const chatOver = useUiStore((s) => s.chatOver);
   // The pages visited so far: each stays mounted from its first visit (UX5).
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));
@@ -342,6 +347,14 @@ export function App() {
       <SymbolMenu />
       <QuickLook />
       <ExplainLayer />
+      {/* The demo centre's window (DC1): over every view until it is closed. */}
+      {demoOpen && (
+        <LazyBoundary>
+          <Suspense fallback={null}>
+            <DemoWindow />
+          </Suspense>
+        </LazyBoundary>
+      )}
       <ChartBackdropDialog />
       <PeriodDialog />
       <TaseSearchDialog />

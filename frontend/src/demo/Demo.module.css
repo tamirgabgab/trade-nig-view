@@ -1,0 +1,212 @@
+/* The demo centre's window (DC1): over every view and the learn drawer (60), under a tooltip (100)
+   and a dialog (200). Its corner is where it was dragged, kept inside the window. */
+.window {
+  --width: min(420px, calc(100vw - 16px));
+  --height: 40px;
+
+  position: fixed;
+  top: clamp(8px, var(--top), calc(100vh - var(--height) - 8px));
+  left: clamp(8px, var(--left), calc(100vw - var(--width) - 8px));
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: var(--width);
+  max-height: min(
+    70vh,
+    calc(100vh - clamp(8px, var(--top), calc(100vh - var(--height) - 8px)) - 8px)
+  );
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+  font-size: var(--text-small);
+}
+
+.window:not([data-small]) {
+  --height: min(320px, calc(100vh - 16px));
+}
+
+.window p {
+  margin: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  height: 40px;
+  padding: 0 var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-surface-raised);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar .count {
+  flex: 1;
+  margin-left: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.select {
+  height: 28px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+.window > .hint {
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-3);
+  overflow-y: auto;
+}
+
+.phase {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-inline-start: 3px solid transparent;
+  border-top: 1px solid var(--color-border);
+}
+
+.step[data-result='passed'] {
+  border-inline-start-color: var(--color-success);
+}
+
+.step[data-result='failed'] {
+  border-inline-start-color: var(--color-error);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tag {
+  color: var(--color-text-muted);
+}
+
+.text {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.text > * + * {
+  margin-top: var(--space-2);
+}
+
+.text code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-mono);
+}
+
+.text pre {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  direction: ltr;
+  text-align: left;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.actions [aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-text-strong);
+}
+
+.note {
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-field);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.report {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.preview {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -47,6 +47,7 @@ describe('MoreMenu', () => {
       'Hide amountsAlt+Shift+M',
       'Switch to light theme',
       'Show keyboard shortcuts?',
+      'Demo steps',
       'Copy imageAlt+S',
       'Download PNG',
     ]);
@@ -67,6 +68,7 @@ describe('MoreMenu', () => {
       'Hide amounts',
       'Switch to light theme',
       'Show keyboard shortcuts',
+      'Demo steps',
       'Enter fullscreen',
       'Copy image',
       'Download PNG',

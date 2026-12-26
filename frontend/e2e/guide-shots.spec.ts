@@ -1813,6 +1813,20 @@ test('desk', async ({ page }) => {
   await clearDrawings(page);
 });
 
+// DC1: the demo centre's window beside the screen it is about, on e2e/data/handoff.md.
+test('the demo steps', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  await page.getByRole('button', { name: 'Demo steps' }).click();
+  const demo = page.getByRole('region', { name: 'Demo steps' });
+  await demo.getByText('With a last day').click();
+  await demo.getByText('Phase ER').click();
+  await demo.getByRole('button', { name: 'Passed' }).last().click();
+  await expect(demo).toContainText('1 of 3 marked');
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('demo-steps'));
+});
+
 test('the notification centre', async ({ page }) => {
   // UT4: the centre's kinds, answered here (the offline backend fires nothing).
   const at = Math.floor(Date.now() / 1000);

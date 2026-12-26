@@ -71,6 +71,7 @@ const child = spawn(
       FIXTURES_DIR: data,
       UNIVERSE_FILE: join(data, 'universe.toml'),
       RESEARCH_DIR: join(data, 'research'),
+      HANDOFF_FILE: join(data, 'handoff.md'), // the demo centre's steps (DC1): not the real list
       CHARTLAB_DATA_DIR: dataDir,
       CHARTLAB_UI_DIR: uiDir,
       TIINGO_API_KEY: '',

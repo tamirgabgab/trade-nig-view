@@ -182,7 +182,8 @@
     "^Symbol › What you did · \\d+ › [^›]+$": "guide-chart#the-page-of-a-symbol",
     "^Symbol › Your note › (?:Add|Edit) note$": "guide-chart#the-page-of-a-symbol",
     "^Symbol › Events › \\d\\d/\\d\\d/\\d{4} [^›]+$": "guide-chart#the-page-of-a-symbol",
-    "^Symbol › Headlines › (?!Open the News tab)[^›]+$": "guide-chart#the-page-of-a-symbol"
+    "^Symbol › Headlines › (?!Open the News tab)[^›]+$": "guide-chart#the-page-of-a-symbol",
+    "^Demo steps › Step .+ › (Passed|Failed|Add a note|Note)$": "guide-getting-started#the-demo-steps"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -2299,7 +2300,20 @@
     "Watchlist and details › Watchlist › Selected symbols › Wall": "guide-chart#several-symbols",
     "Markets › Movers › Wall": "guide-markets#movers",
     "Portfolio › Holdings › Holdings › Wall": "guide-portfolio#holdings-and-cost",
-    "Screener › Wall": "guide-chart#opening-the-wall"
+    "Screener › Wall": "guide-chart#opening-the-wall",
+    "App toolbar › Demo steps": "guide-chart#the-right-end-of-the-toolbar",
+    "App toolbar › More › Demo steps": "guide-chart#the-top-toolbar",
+    "Demo steps › Move the window": "guide-getting-started#the-demo-steps",
+    "Demo steps › Open its guide section": "guide-getting-started#the-demo-steps",
+    "Demo steps › Fold the window": "guide-getting-started#the-demo-steps",
+    "Demo steps › Close": "guide-getting-started#the-demo-steps",
+    "Demo steps › Which steps": "guide-getting-started#the-demo-steps",
+    "Demo steps › Hide the marked": "guide-getting-started#the-demo-steps",
+    "Demo steps › Report": "guide-getting-started#the-demo-steps",
+    "Demo steps › Run the demo day": "guide-getting-started#the-demo-steps",
+    "Demo steps › Back to the steps": "guide-getting-started#the-demo-steps",
+    "Demo steps › Include my notes": "guide-getting-started#the-demo-steps",
+    "Demo steps › Copy the report": "guide-getting-started#the-demo-steps"
   },
   "manual": {
     "(any page, after Alt+W) › Explain mode › Turn off": "guide-portfolio#where-a-number-comes-from",
@@ -2730,6 +2744,8 @@
     "Planner › Withdraw › The withdrawals › Crisis starts / Choose Crisis starts on a calendar / Crisis months (a window of my own)": "guide-planner#withdraw",
     "Planner › Track › Delete <plan> / Cancel (the question after Delete plan)": "guide-planner#track",
     "Import CSV › Show all N rows (a file of more than 200 rows)": "guide-portfolio#importing-a-csv",
-    "Today › Portfolio › Imported N transactions (after a file was imported)": "guide-chart#today"
+    "Today › Portfolio › Imported N transactions (after a file was imported)": "guide-chart#today",
+    "Demo steps › Unfold the window (folded)": "guide-getting-started#the-demo-steps",
+    "Demo steps › Stop the demo day (while it runs)": "guide-getting-started#the-demo-steps"
   }
 }

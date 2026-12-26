@@ -175,8 +175,33 @@ opened from what you are looking at, not from the rail: a day (`#/day/2026-11-19
   shortcut, as does [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts).
 - **A word with a dotted line under it** (Brier score, PBO, VaR, ...), in a table's header or on a card, is a term of the
   [Glossary](learn:glossary): the pointer or the keyboard's focus on it shows its definition, and a click opens its entry.
+- **Demo steps** (the ticked list in the top bar): what a new version still asks you to check
+  ([below](#the-demo-steps)).
 - When something does not work, see [Troubleshooting and FAQ](learn:guide-troubleshooting); the guide's terms are in
   the [Glossary](learn:guide-reference#glossary).
 - An indicator's **Learn** button (in its legend row, or in the Indicators dialog) opens its page: the formula, the
   defaults, how to read it, its pitfalls and an exercise. [Reading the indicators by
   family](learn:guide-indicators-and-analysis#reading-the-indicators-by-family) lists them all.
+
+## The demo steps
+
+What was built and still waits for your own eye, in a small window that floats over the app, so you read a step beside
+the screen it is about. Open it with **Demo steps** (the ticked list in the top bar, or `Ctrl+K`). It goes nowhere when
+you change a view, click beside it or press `Esc`, and it is as you left it after a reload.
+
+![The demo steps beside the Planner](img/demo-steps.png)
+
+- **Move it** by its title bar, or with the arrow keys on **Move the window** (the handle at its left). **Fold the
+  window** leaves the bar alone; **Close** closes it.
+- **Which steps:** at first the ones **Only you can check**, by phase, with those that have a last day above them.
+  The others (**Screens**, **In a video**, **Demo day**) are checked by tests, a recorded video or the demo day; read
+  them, or mark them too. **Hide the marked** leaves what is still to do.
+- **A step** is the text of `HANDOFF.md`, in Hebrew. **Passed** or **Failed** marks it, and the same button again takes
+  the mark off; **Add a note** keeps what you saw. A mark stays on this computer, in the app's own database. No step
+  leaves the list by a mark: Claude closes it once you gave it the report.
+- **Run the demo day** checks the steps that need your real data (`scripts/demo-day` from inside the app): a few minutes
+  in the background, while you work. Each verdict, **PASS**, **FAIL** or **SKIP** with its reason, stands beside its
+  step. It writes nothing of yours. **Stop the demo day** ends it, and what it checked by then stays.
+- **Report** shows the text before anything is copied: how many passed and failed, each marked step by its number, your
+  notes, and what the demo day said. Your notes go out as you wrote them, so read them first, or untick **Include my
+  notes**. **Copy the report**, and paste it into a Claude session.

@@ -11,7 +11,8 @@ import { walkApp } from './guideWalk.ts';
  * - `controls`: exact keys; one the walk no longer finds is stale;
  * - `patterns`: regular expressions for names that carry data or state (a symbol, a price, a
  *   count, "Saving…"); one that matches nothing is stale;
- * - `manual`: controls seen only in some states (an error, a selected drawing), not walked.
+ * - `manual`: controls seen only in some states (an error, a selected drawing) or months (December's
+ *   bank checks, DC1): not walked, and fine when the walk meets one.
  * The backend's tests/unit/test_guide.py checks that every section named here is a heading (so no
  * entry is "todo" any more: Phase PU is closed).
  */
@@ -29,13 +30,13 @@ const CONTROLS = new URL('../../docs/guide/controls.json', import.meta.url);
 
 test('every control is in the user guide, and every guide entry is a control', async ({ page }) => {
   test.setTimeout(900_000);
-  const { controls, patterns } = JSON.parse(readFileSync(CONTROLS, 'utf8')) as Controls;
+  const { controls, patterns, manual } = JSON.parse(readFileSync(CONTROLS, 'utf8')) as Controls;
   const regexes = Object.keys(patterns).map((p) => ({ p, re: new RegExp(p, 'u') }));
   const found = await walkApp(page);
   const matched = new Set<string>();
   const undocumented: string[] = [];
   for (const [key, surface] of found) {
-    if (key in controls) continue;
+    if (key in controls || key in manual) continue;
     const hit = regexes.find(({ re }) => re.test(key));
     if (hit) matched.add(hit.p);
     else undocumented.push(`${key}  (seen on: ${surface})`);

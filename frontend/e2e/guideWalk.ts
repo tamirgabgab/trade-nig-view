@@ -285,6 +285,18 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     });
   }
   await visit('command palette', () => page.keyboard.press('Control+k'));
+  // The demo centre's window (DC1): a phase open and a note, then the report.
+  await click('Demo steps')();
+  const demo = page.getByRole('region', { name: 'Demo steps' });
+  await demo.getByText('Phase RM').click();
+  await demo.getByRole('button', { name: 'Add a note' }).click();
+  await collect('the demo steps');
+  await demo.getByRole('button', { name: 'Report', exact: true }).click();
+  await visit(
+    'the demo report',
+    () => demo.getByLabel('The report').waitFor(),
+    () => demo.getByRole('button', { name: 'Close' }).click(),
+  );
   await visit('interval', () => page.keyboard.press(','));
   await visit('replay', click('Replay'), click('Exit replay'));
   // The cursors and an earlier period (WV2).
