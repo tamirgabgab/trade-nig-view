@@ -5796,6 +5796,48 @@
         }
       }
     },
+    "/api/planner/constant": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Constant Rates",
+        "description": "The pair with every rate constant: the answer, its parts, and the answer along one input.",
+        "operationId": "constant_rates_api_planner_constant_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConstantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConstantOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/map": {
       "post": {
         "tags": [
@@ -27812,6 +27854,377 @@
         ],
         "title": "Condition"
       },
+      "ConstantOut": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "apartment": {
+            "type": "string",
+            "enum": [
+              "x",
+              "y"
+            ],
+            "title": "Apartment",
+            "description": "The option that has the apartment"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__scenario_constant__AxisOut"
+            },
+            "type": "array",
+            "title": "Axes"
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "market",
+              "dividend",
+              "appreciation",
+              "loan_rate",
+              "inflation",
+              "rent_growth",
+              "price",
+              "equity",
+              "months",
+              "rent",
+              "vacancy",
+              "maintenance",
+              "selling",
+              "gains_tax",
+              "dividend_tax",
+              "purchase_tax",
+              "betterment_tax",
+              "income",
+              "deposit_fee",
+              "management_fee",
+              "monthly_fee",
+              "buy_fee",
+              "sell_fee",
+              "refinance_month",
+              "refinance_rate",
+              "refinance_cost"
+            ],
+            "title": "Axis",
+            "description": "What the curve runs along (the market's when not there)"
+          },
+          "tax_base": {
+            "$ref": "#/components/schemas/TaxBase",
+            "description": "What the market option's gains tax is charged on"
+          },
+          "x": {
+            "$ref": "#/components/schemas/ConstantSideOut"
+          },
+          "y": {
+            "$ref": "#/components/schemas/ConstantSideOut"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent",
+            "description": "What each puts in before the end"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference",
+            "description": "The end value of x minus that of y"
+          },
+          "difference_real": {
+            "type": "number",
+            "title": "Difference Real"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartOut"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "What adds up to the difference: every flow grown to the end at the market's return, and what the fees and taxes took"
+          },
+          "plain": {
+            "type": "number",
+            "title": "Plain",
+            "description": "The difference without the refinancing and the surtax"
+          },
+          "engine": {
+            "type": "number",
+            "title": "Engine",
+            "description": "``plain`` on Compare's own engine at the same rates"
+          },
+          "refinance_gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refinance Gain",
+            "description": "What the refinancing adds to the apartment's side; null: none"
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/CurvePointOut"
+            },
+            "type": "array",
+            "title": "Curve"
+          },
+          "solutions": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Solutions",
+            "description": "Every point of the axis the two are equal at"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/LeadRange"
+            },
+            "type": "array",
+            "title": "Ranges",
+            "description": "Who leads on each stretch of the axis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "apartment",
+          "axes",
+          "axis",
+          "tax_base",
+          "x",
+          "y",
+          "spent",
+          "difference",
+          "difference_real",
+          "parts",
+          "plain",
+          "engine",
+          "refinance_gain",
+          "curve",
+          "solutions",
+          "ranges",
+          "assumptions"
+        ],
+        "title": "ConstantOut"
+      },
+      "ConstantRequest": {
+        "properties": {
+          "x": {
+            "$ref": "#/components/schemas/OptionIn",
+            "description": "Option A"
+          },
+          "y": {
+            "$ref": "#/components/schemas/OptionIn",
+            "description": "Option B"
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/OptionIn"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "More",
+            "description": "Options C and D (TY7): every option, one budget",
+            "default": []
+          },
+          "pair": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Pair",
+            "description": "The places (0 for A) of the two options the pairwise studies compare: the response's x and y",
+            "default": [
+              0,
+              1
+            ]
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "forced_discount_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Forced Discount Pct",
+            "description": "Off the apartment's value in a forced sale",
+            "default": 10.0
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0); an income objective falls back to the end value"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "market",
+                "dividend",
+                "appreciation",
+                "loan_rate",
+                "inflation",
+                "rent_growth",
+                "price",
+                "equity",
+                "months",
+                "rent",
+                "vacancy",
+                "maintenance",
+                "selling",
+                "gains_tax",
+                "dividend_tax",
+                "purchase_tax",
+                "betterment_tax",
+                "income",
+                "deposit_fee",
+                "management_fee",
+                "monthly_fee",
+                "buy_fee",
+                "sell_fee",
+                "refinance_month",
+                "refinance_rate",
+                "refinance_cost"
+              ]
+            },
+            "type": "object",
+            "title": "Values",
+            "description": "The axes moved from the plan's value (held inside their ranges)",
+            "default": {}
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "market",
+              "dividend",
+              "appreciation",
+              "loan_rate",
+              "inflation",
+              "rent_growth",
+              "price",
+              "equity",
+              "months",
+              "rent",
+              "vacancy",
+              "maintenance",
+              "selling",
+              "gains_tax",
+              "dividend_tax",
+              "purchase_tax",
+              "betterment_tax",
+              "income",
+              "deposit_fee",
+              "management_fee",
+              "monthly_fee",
+              "buy_fee",
+              "sell_fee",
+              "refinance_month",
+              "refinance_rate",
+              "refinance_cost"
+            ],
+            "title": "Axis",
+            "description": "What the curve runs along",
+            "default": "market"
+          },
+          "tax_base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nominal",
+                  "real",
+                  "law"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Base",
+            "description": "What both accounts' gains tax is charged on; null: as planned"
+          },
+          "refinance": {
+            "type": "boolean",
+            "title": "Refinance",
+            "description": "Borrow the loan again on the way",
+            "default": false
+          },
+          "surtax": {
+            "type": "boolean",
+            "title": "Surtax",
+            "description": "Charge the surtax in the year of the sale",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "end"
+        ],
+        "title": "ConstantRequest"
+      },
+      "ConstantSideOut": {
+        "properties": {
+          "wealth": {
+            "type": "number",
+            "title": "Wealth"
+          },
+          "wealth_real": {
+            "type": "number",
+            "title": "Wealth Real",
+            "description": "In shekels of the first day"
+          },
+          "xirr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xirr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wealth",
+          "wealth_real",
+          "xirr"
+        ],
+        "title": "ConstantSideOut"
+      },
       "ConstrainedPoint": {
         "properties": {
           "name": {
@@ -28610,6 +29023,24 @@
           "ceiling"
         ],
         "title": "CurvePoint"
+      },
+      "CurvePointOut": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "difference"
+        ],
+        "title": "CurvePointOut"
       },
       "Dates": {
         "properties": {
@@ -63947,6 +64378,29 @@
         "title": "ParametricDefinition",
         "description": "A synthetic symbol whose daily returns are drawn from the user's statistics (K2)."
       },
+      "PartOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value"
+        ],
+        "title": "PartOut"
+      },
       "Passport": {
         "properties": {
           "made": {
@@ -93428,6 +93882,99 @@
           "inflation"
         ],
         "title": "WindowOut"
+      },
+      "app__api__scenario_constant__AxisOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "market",
+              "dividend",
+              "appreciation",
+              "loan_rate",
+              "inflation",
+              "rent_growth",
+              "price",
+              "equity",
+              "months",
+              "rent",
+              "vacancy",
+              "maintenance",
+              "selling",
+              "gains_tax",
+              "dividend_tax",
+              "purchase_tax",
+              "betterment_tax",
+              "income",
+              "deposit_fee",
+              "management_fee",
+              "monthly_fee",
+              "buy_fee",
+              "sell_fee",
+              "refinance_month",
+              "refinance_rate",
+              "refinance_cost"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "rate",
+              "money",
+              "months"
+            ],
+            "title": "Unit"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "Rates",
+              "Apartment",
+              "Taxes",
+              "Account fees",
+              "Refinancing"
+            ],
+            "title": "Group"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "step": {
+            "type": "number",
+            "title": "Step"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "plan": {
+            "type": "number",
+            "title": "Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "group",
+          "low",
+          "high",
+          "step",
+          "value",
+          "plan"
+        ],
+        "title": "AxisOut"
       },
       "app__api__trade_size__AccountOut": {
         "properties": {

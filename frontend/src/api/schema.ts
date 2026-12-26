@@ -2024,6 +2024,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/constant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Constant Rates
+         * @description The pair with every rate constant: the answer, its parts, and the answer along one input.
+         */
+        post: operations["constant_rates_api_planner_constant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/map": {
         parameters: {
             query?: never;
@@ -10919,6 +10939,166 @@ export interface components {
             op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
             right: components["schemas"]["Operand"];
         };
+        /** ConstantOut */
+        ConstantOut: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Apartment
+             * @description The option that has the apartment
+             * @enum {string}
+             */
+            apartment: "x" | "y";
+            /** Axes */
+            axes: components["schemas"]["app__api__scenario_constant__AxisOut"][];
+            /**
+             * Axis
+             * @description What the curve runs along (the market's when not there)
+             * @enum {string}
+             */
+            axis: "market" | "dividend" | "appreciation" | "loan_rate" | "inflation" | "rent_growth" | "price" | "equity" | "months" | "rent" | "vacancy" | "maintenance" | "selling" | "gains_tax" | "dividend_tax" | "purchase_tax" | "betterment_tax" | "income" | "deposit_fee" | "management_fee" | "monthly_fee" | "buy_fee" | "sell_fee" | "refinance_month" | "refinance_rate" | "refinance_cost";
+            /** @description What the market option's gains tax is charged on */
+            tax_base: components["schemas"]["TaxBase"];
+            x: components["schemas"]["ConstantSideOut"];
+            y: components["schemas"]["ConstantSideOut"];
+            /**
+             * Spent
+             * @description What each puts in before the end
+             */
+            spent: number;
+            /**
+             * Difference
+             * @description The end value of x minus that of y
+             */
+            difference: number;
+            /** Difference Real */
+            difference_real: number;
+            /**
+             * Parts
+             * @description What adds up to the difference: every flow grown to the end at the market's return, and what the fees and taxes took
+             */
+            parts: components["schemas"]["PartOut"][];
+            /**
+             * Plain
+             * @description The difference without the refinancing and the surtax
+             */
+            plain: number;
+            /**
+             * Engine
+             * @description ``plain`` on Compare's own engine at the same rates
+             */
+            engine: number;
+            /**
+             * Refinance Gain
+             * @description What the refinancing adds to the apartment's side; null: none
+             */
+            refinance_gain: number | null;
+            /** Curve */
+            curve: components["schemas"]["CurvePointOut"][];
+            /**
+             * Solutions
+             * @description Every point of the axis the two are equal at
+             */
+            solutions: number[];
+            /**
+             * Ranges
+             * @description Who leads on each stretch of the axis
+             */
+            ranges: components["schemas"]["LeadRange"][];
+        };
+        /** ConstantRequest */
+        ConstantRequest: {
+            /** @description Option A */
+            x: components["schemas"]["OptionIn"];
+            /** @description Option B */
+            y: components["schemas"]["OptionIn"];
+            /**
+             * More
+             * @description Options C and D (TY7): every option, one budget
+             * @default []
+             */
+            more: components["schemas"]["OptionIn"][];
+            /**
+             * Pair
+             * @description The places (0 for A) of the two options the pairwise studies compare: the response's x and y
+             * @default [
+             *       0,
+             *       1
+             *     ]
+             */
+            pair: [
+                number,
+                number
+            ];
+            /**
+             * End
+             * Format: date
+             * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
+             */
+            end: string;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /**
+             * Forced Discount Pct
+             * @description Off the apartment's value in a forced sale
+             * @default 10
+             */
+            forced_discount_pct: number;
+            /** @description What counts as better (TY0); an income objective falls back to the end value */
+            objective?: components["schemas"]["ObjectiveIn"];
+            /**
+             * Values
+             * @description The axes moved from the plan's value (held inside their ranges)
+             * @default {}
+             */
+            values: {
+                [key: string]: number;
+            };
+            /**
+             * Axis
+             * @description What the curve runs along
+             * @default market
+             * @enum {string}
+             */
+            axis: "market" | "dividend" | "appreciation" | "loan_rate" | "inflation" | "rent_growth" | "price" | "equity" | "months" | "rent" | "vacancy" | "maintenance" | "selling" | "gains_tax" | "dividend_tax" | "purchase_tax" | "betterment_tax" | "income" | "deposit_fee" | "management_fee" | "monthly_fee" | "buy_fee" | "sell_fee" | "refinance_month" | "refinance_rate" | "refinance_cost";
+            /**
+             * Tax Base
+             * @description What both accounts' gains tax is charged on; null: as planned
+             */
+            tax_base?: ("nominal" | "real" | "law") | null;
+            /**
+             * Refinance
+             * @description Borrow the loan again on the way
+             * @default false
+             */
+            refinance: boolean;
+            /**
+             * Surtax
+             * @description Charge the surtax in the year of the sale
+             * @default false
+             */
+            surtax: boolean;
+        };
+        /** ConstantSideOut */
+        ConstantSideOut: {
+            /** Wealth */
+            wealth: number;
+            /**
+             * Wealth Real
+             * @description In shekels of the first day
+             */
+            wealth_real: number;
+            /** Xirr */
+            xirr: number | null;
+        };
         /**
          * ConstrainedPoint
          * @description A portfolio under constraints (QB2b, ADR 0145).
@@ -11296,6 +11476,13 @@ export interface components {
             floor: number;
             /** Ceiling */
             ceiling: number;
+        };
+        /** CurvePointOut */
+        CurvePointOut: {
+            /** Value */
+            value: number;
+            /** Difference */
+            difference: number;
         };
         /**
          * Dates
@@ -27367,6 +27554,15 @@ export interface components {
             /** Seed */
             seed: number;
         };
+        /** PartOut */
+        PartOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
         /** Passport */
         Passport: {
             /**
@@ -40691,6 +40887,36 @@ export interface components {
              */
             inflation: number;
         };
+        /** AxisOut */
+        app__api__scenario_constant__AxisOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "market" | "dividend" | "appreciation" | "loan_rate" | "inflation" | "rent_growth" | "price" | "equity" | "months" | "rent" | "vacancy" | "maintenance" | "selling" | "gains_tax" | "dividend_tax" | "purchase_tax" | "betterment_tax" | "income" | "deposit_fee" | "management_fee" | "monthly_fee" | "buy_fee" | "sell_fee" | "refinance_month" | "refinance_rate" | "refinance_cost";
+            /** Label */
+            label: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "rate" | "money" | "months";
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "Rates" | "Apartment" | "Taxes" | "Account fees" | "Refinancing";
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Step */
+            step: number;
+            /** Value */
+            value: number;
+            /** Plan */
+            plan: number;
+        };
         /** AccountOut */
         app__api__trade_size__AccountOut: {
             /**
@@ -44350,6 +44576,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    constant_rates_api_planner_constant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConstantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstantOut"];
                 };
             };
             /** @description Validation Error */

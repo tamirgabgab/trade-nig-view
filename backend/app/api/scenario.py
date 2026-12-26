@@ -700,7 +700,7 @@ def breakeven_value(chosen: Objective) -> Callable[[PairResult, SideResult], flo
 LEADERS: dict[int, Literal["x", "y"] | None] = {1: "x", -1: "y", 0: None}
 
 
-def _ranges(found: Sequence[study.Lead]) -> list[LeadRange]:
+def lead_ranges(found: Sequence[study.Lead]) -> list[LeadRange]:
     return [LeadRange(low=s.low, high=s.high, leader=LEADERS[s.leader]) for s in found]
 
 
@@ -722,7 +722,7 @@ def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> Breakeve
             lambda v: difference(spec, macro, change(v), value), grid, tolerance=TOLERANCE
         )
         solutions = study.crossings(found)
-        solved.append(SolvedOut(input=name, solutions=solutions, ranges=_ranges(found)))
+        solved.append(SolvedOut(input=name, solutions=solutions, ranges=lead_ranges(found)))
         return solutions[0] if len(solutions) == 1 else None
 
     return BreakevenOut(

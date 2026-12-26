@@ -17,7 +17,8 @@ market with its dividends, :math:`G` the apartment's value, :math:`I` the CPI.
 
 **The same money** (``app.planner.scenario``). With own deposits :math:`a_k` beside the apartment
 and :math:`b_k` in the market option, both spend :math:`\\max(h_k + a_k,\\ b_k,\\ 0)` in every month
-before the last. So the market option's account gets all of it and the apartment's gets
+before the last (and what either puts in on another day of the month, :math:`o_k`, whole). So the
+market option's account gets all of it and the apartment's gets
 :math:`h_k` less: **the two accounts differ by the apartment's flows alone**, and with no fees and
 no taxes
 
@@ -118,6 +119,9 @@ class Case:
     #: Each option's own deposits by month from the purchase (before it: negative).
     beside_deposits: Mapping[int, float] = field(default_factory=dict[int, float])
     against_deposits: Mapping[int, float] = field(default_factory=dict[int, float])
+    #: What both spend on days that are not the apartment's month dates: flows of different days
+    #: do not offset each other, so each of those days adds its larger deposit.
+    other_days: Mapping[int, float] = field(default_factory=dict[int, float])
     refinance: Refinance | None = None
     #: Other taxable income of the sale's year: with it the surtax is charged.
     income: float | None = None
@@ -274,7 +278,8 @@ def run(case: Case) -> Outcome:
     """Both options on the same money (see the module docstring)."""
     home, spent = apartment(case)
     months = case.home.months
-    lead = max([0, *(-k for k in (*case.beside_deposits, *case.against_deposits))])
+    owned = case.beside_deposits, case.against_deposits, case.other_days
+    lead = max([0, *(-k for deposits in owned for k in deposits)])
 
     def by_month(deposits: Mapping[int, float]) -> FloatArray:
         out = np.zeros(lead + months)
@@ -284,9 +289,8 @@ def run(case: Case) -> Outcome:
         return out
 
     flows = np.concatenate((np.zeros(lead), spent[:-1]))
-    against = np.maximum(
-        np.maximum(flows + by_month(case.beside_deposits), by_month(case.against_deposits)), 0.0
-    )
+    own, other, apart = (by_month(deposits) for deposits in owned)
+    against = np.maximum(np.maximum(flows + own, other), 0.0) + apart
     beside = against - flows
     grown = grow(beside, case, case.beside), grow(against, case, case.against)
     return Outcome(
