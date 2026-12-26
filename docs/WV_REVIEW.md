@@ -20,7 +20,8 @@ are not ordinary. All are fixed but one, which is a known limit.
 - **The numbers:** 24 random ledgers, each asked for the same number on every screen. Then 143 answers of 20 endpoints on a
   ledger with a row of every kind, field by field, before and after the fixes: none moved.
 - **The look:** each new screen at 1440, 1280 and 960 px, in Dark and in Light.
-- **The guide:** every control and shortcut it names, against the app.
+- **The guide:** every control and shortcut it names, against the app; and all its 137 pictures taken again, of which the 48 whose
+  screen had changed were replaced.
 
 ## Findings
 
@@ -66,7 +67,7 @@ are not ordinary. All are fixed but one, which is a known limit.
 
 | # | Severity | What | Now | Checked by |
 |---|---|---|---|---|
-| 24 | low | The zero line crossed the names of the steps in the way to the value; the gaps between a day's cards were uneven; the **Download PNG** icon of the Planner's charts took the chart's size | **fixed** | read on the screen |
+| 24 | low | The zero line crossed the names of the steps in the way to the value; the gaps between a day's cards were uneven; the **Download PNG** icon of the charts of the Planner and of Markets took the chart's size | **fixed** | read on the screen |
 | 25 | low | Nine sentences of the guide: a button's old name, what Ctrl+K lists, where a day opens from, where the symbol menu works | **fixed** | read against the app |
 | 26 | low | Three random tests of the nightly run failed on the rounding of their own numbers | **fixed** in the tests alone | the tests, at their failing examples |
 
