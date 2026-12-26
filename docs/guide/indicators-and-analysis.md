@@ -283,8 +283,8 @@ calendar.
 How the symbol moves against another symbol, chosen in its settings (**Auto**: its sector ETF, else SPY). Where the
 benchmark has no bar the value is empty, never a guess. A line that is empty throughout says why in its legend:
 "No automatic benchmark for TEVA.TA: choose one" (Auto has none for a symbol in another currency, a crypto or SPY
-itself), "No 1D bars of QQQ to compare with", "QQQ could not be loaded" (its data source failed; try again later), or
-"Too few bars in a row shared with BTC" (fewer than its length; on an intraday chart their hours differ).
+itself), "5m bars of SPX could not be loaded" (no source has them on this interval, or its source failed), or "Too few
+bars in a row shared with BTC" (fewer than its length: on an intraday chart their hours differ).
 
 - [Beta](learn:beta-vs): how far the symbol moves for each 1% of the benchmark, over the last 60 bars.
 - [Correlation](learn:corr-vs): how closely the two move together, from -1 to 1.

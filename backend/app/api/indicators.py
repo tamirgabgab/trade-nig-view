@@ -18,7 +18,7 @@ from app.api.deps import get_bar_service
 from app.backtest.market import close_times
 from app.backtest.signals import IndicatorSource, align_context
 from app.data.bar_service import PRE_MARKET_S, BarService, BarsResult
-from app.errors import ChartLabError, DataUnavailableError, NoDataError
+from app.errors import ChartLabError
 from app.indicators import core
 from app.indicators.catalog import CATALOG, get_spec
 from app.indicators.registry import (
@@ -286,19 +286,16 @@ def benchmark_note(
 
     shared = np.ones(len(frame), dtype=np.bool_)
     for name, got in read.items():
-        if isinstance(got, BarFrame):
-            shared &= np.isin(keys(frame.time), keys(got.time))
-        elif isinstance(got, DataUnavailableError) and not isinstance(got, NoDataError):
-            return f"{names[name]} could not be loaded"
-        else:
+        if isinstance(got, ChartLabError):  # no source has them, or one failed: not told apart
             hours = " extended-hours" if extended else ""
-            return f"No {interval}{hours} bars of {names[name]} to compare with"
+            return f"{interval}{hours} bars of {names[name]} could not be loaded"
+        shared &= np.isin(keys(frame.time), keys(got.time))
     usable, in_a_row = np.count_nonzero(shared), ""
     if interval.is_intraday:  # daily and longer windows pass over the others (QB-D11)
         gaps = np.flatnonzero(~shared)
         usable, in_a_row = np.diff(gaps, prepend=-1, append=len(frame)).max() - 1, " in a row"
-    if usable > spec.warmup(params):
-        return None  # empty for a reason of its own (the s-score finds no reversion)
+    if not usable <= spec.warmup(params) < len(frame):
+        return None  # empty for a reason of its own: a new symbol, an s-score with no reversion
     return f"Too few bars{in_a_row} shared with {', '.join(names.values())}"
 
 

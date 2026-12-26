@@ -287,7 +287,7 @@ export interface ComputeData {
   displayShift: number;
   /** Bars a named output is drawn from its bar: right (> 0, past the last bar too) or left. */
   offsets: Record<string, number>;
-  /** Why the values are empty although nothing failed (a symbol without volume). */
+  /** Why the values are empty although nothing failed (no volume, no benchmark). */
   note: string | null;
 }
 
