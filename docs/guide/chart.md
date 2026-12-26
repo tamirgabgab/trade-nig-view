@@ -1230,7 +1230,8 @@ they come from; the page computes nothing of its own. Information, not advice.
 - **What you hold:** a row for each account, with the numbers of
   [Portfolio › Holdings](learn:guide-portfolio#holdings-and-cost), and a total of the real accounts when there are
   several. A **Model** account is marked and never in the total. A symbol you sold in full shows what it made while you
-  held it, the line of [What made the profit](learn:guide-portfolio#decisions); one you never held says **Not held**.
+  held it, the line of [What made the profit](learn:guide-portfolio#decisions); one you never held says **Not held**. A
+  sale you dated ahead of its day counts already, as in Holdings, and the page says so.
 - **Thesis:** why you bought it and what would make you sell. **Write**, **Edit**, **Still holds** and **Delete** are
   [the Portfolio's own](learn:guide-portfolio#theses).
 - **What you did:** your transactions in it and the [Trade plan](learn:guide-indicators-and-analysis#trade-plan) decisions

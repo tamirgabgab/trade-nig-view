@@ -27,18 +27,21 @@ and the active watchers that cover it, those of a whole list or universe include
 paper accounts and the saved backtests are folded at the end, for they are not the user's money. A model account's row is marked and out of the total.
 
 **The page always opens.** A symbol sold in full shows what it made (Decisions' line, over everything, in shekels) and its transactions; one never held says
-**Not held** in a line. An empty part says so, and a part that failed is not shown as empty.
+**Not held** in a line. An empty part says so only once everything it rests on was read: a part that failed says that, and a sale dated ahead of its day, which the
+holdings already count, is not told as one made.
 
 **A replay is not told what came after.** The page of the symbol a bar replay runs on waits until the replay ends. The entries are off, and the page itself holds the
 guard, so an address, Back or an arrow does not go around it. Other symbols open.
 
-**A symbol is an address.** `#/symbol/BRK%2FB`, one history entry each, so Back goes to the symbol before. With none in it the page shows the chart's
-symbol. The arrows go over the open watchlist in its own order; at its ends, and for a symbol that is not in it, they stay and say why.
+**A symbol is an address.** `#/symbol/BRK%2FB`, one history entry each, so Back goes to the symbol before. An address with none becomes the chart's
+symbol's own. The arrows go over the open watchlist in its own order; at its ends, and for a symbol that is not in it, they stay and say why.
 
 - *Not chosen:* the symbol's name in Holdings and on a day's page as an entry (the user's choice: it charts the symbol); editing a transaction on the page (Portfolio
   does); pausing or deleting a list's watcher from one symbol's page (it is every symbol's); one endpoint with everything, which would compute the ledger again.
 
 ## Consequences
+- A paper account's fill on a daily bar is shown by its day, here, on a day's page and on Today: its time is that day's midnight in UTC, which was written as an
+  hour nobody traded at, and in New York's time as the day before. `/api/today` and `/api/day` give each fill's interval for that.
 - The endpoint holds what is personal, so it is not in Claude's catalogue (a test names it).
 - The headlines are the News tab's list, the newest days that have any, and not every headline ever downloaded; the page says so.
 - A place opened from a window (Change symbol, Ctrl+K) leaves the window's own history entry behind it, as everywhere in the app: Back returns to the symbol before,

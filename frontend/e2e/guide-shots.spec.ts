@@ -130,9 +130,11 @@ test('the page of a symbol', async ({ page }) => {
   }); // prettier-ignore
   await page.request.put('/api/symbol-notes/AAPL', { data: { note: 'Watch the gross margin' } });
   await page.goto('/#/symbol/AAPL');
+  await reload(page); // the note was written behind the page's back
   const symbol = page.getByRole('region', { name: 'Symbol', exact: true });
   await symbol.getByRole('table', { name: 'What you hold' }).waitFor();
   await symbol.getByText('Services stop growing').waitFor();
+  await symbol.getByText('Watch the gross margin').waitFor();
   await symbol.getByRole('group', { name: 'Headlines' }).getByRole('link').first().waitFor();
   await page.mouse.move(0, 0);
   await page.screenshot(shot('symbol'));
