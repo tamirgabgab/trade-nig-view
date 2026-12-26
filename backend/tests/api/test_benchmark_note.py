@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.indicators import benchmark_note
+from app.data.bar_service import BarService
+from app.errors import ChartLabError, DataUnavailableError, IntervalUnavailableError
 from app.indicators.catalog import CATALOG
+from app.models.bars import BarFrame, Interval
+from app.models.symbols import SymbolInfo
 
 AGAINST = [i for i, spec in CATALOG.items() if spec.with_peers is not None]
 
@@ -36,10 +42,10 @@ def test_no_automatic_benchmark(e2e_client: TestClient, indicator: str) -> None:
 def test_a_benchmark_with_no_bars(e2e_client: TestClient) -> None:
     answer = compute(e2e_client, "AAPL", benchmark="QQQ")
     assert empty(answer)
-    assert answer["note"] == "No bars of QQQ to compare with"
+    assert answer["note"] == "No 1D bars of QQQ to compare with"
     # The names are the settings': DX-Y.NYB is DXY there.
     assert compute(e2e_client, "AAPL", benchmark="DX-Y.NYB")["note"] == (
-        "No bars of DXY to compare with"
+        "No 1D bars of DXY to compare with"
     )
 
 
@@ -47,7 +53,7 @@ def test_a_benchmark_whose_bars_are_at_other_times(e2e_client: TestClient) -> No
     # A stock's hours start at half past, a coin's on the hour.
     answer = compute(e2e_client, "AAPL", benchmark="BTC-USD", interval="1h")
     assert empty(answer)
-    assert answer["note"] == "No bar shared with BTC here"
+    assert answer["note"] == "Too few bars in a row shared with BTC"
     daily = compute(e2e_client, "AAPL", benchmark="BTC-USD")
     assert not empty(daily)
     assert daily["note"] is None
@@ -60,5 +66,67 @@ def test_on_a_longer_interval(e2e_client: TestClient) -> None:
         )
 
     assert daily_on_hours("BTC-USD", "auto")["note"] == "No automatic benchmark for BTC: choose one"
-    assert daily_on_hours("AAPL", "QQQ")["note"] == "No bars of QQQ to compare with"
+    assert daily_on_hours("AAPL", "QQQ")["note"] == "No 1D bars of QQQ to compare with"
     assert daily_on_hours("AAPL", "SPY")["note"] is None
+
+
+@pytest.mark.parametrize("higher", [{}, {"interval": "1h", "indicator_interval": "1D"}])
+def test_a_benchmark_that_failed_to_load_is_asked_once(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch, higher: dict[str, str]
+) -> None:
+    asked: list[str] = []
+    get_bars = BarService.get_bars
+
+    def paused(self: BarService, symbol: str, *args: Any, **kwargs: Any) -> Any:
+        if symbol != "AAPL":
+            asked.append(symbol)
+            raise DataUnavailableError("Yahoo is paused after repeated failures")
+        return get_bars(self, symbol, *args, **kwargs)
+
+    monkeypatch.setattr(BarService, "get_bars", paused)
+    answer = compute(e2e_client, "AAPL", benchmark="SPY", **higher)
+    assert empty(answer)
+    assert answer["note"] == "SPY could not be loaded"
+    assert asked == ["SPY"]
+
+
+BTC = SymbolInfo(
+    symbol="BTC-USD", display="BTC", name="Bitcoin", type="crypto", group="", exchange=""
+)
+
+
+def bars(time: np.ndarray[Any, np.dtype[np.int64]]) -> BarFrame:
+    close = np.ones(len(time))
+    return BarFrame(time, close, close, close, close, close, close)
+
+
+def note(read: dict[str, BarFrame | ChartLabError], frame: BarFrame, **more: Any) -> str | None:
+    interval, extended = more.get("interval", Interval.MIN15), more.get("extended", False)
+    drawn = {"beta": np.full(len(frame), more.get("value", np.nan))}
+    spec, params = CATALOG["beta_vs"], {"benchmark": "SPY", "length": 60}
+    return benchmark_note(spec, params, BTC, frame, interval, read, drawn, extended=extended)
+
+
+def test_windows_that_always_cross_the_night() -> None:
+    # Five days of a coin; the stock has 26 of each day's 96 bars, never 61 in a row.
+    coin = np.arange(5 * 96, dtype=np.int64) * 900
+    stock = coin[(coin % 86_400 >= 14 * 3600) & (coin % 86_400 < 14 * 3600 + 26 * 900)]
+    assert note({"SPY": bars(stock)}, bars(coin)) == "Too few bars in a row shared with SPY"
+    assert note({"SPY": bars(stock)}, bars(coin), value=1.0) is None
+    assert note({"SPY": bars(coin[:60])}, bars(coin)) == "Too few bars in a row shared with SPY"
+    # Enough of them: empty for another reason, which the note does not guess.
+    assert note({"SPY": bars(coin[:61])}, bars(coin)) is None
+
+
+def test_daily_bars_need_not_be_in_a_row() -> None:
+    days = np.arange(130, dtype=np.int64) * 86_400
+    daily = {"interval": Interval.D1}
+    assert note({"SPY": bars(days[::2])}, bars(days), **daily) is None
+    assert note({"SPY": bars(days[:60])}, bars(days), **daily) == "Too few bars shared with SPY"
+
+
+def test_extended_hours_the_benchmark_does_not_have() -> None:
+    read: dict[str, BarFrame | ChartLabError] = {"^GSPC": IntervalUnavailableError("no")}
+    frame = bars(np.arange(3, dtype=np.int64) * 900)
+    said = note(read, frame, extended=True)
+    assert said == "No 15m extended-hours bars of SPX to compare with"

@@ -116,7 +116,7 @@ $s = -0.87$: no candidate.
   until **Short borrow % a year** is typed under More costs; the family's grid walks both sides, the short mirroring
   the long at every point (over 1.25, out under 0.5 when the long is under −1.25, out over −0.5).
 - **Only US stocks.** The ETF is the stock's GICS sector ETF (`Sector ETF` = By the stock's sector), or one you
-  choose. On anything else the line is empty.
+  choose. On anything else the line is empty and its legend says so.
 - **The Sectors view's Residuals tab** shows every US stock of the universe side by side: ETF, β market, β sector,
   R², Residual vol/yr, Half-life (in days, "—" where the residual does not mean-revert), κ/yr and s-score. Click a
   stock for its s-score and its cumulative residual return by day. The tab's note says it plainly: "A candidate

@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import nullcontext
 from datetime import date
-from functools import reduce
 from typing import Annotated
 
 import numpy as np
@@ -19,6 +18,7 @@ from app.api.deps import get_bar_service
 from app.backtest.market import close_times
 from app.backtest.signals import IndicatorSource, align_context
 from app.data.bar_service import PRE_MARKET_S, BarService, BarsResult
+from app.errors import ChartLabError, DataUnavailableError, NoDataError
 from app.indicators import core
 from app.indicators.catalog import CATALOG, get_spec
 from app.indicators.registry import (
@@ -28,7 +28,6 @@ from app.indicators.registry import (
     Input,
     Params,
     ParamType,
-    PeerFrames,
     PlotStyle,
     bar_keys,
     bind_symbol,
@@ -241,36 +240,66 @@ def volume_note(spec: IndicatorSpec, params: Params, symbol: SymbolInfo) -> str 
     return f"No volume on {symbol.display}: {spec.short_name} reads volume"
 
 
+#: The other symbols' bars an indicator read, or why one could not be.
+PeersRead = dict[str, BarFrame | ChartLabError]
+
+
+def _keeping(load: Callable[[str], BarFrame], read: PeersRead) -> Callable[[str], BarFrame]:
+    """``load``, keeping in ``read`` what it returned or raised."""
+
+    def keep(symbol: str) -> BarFrame:
+        try:
+            read[symbol] = frame = load(symbol)
+        except ChartLabError as exc:
+            read[symbol] = exc
+            raise
+        return frame
+
+    return keep
+
+
 def benchmark_note(
     spec: IndicatorSpec,
     params: Params,
     symbol: SymbolInfo,
     frame: BarFrame,
-    peers: PeerFrames | None,
     interval: Interval,
+    read: PeersRead,
+    outputs: Mapping[str, FloatArray],
+    *,
+    extended: bool = False,
 ) -> str | None:
-    """Why ``spec``, bound to ``symbol``, has nothing to compare ``frame`` with: "auto" found no
-    benchmark, a benchmark has no bars, or none of them is on the chart's."""
-    if spec.with_peers is None:
+    """Why ``spec`` drew nothing against its benchmark: "auto" found none for ``symbol``, its bars
+    could not be read, or too few of them are on ``frame``'s. None beside a value."""
+    if spec.with_peers is None or any(np.isfinite(y).any() for y in outputs.values()):
         return None
     param = next(p for p in spec.params if p.name == "benchmark")
-    if peers is None:
+    if not read:
         what = param.label[0].lower() + param.label[1:]
         return f"No automatic {what} for {symbol.display}: choose one"
     # As the settings write them: "SPX · S&P 500 Index" is ^GSPC.
     labels = dict(zip(param.options, param.option_labels, strict=True))
-    names = {n: labels.get(n, n).split(" · ")[0] for n in spec.peers(params)}
-    missing = [name for n, name in names.items() if n not in peers]
-    if missing:
-        return f"No bars of {', '.join(missing)} to compare with"
+    names = {n: labels.get(n, n).split(" · ")[0] for n in read}
 
     def keys(time: IntArray) -> IntArray:
         return time if interval.is_intraday else bar_keys(time, interval)
 
-    shared = reduce(np.intersect1d, [keys(p.time) for p in peers.values()], keys(frame.time))
-    if len(shared) == 0:
-        return f"No bar shared with {', '.join(names.values())} here"
-    return None
+    shared = np.ones(len(frame), dtype=np.bool_)
+    for name, got in read.items():
+        if isinstance(got, BarFrame):
+            shared &= np.isin(keys(frame.time), keys(got.time))
+        elif isinstance(got, DataUnavailableError) and not isinstance(got, NoDataError):
+            return f"{names[name]} could not be loaded"
+        else:
+            hours = " extended-hours" if extended else ""
+            return f"No {interval}{hours} bars of {names[name]} to compare with"
+    usable, in_a_row = np.count_nonzero(shared), ""
+    if interval.is_intraday:  # daily and longer windows pass over the others (QB-D11)
+        gaps = np.flatnonzero(~shared)
+        usable, in_a_row = np.diff(gaps, prepend=-1, append=len(frame)).max() - 1, " in a row"
+    if usable > spec.warmup(params):
+        return None  # empty for a reason of its own (the s-score finds no reversion)
+    return f"Too few bars{in_a_row} shared with {', '.join(names.values())}"
 
 
 def _values(y: FloatArray) -> list[float | None]:
@@ -345,22 +374,26 @@ def compute_indicator(
             seconds=True,
             positive=False,
         ).frame
+    read: PeersRead = {}
     peers = load_peers(
         spec,
         bound,
-        lambda symbol: (
-            service.get_bars(
-                symbol,
-                request.interval,
-                adjusted=request.adjusted,
-                until=request.until,
-                limit=1_000_000_000,
-                before=None if request.end is None else request.end + 1,
-                transform=request.transform,
-                seconds=True,
-                extended=request.extended,
-                positive=False,
-            ).frame
+        _keeping(
+            lambda symbol: (
+                service.get_bars(
+                    symbol,
+                    request.interval,
+                    adjusted=request.adjusted,
+                    until=request.until,
+                    limit=1_000_000_000,
+                    before=None if request.end is None else request.end + 1,
+                    transform=request.transform,
+                    seconds=True,
+                    extended=request.extended,
+                    positive=False,
+                ).frame
+            ),
+            read,
         ),
     )
     # A spread at or below zero (LP7): a log or a ratio of its prices is NaN there, not a warning.
@@ -370,6 +403,7 @@ def compute_indicator(
             outputs = run_on_regular_hours(spec, part, bound, result.regular_hours)
         else:
             outputs = spec.run(part, bound, daily, peers, request.interval)
+    outputs = {name: y[first - lo :] for name, y in outputs.items()}
     shown = frame.take(slice(first, None))
     times: list[str] | list[int] = (
         [int(t) for t in shown.time]
@@ -381,13 +415,22 @@ def compute_indicator(
         version=spec.version,
         params=params,
         time=list(times),
-        outputs={name: _values(y[first - lo :]) for name, y in outputs.items()},
+        outputs={name: _values(y) for name, y in outputs.items()},
         warmup=spec.warmup(params),
         lookback=lookback,
         display_shift=spec.display_shift(params),
         offsets=dict(spec.offsets(params)),
         note=volume_note(spec, bound, result.symbol)
-        or benchmark_note(spec, bound, result.symbol, part, peers, request.interval),
+        or benchmark_note(
+            spec,
+            params,
+            result.symbol,
+            part,
+            request.interval,
+            read,
+            outputs,
+            extended=request.extended,
+        ),
     )
 
 
@@ -428,19 +471,19 @@ def _on_higher(
     own = bars(request.symbol, higher)
     upper = own.frame.take(close_times(own.frame.time, higher, own.symbol) <= now())
     shown = result.frame.take(slice(first, None))
+    read: PeersRead = {}
+    peer = _keeping(lambda symbol: bars(symbol, higher).frame, read)
     source = IndicatorSource(
         shown,
         request.interval,
         lambda _: upper,
         (higher,),
         result.symbol,
-        lambda symbol, interval: bars(symbol, interval).frame,
+        lambda symbol, _: peer(symbol),
     )
     quiet = np.errstate(all="ignore") if bool(np.any(upper.close <= 0)) else nullcontext()
     with quiet:
         outputs = source(spec.id, higher, params)
-    bound = bind_symbol(spec, params, result.symbol)
-    peers = load_peers(spec, bound, lambda symbol: bars(symbol, higher).frame)
     markers = [o.name for o in spec.outputs if o.plot == "markers"]
     if markers:
         # From the bar before the window too: a window that starts mid-session is no new bar.
@@ -466,7 +509,7 @@ def _on_higher(
         lookback=0,
         display_shift=0,
         note=volume_note(spec, params, result.symbol)
-        or benchmark_note(spec, bound, result.symbol, upper, peers, higher),
+        or benchmark_note(spec, params, result.symbol, upper, higher, read, outputs),
     )
 
 
