@@ -1444,8 +1444,8 @@ symbol by symbol.
   card's prices, **Cost ↑** or **Cost ↓** says on which side, so the chart is not squeezed for it. The cost is what you paid
   and the chart is with dividends reinvested, so on a long range an old close can be under the price of that day. **Hide
   amounts** hides the line. There is none on a Model portfolio, nor where the cost is known in another currency only.
-- During a [bar replay](#bar-replay) the replayed symbol's card shows no price and no chart until the replay ends, so the wall
-  does not say what comes next.
+- During a [bar replay](#bar-replay) the replayed symbol's card keeps its chart and its change over the range back until the replay
+  ends, so the wall does not show what comes next. Its price today stays, as in the watchlist.
 - A click opens the symbol's daily chart. A right-click opens [its menu](#the-symbol-menu) and resting on it [the quick
   look](#the-quick-look), as in every list. `Ctrl`+click, or the box at the card's corner, [picks it](#several-symbols).
 
