@@ -29,7 +29,8 @@ on screen; each row then asks the server for its own. A symbol's price and chang
 and the provider; a live trade is explained against the close its change is from.
 
 **`Alt`+click, and a mode.** `Alt`+click opens the window beside the number before what the number lies in hears the click. For keys and touch, `Alt+W` makes each
-explained number a button. A dotted line shows them while `Alt` is held or the mode is on, and nothing otherwise. A step down replaces the window's content, with
+explained number a button. Nothing marks them on the page: a dotted line shown while `Alt` is held or the mode is on was built and taken out (it did not look good; the user's decision,
+2026-12-26), and the pointer over one is what tells. A step down replaces the window's content, with
 Back; Esc closes the window, then the mode.
 
 **The window follows the app's rules.** Two decimals, and Copy at full precision; Hide amounts hides its amounts and turns Copy off; a long sum shows its

@@ -8,13 +8,13 @@ import { useUiStore } from '../store/uiStore.ts';
 import styles from './Explain.module.css';
 import { ExplainWindow } from './ExplainWindow.tsx';
 
-/** `data-explain` on the root, while the numbers that have an explanation are underlined. */
+/** `data-explain` on the root: the pointer over a number that has an explanation says so. */
 const mark = (on: boolean) => {
   document.documentElement.toggleAttribute('data-explain', on);
 };
 
-/** Alt held, or Explain mode (Alt+W): what can be explained is underlined (global.css), and the
- *  number picked is explained in a window beside it (WV8, ADR 0273). */
+/** Alt held, or Explain mode (Alt+W): the number picked is explained in a window beside it (WV8,
+ *  ADR 0273). */
 export function ExplainLayer() {
   const mode = useExplainStore((s) => s.mode);
   const shown = useExplainStore((s) => s.shown);
@@ -59,7 +59,7 @@ export function ExplainLayer() {
     <>
       {mode && (
         <div className={styles.mode} role="status">
-          <span>Explain mode: click an underlined number, or Tab to it and press Enter.</span>
+          <span>Explain mode: click a number, or Tab to it and press Enter.</span>
           <Button onClick={toggleExplainMode}>Turn off</Button>
         </div>
       )}

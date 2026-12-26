@@ -46,8 +46,8 @@ amounts**](learn:guide-chart#the-right-end-of-the-toolbar) (`Alt+Shift+M`): the 
 
 ## Where a number comes from
 
-Hold `Alt`: a dotted line appears under every number that can say where it comes from. Click one, still holding `Alt`, and a
-small window opens beside it with what the number was computed from.
+Click a number with `Alt` held, and a small window opens beside it with what the number was computed from. While `Alt` is held,
+the pointer turns into a question mark over a number that has an explanation.
 
 ![Where the portfolio's value comes from](img/explain.png)
 

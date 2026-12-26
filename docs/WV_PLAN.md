@@ -193,7 +193,8 @@ The user's answers (2026-12-26), before any code:
   results and the indicators' values.
 - **How it opens:** `Alt`+click. With no mouse and on a touch screen, **a mode**: `Alt+W` or Ctrl+K makes every number with an explanation a button
   (Tab or a tap), and Esc ends it.
-- **How it shows:** a dotted line under those numbers while `Alt` is held or the mode is on; nothing otherwise.
+- **How it shows:** a dotted line under those numbers while `Alt` is held or the mode is on; nothing otherwise. Taken out on 2026-12-26 at the
+  user's request once seen: only the pointer over such a number changes.
 - **How deep:** to the source, a step at a time, with Back: the transaction itself, the bar's close, the Bank of Israel's rate.
 - **Where:** a small window beside the number, which it does not cover.
 - **Digits:** 2 as everywhere, a line that says the calculation is at full precision, and **Copy** with the full values.

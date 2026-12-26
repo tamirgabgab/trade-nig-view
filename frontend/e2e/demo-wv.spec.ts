@@ -974,12 +974,12 @@ test('where a number comes from (WV8)', async ({ page }) => {
   await demoStep(
     page,
     '2191',
-    'Hold Alt: a dotted line under every number that can say where it comes from; a click opens it',
+    'Alt+click on a number: a window beside it says where it comes from; the page itself does not change',
     async () => {
       await page.keyboard.down('Alt');
-      await expect(value).toHaveCSS('text-decoration-style', 'dotted');
+      await expect(value).toHaveCSS('cursor', 'help');
+      await expect(value).toHaveCSS('text-decoration-line', 'none');
       await page.keyboard.up('Alt');
-      await expect(value).not.toHaveCSS('text-decoration-style', 'dotted');
       const text = (await value.textContent()) ?? '';
       await value.click(alt);
       await expect(result).toHaveText(text);
@@ -1039,10 +1039,9 @@ test('where a number comes from (WV8)', async ({ page }) => {
       await page.goto('/#/portfolio/net-worth');
       const row = portfolio.getByRole('row', { name: /tax/i }).filter({ hasText: '₪' }).first();
       const tax = row.locator('[data-explained]').first();
-      const text = number(await tax.textContent());
+      const text = (await tax.textContent()) ?? '';
       await tax.click(alt);
-      await expect(result).toBeVisible();
-      expect(Math.abs(number(await result.textContent()))).toBe(Math.abs(text));
+      await expect(result).toHaveText(text);
       await expect(box.getByRole('listitem').first()).toBeVisible();
       await page.keyboard.press('Escape');
       const after = portfolio

@@ -878,6 +878,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
       .first()
       .click({ modifiers: ['Alt'] });
     const box = page.getByRole('dialog', { name: /^Where / });
+    await box.getByRole('button', { name: /^Brokerage/ }).click();
     await box.getByRole('button', { name: /^AAPL/ }).click();
     await box.getByText('= Units × Close × Dollar rate').waitFor();
     await collect('Portfolio: where a number comes from');

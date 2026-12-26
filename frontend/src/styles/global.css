@@ -235,11 +235,9 @@ input:is([type='number'], [inputmode='decimal'], [inputmode='numeric']) {
   animation-duration: var(--duration-fast);
 }
 
-/* A number that says where it comes from (WV8, ADR 0273): underlined only while Alt is held or in
-   Explain mode. */
+/* A number that says where it comes from (WV8, ADR 0273), while Alt is held or in Explain mode:
+   the pointer alone tells, no mark on the page (the user's decision). */
 :root[data-explain] [data-explained] {
-  text-decoration: underline dotted var(--color-accent-text);
-  text-underline-offset: 3px;
   cursor: help;
 }
 
