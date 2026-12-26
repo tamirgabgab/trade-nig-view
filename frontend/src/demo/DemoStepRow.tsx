@@ -25,7 +25,8 @@ export function DemoStepRow({
   step: DemoStep;
   mark: Mark | undefined;
   verdict: DemoDay['lines'][number] | undefined;
-  onMark: (change: MarkChange) => void;
+  /** None until the marks are read: a saved note must not be written over unseen. */
+  onMark: ((change: MarkChange) => void) | undefined;
 }) {
   const saved = mark?.note ?? '';
   const result = mark?.result ?? null;
@@ -33,7 +34,7 @@ export function DemoStepRow({
   const [draft, setDraft] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
   const pick = (next: 'passed' | 'failed') => {
-    onMark({ result: result === next ? null : next });
+    onMark?.({ result: result === next ? null : next });
   };
   return (
     <li className={styles.step} data-result={result ?? undefined} aria-label={`Step ${step.id}`}>
@@ -54,6 +55,7 @@ export function DemoStepRow({
       <div className={styles.actions}>
         <Button
           size="sm"
+          disabled={onMark === undefined}
           aria-pressed={result === 'passed'}
           onClick={() => {
             pick('passed');
@@ -63,6 +65,7 @@ export function DemoStepRow({
         </Button>
         <Button
           size="sm"
+          disabled={onMark === undefined}
           aria-pressed={result === 'failed'}
           onClick={() => {
             pick('failed');
@@ -74,6 +77,7 @@ export function DemoStepRow({
           <Button
             size="sm"
             variant="ghost"
+            disabled={onMark === undefined}
             onClick={() => {
               setAsked(true);
             }}
@@ -99,7 +103,7 @@ export function DemoStepRow({
           }}
           onBlur={() => {
             const note = draft?.trim() ?? saved;
-            if (note !== saved) onMark({ note });
+            if (note !== saved) onMark?.({ note });
             setDraft(null);
             setAsked(false);
           }}

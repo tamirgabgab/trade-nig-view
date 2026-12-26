@@ -750,7 +750,8 @@ to each one.
   say the price. A day note's own field shows its text while you write it.
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
-- **Demo steps** (the ticked list), on every view: a window with what waits for you to check
+- **Demo steps** (the ticked list), on every view (on the chart from 1,680 px; narrower, `Ctrl+K` or another view's bar,
+  and under 1,440 px the **More** menu too): a window with what waits for you to check
   ([The demo steps](learn:guide-getting-started#the-demo-steps)). Again closes it.
 - **Notifications** (the bell), on every view, with the unread count: the
   [notification centre](#the-notification-centre) (below).

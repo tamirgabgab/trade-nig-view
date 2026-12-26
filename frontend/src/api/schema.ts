@@ -4555,13 +4555,13 @@ export interface paths {
         };
         /** List Marks */
         get: operations["list_marks_api_marks_get"];
-        /** Put Mark */
-        put: operations["put_mark_api_marks_put"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change Mark */
+        patch: operations["change_mark_api_marks_patch"];
         trace?: never;
     };
     "/api/today": {
@@ -24300,6 +24300,21 @@ export interface components {
              */
             at: number;
         };
+        /**
+         * MarkChange
+         * @description What changes in a mark: a field that is not sent stays as it is.
+         */
+        MarkChange: {
+            /** Id */
+            id: string;
+            /** Result */
+            result?: ("passed" | "failed") | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** MarketBreadth */
         MarketBreadth: {
             /** Name */
@@ -25187,18 +25202,6 @@ export interface components {
             extra_pct: number;
             /** Events */
             events?: components["schemas"]["EventIn"][];
-        };
-        /** NewMark */
-        NewMark: {
-            /** Id */
-            id: string;
-            /** Result */
-            result?: ("passed" | "failed") | null;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
         };
         /** NewsBand */
         NewsBand: {
@@ -49306,7 +49309,7 @@ export interface operations {
             };
         };
     };
-    put_mark_api_marks_put: {
+    change_mark_api_marks_patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -49315,7 +49318,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewMark"];
+                "application/json": components["schemas"]["MarkChange"];
             };
         };
         responses: {

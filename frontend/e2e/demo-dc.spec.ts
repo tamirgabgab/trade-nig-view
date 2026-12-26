@@ -46,17 +46,19 @@ test('the steps that wait for you, in a window over every view', async ({ page, 
       await page.waitForFunction(() => document.getAnimations().length === 0);
       const at = await demo.boundingBox();
       if (at === null) throw new Error('no window');
-      await page.mouse.move(at.x + 150, at.y + 20);
+      await demo.getByRole('button', { name: 'Move the window' }).hover();
       await page.mouse.down();
-      await page.mouse.move(at.x - 250, at.y + 60, { steps: 6 });
+      await page.mouse.move(at.x - 300, at.y + 100, { steps: 6 });
       await page.mouse.up();
       const corner = async () => {
         const box = await demo.boundingBox();
         return box && [Math.round(box.x - at.x), Math.round(box.y - at.y)];
       };
-      await expect.poll(corner).toEqual([-400, 40]);
+      await expect.poll(async () => (await corner())?.[0]).toBeLessThan(-280);
+      const moved = await corner();
+      expect(moved?.[1]).toBeGreaterThan(60);
       await reload(page);
-      await expect.poll(corner).toEqual([-400, 40]);
+      await expect.poll(corner).toEqual(moved);
       await demo.getByRole('button', { name: 'Fold the window' }).click();
       await expect(demo.getByRole('combobox', { name: 'Which steps' })).toHaveCount(0);
       await demo.getByRole('button', { name: 'Unfold the window' }).click();
@@ -112,7 +114,9 @@ test('the steps that wait for you, in a window over every view', async ({ page, 
         timeout: 60_000,
       });
       await demo.getByRole('button', { name: 'Stop the demo day' }).click();
-      await expect(demo.getByText(/^Demo day: \d+ PASS, \d+ FAIL, \d+ SKIP/)).toBeVisible();
+      await expect(
+        demo.getByText(/^Demo day: \d+ PASS, \d+ FAIL, \d+ SKIP, stopped after/),
+      ).toBeVisible();
     },
   );
 

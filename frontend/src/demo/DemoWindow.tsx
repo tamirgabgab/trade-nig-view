@@ -56,7 +56,8 @@ export function DemoWindow() {
   const corner = () => box.current?.getBoundingClientRect() ?? new DOMRect(left, top);
   const drag = {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if (event.button !== 0 || (event.target as Element).closest('button')) return;
+      if (event.button !== 0 || (event.target as Element).closest('button:not([data-grip])'))
+        return;
       const at = corner();
       grip.current = [event.clientX - at.left, event.clientY - at.top];
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -83,6 +84,7 @@ export function DemoWindow() {
           tooltip="Drag the bar, or use the arrow keys here"
           icon={<GripHorizontal size={16} />}
           tooltipSide="bottom"
+          data-grip=""
           onKeyDown={(event: KeyboardEvent) => {
             const by = ARROWS[event.key];
             if (by === undefined) return;
@@ -183,6 +185,9 @@ export function DemoWindow() {
               ) : (
                 <>
                   Demo day: {daySummary(day)}
+                  {day.total !== null &&
+                    day.lines.length < day.total &&
+                    `, stopped after ${format(day.lines.length, 'count')} of ${format(day.total, 'count')} checks`}
                   {day.at !== null && (
                     <>
                       , <EventTime time={day.at} />
@@ -215,9 +220,12 @@ export function DemoWindow() {
                         step={s}
                         mark={marks.get(s.id)}
                         verdict={verdicts.get(s.id)}
-                        onMark={(change) => {
-                          save(s.id, change);
-                        }}
+                        onMark={
+                          read.data &&
+                          ((change) => {
+                            save(s.id, change);
+                          })
+                        }
                       />
                     ))}
                 </Phase>

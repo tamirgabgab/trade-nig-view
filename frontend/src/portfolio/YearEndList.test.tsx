@@ -190,9 +190,9 @@ describe('the bank checks (DC1)', () => {
       '/api/ledger/accounts': { body: [] },
       '/api/ledger/year-end': { body: { ...LIST, lines: [], nothing: [] } },
       '/api/marks': (_url, init) => {
-        if (init?.method === 'PUT') sent.push(JSON.parse(init.body as string));
+        if (init?.method === 'PATCH') sent.push(JSON.parse(init.body as string));
         const kept = [{ id: 'bank 2025 fee', result: 'passed', note: '' }, ...sent];
-        return Promise.resolve(jsonResponse(init?.method === 'PUT' ? null : kept));
+        return Promise.resolve(jsonResponse(init?.method === 'PATCH' ? null : kept));
       },
     });
   });
@@ -214,7 +214,7 @@ describe('the bank checks (DC1)', () => {
     await userEvent.click(fee);
     expect(fee).toBeChecked();
     await waitFor(() => {
-      expect(sent).toEqual([{ id: 'bank 2026 fee', result: 'passed', note: '' }]);
+      expect(sent).toEqual([{ id: 'bank 2026 fee', result: 'passed' }]);
     });
   });
 

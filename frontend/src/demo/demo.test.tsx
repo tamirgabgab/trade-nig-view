@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { DemoDay, DemoStep } from '../api/demo.ts';
-import type { Mark, NewMark } from '../api/marks.ts';
+import type { Mark, MarkChange } from '../api/marks.ts';
 import { DEMO_DEFAULTS, toggleDemo, useDemoStore } from '../store/demoStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -40,15 +40,19 @@ const DAY: DemoDay = {
 };
 
 let marks: Mark[] = [];
-let sent: NewMark[] = [];
+let sent: (MarkChange & { id: string })[] = [];
 let day = DAY;
 let methods: string[] = [];
+let down = 0; // how many saves find no server
+let read = (of: Mark[]) => Promise.resolve(jsonResponse(of));
 
 beforeEach(() => {
   marks = [];
   sent = [];
   methods = [];
   day = DAY;
+  down = 0;
+  read = (of) => Promise.resolve(jsonResponse(of));
   useDemoStore.setState({ ...DEMO_DEFAULTS, open: true });
   useSettingsStore.setState(useSettingsStore.getInitialState());
   stubApi({
@@ -56,14 +60,21 @@ beforeEach(() => {
     '/api/demo/day': (_url, init) => {
       const method = init?.method ?? 'GET';
       if (method !== 'GET') methods.push(method);
+      if (method === 'DELETE') day = { ...day, running: false };
       if (method === 'POST') day = { ...DAY, running: true, lines: DAY.lines.slice(0, 1) };
       return Promise.resolve(jsonResponse(day));
     },
     '/api/marks': (_url, init) => {
-      if (init?.method !== 'PUT') return Promise.resolve(jsonResponse(marks));
-      const mark = JSON.parse(init.body as string) as NewMark;
-      sent.push(mark);
-      marks = [...marks.filter((m) => m.id !== mark.id), { ...mark, at: 1 }];
+      if (init?.method !== 'PATCH') return read(marks);
+      if (down > 0) {
+        down -= 1;
+        return Promise.reject(new TypeError('Failed to fetch'));
+      }
+      const change = JSON.parse(init.body as string) as MarkChange & { id: string };
+      sent.push(change);
+      const { id } = change;
+      const kept = marks.find((m) => m.id === id) ?? { id, result: null, note: '', at: 1 };
+      marks = [...marks.filter((m) => m.id !== id), { ...kept, ...change }];
       return Promise.resolve(new Response(null, { status: 204 }));
     },
   });
@@ -98,8 +109,8 @@ describe('the demo window (DC1)', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Failed' }));
     await waitFor(() => {
       expect(sent).toEqual([
-        { id: '109 [AG8]', result: null, note: 'לא נפתח' },
-        { id: '109 [AG8]', result: 'failed', note: 'לא נפתח' },
+        { id: '109 [AG8]', note: 'לא נפתח' },
+        { id: '109 [AG8]', result: 'failed' },
       ]);
     });
     expect(within(row).getByRole('button', { name: 'Failed' })).toHaveAttribute(
@@ -113,8 +124,36 @@ describe('the demo window (DC1)', () => {
     const again = screen.getByRole('listitem', { name: 'Step 109 [AG8]' });
     await userEvent.click(within(again).getByRole('button', { name: 'Failed' }));
     await waitFor(() => {
-      expect(sent.at(-1)).toEqual({ id: '109 [AG8]', result: null, note: 'לא נפתח' });
+      expect(sent.at(-1)).toEqual({ id: '109 [AG8]', result: null });
     });
+    expect(within(again).getByLabelText('Note')).toHaveValue('לא נפתח');
+  });
+
+  it('lets nothing be marked until the marks are read, as a note may be there', async () => {
+    read = () => new Promise(() => undefined);
+    renderWithQuery(<DemoWindow />);
+    await open('Phase AG');
+    const row = screen.getByRole('listitem', { name: 'Step 109 [AG8]' });
+    for (const name of ['Passed', 'Failed', 'Add a note'])
+      expect(within(row).getByRole('button', { name })).toBeDisabled();
+  });
+
+  it('keeps a note on the screen while the server is down, and sends it when it answers', async () => {
+    down = 1;
+    renderWithQuery(<DemoWindow />);
+    await open('Phase AG');
+    const row = screen.getByRole('listitem', { name: 'Step 109 [AG8]' });
+    await userEvent.click(within(row).getByRole('button', { name: 'Add a note' }));
+    await userEvent.type(within(row).getByLabelText('Note'), 'long');
+    await userEvent.tab();
+    expect(sent).toEqual([]);
+    expect(within(row).getByLabelText('Note')).toHaveValue('long');
+    await waitFor(
+      () => {
+        expect(sent).toEqual([{ id: '109 [AG8]', note: 'long' }]);
+      },
+      { timeout: 4000 },
+    );
   });
 
   it('runs the demo day, shows how far it is, and its verdict beside its step', async () => {
@@ -131,6 +170,7 @@ describe('the demo window (DC1)', () => {
     await waitFor(() => {
       expect(methods).toEqual(['POST', 'DELETE']);
     });
+    await screen.findByText(/1 PASS, 0 FAIL, 0 SKIP, stopped after 1 of 3 checks/);
   });
 
   it('shows the report before it is copied, without the notes when asked', async () => {

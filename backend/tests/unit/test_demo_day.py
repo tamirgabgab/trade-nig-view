@@ -2043,6 +2043,11 @@ def test_the_planner_skill_prints_its_assumptions_after_its_warnings(
     assert _line("1449 [UT7]", answers).startswith("PASS  1449 [UT7]  ")
     [command] = commands
     assert command[1:3] == [str(demo_day.PLANNER), "market"]
+    # DC1: run by an app on another port, the skill is not sent to 8000.
+    [check] = [c for c in demo_day.CHECKS if c.steps == "1449 [UT7]"]
+    [line] = demo_day.run([check], demo_day.Api(_send(answers), "http://127.0.0.1:8010/api"))
+    assert line.startswith("SKIP  1449 [UT7]  ")
+    assert len(commands) == 1
 
     monkeypatch.setattr(demo_day.subprocess, "run", _planned("Totals\n"))
     assert "no 'Assumptions:' line" in _line("1449 [UT7]", answers)

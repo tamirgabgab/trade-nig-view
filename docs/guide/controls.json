@@ -183,7 +183,7 @@
     "^Symbol › Your note › (?:Add|Edit) note$": "guide-chart#the-page-of-a-symbol",
     "^Symbol › Events › \\d\\d/\\d\\d/\\d{4} [^›]+$": "guide-chart#the-page-of-a-symbol",
     "^Symbol › Headlines › (?!Open the News tab)[^›]+$": "guide-chart#the-page-of-a-symbol",
-    "^Demo steps › Step .+ › (Passed|Failed|Add a note|Note)$": "guide-getting-started#the-demo-steps"
+    "^Demo steps › (Passed|Failed|Add a note|Note)$": "guide-getting-started#the-demo-steps"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -2746,6 +2746,9 @@
     "Import CSV › Show all N rows (a file of more than 200 rows)": "guide-portfolio#importing-a-csv",
     "Today › Portfolio › Imported N transactions (after a file was imported)": "guide-chart#today",
     "Demo steps › Unfold the window (folded)": "guide-getting-started#the-demo-steps",
-    "Demo steps › Stop the demo day (while it runs)": "guide-getting-started#the-demo-steps"
+    "Demo steps › Stop the demo day (while it runs)": "guide-getting-started#the-demo-steps",
+    "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The fee Simulate sale shows is the fee the bank shows before a sale (send no order)": "guide-portfolio#the-year-end-list",
+    "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The tax it shows is the tax the bank shows it would take": "guide-portfolio#the-year-end-list",
+    "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The bank said by which day it reports a sale on 31 December: the trade or the settlement": "guide-portfolio#the-year-end-list"
   }
 }

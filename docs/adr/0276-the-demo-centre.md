@@ -17,7 +17,8 @@ button; the bank checks beside the year-end list, ticked for each year.
   kind (from the bold prefix), last day, phase, text. It never raises: a line it cannot read is not a step. The app
   writes nothing to the file, so a mark closes no step; Claude moves it to the archive from the report.
 - **A mark is `{id, result, note, at}`** in `app.db`, `id` being the step's number and tag (`1979 [RM]`), so a number that is used
-  again for another round does not inherit a mark. `PUT /api/marks` with neither a result nor a note deletes the row. The bank's ticks are
+  again for another round does not inherit a mark. `PATCH /api/marks` changes only the fields it is sent, so a
+  result picked before the page has read the marks keeps the note; a mark with neither a result nor a note is no row. The bank's ticks are
   the same rows (`bank 2026 fee`), so each year starts empty.
 - **The demo day is the same script.** `app.demo.day` runs `scripts/demo_day.py` as a child process against the app's own address. The
   script saves `data/demo-day.txt` after each check, and the page reads that file back once a second while it runs, so a run made by hand in a
@@ -28,6 +29,7 @@ button; the bank checks beside the year-end list, ticked for each year.
 - **The steps are Hebrew: the one exception to "the app UI is English only".** They are a document's text, shown right to left as it is; the window's own
   words are English.
 - **It opens from a button of the top bar** too, not from the `⋯` menu and Ctrl+K alone: that menu exists only on the chart, under 1,440 px.
+  On the chart the button shows from 1,680 px: narrower, beside a long run's chip, it left nothing of the layout's name.
 - **The report is what is seen:** the preview's text is the copied text, amounts hidden when Hide amounts is on. A note goes out as written, and
   the window says so. No step's text is in it.
 - **Not for Claude's tools.** Marks and notes may hold what the user saw in their portfolio: no chat, MCP or skill tool names `/marks` or `/demo`, and

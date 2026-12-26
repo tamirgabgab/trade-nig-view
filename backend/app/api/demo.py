@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from app.config import Settings, get_settings
 from app.demo.day import DemoDay, DemoDayState
 from app.demo.steps import DemoStep, read
-from app.storage.marks import Mark, Marks, NewMark
+from app.storage.marks import Mark, MarkChange, Marks
 
 router = APIRouter(tags=["demo"])
 
@@ -57,7 +57,7 @@ def list_marks(store: Store) -> list[Mark]:
     return store.list()
 
 
-@router.put("/marks", status_code=HTTPStatus.NO_CONTENT)
-def put_mark(body: NewMark, store: Store) -> Response:
-    store.put(body)
+@router.patch("/marks", status_code=HTTPStatus.NO_CONTENT)
+def change_mark(body: MarkChange, store: Store) -> Response:
+    store.change(body)
     return Response(status_code=HTTPStatus.NO_CONTENT)

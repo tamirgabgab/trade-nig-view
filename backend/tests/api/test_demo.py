@@ -26,20 +26,21 @@ def test_the_steps_are_the_documents(tmp_path: Path) -> None:
 
 
 def test_a_mark_is_kept_changed_and_taken_off(client: TestClient) -> None:
-    def put(**mark: object) -> int:
-        return client.put("/api/marks", json={"id": "5 [RM1]", **mark}).status_code
+    def change(**mark: object) -> int:
+        return client.patch("/api/marks", json={"id": "5 [RM1]", **mark}).status_code
 
-    assert put(result="failed", note="  לא נפתח \n") == 204
+    assert change(result="failed", note="  לא נפתח \n") == 204
     (mark,) = client.get("/api/marks").json()
     assert (mark["id"], mark["result"], mark["note"]) == ("5 [RM1]", "failed", "לא נפתח")
-    assert put(result="passed") == 204
+    assert change(result="passed") == 204  # what is not sent stays: the note
     (mark,) = client.get("/api/marks").json()
-    assert (mark["result"], mark["note"]) == ("passed", "")
-    assert put(note="only a note") == 204
-    assert client.get("/api/marks").json()[0]["result"] is None
-    assert put() == 204  # neither: no mark
+    assert (mark["result"], mark["note"]) == ("passed", "לא נפתח")
+    assert change(result=None) == 204
+    (mark,) = client.get("/api/marks").json()
+    assert (mark["result"], mark["note"]) == (None, "לא נפתח")
+    assert change(note="") == 204  # neither: no mark
     assert client.get("/api/marks").json() == []
-    assert put(result="maybe") == 422
+    assert change(result="maybe") == 422
 
 
 SCRIPT = """
@@ -108,6 +109,10 @@ def test_a_stopped_run_keeps_what_it_checked_and_a_broken_one_says_so(
     day.stop()
     state = day.state()
     assert (state.running, state.failed, len(state.lines)) == (False, False, 1)
+    script.write_text("import time; time.sleep(60)", encoding="utf-8")
+    day.start("http://127.0.0.1:8010/api")
+    day.stop()  # before a first check: no report, and no failure either
+    assert not day.state().failed
     script.write_text("raise SystemExit('broken')", encoding="utf-8")
     day.start("http://127.0.0.1:8010/api")
     _wait(day, running=False, lines=0)

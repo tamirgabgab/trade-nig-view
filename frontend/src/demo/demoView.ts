@@ -80,7 +80,7 @@ export function reportText(
   if (day !== undefined && day.at !== null) {
     parts.push(
       [
-        `Demo day, ${when(day.at)}: ${daySummary(day)}${day.total === null ? '' : ` of ${format(day.total, 'count')} checks`}.`,
+        `Demo day, ${when(day.at)}: ${daySummary(day)}${day.total === null || day.lines.length === day.total ? '' : `, only ${format(day.lines.length, 'count')} of ${format(day.total, 'count')} checks ran`}.`,
         ...day.lines
           .filter((x) => x.verdict !== 'PASS')
           .map((x) => `- ${x.verdict} ${x.step}: ${x.text}`),

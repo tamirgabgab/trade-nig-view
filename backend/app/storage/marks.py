@@ -25,13 +25,15 @@ CREATE TABLE IF NOT EXISTS marks (
 )"""
 
 
-class NewMark(BaseModel):
+class MarkChange(BaseModel):
+    """What changes in a mark: a field that is not sent stays as it is."""
+
     id: str = Field(min_length=1, max_length=80)
     result: Literal["passed", "failed"] | None = None
     note: str = Field(default="", max_length=2000)
 
 
-class Mark(NewMark):
+class Mark(MarkChange):
     at: float = Field(description="UTC epoch seconds")
 
 
@@ -51,15 +53,22 @@ class Marks:
             ).fetchall()
         return [Mark(id=r[0], result=r[1], note=r[2], at=r[3]) for r in rows]
 
-    def put(self, mark: NewMark) -> None:
-        note = mark.note.strip()
+    def change(self, mark: MarkChange) -> None:
         with self._lock, self._conn:
-            if mark.result is None and not note:
+            kept = self._conn.execute(
+                "SELECT result, note FROM marks WHERE id = ?", (mark.id,)
+            ).fetchone()
+            result, note = kept or (None, "")
+            if "result" in mark.model_fields_set:
+                result = mark.result
+            if "note" in mark.model_fields_set:
+                note = mark.note.strip()
+            if result is None and not note:
                 self._conn.execute("DELETE FROM marks WHERE id = ?", (mark.id,))
             else:
                 self._conn.execute(
                     "INSERT OR REPLACE INTO marks (id, result, note, at) VALUES (?, ?, ?, ?)",
-                    (mark.id, mark.result, note, time.time()),
+                    (mark.id, result, note, time.time()),
                 )
 
     def close(self) -> None:

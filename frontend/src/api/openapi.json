@@ -12945,17 +12945,17 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "demo"
         ],
-        "summary": "Put Mark",
-        "operationId": "put_mark_api_marks_put",
+        "summary": "Change Mark",
+        "operationId": "change_mark_api_marks_patch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewMark"
+                "$ref": "#/components/schemas/MarkChange"
               }
             }
           },
@@ -56949,6 +56949,43 @@
         ],
         "title": "Mark"
       },
+      "MarkChange": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "MarkChange",
+        "description": "What changes in a mark: a field that is not sent stays as it is."
+      },
       "MarketBreadth": {
         "properties": {
           "name": {
@@ -59155,42 +59192,6 @@
         "type": "object",
         "title": "NeedsIn",
         "description": "Dated needs, money that comes in, a pension and a personal inflation (TY3)."
-      },
-      "NewMark": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Id"
-          },
-          "result": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "passed",
-                  "failed"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Result"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Note",
-            "default": ""
-          }
-        },
-        "type": "object",
-        "required": [
-          "id"
-        ],
-        "title": "NewMark"
       },
       "NewsBand": {
         "properties": {

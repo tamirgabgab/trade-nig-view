@@ -130,8 +130,9 @@ class Skip(Exception):  # noqa: N818 - a check's verdict, not an error of the sc
 class Api:
     """GET and POST on the app's API; an HTTP error is a FAIL with its status and title only."""
 
-    def __init__(self, send: Send) -> None:
+    def __init__(self, send: Send, base: str = BASE) -> None:
         self._send = send
+        self.base = base
 
     def get(self, path: str) -> Any:  # noqa: ANN401 - JSON
         return self._call("GET", path, None)
@@ -756,6 +757,8 @@ def _factor_threshold(api: Api) -> str:
 
 
 def _planner_assumptions(api: Api) -> str:
+    if api.base != BASE:  # the skill would ask another app, or none
+        raise Skip("the Planner's skill asks an app on port 8000 only, and this one is on another")
     done = subprocess.run(  # noqa: S603 - this interpreter and the repo's own skill
         [sys.executable, str(PLANNER), "market", "--body", json.dumps(PLAN)],
         capture_output=True,
@@ -2275,7 +2278,7 @@ def main(argv: Sequence[str] = ()) -> int:
     parser.add_argument("--api", default=BASE)
     parser.add_argument("--out", type=Path, default=OUT)
     given = parser.parse_args(argv)
-    api, out = Api(sender(given.api)), cast("Path", given.out)
+    api, out = Api(sender(given.api), given.api), cast("Path", given.out)
 
     def save(text: str) -> None:
         out.parent.mkdir(parents=True, exist_ok=True)

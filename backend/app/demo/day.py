@@ -63,6 +63,7 @@ class DemoDay:
             if self._process is not None and self._process.poll() is None:
                 self._process.terminate()
                 self._process.wait()
+            self._process = None  # stopped, not failed
 
     def state(self) -> DemoDayState:
         with self._lock:

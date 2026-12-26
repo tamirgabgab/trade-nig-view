@@ -154,7 +154,8 @@ export async function freshStart(page: Page): Promise<void> {
   await page.request.delete('/api/inbox');
   // What was marked as checked (DC1): nothing.
   const marks = (await (await page.request.get('/api/marks')).json()) as { id: string }[];
-  for (const { id } of marks) await page.request.put('/api/marks', { data: { id } });
+  for (const { id } of marks)
+    await page.request.patch('/api/marks', { data: { id, result: null, note: '' } });
   // The real portfolio's ledger (XY12) is shared too: no account.
   await clearLedger(page);
   await page.goto('/');
