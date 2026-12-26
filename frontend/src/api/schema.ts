@@ -10939,6 +10939,36 @@ export interface components {
             op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
             right: components["schemas"]["Operand"];
         };
+        /** ConstantAxisOut */
+        ConstantAxisOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "market" | "dividend" | "appreciation" | "loan_rate" | "inflation" | "rent_growth" | "price" | "equity" | "months" | "rent" | "vacancy" | "maintenance" | "selling" | "gains_tax" | "dividend_tax" | "purchase_tax" | "betterment_tax" | "income" | "deposit_fee" | "management_fee" | "monthly_fee" | "buy_fee" | "sell_fee" | "refinance_month" | "refinance_rate" | "refinance_cost";
+            /** Label */
+            label: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "rate" | "money" | "months";
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "Rates" | "Apartment" | "Taxes" | "Account fees" | "Refinancing";
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Step */
+            step: number;
+            /** Value */
+            value: number;
+            /** Plan */
+            plan: number;
+        };
         /** ConstantOut */
         ConstantOut: {
             /**
@@ -10958,7 +10988,7 @@ export interface components {
              */
             apartment: "x" | "y";
             /** Axes */
-            axes: components["schemas"]["app__api__scenario_constant__AxisOut"][];
+            axes: components["schemas"]["ConstantAxisOut"][];
             /**
              * Axis
              * @description What the curve runs along (the market's when not there)
@@ -40886,36 +40916,6 @@ export interface components {
              * @description The CPI's yearly rate over the window (TY8)
              */
             inflation: number;
-        };
-        /** AxisOut */
-        app__api__scenario_constant__AxisOut: {
-            /**
-             * Id
-             * @enum {string}
-             */
-            id: "market" | "dividend" | "appreciation" | "loan_rate" | "inflation" | "rent_growth" | "price" | "equity" | "months" | "rent" | "vacancy" | "maintenance" | "selling" | "gains_tax" | "dividend_tax" | "purchase_tax" | "betterment_tax" | "income" | "deposit_fee" | "management_fee" | "monthly_fee" | "buy_fee" | "sell_fee" | "refinance_month" | "refinance_rate" | "refinance_cost";
-            /** Label */
-            label: string;
-            /**
-             * Unit
-             * @enum {string}
-             */
-            unit: "rate" | "money" | "months";
-            /**
-             * Group
-             * @enum {string}
-             */
-            group: "Rates" | "Apartment" | "Taxes" | "Account fees" | "Refinancing";
-            /** Low */
-            low: number;
-            /** High */
-            high: number;
-            /** Step */
-            step: number;
-            /** Value */
-            value: number;
-            /** Plan */
-            plan: number;
         };
         /** AccountOut */
         app__api__trade_size__AccountOut: {

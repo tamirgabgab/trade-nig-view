@@ -61,6 +61,7 @@ import { PlannerRan } from './PlannerRan.tsx';
 import { type Ran, ranWith, runOnCtrlEnter, useRequestSources } from './plannerRun.ts';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { inBackground } from '../store/plannerSettings.ts';
+import { PlannerConstant } from './PlannerConstant.tsx';
 import { PlannerRunCharts } from './PlannerRunCharts.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -736,6 +737,17 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               onCancel={mapJob.cancel}
             />
           )}
+          {/* One apartment against the market: the only pair the constant-rate model has. */}
+          {scenario !== null &&
+            shown.bodies.run !== null &&
+            (scenario.x.home === null) !== (scenario.y.home === null) && (
+              <PlannerConstant
+                key={JSON.stringify(shown.bodies.run)}
+                request={shown.bodies.run}
+                plan={scenario.difference}
+                names={pairNames(shown)}
+              />
+            )}
           {study !== null && (
             <PlannerStudy
               result={study}

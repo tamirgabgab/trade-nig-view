@@ -50,7 +50,7 @@ AXES: dict[AxisName, tuple[str, Unit, Group]] = {
     "rent_growth": ("Rent growth", "rate", "Rates"),
     "price": ("Price", "money", "Apartment"),
     "equity": ("Equity", "money", "Apartment"),
-    "months": ("Held for", "months", "Apartment"),
+    "months": ("Holding time", "months", "Apartment"),
     "rent": ("Rent a month", "money", "Apartment"),
     "vacancy": ("Vacancy", "rate", "Apartment"),
     "maintenance": ("Maintenance a year", "rate", "Apartment"),
@@ -97,7 +97,7 @@ class ConstantRequest(ScenarioRequest):
     surtax: bool = Field(default=False, description="Charge the surtax in the year of the sale")
 
 
-class AxisOut(BaseModel):
+class ConstantAxisOut(BaseModel):
     id: AxisName
     label: str
     unit: Unit
@@ -128,7 +128,7 @@ class CurvePointOut(BaseModel):
 
 class ConstantOut(Noted):
     apartment: Literal["x", "y"] = Field(description="The option that has the apartment")
-    axes: list[AxisOut]
+    axes: list[ConstantAxisOut]
     axis: AxisName = Field(description="What the curve runs along (the market's when not there)")
     tax_base: TaxBase = Field(description="What the market option's gains tax is charged on")
     x: ConstantSideOut
@@ -202,7 +202,7 @@ def _answer(
     return ConstantOut(
         apartment="x" if basis.first else "y",
         axes=[
-            AxisOut(
+            ConstantAxisOut(
                 id=name,
                 label=label,
                 unit=unit,

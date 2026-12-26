@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { CONSTANT_RESULT } from './plannerConstantBody.ts';
 
 /** Render with a fresh QueryClient (no retries, no cache sharing between tests), given back. */
 export function renderWithQuery(ui: ReactElement): RenderResult & { client: QueryClient } {
@@ -84,6 +85,8 @@ const DEFAULTS: Record<string, () => Route> = {
   '/api/backups': () => ({ body: BACKUPS }),
   // The live accounts' notes (AG2): none unless a test stubs its own.
   '/api/accounts/notes': () => ({ body: { seq: 0, log: [] } }),
+  // Compare asks for its pair at constant rates (CR2) after every run of an apartment.
+  '/api/planner/constant': () => ({ body: CONSTANT_RESULT }),
   // No review (AG7) and no ticket explained yet, unless a test stubs its own.
   '/api/reviews': () => ({ body: [] }),
   // An empty notification centre (UT4) unless a test stubs its own.

@@ -257,6 +257,26 @@ export function parseBreakevenMap(body: unknown): BreakevenMap {
 export const breakevenMap = (request: ScenarioRequest, watch?: JobWatch) =>
   runJob('/planner/map/job', request, '/planner/map/jobs', parseBreakevenMap, watch);
 
+/** POST /api/planner/constant: the pair at constant rates, along one of its inputs (CR2). */
+export type ConstantRequest = Schemas['ConstantRequest'];
+export type ConstantResult = Schemas['ConstantOut'];
+
+export function parseConstant(body: unknown): ConstantResult {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body['axes']) ||
+    !Array.isArray(body['parts']) ||
+    !Array.isArray(body['curve']) ||
+    !Array.isArray(body['ranges'])
+  ) {
+    throw new Error('Unexpected /api/planner/constant response');
+  }
+  return body as unknown as ConstantResult;
+}
+
+export const fetchConstant = (request: ConstantRequest) =>
+  apiPost('/planner/constant', request, parseConstant);
+
 /** POST /api/planner/withdraw: a starting capital, a withdrawal rule, and what is left. */
 export type WithdrawRequest = Schemas['WithdrawRequest'];
 export type WithdrawResult = Schemas['WithdrawResponse'];

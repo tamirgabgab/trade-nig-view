@@ -4,6 +4,7 @@ import { scenarioStory } from './plannerSentence.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerExplain } from './PlannerExplain.tsx';
+import { equalAt, whoLeads } from './plannerBreakevens.ts';
 import { inline, percent, points, shekels } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerWorthChart } from './PlannerWorthChart.tsx';
@@ -27,18 +28,10 @@ function breakevenCard(
 ): PlannerCard[] {
   if (solved === undefined) return []; // the pair has no such input
   const { solutions, ranges } = solved;
-  const value =
-    solutions.length > 0
-      ? `${solutions.map(show).join(' or ')} ${unit}`
-      : ranges.every((r) => r.leader === null) && ranges.length > 0
-        ? 'Equal at every value'
-        : 'None in range';
-  const said = ranges.map((r) => {
-    const who = r.leader === null ? 'equal' : `${names[r.leader === 'x' ? 0 : 1]} ahead`;
-    return `${who} from ${show(r.low)} to ${show(r.high)}`;
-  });
   const plain = solutions.length === 1 && ranges.length === 2;
-  return [[label, value, note, plain ? undefined : said.join('; ')]];
+  return [
+    [label, equalAt(solved, show, unit), note, plain ? undefined : whoLeads(ranges, names, show)],
+  ];
 }
 
 /** Where an option's end value comes from (all in cash, after every cost and tax). */

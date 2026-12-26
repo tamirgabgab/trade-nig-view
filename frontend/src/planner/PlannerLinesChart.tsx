@@ -34,17 +34,20 @@ interface Line {
 const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
 
 /**
- * Amounts in shekels along a plan, two or three lines on one axis, each named at its end. The
+ * Amounts (or shares, by `show`) along a plan, up to three lines on one axis, each named at its end. The
  * pointer reads them all on its day; a drag zooms to a range of days (UT6).
  */
 export function PlannerLinesChart({
   title,
   lines,
   note,
+  show = shekels,
 }: {
   title: string;
   lines: Line[];
   note?: string;
+  /** How a value is written, when the lines are not in shekels. */
+  show?: (value: number) => string;
 }) {
   const [box, W] = useChartWidth();
   const textScale = useSettingsStore((s) => s.textScale);
@@ -75,7 +78,7 @@ export function PlannerLinesChart({
     width: W,
     // The left axis as wide as its widest label (UT1): no line runs through one.
     plot: (from, to) => ({
-      left: axisRoom(axisOf(from, to).ticks.map(shekels), TICK_PX * textScale),
+      left: axisRoom(axisOf(from, to).ticks.map(show), TICK_PX * textScale),
       right: RIGHT,
       top: TOP,
       bottom: AXIS,
@@ -122,7 +125,7 @@ export function PlannerLinesChart({
       view={view}
       cursor={view.hover === null ? null : px(view.hover)}
       readout={`${datesIn(read[0]?.[1]?.date ?? '')} · ${read
-        .map(([name, p]) => `${name} ${shekels(p?.value ?? 0)}`)
+        .map(([name, p]) => `${name} ${show(p?.value ?? 0)}`)
         .join(' · ')}`}
       axes={
         <>
@@ -142,7 +145,7 @@ export function PlannerLinesChart({
                 y={py(value) + 4}
                 textAnchor="end"
               >
-                {shekels(value)}
+                {show(value)}
               </text>
             </g>
           ))}
@@ -189,7 +192,7 @@ export function PlannerLinesChart({
               .map((p) => `${px(dayOf(p.date)).toFixed(1)},${py(p.value).toFixed(1)}`)
               .join(' ')}
           >
-            <title>{`${name}: ${shekels(path.at(-1)?.value ?? 0)} on ${datesIn(path.at(-1)?.date ?? '')}`}</title>
+            <title>{`${name}: ${show(path.at(-1)?.value ?? 0)} on ${datesIn(path.at(-1)?.date ?? '')}`}</title>
           </polyline>
         </g>
       ))}

@@ -8,7 +8,14 @@ import styles from './Planner.module.css';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerLinesChart } from './PlannerLinesChart.tsx';
-import { percent, pointsSince, shekels, shekelsSince, signedShekels } from './plannerFormat.ts';
+import {
+  percent,
+  plainPercent,
+  pointsSince,
+  shekels,
+  shekelsSince,
+  signedShekels,
+} from './plannerFormat.ts';
 import { flow, level } from './plannerColumns.ts';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 
@@ -167,6 +174,14 @@ export function PlannerHomeResults({
         ]}
         note="Net worth if sold on that day: the value less the selling costs, the balance and the tax."
       />
+      {s.loan > 0 && (
+        <PlannerLinesChart
+          title="Loan to value"
+          lines={[{ name: 'Loan to value', path: along((p) => p.balance / p.value) }]}
+          show={plainPercent}
+          note="The mortgage balance over the apartment’s value on that day: it falls as the loan is paid and as the value grows, and rises when the value falls or linkage adds to the balance."
+        />
+      )}
       {result.tracks.length > 0 && (
         <>
           <h2 className={styles.heading}>Mortgage tracks</h2>

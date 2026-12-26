@@ -27854,6 +27854,99 @@
         ],
         "title": "Condition"
       },
+      "ConstantAxisOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "market",
+              "dividend",
+              "appreciation",
+              "loan_rate",
+              "inflation",
+              "rent_growth",
+              "price",
+              "equity",
+              "months",
+              "rent",
+              "vacancy",
+              "maintenance",
+              "selling",
+              "gains_tax",
+              "dividend_tax",
+              "purchase_tax",
+              "betterment_tax",
+              "income",
+              "deposit_fee",
+              "management_fee",
+              "monthly_fee",
+              "buy_fee",
+              "sell_fee",
+              "refinance_month",
+              "refinance_rate",
+              "refinance_cost"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "rate",
+              "money",
+              "months"
+            ],
+            "title": "Unit"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "Rates",
+              "Apartment",
+              "Taxes",
+              "Account fees",
+              "Refinancing"
+            ],
+            "title": "Group"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "step": {
+            "type": "number",
+            "title": "Step"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "plan": {
+            "type": "number",
+            "title": "Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "group",
+          "low",
+          "high",
+          "step",
+          "value",
+          "plan"
+        ],
+        "title": "ConstantAxisOut"
+      },
       "ConstantOut": {
         "properties": {
           "warnings": {
@@ -27883,7 +27976,7 @@
           },
           "axes": {
             "items": {
-              "$ref": "#/components/schemas/app__api__scenario_constant__AxisOut"
+              "$ref": "#/components/schemas/ConstantAxisOut"
             },
             "type": "array",
             "title": "Axes"
@@ -93882,99 +93975,6 @@
           "inflation"
         ],
         "title": "WindowOut"
-      },
-      "app__api__scenario_constant__AxisOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "enum": [
-              "market",
-              "dividend",
-              "appreciation",
-              "loan_rate",
-              "inflation",
-              "rent_growth",
-              "price",
-              "equity",
-              "months",
-              "rent",
-              "vacancy",
-              "maintenance",
-              "selling",
-              "gains_tax",
-              "dividend_tax",
-              "purchase_tax",
-              "betterment_tax",
-              "income",
-              "deposit_fee",
-              "management_fee",
-              "monthly_fee",
-              "buy_fee",
-              "sell_fee",
-              "refinance_month",
-              "refinance_rate",
-              "refinance_cost"
-            ],
-            "title": "Id"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "unit": {
-            "type": "string",
-            "enum": [
-              "rate",
-              "money",
-              "months"
-            ],
-            "title": "Unit"
-          },
-          "group": {
-            "type": "string",
-            "enum": [
-              "Rates",
-              "Apartment",
-              "Taxes",
-              "Account fees",
-              "Refinancing"
-            ],
-            "title": "Group"
-          },
-          "low": {
-            "type": "number",
-            "title": "Low"
-          },
-          "high": {
-            "type": "number",
-            "title": "High"
-          },
-          "step": {
-            "type": "number",
-            "title": "Step"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
-          "plan": {
-            "type": "number",
-            "title": "Plan"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "unit",
-          "group",
-          "low",
-          "high",
-          "step",
-          "value",
-          "plan"
-        ],
-        "title": "AxisOut"
       },
       "app__api__trade_size__AccountOut": {
         "properties": {
