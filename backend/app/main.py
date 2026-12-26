@@ -43,6 +43,7 @@ from app.api import (
     calendar,
     chat,
     data_settings,
+    demo,
     drawings,
     equity_compare,
     equity_plan,
@@ -196,6 +197,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.tase_search import RecordedTase, TaseFinder
 from app.data.universe import Universe
+from app.demo.day import DemoDay
 from app.errors import ChartLabError, problem, register_error_handlers
 from app.ledger.guard import GuardService, Said, telegram_text
 from app.macro.boi import BoiSource
@@ -222,6 +224,7 @@ from app.storage.follow_ups import FollowUps
 from app.storage.inbox import Inbox
 from app.storage.journal_tags import JournalTags
 from app.storage.ledger import LedgerStore
+from app.storage.marks import Marks
 from app.storage.synthetic import SyntheticSymbols
 
 API_PREFIX = "/api"
@@ -504,6 +507,8 @@ def close_stores(app: FastAPI) -> None:
     app.state.backups.stop()  # and this one reads both databases
     app.state.inbox.close()  # after every thread that writes it
     app.state.ledger.close()
+    app.state.demo_day.stop()
+    app.state.marks.close()
     feeds = (app.state.live_feed, app.state.halt_feed, app.state.news_poll)
     for feed in (*feeds, app.state.calendar_refresher):
         if feed is not None:
@@ -797,6 +802,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )
     # XY12 (ADR 0190): the real portfolio's ledger, typed or imported (Claude: XY16's switch).
     app.state.ledger = LedgerStore(app_db)
+    app.state.marks = Marks(app_db)  # DC1 (ADR 0276)
+    app.state.demo_day = DemoDay(settings.chartlab_data_dir / "demo-day.txt")
 
     def rang(firings: Sequence[tuple[Fired, Alert]]) -> None:
         notifier.enqueue(firings)
@@ -1046,6 +1053,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         tracked.router,
         withdraw_risk.router,
         inbox_api.router,
+        demo.router,
         today_api.router,
         day_api.router,
         symbol_page_api.router,

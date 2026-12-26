@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from app.config import REPO_ROOT
+from app.demo.steps import read
 from app.models.calc import DEFAULT_CALC
 from app.tools.catalog import NotRunningError
 from app.tools.http import TIMED_OUT
@@ -302,7 +303,7 @@ def test_the_summary_counts_a_skip_apart_and_it_fails_nothing(
         demo_day.Check("2 [A2]", "a skip", _nothing_yet),
     ]
     monkeypatch.setattr(demo_day, "CHECKS", checks)
-    monkeypatch.setattr(demo_day, "sender", lambda: _send(answers))
+    monkeypatch.setattr(demo_day, "sender", lambda _api: _send(answers))
     monkeypatch.setattr(demo_day, "OUT", tmp_path / "demo-day.txt")
 
     assert demo_day.main() == 0
@@ -311,6 +312,31 @@ def test_the_summary_counts_a_skip_apart_and_it_fails_nothing(
     monkeypatch.setattr(demo_day, "CHECKS", [*checks, demo_day.Check("3 [A3]", "x", _short)])
     assert demo_day.main() == 1
     assert "1 PASS, 1 FAIL, 1 SKIP of 3 checks." in (tmp_path / "demo-day.txt").read_text("utf-8")
+
+
+def test_the_report_is_written_after_each_check_where_the_app_asks(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """DC1: the app reads it while the run goes on, and gives the address and the file."""
+    out = tmp_path / "deep" / "day.txt"
+    asked: list[str] = []
+    seen: list[str | None] = []
+
+    def look(_api: Any) -> str:
+        seen.append(out.read_text("utf-8") if out.exists() else None)
+        return "looked"
+
+    def sender(api: str) -> Any:
+        asked.append(api)
+        return _send({})
+
+    monkeypatch.setattr(demo_day, "sender", sender)
+    checks = [demo_day.Check(f"{n} [A{n}]", "x", look) for n in (1, 2)]
+    monkeypatch.setattr(demo_day, "CHECKS", checks)
+    assert demo_day.main(["--api", "http://127.0.0.1:8010/api", "--out", str(out)]) == 0
+    assert asked == ["http://127.0.0.1:8010/api"]
+    assert seen == [None, "PASS  1 [A1]  x: looked (0 s)\n\n1 of 2 checks so far.\n"]
+    assert "2 PASS, 0 FAIL, 0 SKIP of 2 checks." in out.read_text("utf-8")
 
 
 # --------------------------------------------------------------------------- the real checks
@@ -2061,3 +2087,10 @@ def test_a_private_read_says_what_failed_and_its_status_only() -> None:
     assert reasons["65 [AG4]"].startswith("the paper accounts: HTTP 500 (")
     assert reasons["1528 [XY12]"].startswith("the ledger: HTTP 500 (")
     assert reasons["2 [M0]"].startswith("GET /backups: HTTP 500 Internal Server Error (")
+
+
+def test_every_step_of_the_demo_day_has_a_check_of_its_name() -> None:
+    """The app shows a check's result beside its step (DC1)."""
+    named = {check.steps for check in demo_day.CHECKS}
+    steps = read(REPO_ROOT / "HANDOFF.md")
+    assert [s.id for s in steps if s.kind == "demo_day" and s.id not in named] == []

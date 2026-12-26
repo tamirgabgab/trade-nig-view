@@ -6,19 +6,21 @@ Run on your machine while ChartLab runs (the desktop shortcut or ``scripts/dev``
     uv run python ../scripts/demo_day.py
 
 Each check names its steps of ``HANDOFF.md`` and asks the app's own API at
-``http://127.0.0.1:8000/api`` (no other host); it prints PASS, FAIL or SKIP (nothing of yours to
-check yet, and how to make it checkable) with a short reason. The report is saved to
-``data/demo-day.txt`` (not in git), to paste into a Claude session: a reason holds counts, dates,
-the universe's symbols, market prices and ratios, never an amount of yours, a holding or a key;
-the checks of the ledger and the paper accounts say only a fixed phrase. Nothing of yours is
-written: GETs, and POSTs that compute and keep nothing (the Odds, an indicator, the Planner
-skill's plan, a tracked plan from today); as in the app, a read may download bars into
+``http://127.0.0.1:8000/api`` (no other host; the app's **Run the demo day** gives the address it
+listens on, ``--api``, and where to write, ``--out``: DC1, ADR 0276); it prints PASS, FAIL or SKIP
+(nothing of yours to check yet, and how to make it checkable) with a short reason. The report is
+saved to ``data/demo-day.txt`` (not in git) after each check, to paste into a Claude session: a
+reason holds counts, dates, the universe's symbols, market prices and ratios, never an amount of
+yours, a holding or a key; the checks of the ledger and the paper accounts say only a fixed phrase.
+Nothing of yours is written: GETs, and POSTs that compute and keep nothing (the Odds, an indicator,
+the Planner skill's plan, a tracked plan from today); as in the app, a read may download bars into
 ``bars.db``, and Track record may start its models' record walk, kept as when you open the tab.
 ``POST /setup-history`` is never sent: a Run counts a trial.
 """
 
 from __future__ import annotations
 
+import argparse
 import itertools
 import json
 import math
@@ -26,7 +28,7 @@ import re
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,7 +38,7 @@ from urllib.parse import quote
 from app.display import fmt
 from app.models.calc import DEFAULT_CALC
 from app.tools.catalog import NotRunningError, Send
-from app.tools.http import NOT_RUNNING, TIMED_OUT, sender
+from app.tools.http import BASE, NOT_RUNNING, TIMED_OUT, sender
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "data" / "demo-day.txt"
@@ -2239,9 +2241,11 @@ CHECKS: list[Check] = [
 ]
 
 
-def run(checks: list[Check], api: Api) -> list[str]:
+def run(
+    checks: list[Check], api: Api, after: Callable[[list[str]], None] = lambda _: None
+) -> list[str]:
     """One line per check, in order: ``PASS``/``FAIL``/``SKIP``, its steps, its title and the
-    reason."""
+    reason; ``after`` gets the lines so far."""
     lines: list[str] = []
     for check in checks:
         started = time.monotonic()
@@ -2259,16 +2263,29 @@ def run(checks: list[Check], api: Api) -> list[str]:
             verdict, reason = "FAIL", f"the check stopped: {type(error).__name__}"
         took = time.monotonic() - started
         lines.append(f"{verdict}  {check.steps}  {check.title}: {reason} ({took:.0f} s)")
+        after(lines)
     return lines
 
 
-def main() -> int:
+def main(argv: Sequence[str] = ()) -> int:
     reconfigure = getattr(sys.stdout, "reconfigure", None)  # a console's TextIOWrapper
     if reconfigure is not None:
         reconfigure(encoding="utf-8")  # the minus and λ, on Windows too
-    api = Api(sender())
+    parser = argparse.ArgumentParser(description="The demo day, while ChartLab runs.")
+    parser.add_argument("--api", default=BASE)
+    parser.add_argument("--out", type=Path, default=OUT)
+    given = parser.parse_args(argv)
+    api, out = Api(sender(given.api)), cast("Path", given.out)
+
+    def save(text: str) -> None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text + "\n", encoding="utf-8")
+
+    def so_far(lines: list[str]) -> None:
+        save("\n".join([*lines, f"\n{len(lines)} of {len(CHECKS)} checks so far."]))
+
     try:
-        lines = run(CHECKS, api)
+        lines = run(CHECKS, api, so_far)
     except NotRunningError:
         print(NOT_RUNNING)
         return 2
@@ -2279,16 +2296,15 @@ def main() -> int:
         f"\n{total - failed - skipped} PASS, {failed} FAIL, {skipped} SKIP of {total} checks."
     )
     lines.append(
-        "Paste this report into the Claude session. The steps for your eye are in HANDOFF.md's "
-        "pending demo."
+        "Paste this report into the Claude session. The steps for your eye are in the app: Demo "
+        "steps, or HANDOFF.md's pending demo."
     )
     text = "\n".join(lines)
     print(text)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text + "\n", encoding="utf-8")
-    print(f"Saved to {OUT}")
+    save(text)
+    print(f"Saved to {out}")
     return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

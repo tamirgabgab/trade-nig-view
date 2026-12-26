@@ -85,6 +85,7 @@ CHOICES[("chat_conversations", "api")] = zlib.compress(b"[]")
 CHOICES[("chat_conversations", "display")] = zlib.compress(b"[]")
 #: A message the notification centre lists (UT4): a kind it knows, a link it parses.
 CHOICES[("inbox", "kind")] = "app"
+CHOICES[("marks", "result")] = "passed"
 CHOICES[("inbox", "body")] = "Synthetic"
 CHOICES[("inbox", "link")] = '{"view": "chart"}'
 #: A stand-in as the Stress tab saves it (RM5).

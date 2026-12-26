@@ -4510,6 +4510,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Steps */
+        get: operations["demo_steps_api_demo_steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Day */
+        get: operations["demo_day_api_demo_day_get"];
+        put?: never;
+        /** Run Demo Day */
+        post: operations["run_demo_day_api_demo_day_post"];
+        /** Stop Demo Day */
+        delete: operations["stop_demo_day_api_demo_day_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Marks */
+        get: operations["list_marks_api_marks_get"];
+        /** Put Mark */
+        put: operations["put_mark_api_marks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/today": {
         parameters: {
             query?: never;
@@ -11841,6 +11895,89 @@ export interface components {
              * @description The decisions that held it: an Undo sends them back
              */
             decisions: string[];
+        };
+        /** DemoDayLine */
+        DemoDayLine: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "PASS" | "FAIL" | "SKIP";
+            /**
+             * Step
+             * @description As a demo step's id, e.g. 1558 [XY17]
+             */
+            step: string;
+            /**
+             * Text
+             * @description The check and its reason: no amount, holding or key
+             */
+            text: string;
+            /** Seconds */
+            seconds: number;
+        };
+        /** DemoDayState */
+        DemoDayState: {
+            /** Running */
+            running: boolean;
+            /**
+             * Failed
+             * @description The last run from here ended with no report
+             */
+            failed: boolean;
+            /**
+             * At
+             * @description When the report was written, UTC epoch seconds
+             */
+            at: number | null;
+            /**
+             * Total
+             * @description How many checks there are
+             */
+            total: number | null;
+            /** Lines */
+            lines: components["schemas"]["DemoDayLine"][];
+        };
+        /** DemoStep */
+        DemoStep: {
+            /**
+             * Id
+             * @description Its number and tag: two rounds share the numbers 1585 to 1588
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Tag
+             * @description The round it belongs to, e.g. RM8 (empty: none written)
+             */
+            tag: string;
+            /**
+             * Kind
+             * @description Who checks it; setup prepares the steps after it
+             * @enum {string}
+             */
+            kind: "manual" | "interface" | "video" | "demo_day" | "setup";
+            /**
+             * Due
+             * @description DD/MM, for a step with a last day
+             */
+            due: string | null;
+            /**
+             * Phase
+             * @description RM, UX...; empty when neither the tag nor the heading says
+             */
+            phase: string;
+            /**
+             * Track
+             * @description The heading above it, as written
+             */
+            track: string;
+            /**
+             * Text
+             * @description Markdown, as written (Hebrew)
+             */
+            text: string;
         };
         /** DepositIn */
         DepositIn: {
@@ -24146,6 +24283,23 @@ export interface components {
              */
             cells: (components["schemas"]["MapCell"] | null)[];
         };
+        /** Mark */
+        Mark: {
+            /** Id */
+            id: string;
+            /** Result */
+            result?: ("passed" | "failed") | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * At
+             * @description UTC epoch seconds
+             */
+            at: number;
+        };
         /** MarketBreadth */
         MarketBreadth: {
             /** Name */
@@ -25033,6 +25187,18 @@ export interface components {
             extra_pct: number;
             /** Events */
             events?: components["schemas"]["EventIn"][];
+        };
+        /** NewMark */
+        NewMark: {
+            /** Id */
+            id: string;
+            /** Result */
+            result?: ("passed" | "failed") | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** NewsBand */
         NewsBand: {
@@ -49019,6 +49185,137 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_steps_api_demo_steps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoStep"][];
+                };
+            };
+        };
+    };
+    demo_day_api_demo_day_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDayState"];
+                };
+            };
+        };
+    };
+    run_demo_day_api_demo_day_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDayState"];
+                };
+            };
+        };
+    };
+    stop_demo_day_api_demo_day_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDayState"];
+                };
+            };
+        };
+    };
+    list_marks_api_marks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mark"][];
+                };
+            };
+        };
+    };
+    put_mark_api_marks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMark"];
             };
         };
         responses: {

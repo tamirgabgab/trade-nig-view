@@ -12837,6 +12837,147 @@
         }
       }
     },
+    "/api/demo/steps": {
+      "get": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Demo Steps",
+        "operationId": "demo_steps_api_demo_steps_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemoStep"
+                  },
+                  "type": "array",
+                  "title": "Response Demo Steps Api Demo Steps Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/day": {
+      "get": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Demo Day",
+        "operationId": "demo_day_api_demo_day_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoDayState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Run Demo Day",
+        "operationId": "run_demo_day_api_demo_day_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoDayState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Stop Demo Day",
+        "operationId": "stop_demo_day_api_demo_day_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoDayState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/marks": {
+      "get": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "List Marks",
+        "operationId": "list_marks_api_marks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Mark"
+                  },
+                  "type": "array",
+                  "title": "Response List Marks Api Marks Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Put Mark",
+        "operationId": "put_mark_api_marks_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/today": {
       "get": {
         "tags": [
@@ -29915,6 +30056,163 @@
           "decisions"
         ],
         "title": "DeletedTag"
+      },
+      "DemoDayLine": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "SKIP"
+            ],
+            "title": "Verdict"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step",
+            "description": "As a demo step's id, e.g. 1558 [XY17]"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The check and its reason: no amount, holding or key"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "step",
+          "text",
+          "seconds"
+        ],
+        "title": "DemoDayLine"
+      },
+      "DemoDayState": {
+        "properties": {
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "failed": {
+            "type": "boolean",
+            "title": "Failed",
+            "description": "The last run from here ended with no report"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "When the report was written, UTC epoch seconds"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "How many checks there are"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DemoDayLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "running",
+          "failed",
+          "at",
+          "total",
+          "lines"
+        ],
+        "title": "DemoDayState"
+      },
+      "DemoStep": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Its number and tag: two rounds share the numbers 1585 to 1588"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Tag",
+            "description": "The round it belongs to, e.g. RM8 (empty: none written)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "interface",
+              "video",
+              "demo_day",
+              "setup"
+            ],
+            "title": "Kind",
+            "description": "Who checks it; setup prepares the steps after it"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due",
+            "description": "DD/MM, for a step with a last day"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase",
+            "description": "RM, UX...; empty when neither the tag nor the heading says"
+          },
+          "track": {
+            "type": "string",
+            "title": "Track",
+            "description": "The heading above it, as written"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Markdown, as written (Hebrew)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "tag",
+          "kind",
+          "due",
+          "phase",
+          "track",
+          "text"
+        ],
+        "title": "DemoStep"
       },
       "DepositIn": {
         "properties": {
@@ -56609,6 +56907,48 @@
         ],
         "title": "MapRow"
       },
+      "Mark": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "at": {
+            "type": "number",
+            "title": "At",
+            "description": "UTC epoch seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at"
+        ],
+        "title": "Mark"
+      },
       "MarketBreadth": {
         "properties": {
           "name": {
@@ -58815,6 +59155,42 @@
         "type": "object",
         "title": "NeedsIn",
         "description": "Dated needs, money that comes in, a pension and a personal inflation (TY3)."
+      },
+      "NewMark": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "NewMark"
       },
       "NewsBand": {
         "properties": {

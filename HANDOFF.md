@@ -735,7 +735,7 @@
 680. **[ממשק]** ‏[DEF5] ‏**This browser**: רשימת המפתחות `chartlab.*` עם הגודל של כל אחד (הם העותק המקומי של המסמך, ונשארים, ‏ADR 0141). ‏**Forget local layout state** שואל, ואז רוחבי הפאנלים והקיפולים חוזרים לברירת המחדל; ‏Undo מחזיר. ההגדרות וה-layouts לא נגעו. ‏Reset section של Market data ושל Storage מחזיר הכול.
 
 *About* (‏DEF11)
-686. **[יום דמו]** ‏[DEF1 עד DEF11] דפדפן נקי (חלון InPrivate): כל מה ששינית בסעיפים שם, כי זה ב-`app.db`. ריצה ששמורה מלפני DEF6 (‏Research שמור) נפתחת בלי שורת "computed with"; ‏board, חשבון ותוכנית שמורים מראים את המספרים שלהם.
+686. **[יום דמו]** ‏[DEF1-DEF11] דפדפן נקי (חלון InPrivate): כל מה ששינית בסעיפים שם, כי זה ב-`app.db`. ריצה ששמורה מלפני DEF6 (‏Research שמור) נפתחת בלי שורת "computed with"; ‏board, חשבון ותוכנית שמורים מראים את המספרים שלהם.
 687. **[ממשק]** ‏[DEF4, ‏DEF8, ‏DEF9, ‏DEF10, ‏DEF11] ‏375px, ‏Comfortable ו-140% טקסט: כל סעיף ב-Settings (בפרט Chart, ‏Planner, ‏Equity, ‏Indicators & drawings, ‏Keys & privacy ו-About) והטאבים של Planner נכנסים בלי גלילה הצידה, והכפתורים נראים. ‏host ארוך ונתיב ארוך נשברים לשורה הבאה.
 688. **[ממשק]** ‏[DEF0 עד DEF11] במדריך, הפרק **Settings** (`docs/guide/settings.md`): סעיף לכל אחד מ-19 הסעיפים, באותו סדר, עם צילום לכל אחד (בפרט `settings-privacy.png` ו-`settings-about.png` החדשים). ‏My default מופיע גם בהגדרות האינדיקטור (`indicators-and-analysis.md`) ובסרגל הציור (`chart.md`).
    **הערת OP3:** ב-Settings יש עכשיו 22 סעיפים, לא 19, ול-My defaults אין צילום במדריך.

@@ -70,6 +70,7 @@ class Settings(BaseSettings):
     research_agent_thread: bool = True  # NT7: the research agent's nightly run
     learn_dir: Path = REPO_ROOT / "docs" / "indicators"  # learn pages, <learn_slug>.md
     guide_dir: Path = REPO_ROOT / "docs" / "guide"  # the user guide (Phase PU), <chapter>.md, img/
+    handoff_file: Path = REPO_ROOT / "HANDOFF.md"  # the pending demo's steps (DC1)
     strategies_dir: Path = REPO_ROOT / "strategies"  # the user's Python strategies, <name>.py
 
     @field_validator(
