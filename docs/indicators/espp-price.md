@@ -1,8 +1,8 @@
 # ESPP Price (`espp_price`)
 
-> **Not verified.** The price line is a plan's arithmetic, but the tax rules it is used with (the Equity compare
-> panel, [ESPP](learn:espp), [RSU](learn:rsu), [Section 102](learn:section-102)) come from secondary sources only and
-> are `verified=False` until ES7. Planning only, not tax advice.
+> The price line is a plan's arithmetic. The tax rules it is used with (the Equity compare panel, [ESPP](learn:espp),
+> [RSU](learn:rsu), [Section 102](learn:section-102)) were checked against the official sources on 26 December 2026.
+> Planning only, not tax advice.
 
 A dashed line of what an employee stock purchase plan (ESPP) would pay for a share at every bar, with the band between
 the price and it tinted, and optionally a dotted line of an RSU grant's value on that day.
@@ -70,4 +70,4 @@ if" for every bar.
 ## Pitfalls
 - A real plan's offering dates are fixed: the line shows every day, not only the plan's purchase days.
 - The plan's limits (the contribution, the \$25,000 a year of a US plan, fractions) are not modelled here; ES3 does.
-- The tax is not in the line; the Equity compare panel applies it, with rules that are **not verified**.
+- The tax is not in the line; the Equity compare panel applies it, an estimate in the share's currency.

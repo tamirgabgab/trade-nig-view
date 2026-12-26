@@ -832,9 +832,9 @@ daily bars.
   independent results; the panel says about how many purchases have holding periods that do not overlap.
 
 What it does not tell you:
-- Not verified: every rule is a model until checked with a tax adviser (the panel says so). Planning only, not
-  advice.
-- No exchange rate: money is in the symbol's currency. No commissions, dividends or the US tax.
+- The tax rules were read in official documents on 26 December 2026; the card is still an estimate, not tax advice.
+- No exchange rate: money is in the symbol's currency, and the cost is not linked to the CPI (the Planner's **Cost
+  linked to** is for the plans). No commissions, dividends or the US tax.
 - The sweep's past is one stock's history: a share that rose for 5 years makes every purchase look good.
 - The comparison reads the real bars (ADJ as the chart); on a Heikin Ashi chart the indicator that **Add to chart**
   adds reads the chart's bars, as every indicator does, so its line can differ from the panel's costs.

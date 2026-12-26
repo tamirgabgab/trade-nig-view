@@ -239,7 +239,7 @@ under the holdings and are in no account; once saved they are shown with no acco
 - Under the table: the tax if you sold all of it today and what would be left. The part that counts as work income is
   taxed on top of the yearly income in [Settings › Tax](learn:guide-settings#tax); with none typed, at the top rate. A loss
   the rest of the portfolio would leave is set against the shares' capital gain, as in one sale of everything. The
-  track and the months are Settings › Equity's. It is an estimate, not tax advice.
+  track, the months and **Cost linked to** (the dollar or the CPI) are Settings › Equity's. It is an estimate, not tax advice.
 - What has not vested is lost if you leave, so it is in no total.
 
 The shares are also in [the exposure](#exposure-to-your-employer), in [Net worth](#net-worth), and in [Stress](#stress) and a

@@ -604,9 +604,11 @@ already set keeps the values typed in it; the stocks, the salary and the savings
 
 - **A new plan:** **Salary growth** (0 % a year at first), **Credit points** (2.25), **Start, years back** (5) and
   **Start month** (January): the first ESPP offering and the first RSU grant start then (1 January five years
-  ago), **Compared index** (SPY) and **National Insurance and health on the work income** (on).
+  ago), **Compared index** (SPY), **National Insurance and health on the work income** (on) and **Cost linked to** (the
+  share's currency, or the CPI: what the law moves a lot's cost by until the sale). The real portfolio's employer shares and
+  goals use this **Cost linked to** too.
 - **ESPP:** **Contribution** (15 %), **Discount** (15 %), **Offering, months** (6), **Hold, years** (3, under
-  **After a number of years**), **The $25,000 a year limit** (on), **Leftover** (carried), **Track** (section 102),
+  **After a number of years**), **The $25,000 a year limit** (on), **Leftover** (carried), **Track** (section 102 with a trustee),
   **The 24 months start at** (the purchase) and **ESPP sale** (at the end of the 24 months).
 - **RSU:** **Grant** (10,000), **Grants** (5), **Vest, years** (4), **Cliff, months** (12), **Hold, years** (3),
   **Grant in** (a value), **Vests** (every quarter) and **RSU sale** (at the end of the 24 months).
@@ -670,6 +672,9 @@ next run. Everything here is an estimate, not tax advice.
   3%, and capital income that is itself above it 2% more. With an income typed, this year's tax, a simulated sale, the
   rebalancing plan and the value if sold count it; at 0 it is not counted and the screens say so. Earlier years never
   have it, since the income is this year's.
+- **A study fund above its ceiling:** **Tax a study fund’s nominal gain above its ceiling, not the real one** (off). Off, the
+  Planner's savings vehicles pay 25% on the gain above prices, as the law says; ticked is stricter. On ₪10,000 above the
+  ceiling for 10 years at 7% a year with prices up 2.5% a year, it is ₪2,418 of tax and not ₪1,718.
 - **A year's losses:** the **Loss rules**, in one click or rule by rule:
   - **Strict:** a loss counts against the same year's gains only: no dividend tax comes back and nothing is carried
     on. Turn off **Set losses against gains** and no loss counts at all: every gain is taxed whole.

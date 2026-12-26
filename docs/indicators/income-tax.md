@@ -1,9 +1,8 @@
 # Income tax
 
-> **Not verified.** ES1 (ADR 0106). The tables of 2022–2026 were copied on 2026-12-05 from the Israel Tax
-> Authority's monthly withholding booklets and the National Insurance Institute's pages, and the modelling choices
-> are the user's; every year and every rule is `verified=False` until ES7 checks the copy. The Equity tab's "The
-> year's tax" links it (ES6). A model to start from, not tax advice.
+> **Checked against the official sources on 26 December 2026** (ES7, ADR 0275): the tables of 2022–2026 against the Israel
+> Tax Authority's monthly withholding booklets and the National Insurance Institute's pages. The modelling choices are
+> the user's. An estimate, not tax advice.
 
 ## What it answers
 
@@ -127,4 +126,5 @@ Institute's pages of employees' rates, income limits and 2026 rates.
 - A holder of 10% or more, the self-employed and income from abroad are out of scope.
 - The tax is the year's, not the month's withholding: a sale's withholding and the refund after the year are not
   modelled.
-- Not verified: ES7 checks every number against the Ordinance and the National Insurance rulings.
+- National Insurance divides an extra payment of 25% of the minimum wage or more by 12, over its month and the 11
+  before it. The engine measures a year's sales against that calendar year's twelve ceilings, which stands for them.

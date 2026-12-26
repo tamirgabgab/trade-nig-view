@@ -30,7 +30,7 @@ test('Equity compare: pick a day on the chart, the card, the gain pane and Esc',
   await expect(card).toBeVisible();
   await expect(card.getByRole('columnheader', { name: 'ESPP' })).toBeVisible();
   await expect(panel.getByText(/Tax track: (before|after) the 24 months/)).toBeVisible();
-  await expect(panel.getByText(/Not verified/)).toBeVisible();
+  await expect(panel.getByText(/An estimate, not tax advice/)).toBeVisible();
   // The gain pane's legend, in the default unit (net %).
   await expect(page.getByRole('list', { name: 'Equity compare pane' })).toContainText(
     'Equity compare · Net %',

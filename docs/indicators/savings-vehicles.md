@@ -3,7 +3,7 @@
 The Market tab can put the same deposits, in the same mix and at the same prices, in an employee's **study fund**
 (keren hishtalmut) and an **investment provident fund** (kupat gemel lehashkaa) too, and show the three side by side.
 This page is the rules the planner follows, where each comes from, and what it leaves out. Every number was read from
-an official Israeli document on 2026-12-03, except those marked **unverified** or chosen by the user. It is a model to start from, not
+an official Israeli document in December 2026, except those marked as chosen by the user or not confirmed. An estimate, not
 tax or pension advice.
 
 ## What it answers
@@ -45,8 +45,7 @@ rebalance is not a sale. The management fee $\mu$ a year is taken monthly, as in
 holds $V$ from deposits $D_j$ made on days $t_j$:
 
 $$
-T_{\text{study, above}} = \tau \max\Big(V - \sum_j D_j,\ 0\Big), \qquad
-T_{\text{provident}} = \tau \max\Big(V - \sum_j D_j \frac{I_{\text{end}}}{I(t_j)},\ 0\Big)
+T_{\text{study, above}} = T_{\text{provident}} = \tau \max\Big(V - \sum_j D_j \frac{I_{\text{end}}}{I(t_j)},\ 0\Big)
 $$
 
 | Symbol | Meaning | Units / typical range |
@@ -57,7 +56,8 @@ $$
 | $I_{\text{end}}$ | the CPI on the last day | — |
 | $\mu$ | the yearly management fee (editable) | 0.55 % and 0.64 % |
 
-A study fund's part within its ceiling pays no tax; its part above pays $T_{\text{study, above}}$. A provident fund
+A study fund's part within its ceiling pays no tax; its part above pays $T_{\text{study, above}}$, on the real gain. The strict
+choice in [Settings › Tax](learn:guide-settings#tax) taxes the nominal one, $\tau \max(V - \sum_j D_j,\ 0)$. A provident fund
 taken as a lump sum pays $T_{\text{provident}}$ on its part within the ceiling, and nothing as an annuity; its money
 above the ceiling waits in the market account, with the account's fees and taxes.
 
@@ -68,7 +68,7 @@ above the ceiling waits in the market account, with the account's fees and taxes
 
 | Vehicle | Value | Tax | Net value |
 |---|---|---|---|
-| Study fund: 6,000 within, 4,000 above | 20,000 | 0.25 × (8,000 − 4,000) = 1,000 | 19,000 |
+| Study fund: 6,000 within, 4,000 above | 20,000 | 0.25 × (8,000 − 4,400) = 900 (strict: 1,000) | 19,100 (19,000) |
 | Provident fund, a lump sum | 20,000 | 0.25 × (20,000 − 11,000) = 2,250 | 17,750 |
 | Provident fund, an annuity | 20,000 | 0 | 20,000 |
 
@@ -97,9 +97,11 @@ The study fund is less than 6 years old on the last day, so the table says it is
   ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)),
   which covers the amounts of the Income Tax Ordinance: the study fund's. No freeze of the provident fund's ceiling
   was found, so it moves every year.
-- **The gain above a study fund's ceiling is taxed at no more than 25 %**: the 2025 guide, section 15. The Ministry of
-  Finance's chief economist reads it as the real gain (October 2025, a footnote); the planner keeps the nominal one.
-  **Chosen by the user (2026-12-04), not confirmed officially.**
+- **The gain above a study fund's ceiling is taxed at no more than 25 %** (the 2025 guide, section 15), **on the real
+  gain**: section 3(e4)(1) of the Income Tax Ordinance makes the part of it equal to the deposits' linkage differences not
+  interest ([PDF](https://www.btl.gov.il/Laws1/02_0103_000000.pdf), read 2026-12-26). The Ministry of Finance's chief economist
+  reads it the same way (October 2025, a footnote). Until ES7 (ADR 0275) the planner taxed the nominal gain; that is now the
+  strict choice.
 - **A provident fund's ceiling, 81,711 in 2026**: the Civil Service Commission's January 2026 document
   ([PDF](https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/pension-insurance-csc-2026.pdf)).
   Secondary sources say 83,641 (2016's 70,000 moved by the CPI); the field takes either.

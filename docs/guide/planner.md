@@ -126,7 +126,7 @@ every year.
     sales** of Settings › Equity): the Equity tab's plans as they are set (both taxed together when both
     stocks are) add each lot's net on its sale day, the lots still held sold on the last trading day before the end,
     and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results, and the
-    warnings say **Not verified** (the section 102 rules are not yet checked). Withdraw, and its **Run the deposit
+    warnings say how section 102 taxed them. Withdraw, and its **Run the deposit
     years in every realization**, start from the plan with them; Withdraw's worlds keep their amounts from history.
 
     ![Deposits from the Equity tab: the lots' net on their days, a refund, and the lots sold before the end](img/planner-market-equity.png)
@@ -177,7 +177,8 @@ every year.
   at the same prices, in an employee's study fund and an investment provident fund too. Each has a **Ceiling ₪ a
   year (2026)** (18,854 and 81,711 by default, moved on every 1 January by the plan's inflation; the study fund's is frozen in 2025-2027 as the law says), a **Management fee % a
   year** (the published averages, 0.55 and 0.64), a **Deposit fee %** and a **Tax on the gain %**. A study fund's
-  money above the ceiling is a separate part taxed on its gain; a provident fund's waits in the market account. The
+  money above the ceiling is a separate part taxed on its real gain (or its nominal one, a strict tick in
+  [Settings › Tax](learn:guide-settings#tax)); a provident fund's waits in the market account. The
   **Savings vehicles** table puts the account and the funds side by side: deposited, above the ceiling, value, tax,
   fees, net value, yearly return and the difference from the account, a provident fund both as a lump sum (taxed on
   its real gain) and as an annuity (no tax on the fund), and a study fund younger than 6 years with the day it
@@ -542,8 +543,8 @@ What each part answers, in the order you would use them:
 - **The Market tab:** **Add the Equity tab's sales as deposits** turns the lots' net proceeds into deposits of the
   Market plan, and from there into Withdraw.
 
-The tax rules are from secondary sources and not yet checked against the law (**Not verified**); each part links its
-learn page: [Income tax](learn:income-tax), [ESPP](learn:espp), [RSU](learn:rsu), [Section 102](learn:section-102)
+The tax rules were read in official documents on 26 December 2026, and the results are an estimate, not tax advice.
+Each part links its learn page: [Income tax](learn:income-tax), [ESPP](learn:espp), [RSU](learn:rsu), [Section 102](learn:section-102)
 and [Simulated worlds](learn:simulated-worlds).
 
 - **The employer's stock:** **ESPP stock** and **RSU stock**, any symbol the app has (they may be the same one),
@@ -556,8 +557,7 @@ and [Simulated worlds](learn:simulated-worlds).
   out), **Growth a year** (%) and **Credit points** (2.25, a resident man's; a woman has 2.75).
 - **The year's tax:** for the **Tax year** picked (this year's salary grown to it), the income tax, the surtax, National
   Insurance and health, the net, and **the marginal rate**: the tax on 1,000 ₪ more paid in one month, surtax and
-  insurance included. The tables of 2022–2026 are copied from the Tax Authority's and National Insurance's and not
-  yet checked. From 2027 National Insurance's limits, and from 2028 the tax amounts, move by an assumed CPI a
+  insurance included. The tables of 2022–2026 are the Tax Authority's and National Insurance's. From 2027 National Insurance's limits, and from 2028 the tax amounts, move by an assumed CPI a
   year (2 % unless **Assumed CPI** in Settings › Equity says otherwise; the tax amounts are frozen through 2027);
   the note names the CPI used. More in [Income tax](learn:income-tax).
 
@@ -572,7 +572,12 @@ under its tab. The tab opens on **Equity opens on** of Settings › Equity (ESPP
 - **Compared index:** the same shekels as each lot's, put in this symbol (SPY by default) on the lot's day and sold
   the same day as the lot, 25% on its gain in its currency at the sale day's rate. An ESPP lot's shekels are what it
   cost; an RSU lot's, its net if sold on the vest day.
-- **National Insurance and health on the work income:** on by default, against the year's ceilings.
+- **National Insurance and health on the work income:** on by default, against the year's ceilings. The law charges it
+  (section 345A), so a note says the tax is too low when it is off.
+- **Cost linked to:** what the price paid and the 102 value move by until the sale: **The share's currency (the
+  dollar)**, at first, or **The CPI**. The dollar is right when your company chose it in its plan; when it did not, the
+  law links them to the CPI. The plan's trustee or the payroll office can tell you. The ESPP, RSU, Together and Worlds
+  results, and the deposits sent to the Market plan, all follow it; the results say which one was used.
 - How a sale splits into work income and capital, with examples: [Section 102](learn:section-102).
 
 ### The ESPP plan
@@ -593,10 +598,11 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
 - **Short of a whole share:** **Carried to the next offering** (the last offering's carry is refunded), **Bought as a
   fraction of a share**, or **Refunded**.
 - **Tax track:** **Section 102, capital track** (sold after the 24 months, the discount, up to the gain, is work
-  income and the rest of the gain capital; sold before, all of the gain is work income) or **Section 3(i)** (the
+  income and the rest of the gain capital; sold before, all of the gain is work income) or **No trustee, section 102(c)** (the
   discount is salary in the purchase year, at that day's rate; the gain from the purchase close is capital).
-  **24 months from** the purchase, or the offering's start.
-- **Sell each lot:** **At the end of the 24 months** (the next trading day; under 3(i) the purchase day),
+  **24 months from** the purchase, or the offering's start; the Tax Authority's form 926 counts from the purchase, and a
+  note says so when the other is picked.
+- **Sell each lot:** **At the end of the 24 months** (the next trading day; with no trustee the purchase day),
   **On the purchase day**, **After a number of years** (**Years held**), or **Kept (valued today)**. A lot whose
   sale day has not come is valued on the last bar, as if sold then, and marked **Unsold**.
 - **The results:** the summary (contributed, refunded, the net of every lot after its tax with the refunds, the gain,
@@ -606,8 +612,7 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
   **Years**, the money in and out and the tax of each year. **Download CSV: ESPP lots** and **Download CSV: ESPP
   years** save the two tables.
 - Everything is in the stock's currency and turned into shekels at the sale day's rate.
-  Dividends are not modelled: the prices are split-adjusted only. The tax rules are copied from their sources and not
-  yet checked (**Not verified**).
+  Dividends are not modelled: the prices are split-adjusted only.
 - The formulas and a worked example: [ESPP](learn:espp).
 
   ![The ESPP plan: the summary, the sale rules and the value](img/planner-equity-espp.png)

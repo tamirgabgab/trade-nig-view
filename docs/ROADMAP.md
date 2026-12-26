@@ -1227,4 +1227,6 @@ capital gain, everything work income on a sale before the trustee period).
 - [x] ES6 — Learn pages, the guide and a review of the phase: the ESPP, RSU and Section 102 pages in full with
   worked examples, registered with Income tax and linked from the Equity tab; the guide's overview; the phase
   reviewed against the rules; one combined demo (2026-12-05, ADR 0118)
-- [ ] ES7 — Later: the rules checked against the primary sources (a script on the user's machine), `verified=True`
+- [x] ES7 — The rules read in official documents, `verified=True`; a lot's cost linked to the dollar or to the CPI; the track
+  without a trustee under its right name; a study fund's real gain above its ceiling, with a strict switch (2026-12-26,
+  ADR 0275)

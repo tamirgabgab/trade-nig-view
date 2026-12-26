@@ -598,17 +598,18 @@ user's machine.
   three numbers beside it and three groups.
 - Employee equity (Phase ES): the employer's ESPP and RSU stocks, marked in the watchlist, the symbol card and the
   chart's legend; the salary with the year's income tax, National Insurance and health and the marginal rate, from
-  an income-tax engine by year (2022–2026 copied from the official tables, not yet verified).
+  an income-tax engine by year (2022–2026, checked against the official tables).
 - Employee equity on the chart (ES3a): the `espp_price` indicator (the rolling lookback price with the
   discount, and the RSU's 30-day line), and the Equity compare panel: a purchase day picked on the chart, a regular
-  buyer, an ESPP buyer and an RSU holder side by side, gross and net under section 102 (not yet verified), with the
+  buyer, an ESPP buyer and an RSU holder side by side, gross and net under section 102, with the
   break-evens, the Buy, Vest and Capital track lines on the chart and a gain pane below it. Its Sweep tab (ES3c)
   steps the purchase day, the holding or the sale day, the marginal rate or the vesting (one or two at once) in
   the background, and shows the cases under the chart: their statistics, a histogram, a line or a heatmap, and
   any case on the chart.
 - The ESPP over history (ES3), in the Planner's Equity tab: back-to-back offerings from the salary, the lookback
   price, the $25,000 limit and the leftover, each lot sold by a rule (at the 24 months, at once, after N years or
-  kept) and taxed a year over all of them under section 102 or 3(i) (not yet verified), the four rules side by
+  kept) and taxed a year over all of them under section 102, with a trustee or without, each lot's cost linked
+  to the dollar or to the CPI, the rules read in official documents (ES7), the four rules side by
   side, the lots, the years' cash flow and the value against the same money in an index.
 - The RSU over history and both plans together (ES4), on the Equity tab's ESPP, RSU and Together tabs: the same
   grant every year, vesting after a cliff every month, quarter or year, the grant's 30-day value as the work

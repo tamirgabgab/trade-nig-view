@@ -1,7 +1,7 @@
 # ESPP
 
-> **Not verified.** Written in full in ES6 (ADR 0118); every rule it explains is from secondary sources only and is
-> `verified=False` until ES7 checks it against the primary sources. A model to start from, not tax advice.
+> **Checked against the official sources on 26 December 2026** (ES7, ADR 0275): each rule below and its document are on the
+> page [Section 102](learn:section-102). An estimate, not tax advice.
 
 ## What it answers
 
@@ -63,14 +63,15 @@ most of a sale's gain that can be work income; the split itself is the page [Sec
 
 ## The rules
 
-From `backend/app/planner/equity_rules.py` (each `verified=False`):
+From `backend/app/planner/equity_rules.py`:
 
-- `espp_work`: the discount is always work income. **Chosen by the user (2026-12-04), not confirmed officially:**
-  measured against the price on the purchase day, less the price paid.
-- `holding_period`: **chosen by the user (2026-12-04), not confirmed officially:** the 24 months run from the
-  purchase day, when the shares are deposited with the trustee.
+- `espp_work`: the discount is always work income: the close of the purchase day less the price paid, for each
+  offering apart (form 926).
+- `holding_period`: the 24 months run from the purchase day, when the shares are deposited with the trustee (form
+  926). **24 months from** can count them from the offering's start instead; the plan then says it is against the form.
 - `early_sale`: a sale before them makes the whole gain work income.
-- `track_3i`: outside section 102 the discount is salary on the purchase day.
+- `track_3i`: without a trustee (section 102(c)) the discount is salary on the purchase day.
+- `foreign_share`: what was paid moves by the dollar or by the CPI, **Cost linked to**.
 - `us_423`: a US plan's limits (the discount, the offering's length, \$25,000 a year).
 
 ## Worked example
@@ -111,17 +112,15 @@ work income at 47.17% (₪1,969.82).
 
 ## Where it comes from
 
-The rules are `equity_rules`' (`espp_work`, `holding_period`, `early_sale`, `track_3i`, `us_423`), from tax
-advisers', lawyers' and calculators' guides listed in `docs/ES_PLAN.md` ("Secondary sources read"); the user chose
-where they disagree. The engine is `espp_lots` (ADR 0113); the purchase price is the
+The rules are `equity_rules`' (`espp_work`, `holding_period`, `early_sale`, `track_3i`, `foreign_share`, `us_423`), read in
+the Tax Authority's forms 926 and 927, the Ordinance and the U.S. Code; the links are on
+[Section 102](learn:section-102). The engine is `espp_lots` (ADR 0113); the purchase price is the
 [ESPP Price](learn:espp-price) indicator's, one implementation for the chart and the planner (ADR 0109). The tax of
 the year is ES1's engine, the page [Income tax](learn:income-tax).
 
 ## Limits
 
-- **Not verified:** every rule is `verified=False` until ES7 reads the Ordinance, the Tax Authority's circulars and
-  the plan's own documents.
-- Each plan has its own terms. A plan that resets its offering when the price falls, overlapping offerings, a cap on
+- Each plan has its own terms, and its own approval from the Tax Authority. A plan that resets its offering when the price falls, overlapping offerings, a cap on
   the shares an offering buys, and broker fees are not modelled.
 - The money put aside earns no interest, comes from the gross salary (the taxable one: pension deposits are left
   out), and is converted at the purchase day's rate only.

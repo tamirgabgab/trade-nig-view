@@ -1,7 +1,7 @@
 # RSU
 
-> **Not verified.** Written in full in ES6 (ADR 0118); every rule it explains is from secondary sources only and is
-> `verified=False` until ES7 checks it against the primary sources. A model to start from, not tax advice.
+> **Checked against the official sources on 26 December 2026** (ES7, ADR 0275): each rule below and its document are on the
+> page [Section 102](learn:section-102). An estimate, not tax advice.
 
 ## What it answers
 
@@ -51,12 +51,14 @@ is the page [Section 102](learn:section-102)'s; this page only applies it.
 
 ## The rules
 
-From `backend/app/planner/equity_rules.py` (each `verified=False`):
+From `backend/app/planner/equity_rules.py`:
 
 - `rsu_work`: nothing is paid, so the work-income part is the grant's value $A$.
 - `holding_period`: the 24 months run from the grant, the day of the deposit with the trustee.
 - `early_sale`: a sale before them makes the whole value work income.
 - `tax_event`: no tax at the vest in the trustee track; the tax is withheld at the sale.
+- `foreign_share`: the grant's value moves by the dollar or by the CPI, **Cost linked to**; with the CPI it is in shekels
+  of the grant's day.
 
 ## Worked example
 
@@ -98,8 +100,6 @@ lots are `rsu_lots` (ADR 0114), taxed a year at a time with the ESPP's by ES1's 
 
 ## Limits
 
-- **Not verified:** every rule is `verified=False` until ES7 reads the Ordinance, the Tax Authority's circulars and
-  the plan's own documents.
 - The same grant every year: refresh grants of other sizes, performance shares and an acceleration on leaving are
   not modelled; nor are the shares withheld to pay the tax.
 - A grant with fewer than 30 earlier trading days is skipped; a tranche after the last bar is counted as unvested.

@@ -877,7 +877,7 @@ test('planner: the ESPP over history, its lots, years and sale rules (ES3)', asy
     6,
   );
   await expect(results.getByRole('img', { name: /ESPP and SPY/ })).toBeVisible();
-  await expect(results).toContainText('Not verified');
+  await expect(results).not.toContainText('Not verified'); // read in official documents (ES7)
 
   // Sold on the purchase day: no lot is left unsold, and the rule's row is the one chosen.
   await equity.getByRole('combobox', { name: 'Sell each lot' }).selectOption('quick');

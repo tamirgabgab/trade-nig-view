@@ -26,8 +26,9 @@ vehicle beside it, until the switch day. The switch hands each one over as **par
 fees and tax, so no gain is taxed twice and none is forgotten:
 
 - the plain account: its lots as the Market tab would tax them on the switch day, and the loss it carries;
-- a fund: one lot, its cost the vehicle's (the deposits for a study fund's part above its ceiling; the deposits moved
-  by the CPI to the switch day for a provident fund);
+- a fund: one lot, its cost the vehicle's (the deposits moved by the CPI to the switch day, for a study
+  fund's part above its ceiling and for a provident fund; the strict choice in Settings › Tax leaves the study fund's as
+  they were);
 - the capital on the first day: one more lot in the plain account, the oldest, at its cost share.
 
 Every month $k$ of the withdrawals sells the same fraction $\psi_k$ of every part. With no commission and a fund's one
@@ -153,25 +154,25 @@ after its lock gives its part within the ceiling untaxed, as an annuity from 60.
 - **A study fund before its lock withholds 47 %**: the Israel Tax Authority's 2026 withholding booklet, chapter 7
   ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf));
   its gains are income not from personal exertion (31 % to 47 % in 2026), the 2025 annual-return guide, section 11.
-  Which parts the rate falls on is not confirmed: the planner takes the rate entered on all that both parts give.
-  **Chosen by the user (2026-12-04), not confirmed officially.**
+  The planner takes the rate entered on all that both parts give, more than the law: the employee's own deposits, already
+  taxed, are not income. **Chosen by the user (2026-12-04).**
 - **A study fund withholds 25 % on the gains of deposits above the ceiling**: the Tax Authority's directive to the study
   funds, 5 August 2020
   ([PDF](https://www.gov.il/BlobFolder/dynamiccollectorresultitem/employers-050820/he/IncomeTax_IncomeTaxEmployersInfo_employer_info_050820-1.pdf)).
-  The Ministry of Finance's chief economist (October 2025, a footnote) reads it as the real gain; the planner keeps the
-  nominal one. **Chosen by the user (2026-12-04), not confirmed officially.**
+  By section 3(e4)(1) of the Income Tax Ordinance it is the real gain that is taxed (read 2026-12-26, ADR 0275).
 - **A provident fund's partial lump sum pays 25 % of its real gain**: the Civil Service Commission's retirement guide,
   11th edition, January 2026
   ([PDF](https://www.gov.il/BlobFolder/generalpage/retirement_guides/he/retirement_guide_11_edition_january_2026.pdf)).
-  How a partial withdrawal's gain is counted is not confirmed: the planner takes it pro rata.
-  **Chosen by the user (2026-12-04), not confirmed officially.**
+  The planner takes a partial withdrawal's gain pro rata. Section 3(e4)(3) of the Ordinance says so in Wikisource's text;
+  the official copy read is older and says it of another fund only. **Chosen by the user (2026-12-04), not confirmed in
+  an official text.**
 - **A lump sum pays 25 % at any age, after 60 too; a monthly annuity pays none**: the Civil Service Commission, January
   2026 ([PDF](https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/pension-insurance-csc-2026.pdf)).
 - **Whether the annuity must be a recognized one** (paid by a pension fund or an insurer) is not confirmed: the Tax
   Authority's circular 2/2013
   ([PDF](https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-02-2013/he/Policy_IncomeTaxInst_hoz02-2013.pdf))
-  predates the investment provident fund. As an annuity, the planner takes every withdrawal from 60 as untaxed.
-  **Unverified.**
+  predates the investment provident fund, and the conditions of section 22(a1) of the provident-funds law were not read.
+  As an annuity, the planner takes every withdrawal from 60 as untaxed. **Unverified.**
 - **The user's choice (2026-12-04)**: a provident fund is a lump sum by default, taxed at any age; the annuity is a
   choice on the form.
 - **A proposal, not law**: the Ministry of Finance's savings-instruments team, in its final report of July 2026,

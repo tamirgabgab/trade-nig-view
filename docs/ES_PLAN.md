@@ -1,6 +1,6 @@
 # Phase ES — Employee equity: ESPP and RSU (plan)
 
-- Status: **ES0 to ES6 done** (2026-12-05; ADRs 0104, 0106, 0107, 0109, 0111, 0113, 0114, 0116 and 0118); ES7, the check against the primary sources, comes later. Planned 2026-12-04. Asked for by the user on 2026-12-04:
+- Status: **done**: ES0 to ES6 on 2026-12-05 (ADRs 0104, 0106, 0107, 0109, 0111, 0113, 0114, 0116 and 0118) and ES7, the check against the primary sources, on 2026-12-26 (ADR 0275). Planned 2026-12-04. Asked for by the user on 2026-12-04:
   - Model employees' equity benefits, mainly a high-tech worker's ESPP and RSU.
   - A symbol can be marked as the employer's ESPP stock or RSU stock. There is one such stock for each, because an
     employee works for one company.
@@ -327,7 +327,7 @@ The design below is kept for the record only; ES3c builds the $t_0$ sweep engine
 | ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. Done 2026-12-05 (ADR 0114). | L | Opus 5.5, high |
 | ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> Done 2026-12-05 (ADR 0116). | L | Opus 5.5, high |
 | ES6 | **The close:**<ul><li>The learn pages ("ESPP", "RSU", "Section 102").</li><li>The guide and screenshots.</li><li>A review of the phase against the rules.</li><li>The combined demo.</li></ul> Done 2026-12-05 (ADR 0118). | M | Sonnet 5.5, medium |
-| ES7 | **The primary sources (later):**<ul><li>A script for the user's machine saves the pages of section 102, the Tax Authority's circulars and rulings, the National Insurance rulings and the official 2026 tables.</li><li>Each rule is checked against them and set to `verified=True`, or changed with an ADR and the user's decision.</li><li>The screens' and learn pages' "not verified" notes are updated.</li></ul> | M | Opus 5.5, high |
+| ES7 | **The primary sources (later):**<ul><li>A script for the user's machine saves the pages of section 102, the Tax Authority's circulars and rulings, the National Insurance rulings and the official 2026 tables.</li><li>Each rule is checked against them and set to `verified=True`, or changed with an ADR and the user's decision.</li><li>The screens' and learn pages' "not verified" notes are updated.</li></ul> Done 2026-12-26 (ADR 0275): read from the session, with no script. | M | Opus 5.5, high |
 
 Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES7, the check against the primary sources, comes after ES6 and may run any time later. ES1 comes before ES3 and ES4. ES2 can run
 alongside ES1. ES3a needs only ES0; ES3c follows ES3a (ES3b was dropped, 2026-12-05); both come before ES3, which reuses the indicator and `equity_compare`.
@@ -391,6 +391,15 @@ Choices where the sources disagree are defaults until ES0 checks them, and each 
 Order (user's decision, 2026-12-04, changed the same day): all of Phase ES first (ES0 to ES6), then all of Phase DEF.
 ES formats every number with `format(value, kind)` from `components/formatNumber.ts` (UX4, ADR 0105), not with the
 old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend writes uses `app.display.fmt`.
+
+### Answers (2026-12-26, before ES7)
+| Question | Answer |
+|---|---|
+| A dollar share's cost: by the dollar, as today, or by the CPI, the law's general rule? | **A choice on the form** and in Settings › Equity, the dollar by default: no existing number moves. |
+| The form's two choices against the official rule (no National Insurance; an ESPP's 24 months from the offering's start) | **Kept, with a short note** to whoever picks them. Saved plans keep working. |
+| The second ESPP track's name | **"No trustee, section 102(c)"** and not "Section 3(i)"; the numbers and the stored value stay. |
+| The Planner's other "not verified" tax facts | **Checked too.** |
+| A study fund's tax above its ceiling | **The real gain by default**, and a strict switch in Settings › Tax for the nominal one. |
 
 ### Answers (2026-12-05, before ES3a implementation)
 | Question | Answer |
