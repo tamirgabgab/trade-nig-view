@@ -352,7 +352,7 @@ MEMORY: dict[str, list[float | None]] = {
 
 
 def _compute(
-    qqq: tuple[float | None, ...] = (None, 0.9, 1.0),
+    spy: tuple[float | None, ...] = (None, 0.9, 1.0),
     mfi: float = 36.31,
     oil: tuple[str, str] = ("2020-04-17", "2020-04-22"),
     band: tuple[float | None, ...] = BAND,
@@ -377,7 +377,7 @@ def _compute(
             time = [p["time"] for p in ROTATION_TRAIL]
             lines = {"strength": [101.0, 102.0], "momentum": [99.0, 100.5]}
             return 200, {"time": time, "outputs": lines}
-        lines = {"auto": [None, 1.1, 1.2], "XLK": [None, 1.1, 1.2], "QQQ": list(qqq)}
+        lines = {"auto": [None, 1.1, 1.2], "XLK": [None, 1.1, 1.2], "SPY": list(spy)}
         values = lines[body["params"]["benchmark"]] if body["symbol"] == "AAPL" else [None] * 3
         return 200, {"time": [1, 2, 3], "outputs": {body["id"]: values}}
 
@@ -725,6 +725,7 @@ def _good() -> dict[str, Any]:
             "its return comes from.",
             t=1.0,
         ),
+        "/health": (200, {"offline": False}),
         "/watchlists": (200, {"watchlists": watchlists}),
         QUOTES: (
             200,
@@ -1486,12 +1487,12 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("904 [QB8]", _set(RANKING, "result", "gate", to=False), "SKIP", "did not pass"),
     ("904 [QB8]", _set(RANKING, "stale", to=True), "SKIP", "Recompute"),
     ("904 [QB8]", _set(RANKING, "result", "board", 0, "stop", to=205.0), "FAIL", "unordered"),
-    ("910 [QB6]", _set("/indicators/compute", to=_compute(qqq=(None, 1.1, 1.2))), "FAIL", "QQQ"),
+    ("910 [QB6]", _set("/indicators/compute", to=_compute(spy=(None, 1.1, 1.2))), "FAIL", "SPY"),
     (
         "910 [QB6]",
-        _set("/indicators/compute", to=_compute(qqq=(None, None, None))),
+        _set("/indicators/compute", to=_compute(spy=(None, None, None))),
         "FAIL",
-        "with QQQ: no line",
+        "with SPY: no line",
     ),
     (
         "928 [QB10]",
@@ -1982,6 +1983,59 @@ def test_a_check_on_changed_answers(steps: str, change: Change, verdict: str, re
     assert reason in line, line
     for secret in SECRETS:
         assert secret not in line, line
+
+
+#: What every real app has and the test data may not: a FAIL on yours, a SKIP on an app that runs on
+#: test data.
+NO_DATA: list[tuple[str, Change, str]] = [
+    ("2 [M0]", _set("/backups", "backups", to=[]), "no app-"),
+    (
+        "2 [M0]",
+        _set("/backups", "backups", to=[{"name": "app-20261219T120000Z.db", "kind": "app"}]),
+        "no bars-",
+    ),
+    ("686 [DEF1-DEF11]", _set("/settings", "revision", to=0), "never saved"),
+    ("870 [QB4]", _set(UNIVERSE, "sectors", to=[{"members": 495}]), "1 sectors, expected 11"),
+    (
+        "1249 [AB4]",
+        _set("/watchlists", "watchlists", 1, "sections", 0, "symbols", to=["HRL-F4.TA"]),
+        "has no ",
+    ),
+    ("1250 [AB4]", _set(MTF_BARS, "bars", 0, "time", to="2024-01-02"), "expected 2023-02"),
+    (
+        "1251 [AB4]",
+        _set("/data-quality?symbol=TEVA.TA", to=_quality(0, 1_127)),
+        "expected about a fifth",
+    ),
+    ("1254 [AB5]", _set("/symbols", to=(200, [])), "CL=F is not in the universe"),
+    ("1519 [XY11b]", _set("/symbols/tase?query=TA-125", to=(200, [])), "TA-125 does not show"),
+    ("1520 [XY11b]", _set("/symbols/tase/ESLT.TA", "first", to="2024-08-05"), "from 2024-08-05"),
+    ("1530 [XY13]", _set("/ledger/performance", "benchmark", to=None), "not SPXTR"),
+    ("2092 [BT1]", _set(BOARD, "diversified", to=["SPY"]), "1 of 20 diversified"),
+]
+
+
+@pytest.mark.parametrize(("steps", "change", "reason"), NO_DATA)
+def test_what_the_test_data_does_not_have_fails_on_real_data_only(
+    steps: str, change: Change, reason: str
+) -> None:
+    answers = _good()
+    change(answers)
+    real = _line(steps, answers)
+    assert real.startswith(f"FAIL  {steps}  "), real
+    assert reason in real
+
+    answers["/health"] = (200, {"offline": True})
+    offline = _line(steps, answers)
+    assert offline.startswith(f"SKIP  {steps}  "), offline
+    assert reason in offline
+    assert "(this app runs on test data, OFFLINE=1)" in offline
+
+
+def test_a_wrong_answer_on_the_test_data_still_fails() -> None:
+    answers = {**_good(), "/health": (200, {"offline": True})}
+    _set(UNIVERSE, "sectors", to=[])(answers)
+    assert _line("870 [QB4]", answers).startswith("FAIL  870 [QB4]  ")
 
 
 def test_check_splits_reads_the_ledger_and_changes_nothing() -> None:

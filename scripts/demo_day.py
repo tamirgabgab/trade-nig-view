@@ -7,7 +7,8 @@ Run on your machine while ChartLab runs (the desktop shortcut or ``scripts/dev``
 
 Each check names its steps of ``HANDOFF.md`` and asks the app's own API at
 ``http://127.0.0.1:8000/api`` (no other host); it prints PASS, FAIL or SKIP (nothing of yours to
-check yet, and how to make it checkable) with a short reason. The report is saved to
+check yet, and how to make it checkable; or, on an app that runs on test data, ``OFFLINE=1``, what
+that data does not have) with a short reason. The report is saved to
 ``data/demo-day.txt`` (not in git), to paste into a Claude session: a reason holds counts, dates,
 the universe's symbols, market prices and ratios, never an amount of yours, a holding or a key;
 the checks of the ledger and the paper accounts say only a fixed phrase. Nothing of yours is
@@ -101,10 +102,11 @@ SAME_RETURN = 1e-9
 #: The leaderboard's profiles, and its ready list of diversified ETFs (BT1).
 LEADERBOARDS, DIVERSIFIED = ("position", "long_term", "swing", "day"), 20
 PLANNER = REPO / ".claude" / "skills" / "chartlab-planner" / "run.py"
-#: A Market plan taxed every year, whose answer carries the model's assumptions (UT7).
+#: A Market plan taxed every year, whose answer carries the model's assumptions (UT7); it starts
+#: after the test data's first bar, so it runs there too.
 PLAN = {
     "assets": [{"symbol": "SPY"}],
-    "deposits": [{"date": "2020-01-02", "amount": 10_000}],
+    "deposits": [{"date": "2021-03-01", "amount": 10_000}],
     "end": "2024-12-31",
     "taxes": {"timing": "yearly"},
 }
@@ -165,6 +167,14 @@ def need(ok: bool, reason: str) -> None:
     """A FAIL with ``reason`` unless ``ok``."""
     if not ok:
         raise Fail(reason)
+
+
+def need_data(api: Api, ok: bool, reason: str) -> None:
+    """:func:`need` for what every real app has and the test data may not (a symbol, a date): on an
+    app that runs on test data, a SKIP."""
+    if not ok and api.get("/health")["offline"]:
+        raise Skip(f"{reason} (this app runs on test data, OFFLINE=1)")
+    need(ok, reason)
 
 
 def q(value: str) -> str:
@@ -233,8 +243,13 @@ def _backups(api: Api) -> str:
     daily = [b for b in found["backups"] if BACKUP_NAME.match(b["name"])]
     apps = [b for b in daily if b["kind"] == "app"]
     bars = [b for b in daily if b["kind"] == "bars"]
-    need(bool(apps), "no app-<time>Z.db in data/backups (the first is made a minute after start)")
-    need(
+    need_data(
+        api,
+        bool(apps),
+        "no app-<time>Z.db in data/backups (the first is made a minute after start)",
+    )
+    need_data(
+        api,
         bool(bars),
         "no bars-<time>Z.db in data/backups (bars.db is backed up weekly, or as Settings > "
         "Storage sets)",
@@ -348,7 +363,7 @@ def _tase_intraday_odds(api: Api) -> str:
 
 def _saved_settings(api: Api) -> str:
     revision = api.get("/settings")["revision"]
-    need(revision > 0, "Settings were never saved: nothing you changed is in app.db yet")
+    need_data(api, revision > 0, "Settings were never saved: nothing you changed is in app.db yet")
     old = [r["name"] for r in api.get("/research") if r["updated_at"] < DEF6]
     default = DEFAULT_CALC.model_dump(mode="json")
     for name in old:
@@ -372,7 +387,8 @@ def _universe_facts(api: Api) -> str:
         sum(s["members"] for s in u["sectors"]) + u["unknown_sector"] == members,
         "the sectors' rows and 'Past members, or no sector' do not add up to the members",
     )
-    need(len(u["sectors"]) == SECTORS, f"{len(u['sectors'])} sectors, expected {SECTORS}")
+    sectors = len(u["sectors"])
+    need_data(api, sectors == SECTORS, f"{sectors} sectors, expected {SECTORS}")
     if (u["as_of"], u["since"]) == (MEMBERSHIP_AS_OF, RESEARCH_SINCE):
         need(
             (members, current, past) == MEMBERS,
@@ -382,7 +398,7 @@ def _universe_facts(api: Api) -> str:
     load = "Load pressed (its bars are kept current)" if u["loading"] else "Load not pressed yet"
     return (
         f"{members} members ({current} today, {past} past) since {u['since']}, the membership "
-        f"file as of {u['as_of']}; {len(u['sectors'])} sectors and {u['unknown_sector']} past or "
+        f"file as of {u['as_of']}; {sectors} sectors and {u['unknown_sector']} past or "
         f"no sector; ETFs {u['etfs_loaded']} of {u['etfs']}; {load}, {u['loaded']} members with "
         "daily bars"
     )
@@ -501,16 +517,16 @@ def _benchmarks(api: Api) -> str:
         auto = values("AAPL", indicator, "auto")
         need(any(v is not None for v in auto), f"{indicator} on AAPL with Auto: no line")
         need(same(auto, values("AAPL", indicator, "XLK")), f"{indicator} on AAPL: Auto is not XLK")
-        qqq = values("AAPL", indicator, "QQQ")
-        need(any(v is not None for v in qqq), f"{indicator} on AAPL with QQQ: no line")
-        need(not same(auto, qqq), f"{indicator} on AAPL: Benchmark QQQ changes nothing")
+        spy = values("AAPL", indicator, "SPY")
+        need(any(v is not None for v in spy), f"{indicator} on AAPL with SPY: no line")
+        need(not same(auto, spy), f"{indicator} on AAPL: Benchmark SPY changes nothing")
         for symbol in NO_BENCHMARK:
             need(
                 all(v is None for v in values(symbol, indicator, "auto")),
                 f"{indicator} on {symbol} with Auto: a line, expected none",
             )
     return (
-        "Rolling Beta, Correlation and Relative Strength on AAPL: Auto is XLK, and QQQ changes "
+        "Rolling Beta, Correlation and Relative Strength on AAPL: Auto is XLK, and SPY changes "
         f"them; no line on {', '.join(NO_BENCHMARK)} with Auto"
     )
 
@@ -585,7 +601,7 @@ def _funds_watchlist(api: Api) -> str:
         raise Skip(f"no watchlist '{FUNDS_LIST}': it is saved once at start, and one deleted stays")
     held = set(_held(funds))
     missing = sorted(set(FUNDS) - held)
-    need(not missing, f"{FUNDS_LIST} has no {', '.join(missing)}")
+    need_data(api, not missing, f"{FUNDS_LIST} has no {', '.join(missing)}")
     # Not the symbols you added: a count only.
     added = f" and {len(held) - len(FUNDS)} you added" if len(held) > len(FUNDS) else ""
     decimals = {s["symbol"]: s["decimals"] for s in api.get("/symbols")}
@@ -620,7 +636,7 @@ def _fund_bars(api: Api) -> str:
         bars = api.get(f"/bars?symbol={q(symbol)}&interval=1D&limit=50000")["bars"]
         need(bool(bars), f"{symbol}: no daily bars")
         first = str(bars[0]["time"])
-        need(first.startswith(month), f"{symbol} starts {first}, expected {month}")
+        need_data(api, first.startswith(month), f"{symbol} starts {first}, expected {month}")
         need(
             all(b["low"] <= b["open"] <= b["high"] and b["low"] <= b["close"] <= b["high"]
                 for b in bars),
@@ -663,7 +679,8 @@ def _unpriced_days(api: Api) -> str:
     need(hrl[0] > 0, "HRL-F4.TA: no open day without a bar")
     need(aapl[0] <= AAPL_GAP * aapl[1], f"{text('AAPL', aapl)} open days have no bar, expected 0")
     share = teva[0] / teva[1]
-    need(
+    need_data(
+        api,
         TEVA_GAP[0] <= share <= TEVA_GAP[1],
         f"{text('TEVA.TA', teva)} open days have no bar ({fmt(share, 'fraction')}), expected about "
         "a fifth",
@@ -675,6 +692,8 @@ def _unpriced_days(api: Api) -> str:
 
 
 def _mfi_negative_oil(api: Api) -> str:
+    known = {s["symbol"] for s in api.get("/symbols")}
+    need_data(api, OIL in known, f"{OIL} is not in the universe")
     start, end = MFI_SPAN
     body = {"symbol": OIL, "id": "mfi", "params": {"length": 14}, "start": start, "end": end}
     out = api.post("/indicators/compute", body)
@@ -797,7 +816,8 @@ def _tase_search(api: Api) -> str:
         hits = [f["symbol"] for f in found(query)]
         need(not hits, f"{what} finds {', '.join(hits)}, expected nothing")
     ta125 = {f["symbol"]: f for f in found("TA-125")}
-    need(
+    need_data(
+        api,
         "KSM-F74.TA" in ta125 and ta125["KSM-F74.TA"]["known"] is True,
         "TA-125 does not show KSM-F74.TA as In the universe",
     )
@@ -810,7 +830,9 @@ def _tase_search(api: Api) -> str:
 def _tase_preview(api: Api) -> str:
     eslt = api.get("/symbols/tase/ESLT.TA")
     need("Elbit" in eslt["info"]["name"], "ESLT.TA's card is not Elbit Systems")
-    need(eslt["first"].startswith(ESLT_FROM), f"ESLT.TA's daily bars from {eslt['first']}")
+    need_data(
+        api, eslt["first"].startswith(ESLT_FROM), f"ESLT.TA's daily bars from {eslt['first']}"
+    )
     need(eslt["info"]["decimals"] == SHARE_DECIMALS, "ESLT.TA is not shown with 2 decimals")
     # Yahoo repeats one open on 44 days of 2005: a share loses a few bars, a bond fund most.
     need(
@@ -884,7 +906,8 @@ def _ledger_returns(api: Api) -> str:
         math.isclose(view["growth"][0], start, rel_tol=TOLERANCE),
         "the portfolio's growth does not start at 100 and its first day's return",
     )
-    need(
+    need_data(
+        api,
         view["benchmark"] == DEFAULT_BENCHMARK and starts_at_one(view["benchmark_growth"]),
         f"the default benchmark is not {DEFAULT_BENCHMARK} from 100",
     )
@@ -1610,7 +1633,11 @@ def _yardstick(api: Api) -> str:
     one from before the roles has no account, a later one is judged by its account."""
     boards = [api.get(f"/leaderboard/{p}") for p in LEADERBOARDS]
     listed = boards[0]["diversified"]
-    need(len(listed) == DIVERSIFIED, f"{len(listed)} of {DIVERSIFIED} diversified ETFs are listed")
+    need_data(
+        api,
+        len(listed) == DIVERSIFIED,
+        f"{len(listed)} of {DIVERSIFIED} diversified ETFs are listed",
+    )
     empty = [s for s in listed if not api.get(f"/bars?symbol={q(s)}&interval=1D&limit=1")["bars"]]
     need(not empty, f"no daily bars yet: {', '.join(empty)}")
     runs = [b["run"] for b in boards if b["run"] is not None]
