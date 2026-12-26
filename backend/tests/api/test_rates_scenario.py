@@ -240,8 +240,9 @@ ALLOWED = {
     ("api/planner.py", "_rates_path"),
     # Buy the dip's cash (TY4): the scenario's rate when one is on, else history's.
     ("api/planner.py", "boi_rates"),
-    # The Equity tab's worlds (ES5): history's CPI, then each world's own drawn one.
-    ("api/equity_worlds.py", "history_of"),
+    # The Equity tab's lots, linked to the CPI that was (ES7), and its worlds (ES5): history's CPI,
+    # then each world's own drawn one.
+    ("api/equity_plan.py", "actual_cpi"),
     # The real portfolio's tax (XY14, XY15): a sale's real gain is indexed by the CPI that was.
     ("api/ledger_allocation.py", "indexes"),
     # The plan against reality (TY10): the months that passed follow the CPI that was published.

@@ -29,6 +29,9 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
         for name in ("objective", "losses"):
             now = getattr(default.planner, name).model_dump(mode="json")
             assert settings["planner"].pop(name) == now
+        assert settings["planner"].pop("study_nominal") is False  # ES7
+    if "equity" in settings:
+        assert settings["equity"].pop("linkage") == "currency"  # ES7
     return without_def12(settings)
 
 
