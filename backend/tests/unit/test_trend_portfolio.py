@@ -8,7 +8,7 @@ from typing import Any, cast
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.backtest import trend_portfolio as tp
@@ -331,11 +331,12 @@ def test_no_lookahead(seed: int, rhythm: tp.Rhythm, cut: int) -> None:
 
 @settings(max_examples=25, deadline=None)
 @given(seed=st.integers(0, 10_000), rhythm=st.sampled_from(RHYTHMS))
+@example(seed=123, rhythm="week")  # what is left after a sale is -1.8e-17 of the money (FLAKES.md)
 def test_never_more_than_the_money_and_costs_only_take(seed: int, rhythm: tp.Rhythm) -> None:
     a = assets(seed, 500, (0, 0, 60))
     p = tp.Point((10, 63), rhythm)
     paid, free = single(a, p, 300, 500), single(a, p, 300, 500, replace(COSTS, cost=0, slippage=0))
-    assert paid.held.min() >= 0
+    assert paid.held.min() >= -1e-12
     assert paid.held.max() <= 1 + 1e-12
     assert paid.equity[-1, 0] < free.equity[-1, 0]
     # What was realised is what the account made: the last close sells everything.
