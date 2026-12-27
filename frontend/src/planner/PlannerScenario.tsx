@@ -14,6 +14,14 @@ import { objectiveLabel, objectiveValue } from './objective.ts';
 
 type Solved = ScenarioResult['breakeven']['solved'][number];
 
+/** What the loan is at each price or equity solved (none of the other inputs has one). */
+function financed(loans: number[]): string[] {
+  if (loans.length === 0) return [];
+  return loans.some((share) => share > 0)
+    ? [`A loan of ${loans.map(percent).join(' or ')} of the price`]
+    : ['With no loan: all of the price is equity'];
+}
+
 /**
  * A breakeven's card: every value at which the two are equal, and who leads around them when
  * that is not one crossing (none in the range, several, or equal along a stretch of it).
@@ -29,10 +37,7 @@ function breakevenCard(
   if (solved === undefined) return []; // the pair has no such input
   const { solutions, ranges, loans } = solved;
   const plain = solutions.length === 1 && ranges.length === 2;
-  const under = [
-    ...(loans.length > 0 ? [`A loan of ${loans.map(percent).join(' or ')} of the price`] : []),
-    ...(plain ? [] : [whoLeads(ranges, names, show)]),
-  ];
+  const under = [...financed(loans), ...(plain ? [] : [whoLeads(ranges, names, show)])];
   return [
     [label, equalAt(solved, show, unit), note, under.length > 0 ? under.join('. ') : undefined],
   ];

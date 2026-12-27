@@ -10,9 +10,9 @@ import { freshStart } from './fixtures.ts';
 
 test.afterEach(saveDemo);
 
-/** The amount or the rate a text starts with: `−₪120,000.00` is -120000. */
+/** The amount or the rate a text starts with: `−₪120,000.00 each` is -120000. */
 const amount = (text: string | null) =>
-  Number((text ?? '').replace('−', '-').replace(/[₪,%+]/g, '')) || 0;
+  Number.parseFloat((text ?? '').replace('−', '-').replace(/[₪,%+]/g, '')) || 0;
 const card = (within: Locator, label: string | RegExp) =>
   within
     .locator('dl > div')
@@ -173,6 +173,132 @@ test('the loan to value along the apartment’s plan (CR2)', async ({ page }) =>
       await expect(chart).toBeVisible({ timeout: 60_000 });
       await chart.scrollIntoViewIfNeeded();
       await expect(chart).toContainText('%');
+    },
+  );
+});
+
+test('what reaches a goal, and what a withdrawal needs (CR3, CR4)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await freshStart(page);
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner', exact: true })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  const tab = async (name: string) => {
+    await planner.getByRole('tab', { name }).click();
+    return planner.getByRole('tabpanel', { name });
+  };
+  const run = (panel: Locator, name = 'Run') =>
+    panel.getByRole('button', { name, exact: true }).click();
+  const type = async (field: Locator, value: number) => {
+    await field.fill(value.toFixed(2));
+    await field.press('Tab');
+  };
+  const market = await tab('Market');
+  await market.getByLabel('Ticker 1').fill('aapl');
+  await market.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+
+  await demoStep(
+    page,
+    '2243',
+    'Market, Reaching a goal: the deposits, the return and the first day that reach a net amount',
+    async () => {
+      await run(market);
+      const net = card(market, 'Net value, real');
+      await expect(net).toHaveText(/₪/, { timeout: 60_000 });
+      const goal = Math.round(1.5 * amount(await net.textContent()));
+      const field = market.getByLabel('Goal ₪ net, real');
+      await field.scrollIntoViewIfNeeded();
+      await type(field, goal);
+      await market.getByRole('button', { name: 'Find what reaches it' }).click();
+      const monthly = card(market, 'Recurring deposits');
+      await expect(monthly).toHaveText(/each/, { timeout: 60_000 });
+      await expect(card(market, 'One-off deposit')).toHaveText(/₪/);
+      await expect(card(market, 'Constant yearly return')).toHaveText(/%/);
+      await expect(card(market, 'First day reached')).toHaveText('Not by the end');
+      // Typed into the plan, the amount found ends at the goal, and the goal is reached at the end.
+      await type(market.getByLabel('Recurring amount 1'), amount(await monthly.textContent()));
+      await run(market);
+      await expect
+        .poll(async () => Math.abs(amount(await net.textContent()) - goal), { timeout: 60_000 })
+        .toBeLessThan(5);
+      await expect(card(market, 'First day reached')).toHaveText(/\d{2}\/\d{2}\/\d{4}/);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2244',
+    'Compare, Breakeven values: the apartment’s price and the equity at which the two end equal',
+    async () => {
+      const compare = await tab('Compare');
+      await run(compare, 'Compare');
+      const heading = compare.getByRole('heading', { name: 'Breakeven values' });
+      await expect(heading).toBeVisible({ timeout: 60_000 });
+      await heading.scrollIntoViewIfNeeded();
+      const price = card(compare, 'Apartment price');
+      await expect(price).toHaveText(/₪/);
+      await expect(
+        compare.getByText(/A loan of .+ of the price|With no loan/).first(),
+      ).toBeVisible();
+      const equal = amount(await price.textContent());
+      const apartment = await tab('Apartment');
+      await type(apartment.getByLabel('Price ₪', { exact: true }), equal);
+      const equity = apartment.getByLabel('Equity ₪', { exact: true });
+      await type(equity, Math.min(equal, amount(await equity.inputValue())));
+      await tab('Compare');
+      await run(compare, 'Compare');
+      // The price found is where the two are equal: asked again it is the price itself.
+      await expect
+        .poll(
+          async () => Math.abs(amount(await card(compare, /^[^,]+ minus [^,]+$/).textContent())),
+          { timeout: 60_000 },
+        )
+        .toBeLessThan(5);
+      expect(Math.abs(amount(await price.textContent()) - equal)).toBeLessThan(1);
+    },
+  );
+
+  const withdraw = await tab('Withdraw');
+  const tax = card(withdraw, 'Tax paid');
+  await demoStep(
+    page,
+    '2245',
+    'Withdraw, Return needed: the lowest constant return with which the withdrawals last',
+    async () => {
+      await withdraw.getByLabel('The account grows by').selectOption('assumed');
+      await withdraw.getByLabel('Amount ₪ a month, net').fill('12000');
+      await run(withdraw);
+      const needed = card(withdraw, 'Return needed');
+      await expect(needed).toHaveText(/%/, { timeout: 60_000 });
+      const rate = amount(await needed.textContent());
+      await type(withdraw.getByLabel('Yearly return %'), rate + 0.01);
+      await run(withdraw);
+      await expect(card(withdraw, 'Lasts')).toHaveText(/^All/, { timeout: 60_000 });
+      await type(withdraw.getByLabel('Yearly return %'), rate - 0.01);
+      await run(withdraw);
+      await expect(card(withdraw, 'The money ends')).toBeVisible({ timeout: 60_000 });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2246',
+    'Withdraw by the law: the day the capital was bought links its cost, and lowers the tax',
+    async () => {
+      await tab('Market');
+      await market.getByLabel('Taxed on').selectOption('law');
+      await tab('Withdraw');
+      await run(withdraw);
+      await expect(withdraw.getByText(/one purchase at its average cost/)).toBeAttached();
+      const before = amount(await tax.textContent());
+      await withdraw.getByLabel('Capital bought on', { exact: true }).fill('15/01/2003');
+      await run(withdraw);
+      await expect
+        .poll(async () => amount(await tax.textContent()), { timeout: 60_000 })
+        .toBeLessThan(before);
+      await expect(withdraw.getByText(/its index moved, the CPI by/)).toBeAttached();
     },
   );
 });

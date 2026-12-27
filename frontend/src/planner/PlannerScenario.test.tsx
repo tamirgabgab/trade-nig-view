@@ -74,6 +74,21 @@ describe('PlannerScenario’s breakeven cards (CR1)', () => {
     );
   });
 
+  it('says that a price under the equity is bought with no loan (CR3)', () => {
+    show([
+      {
+        input: 'price',
+        solutions: [500_000],
+        ranges: [
+          { low: 150_000, high: 500_000, leader: 'x' },
+          { low: 500_000, high: 4_500_000, leader: 'y' },
+        ],
+        loans: [0],
+      },
+    ]);
+    expect(card('Apartment price')).toHaveTextContent('With no loan: all of the price is equity');
+  });
+
   it('says the loan at each price the two are equal at (CR3)', () => {
     show([
       {

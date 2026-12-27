@@ -760,7 +760,7 @@ def test_the_laws_caps_table() -> None:
     page = (LEARN / "cost-basis.md").read_text(encoding="utf-8")
     rows = [(130, 100, 120), (110, 100, 120), (130, 100, 90), (95, 100, 90)]
     for price, paid, linked in rows:
-        by_law = float(taxable(price, paid, linked))
+        by_law = float(taxable(*(np.array([float(x)]) for x in (price, paid, linked)))[0])
         assert by_law == price - np.median([price, paid, linked])
         without = f"{price - linked}".replace("-", MINUS)
         assert f"| {price} | {paid} | {linked} | **{by_law:.0f}** | {without} |" in page
