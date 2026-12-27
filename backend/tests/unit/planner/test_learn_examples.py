@@ -23,6 +23,7 @@ from app.models.bars import FloatArray
 from app.planner import fan, tracking
 from app.planner.breakeven_map import APPRECIATIONS, MARKET_RETURNS
 from app.planner.breakeven_map import cell as map_cell
+from app.planner.capital_gains import taxable
 from app.planner.constant import Case, Terms
 from app.planner.constant import returns as constant_returns
 from app.planner.constant import run as constant_run
@@ -30,6 +31,7 @@ from app.planner.constant_data import POINTS
 from app.planner.deposit_rules import Rates, averaging, dip, glide
 from app.planner.deposits import Deposit, Recurring, add_months, day_number, expand
 from app.planner.explain import forced_sale, lead, shapley, yearly_correlation
+from app.planner.goal import first_reached
 from app.planner.home import Betterment, HomePlan, HomeSeries, RentMode, rate_stress, run_home
 from app.planner.inflation import CpiPath, assumed_cpi
 from app.planner.market import Fees, Taxes, TaxTiming, run_market
@@ -48,7 +50,7 @@ from app.planner.risk import (
 )
 from app.planner.scenario import Account, Side, run_pair
 from app.planner.scenario_data import Change, build, difference, growing_asset
-from app.planner.study import YEAR_DAYS, effective_samples, win_probability
+from app.planner.study import YEAR_DAYS, crossings, effective_samples, win_probability
 from app.planner.study import breakeven as study_breakeven
 from app.planner.tax_presets import PURCHASE
 from app.planner.waterfall import option_steps
@@ -56,7 +58,7 @@ from app.planner.withdraw import Home as WHome
 from app.planner.withdraw import Lots, Needs, Part, Rule, Sale, run_parts
 from app.planner.withdraw import Plan as WPlan
 from app.planner.withdraw import run as wrun
-from app.planner.withdraw_study import horizon, reverse, stack, sustainable
+from app.planner.withdraw_study import horizon, needed_return, reverse, stack, sustainable
 from app.planner.xirr import xirr
 from tests.unit.planner.test_deposit_rules import stepped
 from tests.unit.planner.test_scenario import FLAT_CPI, NO_TAX, account, grower, home
@@ -754,6 +756,33 @@ def test_cost_basis_example() -> None:
     )
 
 
+def test_the_laws_caps_table() -> None:
+    page = (LEARN / "cost-basis.md").read_text(encoding="utf-8")
+    rows = [(130, 100, 120), (110, 100, 120), (130, 100, 90), (95, 100, 90)]
+    for price, paid, linked in rows:
+        by_law = float(taxable(price, paid, linked))
+        assert by_law == price - np.median([price, paid, linked])
+        without = f"{price - linked}".replace("-", MINUS)
+        assert f"| {price} | {paid} | {linked} | **{by_law:.0f}** | {without} |" in page
+
+
+def test_the_return_a_plan_needs() -> None:
+    months = np.arange(1, 241) / 12
+
+    def annuity(rate: float) -> float:
+        return float((5_000 * (1 + rate) ** -months).sum()) - 1_000_000
+
+    plain, taxed = (
+        crossings(needed_return(
+            WPlan(1_000_000, cost_share=0.5, amount=5_000, indexed=False, gains_tax=tax),
+            growing(240, 0.0), None, None,
+        ))[0]
+        for tax in (0.0, 0.25)
+    )  # fmt: skip
+    assert plain == pytest.approx(root(annuity, 0.0, 0.1), abs=2e-5)
+    shows("sustainable-withdrawals", f"**{pct(plain)}** a\nyear", f"**{pct(taxed)}** when half")
+
+
 def test_sustainable_withdrawals_example() -> None:
     """Two worlds of ten years from 1,200,000, all of it cost: one never moves, one halves in its
     first month. 5,000 a month lasts in both, 10,000 in one."""
@@ -1095,6 +1124,44 @@ def test_constant_rates_page() -> None:
         f"At a market return of {pct(same)}",
         f"{MINUS}₪{money(-gap(same))}",
         f"computed at {POINTS} points",
+    )
+
+
+# ---------------------------------------------------------------- reaching-a-goal.md (CR3)
+
+
+def test_reaching_a_goal_page() -> None:
+    start, end, goal = date(2020, 1, 1), date(2030, 1, 1), 400_000
+    first, last = day_number(start), day_number(end)
+
+    def net(once: float, monthly: float, sold: date = end, rate: float = 0.06) -> float:
+        deposits = [Deposit(start, 100_000 * once)]
+        deposits += [Deposit(add_months(start, k), 1_000 * monthly) for k in range(120)]
+        deposits = [d for d in deposits if d.amount > 0 and d.day < sold]
+        market = [growing_asset(rate, first, last)]
+        flat = assumed_cpi(first, last, mu=0.0)
+        return run_market(market, deposits, sold, fees=Fees(), taxes=Taxes(), cpi=flat).net_value
+
+    once, monthly, both = net(1, 0), net(0, 1), net(1, 1)
+    assert once == pytest.approx(100_000 + 0.75 * (100_000 * 1.06 ** (3653 / 365.25) - 100_000))
+    more, lump = (goal - once) / monthly, (goal - monthly) / once
+    assert net(1, more) == pytest.approx(goal)
+    assert net(lump, 1) == pytest.approx(goal)
+    rate = root(lambda r: net(1, 1, rate=r) - goal, 0.0, 0.2)
+    dates = [add_months(start, k) for k in range(121)]
+    reached = first_reached(lambda day: net(1, 1, day) >= 250_000, start, dates, end)
+    assert reached is not None
+    assert net(1, 1, reached) >= 250_000 > net(1, 1, reached - timedelta(days=1))
+    assert max(net(1, 1, day) for day in dates[1:]) < goal
+    shows(
+        "reaching-a-goal",
+        f"₪{money(once)} |",
+        f"₪{money(monthly)} |",
+        f"₪{money(both)} |",
+        f"= {more:.3f}$, so **₪{money(1_000 * more)}**",
+        f"= {lump:.3f}$, so **₪{money(100_000 * lump)}**",
+        f"**{pct(rate)}**",
+        f"**{reached.day} {reached:%B %Y}**",
     )
 
 

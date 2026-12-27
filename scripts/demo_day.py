@@ -1779,6 +1779,63 @@ def _constant_rates(api: Api) -> str:
     )
 
 
+def _typed_back(api: Api) -> str:
+    """What is solved, typed back (CR3): the deposits, the first day and the apartment's price."""
+    path = "/planner/market"
+    plan = {
+        "assets": [{"symbol": "SPY"}], "use_fx": False, "end": "2024-12-01",
+        "deposits": [{"date": "2021-03-01", "amount": 50_000}],
+        "recurring": [{"start": "2021-04-01", "amount": 1_000, "count": 40}],
+    }  # fmt: skip
+    net = api.post(path, plan)["summary"]["net_value_real"]
+    goal = 1.5 * net
+    got = api.post(f"{path}/goal", {**plan, "goal": goal})
+    need(abs(got["net"] - net) < 1.0, "the goal's plan is not the plan that Run shows")
+    for key in ("recurring", "one_off"):
+        times = got[key]["solutions"]
+        need(len(times) == 1, "there is no single amount of the deposits that ends at the goal")
+        name = {"recurring": "recurring", "one_off": "deposits"}[key]
+        rows = [{**row, "amount": row["amount"] * times[0]} for row in plan[name]]
+        there = api.post(path, {**plan, name: rows})["summary"]["net_value_real"]
+        need(abs(there - goal) < 1.0, "the deposits found do not end at the goal")
+    half = 0.5 * net
+    day = api.post(f"{path}/goal", {**plan, "goal": half})["reached"]
+    need(day is not None, "half of what the plan ends at is never reached")
+    sold = api.post(path, {**plan, "end": day})["summary"]["net_value_real"]
+    need(sold >= half - 1.0, "a sale on the first day found does not give the goal")
+    price = api.post("/planner/run", PAIR)["breakeven"]["price"]
+    if price is None:
+        return "an SPY plan ends at its goal with the deposits found; no price makes the pair equal"
+    home = PAIR["x"]["home"]
+    equity = min(home["equity"], price)
+    pair = {**PAIR, "x": {**PAIR["x"], "home": {**home, "price": price, "equity": equity}}}
+    need(abs(api.post("/planner/run", pair)["difference"]) < 5.0, "the price found is not equal")  # noqa: PLR2004 - shekels
+    return (
+        "an SPY plan ends at its goal with the deposits found, and the apartment's price is equal"
+    )
+
+
+def _return_needed(api: Api) -> str:
+    """The return a withdrawal needs, by the law and with a purchase date (CR3, CR4), typed back."""
+    plan = {
+        "start": "2020-01-15", "months": 240, "capital": 1_000_000, "cost_share_pct": 60,
+        "rule": {"kind": "fixed", "amount": 6_000},
+        "market": {"taxes": {"base": "law"}}, "inflation": {"mean_pct": 2},
+    }  # fmt: skip
+
+    def at(rate: float, bought: str | None = "2010-01-15") -> dict[str, Any]:
+        returns = {"mode": "assumed", "yearly_pct": rate}
+        return api.post("/planner/withdraw", {**plan, "returns": returns, "bought": bought})
+
+    rates = at(5)["needed_return"]["solutions"]
+    need(len(rates) == 1, "no single return makes the withdrawals last")
+    need(at(100 * rates[0] + 0.01)["summary"]["depleted_month"] is None, "they end at that return")
+    need(at(100 * rates[0] - 0.01)["summary"]["depleted_month"] is not None, "less is enough too")
+    since, today = at(5)["summary"]["tax"], at(5, bought=None)["summary"]["tax"]
+    need(since < today, "ten years of the CPI before the plan did not lower its tax")
+    return "typed back, the return just lasts; the CPI since the purchase lowers the tax"
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -2315,6 +2372,10 @@ CHECKS: list[Check] = [
     Check("2188 [WV7]", "the page of each symbol held, by the ledger's own names", _a_symbol),
     Check("2197 [WV8]", "where the portfolio's numbers come from, step by step", _explained),
     Check("2238 [CR2]", "an apartment against SPY at constant rates", _constant_rates),
+    Check(
+        "2248 [CR3]", "what reaches a goal, and the price that is equal, typed back", _typed_back
+    ),
+    Check("2249 [CR4]", "the return a withdrawal needs, by the law", _return_needed),
 ]
 
 

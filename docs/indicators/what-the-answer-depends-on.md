@@ -10,7 +10,7 @@ early, or in a hurry, would the answer be the same?"*
 
 Five tools, each for one of these:
 - **the return by source** splits the apartment's yearly return into appreciation, rent, the mortgage and costs;
-- **breakeven rates** find the value of one input at which the two options end equal;
+- **breakeven values** find the value of one input at which the two options end equal;
 - **the sensitivity** moves one input a little and reports how far the answer moves;
 - **who leads, and from when** follows both options over every month you might sell in;
 - **liquidity** shows what a forced sale would leave.
@@ -46,7 +46,7 @@ $v(\varnothing) = 0$.
 
 ### Breakeven
 
-A breakeven rate is the value $\beta^*$ of one input at which the two options end equal:
+A breakeven is the value $\beta^*$ of one input at which the two options end equal:
 
 $$
 \Delta(\beta^*) = W_A(\beta^*) - W_B(\beta^*) = 0
@@ -54,7 +54,7 @@ $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $\beta$ | the input being searched: the apartment's constant yearly appreciation, the market's constant yearly return, a number of points added to every track's rate, or a multiple of the rent | — |
+| $\beta$ | the input being searched: the apartment's constant yearly appreciation, the market's constant yearly return, a number of points added to every track's rate, a multiple of the rent, the apartment's price, or the equity put into it | — |
 | $\Delta(\beta)$ | the difference of the end values when that input is $\beta$ and everything else is as entered | ₪ |
 | $\beta^*$ | the breakeven value | — |
 
@@ -65,6 +65,23 @@ card then lists them all ("−32.91% or 4.55%") and says who is ahead on each st
 equal for a stretch (two drawdowns of nothing), its two ends are listed. "None in range"
 means one option leads at every point read, and the card names it; "Equal at every value" means the two never differ
 by half an agora. Two crossings between the same two neighbouring points are not seen.
+
+**The price and the equity** are searched when exactly one of the two options holds an apartment. A new price
+$P$ keeps the equity as entered, up to the whole price, and the rest is borrowed; a new equity keeps the price. Either
+way every track of the loan is multiplied by one factor, so the split between them stays:
+
+$$
+\text{factor} = \frac{P - \min(\text{equity},\ P)}{\text{the loan as entered}}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $P$ | the price tried, from a tenth of the price entered to three times it | ₪ |
+| $\text{equity}$ | the part of the price paid in cash | ₪, up to $P$ |
+| $\text{factor}$ | what every track's amount is multiplied by | 0 or more |
+
+The purchase tax follows its table on the new price, and what depends on the value (upkeep, the sale) follows it. The rent
+stays as entered. The card says what share of the price is then borrowed: the search does not stop at a bank's limit.
 
 ### The sensitivity
 
@@ -169,7 +186,7 @@ strong positive one.
   orders buys.
 - **The mortgage's share can be negative even when borrowing pays.** It also counts the orders in which the
   apartment does not yet earn its rent or its appreciation, and there a loan only costs.
-- **Compare each breakeven rate with what you expect.** "The apartment needs 6.25 % a year of appreciation to
+- **Compare each breakeven with what you expect.** "The apartment needs 6.25 % a year of appreciation to
   match the market" is a question you can judge; the Planner makes no forecast.
 - **The tornado chart** sorts the inputs by how far they move the answer. The top bar is the assumption to think
   hardest about. A bar that crosses zero far enough to flip the sign of "A minus B" means that input alone decides
@@ -221,7 +238,7 @@ close to normal with standard deviation $1/\sqrt{n_y - 3}$. The interval is buil
 
 - **The shares are an accounting convention.** Another fair-sounding rule would split the return differently; the
   Shapley value is the one that adds up and treats the sources alike.
-- **One input at a time.** The sensitivity and the breakeven rates hold everything else fixed, though in life
+- **One input at a time.** The sensitivity and the breakevens hold everything else fixed, though in life
   rates, prices and rents move together.
 - **Exits are checked every few months**, not every month, so "stays ahead from" is right to within that step.
 - **The discount is a guess.** Nobody knows what a forced sale costs until it happens; 10 % is a field, not a fact.

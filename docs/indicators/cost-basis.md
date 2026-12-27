@@ -96,6 +96,48 @@ $$
 What a sale leaves now has a kink at every lot, but it still rises with $\psi_k$, so the fraction is found by
 Newton steps on the slope of the lot the sale ends in, inside a bracket every step narrows. Money put in later (a rent surplus, an apartment's sale) is a new lot, sold last.
 
+### By the law: the caps
+
+By the law a cost is not simply raised by its index. A rise of the index larger than the gain only cancels it, and
+does not make a loss; a fall of the index is not a gain. Both are one rule, on each lot alone:
+
+$$
+\text{gain}_j = \text{price}_j - \operatorname{median}\big(\text{price}_j,\ \text{paid}_j,\ \text{linked}_j\big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\text{price}_j$ | what lot $j$ sells for after the commission | ₪ |
+| $\text{paid}_j$ | what it cost, its reinvested dividends included | ₪ |
+| $\text{linked}_j$ | that cost moved by its index: the CPI for a shekel asset, the dollar's rate for a dollar asset | ₪ |
+| $\text{gain}_j$ | its taxed result: a gain above 0, a loss below it | ₪ |
+
+| Sells for | Paid | Linked | Taxed result | Without the caps |
+|---|---|---|---|---|
+| 130 | 100 | 120 | **10** | 10 |
+| 110 | 100 | 120 | **0** | −10 |
+| 130 | 100 | 90 | **30** | 40 |
+| 95 | 100 | 90 | **0** | 5 |
+
+So the two costs travel with every lot through the withdrawals, and a sale is taxed on the lots it takes. The caps can move
+a plan's tax either way: a dollar that fell no longer adds gain, and an index that outran a lot no longer makes a loss.
+
+### When the capital was bought
+
+A cost is linked from the day it was paid. **Capital bought on** is the average day of the capital's purchases, and
+the cost starts the plan already moved by what its index did until the first day:
+
+$$
+\text{linked}_0 = \text{cost}_0 \cdot \frac{\text{index on the first day}}{\text{index on the purchase day}}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\text{linked}_0$ | the cost on the plan's first day, raised by the index of the tax base | ₪ |
+
+Left empty, the two days are the same and nothing is added. On the nominal base there is no index, and the date changes
+nothing.
+
 On the day of the handover a lot's cost is what the Market tab would tax it on, so selling everything that day pays
 exactly the Market tab's tax:
 
@@ -145,6 +187,8 @@ regulations on the capital gain of traded securities, and Income Tax Circular 22
 ## Limits
 
 - The cost share is a guess the user makes: the bounds are always shown so it cannot hide.
+- One average purchase day stands for all of the capital's purchases. The index did not move evenly, so it is an
+  approximation; the caps too are then on the average.
 - The order of sale is first in, first out only; another order cannot be chosen.
 - A loss is carried within the plan; losses from outside it are not known.
 - The surtax on high incomes is only in Compare's [constant rates](learn:constant-rates). Tax rules change; the numbers are a model, not tax advice.

@@ -234,8 +234,9 @@ ALLOWED = {
     # A crisis played first (TY6): history's CPI and rate over its months, refused with a
     # scenario (``app.planner.paths.stress_refusal``).
     ("planner/crises.py", "series_of"),
-    # The past: an apartment bought before the plan is indexed by what happened.
-    ("api/withdraw.py", "home_cost"),
+    # The past: an apartment, or a capital (CR4), bought before the plan is indexed by what
+    # happened.
+    ("api/withdraw.py", "published_rise"),
     # History drawn beside the scenario, to see one against the other.
     ("api/planner.py", "_rates_path"),
     # Buy the dip's cash (TY4): the scenario's rate when one is on, else history's.

@@ -194,6 +194,13 @@ every year.
   in shekels of the first deposit's day. The lines are before the costs and the tax of the sale, so they end above the
   net values over them. Under **Buy the dip** the money still waiting in cash is not drawn: the lines are of what was
   bought. The pointer reads the values of a day, a sideways drag zooms, and **Download PNG** saves the chart.
+- **Reaching a goal** (after a run): **Goal: net value, real** is what you want in hand after the tax and the costs, in
+  shekels of the first deposit's day, and **Find what reaches it** looks for four things, each with the rest of the plan
+  as typed: the **Recurring deposits**, the **One-off deposit** (with none typed, one on the first day), the **Constant
+  yearly return** of every asset, and the **First day reached**, the first day a sale would have given it (looked for on
+  every month date, then day by day). Several one-off or recurring deposits are multiplied together, so the card
+  gives the multiple. A card says when nothing is needed, when nothing is enough, and every value when there is more
+  than one. It takes a few seconds, and follows each run after that. More in [Reaching a goal](learn:reaching-a-goal).
 - More in [XIRR](learn:xirr) and [Cost basis](learn:cost-basis).
 
 ## Apartment
@@ -278,7 +285,7 @@ it has none). See [Same money](learn:same-money).
   them spends, and each one tops up the difference into its own mix (or, without one, into the first other option's
   mix, A to D). So options A and B among three are not A and B alone: the top-up of each is to the most of all, not
   of the two. **Pair to study** (**Options A and B** by default, any two of them) chooses the two that the cards,
-  the breakeven rates, the lead, the regret, the sensitivity and the history's p(win) compare; another pair runs
+  the breakeven values, the lead, the regret, the sensitivity and the history's p(win) compare; another pair runs
   what is on screen again, and a pair already run comes back at once. Every option is ranked beside them: the
   **Every option** table (each one's end value, end value real, its score by the objective and its place, a tie
   sharing it) after **Compare**, and **Every option ranked** (P(best): the share of the starts or worlds where it
@@ -298,8 +305,11 @@ it has none). See [Same money](learn:same-money).
   then. The results: each option's end value and yearly return, the net worth over time, the
   sensitivity of the gap to ±1 point of growth, mortgage rate and market return, ±10 % of rent and ±5 points of
   tax, a split of the apartment's result into appreciation, rent, leverage and costs, and who leads at each
-  possible exit. **Breakeven** lists every value of an input at which the two end equal; when it is not one value,
-  the card says who is ahead on each stretch (**Equal at every value**: the two never differ).
+  possible exit. **Breakeven values** lists every value of an input at which the two end equal: the appreciation, the
+  market's return, the mortgage rates, the rent and, when exactly one of the two holds an apartment, the **Apartment
+  price** (your equity as entered, the rest borrowed) and the **Equity** put into the price as entered (with a loan),
+  each with the share of the price that is then borrowed. When it is not one value, the card says who is ahead on
+  each stretch (**Equal at every value**: the two never differ).
 - **History:** **First start**, **Last start** (empty: as far as the data goes), **A start every** (1, 3, 6 or 12
   months) and **Move the tracks' rates with the Bank of Israel rate of each start** (it needs **Actual (Bank of
   Israel)** rates in the Apartment tab: your rates are then today's quotes, and a fixed or variable track that is
@@ -454,7 +464,9 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 - **The account:** **The account is** (**A capital I enter**, or **What the Market tab's plan accumulated**, its
   lots sold first-in first-out from the plan's end day: the oldest lot first within each asset, each lot taxed on
   its own, so its capital and cost are not typed and there are no bounds). For a capital: **Starting capital ₪**,
-  **Cost share %** (the part of the capital that is cost, not gain; the rest is gain, taxed when sold) and **The
+  **Cost share %** (the part of the capital that is cost, not gain; the rest is gain, taxed when sold), **Capital
+  bought on** (optional: the average day it was bought, from which its cost is linked to the CPI or the dollar as the
+  Market tab's **Taxed on** says; empty links it from the first day, and on the nominal gain it changes nothing) and **The
   account grows by** (the Market tab's mix over history from the start day, or an assumed **Yearly return %**, an
   effective yearly rate in shekels, the same every month; both with the Market tab's fees and taxes).
 - **Include an apartment I own:** adds an apartment held from the first day: **Value today ₪**, **It grows by** (an
@@ -493,10 +505,12 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   the start of its month. A pension lowers what a fixed amount, guardrails or a target sell, and adds to the income
   of the share rules. The results add **Needs paid** and its column by year.
 - Each month: dividends join the cost, the fee is paid, and a share of every holding is sold; the tax is on the
-  gain of what is sold, less any loss carried, and nothing is refunded.
+  gain of what is sold, less any loss carried, and nothing is refunded. **By the law** an index rise above a lot's gain
+  only cancels it and a fall of the index adds none, lot by lot (a capital you enter is one lot at its average cost).
 - **Run:** the plan, plus the same plan with a cost share of 0 % and of 100 %, the bounds of the tax. With a
   fixed amount the bounds differ in how long the money lasts, with a target in what is sold, and with a percent only in
-  the income.
+  the income. **Return needed** is the lowest return, the same every year, with which the withdrawals last to the end
+  (a rule of a share alone has none: it pays less instead).
 - **Run history** and **Simulate**: every start (month) the mix's history allows, or simulated worlds, under **History
   and simulated worlds** (**The worlds' market**: cut from the mix's history in blocks of **Block, months**, so what
   moved together still does, in blocks of a random length or month by month, or a modelled market, **Estimate it
@@ -525,7 +539,7 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history and
   Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built; each
   savings vehicle runs alone beside the account. Its fields: **Until age** (from **Born on**; it sets **Years**),
-  **Capital on the first day ₪** with **Its cost share %**, **Study fund before its lock, tax %**, **Retirement age**
+  **Capital on the first day ₪** with **Its cost share %** and **Capital bought on**, **Study fund before its lock, tax %**, **Retirement age**
   (67; from it a study fund unlocks 3 years after its first deposit, not 6), and **Provident fund taken as**: a **Lump
   sum** (the default: 25 % of the real gain at any age) or an **Annuity** (untaxed from 60). Under History and
   simulated worlds, **Worlds** has its own default (500), and **Shift each world's mean by its uncertainty** is off

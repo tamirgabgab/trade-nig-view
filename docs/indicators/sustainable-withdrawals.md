@@ -133,6 +133,24 @@ of a share sells the same fraction of any capital, and guardrails and a target o
 it too, so the search needs an amount in shekels: a fixed amount, a typed target, or a dated need. Otherwise the
 results say it was not looked for.
 
+### The return needed
+
+The lowest constant yearly return with which the plan lasts, with its own rule, fees, tax and cost. For a flat amount
+with no fees and no tax it is the rate of an annuity:
+
+$$
+H_0 = \sum_{k=1}^{T} \frac{\text{net}_k}{(1 + r_{\text{needed}})^{k/12}}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $r_{\text{needed}}$ | the return needed: every asset grows at it, with no dividends, before the fees and the tax | a year, in shekels |
+| $\text{net}_k$ | what month $k$ asks for | ₪ |
+
+With fees and tax there is no closed form: the plan is run at returns from −50 % to 100 % a year, and each change
+between lasting and not lasting is narrowed to a thousandth of a percent. A rule of a share has no return needed: it pays less
+instead of running out, unless a dated need is owed too.
+
 ### The order of the months
 
 The same months of the market in reverse order, the CPI as it was. With no fees and no tax on the way, a percent
@@ -229,11 +247,17 @@ The rules that move, on **1,200,000** all of it cost, no tax and no costs, the C
 | VPW at 0 % real, bequest 400,000 | 1,000,000 over 24 months, flat | **25,000** a month, **400,000** left |
 | 12 % a year, floor 5 % | 1,000,000 halves in month 2 | **9,957** instead of 4,950 |
 
+The **return needed** for ₪5,000 a month from ₪1,000,000 over twenty years, not raised with the CPI: **1.89 %** a
+year with no tax, and **3.84 %** when half of the capital is gain and the tax is 25 %.
+
 Three starts of ten years, one ending in month 80: at 95 % the horizon is the third longest, **79** months.
 
 ## How to read it
 
 - **Lasts in** is $\text{paying}(T)$ at the cost share entered; its note gives the two tax bounds.
+- **Return needed** is not a forecast. A plan whose return needed is far below what you believe has room; one that
+  needs more than the market ever gave over such a term does not. It assumes the same return every year, so a bad
+  first decade needs more than it says.
 - **The histogram** counts what is left at the end, as a percent of the start or in shekels. The ones that ran out
   are a bar of their own; with an apartment they still hold its worth and stay among the bars.
 - **Still paying, by year** falls where realizations run out; the band is the two tax bounds.

@@ -19,9 +19,22 @@ from tests.unit.test_demo_day import demo_day
 
 __all__ = ["rich_client"]
 
-#: The Planner skill's plan, a benchmark, the market, Ctrl+K's calculator and an apartment against
-#: SPY: no data of yours.
-ANYWHERE = {"910", "1449", "1724", "1740", "1825", "2069", "2080", "2122", "2143", "2238"}
+#: The Planner skill's plan, a benchmark, the market, Ctrl+K's calculator, an apartment against SPY
+#: and the Planner's solved values: no data of yours.
+ANYWHERE = {
+    "910",
+    "1449",
+    "1724",
+    "1740",
+    "1825",
+    "2069",
+    "2080",
+    "2122",
+    "2143",
+    "2238",
+    "2248",
+    "2249",
+}
 #: The checks of the ledger that the sample has rows for.
 LEDGER = {
     *("1528", "1733", "1750", "1773", "1812", "1839", "1854", "1868", "1883", "1884"),

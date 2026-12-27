@@ -96,6 +96,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "breakeven-map": "The breakeven map",
     # The pair at constant rates (CR2, ADR 0277).
     "constant-rates": "Constant rates",
+    # What reaches a net goal in a Market plan (CR3, ADR 0278).
+    "reaching-a-goal": "Reaching a goal",
     # The plan against reality (Phase TY, TY10, ADR 0211).
     "plan-against-reality": "The plan against reality",
     # The withdrawals (Phase J, ADR 0030).
