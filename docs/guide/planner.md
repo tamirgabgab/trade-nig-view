@@ -201,6 +201,8 @@ every year.
   every month date, then day by day). Several one-off or recurring deposits are multiplied together, so the card
   gives the multiple. A card says when nothing is needed, when nothing is enough, and every value when there is more
   than one. It may take a second or two, and follows each run after that. More in [Reaching a goal](learn:reaching-a-goal).
+
+  ![Reaching a goal: the deposits, the constant return and the first day](img/planner-market-goal.png)
 - More in [XIRR](learn:xirr) and [Cost basis](learn:cost-basis).
 
 ## Apartment

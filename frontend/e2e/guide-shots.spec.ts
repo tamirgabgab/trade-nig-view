@@ -1390,6 +1390,41 @@ test('planner', async ({ page }) => {
   await effect.screenshot(shot('planner-rate-scenario'));
 });
 
+test('planner: what reaches a goal', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await freshStart(page);
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner', exact: true })
+    .click();
+  const market = page
+    .getByRole('region', { name: 'Planner', exact: true })
+    .getByRole('tabpanel', { name: 'Market' });
+  await market.getByLabel('Ticker 1').fill('aapl');
+  await market.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await market.getByRole('button', { name: 'Run', exact: true }).click();
+  await market.getByLabel('Goal ₪ net, real').fill('400000');
+  await market.getByRole('button', { name: 'Find what reaches it' }).click();
+  const note = market.getByText(/Each card changes one thing/);
+  await note.waitFor({ timeout: 60_000 });
+  const heading = market.getByRole('heading', { name: 'Reaching a goal' });
+  await heading.evaluate((e) => {
+    e.scrollIntoView({ block: 'start' });
+  });
+  const top = await heading.boundingBox();
+  const bottom = await note.boundingBox();
+  if (top === null || bottom === null) throw new Error('no goal on screen');
+  await page.screenshot({
+    ...shot('planner-market-goal'),
+    clip: {
+      x: top.x - 12,
+      y: top.y - 12,
+      width: 820,
+      height: bottom.y + bottom.height - top.y + 24,
+    },
+  });
+});
+
 test('planner: where the end value comes from, the map and the fan', async ({ page }) => {
   test.setTimeout(180_000);
   await freshStart(page);

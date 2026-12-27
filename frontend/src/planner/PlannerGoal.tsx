@@ -94,7 +94,7 @@ export function PlannerGoal({ request, run }: { request: MarketRequest; run: num
     <>
       <h2 className={styles.heading}>Reaching a goal</h2>
       <form
-        className={styles.grid}
+        className={styles.goal}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();

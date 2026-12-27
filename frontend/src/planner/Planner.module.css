@@ -730,6 +730,22 @@
   }
 }
 
+/* A goal and its button, on one line (CR3). */
+.goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.goal label {
+  display: grid;
+  gap: var(--space-1);
+  width: 220px;
+  color: var(--color-text);
+}
+
 /* The option switch of the Market and the Apartment tabs. */
 .slot {
   display: flex;
