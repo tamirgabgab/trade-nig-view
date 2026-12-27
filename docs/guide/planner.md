@@ -200,7 +200,7 @@ every year.
   yearly return** of every asset, and the **First day reached**, the first day a sale would have given it (looked for on
   every month date, then day by day). Several one-off or recurring deposits are multiplied together, so the card
   gives the multiple. A card says when nothing is needed, when nothing is enough, and every value when there is more
-  than one. It takes a few seconds, and follows each run after that. More in [Reaching a goal](learn:reaching-a-goal).
+  than one. It may take a second or two, and follows each run after that. More in [Reaching a goal](learn:reaching-a-goal).
 - More in [XIRR](learn:xirr) and [Cost basis](learn:cost-basis).
 
 ## Apartment

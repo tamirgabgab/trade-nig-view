@@ -2373,9 +2373,9 @@ CHECKS: list[Check] = [
     Check("2197 [WV8]", "where the portfolio's numbers come from, step by step", _explained),
     Check("2238 [CR2]", "an apartment against SPY at constant rates", _constant_rates),
     Check(
-        "2248 [CR3]", "what reaches a goal, and the price that is equal, typed back", _typed_back
+        "2247 [CR3]", "what reaches a goal, and the price that is equal, typed back", _typed_back
     ),
-    Check("2249 [CR4]", "the return a withdrawal needs, by the law", _return_needed),
+    Check("2248 [CR4]", "the return a withdrawal needs, by the law", _return_needed),
 ]
 
 

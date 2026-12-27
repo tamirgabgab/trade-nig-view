@@ -580,7 +580,7 @@ user's machine.
   with a table of the same worlds with and without it.
 - Up to four options in Compare (TY7): Add an option gives options C and D in the Apartment, Market and Withdraw
   tabs; every option is topped up to the largest spending of all of them on each day, a pair to study takes the
-  cards, the breakeven rates and the sensitivity, and every option is ranked after a run (its end value and score),
+  cards, the breakevens and the sensitivity, and every option is ranked after a run (its end value and score),
   over history and over the worlds (P(best), P(X > Y), the median); the win map names the best option of each cell
   and the histogram draws a panel per option.
 - Compare's charts (TY8, TY9): after Run history or Simulate, each option's real net worth by month as P10 to P90
@@ -594,6 +594,11 @@ user's machine.
   difference; the difference against any one input with every point the two are equal at; six special cases (no loan, no
   taxes, no inflation and others); a refinancing on the way and the surtax in the year of the sale. The Apartment tab
   draws the loan to value.
+- What reaches a goal (CR3): after a Market run, a net amount to reach gives the recurring deposits, the one-off sum
+  and the constant return that end at it, and the first day a sale would have given it. Compare's breakevens add the
+  apartment's price and the equity; a withdrawal plan shows the lowest constant return it needs to last.
+- Withdrawals by the law (CR4): the law's caps on every lot (an index rise above the gain only cancels it, a fall of the
+  index is not a gain), and the average day a capital was bought, from which its cost is linked.
 - A withdrawal plan against reality (TY10): Withdraw's Track this plan saves a simulated plan with its fan; the
   Planner's Track tab takes the actual balance month by month, typed or read from the portfolio, and shows it on the
   saved fan with its percentile, the share of the plan's worlds lasting from today against at the save, the months

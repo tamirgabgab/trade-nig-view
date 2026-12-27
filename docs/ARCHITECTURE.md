@@ -471,11 +471,12 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `withdraw_retire` | `/planner/withdraw/retire/study`, `/planner/withdraw/retire/simulate` | Both phases of a retirement plan on every start and world, each vehicle alone, and the months drawn past the data (ADR 0099) |
 | `home` | `/planner/home`, `/planner/tax-presets` | The apartment and mortgage; built-in tax tables (ADR 0020, 0025) |
 | `scenario` | `/planner/run`, `/planner/study` | Two options on the same money; every start in history (ADR 0021, 0023) |
+| `market_goal` | `/planner/market/goal` | What reaches a net goal in the market account: the deposits, a constant return and the first day (ADR 0278) |
 | `scenario_constant` | `/planner/constant` | An apartment against the market with every rate constant: the parts of the difference and the difference along one input (ADR 0277) |
 | `simulate` | `/planner/simulate` | A scenario over simulated worlds (ADR 0022) |
 | `jobs` | `/planner/withdraw/retire/{study,simulate}/job`, `/planner/simulate/job`, `/planner/jobs/{id}` (GET, DELETE), `/planner/withdraw/jobs/{id}`, `/planner/simulate/jobs/{id}` | The long runs in the background: the share done, the time left, a stop, and the result or the error as the synchronous endpoint gives it; one at a time (ADR 0102) |
 | `scenarios` | `/planner/scenarios` | Saved planner scenarios, stored as the page sends them (ADR 0024) |
-| `withdraw` | `/planner/withdraw` | A withdrawal plan at its cost share and the two tax bounds (ADR 0026, 0027, 0029) |
+| `withdraw` | `/planner/withdraw` | A withdrawal plan at its cost share and the two tax bounds, and the constant return it needs to last (ADR 0026, 0027, 0029, 0278) |
 | `withdraw_study` | `/planner/withdraw/study`, `/planner/withdraw/simulate` | One withdrawal plan over every start or over simulated worlds (ADR 0028) |
 | `tracked` | `/planner/tracked` (GET), `/planner/tracked/{name}` (GET, POST, DELETE), `/planner/tracked/{name}/balances/{month}` (PUT, DELETE), `POST /planner/tracked/{name}/today` | A withdrawal plan saved with its fan, the actual balances put down month by month, and the plan again from today (TY10, ADR 0211); `app.db` only, no Claude tool reads it |
 | `demo` | `/demo/steps` (GET), `/demo/day` (GET, POST, DELETE), `/marks` (GET, PATCH) | The demo centre (ADR 0276): the open steps of `HANDOFF.md`, `scripts/demo_day.py` run by the app with its report as it grows, and what the user marked (a result, a note, a bank check); no Claude tool reads them |

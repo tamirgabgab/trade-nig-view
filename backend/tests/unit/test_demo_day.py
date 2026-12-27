@@ -34,6 +34,7 @@ q: Callable[[str], str] = demo_day.q
 
 #: Values of the user's planted in the answers: no line of the report may show one.
 SECRET_NAME, SECRET_SYMBOL, SECRET_AMOUNT = "My Secret Account", "ZZPRIV", 987_654.32
+GOAL = "/planner/market/goal"
 SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 #: A running paper account (its id may hold anything: it is never printed) and a retired one.
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
@@ -1184,7 +1185,10 @@ def _good() -> dict[str, Any]:
         ),
         TODAY: (200, {"month": 12, "percentile": 55.5, "months_left": 108, "survival_now": 0.9}),
         "/planner/withdraw/model-risk": (200, _model_risk()),
-        "/planner/run": (200, {"difference": -7_000.0}),
+        "/planner/run": (200, {"difference": -7_000.0, "breakeven": {"price": None}}),
+        "/planner/market": _market,
+        GOAL: _reaches(),
+        "/planner/withdraw": _withdrawal(),
         "/planner/constant": (200, _constant()),
         "/ledger/performance?benchmark=": (
             200,
@@ -1445,6 +1449,44 @@ def _constant(difference: float = 0.0) -> dict[str, Any]:
         "y": {"wealth": 900_000.0},
         "solutions": [0.05],
     }
+
+
+def _market(body: Any) -> tuple[int, Any]:
+    """A Market plan worth twice its deposits, and 60% of that before its last day."""
+    put_in = sum(d["amount"] for d in body["deposits"])
+    put_in += sum(r["amount"] * r["count"] for r in body["recurring"])
+    share = 1.0 if body["end"] == "2024-12-01" else 0.6
+    return 200, {"summary": {"net_value_real": 2.0 * share * put_in}}
+
+
+def _reaches(off: float = 1.0, **changes: Any) -> Callable[[Any], tuple[int, Any]]:
+    """What reaches a goal of `_market`'s plan (50,000 once and 40 of 1,000), ``off`` times it."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        half = body["goal"] / 2.0
+        found = {
+            "net": _market(body)[1]["summary"]["net_value_real"],
+            "recurring": {"solutions": [off * (half - 50_000.0) / 40_000.0]},
+            "one_off": {"solutions": [(half - 40_000.0) / 50_000.0]},
+            "reached": "2023-06-01",
+        }
+        return 200, {**found, **changes}
+
+    return answer
+
+
+def _withdrawal(
+    solutions: tuple[float, ...] = (0.04,), lasts_from: float = 4.0, since: float = 100.0
+) -> Callable[[Any], tuple[int, Any]]:
+    """A withdrawal that lasts from a yearly return on, its tax lower with a purchase date."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        ends = body["returns"]["yearly_pct"] < lasts_from
+        tax = since if body["bought"] else 200.0
+        summary = {"depleted_month": 100 if ends else None, "tax": tax}
+        return 200, {"needed_return": {"solutions": list(solutions)}, "summary": summary}
+
+    return answer
 
 
 def _held() -> Change:
@@ -1946,6 +1988,30 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2238 [CR2]", _set("/planner/constant", "engine", to=9_000.0), "FAIL", "over 0.5%"),
     ("2238 [CR2]", _set("/planner/run", "difference", to=1.0), "FAIL", "the one Compare shows"),
     ("2238 [CR2]", _set("/planner/constant", to=(200, _constant(40.0))), "FAIL", "called equal"),
+    ("2247 [CR3]", _set(GOAL, to=_reaches(net=1.0)), "FAIL", "not the plan that Run shows"),
+    ("2247 [CR3]", _set(GOAL, to=_reaches(one_off={"solutions": []})), "FAIL", "no single amount"),
+    ("2247 [CR3]", _set(GOAL, to=_reaches(1.1)), "FAIL", "do not end at the goal"),
+    ("2247 [CR3]", _set(GOAL, to=_reaches(reached=None)), "FAIL", "never reached"),
+    ("2247 [CR3]", _set("/planner/run", "breakeven", "price", to=1e6), "FAIL", "is not equal"),
+    ("2248 [CR4]", _set("/planner/withdraw", to=_withdrawal(())), "FAIL", "no single return"),
+    (
+        "2248 [CR4]",
+        _set("/planner/withdraw", to=_withdrawal(lasts_from=5.0)),
+        "FAIL",
+        "they end at that return",
+    ),
+    (
+        "2248 [CR4]",
+        _set("/planner/withdraw", to=_withdrawal(lasts_from=3.0)),
+        "FAIL",
+        "less is enough too",
+    ),
+    (
+        "2248 [CR4]",
+        _set("/planner/withdraw", to=_withdrawal(since=200.0)),
+        "FAIL",
+        "did not lower its tax",
+    ),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

@@ -1234,10 +1234,15 @@ capital gain, everything work income on a sale before the trustee period).
   ADR 0275)
 
 ### Phase CR — The apartment against the market at constant rates (2026-12-26)
-Picked by the user on 2026-12-26 out of a check of a 28-item list against the code: most of it was there. Two of the four
-rounds offered were approved.
+Picked by the user on 2026-12-26 out of a check of a 28-item list against the code: most of it was there. The four rounds
+offered were approved in two steps, CR1 and CR2, then CR3 and CR4.
 - [x] CR1 — One model of the comparison when every rate is constant (returns, loan, inflation, taxes and account fees), equal
   to the engine to rounding; the three engines held to each other by a test; a breakeven gives every solution, and none
   between identical options (2026-12-26, ADR 0277)
 - [x] CR2 — Compare's section at constant rates: sliders from the plan, the parts of the difference, one chart against any
   input, the special cases, the surtax and a refinancing; the loan to value's chart (2026-12-26, ADR 0277)
+- [x] CR3 — What was missing of the inverse questions: the deposits, the constant return and the first day that reach a net
+  goal in a Market plan; the apartment's price and the equity at which a comparison is even; the return a withdrawal plan
+  needs to last (2026-12-27, ADR 0278)
+- [x] CR4 — The law's caps in Withdraw, lot by lot, in both engines, both phases and Track, with the numbers before and
+  after; the day a capital was bought links its cost from then (2026-12-27, ADR 0278)

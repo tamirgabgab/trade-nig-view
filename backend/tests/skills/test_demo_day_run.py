@@ -32,8 +32,8 @@ ANYWHERE = {
     "2122",
     "2143",
     "2238",
+    "2247",
     "2248",
-    "2249",
 }
 #: The checks of the ledger that the sample has rows for.
 LEDGER = {
