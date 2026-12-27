@@ -136,7 +136,7 @@ function Comparison({
           {title}
         </PlannerHeading>
       )}
-      <p className={styles.note}>{about}</p>
+      <p className={[styles.note, own.about].join(' ')}>{about}</p>
       {running ? (
         <PlannerProgress label={title} progress={job.progress} onCancel={job.cancel} />
       ) : (
@@ -281,7 +281,7 @@ function Ways({ rows, result }: { rows: HindsightRow[]; result: HindsightResult 
       <p className={styles.note}>
         {shekels(result.route.deposited)} each time. Money put in early is longer in the market, so
         the profit favours it whatever was bought; the yearly return is what the money made while it
-        was in.
+        was in, the days it waited in cash for a decision included.
       </p>
     </>
   );

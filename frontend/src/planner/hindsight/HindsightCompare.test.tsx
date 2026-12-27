@@ -198,7 +198,7 @@ describe('HindsightDeposits (MX5)', () => {
     useHindsightStore
       .getState()
       .update({ every: [{ ...NEW_EVERY, start: '2020-02-01' }], currency: 'USD' });
-    expect(await screen.findByText('3, $11,100.00 in all')).toBeVisible();
+    expect(await screen.findByText('3 deposits, $11,100.00 in all')).toBeVisible();
     expect(screen.getByRole('img', { name: /^3 deposits until 01\/01\/2021/ })).toBeVisible();
     expect(Object.keys(sent[0] as object).sort()).toEqual([
       'deposits', 'end', 'inflation', 'recurring',

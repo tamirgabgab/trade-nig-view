@@ -41,7 +41,7 @@ export function HindsightDeposits() {
   return (
     <PlannerFold
       title="All the deposits"
-      state={`${format(dates.length, 'count')}, ${money(total)} in all`}
+      state={`${format(dates.length, 'count')} deposits, ${money(total)} in all`}
       initiallyOpen
     >
       <HindsightBars

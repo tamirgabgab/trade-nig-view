@@ -36,6 +36,7 @@ q: Callable[[str], str] = demo_day.q
 SECRET_NAME, SECRET_SYMBOL, SECRET_AMOUNT = "My Secret Account", "ZZPRIV", 987_654.32
 GOAL = "/planner/market/goal"
 HINDSIGHT = "/planner/hindsight"
+COMPARED = "/planner/hindsight/compare"
 SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 #: A running paper account (its id may hold anything: it is never printed) and a retired one.
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
@@ -1192,6 +1193,8 @@ def _good() -> dict[str, Any]:
         "/planner/withdraw": _withdrawal(),
         "/planner/constant": (200, _constant()),
         HINDSIGHT: _best(),
+        COMPARED: _compared(),
+        "/planner/hindsight/deposits": _drawn(),
         "/ledger/performance?benchmark=": (
             200,
             {
@@ -1505,6 +1508,40 @@ def _limited(
         }
 
     return answer
+
+
+def _put(body: Any) -> float:
+    return body["deposits"][0]["amount"] + 10 * body["recurring"][0]["amount"]
+
+
+def _compared(
+    rung: float = 1.9, own: float = 1.5, untaxed: float = 1.7, once: float = 1.0
+) -> Callable[[Any], tuple[int, Any]]:
+    """The comparisons of ``_best``: what the best stock for each deposit leaves, the plan itself,
+    the plan without its tax, and what is put in at once, in times what the plan puts in."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        put = _put(body)
+        finals = {
+            "ladder": {"equal": 1.2, "one_stock": 1.1, "each_deposit": rung, "switches": 2.0},
+            "costs": {"plan": own, "taxes": untaxed, "dollar": 1.3},
+            "schedules": {"0": 2.0, "1": 1.4},
+        }[body["of"]]
+        return 200, {
+            "rows": [
+                {
+                    "key": key,
+                    "side": {"final": per * put, "deposited": (once if key == "0" else 1.0) * put},
+                }
+                for key, per in finals.items()
+            ]
+        }
+
+    return answer
+
+
+def _drawn(per: float = 1.0) -> Callable[[Any], tuple[int, Any]]:
+    return lambda body: (200, {"total": per * _put(body)})
 
 
 def _constant(difference: float = 0.0) -> dict[str, Any]:
@@ -2091,6 +2128,22 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(bound=1.4)), "FAIL", "passes its bound"),
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(share=0.6)), "FAIL", "a weight is not kept"),
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(best=1.3)), "FAIL", "less than half and half"),
+    ("2286 [MX5]", _set(COMPARED, to=_compared(rung=1.1)), "FAIL", "less than the one under it"),
+    ("2286 [MX5]", _set(HINDSIGHT, to=_best(even=1.3)), "FAIL", "is not the equal split"),
+    ("2286 [MX5]", _set(COMPARED, to=_compared(own=1.4)), "FAIL", "is not the plan that ran"),
+    (
+        "2286 [MX5]",
+        _set(COMPARED, to=_compared(untaxed=1.4)),
+        "FAIL",
+        "without taxes there is less",
+    ),
+    ("2286 [MX5]", _set(COMPARED, to=_compared(once=1.1)), "FAIL", "puts in another sum"),
+    (
+        "2286 [MX5]",
+        _set("/planner/hindsight/deposits", to=_drawn(1.1)),
+        "FAIL",
+        "are not the run's",
+    ),
     (
         "2267 [MX3b]",
         _set(HINDSIGHT, to=_best(actions=[{"date": "2026-12-11", "net": 1.0}])),

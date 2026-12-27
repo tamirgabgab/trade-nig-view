@@ -315,3 +315,8 @@
   overflow-wrap: anywhere;
   color: var(--color-text-strong);
 }
+
+/* What a comparison is, above its button or its table (MX5). */
+.about {
+  margin-bottom: var(--space-2);
+}

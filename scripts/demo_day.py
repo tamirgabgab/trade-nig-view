@@ -1888,6 +1888,41 @@ def _hindsight_limits(api: Api) -> str:
     )
 
 
+def _hindsight_compared(api: Api) -> str:
+    """The comparisons (MX5) on your bars: a rung of the ladder never leaves less than the one
+    under it (the one best stock aside), no cost left out leaves less, every way to deposit puts in
+    the same sum, and the deposits drawn before a run are the ones it puts in."""
+    plan = {**HINDSIGHT_PLAN, "switch": {"every_months": 12}}
+    got = api.post("/planner/hindsight", plan)
+    route = got["route"]
+
+    def rows(of: str) -> dict[str, dict[str, Any]]:
+        body = {**plan, "end": got["end"], "of": of}
+        found = api.post("/planner/hindsight/compare", body)["rows"]
+        return {row["key"]: row["side"] for row in found}
+
+    ladder = [side["final"] for key, side in rows("ladder").items() if key != "one_stock"]
+    need(ladder == sorted(ladder), "a rung of the ladder leaves less than the one under it")
+    need(abs(ladder[0] - got["even"]["final"]) < AGORA, "the first rung is not the equal split")
+    costs = rows("costs")
+    own = costs.pop("plan")["final"]
+    need(abs(own - route["final"]) < AGORA, "the plan compared is not the plan that ran")
+    for key, side in costs.items():
+        need(key == "dollar" or side["final"] >= own - AGORA, f"without {key} there is less")
+    ways = rows("schedules")
+    need(
+        all(abs(side["deposited"] - route["deposited"]) < AGORA for side in ways.values()),
+        "another way to deposit puts in another sum",
+    )
+    body = {k: plan[k] for k in ("deposits", "recurring")}
+    drawn = api.post("/planner/hindsight/deposits", {**body, "end": got["end"]})
+    need(abs(drawn["total"] - route["deposited"]) < AGORA, "the deposits drawn are not the run's")
+    return (
+        f"{len(ladder) + 1} rungs, the plan without each of {len(costs)} inputs and "
+        f"{len(ways)} ways to deposit the same sum agree with the run"
+    )
+
+
 def _typed_back(api: Api) -> str:
     """What is solved, typed back (CR3): the deposits, the first day and the apartment's price."""
     path = "/planner/market"
@@ -2490,6 +2525,7 @@ CHECKS: list[Check] = [
         "2267 [MX3b]", "its money over time, and its net profit between deposits", _hindsight_line
     ),
     Check("2277 [MX4]", "its limits, and the weights of the portfolio", _hindsight_limits),
+    Check("2286 [MX5]", "its ladder, what each input costs, and its deposits", _hindsight_compared),
 ]
 
 

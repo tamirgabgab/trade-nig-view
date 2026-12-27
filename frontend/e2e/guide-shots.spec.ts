@@ -1637,6 +1637,12 @@ test('planner: the best route in hindsight', async ({ page }) => {
   await graph.getByLabel('S&P 500').check();
   await page.mouse.move(0, 0);
   await graph.screenshot(shot('planner-hindsight-graph'));
+  // What each thing known in advance added (MX5).
+  await tab.getByRole('button', { name: 'Show the ladder' }).click();
+  const ladder = tab.getByRole('region', { name: 'What knowing the future was worth' }).first();
+  await ladder.getByRole('table').waitFor({ timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await ladder.screenshot(shot('planner-hindsight-ladder'));
   // A range, and what does not go with it (MX4).
   await tab.locator('summary').filter({ hasText: 'Limits' }).click();
   const limits = tab.locator('details').filter({ has: page.getByLabel('How the money is split') });

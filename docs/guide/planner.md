@@ -226,6 +226,8 @@ past**: not a forecast, not a plan and not advice.
   - **Paste exact dates:** a date and an amount on each line of **Dates and amounts**, as copied from a spreadsheet's two
     columns, then **Add these deposits**. More than 30 deposits are shown as one line with **Clear these deposits**.
   - **The plan ends on:** left empty, the last day with prices.
+  - **All the deposits:** with more than one, a bar for each on its day, how many there are and their total, before
+    anything is run. With no end typed they are drawn until today.
 - **Stocks:** **Tickers to add** takes one or many, with a comma or a space between them; Enter or **Add stocks** adds
   them. **Add a whole list** adds a watchlist, an account's holdings (their names only) or a group of the symbol list.
   Up to 60; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
@@ -283,6 +285,30 @@ The answer, from the top:
   money at the start, what was put in, the money just before the next deposit, and the net profit in shekels and out of
   that money, before and after inflation. They add up to the whole net profit. **By** cuts the plan by calendar year,
   quarter or month instead; with one deposit it opens by year.
+- Under them, four comparisons of the same plan, each on its own button ([below](#one-thing-changed-at-a-time)).
+
+### One thing changed at a time
+
+Each comparison searches the plan again with something changed, so it runs when its button is pressed, with its share
+done and **Cancel**. It is of the run on screen: a new run clears it. Each has its **Download CSV**.
+
+![The ladder: from an equal split to everything known in advance](img/planner-hindsight-ladder.png)
+
+- **Show the ladder:** what knowing the future was worth, one thing at a time: the one best stock for all the money, the
+  best stock for each deposit, and switching on your calendar. Every rung buys on each deposit's own day and has no limits,
+  so a higher one never leaves less. The one exception is the first step: one stock may leave less than an equal split of
+  stocks that joined on the way, and the page says so when it happens. Your plan and the S&P 500 stand beside the ladder and are not rungs of it.
+- **Compare the rhythms:** decisions every 2 years, year, half year, quarter and month, from every month there is: the best
+  month, the middle one and the worst, and what the best leaves when nothing is ever sold. **The months of** draws one
+  rhythm's months. How far the best month is from the worst is luck, not a rule for the next years. A plan whose search is
+  long (the best fixed weights, a range kept on every switch day, a few stocks out of more than 20) or that picks the best
+  days runs once for each rhythm. This is the longest of the four: up to a minute or so.
+- **Show what each input costs:** the best route searched again without each cost, tax and limit the plan has, and without the
+  dollar's moves. **The route** says whether something else would have been bought or sold. The differences do not add up,
+  as each input is left out alone. Without its moves the dollar stays at the first day's rate, which may leave more or less.
+- **Compare the ways to deposit:** everything the plan puts in, at once on the first day or split evenly every year, half
+  year, quarter or month until the end, beside the way you typed. Early money is longer in the market, so read the yearly
+  return beside the profit.
 
 ### The limits
 

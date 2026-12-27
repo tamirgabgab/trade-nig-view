@@ -300,3 +300,106 @@ test('hindsight: the limits, and the weights of the portfolio (MX4)', async ({ p
     },
   );
 });
+
+test('hindsight: what knowing the future was worth, and what each input costs (MX5)', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await freshStart(page);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+  /** Each row's amount in one column of a table, by the row's name. */
+  const amounts = async (label: string, column: number) => {
+    const rows = await tab.getByRole('table', { name: label }).locator('tbody tr').all();
+    const read = rows.map(async (row): Promise<[string, number]> => {
+      const cells = await row.getByRole('cell').allInnerTexts();
+      return [
+        cells[0] ?? '',
+        Number((cells[column] ?? '').replace(/[₪,+]/g, '').replace('−', '-')),
+      ];
+    });
+    return new Map(await Promise.all(read));
+  };
+  const press = async (button: string, table: string) => {
+    await tab.getByRole('button', { name: button }).click();
+    await expect(tab.getByRole('table', { name: table })).toBeVisible({ timeout: 90_000 });
+  };
+
+  await demoStep(page, '2281', 'Every deposit is drawn before a run, with its total', async () => {
+    await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+    await tab.getByLabel('Deposit amount 1').fill('50000');
+    await tab.getByRole('button', { name: 'Add a repeated deposit' }).click();
+    await tab.getByLabel('Repeated from 1', { exact: true }).fill('01/06/2021');
+    await tab.getByLabel('Repeated amount 1').fill('6000');
+    await tab.getByLabel('Repeated every 1').fill('6');
+    await expect(tab.getByRole('img', { name: /^\d+ deposits until / })).toBeVisible();
+    await expect(tab.locator('summary').filter({ hasText: 'All the deposits' })).toContainText(
+      /₪[\d,]+\.00 in all/,
+    );
+  });
+
+  await demoStep(
+    page,
+    '2282',
+    'The ladder: what the one best stock, the best for each deposit and the switches each added',
+    async () => {
+      await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, NVDA');
+      await tab.getByLabel('Tickers to add').press('Enter');
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      await expect(tab.getByText(/^Exact: no other plan/)).toBeVisible({ timeout: 60_000 });
+      await press('Show the ladder', 'What knowing the future was worth');
+      const rungs = await amounts('What knowing the future was worth', 1);
+      const at = (name: string) => rungs.get(name) ?? Number.NaN;
+      expect(at('The best stock for each deposit')).toBeGreaterThanOrEqual(
+        at('The one best stock'),
+      );
+      expect(at('Switching on your calendar')).toBeGreaterThanOrEqual(
+        at('The best stock for each deposit'),
+      );
+    },
+  );
+
+  await demoStep(
+    page,
+    '2283',
+    'How often to decide, and how far the best month is from the worst',
+    async () => {
+      await press('Compare the rhythms', 'How often to decide');
+      const best = await amounts('How often to decide', 2);
+      const worst = await amounts('How often to decide', 5);
+      expect([...best.keys()]).toHaveLength(5);
+      for (const [every, sum] of best) {
+        expect(sum).toBeGreaterThanOrEqual(worst.get(every) ?? Number.NaN);
+      }
+      await tab.getByLabel('The months of').selectOption('Every quarter');
+      await expect(
+        tab.getByRole('img', { name: /month one decides in: every quarter/ }),
+      ).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2284',
+    'What each input costs: the best route searched again without it',
+    async () => {
+      await press('Show what each input costs', 'What each input costs');
+      const more = await amounts('What each input costs', 2);
+      expect(more.get('Tax')).toBeGreaterThan(0);
+      expect(more.get('Commissions')).toBeGreaterThanOrEqual(0);
+      expect(more.get('Every cost and tax')).toBeGreaterThanOrEqual(more.get('Tax') ?? Number.NaN);
+      await expect(tab.getByText(/The differences do not add up/)).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2285',
+    'The same sum put in at once, or evenly every year, half year, quarter or month',
+    async () => {
+      const table = 'The same sum, put in another way';
+      await press('Compare the ways to deposit', table);
+      await expect(tab.getByRole('table', { name: table }).locator('tbody tr')).toHaveCount(6);
+    },
+  );
+});
