@@ -94,14 +94,19 @@ def test_the_first_day_s_costs_are_a_fall() -> None:
 
 
 def test_the_years_and_the_months() -> None:
-    """2015 rises 20%, 2016 falls 10%, 2017 rises 5%; the plan starts in mid 2014's place."""
+    """2015 rises 20%, 2016 falls 10%, 2017 rises 5%. The plan starts on the first day of a year,
+    which is whole, and may end on the last day of one."""
     marks = [(START, 100.0), (date(2015, 12, 31), 120.0), (date(2016, 12, 31), 108.0)]
     line = grows(*marks, (date(2017, 12, 31), 113.4))
     s = summarise(held(line, [Deposit(START, 1000.0)]), CPI)
-    # 2015 is whole only from the last day of 2014, which the plan does not have.
     assert s.worst_year == (2016, pytest.approx(-0.1))
-    assert s.best_year == (2017, pytest.approx(0.05))
-    assert s.months_up == pytest.approx(23 / 35)
+    assert s.best_year == (2015, pytest.approx(0.2))
+    assert s.months_up == pytest.approx(24 / 36)
+    late = Plan([line], [Deposit(date(2015, 1, 2), 1000.0)], date(2017, 12, 31), fees=Fees(),
+                taxes=Taxes(gains=0.0), cash=Cash(0.0))  # fmt: skip
+    orders = [Order(day_number(date(2015, 1, 2)), 0, day_number(late.end))]
+    ends = summarise(replay(late, orders, CPI), CPI)
+    assert ends.best_year == (2017, pytest.approx(0.05))
     short = Plan([line], [Deposit(START, 1.0)], date(2015, 1, 20), cash=Cash(0.0), fees=Fees())
     brief = summarise(replay(short, find(short, CPI).orders, CPI), CPI)
     assert (brief.best_year, brief.worst_year, brief.months_up) == (None, None, None)
@@ -130,3 +135,14 @@ def test_the_time_in_cash_and_the_stock_that_made_the_most() -> None:
     idle = summarise(waits, CPI)
     assert (idle.in_cash, idle.best, idle.purchases, idle.days_held) == (1.0, None, 0, None)
     assert idle.yearly == pytest.approx(0.0, abs=1e-9)
+
+
+def test_an_account_the_fees_emptied() -> None:
+    """Nothing left is a return of -100%, and no year or month is counted after it."""
+    plan = Plan([grows((START, 100.0))], [Deposit(START, 1000.0)], END, cash=Cash(0.0),
+                fees=Fees(monthly=300.0))  # fmt: skip
+    s = summarise(replay(plan, [Order(day_number(START), CASH, day_number(END))], CPI), CPI)
+    assert (s.final, s.weighted, s.months_up) == (0.0, -1.0, 0.0)
+    assert s.best_year == s.worst_year == (2015, -1.0)
+    assert s.fall is not None
+    assert (s.fall.share, s.fall.over) == (1.0, None)

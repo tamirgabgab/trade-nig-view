@@ -20,7 +20,8 @@ replay's.
 5. *A month's end:* the management fee's share of every stock, and the flat fee, first out of cash
    and then of every stock. As in the Market plan these sales pay no commission, and their gain is
    taxed when the rest of the lot is sold. With whole shares both come out of cash, and what is
-   missing out of a plain sale of the largest holding.
+   missing out of plain sales, the largest holding first. A fee that is more than the account has
+   left sells it all and takes what there is.
 6. *A year's end:* the year is settled and its unused loss carried on.
 
 **The tax.** Every sale pays the tax of its own gains. Then the year so far is settled as if it
@@ -267,8 +268,9 @@ class _Account:
 
     # ------------------------------------------------------------ selling
 
-    def sell(self, asset: int, units: float, d: int) -> Action:
-        """Sell ``units`` of ``asset``, its oldest lots first."""
+    def priced(self, asset: int, units: float, d: int) -> tuple[Action, FloatArray, FloatArray]:
+        """The sale of ``units`` of ``asset``, its oldest lots first; the share it takes of each
+        lot, and the lot's result."""
         mine = np.where(self.whose == asset, self.units, 0.0)
         taken = first_in(mine[None, :], np.array([units]))[0]
         share = np.divide(taken, self.units, out=np.zeros(len(taken)), where=self.units > 0.0)
@@ -276,24 +278,28 @@ class _Account:
         commission = min(self.fee(asset, gross, self.plan.fees.sell, d), gross)
         kept = np.full(len(taken), 1.0 - commission / gross if gross > 0.0 else 1.0)
         results = self.results(share, kept, d)
-        own = self.own_tax(results)
-        self.note(self.year, results)
-        tax = float(own.sum())
-        if not (asset == CASH and self.plan.cash.deposit):
-            self.withheld += tax
+        tax = float(self.own_tax(results).sum())
         cost = float((share * self.cost).sum() - (share * self.brought).sum())
-        self.steps["commission"][asset] -= commission
-        self.steps["gains_tax"][asset] -= tax
+        sale = Action(
+            int(self.days[d]), "sell", asset, gross, float(taken.sum()),
+            float(self.close[asset, d]), float(self.rate[asset, d]), commission, tax=tax,
+            profit=gross - commission - tax - cost,
+        )  # fmt: skip
+        return sale, share, results
+
+    def sell(self, asset: int, units: float, d: int) -> Action:
+        sale, share, results = self.priced(asset, units, d)
+        self.note(self.year, results)
+        if not (asset == CASH and self.plan.cash.deposit):
+            self.withheld += sale.tax
+        self.steps["commission"][asset] -= sale.commission
+        self.steps["gains_tax"][asset] -= sale.tax
         stay = 1.0 - share
         left = stay > DUST
         self.whose, self.units = self.whose[left], (self.units * stay)[left]
         self.cost, self.linked = (self.cost * stay)[left], (self.linked * stay)[left]
         self.brought = (self.brought * stay)[left]
-        return Action(
-            int(self.days[d]), "sell", asset, gross, float(taken.sum()),
-            float(self.close[asset, d]), float(self.rate[asset, d]), commission, tax=tax,
-            profit=gross - commission - tax - cost,
-        )  # fmt: skip
+        return sale
 
     def due_today(self, day: int, *, everything: bool, spare: bool) -> dict[int, float]:
         """The units of every holding that ends on ``day``, taken off the list; ``spare``: the
@@ -378,64 +384,80 @@ class _Account:
 
     def month_end(self, d: int) -> None:
         fees, whole = self.plan.fees, self.plan.whole_shares
-        values = self.held() * self.price[:, d]
-        stocks, cash = float(values[:CASH].sum()), float(values[CASH])
         share = 1.0 - (1.0 - fees.management) ** (1.0 / 12.0)
-        self.steps["management"][:CASH] -= share * values[:CASH]
-        monthly = min(fees.monthly, stocks * (1.0 - share) + cash)
+        managed = share * (self.held() * self.price[:, d])[:CASH]
+        due = fees.monthly
         if whole:
-            monthly -= self.pay(share * stocks + monthly, d)
+            due += float(managed.sum())
         else:
-            missing = max(monthly - self.out_of_cash(monthly, d), 0.0)
-            if stocks > 0.0:
-                self.shave(min(share + missing / stocks, 1.0), d)
-        self.steps["monthly"][CASH] -= monthly
+            self.shave(share, d)
+        paid = due - self.pay(due, d)
+        if whole:
+            if paid < managed.sum():  # the flat fee goes short first
+                managed *= paid / float(managed.sum())
+            paid -= float(managed.sum())
+        self.steps["management"][:CASH] -= managed
+        self.steps["monthly"][CASH] -= paid
 
     def pay(self, amount: float, d: int) -> float:
         """Take ``amount`` out of cash and then out of the stocks; what is missing in the end."""
         missing = amount - self.out_of_cash(amount, d)
+        if missing <= DUST * amount:
+            return 0.0
+        whole = self.plan.whole_shares
         values = (self.held() * self.price[:, d])[:CASH]
-        while missing > DUST * amount and values.sum() > 0.0:
-            if not self.plan.whole_shares:
-                share = min(missing / float(values.sum()), 1.0)
-                self.shave(share, d)
-                return max(missing - float(values.sum()), 0.0)
-            asset = int(values.argmax())
-            price, held = float(self.price[asset, d]), float(self.held()[asset])
-            sale = self.sell(asset, min(float(np.ceil(missing / price)), held), d)
-            self.leave(asset, sale.units / held)
-            sale.converted = self.convert({asset: sale}, sale.net)
-            brought = sale.net - sale.converted
+        if not whole and missing < self.after_tax(d)[self.whose != CASH].sum():
+            self.shave(missing / float(values.sum()), d)
+            return 0.0
+        for asset in np.argsort(-values).tolist():
+            if missing <= 0.0 or values[asset] <= 0.0:
+                break
+            held, price = float(self.held()[asset]), float(self.price[asset, d])
+            keep = float(self.keep[asset])
+            units = min(float(np.ceil(missing / price)), held) if whole else held
+            while (left := self.priced(asset, units, d)[0].net * keep) < missing and units < held:
+                units = min(units + float(np.ceil((missing - left) / price)), held)
+            if left <= 0.0:  # the least commission takes it all
+                continue
+            sale = self.sell(asset, units, d)
+            self.leave(asset, units)
+            if self.foreign[asset]:
+                self.convert({asset: sale}, sale.net)
             self.actions.append(sale)
-            self.wait(max(brought - missing, 0.0), d, NEXT)
-            missing = max(missing - brought, 0.0)
-            values = (self.held() * self.price[:, d])[:CASH]
+            self.wait(left - missing, d, NEXT)
+            missing -= left
         return max(missing, 0.0)
+
+    def after_tax(self, d: int) -> FloatArray:
+        """What each lot is worth less its own tax."""
+        whole = np.ones(len(self.units))
+        own = self.own_tax(self.results(whole, whole, d))
+        return self.units * self.price[self.whose, d] - own
 
     def out_of_cash(self, amount: float, d: int) -> float:
         """Take ``amount`` out of the oldest cash, and its own tax on top; what it could give."""
         mine = self.whose == CASH
         if amount <= 0.0 or not mine.any():
             return 0.0
-        whole = np.ones(len(mine))
-        left = np.where(
-            mine,
-            self.units * self.price[CASH, d] - self.own_tax(self.results(whole, whole, d)),
-            0.0,
-        )
+        left = np.where(mine, self.after_tax(d), 0.0)
         got = min(amount, float(left.sum()))
         taken = first_in(left[None, :], np.array([got]))[0]
         share = np.divide(taken, left, out=np.zeros(len(left)), where=left > 0.0)
         units = float((share * self.units).sum())
-        self.leave(CASH, units / float(self.held()[CASH]))
+        self.leave(CASH, units)
         self.sell(CASH, units, d)
         return got
 
-    def leave(self, asset: int, share: float) -> None:
-        """``share`` of a stock or of cash was sold outside the orders: its holdings shrink."""
-        self.holdings = [
-            (a, u * (1.0 - share) if a == asset else u, until) for a, u, until in self.holdings
-        ]
+    def leave(self, asset: int, units: float) -> None:
+        """``units`` of a stock or of cash were sold outside the orders: its first holdings lose
+        them."""
+        stay: list[tuple[int, float, int]] = []
+        for a, held, until in self.holdings:
+            cut = min(held, units) if a == asset else 0.0
+            units -= cut
+            if held - cut > DUST * held:
+                stay.append((a, held - cut, until))
+        self.holdings = stay
 
     def shave(self, share: float, d: int) -> None:
         """Sell ``share`` of every stock for a fee: taxed with the rest of its lot."""
@@ -448,7 +470,7 @@ class _Account:
 
     def convert(self, sales: dict[int, Action], dollars: float) -> float:
         """Turn ``dollars`` of what ``sales`` left into shekels; the fee, on each stock's step."""
-        fee = self.plan.conversion * dollars
+        fee = self.plan.conversion * max(dollars, 0.0)
         total = sum(x.net for x in sales.values())
         for asset, x in sales.items():
             part = fee * x.net / total if total > 0.0 else 0.0
@@ -457,12 +479,16 @@ class _Account:
         return fee
 
     def settle_up(self, hand: float, d: int) -> float:
-        """``hand`` with what the year's losses saved (``true_up``) in it; what it cannot pay of a
-        tax that is owed is paid out of the account."""
-        if hand >= 0.0:
-            return hand
-        self.steps["set_off"][CASH] += self.pay(-hand, d)
-        return self.true_up()  # the sales that paid it have a tax of their own
+        """``hand`` with what the year's losses saved (``true_up``) in it. A tax it cannot pay is
+        paid out of the account, whose sales have a tax or a loss of their own; what the whole
+        account cannot pay goes unpaid."""
+        while hand < 0.0:
+            missing = self.pay(-hand, d)
+            if missing >= -hand:
+                self.steps["set_off"][CASH] += missing
+                return 0.0
+            hand = self.true_up() - missing
+        return hand
 
     def close_year(self, d: int) -> None:
         self.wait(self.settle_up(self.true_up(), d), d, NEXT)
@@ -471,7 +497,8 @@ class _Account:
         self.paid_out = np.zeros(len(self.paid_out))
 
     def worth(self, d: int) -> float:
-        """The net line: what is in hand if everything is sold at the day's close."""
+        """The net line: what is in hand if everything is sold at the day's close. A tax that is
+        more than all of it goes unpaid."""
         values = self.held() * self.price[:, d]
         costs = np.minimum(self.commission(values, self.plan.fees.sell, d), values)
         kept = 1.0 - np.divide(costs, values, out=np.zeros(len(values)), where=values > 0.0)
@@ -481,7 +508,9 @@ class _Account:
         self.note(year, results)
         owed, _ = self.due(year)
         noted = float(own.sum()) - (float(own[CASH]) if self.plan.cash.deposit else 0.0)
-        return float(((values * kept - own) * self.keep).sum()) + self.withheld + noted - owed
+        left = values * kept - own
+        fee = self.plan.conversion * max(float(left[self.foreign].sum()), 0.0)
+        return max(float(left.sum()) - fee + self.withheld + noted - owed, 0.0)
 
 
 def replay(plan: Plan, orders: Sequence[Order], cpi: CpiPath) -> Replay:
@@ -492,9 +521,7 @@ def replay(plan: Plan, orders: Sequence[Order], cpi: CpiPath) -> Replay:
     first, end = min(put), day_number(plan.end)
     days = np.arange(first, end + 1, dtype=np.int64)
     account = _Account(plan, cpi, days)
-    todays: dict[int, list[Order]] = defaultdict(list)
-    for order in orders:
-        todays[order.day].append(order)
+    todays = _by_day(orders, account)
     month_end = set(month_ends(first, end).tolist())
     shape = (len(account.keep), len(days))
     night, values, net = np.zeros(shape), np.zeros(shape), np.zeros(len(days))
@@ -511,13 +538,14 @@ def replay(plan: Plan, orders: Sequence[Order], cpi: CpiPath) -> Replay:
             net[d] = hand
             break
         values[:, d], net[d] = account.held() * account.price[:, d], account.worth(d)
-        for action in account.actions[done:]:
-            action.cash, action.worth = float(values[CASH, d]), float(net[d])
         if day in month_end:
             account.month_end(d)
         if (EPOCH + timedelta(days=day + 1)).timetuple().tm_yday == 1:
             account.close_year(d)
         night[:, d] = account.held()
+        cash = float(night[CASH, d] * account.price[CASH, d])
+        for action in account.actions[done:]:
+            action.cash, action.worth = cash, float(net[d])
     for action in account.actions[done:]:
         action.worth = float(net[-1])
     _moves(account, night)
@@ -531,6 +559,19 @@ def replay(plan: Plan, orders: Sequence[Order], cpi: CpiPath) -> Replay:
         steps=account.steps,
         final=float(net[-1]),
     )
+
+
+def _by_day(orders: Sequence[Order], account: _Account) -> dict[int, list[Order]]:
+    todays: dict[int, list[Order]] = defaultdict(list)
+    asked: dict[tuple[int, bool], float] = defaultdict(float)
+    for x in orders:
+        todays[x.day].append(x)
+        asked[x.day, x.dollars] += x.share
+        if x.dollars and not account.foreign[x.asset]:
+            raise PlanError("Dollars buy a dollar stock only; turn them into shekels first")
+    if max(asked.values(), default=0.0) > 1.0 + SAME:
+        raise PlanError("The orders of one day ask for more than the money in hand")
+    return todays
 
 
 def _trade(account: _Account, d: int, put: float, orders: list[Order], *, last: bool) -> float:
@@ -584,7 +625,7 @@ def _sales(
             sales[asset] = sale
         else:
             shekels += sale.net
-    return shekels + (account.true_up() if due else 0.0), sales
+    return shekels + (account.true_up() if due or last else 0.0), sales
 
 
 def _moves(account: _Account, units: FloatArray) -> None:

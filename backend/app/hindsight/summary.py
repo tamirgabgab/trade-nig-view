@@ -107,6 +107,8 @@ def summarise(done: Replay, cpi: CpiPath) -> Summary:
     buys = [x for x in done.actions if x.kind == "buy"]
     bought = sum(x.amount for x in buys)
     values = done.values.sum(axis=0)
+    some = values > 0.0
+    waiting: FloatArray = done.values[CASH][some] / values[some]
     # Of each stock and of cash; the account's own costs are of none.
     own = ("deposit_fee", "monthly", "set_off")
     each: list[FloatArray] = [x for name, x in done.steps.items() if name not in own]
@@ -130,17 +132,21 @@ def summarise(done: Replay, cpi: CpiPath) -> Summary:
         purchases=len(buys),
         sales=sum(x.kind == "sell" and x.asset != CASH for x in done.actions),
         days_held=sum(x.amount * (x.until - x.day) for x in buys) / bought if bought else None,
-        in_cash=float(np.mean(done.values[CASH][values > 0.0] / values[values > 0.0])),
+        in_cash=float(waiting.mean()) if len(waiting) else 0.0,
         best=(top, float(made[top] / made.sum())) if buys and made.sum() > 0.0 else None,
     )
 
 
 def _periods(days: IntArray, line: FloatArray, unit: str) -> list[tuple[int, float]]:
-    """The return of every whole calendar year or month inside the plan, by its number."""
-    of = days.astype("datetime64[D]").astype(f"datetime64[{unit}]").astype(np.int64)
-    ends = np.flatnonzero(np.diff(of))  # the last day of every period but the last
+    """The return of every whole calendar year or month inside the plan, by its number; none for
+    one that starts with nothing left."""
+    # A day before the plan and a day after it too: a period may start or end with the plan.
+    around = np.arange(int(days[0]) - 1, int(days[-1]) + 2, dtype=np.int64)
+    of = around.astype("datetime64[D]").astype(f"datetime64[{unit}]").astype(np.int64)
+    whole = np.concatenate(([1.0], line))
     epoch = EPOCH.year if unit == "Y" else 0
-    return [(int(of[b]) + epoch, float(line[b] / line[a] - 1.0)) for a, b in pairwise(ends)]
+    ends = pairwise(np.flatnonzero(np.diff(of)))  # the last day of every period
+    return [(int(of[b]) + epoch, float(whole[b] / whole[a] - 1.0)) for a, b in ends if whole[a] > 0]
 
 
 def _fall(days: IntArray, line: FloatArray) -> Fall | None:

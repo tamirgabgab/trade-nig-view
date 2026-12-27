@@ -211,6 +211,104 @@ def test_whole_shares_pay_the_fees_by_selling_one() -> None:
         ("sell", 9.0),
     ]
     assert done.final == pytest.approx(910.0)
+    # A sale at a month's end has the day's cash after it, and the line's value.
+    fee_sale = done.actions[2]
+    assert (fee_sale.cash, fee_sale.worth) == (pytest.approx(70.0), pytest.approx(1000.0))
+    adds_up(done)
+    # A shekel stock sold for a fee crosses no currency.
+    dear = replay(replace(plan, conversion=0.1), [order(START, 0, end)], FLAT)
+    assert dear.final == pytest.approx(910.0)
+    adds_up(dear)
+
+
+def test_a_fee_sale_covers_its_own_commission() -> None:
+    """A fee of 15 and a least commission of 5: five shares of 4 are sold once, not one by one."""
+    end = date(2015, 2, 10)
+    plan = replace(
+        PLAIN, assets=[path((START, 4.0))], deposits=[Deposit(START, 4005.0)], end=end,
+        fees=Fees(monthly=15.0), whole_shares=True, least_commission=5.0,
+    )  # fmt: skip
+    done = replay(plan, [order(START, 0, end)], FLAT)
+    assert [x.units for x in done.actions if x.kind == "sell"] == [5.0, 995.0]
+    assert done.final == pytest.approx(995 * 4.0 - 5.0)
+    adds_up(done)
+    # One share of 4 would leave nothing after the commission: it stays, and the fees go unpaid.
+    small = replace(plan, deposits=[Deposit(START, 9.0)], fees=Fees(monthly=15.0, management=0.01))
+    one = replay(small, [order(START, 0, end)], FLAT)
+    assert [(x.day, x.units) for x in one.actions if x.kind == "sell"] == [(day_number(end), 1.0)]
+    assert total(one, "monthly") == total(one, "management") == 0.0
+    adds_up(one)
+
+
+def test_whole_shares_stay_whole_after_a_fee_sale() -> None:
+    """Ten to March and five to April; one is sold for January's fee, out of the first ones."""
+    march, april = date(2015, 3, 10), date(2015, 4, 10)
+    plan = replace(
+        PLAIN, assets=[path((START, 100.0))], deposits=[Deposit(START, 1500.0)], end=april,
+        fees=Fees(monthly=30.0), whole_shares=True,
+    )  # fmt: skip
+    orders = [order(START, 0, march, share=2 / 3), order(START, 0, april, share=1 / 3)]
+    done = replay(plan, orders, FLAT)
+    assert [x.units for x in done.actions if x.kind == "sell" and x.asset == 0] == [1.0, 9.0, 5.0]
+    adds_up(done)
+
+
+def test_a_flat_fee_that_empties_the_account() -> None:
+    """25 become 50, the fee of 48 takes what they leave after a tax of 6.25, and nothing is owed on
+    a stock that is gone: a later deposit is whole."""
+    later, end = date(2015, 3, 5), date(2015, 3, 20)
+    plan = replace(
+        PLAIN, assets=[path((START, 100.0), (date(2015, 1, 10), 200.0))], end=end,
+        deposits=[Deposit(START, 25.0), Deposit(later, 1000.0)], fees=Fees(monthly=48.0),
+    )  # fmt: skip
+    done = replay(plan, [order(START, 0, end)], FLAT)
+    assert total(done, "monthly") == pytest.approx(-43.75)
+    gone = day_number(date(2015, 2, 1)) - int(done.days[0])
+    assert np.all(done.net[gone : gone + 32] == 0.0)
+    assert done.final == pytest.approx(1000.0)
+    adds_up(done)
+    # Cash too: what the fee could not take is not on the statement.
+    cash = replace(plan, deposits=[Deposit(START, 1000.0)], end=date(2015, 9, 1),
+                   cash=Cash(0.1), fees=Fees(monthly=300.0))  # fmt: skip
+    empty = replay(cash, [order(START, CASH, end)], FLAT)
+    assert empty.final == 0.0
+    adds_up(empty)
+
+
+@pytest.mark.parametrize("conversion", [None, 0.1])
+def test_a_stock_worth_less_than_its_tax(conversion: float | None) -> None:
+    """100 become 400 and January's fee takes 320, whose tax waits for the rest. The rest falls from
+    80 to 8, and owes 57 on a gain of 228: nothing is left, or February's deposit pays it."""
+    end, later = date(2015, 2, 20), date(2015, 2, 8)
+    marks = ((START, 100.0), (date(2015, 1, 10), 400.0), (date(2015, 2, 5), 40.0))
+    foreign = conversion is not None
+    first = Deposit(START, 100.0 / (1.0 - (conversion or 0.0)))
+    plan = replace(
+        PLAIN, assets=[path(*marks, foreign=foreign)], deposits=[first], end=end,
+        fees=Fees(monthly=320.0), conversion=conversion or 0.0,
+    )  # fmt: skip
+    alone = replay(plan, [order(START, 0, end)], FLAT)
+    assert (alone.final, alone.net[-2]) == (0.0, 0.0)
+    adds_up(alone)
+    joined = replace(plan, deposits=[first, Deposit(later, 1000.0)])
+    done = replay(joined, [order(START, 0, end)], FLAT)
+    assert done.final == pytest.approx(1000.0 + 8.0 - 57.0)
+    assert done.net[-2] == pytest.approx(done.final)
+    adds_up(done)
+
+
+def test_what_a_loss_saves_is_paid_on_the_last_day_too() -> None:
+    """January's fee sells everything: a gain of 1,000 pays 250, and a loss of 800 takes 200 of it
+    back. The plan ends in February, with nothing left to sell but those 200."""
+    move, end = date(2015, 1, 10), date(2015, 2, 10)
+    plan = replace(
+        PLAIN, end=end, deposits=[Deposit(START, 2000.0)], fees=Fees(monthly=9000.0),
+        assets=[path((START, 100.0), (move, 200.0)), path((START, 100.0), (move, 20.0))],
+    )  # fmt: skip
+    orders = [order(START, 0, end, share=0.5), order(START, 1, end, share=0.5)]
+    done = replay(plan, orders, FLAT)
+    assert total(done, "monthly") == pytest.approx(-(2000.0 - 250.0 + 200.0))
+    assert done.final == pytest.approx(200.0) == done.net[-2]
     adds_up(done)
 
 
@@ -272,9 +370,30 @@ def test_a_loss_abroad_that_meets_a_later_dividend_owes_tax_at_the_year_s_end() 
     adds_up(done)
 
 
-def test_tax_owed_by_an_account_with_nothing_left() -> None:
-    """The same, but what is left falls to nothing before the year ends: no more is paid than
-    there is."""
+@pytest.mark.parametrize("monthly", [2515.0, 2550.0])
+def test_a_tax_owed_by_an_account_the_fees_emptied(monthly: float) -> None:
+    """The same with a fee that leaves less than the tax in December, or nothing: no more is paid
+    than there is."""
+    june = date(2015, 6, 1)
+    payer = pays(path((START, 100.0), foreign=True), date(2015, 12, 1), 0.3)
+    plan = replace(
+        PLAIN, deposits=[Deposit(START, 30_000.0)], end=date(2016, 6, 1),
+        assets=[
+            path((START, 100.0), (LOSS, 70.0), foreign=True), path((START, 100.0), (june, 130.0)),
+            replace(payer, withheld=0.25),
+        ],
+        fees=Fees(monthly=monthly),
+    )  # fmt: skip
+    ends = (LOSS, june, plan.end)
+    done = replay(plan, [order(START, k, ends[k], share=1 / 3) for k in range(3)], FLAT)
+    assert total(done, "gains_tax") < 0.0
+    assert done.final == 0.0
+    adds_up(done)
+
+
+def test_a_stock_sold_to_pay_a_tax_has_a_loss_of_its_own() -> None:
+    """The same, but what is left falls to almost nothing before the year ends: it cannot pay the
+    tax, and selling it is a loss that cancels it. What is left is what it brought."""
     end, june = date(2016, 6, 1), date(2015, 6, 1)
     down = path((START, 100.0), (LOSS, 70.0), foreign=True)
     up = path((START, 100.0), (june, 130.0))
@@ -292,9 +411,22 @@ def test_tax_owed_by_an_account_with_nothing_left() -> None:
         order(june, 2, end),
     ]
     done = replay(plan, orders, FLAT)
-    assert done.final == pytest.approx(0.0, abs=1e-6)
-    assert done.net.min() >= -1e-9
+    assert 0.0 < done.final < 5.0
+    assert done.net.min() >= 0.0
     adds_up(done)
+
+
+def test_orders_that_cannot_be() -> None:
+    end = date(2015, 6, 1)
+    plan = replace(
+        PLAIN, assets=[path((START, 100.0)), path((START, 100.0), foreign=True)], end=end,
+        deposits=[Deposit(START, 1000.0)],
+    )  # fmt: skip
+    for asset in (0, CASH):
+        with pytest.raises(PlanError, match="dollar stock only"):
+            replay(plan, [order(START, asset, end, dollars=True)], FLAT)
+    with pytest.raises(PlanError, match="more than the money"):
+        replay(plan, [order(START, 0, end, share=0.6), order(START, CASH, end, share=0.6)], FLAT)
 
 
 @pytest.mark.parametrize("base", list(TaxBase))

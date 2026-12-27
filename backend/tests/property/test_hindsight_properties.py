@@ -7,7 +7,7 @@ and its steps add up to its final sum."""
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 from hypothesis import given, settings
@@ -17,8 +17,9 @@ from app.hindsight.dates import nodes
 from app.hindsight.legs import cash_legs, legs
 from app.hindsight.replay import agrees, replay
 from app.hindsight.route import find
-from app.hindsight.spec import Cash, Plan, Rhythm
-from app.planner.deposits import Deposit, Recurring, expand
+from app.hindsight.spec import CASH, Cash, Plan, Rhythm
+from app.hindsight.summary import Summary, summarise
+from app.planner.deposits import EPOCH, Deposit, Recurring, expand
 from app.planner.inflation import CpiPath
 from app.planner.market import Fees, TaxBase, Taxes
 from tests.golden.hindsight_model import world
@@ -131,7 +132,7 @@ def test_no_random_route_passes_the_best(case: tuple[Plan, CpiPath], seed: int) 
 
 
 @settings(max_examples=60)
-@given(plans(), st.sampled_from([0.0, 9.0]), st.sampled_from([0.0, 4.0]), st.booleans())
+@given(plans(), st.sampled_from([0.0, 9.0, 400.0]), st.sampled_from([0.0, 4.0]), st.booleans())
 def test_the_replay_agrees_and_stays_under_the_bound(
     case: tuple[Plan, CpiPath], monthly: float, least: float, whole: bool
 ) -> None:
@@ -150,6 +151,22 @@ def test_the_replay_agrees_and_stays_under_the_bound(
         moved = sum(float(step.sum()) for step in x.steps.values())
         assert np.isclose(x.deposits.sum() + moved, x.final, rtol=1e-9)
         assert x.values.min() >= 0.0
-        assert x.net.min() > 0.0
+        assert x.net.min() >= 0.0  # 400 a month empties most of the accounts
+        assert all(isinstance(v, float) and np.isfinite(v) for v in _rates(summarise(x, cpi)))
         if x is done or not whole:  # with whole shares dividends wait in cash
             assert x.final <= route.bound * SAME
+    # The net line of a day with no deposit or purchase is the plan ended there.
+    day = int(left.days[len(left.days) // 2])
+    if whole:
+        assert all(abs(a.units - round(a.units)) < 1e-9 for a in left.actions if a.asset != CASH)
+    if any(a.day == day and a.kind != "sell" for a in left.actions):
+        return
+    until = EPOCH + timedelta(days=day)
+    short = replace(dearer, end=until, deposits=[x for x in plan.deposits if x.day <= until])
+    ended = replay(short, [x for x in route.orders if x.day < day], cpi)
+    assert np.isclose(ended.final, left.net[len(left.days) // 2], rtol=1e-9, atol=1e-6)
+
+
+def _rates(s: Summary) -> list[object]:
+    years = [y[1] for y in (s.best_year, s.worst_year) if y]
+    return [*years, s.weighted, s.in_cash, *(x for x in (s.yearly, s.months_up) if x is not None)]
