@@ -1,6 +1,7 @@
 # Planner
 
-A calculator for money over years: a market account with its deposits, fees and taxes; an apartment with its
+A calculator for money over years: a market account with its deposits, fees and taxes; the most a list of stocks could
+have left on such deposits, known only afterwards; an apartment with its
 mortgage, rent and taxes; the two compared on the same money; withdrawals from an account; your employer's
 stock plans (ESPP and RSU) against your salary's tax; and a withdrawal plan against its actual balances. Every number is a
 model with the parameters you enter. The tax tables are a model too, not tax advice, and nothing here is investment
@@ -11,7 +12,7 @@ advice.
 ## The Planner's tabs
 
 - **Planner:** the button in the top bar's **Views** group, or "Go to planner" in the command palette.
-- **Planner sides:** the tabs **Market**, **Apartment**, **Compare**, **Withdraw**, **Equity** and **Track**.
+- **Planner sides:** the tabs **Market**, **Hindsight**, **Apartment**, **Compare**, **Withdraw**, **Equity** and **Track**.
 - **Option A** and **Option B** (under **Option being edited**): each option has its own Market, Apartment and
   Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
   Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
@@ -64,7 +65,7 @@ advice.
   [Settings › Planner](learn:guide-settings#planner), or put the app's values back there and on the form; a new
   plan opens with what Settings holds, a saved plan keeps its own. Compare's **Seed** is the simulation's (the same
   seed gives the same worlds), and the result's title names it.
-- **Compare**, **Withdraw** and the Equity tab's **Worlds** runs go on when you leave the Planner: the top bar shows
+- **Hindsight**, **Compare**, **Withdraw** and the Equity tab's **Worlds** runs go on when you leave the Planner: the top bar shows
   their share done, and a toast with **Show** says when one is done ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
   Loading a saved scenario stops them.
 
@@ -204,6 +205,68 @@ every year.
 
   ![Reaching a goal: the deposits, the constant return and the first day](img/planner-market-goal.png)
 - More in [XIRR](learn:xirr) and [Cost basis](learn:cost-basis).
+
+## Hindsight
+
+The most a list of stocks could have left on your deposits, had every decision been the best one: net of every
+commission, fee and tax, and what was bought and sold on the way. It knows the future, so it is a **ceiling for the
+past**: not a forecast, not a plan and not advice.
+
+- **Use the Market plan's inputs** copies the Market tab's stocks, deposits, dates, costs and tax; **Undo** in the
+  toast puts yours back. A commission that is 0 there keeps the one here.
+- **Money:**
+  - **Deposits in:** shekels or dollars; a dollar deposit is worth its own day's rate, and the results are in shekels.
+  - **Deposit date 1**, **Deposit amount 1**, **Remove deposit 1**, **Add deposit:** one sum at the start is enough.
+  - **Add a repeated deposit:** **Repeated from 1**, **Repeated amount 1**, **Repeated every 1** with **Interval 1** (days,
+    weeks, months or years), and **Times 1** (0 goes on until the plan ends). **The amount 1** says how it changes: the
+    same each time; **Rises** by **Raise % 1**, by **Raise sum 1** or both, once a year or after every deposit
+    (**Raised 1**), **And with the CPI, yearly**; or **One amount after another**, typed in **Amounts 1** ("1000, 1500,
+    800"), whose last one repeats unless **The deposits end with the list**. Several rows make periods: 1,000 a month for
+    three years, then 5,000 every half year. **Remove repeated deposit 1** drops a row.
+  - **Paste exact dates:** a date and an amount on each line of **Dates and amounts**, as copied from a spreadsheet's two
+    columns, then **Add these deposits**. More than 30 deposits are shown as one line with **Clear these deposits**.
+  - **The plan ends on:** left empty, the last day with prices.
+- **Stocks:** **Tickers to add** takes one or many, with a comma or a space between them; Enter or **Add stocks** adds
+  them. **Add a whole list** adds a watchlist, an account's holdings (their names only) or a group of the symbol list.
+  Up to 60; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
+  prices, and the run says so.
+- **How often one may decide:** **Buy** and **Switch** each have a rhythm of their own: with every deposit, every month,
+  3 months, half year, year or two years, **Every so many months…** (**Buy: months between**, **Switch: months between**),
+  or once: **Switch** on **Never: hold to the end** only buys. **On the first trading day of** is the month a yearly decision
+  falls in, or **Counted from the first deposit**. The first deposit's day always counts, and a deposit between two
+  decisions waits in cash. This is the strongest input: the more often one may decide, the less the answer means.
+- Four sections open on demand, each saying beside its title what it holds:
+  - **Limits:** **Hold at least (months)** and **Hold at most (months)**; 0 is no limit.
+  - **Cash:** **Money that waits earns** nothing (as it opens), a yearly rate (**Cash % a year, before tax**) or the Bank of
+    Israel's rate as it was (**Less, % a year** takes a spread off it). It is **Held in** a money-market fund, taxed as a
+    security, or a bank deposit, taxed 15% on its interest; **The management fee is taken from cash too** unless unticked.
+  - **Costs:** **Buy commission %** (0.08) and **Sell commission %** (0.06), **Deposit fee %**, **Management fee % a year**,
+    **Account fee ₪ a month**, **Least commission a trade, in the stock's currency**, **Currency conversion %** (paid only
+    when shekels really become dollars or back, not between two dollar stocks) and **Whole shares only**.
+  - **Tax, dollar and CPI:** **Capital gains %** and **Dividends %** ([Settings › Planner](learn:guide-settings#planner)'s
+    until typed here), **Taxed on** (as in Market), **Inflation** (the actual CPI, or **Inflation % a year**) and **With
+    the dollar's effect on dollar stocks**.
+- **Run** works in the background, with its share done and **Cancel**. **Reset inputs** brings the defaults back. The last
+  form is kept in this browser.
+
+![The Hindsight tab: the form, the answer and the way from the deposits](img/planner-hindsight.png)
+
+The answer, from the top:
+
+- One sentence, this run's warnings and **Assumptions**; the final sum, the net profit, the yearly return, and how far
+  above an equal split and the S&P 500 it is.
+- **How sure it is.** "Exact: no other plan under these limits leaves more" when the search proved it; otherwise the most
+  any plan could leave. An account fee and a least commission are counted in the numbers but not in the search, so another
+  route may do a little better; with whole shares there is no such limit to show.
+- **From the deposits to the final sum:** what the prices, the dollar and the dividends added, and what each fee and tax took.
+- **The final numbers** of the best route beside an **equal split** (every deposit split between the stocks and held) and the
+  **S&P 500** (every deposit in SPY, held), on the same deposits, costs and tax. **Yearly return, net** is the one fixed
+  yearly return that leaves the same sum on the same deposits; hover a row for what it means.
+- **What each stock made**, with what the cash and the account's own fees did; the rows add up to the net profit.
+- **What was done, by date:** a row for every deposit, purchase, sale and move to cash, with its units, price, rate, costs,
+  tax, net profit, the cash after it and what everything would leave if sold that day. **Show** and **Of** filter it by kind and
+  by stock; **Decisions that changed nothing** adds the decision days that kept what was held. While money sits in cash, the last
+  column says what the best stock did meanwhile, before costs and tax. A long table has a row a year, which opens.
 
 ## Apartment
 

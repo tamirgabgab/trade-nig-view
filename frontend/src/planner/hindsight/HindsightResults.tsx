@@ -167,7 +167,7 @@ function Actions({ result }: { result: HindsightResult }) {
   // Another run may not hold the stock picked.
   const name = names.includes(picked) ? picked : '';
   const rows = shown(result.actions, { kinds, name, kept });
-  const still = result.actions.filter((a) => a.kind === 'kept').length;
+  const still = result.actions.some((a) => a.kind === 'kept');
   return (
     <>
       <PlannerHeading csv="hindsight actions" rows={rows.map(fileRow)} fields={FILE_FIELDS}>
@@ -181,7 +181,7 @@ function Actions({ result }: { result: HindsightResult }) {
           options={[['', 'Every stock'], ...names.map((n) => [n, n] as const)]}
           onChange={setName}
         />
-        {still > 0 && (
+        {still && (
           <label className={panel.check}>
             <input
               type="checkbox"
@@ -190,7 +190,7 @@ function Actions({ result }: { result: HindsightResult }) {
                 setKept(event.target.checked);
               }}
             />
-            Decisions that changed nothing ({format(still, 'count')})
+            Decisions that changed nothing
           </label>
         )}
       </div>

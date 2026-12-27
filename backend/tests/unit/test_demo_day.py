@@ -35,6 +35,7 @@ q: Callable[[str], str] = demo_day.q
 #: Values of the user's planted in the answers: no line of the report may show one.
 SECRET_NAME, SECRET_SYMBOL, SECRET_AMOUNT = "My Secret Account", "ZZPRIV", 987_654.32
 GOAL = "/planner/market/goal"
+HINDSIGHT = "/planner/hindsight"
 SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 #: A running paper account (its id may hold anything: it is never printed) and a retired one.
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
@@ -1190,6 +1191,7 @@ def _good() -> dict[str, Any]:
         GOAL: _reaches(),
         "/planner/withdraw": _withdrawal(),
         "/planner/constant": (200, _constant()),
+        HINDSIGHT: _best(),
         "/ledger/performance?benchmark=": (
             200,
             {
@@ -1435,6 +1437,27 @@ def _set(key: str, *path: str | int, to: Any) -> Change:
         node[path[-1]] = to
 
     return change
+
+
+def _best(per: float = 1.5, even: float = 1.2, **more: Any) -> Callable[[Any], tuple[int, Any]]:
+    """The best route in hindsight: ``per`` times what is put in, whatever it is."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        put = body["deposits"][0]["amount"] + 10 * body["recurring"][0]["amount"]
+        return 200, {
+            "first": "2022-01-03",
+            "end": "2026-12-11",
+            "exact": True,
+            "route": {"deposited": put, "final": per * put},
+            "even": {"final": even * put},
+            "index": None,
+            "steps": [{"key": "price", "amount": 0.5 * put}],
+            "actions": [{"net": 1.5 * put}],
+            "warnings": [],
+            **more,
+        }
+
+    return answer
 
 
 def _constant(difference: float = 0.0) -> dict[str, Any]:
@@ -2012,6 +2035,10 @@ CASES: list[tuple[str, Change, str, str]] = [
         "FAIL",
         "did not lower its tax",
     ),
+    ("2258 [MX3a]", _set(HINDSIGHT, to=_best(per=1.6)), "FAIL", "the steps do not add up"),
+    ("2258 [MX3a]", _set(HINDSIGHT, to=_best(even=1.7)), "FAIL", "even passes the best"),
+    ("2258 [MX3a]", _set(HINDSIGHT, to=_best(actions=[{"net": 1.0}])), "FAIL", "the last row"),
+    ("2258 [MX3a]", _set(HINDSIGHT, to=_best(warnings=["they disagree"])), "FAIL", "disagree"),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

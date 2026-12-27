@@ -180,11 +180,11 @@ describe('HindsightResults', () => {
       'From cash',
     ]);
     expect(screen.getByText('MSFT −5.00% by 02/01/2024')).toBeVisible();
-    await user.click(screen.getByLabelText('Decisions that changed nothing (1)'));
+    await user.click(screen.getByLabelText('Decisions that changed nothing'));
     expect(kinds()).toContain('Kept');
     await user.selectOptions(screen.getByLabelText('Of'), 'AAPL');
     expect(kinds()).toEqual(['Buy', 'Kept', 'Sell']);
-    await user.click(screen.getByLabelText('Decisions that changed nothing (1)'));
+    await user.click(screen.getByLabelText('Decisions that changed nothing'));
     await user.selectOptions(screen.getByLabelText('Show'), 'Cash');
     expect(screen.getByText('Nothing of this kind was done.')).toBeVisible();
   });

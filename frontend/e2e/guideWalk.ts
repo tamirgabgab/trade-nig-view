@@ -1248,6 +1248,42 @@ async function walkTase(page: Page, collect: Collect): Promise<void> {
   await expect(dialog).toBeHidden();
 }
 
+/** The Hindsight tab (MX3a): what each choice of its form shows, and a run's tables and files. */
+async function walkHindsight(planner: Locator, collect: Collect): Promise<void> {
+  await planner.getByRole('tab', { name: 'Hindsight' }).click();
+  const tab = planner.getByRole('tabpanel', { name: 'Hindsight' });
+  for (const fold of ['Paste exact dates', 'Limits', 'Cash', 'Costs', 'Tax, dollar and CPI']) {
+    await tab.locator('summary').filter({ hasText: fold }).click();
+  }
+  await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+  await tab.getByRole('button', { name: 'Add a repeated deposit' }).click();
+  await tab.getByLabel('Repeated from 1', { exact: true }).fill('01/06/2021');
+  await tab.getByLabel('The amount 1').selectOption('Rises');
+  await tab.getByLabel('Buy', { exact: true }).selectOption('n');
+  await tab.getByLabel('Switch', { exact: true }).selectOption('n');
+  await tab.getByLabel('Money that waits earns').selectOption('rate');
+  await tab.getByLabel('Inflation', { exact: true }).selectOption('assumed');
+  await collect('Planner: Hindsight, a rising deposit');
+  await tab.getByLabel('The amount 1').selectOption('One amount after another');
+  await tab.getByLabel('Amounts 1', { exact: true }).fill('1000, 2000');
+  await tab.getByLabel('Money that waits earns').selectOption('boi');
+  await tab.getByLabel('Tickers to add').fill('nvda');
+  await tab.getByLabel('Tickers to add').press('Enter');
+  await tab.getByLabel('Buy', { exact: true }).selectOption('12');
+  await tab.getByLabel('Switch', { exact: true }).selectOption('12');
+  await tab.getByRole('button', { name: 'Run', exact: true }).click();
+  await tab
+    .getByRole('button', { name: 'Download CSV: hindsight actions' })
+    .waitFor({ timeout: 60_000 });
+  await collect('Planner: Hindsight, a run');
+  // More deposits than a table holds: one line, and its button.
+  await tab
+    .getByLabel('Dates and amounts')
+    .fill(Array.from({ length: 31 }, (_, k) => `2022-03-${String(k + 1)} 100`).join('\n'));
+  await tab.getByRole('button', { name: 'Add these deposits' }).click();
+  await collect('Planner: Hindsight, many deposits');
+}
+
 /** The Planner's runs on the E2E data (its defaults ask for SPY and later data than it has). */
 async function walkPlanner(page: Page, collect: Collect): Promise<void> {
   const planner = page.getByRole('region', { name: 'Planner', exact: true });
@@ -1267,6 +1303,7 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
     await equity.getByRole('tab', { name, exact: true }).click();
     await collect(`Planner: Equity, ${name}`);
   }
+  await walkHindsight(planner, collect);
   await side('Market');
   // XY16: the start from the real portfolio's dialog, with an account to pick (walkPortfolio
   // cleared its own: the page may hold that empty ledger for a minute, so it opens again).

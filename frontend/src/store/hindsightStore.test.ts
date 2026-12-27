@@ -50,8 +50,8 @@ describe('toHindsight', () => {
     );
     expect(sent.buy).toEqual({ every_months: 0, month: null, deposits: true });
     expect(sent.switch).toEqual({ every_months: 0, month: null, deposits: false });
-    expect(sent.cash?.rate_pct).toBe(2);
-    expect(toHindsight(form({ buy: { often: 'n', months: 18 } })).buy?.every_months).toBe(18);
+    expect(sent.cash.rate_pct).toBe(2);
+    expect(toHindsight(form({ buy: { often: 'n', months: 18 } })).buy.every_months).toBe(18);
     const boi = toHindsight(form({ cash: { ...DEFAULT_HINDSIGHT.cash, kind: 'boi', spread: 1 } }));
     expect(boi.cash).toMatchObject({ source: 'boi', rate_pct: 0, spread_pct: 1 });
   });

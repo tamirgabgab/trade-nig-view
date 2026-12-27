@@ -1,11 +1,6 @@
 import { Card } from '../../components/Card.tsx';
 import { MONTHS } from '../../components/dateSettings.ts';
-import {
-  useHindsightStore,
-  type HindsightForm,
-  type Often,
-  type Rhythm,
-} from '../../store/hindsightStore.ts';
+import { useHindsightStore, type Often, type Rhythm } from '../../store/hindsightStore.ts';
 import styles from '../Planner.module.css';
 import { PlannerField } from '../PlannerField.tsx';
 import { PlannerSelect } from '../PlannerSelect.tsx';

@@ -1779,6 +1779,45 @@ def _constant_rates(api: Api) -> str:
     )
 
 
+def _hindsight(api: Api) -> str:
+    """The best route in hindsight (MX3a) on your bars: its steps add up, its last row is the final
+    sum, no plainer way passes it, and twice the deposits leave twice the sum."""
+    path = "/planner/hindsight"
+    body: dict[str, Any] = {
+        "assets": [{"symbol": s} for s in ("AAPL", "MSFT", "SPY")],
+        "deposits": [{"date": "2022-01-03", "amount": 100_000}],
+        "recurring": [{"start": "2022-02-01", "amount": 1000}],
+    }
+    got = api.post(path, body)
+    route = got["route"]
+    final = route["final"]
+    moved = sum(step["amount"] for step in got["steps"])
+    need(abs(route["deposited"] + moved - final) < AGORA, "the steps do not add up to the sum")
+    need(abs(got["actions"][-1]["net"] - final) < AGORA, "the last row is not the final sum")
+    need(
+        not any("disagree" in warning for warning in got["warnings"]),
+        "the day-by-day account and the search disagree",
+    )
+    for side in ("even", "index"):
+        need(got[side] is None or got[side]["final"] <= final + AGORA, f"{side} passes the best")
+    twice = api.post(
+        path,
+        {
+            **body,
+            "deposits": [{"date": "2022-01-03", "amount": 200_000}],
+            "recurring": [{"start": "2022-02-01", "amount": 2000}],
+        },
+    )
+    need(
+        abs(twice["route"]["final"] / final - 2.0) < TOLERANCE,
+        "twice the deposits do not leave twice the sum",
+    )
+    return (
+        f"three stocks from {got['first']} to {got['end']}: {len(got['actions'])} rows add up, "
+        f"{'exact' if got['exact'] else 'under its bound'}, above the equal split and SPY"
+    )
+
+
 def _typed_back(api: Api) -> str:
     """What is solved, typed back (CR3): the deposits, the first day and the apartment's price."""
     path = "/planner/market"
@@ -2376,6 +2415,7 @@ CHECKS: list[Check] = [
         "2247 [CR3]", "what reaches a goal, and the price that is equal, typed back", _typed_back
     ),
     Check("2248 [CR4]", "the return a withdrawal needs, by the law", _return_needed),
+    Check("2258 [MX3a]", "the best route in hindsight on three stocks adds up", _hindsight),
 ]
 
 

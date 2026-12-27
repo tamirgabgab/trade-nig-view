@@ -1609,6 +1609,29 @@ test('planner: the Equity tab in the Market plan', async ({ page }) => {
   await table.screenshot(shot('planner-market-equity'));
 });
 
+test('planner: the best route in hindsight', async ({ page }) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByRole('tab', { name: 'Hindsight' }).click();
+  const tab = planner.getByRole('tabpanel', { name: 'Hindsight' });
+  await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+  await tab.getByLabel('Deposit amount 1').fill('50000');
+  await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, TEVA.TA');
+  await tab.getByLabel('Tickers to add').press('Enter');
+  await tab.getByRole('button', { name: 'Run', exact: true }).click();
+  await tab.getByText(/^Exact: no other plan/).waitFor({ timeout: 60_000 });
+  await tab.locator('summary').filter({ hasText: 'Assumptions' }).click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('planner-hindsight'));
+});
+
 test('planner: the equity worlds', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);
