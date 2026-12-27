@@ -1,4 +1,4 @@
-import type { ScenarioResult } from '../api/planner.ts';
+import type { GoalResult, ScenarioResult } from '../api/planner.ts';
 
 type Ranges = ScenarioResult['breakeven']['solved'][number]['ranges'];
 /** Every value of an input the two options are equal at, and who leads on each stretch of it. */
@@ -31,3 +31,27 @@ export const whoLeads = (
       return `${who} from ${show(r.low)} to ${show(r.high)}`;
     })
     .join('; ');
+
+/** Where a plan reaches what is asked of it (CR3): the value at which it starts to, or `always`,
+ *  or nowhere; and the caption, `under` with every stretch before it when there are several. */
+export function whereReached(
+  { solutions, ranges }: Pick<GoalResult['one_off'], 'solutions' | 'ranges'>,
+  show: (value: number) => string,
+  always: string,
+  under: string,
+): [value: string, caption: string] {
+  const top = ranges.at(-1)?.high ?? 0;
+  if (solutions.length === 0) {
+    return ranges.every((r) => r.reached)
+      ? [always, under]
+      : ['Not reached', `Not at any value up to ${show(top)}`];
+  }
+  const stretches = ranges
+    .filter((r) => r.reached)
+    .map((r) => `from ${show(r.low)}${r.high === top ? ' up' : ` to ${show(r.high)}`}`);
+  const once = solutions.length === 1 && ranges.at(-1)?.reached;
+  return [
+    solutions.map(show).join(' or '),
+    once ? under : `Reached ${stretches.join(' and ')}. ${under}`,
+  ];
+}

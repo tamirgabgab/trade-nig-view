@@ -6,7 +6,8 @@ import type { WithdrawResult, WithdrawSummary } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
-import { plainPercent, shekels, span } from './plannerFormat.ts';
+import { whereReached } from './plannerBreakevens.ts';
+import { percent, plainPercent, shekels, span } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawChart } from './PlannerWithdrawChart.tsx';
@@ -116,6 +117,21 @@ export function PlannerWithdrawResults({
             datesIn(s.depleted_on ?? ''),
             `From month ${String(s.depleted_month)} no month is paid in full again: ${span(s.months_paid)} were`,
           ];
+  const needed: PlannerCard[] = [];
+  if (result.needed_return !== null) {
+    const [value, caption] = whereReached(
+      result.needed_return,
+      percent,
+      'Any',
+      'A constant one a year, for the plan to last',
+    );
+    needed.push([
+      'Return needed',
+      value,
+      'The lowest return, the same every year, with which the withdrawals last to the end: before the fees and the tax, all of it growth and no dividends',
+      caption,
+    ]);
+  }
   const injected: PlannerCard[] = target
     ? [
         [
@@ -160,10 +176,11 @@ export function PlannerWithdrawResults({
           ],
         ];
   const cards: PlannerCard[] = fixed
-    ? [lasts, left, ...account, ...apartment, ...totals]
+    ? [lasts, ...needed, left, ...account, ...apartment, ...totals]
     : [
         // A percent ends only when the fees take what is left: then that comes first.
         ...(ends || s.depleted_month !== null ? [lasts] : []),
+        ...needed,
         ...injected,
         ['Income, first month', shekels(first), 'What is left of the sale after tax and costs'],
         [

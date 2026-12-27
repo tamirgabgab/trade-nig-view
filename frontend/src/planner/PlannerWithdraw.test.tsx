@@ -66,6 +66,8 @@ describe('PlannerWithdraw', () => {
       'title',
       expect.stringContaining('From month 3 no month is paid in full again'),
     );
+    expect(card('Return needed')).toHaveTextContent('4.12%');
+    expect(card('Return needed')).toHaveTextContent('A constant one a year, for the plan to last');
     expect(card('Left at the end')).toHaveTextContent('₪0.00');
     expect(card('Taken, net')).toHaveTextContent('₪27,000.00');
     expect(card('Tax paid')).toHaveTextContent('₪1,500.00');

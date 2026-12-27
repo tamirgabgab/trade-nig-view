@@ -222,8 +222,9 @@ describe('sanitizePersisted', () => {
   });
 
   it('loads a form saved before the goal (CR3) with none, and mends a bad one', () => {
-    const { goal: _, ...before } = DEFAULT_FORM;
-    expect(readForm(before)?.goal).toBe(0);
+    const older: Record<string, unknown> = { ...DEFAULT_FORM };
+    delete older['goal'];
+    expect(readForm(older)?.goal).toBe(0);
     expect(readForm({ ...DEFAULT_FORM, goal: 900_000 })?.goal).toBe(900_000);
     expect(readForm({ ...DEFAULT_FORM, goal: 'much' })?.goal).toBe(0);
   });

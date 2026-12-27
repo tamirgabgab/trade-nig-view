@@ -80,6 +80,13 @@ export const WITHDRAW_RESULT = {
     row(3, '2030-04-15', 7_000, 0),
   ],
   objective: { kind: 'end_value' as ObjectiveKind, value: 0 },
+  needed_return: {
+    solutions: [0.0412],
+    ranges: [
+      { low: -0.5, high: 0.0412, reached: false },
+      { low: 0.0412, high: 1, reached: true },
+    ],
+  } as { solutions: number[]; ranges: { low: number; high: number; reached: boolean }[] } | null,
   warnings: ['After the last published CPI it is held flat'],
   assumptions: [],
 };

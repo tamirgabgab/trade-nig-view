@@ -10,35 +10,10 @@ import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerField } from './PlannerField.tsx';
+import { whereReached } from './plannerBreakevens.ts';
 import { percent, shekels } from './plannerFormat.ts';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { problemOf } from './plannerProblem.tsx';
-
-type Solved = Pick<GoalResult['one_off'], 'solutions' | 'ranges'>;
-
-/** The value and the caption of an answer: where the goal starts to be reached, or that it is
- *  reached all along (`always`) or nowhere, and every stretch when there is more than one. */
-function answer(
-  { solutions, ranges }: Solved,
-  show: (value: number) => string,
-  always: string,
-  under: string,
-): [value: string, caption: string] {
-  const top = ranges.at(-1)?.high ?? 0;
-  if (solutions.length === 0) {
-    return ranges.every((r) => r.reached)
-      ? [always, under]
-      : ['Not reached', `Not at any value up to ${show(top)}`];
-  }
-  const stretches = ranges
-    .filter((r) => r.reached)
-    .map((r) => `from ${show(r.low)}${r.high === top ? ' up' : ` to ${show(r.high)}`}`);
-  const once = solutions.length === 1 && ranges.at(-1)?.reached;
-  return [
-    solutions.map(show).join(' or '),
-    once ? under : `Reached ${stretches.join(' and ')}. ${under}`,
-  ];
-}
 
 /** The amounts at a multiple of the typed ones: one amount itself, several as the multiple. */
 const times = (typed: readonly number[], each: string) => (value: number) => {
@@ -61,7 +36,7 @@ function goalCards({ recurring, one_off, rate, reached, net }: GoalResult, goal:
   if (recurring !== null) {
     add(
       'Recurring deposits',
-      answer(
+      whereReached(
         recurring,
         times(recurring.typed, ' each'),
         'None needed',
@@ -73,7 +48,7 @@ function goalCards({ recurring, one_off, rate, reached, net }: GoalResult, goal:
   const beside = recurring === null ? '' : '; the recurring deposits stay';
   add(
     'One-off deposit',
-    answer(
+    whereReached(
       one_off,
       times(one_off.typed, ''),
       'None needed',
@@ -85,7 +60,7 @@ function goalCards({ recurring, one_off, rate, reached, net }: GoalResult, goal:
     'Constant yearly return',
     rate === null
       ? ['Not with this rule', 'Buy the dip waits for the mix’s own falls']
-      : answer(rate, percent, 'Any return', 'Of the whole mix, in shekels'),
+      : whereReached(rate, percent, 'Any return', 'Of the whole mix, in shekels'),
     'The one return, the same every year, at which the deposits as typed end at the goal: before the fees and the tax, all of it growth and no dividends',
   );
   add(
