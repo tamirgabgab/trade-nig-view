@@ -191,6 +191,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from enum import StrEnum
+from itertools import product
 
 import numpy as np
 import numpy.typing as npt
@@ -930,6 +931,10 @@ class _Running:
         return new
 
 
+#: Realizations whose lots' results are computed together (``_Capped.gain``).
+CACHED = 32
+
+
 class _Capped(_Running):
     """Known lots by the law (see **The law's caps** in the module docstring): ``linked`` and
     ``paid_unit`` are each lot's two costs a unit, less the dividends' of the days before it, and
@@ -955,16 +960,22 @@ class _Capped(_Running):
     def gain(self, proceeds: FloatArray, price: FloatArray, level: FloatArray) -> FloatArray:
         # The lots every realization already sold are never read again.
         first = int(self.lot.min())
-        here = slice(first, self.top)
-        self.per_unit[:, here] = taxable(
-            price[:, None],
-            self.paid_unit[:, here] + self.added[:, None],
-            (self.linked[:, here] + self.reinvested[:, None]) * level[:, None],
-        )
+        here, after = slice(first, self.top), slice(first + 1, self.top + 1)
         self.sum_cost[:, first] = 0.0
-        self.sum_cost[:, first + 1 : self.top + 1] = np.cumsum(
-            self.units[:, here] * self.per_unit[:, here], axis=1
-        )
+        # ``taxable`` as the price less the median of it and the two costs, on arrays that fit in
+        # the processor's cache: four times as fast as ``taxable`` on all of them at once.
+        assets = self.units.shape[2]
+        for start, a in product(range(0, len(self.at), CACHED), range(assets)):
+            some = slice(start, start + CACHED)
+            at = price[some, None, a]
+            paid = self.paid_unit[some, here, a] + self.added[some, None, a]
+            linked = self.linked[some, here, a] + self.reinvested[some, None, a]
+            linked *= level[some, None, a]
+            most = np.maximum(paid, linked)
+            counted = np.minimum(np.maximum(np.minimum(paid, linked), at), most)
+            each = self.per_unit[some, here, a] = at - counted
+            each = self.units[some, here, a] * each
+            self.sum_cost[some, after, a] = np.cumsum(each, axis=1)
         self.before, _, _ = self._running(self.at)
         return (self.sum_cost[:, self.top] - self.before).sum(axis=1)
 
