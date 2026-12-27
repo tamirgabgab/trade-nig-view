@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **MX1 and MX2 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md) and [0280](adr/0280-the-replay-of-a-route-day-by-day.md)): the search and
-  the replay, with no screen. Next: MX3a, the tab.
+- Status: **MX1, MX2 and MX3a done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md) and
+  [0281](adr/0281-the-hindsight-tab.md)): the search, the replay and the Planner's Hindsight tab. Next: MX3b, the pictures.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -206,7 +206,7 @@ at each sale, as an Israeli broker withholds it. In MX9: the surtax and the tax-
 changes what the profit is worth.
 
 **Cash** (**new**), where money waits between two holdings, before the first and after the last:
-- **A money-market fund at a typed gross yield a year**, 2% at first. "Gross" is before tax and after the fund's own fees. The account's management fee
+- **A money-market fund at a typed gross yield a year** (since MX3a cash earns 0% at first, the user's choice; 2% is what the field opens with). "Gross" is before tax and after the fund's own fees. The account's management fee
   applies to it, as to any holding, with a tick that leaves it out.
 - **The Bank of Israel's rate as it was**, less a spread. A fixed 2% is a simplification: the rate averaged 0.1% in 2021
   and 4.5% in 2024, and 1.55% over 2016 to 2025 (the committed snapshot).
@@ -317,12 +317,14 @@ MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can r
 - Every shekel has a name (price, dollar, dividend, each fee, each tax), so the way from the deposits adds up by construction.
 - **Done when:** it equals the search to $10^{-9}$ with the percent costs, and hand-worked cases with whole shares and a minimum commission match.
 
-### MX3a — the tab
+### MX3a — the tab (done 2026-12-27, ADR 0281)
 - `POST /api/planner/hindsight`, as a job with progress and Cancel, on the request models Market has (`AssetIn`, `DepositIn`, `RecurringIn`, `FeesIn`, `TaxesIn`,
   `InflationIn`). `frontend/src/planner/hindsight/`.
 - Open from the start: Money (**Once, at the start** or **Every interval**, the rest behind More), Stocks, How often. Folded: Limits, Cash, Costs, Tax, Currency, each with its state in a word.
 - **Use the Market plan's inputs** copies the deposits, the stocks and the costs from Market in one press.
 - **Done when:** the user types amounts and stocks and gets a final sum that can be followed row by row to its tax.
+- The user's answers: cash at 0%; beside an equal split and the S&P 500; the form opens with no stock; only the last form is kept; deposits in shekels or dollars.
+- The plain ways buy on each deposit's own day, so they can pass a route whose deposits wait for a decision. Moved to MX5: the graph of the deposits before a run.
 
 ### MX3b — the pictures
 - One new graph, `HindsightChart.tsx`, on the page-chart kit (`ChartFrame`, `usePageChart`, `plotScale`), so the zoom, the PNG and the keys are the app's. The canvas

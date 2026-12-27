@@ -63,6 +63,9 @@ user's machine.
 - **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
   (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
   notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
+- **The best route in hindsight** (Planner › Hindsight, ADR 0279 to 0281): the most a list of stocks could have left on your deposits,
+  net of costs and tax, when one may decide only once in a while; every purchase and sale by date, beside an equal split and the
+  S&P 500. A ceiling for the past, never a forecast.
 - **Results that know their inputs** (UI1, ADR 0255): in the Planner and the backtest, results of other inputs are dimmed
   under a line that says so, with **Run again** and `Ctrl+Enter` from any field; under each headline number of Market
   and Apartment stands its difference from the previous run, or from a run you keep as the baseline; the account (real

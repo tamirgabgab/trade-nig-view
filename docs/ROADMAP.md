@@ -1255,8 +1255,8 @@ prototype outside the repo; the models, the efforts and the questions before MX1
   currency, cash in a money-market fund at a typed yield, deposits on any dates and in any amounts; no screen (2026-12-27, ADR 0279)
 - [x] MX2 — The replay: a day-by-day account for any route, with flat and minimum fees, whole shares and the losses set off by the law; the net
   money on every day, a name for every shekel and the final numbers; no screen (2026-12-27, ADR 0280)
-- [ ] MX3a — The Planner's Hindsight tab: amounts in; the final sum, the equivalent yearly return and the other final numbers out; every purchase,
-  sale and stay in cash by date
+- [x] MX3a — The Planner's Hindsight tab: amounts in; the final sum, the equivalent yearly return and the other final numbers out; every purchase,
+  sale and stay in cash by date; beside an equal split and the S&P 500 (2026-12-27, ADR 0281)
 - [ ] MX3b — The net money over time, linear or log, painted by what was held, a colour a name; the net profit between deposits
 - [ ] MX4 — The limits: a split of each purchase, a standing order, a number of switches or of stocks, free dates, a kept weight cap with its range
 - [ ] MX5 — The ladder of what was known in advance, how often and in which month, what each input costs, deposit plans of one total
