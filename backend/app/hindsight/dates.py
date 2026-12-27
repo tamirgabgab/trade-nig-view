@@ -34,6 +34,10 @@ class Nodes:
     sells: IntArray
     #: Which of ``sells`` are decisions or the end; the others sell only a stock that stops there.
     free: npt.NDArray[np.bool_]
+    #: The days the calendar named, which ``buys`` and ``sells`` wait for a trading day from: a
+    #: holding is measured between them, so a year from January to January is twelve months.
+    buys_for: IntArray
+    sells_for: IntArray
 
 
 def asked(rhythm: Rhythm, first: date, end: date) -> list[date]:
@@ -42,7 +46,9 @@ def asked(rhythm: Rhythm, first: date, end: date) -> list[date]:
         return []
     start = first
     if rhythm.month is not None:
-        start = date(first.year + (first.month >= rhythm.month), rhythm.month, 1)
+        start = date(first.year, rhythm.month, 1)
+        if start < first:
+            start = add_months(start, 12)
         back = (start.year - first.year) * 12 + start.month - first.month
         start = add_months(start, -(back // rhythm.every) * rhythm.every)
     out: list[date] = []
@@ -78,25 +84,36 @@ def nodes(plan: Plan) -> Nodes:
         last = EPOCH + timedelta(days=int(known[-1]))
         raise PlanError(f"No stock has data after {last}: end the plan by then", "sell", last)
 
-    def decisions(rhythm: Rhythm) -> IntArray:
+    def decisions(rhythm: Rhythm) -> dict[int, int]:
+        """Each trading day decided on (the end for one that falls on it or after), and the last
+        date named that falls there."""
         start = EPOCH + timedelta(days=first)
-        wanted = [first, *(day_number(d) for d in asked(rhythm, start, plan.end))]
+        named = {first, *(day_number(d) for d in asked(rhythm, start, plan.end))}
         if rhythm.deposits:
-            wanted.extend(paid.tolist())
-        at = np.searchsorted(known, np.array(wanted, dtype=np.int64), "left")
-        days = np.unique(known[at[at < len(known)]])
-        return days[days < end]
+            named.update(paid.tolist())
+        waits = [*known.tolist(), end]
+        return {
+            min(waits[k], end): d
+            for d in sorted(named)
+            for k in [int(np.searchsorted(known, d, "left"))]
+        }
 
-    buys, sells = decisions(plan.buy), decisions(plan.switch)
+    buys, switches = decisions(plan.buy), decisions(plan.switch)
+    buys.pop(end, None)
     # A stock that stops trading inside the plan is sold on its last bar.
-    stops = np.array(
-        [d for a in plan.assets if first < (d := int(a.days[-1])) < end - MAX_STALE_DAYS],
-        dtype=np.int64,
-    )
-    out = np.unique(np.concatenate([sells, stops, [end]]))
-    days = np.unique(np.concatenate([paid, buys, out]))
+    lasts = [int(a.days[-1]) for a in plan.assets]
+    stops = {d: d for d in lasts if first < d < end - MAX_STALE_DAYS}
+    sells = dict(sorted({**stops, end: end, **switches}.items()))
+    days = np.unique([*paid.tolist(), *buys, *sells])
     money = np.zeros(len(days))
     amounts = np.array([d.amount for d in plan.deposits]) * (1.0 - plan.fees.deposit)
     np.add.at(money, np.searchsorted(days, paid), amounts)
-    free = np.isin(out, sells) | (out == end)
-    return Nodes(days, money, np.searchsorted(days, buys), np.searchsorted(days, out), free)
+    return Nodes(
+        days=days,
+        money=money,
+        buys=np.searchsorted(days, np.array([*buys], dtype=np.int64)),
+        sells=np.searchsorted(days, np.array([*sells], dtype=np.int64)),
+        free=np.array([d == end or d in switches for d in sells]),
+        buys_for=np.array([*buys.values()], dtype=np.int64),
+        sells_for=np.array([*sells.values()], dtype=np.int64),
+    )

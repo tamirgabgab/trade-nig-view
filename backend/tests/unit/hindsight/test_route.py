@@ -259,17 +259,29 @@ def test_a_loss_the_search_did_not_use_widens_the_bound() -> None:
     assert find(replace(plan, assets=[stock("A", 0.1)]), FLAT).exact
 
 
-def test_cash_loses_on_the_real_base_when_prices_outrun_it() -> None:
-    """2% in the fund while the CPI rises 5%: a real loss, which the bound gives back."""
+@pytest.mark.parametrize("base", list(TaxBase))
+def test_cash_never_loses_whatever_the_cpi_does(base: TaxBase) -> None:
     a = stock("A", -0.5)
-    cpi = CpiPath(a.days, 100 * 1.05 ** ((a.days - a.days[0]) / 365.25))
     plan = Plan([a], [Deposit(START, 1000.0)], add_months(START, 12), fees=Fees(),
-                taxes=Taxes(base=TaxBase.REAL))  # fmt: skip
-    route = find(plan, cpi)
-    grown, index = (r ** (365 / 365.25) for r in (1.02, 1.05))
-    assert route.final == pytest.approx(1000 * grown)
-    assert route.bound == pytest.approx(1000 * (grown + 0.25 * (index - grown)))
-    assert find(replace(plan, taxes=Taxes(base=TaxBase.LAW)), cpi).exact
+                taxes=Taxes(base=base), cash=Cash(0.0))  # fmt: skip
+    for yearly in (0.9, 1.05):
+        cpi = CpiPath(a.days, 100 * yearly ** ((a.days - a.days[0]) / 365.25))
+        route = find(plan, cpi)
+        assert (route.final, route.exact) == (1000.0, True)
+
+
+def test_a_year_from_january_to_january_is_twelve_months() -> None:
+    """The first trading day moves by a few days a year; the calendar's own dates do not."""
+    days = np.array([d for d in stock("A", *[0.1] * 9).days if (d + 3) % 7 < 5], dtype=np.int64)
+    price = 100 * 1.1 ** ((days - days[0]) / 365.25)
+    ones = np.ones(len(days))
+    a = AssetData("A", 1.0, days, price, price, price, price, ones, ones)
+    plan = Plan([a], [Deposit(START, 1000.0)], date(2023, 12, 28), fees=Fees())
+    held = find(replace(plan, most_months=12), FLAT).holdings
+    assert [x.asset for x in held if x.sold - x.bought > 7] == [0] * 9
+    other = replace(a, close=price[::-1].copy())  # it falls: A is left for nothing
+    least = find(replace(plan, assets=[a, other], least_months=12), FLAT)
+    assert least.final == pytest.approx(find(plan, FLAT).final)
 
 
 def test_a_later_purchase_sold_first_is_said() -> None:

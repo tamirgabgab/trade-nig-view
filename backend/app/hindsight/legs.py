@@ -31,7 +31,8 @@ and what a loss could save elsewhere is only in its bound (``route``).
 **Cash** is a leg too: a fund with a bar on every day, whose price grows by
 :math:`\max((1 + r)(1 - \mu), 1)^{1/365.25}` a day at the rate :math:`r` of the day before. The
 account's fee is taken from its yield day by day, not at a month end, and money steps out of a fund
-that yields less than the fee: cash never loses.
+that yields less than the fee. On the real base its tax is by the law's caps, so a fall of the CPI
+is not a gain: cash never loses, and is never a loss to the tax.
 """
 
 from __future__ import annotations
@@ -134,14 +135,16 @@ def legs(
     )
 
 
-def cash_legs(plan: Plan, nodes: Nodes, cpi: CpiPath) -> Legs:
-    """Cash from any node to any later one."""
+def cash_legs(plan: Plan, nodes: Nodes, cpi: CpiPath) -> FloatArray:
+    """What a shekel in cash from any node to any later one leaves."""
     taxes = plan.taxes
     if plan.cash.deposit:
         taxes = replace(taxes, gains=DEPOSIT_TAX, base=TaxBase.NOMINAL)
+    elif taxes.base is TaxBase.REAL:
+        taxes = replace(taxes, base=TaxBase.LAW)
     every = np.arange(len(nodes.days))
     held = fund(plan, int(nodes.days[0]), int(nodes.days[-1]))
-    return legs(held, nodes.days, every, every, fees=Fees(), taxes=taxes, cpi=cpi)
+    return legs(held, nodes.days, every, every, fees=Fees(), taxes=taxes, cpi=cpi).net
 
 
 def fund(plan: Plan, first: int, end: int) -> AssetData:

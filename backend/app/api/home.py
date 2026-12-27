@@ -24,7 +24,7 @@ from app.models.planner import BETTERMENT_TAX_PCT
 from app.models.settings import Planner
 from app.planner import tax_presets
 from app.planner.data import Macro, cpi_path
-from app.planner.deposits import add_months
+from app.planner.deposits import months_between
 from app.planner.home import Betterment, Bracket, HomePlan, RentMode, rate_stress, run_home
 from app.planner.home_data import HomeSpec, home_series, month_days
 from app.planner.market import PlanError
@@ -276,12 +276,6 @@ def _brackets(rows: list[BracketIn]) -> tuple[Bracket, ...]:
     if rows and rows[-1].up_to is not None:
         raise PlanError("The last tax bracket must have no upper bound")
     return tuple(Bracket(r.up_to, r.rate_pct / 100) for r in rows)
-
-
-def months_between(start: dt.date, end: dt.date) -> int:
-    """The largest k with ``add_months(start, k) <= end`` (so Jan 31 to Feb 28 is a month)."""
-    k = (end.year - start.year) * 12 + end.month - start.month
-    return k if k < 1 or add_months(start, k) <= end else k - 1
 
 
 @router.post("/planner/home", response_model=HomeResponse)

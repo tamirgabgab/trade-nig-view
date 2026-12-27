@@ -104,7 +104,7 @@ def test_no_random_route_passes_the_best(case: tuple[Plan, CpiPath], seed: int) 
     plan, cpi = case
     plan = replace(plan, conversion=0.0)
     at = nodes(plan)
-    cash = cash_legs(plan, at, cpi).net
+    cash = cash_legs(plan, at, cpi)
     stocks = [
         legs(a, at.days, at.buys, at.sells, fees=plan.fees, taxes=plan.taxes, cpi=cpi).net
         for a in plan.assets

@@ -25,7 +25,7 @@ the same recursion with each leg worth :math:`M + \max(\tau, \tau_d) L / (1 - \k
 **bound** no plan can pass, whatever it does with its losses. When the two are equal the answer is
 exact, and that is most plans: a stock that ends below what was paid is worse than cash even with
 its whole loss given back. But a stock can end above it and still be a loss to the tax, as its
-reinvested dividends were added to its cost; and on the real base cash itself can lose.
+reinvested dividends were added to its cost, or on the real base with a rise under the CPI's.
 
 **Which units are sold.** Each purchase is sold on its own best date, so a later purchase of a
 stock may be sold before an earlier one. The tax takes them in the order they were bought unless
@@ -173,8 +173,8 @@ def find(plan: Plan, cpi: CpiPath) -> Route:
         taken[asset.foreign].add(a, leg)
         most[asset.foreign].add(a, leg, credit)
     cash = cash_legs(plan, at, cpi)
-    values = solve(cash.net, *taken, at.buys, at.sells, keep)
-    high = solve(cash.net + credit * cash.loss, *most, at.buys, at.sells, keep)
+    values = solve(cash, *taken, at.buys, at.sells, keep)
+    high = solve(cash, *most, at.buys, at.sells, keep)
     final, holdings = _follow(values, plan, at, cash, taken)
     return Route(
         deposited=sum(d.amount for d in plan.deposits),
@@ -188,11 +188,11 @@ def find(plan: Plan, cpi: CpiPath) -> Route:
 def _held(plan: Plan, asset: AssetData, at: Nodes) -> npt.NDArray[np.bool_]:
     """``[i, j]``: a purchase on the i-th date may be sold on the j-th. A stock's last bar and the
     end sell it however short it was held."""
-    sold = at.days[at.sells]
-    must = (sold == asset.days[-1]) | (sold == at.days[-1])
+    day, sold = at.days[at.sells], at.sells_for
+    must = (day == asset.days[-1]) | (day == at.days[-1])
 
     def after(months: int) -> IntArray:
-        bought = (EPOCH + timedelta(days=int(d)) for d in at.days[at.buys])
+        bought = (EPOCH + timedelta(days=int(d)) for d in at.buys_for)
         return np.array([day_number(add_months(d, months)) for d in bought])[:, None]
 
     can = np.broadcast_to(must | at.free, (len(at.buys), len(sold)))
@@ -204,7 +204,7 @@ def _held(plan: Plan, asset: AssetData, at: Nodes) -> npt.NDArray[np.bool_]:
 
 
 def _follow(
-    values: Values, plan: Plan, at: Nodes, cash: Legs, markets: tuple[Market, Market]
+    values: Values, plan: Plan, at: Nodes, cash: FloatArray, markets: tuple[Market, Market]
 ) -> tuple[float, list[Holding]]:
     """The deposits along the route: what is left at the end, and every holding on the way."""
     keep = 1.0 - plan.conversion
@@ -228,7 +228,7 @@ def _follow(
             put[1] += fee
         for (a, j), (paid, converted) in into.items():
             if a == CASH:
-                net, loss = cash.net[i, j], cash.loss[i, j]
+                net, loss = cash[i, j], 0.0
             else:
                 market = markets[_foreign(plan, a)]
                 net, loss = (x[row[i], column[j]] for x in (market.net, market.loss))

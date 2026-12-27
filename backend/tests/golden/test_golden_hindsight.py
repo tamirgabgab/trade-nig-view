@@ -64,6 +64,9 @@ PLANS = [
                         conversion=0.01)),
     (7, 3, 2.3, replace(BLANK, buy=Rhythm(6, 1), switch=Rhythm(0),
                         fees=replace(FEES, deposit=0.01))),
+    (9, 2, 3.4, replace(BLANK, buy=Rhythm(12), switch=Rhythm(12), most_months=12)),
+    (10, 2, 3.4, replace(BLANK, buy=Rhythm(12), switch=Rhythm(6), least_months=12,
+                         taxes=Taxes(base=TaxBase.REAL))),
     (8, 3, 3.0, replace(BLANK, buy=Rhythm(8, 11), switch=Rhythm(8, 11),
                         taxes=Taxes(base=TaxBase.CURRENCY))),
 ]  # fmt: skip
@@ -83,11 +86,41 @@ def test_the_search_against_every_route(seed: int, count: int, years: float, ter
         Deposit(date(2017, 5, 31), 1700.0),
     ]
     plan = replace(terms, assets=assets, deposits=deposits, end=end)
-    at, expected = nodes(plan), golden_dates(plan)
-    assert at.days[at.buys].tolist() == expected.buys
-    free = at.days[at.sells[at.free]].tolist()
-    assert free == [*expected.sells, expected.end]
-    assert set(at.days[at.sells].tolist()) - set(free) == set(expected.stops) - set(free)
+    _same_dates(plan)
     found = find(plan, cpi)
     assert found.final == pytest.approx(golden_search(plan, cpi), rel=1e-9)
     assert found.bound >= found.final
+
+
+def _same_dates(plan: Plan) -> None:
+    at, expected = nodes(plan), golden_dates(plan)
+    assert dict(zip(at.days[at.buys].tolist(), at.buys_for.tolist(), strict=True)) == expected.buys
+    sells = dict(zip(at.days[at.sells].tolist(), at.sells_for.tolist(), strict=True))
+    free = set(at.days[at.sells[at.free]].tolist())
+    assert {d: named for d, named in sells.items() if d in free} == expected.sells
+    assert set(sells) - free == set(expected.stops) - free
+
+
+@pytest.mark.parametrize("first", [date(2016, 1, 1), date(2016, 7, 1), date(2016, 7, 2), FIRST])
+@pytest.mark.parametrize("month", [None, 1, 7])
+def test_the_dates_of_every_rhythm(first: date, month: int | None) -> None:
+    assets, _ = world(3, 3, date(2015, 12, 1), 5)
+    deposits = [
+        Deposit(first, 1.0),
+        Deposit(date(2017, 1, 1), 1.0),
+        Deposit(date(2018, 6, 30), 1.0),
+    ]
+    for end in (date(2020, 1, 1), date(2020, 1, 2), date(2020, 7, 5)):
+        for every in (0, 1, 5, 6, 12, 24):
+            plan = Plan(assets, deposits, end, Rhythm(every, month), Rhythm(every, month, True))
+            _same_dates(plan)
+
+
+def test_a_decision_that_waits_past_the_end_is_the_end() -> None:
+    """1 July 2017 is a Saturday and the plan ends on the Sunday."""
+    assets, _ = world(3, 2, date(2015, 12, 1), 3)
+    plan = Plan(assets, [Deposit(FIRST, 1.0)], date(2017, 7, 2), Rhythm(12, 7), Rhythm(12, 7))
+    _same_dates(plan)
+    at = nodes(plan)
+    assert (int(at.days[-1]), len(at.buys)) == (day_number(plan.end), 2)
+    assert at.sells_for[-1] == day_number(date(2017, 7, 1))

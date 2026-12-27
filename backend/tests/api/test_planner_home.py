@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.home import months_between
+from app.planner.deposits import months_between
 from app.planner.mortgage import annuity
 
 R = 0.04 / 12

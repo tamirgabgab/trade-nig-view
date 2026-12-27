@@ -35,11 +35,21 @@ def bars(first: date, last: date, *closed: date) -> AssetData:
                         date(2021, 12, 1), date(2022, 5, 1)]),
         (Rhythm(12, None), [date(2021, 3, 15), date(2022, 3, 15)]),
         (Rhythm(0), []),
+        (Rhythm(24, 3), [date(2021, 3, 1)]),
         (Rhythm(0, None), []),
     ],
 )  # fmt: skip
 def test_the_dates_a_rhythm_names(rhythm: Rhythm, expected: list[date]) -> None:
     assert asked(rhythm, FIRST, END) == expected
+
+
+def test_a_plan_that_starts_on_the_calendar_s_own_day() -> None:
+    first, end = date(2020, 1, 1), date(2025, 6, 1)
+    assert asked(Rhythm(24), first, end) == [date(2022, 1, 1), date(2024, 1, 1)]
+    assert asked(Rhythm(5, 4), date(2020, 4, 1), date(2021, 4, 1)) == [
+        date(2020, 9, 1),
+        date(2021, 2, 1),
+    ]
 
 
 def test_a_day_that_does_not_exist_is_the_month_s_last() -> None:

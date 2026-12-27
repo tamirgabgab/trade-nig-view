@@ -128,10 +128,12 @@ def golden_leg(
 
 @dataclass(frozen=True)
 class Dates:
+    """The days one may act on, and the day the calendar named for each."""
+
     first: int
     end: int
-    buys: list[int]
-    sells: list[int]
+    buys: dict[int, int]
+    sells: dict[int, int]
     stops: dict[int, list[int]]
 
 
@@ -139,37 +141,48 @@ def golden_dates(plan: Plan) -> Dates:
     paid = [day_number(d.day) for d in plan.deposits]
     first, end = min(paid), day_number(plan.end)
     held = [set(a.days.tolist()) for a in plan.assets]
+    spans = [(min(h), max(h), h) for h in held]
 
+    @cache
     def is_open(d: int) -> bool:
-        around = [h for h in held if min(h) <= d <= max(h)]
+        around = [h for low, high, h in spans if low <= d <= high]
         return bool(around) and all(d in h for h in around)
 
-    def decisions(rhythm: Rhythm) -> list[int]:
-        start = day_of(first)
-        asked = [first, *(paid if rhythm.deposits else [])]
-        if rhythm.every and rhythm.month is None:
-            asked += [d for d in range(first + 1, end) if _anniversary(start, d, rhythm.every)]
-        elif rhythm.every:
-            # The first such month on or after the first day; every ``every`` months both ways.
-            anchor = next(
-                d
-                for d in range(first, first + 400)
-                if day_of(d).day == 1 and day_of(d).month == rhythm.month
-            )
-            ahead = day_of(anchor)
-            for d in range(first + 1, end):
-                day = day_of(d)
-                away = (day.year - ahead.year) * 12 + day.month - ahead.month
-                if day.day == 1 and away % rhythm.every == 0:
-                    asked.append(d)
-        found = {next((d for d in range(x, end) if is_open(d)), end) for x in asked}
-        return sorted(found - {end})
+    @cache
+    def anchor(month: int) -> date:
+        """The first such month on or after the first day."""
+        days = (day_of(d) for d in range(first, first + 400))
+        return next(x for x in days if x.day == 1 and x.month == month)
 
+    def named(rhythm: Rhythm, day: int) -> bool:
+        if day == first or (rhythm.deposits and day in paid):
+            return True
+        if not rhythm.every:
+            return False
+        if rhythm.month is None:
+            return _anniversary(day_of(first), day, rhythm.every)
+        x, near = day_of(day), anchor(rhythm.month)
+        away = (x.year - near.year) * 12 + x.month - near.month  # both ways
+        return x.day == 1 and away % rhythm.every == 0
+
+    def decisions(rhythm: Rhythm) -> dict[int, int]:
+        """A named day waits, day by day, for one on which every market is open."""
+        out: dict[int, int] = {}
+        waiting: int | None = None
+        for d in range(first, end):
+            waiting = d if named(rhythm, d) else waiting
+            if waiting is not None and is_open(d):
+                out[d], waiting = waiting, None
+        out[end] = end if waiting is None else waiting
+        return out
+
+    buys = decisions(plan.buy)
+    del buys[end]
     stops = {
         d: [a for a, h in enumerate(held) if max(h) == d]
         for d in {max(h) for h in held if first < max(h) < end - 7}
     }
-    return Dates(first, end, decisions(plan.buy), decisions(plan.switch), stops)
+    return Dates(first, end, buys, decisions(plan.switch), stops)
 
 
 def _anniversary(start: date, number: int, every: int) -> bool:
@@ -206,9 +219,12 @@ def golden_search(plan: Plan, cpi: CpiPath) -> float:
         return golden_leg(
             fund, i, j, end=at.end, buy=0, sell=0, management=0,
             gains=DEPOSIT_TAX if plan.cash.deposit else t.gains, dividend=0,
-            base=TaxBase.NOMINAL if plan.cash.deposit else t.base, cpi=cpi,
+            base=cash_base, cpi=cpi,
         )[0]  # fmt: skip
 
+    cash_base = TaxBase.LAW if t.base is TaxBase.REAL else t.base
+    if plan.cash.deposit:
+        cash_base = TaxBase.NOMINAL
     paid = {day_number(d.day) for d in plan.deposits}
     every = sorted({*paid, *at.buys, *at.sells, *at.stops, at.end})
 
@@ -221,8 +237,9 @@ def golden_search(plan: Plan, cpi: CpiPath) -> float:
     def sales(a: int, i: int) -> Iterator[int]:
         for j in sorted({*at.sells, *at.stops, at.end}):
             must = j == at.end or a in at.stops.get(j, []) or j == plan.assets[a].days[-1]
-            long = j >= months_after(i, plan.least_months)
-            short = not plan.most_months or j <= months_after(i, plan.most_months)
+            to = at.sells.get(j, j)
+            long = to >= months_after(at.buys[i], plan.least_months)
+            short = not plan.most_months or to <= months_after(at.buys[i], plan.most_months)
             if j > i and short and (must or (j in at.sells and long)):
                 yield j
 

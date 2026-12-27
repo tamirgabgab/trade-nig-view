@@ -59,10 +59,10 @@ def add_months(day: date, months: int) -> date:
     return date(year, month + 1, min(day.day, calendar.monthrange(year, month + 1)[1]))
 
 
-def whole_months(first: date, day: date) -> int:
-    """The whole months from ``first`` to ``day``."""
-    months = (day.year - first.year) * 12 + day.month - first.month
-    return months - (add_months(first, months) > day)
+def months_between(start: date, end: date) -> int:
+    """The largest k with ``add_months(start, k) <= end`` (so Jan 31 to Feb 28 is a month)."""
+    k = (end.year - start.year) * 12 + end.month - start.month
+    return k if k < 1 or add_months(start, k) <= end else k - 1
 
 
 def expand(
@@ -77,7 +77,7 @@ def expand(
                 day = add_months(plan.start, months)
             else:
                 day = plan.start + timedelta(days=k * plan.every_days)
-                months = whole_months(plan.start, day)
+                months = months_between(plan.start, day)
             raises = months // 12 if plan.yearly else k
             amount = plan.amount * (1.0 + plan.growth) ** raises + plan.step * raises
             if plan.amounts:
