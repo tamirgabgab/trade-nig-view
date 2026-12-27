@@ -5255,6 +5255,48 @@
         }
       }
     },
+    "/api/planner/market/goal": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Market Goal",
+        "description": "The deposits, the constant return and the day at which a Market plan reaches a net goal.",
+        "operationId": "market_goal_api_planner_market_goal_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/tax-presets": {
       "get": {
         "tags": [
@@ -40243,6 +40285,309 @@
         ],
         "title": "GlideIn",
         "description": "The mix's weights moving to a target by the end (TY4): each deposit buys its day's\nweights, a yearly rebalance its year end's."
+      },
+      "GoalAmounts": {
+        "properties": {
+          "solutions": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Solutions",
+            "description": "Where the goal starts or stops being reached"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/GoalRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          },
+          "typed": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Typed",
+            "description": "The amounts multiplied (one-off with none: the goal)"
+          },
+          "added": {
+            "type": "boolean",
+            "title": "Added",
+            "description": "No one-off sum is typed: one on the first day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "solutions",
+          "ranges",
+          "typed",
+          "added"
+        ],
+        "title": "GoalAmounts",
+        "description": "One kind of the deposits multiplied, the other as typed: the solutions are multiples."
+      },
+      "GoalRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "reached": {
+            "type": "boolean",
+            "title": "Reached",
+            "description": "The goal is reached all along it (or is not)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "reached"
+        ],
+        "title": "GoalRange"
+      },
+      "GoalRequest": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Assets"
+          },
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "fees": {
+            "$ref": "#/components/schemas/FeesIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.0,
+              "sell_pct": 0.0,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0
+            }
+          },
+          "taxes": {
+            "$ref": "#/components/schemas/TaxesIn",
+            "default": {
+              "gains_pct": 25.0,
+              "dividend_pct": 25.0,
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
+            }
+          },
+          "fill": {
+            "$ref": "#/components/schemas/FillIn",
+            "default": {
+              "mode": "close",
+              "granularity": "medium"
+            }
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "deposit_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepositRuleIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the recurring deposits are decided (TY4); null: as typed"
+          },
+          "glide": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GlideIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The weights move to a target by the end (TY4); null: none"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquityPlanRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Equity tab's plans (ES5): each lot's net on its sale day, the lots still held sold on the last bar before `end`, and the ESPP's refunds, added as deposits"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "vehicles": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehiclesIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also put the deposits in a study fund and a provident fund"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "Of the deposit times",
+            "default": "Asia/Jerusalem"
+          },
+          "goal": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Goal",
+            "description": "Net, after the costs and the tax, in shekels of the first deposit's day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets",
+          "end",
+          "goal"
+        ],
+        "title": "GoalRequest"
+      },
+      "GoalResponse": {
+        "properties": {
+          "nominal": {
+            "type": "number",
+            "title": "Nominal",
+            "description": "The goal in shekels of the end"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "The plan as typed, in the goal's shekels"
+          },
+          "recurring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalAmounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: the plan has none"
+          },
+          "one_off": {
+            "$ref": "#/components/schemas/GoalAmounts"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalSolved"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One constant yearly return of the whole mix, in shekels; null: buy the dip, which waits for the mix's own falls"
+          },
+          "reached": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reached",
+            "description": "The first day a sale would give the goal, by month dates and then by days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nominal",
+          "net",
+          "recurring",
+          "one_off",
+          "rate",
+          "reached"
+        ],
+        "title": "GoalResponse"
+      },
+      "GoalSolved": {
+        "properties": {
+          "solutions": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Solutions",
+            "description": "Where the goal starts or stops being reached"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/GoalRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "solutions",
+          "ranges"
+        ],
+        "title": "GoalSolved"
       },
       "Granularity": {
         "type": "string",

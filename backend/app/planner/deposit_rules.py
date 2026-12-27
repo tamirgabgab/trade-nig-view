@@ -311,9 +311,10 @@ def ruled(
     rates: Callable[[], Rates],
     *,
     last_in: bool = False,
+    glide_to: date | None = None,
 ) -> Ruled:
     """The deposits before ``end`` under ``rule`` (``rates`` read only by buy the dip;
-    ``last_in`` as ``dip``'s)."""
+    ``last_in`` as ``dip``'s; ``glide_to``: a plan sold early, its glide path as it was)."""
     # In ``expand``'s order: one-off deposits first on equal dates.
     tagged = sorted(
         [(d, False) for d in one_off] + [(d, True) for d in expand([], recurring, cpi)],
@@ -324,7 +325,7 @@ def ruled(
     path = (
         None
         if rule.glide is None or not typed
-        else glide(rule.glide, typed[0].day, end, steps=rule.steps)
+        else glide(rule.glide, typed[0].day, glide_to or end, steps=rule.steps)
     )
     if rule.kind == "value_averaging" and typed:
         real = cpi if rule.real else None

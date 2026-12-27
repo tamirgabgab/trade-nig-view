@@ -1744,6 +1744,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/market/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Market Goal
+         * @description The deposits, the constant return and the day at which a Market plan reaches a net goal.
+         */
+        post: operations["market_goal_api_planner_market_goal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/tax-presets": {
         parameters: {
             query?: never;
@@ -16682,6 +16702,148 @@ export interface components {
              * @default false
              */
             steps: boolean;
+        };
+        /**
+         * GoalAmounts
+         * @description One kind of the deposits multiplied, the other as typed: the solutions are multiples.
+         */
+        GoalAmounts: {
+            /**
+             * Solutions
+             * @description Where the goal starts or stops being reached
+             */
+            solutions: number[];
+            /** Ranges */
+            ranges: components["schemas"]["GoalRange"][];
+            /**
+             * Typed
+             * @description The amounts multiplied (one-off with none: the goal)
+             */
+            typed: number[];
+            /**
+             * Added
+             * @description No one-off sum is typed: one on the first day
+             */
+            added: boolean;
+        };
+        /** GoalRange */
+        GoalRange: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * Reached
+             * @description The goal is reached all along it (or is not)
+             */
+            reached: boolean;
+        };
+        /** GoalRequest */
+        GoalRequest: {
+            /** Assets */
+            assets: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["RecurringIn"][];
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0,
+             *       "sell_pct": 0,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0
+             *     }
+             */
+            fees: components["schemas"]["FeesIn"];
+            /**
+             * @default {
+             *       "gains_pct": 25,
+             *       "dividend_pct": 25,
+             *       "base": "nominal",
+             *       "timing": "end",
+             *       "rebalance": false,
+             *       "shield": false
+             *     }
+             */
+            taxes: components["schemas"]["TaxesIn"];
+            /**
+             * @default {
+             *       "mode": "close",
+             *       "granularity": "medium"
+             *     }
+             */
+            fill: components["schemas"]["FillIn"];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** @description How the recurring deposits are decided (TY4); null: as typed */
+            deposit_rule?: components["schemas"]["DepositRuleIn"] | null;
+            /** @description The weights move to a target by the end (TY4); null: none */
+            glide?: components["schemas"]["GlideIn"] | null;
+            /** @description The Equity tab's plans (ES5): each lot's net on its sale day, the lots still held sold on the last bar before `end`, and the ESPP's refunds, added as deposits */
+            equity?: components["schemas"]["EquityPlanRequest"] | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /** @description Also put the deposits in a study fund and a provident fund */
+            vehicles?: components["schemas"]["VehiclesIn"] | null;
+            /**
+             * Timezone
+             * @description Of the deposit times
+             * @default Asia/Jerusalem
+             */
+            timezone: string;
+            /**
+             * Goal
+             * @description Net, after the costs and the tax, in shekels of the first deposit's day
+             */
+            goal: number;
+        };
+        /** GoalResponse */
+        GoalResponse: {
+            /**
+             * Nominal
+             * @description The goal in shekels of the end
+             */
+            nominal: number;
+            /**
+             * Net
+             * @description The plan as typed, in the goal's shekels
+             */
+            net: number;
+            /** @description Null: the plan has none */
+            recurring: components["schemas"]["GoalAmounts"] | null;
+            one_off: components["schemas"]["GoalAmounts"];
+            /** @description One constant yearly return of the whole mix, in shekels; null: buy the dip, which waits for the mix's own falls */
+            rate: components["schemas"]["GoalSolved"] | null;
+            /**
+             * Reached
+             * @description The first day a sale would give the goal, by month dates and then by days
+             */
+            reached: string | null;
+        };
+        /** GoalSolved */
+        GoalSolved: {
+            /**
+             * Solutions
+             * @description Where the goal starts or stops being reached
+             */
+            solutions: number[];
+            /** Ranges */
+            ranges: components["schemas"]["GoalRange"][];
         };
         /**
          * Granularity
@@ -44172,6 +44334,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RatesPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    market_goal_api_planner_market_goal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalResponse"];
                 };
             };
             /** @description Validation Error */
