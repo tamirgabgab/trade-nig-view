@@ -11,6 +11,8 @@ import {
   readDeposits,
   readHindsight,
   toHindsight,
+  useHindsightStore,
+  withColours,
   type HindsightForm,
 } from './hindsightStore.ts';
 
@@ -204,5 +206,51 @@ describe('readHindsight', () => {
     expect(read.every).toEqual([NEW_EVERY]);
     expect(read).toMatchObject({ buy: { often: '12' }, month: 1, end: '', cash: { kind: 'none' } });
     expect(read.taxes).toEqual({ gains: null, dividend: null, base: 'nominal' });
+  });
+});
+
+describe('the names’ colours (MX3b)', () => {
+  const NAMES = Array.from({ length: 14 }, (_, i) => `S${String(i + 1)}`);
+
+  it('gives twelve names a colour each, the most held first, and the rest none', () => {
+    const got = withColours({}, NAMES);
+    expect(NAMES.slice(0, 12).map((n) => got[n])).toEqual(
+      Array.from({ length: 12 }, (_, i) => String(i + 1)),
+    );
+    expect(Object.keys(got)).toEqual(NAMES.slice(0, 12));
+  });
+
+  it('keeps a name’s colour in the next plan, and gives a new one another', () => {
+    const first = withColours({}, ['AAPL', 'MSFT']);
+    const next = withColours(first, ['NVDA', 'MSFT']);
+    expect(next).toEqual({ AAPL: '1', MSFT: '2', NVDA: '3' });
+    // Two names that met the same colour in two plans: the one held more keeps it.
+    expect(withColours({ A: '1', B: '1' }, ['B', 'A'])).toEqual({ B: '1', A: '2' });
+    // No colour is free of every name ever seen: one that no name of this plan has.
+    const full = withColours({}, NAMES.slice(0, 12));
+    const got = withColours(full, ['NEW', 'S1']);
+    expect([got['NEW'], got['S1']]).toEqual(['2', '1']);
+  });
+
+  it('leaves the user’s own colour, which takes none of the twelve', () => {
+    const got = withColours({ S1: '#ff0000' }, NAMES);
+    expect(got['S1']).toBe('#ff0000');
+    expect(got['S13']).toBe('12');
+    expect(got['S14']).toBeUndefined();
+    useHindsightStore.setState({ colours: got });
+    useHindsightStore.getState().unpaint(NAMES);
+    expect(new Set(NAMES.map((n) => useHindsightStore.getState().colours[n])).size).toBe(13);
+    expect(useHindsightStore.getState().colours['S1']).toMatch(/^\d+$/);
+  });
+
+  it('reads back only what can be drawn', async () => {
+    useHindsightStore.setState({ colours: { A: '3', B: '#00ff00' } });
+    const saved = localStorage.getItem('chartlab.hindsight') ?? '';
+    localStorage.setItem(
+      'chartlab.hindsight',
+      saved.replace('"A":"3"', '"A":"3","C":"13","D":7,"E":"url(x)"'),
+    );
+    await useHindsightStore.persist.rehydrate();
+    expect(useHindsightStore.getState().colours).toEqual({ A: '3', B: '#00ff00' });
   });
 });

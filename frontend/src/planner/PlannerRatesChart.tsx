@@ -2,20 +2,19 @@ import type { RatesPoint } from '../api/planner.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
-import { EdgeDates } from '../components/pageChart/EdgeDates.tsx';
 import { around, usePageChart } from '../components/pageChart/usePageChart.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
+import { dayOf } from './plannerCharts.ts';
 import { useChartWidth } from './useChartWidth.ts';
+import { YearAxis } from './YearAxis.tsx';
 
 const H = 160;
 const LEFT = 10;
 const RIGHT = 10;
 const TOP = 12;
 const AXIS = 24;
-const DAY_MS = 86_400_000;
 
-const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
 // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
 const point = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
 
@@ -77,11 +76,6 @@ export function PlannerRatesChart({
       })
       .join(' ');
   };
-  const years = niceTicks(
-    new Date(view.from * DAY_MS).getUTCFullYear(),
-    new Date(view.to * DAY_MS).getUTCFullYear(),
-    Math.max(2, Math.round(W / 110)),
-  ).filter((year) => Number.isInteger(year) && dayOf(`${String(year)}-01-01`) >= view.from);
   const [scenarioEnd, historyEnd] = of(final);
   const history = points.some((p) => of(p)[1] !== null);
   const read = points.findLast((p) => dayOf(p.date) <= (view.hover ?? end)) ?? first;
@@ -121,20 +115,7 @@ export function PlannerRatesChart({
                   </text>
                 </g>
               ))}
-            {years.map((year) => (
-              <text
-                key={year}
-                className={styles.axisTick}
-                x={px(dayOf(`${String(year)}-01-01`))}
-                y={H - 7}
-                textAnchor="middle"
-              >
-                {year}
-              </text>
-            ))}
-            {view.zoomed && years.length < 2 && (
-              <EdgeDates view={view} right={W - RIGHT} y={H - 7} className={styles.axisTick} />
-            )}
+            <YearAxis view={view} width={W} y={H - 7} />
           </>
         }
         footer={

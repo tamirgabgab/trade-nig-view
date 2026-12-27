@@ -10,6 +10,10 @@ import type { PlannerProblem } from './plannerProblem.tsx';
 export const INKS = [styles.ink1, styles.ink2, styles.ink3, styles.ink4];
 export const KEYS = [styles.key1, styles.key2, styles.key3, styles.key4];
 
+export const DAY_MS = 86_400_000;
+/** An ISO day as its number since 1970, a day axis' unit. */
+export const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
+
 /** The years axis of a fan's months, with whole years as ticks (the window's ends inside one). */
 export function yearTicks(from: number, to: number, zoomed: boolean): number[] {
   const whole = niceTicks(from, to, 6).filter((year) => Number.isInteger(year));

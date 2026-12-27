@@ -59,6 +59,8 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
     setFailed(null);
     runHindsight(request, job.watch())
       .then((result) => {
+        const stocks = result.line.holdings.filter((h) => h.kind === 'stock');
+        useHindsightStore.getState().paint(stocks.map((h) => h.name));
         setShown({ result, ran: ranWith(request) });
         job.finish(true);
       })

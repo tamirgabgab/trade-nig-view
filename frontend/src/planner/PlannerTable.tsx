@@ -22,6 +22,8 @@ interface PlannerTableProps<T> {
   dayOf?: (row: T) => string;
   /** What a year's row holds, said over the table once the rows are folded. */
   yearNote?: string;
+  /** A day whose rows are marked, its year opened as it is asked for (a new object asks again). */
+  marked?: { day: string } | null;
 }
 
 /** A read-only results table. */
@@ -32,13 +34,19 @@ export function PlannerTable<T>({
   scroll = false,
   dayOf,
   yearNote,
+  marked = null,
 }: PlannerTableProps<T>) {
   const [open, setOpen] = useState<string[]>([]);
+  const [seen, setSeen] = useState<typeof marked>(null);
+  if (marked !== seen) {
+    setSeen(marked);
+    if (marked !== null) setOpen([...open, marked.day.slice(0, 4)]);
+  }
   // What scrolls is reached from the keyboard, to scroll it with the arrows (WCAG 2.1.1).
   const focus = { tabIndex: 0, role: 'region', 'aria-label': label };
   const lines = (some: T[]) =>
     some.map((row, index) => (
-      <tr key={index}>
+      <tr key={index} aria-current={(marked !== null && dayOf?.(row) === marked.day) || undefined}>
         {columns.map(([header, cell]) => (
           <td key={header}>{cell(row, index)}</td>
         ))}

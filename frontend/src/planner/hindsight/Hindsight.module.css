@@ -95,3 +95,168 @@
 .filters label:has(input[type='checkbox']) {
   display: flex;
 }
+
+/* The graph of the money (MX3b): the areas in the names' colours, and the lines over them in the
+   text's, told apart by their dashes. The readout is always two lines, so the plot never moves
+   under the pointer. */
+.graph > figcaption {
+  min-height: 3em;
+}
+
+.graph .area {
+  fill-opacity: 0.62;
+}
+
+.graph .area[data-cash] {
+  fill-opacity: 1;
+  stroke: var(--color-text-muted);
+  stroke-width: 0.5;
+}
+
+.hatchGround {
+  fill: var(--color-text-muted);
+  fill-opacity: 0.12;
+}
+
+.hatchLine {
+  stroke: var(--color-text-muted);
+  stroke-opacity: 0.6;
+  stroke-width: 2;
+}
+
+.net,
+.put,
+.even,
+.index {
+  fill: none;
+  stroke: var(--color-text-strong);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.put {
+  stroke-dasharray: 1.5 3;
+}
+
+.even {
+  stroke-dasharray: 7 4;
+}
+
+.index {
+  stroke-dasharray: 9 3 2 3;
+}
+
+.picked {
+  stroke: var(--color-accent-text);
+  stroke-width: 1.5;
+}
+
+.graph .mark {
+  opacity: 1;
+  fill: var(--color-text-strong);
+  stroke: var(--color-bg);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.graph .mark:hover {
+  fill: var(--color-accent-text);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--color-text);
+}
+
+.controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.graph .legend svg {
+  width: 22px;
+  height: 8px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-small);
+}
+
+.legend > * {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The picker lies over its swatch, unseen: the swatch is the colour on screen, in every theme. */
+.legend label {
+  position: relative;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.legend label:hover {
+  color: var(--color-text-strong);
+}
+
+.legend label:focus-within {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.legend input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-1);
+  border-radius: 2px;
+  background: currentcolor;
+}
+
+.swatch[data-cash] {
+  background: repeating-linear-gradient(135deg, currentcolor 0 2px, transparent 2px 4px);
+}
+
+/* A day in the table that marks itself in the graph. */
+.day {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.day:hover {
+  text-decoration: underline;
+}
+
+.day:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}

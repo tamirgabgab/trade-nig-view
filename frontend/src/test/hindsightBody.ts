@@ -1,4 +1,9 @@
-import type { HindsightAction, HindsightResult, HindsightSide } from '../api/hindsight.ts';
+import type {
+  HindsightAction,
+  HindsightResult,
+  HindsightSide,
+  HindsightStretch,
+} from '../api/hindsight.ts';
 
 export const SIDE: HindsightSide = {
   deposited: 60_000,
@@ -46,6 +51,30 @@ const row = (
   instead: null,
   ...more,
 });
+
+const stretch = (
+  since: string,
+  until: string,
+  held: string[],
+  start: number,
+  put: number,
+  end: number,
+): HindsightStretch => {
+  const profit = end - start - put;
+  const change = profit / (start + put);
+  return {
+    since,
+    until,
+    held,
+    start,
+    put,
+    end,
+    profit,
+    change,
+    real: profit / 1.1,
+    real_change: change / 1.1,
+  };
+};
 
 /** One stock bought once and kept, then a year in cash. */
 export const HINDSIGHT: HindsightResult = {
@@ -112,6 +141,33 @@ export const HINDSIGHT: HindsightResult = {
     row('2024-01-02', 'stayed', { cash: 97_000, net: 97_000 }),
     row('2024-12-31', 'from_cash', { amount: 100_000, net: 100_000 }),
   ],
+  // Bought, a year later worth half more, sold for cash, and more put in on the way.
+  line: {
+    dates: ['2021-01-04', '2022-01-02', '2022-01-03', '2023-01-02', '2023-01-03', '2024-12-31'],
+    net: [49_900, 60_000, 70_000, 97_100, 97_000, 100_000],
+    put: [50_000, 50_000, 60_000, 60_000, 60_000, 60_000],
+    level: [1, 1.03, 1.03, 1.08, 1.08, 1.11],
+    holdings: [
+      { name: 'AAPL', kind: 'stock', values: [49_960, 62_000, 73_000, 109_200, 0, 0] },
+      { name: 'Cash', kind: 'cash', values: [0, 0, 0, 0, 97_000, 100_000] },
+    ],
+    even: [49_900, 55_000, 65_000, 75_000, 75_000, 80_000],
+    index: [49_900, 52_000, 62_000, 66_000, 66_000, 70_000],
+  },
+  between: {
+    deposits: [
+      stretch('2021-01-04', '2022-01-03', ['AAPL'], 0, 50_000, 60_100),
+      stretch('2022-01-03', '2024-12-31', ['Cash', 'AAPL'], 60_100, 10_000, 100_000),
+    ],
+    month: [],
+    quarter: [],
+    year: [
+      stretch('2021-01-04', '2021-12-31', ['AAPL'], 0, 50_000, 60_000),
+      stretch('2022-01-01', '2022-12-31', ['AAPL'], 60_000, 10_000, 97_100),
+      stretch('2023-01-01', '2023-12-31', ['Cash'], 97_100, 0, 95_000),
+      stretch('2024-01-01', '2024-12-31', ['Cash'], 95_000, 0, 100_000),
+    ],
+  },
   fx_source: 'boi',
   usd_ils_last: 3.6,
   warnings: ['MSFT joins on 2022-04-18, its first day with prices'],

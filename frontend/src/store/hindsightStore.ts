@@ -355,30 +355,90 @@ export function readHindsight(saved: unknown): HindsightForm {
   };
 }
 
-/** The Hindsight tab's last form, in this browser (MX3a, ADR 0281). */
+/** A name's colour: one of the twelve series colours by its number, or the user's own. */
+export type Colours = Readonly<Record<string, string>>;
+const SLOTS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const isOwn = (colour: string | undefined) => colour?.startsWith('#') === true;
+
+/** The colours with those of `names` (the most held first) all different: a name keeps the one it
+ *  had, a new one takes one no other name has, if there is, and past twelve names have none. */
+export function withColours(saved: Colours, names: readonly string[]): Colours {
+  const out = new Map(Object.entries(saved));
+  const taken = new Set<string>();
+  const asking = names.filter((name) => !isOwn(saved[name]));
+  for (const [rank, name] of asking.entries()) {
+    const slot = out.get(name);
+    if (rank < SLOTS.length && slot !== undefined && !taken.has(slot)) taken.add(slot);
+    else out.delete(name);
+  }
+  for (const name of asking.slice(0, SLOTS.length)) {
+    if (out.has(name)) continue;
+    const others = new Set(out.values());
+    const slot = SLOTS.find((s) => !others.has(s)) ?? SLOTS.find((s) => !taken.has(s)) ?? '1';
+    out.set(name, slot);
+    taken.add(slot);
+  }
+  return Object.fromEntries(out);
+}
+
+const readColours = (saved: unknown): Colours =>
+  isRecord(saved)
+    ? Object.fromEntries(
+        Object.entries(saved).filter(
+          (entry): entry is [string, string] =>
+            typeof entry[1] === 'string' &&
+            (SLOTS.includes(entry[1]) || /^#[0-9a-f]{6}$/i.test(entry[1])),
+        ),
+      )
+    : {};
+
+/** The Hindsight tab's last form and its names' colours, in this browser (MX3a, MX3b). */
 export const useHindsightStore = create<{
   form: HindsightForm;
+  colours: Colours;
   update: (changes: Partial<HindsightForm>) => void;
   reset: () => void;
+  /** Give each of a run's names a colour. */
+  paint: (names: readonly string[]) => void;
+  /** The user's own colour for a name. */
+  colour: (name: string, own: string) => void;
+  /** Drop the user's own colours. */
+  unpaint: (names: readonly string[]) => void;
 }>()(
   persist(
     (set) => ({
       form: DEFAULT_HINDSIGHT,
+      colours: {},
       update: (changes) => {
         set((s) => ({ form: { ...s.form, ...changes } }));
       },
       reset: () => {
         set({ form: DEFAULT_HINDSIGHT });
       },
+      paint: (names) => {
+        set((s) => ({ colours: withColours(s.colours, names) }));
+      },
+      colour: (name, own) => {
+        set((s) => ({ colours: { ...s.colours, [name]: own } }));
+      },
+      unpaint: (names) => {
+        set((s) => ({
+          colours: withColours(
+            Object.fromEntries(Object.entries(s.colours).filter(([, c]) => !isOwn(c))),
+            names,
+          ),
+        }));
+      },
     }),
     {
       name: 'chartlab.hindsight',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ form: s.form }),
+      partialize: (s) => ({ form: s.form, colours: s.colours }),
       merge: (persisted, current) => ({
         ...current,
         form: readHindsight(isRecord(persisted) ? persisted['form'] : undefined),
+        colours: readColours(isRecord(persisted) ? persisted['colours'] : undefined),
       }),
     },
   ),

@@ -160,7 +160,10 @@ describe('the page chart kit (UT6)', () => {
     const name = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     name.style.setProperty('paint-order', 'stroke');
     svg.append(name);
-    expect(standalone(svg).lastElementChild?.getAttribute('paint-order')).toBe('stroke');
+    const named = standalone(svg).lastElementChild;
+    expect(named?.getAttribute('paint-order')).toBe('stroke');
+    // An inline style would win over it, with a theme's variable that is not in the image (MX3b).
+    expect((named as SVGElement).style.getPropertyValue('paint-order')).toBe('');
     // The page's SVG keeps its own.
     expect(svg.querySelector('[data-png="skip"]')).not.toBeNull();
   });

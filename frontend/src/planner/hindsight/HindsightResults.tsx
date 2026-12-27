@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { HindsightAction, HindsightResult, HindsightStockRow } from '../../api/hindsight.ts';
 import { datesIn, formatDay } from '../../components/calendar.ts';
@@ -23,6 +23,11 @@ import { PlannerTable, type PlannerColumn } from '../PlannerTable.tsx';
 import { WaterfallChart } from '../WaterfallChart.tsx';
 import styles from '../Planner.module.css';
 import own from './Hindsight.module.css';
+import { HindsightBetween } from './HindsightBetween.tsx';
+import { HindsightChart } from './HindsightChart.tsx';
+import { HindsightGain } from './HindsightGain.tsx';
+import { HindsightNames } from './HindsightName.tsx';
+import { CASH } from './hindsightGraph.ts';
 import {
   certainty,
   FILE_FIELDS,
@@ -48,15 +53,27 @@ const STOCK_FIELDS = [
   'name', 'purchases', 'days_held', 'price', 'dollar', 'income', 'costs', 'taxes', 'total',
 ] as const; // prettier-ignore
 
-const gain = (value: number) => (
-  <span className={value < 0 ? styles.bad : undefined}>{signedShekels(value)}</span>
-);
+const gain = (value: number) => <HindsightGain value={value} />;
 const cost = (value: number) => (value === 0 ? '' : shekels(value));
 
-const ACTIONS: PlannerColumn<HindsightAction>[] = [
-  ['Date', (a) => formatDay(a.date)],
+const actionColumns = (onDay: (day: string) => void): PlannerColumn<HindsightAction>[] => [
+  [
+    'Date',
+    (a) => (
+      <button
+        type="button"
+        className={own.day}
+        title="Show on the graph"
+        onClick={() => {
+          onDay(a.date);
+        }}
+      >
+        {formatDay(a.date)}
+      </button>
+    ),
+  ],
   ['What', what, (rows) => `${format(rows.length, 'count')} rows`],
-  ['Stock', (a) => a.symbols.join(', ')],
+  ['Stock', (a) => <HindsightNames names={a.symbols} />],
   ['Units', (a) => (a.units == null ? '' : format(a.units, 'quantity'))],
   ['Price', (a) => (a.price == null ? '' : price(a.price))],
   ['₪/$', (a) => (a.rate == null ? '' : fx(a.rate))],
@@ -83,6 +100,10 @@ const ACTIONS: PlannerColumn<HindsightAction>[] = [
  *  numbers beside an equal split and the S&P 500, what each stock made and what was done by date. */
 export function HindsightResults({ result }: { result: HindsightResult }) {
   const { route, even, index } = result;
+  const [picked, setPicked] = useState<Mark | null>(null);
+  // Another run may have done nothing on that day.
+  const mark = result.actions.some((a) => a.date === picked?.day) ? picked : null;
+  const graph = useRef<HTMLDivElement>(null);
   const rate = result.usd_ils_last;
   const card = (value: number) => cardShekels(value, rate);
   const best = index === null ? null : route.final - index.final;
@@ -96,7 +117,15 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
   ];
   const profit = route.profit;
   const stocks: PlannerColumn<HindsightStockRow>[] = [
-    ['Stock', (s) => s.name],
+    [
+      'Stock',
+      (s) =>
+        s.kind === 'account' ? (
+          s.name
+        ) : (
+          <HindsightNames names={[s.kind === 'cash' ? CASH : s.name]} />
+        ),
+    ],
     ['Bought', (s) => (s.kind === 'stock' ? format(s.purchases, 'count') : '')],
     ['Held', (s) => (s.kind === 'stock' ? held(s.days_held) : '')],
     ['Prices', (s) => (s.kind === 'stock' ? gain(s.price) : '')],
@@ -139,6 +168,19 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
         <strong>{certainty(result.exact, result.bound, route.final)}</strong> Computed with prices
         nobody knew: a ceiling, not a forecast.
       </p>
+      <h2 className={styles.heading}>My money over time</h2>
+      <div ref={graph}>
+        <HindsightChart
+          line={result.line}
+          actions={result.actions}
+          indexName="S&P 500"
+          day={mark?.day ?? null}
+          onPick={(day) => {
+            setPicked({ day, by: 'graph' });
+          }}
+        />
+      </div>
+      <h2 className={styles.heading}>From the deposits to the final sum</h2>
       <WaterfallChart
         rows={wayRows(result.steps, route)}
         names={['Best route']}
@@ -159,13 +201,36 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
         What each stock made
       </PlannerHeading>
       <PlannerTable label="What each stock made" columns={stocks} rows={result.stocks} />
-      <Actions result={result} />
+      <Actions
+        result={result}
+        mark={mark}
+        onDay={(day) => {
+          setPicked({ day, by: 'table' });
+          graph.current?.scrollIntoView({ block: 'nearest' });
+        }}
+      />
+      <HindsightBetween result={result} />
     </>
   );
 }
 
-/** What was done, by date, with its filters and its file. */
-function Actions({ result }: { result: HindsightResult }) {
+/** The day marked in the graph and in the table, and where it was picked. */
+interface Mark {
+  day: string;
+  by: 'graph' | 'table';
+}
+
+/** What was done, by date, with its filters and its file. A day picked in the graph shows its rows
+ *  whatever was filtered; a row's date marks it in the graph (`onDay`). */
+function Actions({
+  result,
+  mark,
+  onDay,
+}: {
+  result: HindsightResult;
+  mark: Mark | null;
+  onDay: (day: string) => void;
+}) {
   const [kinds, setKinds] = useState<Kinds>('all');
   const [picked, setName] = useState('');
   const [kept, setKept] = useState(false);
@@ -173,6 +238,20 @@ function Actions({ result }: { result: HindsightResult }) {
   // Another run may not hold the stock picked.
   const name = names.includes(picked) ? picked : '';
   const rows = shown(result.actions, { kinds, name, kept });
+  const asked = mark?.by === 'graph' ? mark : null;
+  const [seen, setSeen] = useState(asked);
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked !== null && !rows.some((a) => a.date === asked.day)) {
+      setKinds('all');
+      setName('');
+    }
+  }
+  const table = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asked === null) return;
+    table.current?.querySelector('tr[aria-current]')?.scrollIntoView({ block: 'center' });
+  }, [asked]);
   const still = result.actions.some((a) => a.kind === 'kept');
   return (
     <>
@@ -203,16 +282,19 @@ function Actions({ result }: { result: HindsightResult }) {
       {rows.length === 0 ? (
         <p className={styles.note}>Nothing of this kind was done.</p>
       ) : (
-        <PlannerTable
-          label="What was done, by date"
-          columns={ACTIONS}
-          rows={rows}
-          scroll
-          dayOf={(a) => a.date}
-          yearNote={datesIn(
-            'A row a year, which opens: its costs, tax and net profit, and what was left on its last row.',
-          )}
-        />
+        <div ref={table}>
+          <PlannerTable
+            label="What was done, by date"
+            columns={actionColumns(onDay)}
+            rows={rows}
+            scroll
+            dayOf={(a) => a.date}
+            marked={mark}
+            yearNote={datesIn(
+              'A row a year, which opens: its costs, tax and net profit, and what was left on its last row. A date marks its day on the graph.',
+            )}
+          />
+        </div>
       )}
     </>
   );

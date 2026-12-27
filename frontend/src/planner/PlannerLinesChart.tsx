@@ -1,11 +1,12 @@
 import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
-import { EdgeDates } from '../components/pageChart/EdgeDates.tsx';
 import { around, usePageChart } from '../components/pageChart/usePageChart.ts';
 import { axisRoom, extent, niceTicks, scale } from '../components/plotScale.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import styles from './Planner.module.css';
+import { dayOf } from './plannerCharts.ts';
 import { shekels } from './plannerFormat.ts';
 import { useChartWidth } from './useChartWidth.ts';
+import { YearAxis } from './YearAxis.tsx';
 import { datesIn } from '../components/calendar.ts';
 
 const H = 220;
@@ -20,7 +21,6 @@ const TICK_PX = 11;
 const LINE_GAP = 14;
 /** The least width that shows three amounts and their names on one line. */
 const ONE_LINE = 680;
-const DAY_MS = 86_400_000;
 
 /** The lines' colours, by their place (each line is also named at its end and in the legend). */
 const INKS = [styles.ink1, styles.ink2, styles.ink3];
@@ -30,8 +30,6 @@ interface Line {
   name: string;
   path: { date: string; value: number }[];
 }
-
-const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
 
 /**
  * Amounts (or shares, by `show`) along a plan, up to three lines on one axis, each named at its end. The
@@ -87,11 +85,6 @@ export function PlannerLinesChart({
   if (all.length === 0) return null;
   const { plot, x: px } = view;
   const { py, ticks } = axisOf(view.from, view.to);
-  const firstYear = new Date(view.from * DAY_MS).getUTCFullYear();
-  const lastYear = new Date(view.to * DAY_MS).getUTCFullYear();
-  const years = niceTicks(firstYear, lastYear, Math.max(2, Math.round(W / 110))).filter(
-    (year) => Number.isInteger(year) && dayOf(`${String(year)}-01-01`) >= view.from,
-  );
   /** A path's point in effect on a day (its first before the path starts). */
   const on = ({ path }: Line, day: number) => path.findLast((p) => dayOf(p.date) <= day) ?? path[0];
   // The names at the lines' ends shown, pushed apart where they end close together.
@@ -149,20 +142,7 @@ export function PlannerLinesChart({
               </text>
             </g>
           ))}
-          {years.map((year) => (
-            <text
-              key={year}
-              className={styles.axisTick}
-              x={px(dayOf(`${String(year)}-01-01`))}
-              y={H - 7}
-              textAnchor="middle"
-            >
-              {year}
-            </text>
-          ))}
-          {view.zoomed && years.length < 2 && (
-            <EdgeDates view={view} right={W - RIGHT} y={H - 7} className={styles.axisTick} />
-          )}
+          <YearAxis view={view} width={W} y={H - 7} />
           {ends.map(([name, y]) => (
             <text key={name} className={styles.seriesName} x={W - RIGHT + 8} y={y + 4}>
               {name}

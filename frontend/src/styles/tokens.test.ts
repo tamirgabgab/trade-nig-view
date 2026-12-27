@@ -116,6 +116,8 @@ const deltaE = (a: Rgba, b: Rgba, kind?: keyof typeof MACHADO): number => {
 
 const SECTORS = Array.from({ length: 12 }, (_, i) => `--color-sector-${String(i + 1)}`);
 
+const SERIES = Array.from({ length: 12 }, (_, i) => `--color-series-${String(i + 1)}`);
+
 const SURFACES = ['--color-bg', '--color-surface', '--color-surface-raised', '--color-hover'];
 // A selected row's soft accent replaces the hover colour, so it lies on the other three.
 const PANELS = SURFACES.slice(0, 3);
@@ -176,6 +178,21 @@ describe.each(THEMES.flatMap((t) => ACCENTS.map((a) => [t, a])))('%s theme, %s a
       expect(deltaE(a, b), `${sector} normal`).toBeGreaterThanOrEqual(15);
       const cvd = Math.min(deltaE(a, b, 'protan'), deltaE(a, b, 'deutan'));
       expect(cvd, `${sector} protan/deutan`).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('any two of the twelve series colours stay apart, red-green too, and the new ones show (MX3b)', () => {
+    for (const [i, one] of SERIES.entries()) {
+      for (const two of SERIES.slice(i + 1)) {
+        const [a, b] = [c(one), c(two)];
+        expect(deltaE(a, b), `${one} ${two} normal`).toBeGreaterThanOrEqual(12);
+        const cvd = Math.min(deltaE(a, b, 'protan'), deltaE(a, b, 'deutan'));
+        // Under 8, so no mark of these is told by its colour alone.
+        expect(cvd, `${one} ${two} protan/deutan`).toBeGreaterThanOrEqual(5);
+      }
+      if (i < 4) continue; // 3 and 4 are under 3:1 on white, by their own note
+      for (const s of PANELS)
+        expect(contrast(c(one), c(s)), `${one} on ${s}`).toBeGreaterThanOrEqual(3);
     }
   });
 

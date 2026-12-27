@@ -44,11 +44,13 @@ export function standalone(svg: SVGSVGElement): SVGSVGElement {
   const to = [copy, ...copy.querySelectorAll('*')];
   from.forEach((source, i) => {
     const target = to[i];
-    if (!(target instanceof Element)) return;
+    if (!(target instanceof SVGElement)) return;
     const style = getComputedStyle(source);
     for (const name of PAINT) {
       const value = style.getPropertyValue(name);
       if (value !== '') target.setAttribute(name, value);
+      // An inline style would win, and its theme variables do not travel.
+      target.style.removeProperty(name);
     }
   });
   for (const skipped of copy.querySelectorAll('[data-png="skip"]')) skipped.remove();

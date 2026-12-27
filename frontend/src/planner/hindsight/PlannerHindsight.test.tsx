@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { HindsightRequest } from '../../api/hindsight.ts';
@@ -20,7 +20,7 @@ const SYMBOLS = [
 const AAPL = { symbol: 'AAPL', currency: 'USD' as const, dividendYield: 0, withheld: 0 };
 
 beforeEach(() => {
-  useHindsightStore.setState({ form: DEFAULT_HINDSIGHT });
+  useHindsightStore.setState({ form: DEFAULT_HINDSIGHT, colours: {} });
   usePlannerStore.setState({ ...sanitizePersisted(null) });
 });
 
@@ -42,6 +42,7 @@ describe('PlannerHindsight', () => {
     expect(within(chosen).getAllByRole('listitem')).toHaveLength(2);
     await user.click(press('Run'));
     expect(await screen.findByText(/^Exact: no other plan/)).toBeVisible();
+    expect(useHindsightStore.getState().colours).toEqual({ AAPL: '1' });
     expect(sent).toMatchObject({
       assets: [
         { symbol: 'AAPL', currency: 'USD' },
@@ -206,6 +207,30 @@ describe('HindsightResults', () => {
     await user.click(screen.getByLabelText('Decisions that changed nothing'));
     await user.selectOptions(screen.getByLabelText('Show'), 'Cash');
     expect(screen.getByText('Nothing of this kind was done.')).toBeVisible();
+  });
+
+  it('a mark in the graph finds its rows whatever was filtered, and a date marks the graph', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<HindsightResults result={HINDSIGHT} />);
+    const marked = () =>
+      within(table('What was done, by date'))
+        .getAllByRole('row')
+        .filter((r) => r.hasAttribute('aria-current'))
+        .map((r) => within(r).getAllByRole('cell')[1]?.textContent);
+    await user.selectOptions(screen.getByLabelText('Show'), 'Deposits');
+    const graph = screen.getByRole('img', { name: /^My money over time/ });
+    const sale = graph.querySelectorAll('[data-mark="trade"]')[1];
+    expect(sale).toHaveTextContent('03/01/2023: Sell AAPL, To cash');
+    if (sale) fireEvent.click(sale);
+    expect(screen.getByLabelText('Show')).toHaveValue('all');
+    expect(marked()).toEqual(['Sell', 'To cash until 31/12/2024']);
+    expect(screen.getByText(/^03\/01\/2023 · Net/)).toBeVisible();
+    // From the table: the filter stays as it is.
+    await user.selectOptions(screen.getByLabelText('Show'), 'Deposits');
+    await user.click(screen.getByRole('button', { name: '04/01/2021' }));
+    expect(screen.getByLabelText('Show')).toHaveValue('deposits');
+    expect(marked()).toEqual(['Deposit']);
+    expect(screen.getByText(/^04\/01\/2021 · Net/)).toBeVisible();
   });
 
   it('says how sure the most is', () => {

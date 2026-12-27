@@ -9,12 +9,18 @@ export type HindsightSide = Schemas['HindsightSide'];
 export type HindsightAction = Schemas['ActionOut'];
 export type HindsightStockRow = Schemas['StockOut'];
 export type HindsightStep = Schemas['HindsightStep'];
+export type HindsightLine = Schemas['LineOut'];
+export type HindsightStretch = Schemas['StretchOut'];
+/** What the net profit is cut by: the deposits, or a calendar period. */
+export type HindsightCut = keyof Schemas['BetweenOut'];
 
 export function parseHindsight(body: unknown): HindsightResult {
   if (
     !isRecord(body) ||
     !isRecord(body['route']) ||
     !isRecord(body['even']) ||
+    !isRecord(body['line']) ||
+    !isRecord(body['between']) ||
     !['steps', 'stocks', 'actions', 'warnings', 'assumptions'].every((k) => Array.isArray(body[k]))
   ) {
     throw new Error('Unexpected /api/planner/hindsight response');

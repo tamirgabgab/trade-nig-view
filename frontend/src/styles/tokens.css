@@ -83,6 +83,17 @@
   /* Options C and D (TY7): validated with the two above (adjacent CVD ΔE 11.1, contrast 3:1). */
   --color-series-3: #00a888;
   --color-series-4: #d28e05;
+  /* Hindsight's names, twelve with the four above (MX3b): found by a search for the widest gap of
+     the closest pair, all pairs counted, as any two may touch in its graph; each one keeps its hue
+     family in the light themes. Every stretch is named too (styles/tokens.test.ts). */
+  --color-series-5: #88d828;
+  --color-series-6: #cf3393;
+  --color-series-7: #4dd1ef;
+  --color-series-8: #f477ca;
+  --color-series-9: #a79ef2;
+  --color-series-10: #f2a89b;
+  --color-series-11: #9462c3;
+  --color-series-12: #058d1d;
 
   /* Sectors (G0): one fixed colour per sector across the app, in the universe's order (1 Information
      Technology … 11 Real Estate, 12 Tel Aviv); the market is --color-text-muted. Adjacent pairs keep
@@ -199,6 +210,14 @@
   /* Below 3:1 on white: every mark of these two carries its option's name beside it. */
   --color-series-3: #00b894;
   --color-series-4: #f2a600;
+  --color-series-5: #474c00;
+  --color-series-6: #811044;
+  --color-series-7: #005779;
+  --color-series-8: #db49af;
+  --color-series-9: #411fb2;
+  --color-series-10: #9f5021;
+  --color-series-11: #854aa6;
+  --color-series-12: #398261;
   --color-map-a: #2a78d6;
   /* Darker than series 2: its last 25% step keeps a visible lightness gap. */
   --color-map-b: #d9561f;

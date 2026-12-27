@@ -57,6 +57,28 @@ describe('PlannerTable by year (UI1)', () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it('opens the year of a marked day, and lets it be closed (MX3b)', async () => {
+    const user = userEvent.setup();
+    const table = (marked: { day: string } | null) => (
+      <PlannerTable
+        label="Loan"
+        columns={COLUMNS}
+        rows={months(26)}
+        dayOf={(m) => m.date}
+        marked={marked}
+      />
+    );
+    const { rerender } = render(table(null));
+    const marks = () => screen.getAllByRole('row').filter((r) => r.hasAttribute('aria-current'));
+    expect(marks()).toHaveLength(0);
+    rerender(table({ day: '2021-03-15' }));
+    expect(marks().map((r) => cells(r)[0])).toEqual(['2021-03-15']);
+    await user.click(screen.getByRole('button', { name: '2021', expanded: true }));
+    expect(marks()).toHaveLength(0);
+    rerender(table({ day: '2021-03-15' })); // asked for again
+    expect(marks()).toHaveLength(1);
+  });
+
   it('leaves a year of months as they are', () => {
     render(
       <PlannerTable

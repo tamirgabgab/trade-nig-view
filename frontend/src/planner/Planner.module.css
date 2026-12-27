@@ -370,6 +370,10 @@
   rotate: 90deg;
 }
 
+.table tr[aria-current] td {
+  background: var(--color-accent-soft);
+}
+
 .scroll {
   --table-head-top: 0;
 
@@ -671,12 +675,13 @@
 }
 
 /* Hit targets on the points, shown only under the pointer. */
-.histogram circle {
+/* The chart's circles, not those of a button's icon. */
+.histogram :where(svg[role='img']) circle {
   fill: currentcolor;
   opacity: 0;
 }
 
-.histogram circle:hover {
+.histogram :where(svg[role='img']) circle:hover {
   opacity: 1;
 }
 
