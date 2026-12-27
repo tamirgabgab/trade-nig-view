@@ -29,6 +29,7 @@ def test_so_many_switches(seed: int) -> None:
     assert all(a.until <= b.since for a, b in pairwise(stretches))
     # Whatever its losses save, and whenever it comes back.
     bound = bound_switches(t, money, most)
+    assert bound is not None
     assert bound >= every_switch(t, money, most, late=True) * (1 - 1e-9)
     assert solve_switches(t, money, most + 1)[0] >= found * (1 - 1e-12)
 

@@ -25,6 +25,7 @@ import { HindsightMoney } from './HindsightMoney.tsx';
 import { HindsightMore } from './HindsightMore.tsx';
 import { HindsightResults } from './HindsightResults.tsx';
 import { HindsightRhythm } from './HindsightRhythm.tsx';
+import { clash } from './hindsightLimits.ts';
 import { HindsightStocks } from './HindsightStocks.tsx';
 
 /** The form as it is now, and how to put it back. */
@@ -54,7 +55,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
   const inputs = useRef<HTMLFormElement>(null);
   const job = useJob('planner:hindsight', 'Hindsight', 'hindsight');
   useRequestSources();
-  const lacks = missing(form);
+  const lacks = missing(form) ?? clash(form);
   const ready = lacks === null;
 
   const run = () => {

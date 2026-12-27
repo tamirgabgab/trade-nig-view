@@ -13,25 +13,27 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import timedelta
+from math import ceil, floor
 
 import numpy as np
 
 from app.hindsight.account import bound_switches, choices_of, solve_switches
 from app.hindsight.dates import nodes
-from app.hindsight.free import solve_free, solve_held
+from app.hindsight.free import TRIES, regular, solve_free, solve_held
 from app.hindsight.kept import solve_kept
 from app.hindsight.mix import best_shares, held_to, leaves, world
 from app.hindsight.route import Route, find
 from app.hindsight.spec import Limit, Limits, Plan, Rhythm
 from app.hindsight.split import solve_split, solve_standing
 from app.hindsight.subset import solve_subset
-from app.hindsight.table import Table, follow, table
-from app.models.bars import IntArray
+from app.hindsight.table import Choices, Table, follow, table
 from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import PlanError
 
 Tick = Callable[[float], None]
+#: A percent this close to a whole one is it.
+NEAR = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,17 +131,20 @@ def search(plan: Plan, cpi: CpiPath, tick: Tick) -> Route:
         return _apart(plan, cpi, tick)
     if x.standing:
         return _standing(plan, cpi)
-    return _by_purchase(plan, cpi) if x.any else find(plan, cpi)
+    return _by_purchase(plan, cpi, tick) if x.any else find(plan, cpi)
 
 
-def _by_purchase(plan: Plan, cpi: CpiPath) -> Route:
+def _by_purchase(plan: Plan, cpi: CpiPath, tick: Tick) -> Route:
     """At most so many switches; or each purchase inside a range, with no cash, or among a few
     stocks."""
     x, count, at = plan.limits, len(plan.assets), nodes(plan)
     t = table(plan, at, cpi)
     if x.switches is not None:
-        _, stretches = solve_switches(t, at.money, x.switches)
-        bound = bound_switches(t, at.money, x.switches)
+        most = min(x.switches, len(t.sells) - 1)  # a switch a day at most
+        _, stretches = solve_switches(t, at.money, most)
+        bound = bound_switches(t, at.money, most, tick)
+        if bound is None:
+            bound = find(replace(plan, limits=Limits()), cpi, at).bound
         return follow(t, plan, at, choices_of(t, stretches), bound)
     least, most = np.zeros(count), np.ones(count)
     if x.split == "range":
@@ -148,9 +153,9 @@ def _by_purchase(plan: Plan, cpi: CpiPath) -> Route:
     free, bound = replace(t, keep=1.0), None
     group = [*range(count)]
     if 0 < x.stocks < count:
-        group, bound = solve_subset(t, at.money, x.stocks, most)
+        group, bound = solve_subset(t, at.money, x.stocks, most, tick)
         if bound is not None and t.keep < 1.0:
-            bound = solve_subset(free, at.money, x.stocks, most)[1]
+            bound = solve_subset(free, at.money, x.stocks, most, tick)[1]
     if bound is None:
         high = solve_split(free, least, most, invested=x.invested, refunds=True)
         bound = float(at.money @ high.shekels)
@@ -170,6 +175,13 @@ def _standing(plan: Plan, cpi: CpiPath) -> Route:
             "With a standing order a stock is sold on a buying day: let it switch no more often "
             "than it buys, and from the same month"
         )
+    # A holding from a decision is measured from its date, not from that of a deposit on that day.
+    named = dict(zip(days.tolist(), decided.buys_for.tolist(), strict=True))
+    since = [
+        named.get(d, x)
+        for d, x in zip(at.days[at.buys].tolist(), at.buys_for.tolist(), strict=True)
+    ]
+    at = replace(at, buys_for=np.array(since, dtype=np.int64))
     t = table(plan, at, cpi)
     on = np.isin(at.days[at.buys], days)
     choices = solve_standing(t, on, at.money)
@@ -182,46 +194,69 @@ def _standing(plan: Plan, cpi: CpiPath) -> Route:
     return follow(t, plan, at, choices, float(at.money @ high.shekels))
 
 
-def calendar(plan: Plan) -> Plan:
-    """``plan`` with a trade at every regular step of its ``apart`` months."""
-    every = Rhythm(plan.limits.apart, 1)
-    return replace(
-        plan, limits=Limits(), buy=every, switch=every if plan.switch.every else Rhythm(0)
-    )
+class Monthly:
+    """A plan whose days of trade are among the first trading days of the months, and its own first
+    day; the months between two of them are counted by the month."""
+
+    def __init__(self, plan: Plan, cpi: CpiPath) -> None:
+        monthly = Rhythm(1, 1)
+        self.never = plan.switch.every == 0 and not plan.switch.deposits
+        switch = Rhythm(0) if self.never else monthly
+        self.plan = replace(plan, limits=Limits(), buy=monthly, switch=switch)
+        self.cpi = cpi
+        at = nodes(self.plan)
+        named = [EPOCH + timedelta(days=int(d)) for d in at.buys_for]
+        firsts = np.array([day_number(d.replace(day=1)) for d in named], dtype=np.int64)
+        self.at = replace(at, buys_for=firsts)
+        self.table = table(self.plan, self.at, cpi)
+        after = [day_number(add_months(d.replace(day=1), plan.limits.apart)) for d in named]
+        #: ``[i, j]``: purchase date j may follow date i.
+        self.far = firsts >= np.array(after)[:, None]
+        # Sold whatever the days are: at the end, and a stock on its last bar.
+        days = at.days[at.sells]
+        lasts = [int(a.days[-1]) for a in plan.assets]
+        self.always = np.isin(days, lasts) | (days == at.days[-1])
+
+    def on(self, rows: list[int]) -> Table:
+        """With some of the purchase dates alone."""
+        t = self.table
+        buys = np.zeros(len(t.buys), dtype=bool)
+        buys[rows] = True
+        return t.only(buys=buys, sells=self.always | np.isin(t.sells, t.buys[rows]))
+
+    def solved(self, rows: list[int]) -> tuple[Table, Choices]:
+        t, count = self.on(rows), len(self.plan.assets)
+        return t, solve_split(t, np.zeros(count), np.ones(count))
+
+    def route(self, rows: list[int], bound: float | None) -> Route:
+        t, choices = self.solved(rows)
+        return follow(t, self.plan, self.at, choices, bound)
+
+
+def calendar(plan: Plan, cpi: CpiPath) -> Route:
+    """The best route with a trade on every ``apart``-th month from the first deposit's."""
+    monthly = Monthly(plan, cpi)
+    return monthly.route(regular(monthly.far, 0), None)
 
 
 def _apart(plan: Plan, cpi: CpiPath, tick: Tick) -> Route:
-    """The best days of trade, on the first trading day of any month."""
-    months, monthly = plan.limits.apart, Rhythm(1, 1)
-    never = plan.switch.every == 0
-    free = replace(plan, limits=Limits(), buy=monthly, switch=Rhythm(0) if never else monthly)
-    at = nodes(free)
-    t = table(free, at, cpi)
-    named = [EPOCH + timedelta(days=int(d)) for d in at.buys_for]
-    far = at.buys_for >= np.array([day_number(add_months(d, months)) for d in named])[:, None]
-    none, whole = np.zeros(len(plan.assets)), np.ones(len(plan.assets))
-    stops = ~at.free | (at.sells == len(at.days) - 1)
-
-    def on(rows: list[int]) -> Table:
-        buys = np.zeros(len(t.buys), dtype=bool)
-        buys[rows] = True
-        return t.only(buys=buys, sells=stops | np.isin(t.sells, t.buys[rows]))
-
-    tried = 0
+    """The best days of trade."""
+    monthly = Monthly(plan, cpi)
+    money, tried = monthly.at.money, 0
 
     def left(rows: list[int]) -> float:
         nonlocal tried
         tried += 1
-        if tried % 50 == 0:
-            tick(min(tried / 1500, 1.0))
-        return float(at.money @ solve_split(on(rows), none, whole).shekels)
+        tick(min(tried / TRIES, 1.0))
+        return float(money @ monthly.solved(rows)[1].shekels)
 
-    best, bound = solve_held(t, at.money, far) if never else (solve_free(far, left), np.inf)
-    if not np.isfinite(bound):  # each shekel on its own days
-        found = find(replace(free, least_months=0 if never else months), cpi)
-        bound = found.bound
-    chosen = on(best.rows)
-    return follow(chosen, plan, at, solve_split(chosen, none, whole), bound)
+    if monthly.never and (monthly.table.sells[:-1] <= monthly.table.buys[0]).all():
+        best, bound = solve_held(monthly.table, money, monthly.far)
+        return monthly.route(best.rows, bound)
+    # In the bound each shekel is on its own days.
+    least = 0 if monthly.never else plan.limits.apart
+    high = find(replace(monthly.plan, least_months=least), cpi, monthly.at)
+    return monthly.route(solve_free(monthly.far, left).rows, high.bound)
 
 
 def _kept(plan: Plan, cpi: CpiPath, tick: Tick) -> Route:
@@ -244,16 +279,16 @@ def _shares(plan: Plan, cpi: CpiPath, tick: Tick) -> Route:
         shares = np.array([*x.least, 1.0 - sum(x.least)])
         left = float(leaves(w, shares[None, None], x.keep, x.band)[0])
     else:
-        least, most = (_percents(v, last) for v, last in ((x.least, 0), (x.most, 100)))
+        # Whole percents inside the range.
+        least = np.array([*(ceil(100 * v - NEAR) for v in x.least), 0], dtype=np.int64)
+        most = np.array([*(floor(100 * v + NEAR) for v in x.most), 100], dtype=np.int64)
+        if least.sum() > 100 or (least > most).any():  # noqa: PLR2004 - the whole
+            raise PlanError("The best weights are in whole percents, and none fit these ranges")
         found, left = best_shares(w, least, most, x.keep, x.band, tick)
         shares = found / 100.0
     orders, targets = held_to(w, plan, shares[None], x.keep, x.band)
     weights = tuple(shares.tolist())
     return Route(_deposited(plan), left, None, [], orders, True, targets, weights)
-
-
-def _percents(shares: tuple[float, ...], cash: int) -> IntArray:
-    return np.array([*(round(100 * v) for v in shares), cash], dtype=np.int64)
 
 
 def _deposited(plan: Plan) -> float:

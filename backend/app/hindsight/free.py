@@ -1,6 +1,8 @@
 r"""Trading on the best days, at least so many months apart (MX4, ADR 0283).
 
-A day of trade is the first trading day of any month, or the plan's first. Money waits in cash for
+A day of trade is the first trading day of any month, or the plan's first; the months between two
+are counted by the month, so a plan that starts in the middle of one may trade ``N`` months later,
+on the first. Money waits in cash for
 the next one, so **which** days there are ties every deposit to the others.
 
 **Never sold.** What waits goes into the one stock that leaves the most from that day to the end,
@@ -8,7 +10,8 @@ the next one, so **which** days there are ties every deposit to the others.
 
 .. math:: V_i = \max_{p:\, p + N \le i} V_p + (C_i - C_p)\, e_i
 
-is exact: the days before :math:`p` no longer matter.
+is exact: the days before :math:`p` no longer matter. A stock that stops trading is sold on the way,
+so with one the days are searched as below.
 
 **Bought and sold.** For given days the route's recursion is exact, so the search is for the days:
 every regular calendar is tried, and the best is moved a day at a time, one date or all from it on,
@@ -25,7 +28,7 @@ from typing import NamedTuple
 import numpy as np
 
 from app.hindsight.route import EQUAL
-from app.hindsight.split import arrivals
+from app.hindsight.split import gathered
 from app.hindsight.table import BoolArray, Table
 from app.models.bars import FloatArray
 
@@ -41,30 +44,19 @@ class Days(NamedTuple):
 
 
 def solve_held(t: Table, money: FloatArray, far: BoolArray) -> tuple[Days, float]:
-    """The best purchase days when nothing is sold before the end, and the bound (none, when a stock
-    stops trading before it). ``far[i, j]``: purchase date j may follow date i."""
-    last = len(t.sells) - 1
+    """The best purchase days when nothing is sold before the end, and the bound. ``far[i, j]``:
+    purchase date j may follow date i."""
     pay = np.where(t.foreign, t.keep**2, 1.0)[:, None]
-    own = (pay * t.net[:, :, last]).max(axis=0)
-    high = (t.net[:, :, last] + t.credit * t.loss[:, :, last]).max(axis=0)
-    # A stock that stops trading is sold there, and what it left waits for the end.
-    for s, j in enumerate(t.sells[:-1].tolist()):
-        own = np.maximum(own, (pay * t.net[:, :, s]).max(axis=0) * float(t.cash[j, -1]))
-    rows, left = _days(t, money, far, own)
-    _, bound = _days(t, money, far, high)
-    return Days(rows, left), bound if last == 0 else np.inf
+    own = (pay * t.net[:, :, -1]).max(axis=0)
+    high = (t.net[:, :, -1] + t.credit * t.loss[:, :, -1]).max(axis=0)
+    return Days(*_days(t, money, far, own)), _days(t, money, far, high)[1]
 
 
 def _days(
     t: Table, money: FloatArray, far: BoolArray, worth: FloatArray
 ) -> tuple[list[int], float]:
     n, end = len(t.cash), len(t.cash) - 1
-    put = arrivals(t, money)
-    kept = t.cash.copy()
-    np.fill_diagonal(kept, 1.0)
-    #: ``[i, j]``: what arrived from purchase date i to j, both in, in cash until j.
-    each = put[:, None] * kept
-    idle = np.cumsum(each[::-1], axis=0)[::-1]
+    idle = gathered(t, money)
     best = np.full(len(t.buys), -np.inf)
     before = [-1] * len(t.buys)
     for k, node in enumerate(t.buys.tolist()):
@@ -86,16 +78,18 @@ def _days(
     return rows[::-1], after[top]
 
 
+def regular(far: BoolArray, start: int) -> list[int]:
+    """The calendar that trades on ``start`` and then as soon as it may."""
+    rows = [start]
+    for k in range(start + 1, len(far)):
+        if far[rows[-1], k]:
+            rows.append(k)
+    return rows
+
+
 def solve_free(far: BoolArray, left: Callable[[list[int]], float]) -> Days:
     """Good days of trade, by what the route leaves on them (``left``, of the rows)."""
     count = len(far)
-
-    def regular(start: int) -> list[int]:
-        rows = [start]
-        for k in range(start + 1, count):
-            if far[rows[-1], k]:
-                rows.append(k)
-        return rows
 
     seen: dict[tuple[int, ...], float] = {}
 
@@ -106,7 +100,7 @@ def solve_free(far: BoolArray, left: Callable[[list[int]], float]) -> Days:
         return seen[key]
 
     first = np.flatnonzero(far[0])
-    starts = [regular(k) for k in range(int(first[0]) if len(first) else count)]
+    starts = [regular(far, k) for k in range(int(first[0]) if len(first) else count)]
     best = max(starts, key=value)
     while len(seen) < TRIES:
         moves = [x for x in _moves(best, count) if _apart(x, far)]

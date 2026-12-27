@@ -17517,7 +17517,7 @@ export interface components {
             route: components["schemas"]["HindsightSide"];
             /** @description Every deposit split evenly between the stocks on its own day, held: it waits for no decision, so it can pass a route whose deposits do */
             even: components["schemas"]["HindsightSide"];
-            /** @description The best route with none of `limits`, or for the best days (`apart_months`) the one on the calendar; null: no limit is on */
+            /** @description The best route with none of `limits` and no holding time, or for the best days (`apart_months`) the one every so many months from the first; null: no limit is on */
             without: components["schemas"]["HindsightSide"] | null;
             /**
              * Weights

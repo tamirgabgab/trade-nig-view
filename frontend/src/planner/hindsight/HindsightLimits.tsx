@@ -18,7 +18,7 @@ import { PlannerNumber } from '../PlannerNumber.tsx';
 import { percent } from '../plannerFormat.ts';
 import { PlannerSelect } from '../PlannerSelect.tsx';
 import own from './Hindsight.module.css';
-import { blocked, limitOf, limitsText, type Limit } from './hindsightLimits.ts';
+import { blocked, limitOf, limitsOn, limitsText, type Limit } from './hindsightLimits.ts';
 
 const SPLITS: readonly (readonly [Split, string])[] = [
   ['one', 'All of it in the best stock'],
@@ -50,14 +50,16 @@ export function HindsightLimits() {
   const { split, keep } = limits;
   const ranged = split === 'range' || split === 'best';
   /** Few stocks are chosen among all, so none may have to be in. */
-  const noLeast = split === 'range' && limits.stocks > 0;
+  const leastOff = split === 'range' ? blocked(form, 'least') : null;
   const room = stocks.reduce((sum, s) => sum + rangeOf(s, limits).most, 0);
-  /** The way a split would be kept: a range has two of them. */
-  const keptBy = (next: Split): Keep => (next === 'range' && keep !== 'always' ? 'money' : keep);
   const cannot = (next: Split, by: Keep) => {
     const limit = limitOf(next, by);
     return limit === null ? null : blocked(form, limit);
   };
+  /** The way a split would be kept: a range has two of them, and the one of the whole account may
+   *  not go with the other limits. */
+  const keptBy = (next: Split): Keep =>
+    next !== 'range' || (keep === 'always' && cannot('range', 'always') === null) ? keep : 'money';
   const splitOff = SPLITS.map(([next]) => cannot(next, keptBy(next))).find((why) => why !== null);
   const keepOff = split === 'range' ? cannot('range', 'always') : null;
   return (
@@ -76,13 +78,13 @@ export function HindsightLimits() {
         </Blockable>
         {ranged && (
           <>
-            <Blockable why={noLeast ? blocked(form, 'least') : null}>
+            <Blockable why={leastOff}>
               <PlannerField
                 label="Each stock at least %"
                 unit="%"
                 value={limits.leastShare}
                 max={100}
-                disabled={noLeast}
+                disabled={leastOff !== null && limits.leastShare === 0}
                 onChange={(leastShare) => {
                   set({ leastShare });
                 }}
@@ -129,21 +131,25 @@ export function HindsightLimits() {
           At most {percent(room / 100)} can be in stocks: the rest stays in cash.
         </p>
       )}
-      {split !== 'one' && stocks.length > 0 && <Shares ranged={ranged} noLeast={noLeast} />}
+      {split !== 'one' && stocks.length > 0 && (
+        <Shares ranged={ranged} noLeast={leastOff !== null} />
+      )}
       <div className={styles.grid}>
-        <Blockable className={styles.wide} why={blocked(form, 'switches')}>
-          <label className={panel.check}>
-            <input
-              type="checkbox"
-              checked={limits.capped}
-              disabled={blocked(form, 'switches') !== null}
-              onChange={(event) => {
-                set({ capped: event.target.checked });
-              }}
-            />
-            Limit the switches
-          </label>
-        </Blockable>
+        <Limited limit="switches" className={styles.wide}>
+          {(off) => (
+            <label className={panel.check}>
+              <input
+                type="checkbox"
+                checked={limits.capped}
+                disabled={off}
+                onChange={(event) => {
+                  set({ capped: event.target.checked });
+                }}
+              />
+              Limit the switches
+            </label>
+          )}
+        </Limited>
         {limits.capped && (
           <PlannerField
             label="Switches at most, each of the whole account"
@@ -222,7 +228,8 @@ export function HindsightLimits() {
   );
 }
 
-/** A limit's field, disabled with the reason while another one is on. */
+/** A limit's field, disabled with the reason while another one is on; never while it is on itself,
+ *  or two of them could hold each other. */
 export function Limited({
   limit,
   className,
@@ -233,9 +240,10 @@ export function Limited({
   children: (off: boolean) => ReactNode;
 }) {
   const why = useHindsightStore((s) => blocked(s.form, limit));
+  const on = useHindsightStore((s) => limitsOn(s.form).has(limit));
   return (
     <Blockable why={why} className={className}>
-      {children(why !== null)}
+      {children(why !== null && !on)}
     </Blockable>
   );
 }
@@ -313,7 +321,12 @@ function Shares({ ranged, noLeast }: { ranged: boolean; noLeast: boolean }) {
         {stocks.map((stock) => (
           <div key={stock.symbol} className={own.share}>
             <span>{stock.symbol}</span>
-            {field(stock, `${stock.symbol} at least %`, 'least', noLeast)}
+            {field(
+              stock,
+              `${stock.symbol} at least %`,
+              'least',
+              noLeast && rangeOf(stock, limits).least === 0,
+            )}
             {field(stock, `${stock.symbol} at most %`, 'most')}
           </div>
         ))}

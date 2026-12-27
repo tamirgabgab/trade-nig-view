@@ -230,7 +230,7 @@ export function HindsightResults({
         {without !== null &&
           (free === NO_LIMIT
             ? ` ${free}: the best route of the same plan without the limits.`
-            : ` ${free}: the best route on the calendar.`)}
+            : ` ${free}: the best route that trades so from the first deposit on, on whatever days those are.`)}
         {limits?.standing === true &&
           ' It waits for its decisions, so a standing order, which buys on every deposit’s day, can pass it.'}
       </p>

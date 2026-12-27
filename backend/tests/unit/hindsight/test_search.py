@@ -6,18 +6,20 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from itertools import pairwise
 
+import numpy as np
 import pytest
 
+from app.hindsight import account
 from app.hindsight.replay import Replay, agrees, replay
 from app.hindsight.route import Route, find
-from app.hindsight.search import CLASHES, calendar, check, limits_on, search
+from app.hindsight.search import CLASHES, Monthly, calendar, check, limits_on, search
 from app.hindsight.spec import CASH, Cash, Limits, Plan, Rhythm
-from app.planner.deposits import Deposit, add_months, day_number
+from app.planner.deposits import EPOCH, Deposit, add_months, day_number
 from app.planner.inflation import CpiPath
-from app.planner.market import Fees, PlanError, TaxBase, Taxes
+from app.planner.market import AssetData, Fees, PlanError, TaxBase, Taxes
 from tests.golden.hindsight_model import cut, world
 
 START = date(2015, 1, 2)
@@ -66,7 +68,7 @@ def run(plan: Plan, cpi: CpiPath) -> tuple[Route, Replay]:
 
 
 @pytest.mark.parametrize("limits", LIMITS.values(), ids=LIMITS)
-@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("seed", [*range(4), 25])  # 25: deposits that wait long at a yield
 def test_the_account_is_what_the_search_said_and_never_above_its_bound(
     seed: int, limits: Limits
 ) -> None:
@@ -110,16 +112,116 @@ def test_a_looser_limit_never_leaves_less() -> None:
             assert left(limits) == pytest.approx(most, rel=1e-12)
 
 
-def test_the_best_days_are_no_worse_than_the_calendar() -> None:
-    for switch in (HALF, Rhythm(0)):
-        plan, cpi = plan_of(2, Limits(apart=12), switch=switch)
-        route, done = run(plan, cpi)
-        regular = calendar(plan)
-        assert regular.switch.every == (12 if switch.every else 0)
-        assert done.final >= find(regular, cpi).final * (1 - 1e-12)
-        traded = sorted({x.day for x in done.actions if x.kind == "buy"})
-        assert all(b - a > 360 for a, b in pairwise(traded))
-        assert route.bound is not None
+def months(day: int) -> int:
+    named = EPOCH + timedelta(days=day)
+    return 12 * named.year + named.month
+
+
+@pytest.mark.parametrize("seed", [*range(6), 26])
+@pytest.mark.parametrize("switch", [HALF, Rhythm(0)], ids=["switched", "held"])
+def test_the_best_days_are_no_worse_than_the_calendar(seed: int, switch: Rhythm) -> None:
+    """Even from the form's first day, 2 January, and with one deposit (review): the calendar beside
+    them trades a year later on the first trading day of January, and so may they."""
+    plan, cpi = plan_of(seed, Limits(apart=12), switch=switch)
+    if seed % 2 or seed == 26:
+        plan = replace(plan, deposits=plan.deposits[:1])
+    route, done = run(plan, cpi)
+    regular = calendar(plan, cpi)
+    assert route.final >= regular.final * (1 - 1e-12)
+    assert route.bound is not None
+    assert max(done.final, regular.final) <= route.bound * (1 + 1e-9)
+    for orders in (route.orders, regular.orders):
+        traded = sorted({x.day for x in orders if x.asset != CASH})
+        assert all(months(b) - months(a) >= 12 for a, b in pairwise(traded))
+    if switch.every == 0 and seed % 3 != 1:  # nothing stops trading, so it is solved whole
+        assert route.exact
+
+
+def test_a_stock_is_sold_on_its_last_bar_whatever_the_days_are() -> None:
+    """Also when that is the first trading day of a month, and not a day chosen (review)."""
+    days = np.arange(day_number(START), day_number(date(2019, 1, 1)), dtype=np.int64)
+    ones = np.ones(len(days))
+    flat = 100 * ones
+    held = AssetData("LONG", 1.0, days, flat, flat, flat, flat, ones, ones)
+    last = day_number(date(2017, 6, 1))
+    gone = cut(replace(held, symbol="GONE", close=100 * 1.001 ** (days - days[0])), 0,
+               last - int(days[-1]))  # fmt: skip
+    plan = Plan([held, gone], [Deposit(START, 1000.0)], date(2018, 12, 1), HALF, HALF,
+                limits=Limits(apart=12))  # fmt: skip
+    monthly = Monthly(plan, CpiPath(np.array([0, 40_000]), np.array([100.0, 100.0])))
+    january = monthly.on([0, 12, 24])
+    assert monthly.at.days[january.sells].tolist() == [
+        *(day_number(d) for d in (START, date(2016, 1, 1), date(2017, 1, 1))), last,
+        day_number(plan.end),
+    ]  # fmt: skip
+    route = monthly.route([0, 12, 24], None)
+    assert [(x.asset, x.sold) for x in route.holdings][:1] == [(1, last)]
+
+
+def test_always_invested_skips_no_buying_day() -> None:
+    """Half-yearly purchases of monthly deposits: what waits, waits for the next one (review)."""
+    plan, cpi = plan_of(25, Limits(invested=True))
+    _, done = run(plan, cpi)
+    buying = sorted({x.day for x in done.actions if x.kind == "buy"})
+    for x in done.actions:
+        if x.kind == "wait":
+            assert not [d for d in buying if x.day < d < x.until]
+    capped = replace(plan, limits=Limits("range", NONE, (0.15,) * COUNT, invested=True))
+    done = run(capped, cpi)[1]
+    # All that the stocks may take, on every buying day.
+    for day in buying:
+        trading = sum(a.days[0] <= day < a.days[-1] for a in plan.assets)
+        put = sum(x.amount for x in done.actions if x.day == day and x.kind == "buy")
+        waits = sum(x.amount for x in done.actions if x.day == day and x.kind == "wait")
+        assert put / (put + waits) == pytest.approx(0.15 * trading, abs=2e-3)
+
+
+def test_the_best_weights_are_whole_percents_inside_the_range() -> None:
+    plan, cpi = plan_of(0, Limits("best", (0.125,) * COUNT, (0.375,) * COUNT))
+    weights = run(plan, cpi)[0].weights
+    assert weights is not None
+    assert all(0.125 <= w <= 0.375 for w in weights[:CASH])
+    # 7%, not the 7.000000000000001 of 100 x 0.07.
+    exact = replace(plan, limits=Limits("best", (0.07,) * COUNT, (0.29,) * COUNT))
+    weights = run(exact, cpi)[0].weights
+    assert weights is not None
+    assert max(weights[:CASH]) == pytest.approx(0.29)
+    for least, most in (((0.195,) * 4 + (0.215,), (0.5,) * 5), ((0.121,) * 5, (0.128,) * 5)):
+        none = replace(plan, limits=Limits("best", least, most))
+        with pytest.raises(PlanError, match="whole percents"):
+            search(none, cpi, lambda _: None)
+
+
+def test_a_standing_order_and_a_year_of_holding() -> None:
+    """A deposit of 2 January 2017 buys on the trading day of the decision named the 1st: a year
+    from the decision is the next one, not a day short of it (review). With every deposit on a
+    decision, a year of holding forbids nothing."""
+    for seed in range(6):
+        plan, cpi = plan_of(seed, Limits(standing=True), switch=Rhythm(12, 1))
+        deposits = [Deposit(date(2015, 1, 1), 1000.0), Deposit(date(2017, 1, 2), 9000.0)]
+        plan = replace(plan, buy=Rhythm(12, 1), deposits=deposits)
+        free = search(plan, cpi, lambda _: None)
+        held = search(replace(plan, least_months=12), cpi, lambda _: None)
+        assert held.final == pytest.approx(free.final, rel=1e-12)
+
+
+def test_many_switches_do_not_take_long(budget: Callable[[float, float], None]) -> None:
+    """A switch a decision at most, and past some work the bound of the plan without the limit
+    (review)."""
+    plan, cpi = plan_of(0, Limits(switches=1000), switch=Rhythm(1, 1))
+    plan = replace(plan, buy=Rhythm(1, 1))
+    heard: list[float] = []
+    since = time.perf_counter()
+    route = search(plan, cpi, heard.append)
+    budget(time.perf_counter() - since, 20.0)
+    assert heard
+    assert route.bound is not None
+    free = find(replace(plan, limits=Limits()), cpi)
+    assert route.final <= free.bound * (1 + 1e-9) if free.bound is not None else False
+    monkey = pytest.MonkeyPatch()
+    with monkey.context() as m:
+        m.setattr(account, "WORK", 0)
+        assert search(plan, cpi, heard.append).bound == pytest.approx(free.bound)
 
 
 SETS: dict[str, Limits] = {

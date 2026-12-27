@@ -239,7 +239,8 @@ past**: not a forecast, not a plan and not advice.
   - **A deposit between two decisions** waits in cash for the next one, or buys at once, on its own day, what the last one
     chose for it: a standing order. With one a stock is sold on a buying day only.
   - On the best days the days are searched too, among the first trading days of the months, with **Months apart, at least**
-    between two of them. The results show the same plan on the calendar beside it.
+    between two of them, counted by the month. Beside it the results show the same plan with a trade every so many months
+    from the first deposit.
 - Four sections open on demand, each saying beside its title what it holds:
   - **Limits:** how the money is split, and what else the choice is held to ([below](#the-limits)).
   - **Cash:** **Money that waits earns** nothing (as it opens), a yearly rate (**Cash % a year, before tax**) or the Bank of
@@ -270,7 +271,7 @@ The answer, from the top:
 - **The final numbers** of the best route beside an **equal split** (every deposit split between the stocks and held) and the
   **S&P 500** (every deposit in SPY, held), on the same deposits, costs and tax. Both buy on each deposit's own day, so
   they can pass a route whose deposits wait long for a decision. With a limit on, **No limit** is the best route of the same
-  plan without the limits (for the best days: the one on the calendar). **Yearly return, net** is the one fixed
+  plan without the limits and the holding times (for the best days: the one that trades every so many months). **Yearly return, net** is the one fixed
   yearly return that leaves the same sum on the same deposits; hover a row for what it means.
 - **What each stock made**, with what the cash and the account's own fees did; the rows add up to the net profit.
 - **What was done, by date:** a row for every deposit, purchase, sale and move to cash, with its units, price, rate, costs,
@@ -297,14 +298,16 @@ size. The **Limits** hold the choice to something closer to a portfolio.
     **Same range for every stock** drops them. **The range is** of each purchase, so what grows is not sold for it, or of
     the whole account, which is brought back inside it on every switch day by selling and buying.
   - **My own weights:** the name of each stock with **weight %**, or **Split evenly**. What they leave of 100% stays in cash.
-  - **The best fixed weights:** the ones that would have left the most, each inside the range, in whole percents.
+  - **The best fixed weights:** the ones that would have left the most, each inside the range, in whole percents: found by moving parts of them while that leaves
+    more, so another mix may be a little better.
 - **The weights are kept** with new money only, which goes to what is under its weight, and nothing is sold (as it opens);
   on every switch day, by selling and buying; on a switch day when some weight is **Off by more than, % of the account**; or
   at each purchase only, and then every stock drifts. A stock that does not trade yet leaves its weight to the others.
 - **Limit the switches:** **Switches at most, each of the whole account.** Selling everything to buy another stock is one
   switch, to cash too. With 0 the account stays in one stock to the end.
 - **Different stocks at most:** in the whole plan; 0 is no limit.
-- **Always invested: no waiting in cash:** the money is in stocks from the first day one may buy, in a bad year too.
+- **Always invested: no waiting in cash:** the money is in stocks from the first day one may buy, in a bad year too. What
+  no stock may take under its most waits for the next buying day.
 - **Hold at least (months)** and **Hold at most (months):** each purchase of a stock; 0 is no limit.
 - **A limit that does not go with another is disabled**, and the line under it says why and what to change. A switch moves
   the whole account, for example, so the switches cannot be counted while the money is split.

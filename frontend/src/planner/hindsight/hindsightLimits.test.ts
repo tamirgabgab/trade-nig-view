@@ -1,5 +1,5 @@
 import { DEFAULT_HINDSIGHT, type HindsightLimits } from '../../store/hindsightStore.ts';
-import { blocked, limitsOn, limitsText, type Limit } from './hindsightLimits.ts';
+import { blocked, clash, limitsOn, limitsText, type Limit } from './hindsightLimits.ts';
 
 const STOCK = { symbol: 'AAPL', currency: 'USD' as const, dividendYield: 0, withheld: 0 };
 const form = (changes: Partial<HindsightLimits>) => ({
@@ -41,6 +41,13 @@ describe('the limits that do not go together', () => {
         }
       }
     }
+  });
+
+  it('finds two that are on together', () => {
+    for (const limit of LIMITS) expect(clash(form(ON[limit]))).toBeNull();
+    expect(clash(form({ ...ON.least, stocks: 3 }))).toBe(
+      'A stock that must be in every purchase is one of the few: change one of the two limits.',
+    );
   });
 
   it('lets through what can be searched', () => {

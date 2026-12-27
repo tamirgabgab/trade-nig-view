@@ -81,6 +81,13 @@ export function limitsOn({ limits, stocks }: HindsightForm): ReadonlySet<Limit> 
   return new Set(on.filter(([, there]) => there).map(([name]) => name));
 }
 
+/** Two limits that are on and do not go together: only by a form that was left so. */
+export function clash(form: HindsightForm): string | null {
+  const on = limitsOn(form);
+  const found = CLASHES.find(([one, other]) => on.has(one) && on.has(other));
+  return found === undefined ? null : `${found[2]}: change one of the two limits.`;
+}
+
 /** Why `limit` cannot be used with the others that are on, and what to change; null: it can. */
 export function blocked(form: HindsightForm, limit: Limit): string | null {
   const on = limitsOn(form);

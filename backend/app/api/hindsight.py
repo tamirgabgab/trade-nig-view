@@ -460,8 +460,8 @@ class HindsightResponse(Noted):
         "waits for no decision, so it can pass a route whose deposits do"
     )
     without: HindsightSide | None = Field(
-        description="The best route with none of `limits`, or for the best days (`apart_months`) "
-        "the one on the calendar; null: no limit is on"
+        description="The best route with none of `limits` and no holding time, or for the best "
+        "days (`apart_months`) the one every so many months from the first; null: no limit is on"
     )
     weights: list[WeightOut] | None = Field(
         description="The fixed weights, found or given: the largest first, cash last"
@@ -758,8 +758,8 @@ def _limits_notes(plan: Plan) -> list[str]:
         notes.append("A stock that does not trade yet leaves its weight to the others")
     if x.split == "best":
         notes.append(
-            "The best weights are found by moving parts of them until no move leaves more, in "
-            "whole percents: a very good mix, not a proof that no other is better"
+            "The best weights are found by moving parts of them while that leaves more, in whole "
+            "percents: a very good mix, not a proof that no other is better"
         )
     if x.switches is not None:
         notes.append("A switch sells the whole account, to another stock or to cash")
@@ -768,7 +768,7 @@ def _limits_notes(plan: Plan) -> list[str]:
     if x.apart:
         notes.append(
             "A day of trade is the first trading day of a month. They are found by moving them "
-            "until no move leaves more; the bound lets every shekel choose its own days"
+            "while that leaves more; the bound lets every shekel choose its own days"
             if plan.switch.every
             else "A day of trade is the first trading day of a month, and nothing is sold"
         )
@@ -858,8 +858,10 @@ def _run(
     even = replay(plan, even_split(plan), cpi, lambda share: tick(0.8 + 0.1 * share))
     index = _index(plan, body, service, universe, cpi, fx, warnings)
     without = None
-    if plan.limits.any:
-        free = calendar(plan) if plan.limits.apart else replace(plan, limits=Limits())
+    if plan.limits.apart:
+        without = replay(plan, calendar(plan, cpi).orders, cpi)
+    elif plan.limits.any or plan.least_months or plan.most_months:
+        free = replace(plan, limits=Limits(), least_months=0, most_months=0)
         without = replay(free, find(free, cpi).orders, cpi)
     actions = _actions(done, plan, best)
     tick(1.0)

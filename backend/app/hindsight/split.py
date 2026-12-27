@@ -12,7 +12,8 @@ Every shekel is split alike, so it is the route's own recursion and as exact. Do
 and the shekels beside them are each split so, and the whole then is too; with a conversion fee
 another way to pair them may be better, and the bound is of the same plan without the fee.
 
-**Always invested:** the same with no cash while a stock may still take money.
+**Always invested:** the same with no cash while a stock may still take money, and what no stock can
+take waits for the next purchase date, not for a better one.
 
 **A standing order.** What arrives between two buying days buys at once, in the stock that the last
 of them chose for it. The deposits of a period share one choice, each is sold on its own best date,
@@ -64,6 +65,9 @@ def solve_split(
     row = {int(node): k for k, node in enumerate(t.buys)}
     for i in range(n - 2, -1, -1):
         waiting, until = wait(t, f, i)
+        if invested:
+            until = next_purchase(t, i)
+            waiting = float(t.cash[i, until] * f[until])
         k = row.get(i)
         if k is None:
             f[i], out.of_shekels[i] = waiting, [(CASH, until, 1.0)]
@@ -168,9 +172,18 @@ def next_purchase(t: Table, i: int) -> int:
 
 def arrivals(t: Table, money: FloatArray) -> FloatArray:
     """What the deposits bring to each purchase date and to the end, having waited in cash."""
-    put = np.zeros(len(t.cash))
-    buys = {*t.buys.tolist(), len(t.cash) - 1}
+    return np.diagonal(gathered(t, money)).copy()
+
+
+def gathered(t: Table, money: FloatArray) -> FloatArray:
+    """``[i, j]``: what the deposits that reach the purchase dates (or the end) from i to j, both
+    in, are together on j, each in cash since its own day: its tax is paid once."""
+    n = len(t.cash)
+    inside = np.isin(np.arange(n), [*t.buys, n - 1])
+    each = np.zeros((n, n))
     for d in np.flatnonzero(money).tolist():
-        into = d if d in buys else next_purchase(t, d)
-        put[into] += money[d] if into == d else money[d] * t.cash[d, into]
-    return put
+        into = d if inside[d] else next_purchase(t, d)
+        each[into, into:] += money[d] * t.cash[d, into:]
+        if into == d:
+            each[d, d] += money[d]
+    return np.cumsum(each[::-1], axis=0)[::-1] * (np.arange(n)[:, None] <= np.arange(n)) * inside

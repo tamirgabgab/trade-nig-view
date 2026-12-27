@@ -3,11 +3,12 @@ r"""At most so many switches, each of the whole account (MX4, ADR 0283).
 The account is in one stock at a time, or in cash. New money joins it on the buying days. A
 **stretch** is a stock :math:`a` from a purchase on :math:`b` to a sale of everything on :math:`j`;
 each sale of the account is a switch, whatever it goes to, but for the last one, at the end. With
-:math:`P_i` what arrives on buying day :math:`i` and :math:`W_k(j)` the most in hand after the
+:math:`P_i` what arrives on buying day :math:`i`, :math:`P_i(b)` what it is on :math:`b` when it goes
+on waiting in cash, and :math:`W_k(j)` the most in hand after the
 :math:`k`-th sale, on :math:`j`,
 
 .. math::
-    Y_k(b) &= \max_{j \le b} \Big(M_0(j, b) W_k(j) + \sum_{j \le i \le b} M_0(i, b) P_i\Big) \\
+    Y_k(b) &= \max_{j \le b} \Big(M_0(j, b) W_k(j) + \sum_{j \le i \le b} P_i(b)\Big) \\
     W_{k+1}(j) &= \max_{a, b < j} \Big(M_a(b, j) Y_k(b) + \sum_{b < i < j} M_a(i, j) P_i\Big)
 
 More in hand never leaves less, so the most is all that has to be kept, and the search is exact:
@@ -23,22 +24,26 @@ time into at most :math:`p`. A stretch before it makes of a shekel bought on :ma
 .. math:: m_i = M_a(i, j)\, \alpha + \tau^* L_a(i, j) \max(\alpha, \rho p)
 
 The triples no other triple passes in all three are kept; when they are many, neighbours are joined
-at the larger of each, which only raises the bound.
+at the larger of each, which only raises the bound. It takes about a second for every ten million
+legs, so past ``WORK`` of them the bound is that of the plan with no such limit (``route.find``).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
 
 from app.hindsight.spec import CASH
-from app.hindsight.split import arrivals
+from app.hindsight.split import gathered
 from app.hindsight.table import Choices, Part, Table
 from app.models.bars import FloatArray
 
 #: The most triples of a node kept for the bound.
 MOST = 64
+#: The most legs read for the bound, in all its passes.
+WORK = 20_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,14 +67,10 @@ class _Money:
 
     @classmethod
     def of(cls, t: Table, money: FloatArray) -> _Money:
-        n = len(t.cash)
-        put = arrivals(t, money)
-        kept = t.cash.copy()
-        inside = [*t.buys.tolist(), n - 1]
+        kept, idle = t.cash.copy(), gathered(t, money)
+        inside = [*t.buys.tolist(), len(kept) - 1]
         kept[inside, inside] = 1.0
-        each = put[:, None] * kept
-        idle = np.cumsum(each[::-1], axis=0)[::-1]  # from node i on; nothing waits backwards
-        return cls(put, kept, idle)
+        return cls(np.diagonal(idle), kept, idle)
 
 
 def solve_switches(t: Table, money: FloatArray, most: int) -> tuple[float, list[Stretch]]:
@@ -203,8 +204,13 @@ def choices_of(t: Table, stretches: list[Stretch]) -> Choices:
 # ---------------------------------------------------------------- the bound
 
 
-def bound_switches(t: Table, money: FloatArray, most: int) -> float:
-    """What no plan with at most ``most`` switches can pass, with or without a conversion fee."""
+def bound_switches(
+    t: Table, money: FloatArray, most: int, tick: Callable[[float], None] = lambda _: None
+) -> float | None:
+    """What no plan with at most ``most`` switches can pass, with or without a conversion fee; None:
+    too much to find."""
+    if t.net.size * (most + 1) > WORK:
+        return None
     t = replace(t, keep=1.0)
     end = len(t.cash) - 1
     m = _Money.of(t, money)
@@ -218,6 +224,7 @@ def bound_switches(t: Table, money: FloatArray, most: int) -> float:
     #: The triples after a sale on each date, the end last, with so many switches left.
     held = {end: np.array([[1.0, float(m.put[end]), 1.0]])}
     for k in range(most + 1):
+        tick(k / (most + 1))
         dates = [j for j in (*sale, end) if j in held]
         triples = np.concatenate([held[j] for j in dates])
         s = np.repeat(np.searchsorted(t.sells, dates), [len(held[j]) for j in dates])

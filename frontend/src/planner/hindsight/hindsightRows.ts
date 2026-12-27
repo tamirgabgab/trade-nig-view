@@ -244,7 +244,7 @@ export function certainty({
   if (answer === 'exact') return 'Exact: no other plan under these limits leaves more.';
   if (answer === 'given') return 'Your own weights: nothing was searched.';
   if (weights !== null) {
-    return 'The best mix found: moving any part of it to another stock leaves less. It is no proof that no other mix leaves more.';
+    return 'The best mix found, by moving parts of it while that leaves more. It is no proof that no other mix leaves more.';
   }
   if (bound === null) {
     return 'With whole shares another route may leave more than this one: there is no bound on it.';

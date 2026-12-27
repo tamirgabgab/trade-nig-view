@@ -9,6 +9,7 @@ with no such limit.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from itertools import combinations
 from math import comb
 
@@ -32,8 +33,9 @@ def every_group(t: Table, count: int) -> bool:
 
 
 def solve_subset(
-    t: Table, money: FloatArray, count: int, most: FloatArray
-) -> tuple[list[int], float | None]:
+    t: Table, money: FloatArray, count: int, most: FloatArray,
+    tick: Callable[[float], None] = lambda _: None,
+) -> tuple[list[int], float | None]:  # fmt: skip
     """The best group of ``count`` stocks, each up to its ``most`` of a purchase, and what no group
     can pass (None: not every group was tried)."""
     stocks = len(t.net)
@@ -41,7 +43,7 @@ def solve_subset(
         return [*range(stocks)], None
     if every_group(t, count):
         groups = np.array([*combinations(range(stocks), count)], dtype=np.int64)
-        left, bound = values(t, money, groups, most, bound=True)
+        left, bound = values(t, money, groups, most, bound=True, tick=tick)
         return groups[int(np.argmax(left))].tolist(), float(bound.max())
     group: list[int] = []
     while len(group) < count:
@@ -49,6 +51,7 @@ def solve_subset(
         group = more[int(np.argmax(values(t, money, np.array(more), most)[0]))]
     best = float(values(t, money, np.array([group]), most)[0][0])
     while True:
+        tick(0.5)
         others = [a for a in range(stocks) if a not in group]
         swaps = [[*group[:k], a, *group[k + 1 :]] for k in range(count) for a in others]
         left, _ = values(t, money, np.array(swaps), most)
@@ -58,13 +61,17 @@ def solve_subset(
 
 
 def values(
-    t: Table, money: FloatArray, groups: IntArray, most: FloatArray, *, bound: bool = False
-) -> tuple[FloatArray, FloatArray]:
+    t: Table, money: FloatArray, groups: IntArray, most: FloatArray, *, bound: bool = False,
+    tick: Callable[[float], None] = lambda _: None,
+) -> tuple[FloatArray, FloatArray]:  # fmt: skip
     """What each group (a row) leaves, and with every loss given back."""
     size = max(CHUNK // (groups.shape[1] * t.net[0].size), 1)
     parts = [groups[k : k + size] for k in range(0, len(groups), size)]
-    left = [_values(t, money, x, most, refunds=False) for x in parts]
-    high = [_values(t, money, x, most, refunds=True) for x in parts] if bound else left
+    left, high = list[FloatArray](), list[FloatArray]()
+    for k, x in enumerate(parts):
+        tick(k / len(parts))
+        left.append(_values(t, money, x, most, refunds=False))
+        high.append(_values(t, money, x, most, refunds=True) if bound else left[-1])
     return np.concatenate(left), np.concatenate(high)
 
 

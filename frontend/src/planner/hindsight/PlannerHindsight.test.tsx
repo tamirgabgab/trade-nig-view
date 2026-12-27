@@ -268,6 +268,32 @@ describe('HindsightLimits (MX4)', () => {
     expect(option(/^Of the whole account/, screen.getByLabelText('The range is'))).toBeDisabled();
   });
 
+  it('two limits never hold each other, and the run waits for one to change (review)', async () => {
+    // A least share of an earlier range, and then a number of stocks.
+    const user = open({ leastShare: 10, stocks: 3 });
+    await user.selectOptions(
+      screen.getByLabelText('How the money is split'),
+      'Each stock within a range',
+    );
+    const least = screen.getByLabelText('Each stock at least %');
+    expect(least).toBeEnabled();
+    expect(screen.getByLabelText('Different stocks at most')).toBeEnabled();
+    expect(press('Run')).toBeDisabled();
+    expect(screen.getByText(/one of the few: change one of the two limits/)).toBeVisible();
+    await user.clear(least);
+    await user.type(least, '0');
+    expect(press('Run')).toBeEnabled();
+    expect(least).toBeDisabled();
+  });
+
+  it('a range is of each purchase when one of the whole account cannot be (review)', async () => {
+    const user = open({ keep: 'always', least: 12 });
+    const split = screen.getByLabelText('How the money is split');
+    await user.selectOptions(split, 'Each stock within a range');
+    expect(split).toHaveValue('range');
+    expect(form().limits.keep).toBe('money');
+  });
+
   it('the best days instead of a calendar, or a standing order on it', async () => {
     const user = open();
     const pick = (label: string, option: string) =>

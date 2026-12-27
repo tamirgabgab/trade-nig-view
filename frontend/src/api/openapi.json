@@ -41848,7 +41848,7 @@
                 "type": "null"
               }
             ],
-            "description": "The best route with none of `limits`, or for the best days (`apart_months`) the one on the calendar; null: no limit is on"
+            "description": "The best route with none of `limits` and no holding time, or for the best days (`apart_months`) the one every so many months from the first; null: no limit is on"
           },
           "weights": {
             "anyOf": [

@@ -389,6 +389,16 @@ def test_with_no_limit_there_is_nothing_to_set_beside_it(client: TestClient) -> 
     )  # fmt: skip
 
 
+def test_a_holding_time_is_a_limit_too(client: TestClient) -> None:
+    """The plan beside a limited one has none of them (review)."""
+    free = run(client)["route"]["final"]
+    alone = run(client, least_months=30)
+    assert alone["without"]["final"] == pytest.approx(free)
+    assert alone["route"]["final"] < free
+    both = run(client, least_months=30, limits={"split": "range", "most_pct": 50})
+    assert both["without"]["final"] == pytest.approx(free)
+
+
 def test_the_shares_are_shown_and_kept(client: TestClient) -> None:
     shares = [{"symbol": "MSFT", "weight_pct": 25}, {"symbol": "AAPL", "weight_pct": 60}]
     limits = {"split": "fixed", "keep": "always", "shares": shares}

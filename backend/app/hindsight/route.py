@@ -164,11 +164,13 @@ def _best(values: FloatArray) -> tuple[float, int]:
     return top, int(np.flatnonzero(values >= top * (1.0 - EQUAL))[-1])
 
 
-def find(plan: Plan, cpi: CpiPath) -> Route:
-    """The route that leaves the most under ``plan``'s limits, and the bound no plan can pass."""
+def find(plan: Plan, cpi: CpiPath, at: Nodes | None = None) -> Route:
+    """The route that leaves the most under ``plan``'s rhythms and holding times (its ``Limits`` are
+    ``search``'s), and the bound no plan can pass; ``at``: its nodes, when they are not
+    ``nodes(plan)``."""
     if not 0.0 <= plan.conversion < 1.0:
         raise ValueError("The conversion fee is a share, less than the whole")
-    at = nodes(plan)
+    at = at or nodes(plan)
     keep = 1.0 - plan.conversion
     cash, later = cash_legs(plan, at, cpi)
     credit = later * max(plan.taxes.gains, plan.taxes.dividend) / keep**2

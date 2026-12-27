@@ -22,7 +22,9 @@ def by_every_split(t: Table, least: FloatArray, most: FloatArray, *, invested: b
     row = {int(b): k for k, b in enumerate(t.buys)}
     tenths = np.arange(11) / 10
     for i in range(n - 2, -1, -1):
-        idle = f[i] = max(t.cash[i, j] * f[j] for j in range(i + 1, n))
+        # With no waiting, what no stock takes is in cash until the next purchase date alone.
+        later = [next_purchase(t, i)] if invested else range(i + 1, n)
+        idle = f[i] = max(t.cash[i, j] * f[j] for j in later)
         if i not in row:
             continue
         worth = [best_leg(t, a, row[i], f) for a in range(len(t.net))]

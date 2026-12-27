@@ -18,7 +18,9 @@ def invent(seed: int, n: int, stocks: int, *, keep: float = 1.0, cash: float = 1
     rng = np.random.default_rng(seed)
     buys = np.append(0, 1 + np.flatnonzero(rng.random(n - 1)[1:] < 0.7)).astype(np.int64)
     sells = np.append(np.flatnonzero(rng.random(n - 1) < 0.7), n - 1).astype(np.int64)
-    waits = np.triu(np.power(cash, np.arange(n)[None] - np.arange(n)[:, None], dtype=float), 1)
+    # Taxed when it is taken out, so one long wait leaves more than two short ones.
+    grown = np.power(cash, np.arange(n)[None] - np.arange(n)[:, None], dtype=float)
+    waits = np.triu(1.0 + (1.0 - GAINS) * (grown - 1.0), 1)
     waits[:, [j for j in range(n - 1) if j not in buys]] = 0.0
     net, tax, loss = (np.zeros((stocks, len(buys), len(sells))) for _ in range(3))
     for a in range(stocks):
@@ -61,19 +63,26 @@ def every_switch(t: Table, money: FloatArray, most: int, *, late: bool = False) 
     def waits(i: int, j: int) -> float:
         return 1.0 if i == j else float(t.cash[i, j])
 
+    def idle(i: int, j: int) -> float:
+        """The deposits that reach the purchase dates from i to j, in cash until j."""
+        sums = 0.0
+        for d in np.flatnonzero(money).tolist():
+            into = d if d in buys else min((b for b in buys if b > d), default=end)
+            if i <= into <= j:
+                sums += float(money[d]) * waits(d, j)
+        return sums
+
     def go(i: int, hand: float, dollars: bool, left: int, owed: float) -> None:
         """``hand`` after a sale on node ``i``; ``owed``: a refund that has not come yet."""
         nonlocal top
         home = hand * (t.keep if dollars else 1.0)
-        idle = sum(put[b] * waits(b, end) for b in buys if b >= i)
-        top = max(top, home * waits(i, end) + idle + put[end] + owed)
+        top = max(top, home * waits(i, end) + idle(i, end) + owed)
         for b in (x for x in buys if x >= i):
-            idle = sum(put[x] * waits(x, b) for x in buys if i <= x < b)
             for a in range(len(t.net)):
                 for came in {0.0, owed}:
                     foreign = bool(t.foreign[a])
                     pay = t.keep if foreign else 1.0
-                    into = pay * (home * waits(i, b) + idle + put[b] + came)
+                    into = pay * (home * waits(i, b) + idle(i, b) + came)
                     if dollars and foreign and b == i:
                         into = hand + pay * (put[b] + came)
                     sell(a, b, into, left, owed - came)
