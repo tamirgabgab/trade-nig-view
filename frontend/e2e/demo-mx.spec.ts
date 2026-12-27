@@ -4,8 +4,8 @@ import { demoStep, saveDemo } from './demo.ts';
 import { freshStart } from './fixtures.ts';
 
 /**
- * Phase MX's demo (MX3a, MX3b): the best route in hindsight, from the amounts to every purchase and
- * sale, and what it looks like over time.
+ * Phase MX's demo (MX3a, MX3b, MX4): the best route in hindsight, from the amounts to every purchase and
+ * sale, what it looks like over time, and what the limits and the weights of the portfolio do.
  * `scripts/demo-videos MX` records it.
  */
 
@@ -187,6 +187,116 @@ test('hindsight: the money over time, and between deposits (MX3b)', async ({ pag
         .nth(1)
         .innerText();
       expect(parts.map(amount).reduce((a, b) => a + b, 0)).toBeCloseTo(amount(profit), 1);
+    },
+  );
+});
+
+test('hindsight: the limits, and the weights of the portfolio (MX4)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await freshStart(page);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+  const numbers = tab.getByRole('table', { name: 'The final numbers' });
+  const run = async () => {
+    await tab.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(tab.getByRole('button', { name: 'Run', exact: true })).toBeEnabled({
+      timeout: 60_000,
+    });
+  };
+  /** The final sums: the run's own, and then the one beside it. */
+  const sums = async () => {
+    const row = numbers.getByRole('row', { name: /^Final sum, net/ }).getByRole('cell');
+    return (await row.allInnerTexts()).slice(1).map((t) => Number(t.replace(/[₪,]/g, '')));
+  };
+  const limits = tab.locator('details').filter({ has: page.getByLabel('How the money is split') });
+  const split = limits.getByLabel('How the money is split');
+
+  await demoStep(
+    page,
+    '2271',
+    'Limits: no stock above 40% of a purchase, and beside it the same plan with no limit',
+    async () => {
+      await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+      await tab.getByLabel('Deposit amount 1').fill('50000');
+      await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, NVDA');
+      await tab.getByLabel('Tickers to add').press('Enter');
+      await tab.getByLabel('Buy', { exact: true }).selectOption('Every half year');
+      await tab.getByLabel('Switch', { exact: true }).selectOption('Every half year');
+      await tab.locator('summary').filter({ hasText: 'Limits' }).click();
+      await split.selectOption('Each stock within a range');
+      await run();
+      await expect(numbers.getByRole('columnheader', { name: 'No limit' })).toBeVisible();
+      const [ranged = 0, free = 0] = await sums();
+      expect(ranged).toBeLessThanOrEqual(free);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2272',
+    'A limit that does not go with another is disabled, and says why and what to change',
+    async () => {
+      await expect(limits.getByLabel('Limit the switches')).toBeDisabled();
+      await expect(limits.getByText(/A switch moves the whole account/)).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2273',
+    'My own weights: 50% AAPL, 30% NVDA and the rest in cash, brought back every half year',
+    async () => {
+      await split.selectOption('My own weights');
+      await limits.getByLabel('AAPL weight %').fill('50');
+      await limits.getByLabel('NVDA weight %').fill('30');
+      await limits
+        .getByLabel('The weights are kept')
+        .selectOption('On every switch day, by selling and buying');
+      await run();
+      await expect(tab.getByRole('list', { name: 'The weights' })).toContainText('Cash 20.00%');
+    },
+  );
+  const [given = 0] = await sums();
+
+  await demoStep(page, '2274', 'The best fixed weights, found: no less than mine', async () => {
+    await split.selectOption('The best fixed weights');
+    await limits.getByLabel('Each stock at most %').fill('50');
+    await run();
+    await expect(tab.getByText(/^The best mix found/)).toBeVisible();
+    const [found = 0] = await sums();
+    expect(found).toBeGreaterThanOrEqual(given);
+  });
+
+  await demoStep(
+    page,
+    '2275',
+    'At most one switch of the whole account in all these years',
+    async () => {
+      await split.selectOption('All of it in the best stock');
+      await limits.getByLabel('Limit the switches').check();
+      await limits.getByLabel('Switches at most, each of the whole account').fill('1');
+      await run();
+      await expect(
+        numbers
+          .getByRole('row', { name: /^Sales/ })
+          .getByRole('cell')
+          .nth(1),
+      ).toHaveText(/^[0-2]$/);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2276',
+    'Not in January but on the best days, a year apart: no less than the calendar',
+    async () => {
+      await limits.getByLabel('Limit the switches').uncheck();
+      await tab
+        .getByLabel('Decide', { exact: true })
+        .selectOption('On the best days, some months apart');
+      await run();
+      const [best = 0, calendar = 0] = await sums();
+      expect(best).toBeGreaterThanOrEqual(calendar);
     },
   );
 });

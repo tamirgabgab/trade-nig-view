@@ -60,6 +60,76 @@ test('hindsight: amounts in, the best route out, row by row (MX3a)', async ({ pa
   await expect(tab.getByLabel('Deposit amount 1')).toHaveValue('50000');
 });
 
+test('hindsight: the limits, one at a time, and what goes with what (MX4)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+  await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+  await tab.getByLabel('Deposit amount 1').fill('50000');
+  await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, NVDA');
+  await tab.getByLabel('Tickers to add').press('Enter');
+  await tab.getByLabel('Buy', { exact: true }).selectOption('Every half year');
+  await tab.getByLabel('Switch', { exact: true }).selectOption('Every half year');
+  const run = tab.getByRole('button', { name: 'Run', exact: true });
+  const numbers = tab.getByRole('table', { name: 'The final numbers' });
+  /** The final sums, the run's own first. */
+  const sums = async () => {
+    await run.click();
+    await expect(tab.getByText('The inputs changed since this run.')).toBeHidden({ timeout: 60_000 }); // prettier-ignore
+    await expect(run).toBeEnabled();
+    const cells = numbers.getByRole('row', { name: /^Final sum, net/ }).getByRole('cell');
+    return (await cells.allInnerTexts()).slice(1).map((t) => Number(t.replace(/[₪,]/g, '')));
+  };
+  const [most = 0] = await sums();
+  await expect(numbers.getByRole('columnheader', { name: 'No limit' })).toHaveCount(0);
+
+  const limits = tab.locator('details').filter({ has: page.getByLabel('How the money is split') });
+  await tab.locator('summary').filter({ hasText: 'Limits' }).click();
+  await limits.getByLabel('How the money is split').selectOption('Each stock within a range');
+  // Refused together: disabled, with the reason and what to change.
+  await expect(limits.getByLabel('Limit the switches')).toBeDisabled();
+  await expect(limits.getByText(/A switch moves the whole account.* To change this/)).toBeVisible();
+  const [ranged = 0, free = 0] = await sums();
+  expect(free).toBeCloseTo(most, 1);
+  expect(ranged).toBeLessThan(most);
+  await expect(limits.locator('summary').first()).toContainText('each stock 0.00% to 40.00%');
+
+  // Weights of the user's own: what is left of 100% waits in cash.
+  await limits.getByLabel('How the money is split').selectOption('My own weights');
+  await expect(run).toBeDisabled();
+  await limits.getByLabel('AAPL weight %').fill('50');
+  await limits.getByLabel('NVDA weight %').fill('30');
+  await expect(limits.getByText(/^80\.00% in stocks, 20\.00% stays in cash/)).toBeVisible();
+  await limits.getByLabel('The weights are kept').selectOption('On every switch day, by selling and buying'); // prettier-ignore
+  const [given = 0] = await sums();
+  await expect(tab.getByText('Your own weights: nothing was searched.')).toBeVisible();
+  await expect(tab.getByRole('list', { name: 'The weights' }).getByRole('listitem')).toHaveText([
+    'AAPL 50.00%',
+    'NVDA 30.00%',
+    'Cash 20.00%',
+  ]);
+  // The best ones leave no less.
+  await limits.getByLabel('How the money is split').selectOption('The best fixed weights');
+  await limits.getByLabel('Each stock at most %').fill('50');
+  const [found = 0] = await sums();
+  await expect(tab.getByText(/^The best mix found/)).toBeVisible();
+  expect(found).toBeGreaterThanOrEqual(given);
+
+  // Few switches, and then the best days.
+  await limits.getByLabel('How the money is split').selectOption('All of it in the best stock');
+  await limits.getByLabel('Limit the switches').check();
+  await limits.getByLabel('Switches at most, each of the whole account').fill('1');
+  await sums();
+  await tab.getByLabel('Show', { exact: true }).selectOption('Sales');
+  const sales = tab.getByRole('table', { name: 'What was done, by date' });
+  expect(await sales.getByRole('row', { name: /Sell/ }).count()).toBeLessThanOrEqual(2);
+  await limits.getByLabel('Limit the switches').uncheck();
+  await tab.getByLabel('Decide', { exact: true }).selectOption('On the best days, some months apart'); // prettier-ignore
+  const [best = 0, calendar = 0] = await sums();
+  expect(best).toBeGreaterThanOrEqual(calendar);
+  await expect(numbers.getByRole('columnheader', { name: 'Every 12 months' })).toBeVisible();
+});
+
 test('hindsight: the money over time, painted by what was held (MX3b)', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/#/planner/hindsight');

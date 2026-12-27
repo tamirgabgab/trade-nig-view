@@ -34,6 +34,7 @@ export interface Painted {
   put: number[];
   /** What stands beside it, net as it is; none beside what was held before a sale. */
   even: number[] | null;
+  without: number[] | null;
   index: number[] | null;
 }
 
@@ -61,6 +62,7 @@ export function painted(line: HindsightLine, money: Money): Painted {
       return put;
     }),
     even: money === 'held' ? null : over(line.even),
+    without: money === 'held' || line.without === null ? null : over(line.without),
     index: money === 'held' || line.index === null ? null : over(line.index),
   };
 }

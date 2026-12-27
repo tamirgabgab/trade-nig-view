@@ -4,7 +4,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 
 import type { HindsightRequest } from '../../api/hindsight.ts';
-import { DEFAULT_HINDSIGHT, NEW_EVERY, useHindsightStore } from '../../store/hindsightStore.ts';
+import {
+  DEFAULT_HINDSIGHT,
+  NEW_EVERY,
+  toHindsight,
+  useHindsightStore,
+} from '../../store/hindsightStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../../store/plannerStore.ts';
 import { useUiStore } from '../../store/uiStore.ts';
 import { HINDSIGHT, SIDE } from '../../test/hindsightBody.ts';
@@ -155,6 +160,132 @@ describe('PlannerHindsight', () => {
   });
 });
 
+describe('HindsightLimits (MX4)', () => {
+  const MSFT = { ...AAPL, symbol: 'MSFT' };
+  const open = (changes: Partial<typeof DEFAULT_HINDSIGHT.limits> = {}) => {
+    stubApi({});
+    useHindsightStore.setState({
+      form: {
+        ...DEFAULT_HINDSIGHT,
+        stocks: [AAPL, MSFT],
+        limits: { ...DEFAULT_HINDSIGHT.limits, ...changes },
+      },
+    });
+    renderWithQuery(<PlannerHindsight hidden={false} />);
+    return userEvent.setup();
+  };
+  const form = () => useHindsightStore.getState().form;
+
+  it('a range for every stock, and one of its own for one of them', async () => {
+    const user = open();
+    await user.selectOptions(
+      screen.getByLabelText('How the money is split'),
+      'Each stock within a range',
+    );
+    const room = 'At most 80.00% can be in stocks: the rest stays in cash.';
+    expect(screen.getByText(room)).toBeInTheDocument();
+    const most = screen.getByLabelText('Each stock at most %');
+    await user.clear(most);
+    await user.type(most, '60');
+    expect(screen.queryByText(/the rest stays in cash/)).toBeNull();
+    const own = screen.getByLabelText('MSFT at least %');
+    await user.clear(own);
+    await user.type(own, '20');
+    expect(screen.getByLabelText('AAPL at most %')).toHaveDisplayValue('60');
+    expect(toHindsight(form()).limits).toMatchObject({
+      split: 'range',
+      least_pct: 0,
+      most_pct: 60,
+      shares: [{ symbol: 'MSFT', least_pct: 20, most_pct: null }],
+      keep: 'money',
+    });
+    fireEvent.click(screen.getByText('Same range for every stock'));
+    expect(toHindsight(form()).limits.shares).toEqual([]);
+  });
+
+  it('my own weights add up, and what is left stays in cash', async () => {
+    const user = open();
+    await user.selectOptions(screen.getByLabelText('How the money is split'), 'My own weights');
+    expect(press('Run')).toBeDisabled();
+    expect(screen.getByText('Give a stock a weight.')).toBeVisible();
+    fireEvent.click(screen.getByText('Split evenly'));
+    expect(screen.getByText(/^100\.00% in stocks, 0\.00% stays in cash/)).toBeInTheDocument();
+    const share = screen.getByLabelText('AAPL weight %');
+    await user.clear(share);
+    await user.type(share, '70');
+    expect(screen.getByText('The weights are more than 100% together.')).toBeVisible();
+    await user.clear(share);
+    await user.type(share, '30');
+    expect(press('Run')).toBeEnabled();
+    await user.selectOptions(
+      screen.getByLabelText('The weights are kept'),
+      'On a switch day, when a weight is off by too much',
+    );
+    expect(screen.getByLabelText('Off by more than, % of the account')).toHaveDisplayValue('5');
+    expect(toHindsight(form()).limits).toMatchObject({
+      split: 'fixed',
+      keep: 'band',
+      band_pct: 5,
+      shares: [
+        { symbol: 'AAPL', weight_pct: 30 },
+        { symbol: 'MSFT', weight_pct: 50 },
+      ],
+    });
+  });
+
+  it('disables what does not go with another limit, and says what to change', async () => {
+    const user = open();
+    const counted = screen.getByLabelText('Limit the switches');
+    expect(counted).toBeEnabled();
+    fireEvent.click(counted);
+    const most = screen.getByLabelText('Switches at most, each of the whole account');
+    expect(most).toHaveDisplayValue('3');
+    const stocks = screen.getByLabelText('Different stocks at most');
+    expect(stocks).toBeDisabled();
+    expect(
+      screen.getByText(
+        'The number of switches already limits the stocks. To change this, untick “Limit the switches”.',
+      ),
+    ).toBeInTheDocument();
+    const split = screen.getByLabelText('How the money is split');
+    const option = (name: string | RegExp, of = split) => {
+      const found = [...of.querySelectorAll('option')].find((o) => o.textContent.match(name));
+      if (found === undefined) throw new Error(`No option ${String(name)}`);
+      return found;
+    };
+    expect(option('My own weights')).toBeDisabled();
+    expect(option('All of it in the best stock')).toBeEnabled();
+    expect(screen.getByLabelText('Hold at least (months)')).toBeDisabled();
+    expect(option(/^On the best days/, screen.getByLabelText('Decide'))).toBeDisabled();
+    fireEvent.click(counted);
+    expect(stocks).toBeEnabled();
+    expect(option('My own weights')).toBeEnabled();
+    // A few stocks: a range may stand beside them, with no least share.
+    await user.clear(stocks);
+    await user.type(stocks, '2');
+    await user.selectOptions(split, 'Each stock within a range');
+    expect(screen.getByLabelText('Each stock at least %')).toBeDisabled();
+    expect(option(/^Of the whole account/, screen.getByLabelText('The range is'))).toBeDisabled();
+  });
+
+  it('the best days instead of a calendar, or a standing order on it', async () => {
+    const user = open();
+    const pick = (label: string, option: string) =>
+      user.selectOptions(screen.getByLabelText(label), option);
+    await pick('Decide', 'On the best days, some months apart');
+    expect(screen.queryByLabelText('Buy')).toBeNull();
+    await pick('Switch', 'Never: hold to the end');
+    expect(toHindsight(form())).toMatchObject({
+      limits: { apart_months: 12 },
+      switch: { every_months: 0 },
+    });
+    await pick('Decide', 'On a calendar');
+    expect(toHindsight(form()).limits.apart_months).toBe(0);
+    await pick('A deposit between two decisions', 'Buys at once what the last one chose');
+    expect(toHindsight(form()).limits.standing).toBe(true);
+  });
+});
+
 describe('HindsightResults', () => {
   const table = (name: string) => screen.getByRole('table', { name });
 
@@ -183,6 +314,54 @@ describe('HindsightResults', () => {
   it('has no column for the index when it could not be read', () => {
     renderWithQuery(<HindsightResults result={{ ...HINDSIGHT, index: null }} />);
     expect(screen.queryByRole('columnheader', { name: 'S&P 500' })).toBeNull();
+  });
+
+  it('has the plan without the limits beside it, and the weights (MX4)', async () => {
+    const user = userEvent.setup();
+    const result = {
+      ...HINDSIGHT,
+      answer: 'found' as const,
+      exact: false,
+      bound: null,
+      without: { ...SIDE, final: 150_000 },
+      weights: [
+        { name: 'AAPL', share: 0.75 },
+        { name: 'Cash', share: 0.25 },
+      ],
+      line: { ...HINDSIGHT.line, without: [49_900, 70_000, 80_000, 120_000, 130_000, 150_000] },
+    };
+    const { rerender } = render(<HindsightResults result={result} />);
+    const heads = () =>
+      within(table('The final numbers'))
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent);
+    expect(heads()).toEqual(['Measure', 'Best weights', 'No limit', 'Equal split', 'S&P 500']);
+    const row = within(table('The final numbers')).getByRole('row', { name: /^Final sum, net/ });
+    expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('₪150,000.00');
+    const shares = within(screen.getByRole('list', { name: 'The weights' }));
+    expect(shares.getAllByRole('listitem').map((x) => x.textContent)).toEqual([
+      'AAPL 75.00%',
+      'Cash 25.00%',
+    ]);
+    // Its line is drawn when asked for.
+    const graph = screen.getByRole('img', { name: /^My money over time/ });
+    expect(graph.querySelector('[data-series="No limit"]')).toBeNull();
+    await user.click(screen.getByLabelText('No limit'));
+    expect(graph.querySelector('[data-series="No limit"]')).not.toBeNull();
+    expect(screen.getByText(/the best fixed weights found leave/)).toBeVisible();
+    // The best days stand beside the calendar.
+    const { limits } = toHindsight({
+      ...DEFAULT_HINDSIGHT,
+      limits: { ...DEFAULT_HINDSIGHT.limits, bestDays: true },
+    });
+    rerender(
+      <HindsightResults result={{ ...result, weights: null, answer: 'range' }} limits={limits} />,
+    );
+    expect(heads()).toContain('Every 12 months');
+    // The user's own shares are no ceiling.
+    rerender(<HindsightResults result={{ ...result, answer: 'given' }} />);
+    expect(heads()).toContain('Your weights');
+    expect(screen.getByText(/It is the past, not a forecast/)).toBeVisible();
   });
 
   it('filters what was done, and shows what changed nothing only when asked', async () => {
@@ -267,11 +446,15 @@ describe('HindsightResults', () => {
   });
 
   it('says how sure the most is', () => {
-    expect(certainty(true, 100, 100)).toMatch(/^Exact/);
-    expect(certainty(false, 102, 100)).toBe(
-      'No plan under these limits leaves more than ₪102.00, 2.00% above this one.',
+    expect(certainty(HINDSIGHT)).toMatch(/^Exact/);
+    expect(certainty({ ...HINDSIGHT, answer: 'range', bound: 102_000 })).toBe(
+      'No plan under these limits leaves more than ₪102,000.00, 2.00% above this one.',
     );
-    expect(certainty(false, null, 100)).toMatch(/there is no bound/);
+    const found = { ...HINDSIGHT, answer: 'found' as const, bound: null };
+    expect(certainty(found)).toMatch(/there is no bound/);
+    const weights = [{ name: 'AAPL', share: 1 }];
+    expect(certainty({ ...found, weights })).toMatch(/^The best mix found/);
+    expect(certainty({ ...found, weights, answer: 'given' })).toMatch(/nothing was searched/);
     expect(shown(HINDSIGHT.actions, { kinds: 'sales', name: '', kept: false })).toHaveLength(1);
   });
 });

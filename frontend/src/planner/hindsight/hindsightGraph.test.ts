@@ -23,6 +23,7 @@ const LINE: HindsightLine = {
     { name: 'Cash', kind: 'cash', values: [0, 0, 0, 120, 110] },
   ],
   even: [90, 95, 180, 190, 180],
+  without: null,
   index: null,
 };
 

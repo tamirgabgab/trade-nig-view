@@ -19,6 +19,38 @@ export interface HindsightStock {
   /** An assumed yearly yield and the tax withheld abroad, in %, as Market's (0 but when copied). */
   dividendYield: number;
   withheld: number;
+  /** Its own range, in % (none: the one of every stock), and its share when shares are given. */
+  least?: number;
+  most?: number;
+  share?: number;
+}
+
+/** How the money is split, and what keeps the shares (`LimitsIn` of the API, MX4). */
+export type Split = 'one' | 'range' | 'fixed' | 'best';
+export type Keep = 'purchase' | 'money' | 'always' | 'band';
+
+export interface HindsightLimits {
+  /** Months a stock is held at least and at most (0: no limit). */
+  least: number;
+  most: number;
+  split: Split;
+  /** Every stock's range, in %. */
+  leastShare: number;
+  mostShare: number;
+  keep: Keep;
+  /** How far off a share may be, in % of the account, before it is brought back. */
+  band: number;
+  /** Whether the switches are counted, and how many there may be. */
+  capped: boolean;
+  switches: number;
+  /** Different stocks at most (0: no limit). */
+  stocks: number;
+  /** A deposit between two decisions buys at once what the last one chose. */
+  standing: boolean;
+  invested: boolean;
+  /** Trade on the best days, at least `apart` months from each other, and not on a calendar. */
+  bestDays: boolean;
+  apart: number;
 }
 
 export type Unit = 'days' | 'weeks' | 'months' | 'years';
@@ -62,7 +94,7 @@ export interface HindsightForm {
   switch: Rhythm;
   /** The calendar month a decision falls in, 1 to 12; 0: counted from the first deposit. */
   month: number;
-  limits: { least: number; most: number };
+  limits: HindsightLimits;
   cash: {
     kind: 'none' | 'rate' | 'boi';
     rate: number;
@@ -110,7 +142,22 @@ export const DEFAULT_HINDSIGHT: HindsightForm = {
   buy: { often: '12', months: 9 },
   switch: { often: '12', months: 9 },
   month: 1,
-  limits: { least: 0, most: 0 },
+  limits: {
+    least: 0,
+    most: 0,
+    split: 'one',
+    leastShare: 0,
+    mostShare: 40,
+    keep: 'money',
+    band: 5,
+    capped: false,
+    switches: 3,
+    stocks: 0,
+    standing: false,
+    invested: false,
+    bestDays: false,
+    apart: 12,
+  },
   cash: { kind: 'none', rate: 2, spread: 0, deposit: false, managed: true },
   costs: {
     deposit: 0,
@@ -164,9 +211,39 @@ export function readDeposits(text: string): { date: string; amount: number }[] |
   return out;
 }
 
+/** A stock's range or share, in %, as it will be sent. */
+export const rangeOf = (stock: HindsightStock, { leastShare, mostShare }: HindsightLimits) => ({
+  least: stock.least ?? leastShare,
+  most: stock.most ?? mostShare,
+});
+
+/** What the shares of all the stocks add up to, in %, with no rounding of the binary sums. */
+const together = (shares: readonly number[]) =>
+  Math.round(1e6 * shares.reduce((sum, x) => sum + x, 0)) / 1e6;
+export const sharesOf = (stocks: readonly HindsightStock[]) =>
+  together(stocks.map((s) => s.share ?? 0));
+
+/** Why the shares cannot be; null: they can. */
+function wrongShares({ stocks, limits }: HindsightForm): string | null {
+  if (limits.split === 'one') return null;
+  if (limits.split === 'fixed') {
+    const whole = sharesOf(stocks);
+    return whole > 100 ? 'The weights are more than 100% together.' : whole > 0 ? null : 'Give a stock a weight.'; // prettier-ignore
+  }
+  const ranges = stocks.map((s) => ({ symbol: s.symbol, ...rangeOf(s, limits) }));
+  const crossed = ranges.find((r) => r.least > r.most);
+  if (crossed !== undefined) return `The least weight of ${crossed.symbol} is above its most.`;
+  return together(ranges.map((r) => r.least)) > 100
+    ? 'The least weights are more than 100% together.'
+    : null;
+}
+
 /** What the form still needs before it can run; null: nothing. */
-export function missing({ stocks, deposits, every }: HindsightForm): string | null {
+export function missing(form: HindsightForm): string | null {
+  const { stocks, deposits, every } = form;
   if (stocks.length === 0) return 'Add a stock to run.';
+  const wrong = wrongShares(form);
+  if (wrong !== null) return wrong;
   const empty = every.findIndex((r) => r.change === 'list' && readAmounts(r.amounts) === null);
   if (empty >= 0) return `Type the amounts of repeated deposit ${String(empty + 1)}.`;
   return [...deposits.map((d) => d.date), ...every.map((r) => r.start)].some((d) => d !== '')
@@ -179,6 +256,36 @@ const rhythm = ({ often, months }: Rhythm, month: number) => ({
   month: month === 0 ? null : month,
   deposits: often === 'deposits',
 });
+
+/** The limits as the API takes them: a stock is named when it has a range or a share of its own. */
+function limitsOf({ stocks, limits }: HindsightForm): HindsightRequest['limits'] {
+  const { split } = limits;
+  const ranged = split === 'range' || split === 'best';
+  const own = stocks.filter((s) =>
+    split === 'fixed' ? (s.share ?? 0) > 0 : s.least !== undefined || s.most !== undefined,
+  );
+  return {
+    split,
+    least_pct: ranged ? limits.leastShare : 0,
+    most_pct: ranged ? limits.mostShare : 100,
+    shares:
+      split === 'one'
+        ? []
+        : own.map((s) => ({
+            symbol: s.symbol,
+            least_pct: ranged ? (s.least ?? null) : null,
+            most_pct: ranged ? (s.most ?? null) : null,
+            weight_pct: ranged ? 0 : (s.share ?? 0),
+          })),
+    keep: split === 'one' ? 'money' : limits.keep,
+    band_pct: limits.band,
+    switches: limits.capped ? limits.switches : null,
+    stocks: limits.stocks,
+    standing: limits.standing,
+    apart_months: limits.bestDays ? limits.apart : 0,
+    invested: limits.invested,
+  };
+}
 
 /** The API request of a form (rows without a date or an amount are left out). */
 export function toHindsight(form: HindsightForm): HindsightRequest {
@@ -222,6 +329,7 @@ export function toHindsight(form: HindsightForm): HindsightRequest {
     switch: rhythm(form.switch, form.month),
     least_months: form.limits.least,
     most_months: form.limits.most,
+    limits: limitsOf(form),
     cash: {
       source: cash.kind === 'boi' ? 'boi' : 'rate',
       rate_pct: cash.kind === 'rate' ? cash.rate : 0,
@@ -301,6 +409,7 @@ export function fromMarket(market: PlannerForm, form: HindsightForm): Partial<Hi
 
 const oneOf = <T extends string>(all: readonly T[], value: string, fallback: T): T =>
   all.find((x) => x === value) ?? fallback;
+const KEEPS: readonly Keep[] = ['purchase', 'money', 'always', 'band'];
 const OFTEN: readonly Often[] = ['deposits', '1', '3', '6', '12', '24', 'n', '0'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const day = (value: string) => (DATE.test(value) ? value : '');
@@ -308,6 +417,15 @@ const day = (value: string) => (DATE.test(value) ? value : '');
 /** A stored list's rows, each field of its kind (a list is not read by `sameKinds`). */
 const rowsOf = <T extends object>(defaults: T, saved: unknown): T[] =>
   Array.isArray(saved) ? saved.filter(isRecord).map((row) => sameKinds(defaults, row)) : [];
+
+/** A stock's own range and share, from a stored row that has them. */
+const sharesIn = (row: Record<string, unknown>) =>
+  Object.fromEntries(
+    (['least', 'most', 'share'] as const).flatMap((key) => {
+      const value = row[key];
+      return typeof value === 'number' && value >= 0 && value <= 100 ? [[key, value]] : [];
+    }),
+  );
 
 /** The form as it was stored, what cannot be shown or sent put back to its default. */
 export function readHindsight(saved: unknown): HindsightForm {
@@ -319,10 +437,12 @@ export function readHindsight(saved: unknown): HindsightForm {
   const often = (r: Rhythm): Rhythm => ({ ...r, often: oneOf(OFTEN, r.often, '12') });
   return {
     ...read,
-    stocks: rowsOf(
-      { symbol: '', currency: 'USD' as const, dividendYield: 0, withheld: 0 },
-      saved['stocks'],
-    )
+    stocks: (Array.isArray(saved['stocks']) ? saved['stocks'] : [])
+      .filter(isRecord)
+      .map((row) => ({
+        ...sameKinds({ symbol: '', currency: 'USD' as const, dividendYield: 0, withheld: 0 }, row),
+        ...sharesIn(row),
+      }))
       .filter((s) => s.symbol !== '')
       .map((s) => ({ ...s, currency: oneOf(['USD', 'ILS'], s.currency, 'USD') }))
       .slice(0, MOST_STOCKS),
@@ -342,6 +462,11 @@ export function readHindsight(saved: unknown): HindsightForm {
     buy: often(read.buy),
     switch: often(read.switch),
     month: read.month >= 0 && read.month <= 12 ? read.month : 1,
+    limits: {
+      ...read.limits,
+      split: oneOf(['one', 'range', 'fixed', 'best'], read.limits.split, 'one'),
+      keep: oneOf(KEEPS, read.limits.keep, 'money'),
+    },
     cash: { ...read.cash, kind: oneOf(['none', 'rate', 'boi'], read.cash.kind, 'none') },
     taxes: {
       gains: rate(taxes['gains']),

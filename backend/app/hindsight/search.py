@@ -45,7 +45,7 @@ class Clash:
 
 _WHOLE = "A switch moves the whole account"
 _APART = "The best days are searched with all the money in one stock"
-_SHARES = "Your shares already say where the money is"
+_SHARES = "The weights already say where the money is"
 #: Every pair that is refused.
 CLASHES = (
     Clash("switches", "range", f"{_WHOLE}, so the money cannot be split"),
@@ -73,7 +73,7 @@ CLASHES = (
     Clash("apart", "invested", "The money waits in cash for the best days"),
     Clash("apart", "holding", "A stock is held from one day of trade to another"),
     Clash("shares", "invested", _SHARES),
-    Clash("shares", "holding", "The shares say when a stock is sold"),
+    Clash("shares", "holding", "The weights say when a stock is sold"),
     Clash("kept", "holding", "The range says when a stock is sold"),
 )
 
@@ -108,13 +108,13 @@ def check(plan: Plan) -> None:
         raise PlanError("A range is a band already: keep it always, or by each purchase")
     count = len(plan.assets)
     if len(x.least) != count or (x.split != "fixed" and len(x.most) != count):
-        raise PlanError("Every stock needs its share")
+        raise PlanError("Every stock needs its weight")
     if any(not 0.0 <= v <= 1.0 for v in (*x.least, *x.most)):
-        raise PlanError("A share is between 0% and 100%")
+        raise PlanError("A weight is between 0% and 100%")
     if sum(x.least) > 1.0 + 1e-9:
-        raise PlanError("The shares are more than 100% together")
+        raise PlanError("The weights are more than 100% together")
     if x.split != "fixed" and any(a > b for a, b in zip(x.least, x.most, strict=True)):
-        raise PlanError("A stock's least share is above its most")
+        raise PlanError("A stock's least weight is above its most")
 
 
 def search(plan: Plan, cpi: CpiPath, tick: Tick) -> Route:

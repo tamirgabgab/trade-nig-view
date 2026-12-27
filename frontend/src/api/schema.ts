@@ -17427,6 +17427,21 @@ export interface components {
             most_months: number;
             /**
              * @default {
+             *       "split": "one",
+             *       "least_pct": 0,
+             *       "most_pct": 100,
+             *       "shares": [],
+             *       "keep": "money",
+             *       "band_pct": 5,
+             *       "stocks": 0,
+             *       "standing": false,
+             *       "apart_months": 0,
+             *       "invested": false
+             *     }
+             */
+            limits: components["schemas"]["LimitsIn"];
+            /**
+             * @default {
              *       "source": "rate",
              *       "rate_pct": 0,
              *       "spread_pct": 0,
@@ -17484,6 +17499,12 @@ export interface components {
              */
             end: string;
             /**
+             * Answer
+             * @description The most there is; between the route and `bound`; the best fixed weights found, or whole shares, with no bound; or weights that were given
+             * @enum {string}
+             */
+            answer: "exact" | "range" | "found" | "given";
+            /**
              * Exact
              * @description No plan under the same limits leaves more
              */
@@ -17496,6 +17517,13 @@ export interface components {
             route: components["schemas"]["HindsightSide"];
             /** @description Every deposit split evenly between the stocks on its own day, held: it waits for no decision, so it can pass a route whose deposits do */
             even: components["schemas"]["HindsightSide"];
+            /** @description The best route with none of `limits`, or for the best days (`apart_months`) the one on the calendar; null: no limit is on */
+            without: components["schemas"]["HindsightSide"] | null;
+            /**
+             * Weights
+             * @description The fixed weights, found or given: the largest first, cash last
+             */
+            weights: components["schemas"]["WeightOut"][] | null;
             /** @description Every deposit in the S&P 500, held */
             index: components["schemas"]["HindsightSide"] | null;
             /**
@@ -24466,6 +24494,75 @@ export interface components {
             kill_drawdown_pct?: number | null;
         };
         /**
+         * LimitsIn
+         * @description What the choice is held to (MX4). Two limits that do not go together are refused.
+         */
+        LimitsIn: {
+            /**
+             * Split
+             * @description All the money in the best stock; each stock inside a range; weights given in `shares`; or the best fixed weights, found
+             * @default one
+             * @enum {string}
+             */
+            split: "one" | "range" | "fixed" | "best";
+            /**
+             * Least Pct
+             * @description Of each stock, with a range or the best
+             * @default 0
+             */
+            least_pct: number;
+            /**
+             * Most Pct
+             * @description Of each stock, with a range or the best
+             * @default 100
+             */
+            most_pct: number;
+            /** Shares */
+            shares?: components["schemas"]["ShareIn"][];
+            /**
+             * Keep
+             * @description How the weights are kept: by each purchase alone; with new money, and nothing sold; on every switch day; or on one where a weight is off by more than `band_pct`. A range is of each purchase, or (`always`) of the whole account on every switch day
+             * @default money
+             * @enum {string}
+             */
+            keep: "purchase" | "money" | "always" | "band";
+            /**
+             * Band Pct
+             * @description Of the account
+             * @default 5
+             */
+            band_pct: number;
+            /**
+             * Switches
+             * @description At most, each of the whole account; null: any
+             */
+            switches?: number | null;
+            /**
+             * Stocks
+             * @description Different ones at most (0: any)
+             * @default 0
+             */
+            stocks: number;
+            /**
+             * Standing
+             * @description What is deposited between two buying days buys at once what the last chose
+             * @default false
+             */
+            standing: boolean;
+            /**
+             * Apart Months
+             * @description Trade on the best days, at least so many months apart, instead of the rhythms (0: off); with `switch` on the first day alone nothing is sold
+             * @default 0
+             */
+            apart_months: number;
+            /**
+             * Invested
+             * @description No waiting in cash once one may buy
+             * @default false
+             */
+            invested: boolean;
+        };
+        /**
          * LineOut
          * @description The route over time, for a graph (``app.hindsight.line.drawn``): a value a day, or a long
          *     plan's falls, tops and the day of every row of ``actions``.
@@ -24498,6 +24595,11 @@ export interface components {
              * @description The equal split's net
              */
             even: number[];
+            /**
+             * Without
+             * @description The net without the limits; null: none is on
+             */
+            without: number[] | null;
             /**
              * Index
              * @description The S&P 500's net
@@ -35032,6 +35134,30 @@ export interface components {
             /** Closed At */
             closed_at?: number | null;
         };
+        /**
+         * ShareIn
+         * @description A stock whose share is not the one of all the others.
+         */
+        ShareIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Least Pct
+             * @description Null: as the others
+             */
+            least_pct?: number | null;
+            /**
+             * Most Pct
+             * @description Null: as the others
+             */
+            most_pct?: number | null;
+            /**
+             * Weight Pct
+             * @description Its weight, when the weights are given
+             * @default 0
+             */
+            weight_pct: number;
+        };
         /** SharpeOut */
         SharpeOut: {
             enough: components["schemas"]["Enough"];
@@ -40771,6 +40897,13 @@ export interface components {
              * @enum {string}
              */
             way: "fixed" | "search" | "average";
+        };
+        /** WeightOut */
+        WeightOut: {
+            /** Name */
+            name: string;
+            /** Share */
+            share: number;
         };
         /** WhyOut */
         WhyOut: {

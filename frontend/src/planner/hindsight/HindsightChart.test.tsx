@@ -20,6 +20,7 @@ function chart(changes: Partial<typeof LINE> = {}) {
       line={{ ...LINE, ...changes }}
       actions={HINDSIGHT.actions}
       mark={mark}
+      without="No limit"
       onPick={onPick}
     />
   );

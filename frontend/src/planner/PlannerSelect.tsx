@@ -7,6 +7,8 @@ interface PlannerSelectProps<T extends string> {
   value: T;
   options: readonly (readonly [T, string])[];
   disabled?: boolean;
+  /** Whether an option cannot be picked now (what says why is the caller's). */
+  off?: (value: T) => boolean;
   className?: string | undefined;
   id?: string | undefined;
   onChange: (value: T) => void;
@@ -19,6 +21,7 @@ export function PlannerSelect<T extends string>({
   value,
   options,
   disabled = false,
+  off,
   className,
   id,
   onChange,
@@ -38,7 +41,7 @@ export function PlannerSelect<T extends string>({
         }}
       >
         {options.map(([option, name]) => (
-          <option key={option} value={option}>
+          <option key={option} value={option} disabled={off?.(option)}>
             {name}
           </option>
         ))}

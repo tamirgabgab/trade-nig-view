@@ -80,10 +80,13 @@ const stretch = (
 export const HINDSIGHT: HindsightResult = {
   first: '2021-01-04',
   end: '2024-12-31',
+  answer: 'exact',
   exact: true,
   bound: 100_000,
   route: SIDE,
   even: { ...SIDE, final: 80_000, profit: 20_000 },
+  without: null,
+  weights: null,
   index: { ...SIDE, final: 70_000, profit: 10_000, best_symbol: 'SPY' },
   index_symbol: 'SPY',
   steps: [
@@ -152,6 +155,7 @@ export const HINDSIGHT: HindsightResult = {
       { name: 'Cash', kind: 'cash', values: [0, 0, 0, 0, 97_000, 100_000] },
     ],
     even: [49_900, 55_000, 65_000, 75_000, 75_000, 80_000],
+    without: null,
     index: [49_900, 52_000, 62_000, 66_000, 66_000, 70_000],
   },
   between: {

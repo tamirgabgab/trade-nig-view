@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { HindsightAction, HindsightResult, HindsightStockRow } from '../../api/hindsight.ts';
+import type {
+  HindsightAction,
+  HindsightRequest,
+  HindsightResult,
+  HindsightStockRow,
+} from '../../api/hindsight.ts';
 import { datesIn, formatDay } from '../../components/calendar.ts';
 import { format } from '../../components/formatNumber.ts';
 import panel from '../../components/IndicatorSettingsPanel.module.css';
@@ -29,15 +34,18 @@ import { HindsightGain } from './HindsightGain.tsx';
 import { HindsightNames } from './HindsightName.tsx';
 import { CASH } from './hindsightGraph.ts';
 import {
+  answerName,
   certainty,
   FILE_FIELDS,
   fileRow,
   held,
   hindsightStory,
   MEASURES,
+  NO_LIMIT,
   shown,
   wayRows,
   what,
+  withoutName,
   type Kinds,
   type Measure,
 } from './hindsightRows.ts';
@@ -98,8 +106,17 @@ const actionColumns = (onDay: (day: string) => void): PlannerColumn<HindsightAct
 
 /** A run's answer (MX3a): the sum and how sure it is, the way to it from the deposits, the final
  *  numbers beside an equal split and the S&P 500, what each stock made and what was done by date. */
-export function HindsightResults({ result }: { result: HindsightResult }) {
-  const { route, even, index } = result;
+export function HindsightResults({
+  result,
+  limits,
+}: {
+  result: HindsightResult;
+  /** The limits of the run. */
+  limits?: HindsightRequest['limits'] | undefined;
+}) {
+  const { route, even, index, without, weights } = result;
+  const name = answerName(result);
+  const free = withoutName(limits?.apart_months);
   const [picked, setPicked] = useState<Mark | null>(null);
   // Another run may have done nothing on that day.
   const mark = result.actions.some((a) => a.date === picked?.day) ? picked : null;
@@ -109,7 +126,10 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
   const best = index === null ? null : route.final - index.final;
   const columns: PlannerColumn<Measure>[] = [
     ['Measure', (m) => <span title={m.note}>{m.label}</span>],
-    ['Best route', (m) => m.text(route)],
+    [name, (m) => m.text(route)],
+    ...(without === null
+      ? []
+      : [[free, (m: Measure) => m.text(without)] satisfies PlannerColumn<Measure>]),
     ['Equal split', (m) => m.text(even)],
     ...(index === null
       ? []
@@ -140,7 +160,7 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
     <>
       <PlannerStory
         tab="hindsight"
-        sentence={hindsightStory(result.first, result.end, route)}
+        sentence={hindsightStory(result)}
         warnings={result.warnings}
         assumptions={result.assumptions}
       />
@@ -165,15 +185,28 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
         ]}
       />
       <p className={styles.note} role="note">
-        <strong>{certainty(result.exact, result.bound, route.final)}</strong> Computed with prices
-        nobody knew: a ceiling, not a forecast.
+        <strong>{certainty(result)}</strong>{' '}
+        {without !== null && `${free}: ${shekels(without.final)}. `}
+        {result.answer === 'given'
+          ? 'It is the past, not a forecast.'
+          : 'Computed with prices nobody knew: a ceiling, not a forecast.'}
       </p>
+      {weights !== null && (
+        <ul className={own.weights} aria-label="The weights">
+          {weights.map((w) => (
+            <li key={w.name}>
+              <HindsightNames names={[w.name]} /> {plainPercent(w.share)}
+            </li>
+          ))}
+        </ul>
+      )}
       <h2 className={styles.heading}>My money over time</h2>
       <div ref={graph}>
         <HindsightChart
           line={result.line}
           actions={result.actions}
           mark={mark}
+          without={free}
           onPick={(day) => {
             setPicked({ day, by: 'graph' });
           }}
@@ -182,7 +215,7 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
       <h2 className={styles.heading}>From the deposits to the final sum</h2>
       <WaterfallChart
         rows={wayRows(result.steps, route)}
-        names={['Best route']}
+        names={[name]}
         title="From the deposits to the final sum"
         label="From the deposits to the final sum"
         money={shekels}
@@ -194,6 +227,12 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
         On the same deposits, costs and tax. Equal split: every deposit is split evenly between the
         stocks and held. S&P 500: every deposit in {result.index_symbol}, held. Both buy on each
         deposit’s own day, so they can pass a route whose deposits wait long for a decision.
+        {without !== null &&
+          (free === NO_LIMIT
+            ? ` ${free}: the best route of the same plan without the limits.`
+            : ` ${free}: the best route on the calendar.`)}
+        {limits?.standing === true &&
+          ' It waits for its decisions, so a standing order, which buys on every deposit’s day, can pass it.'}
       </p>
       <PlannerTable label="The final numbers" columns={columns} rows={MEASURES} />
       <PlannerHeading csv="hindsight stocks" rows={result.stocks} fields={STOCK_FIELDS}>

@@ -41717,6 +41717,21 @@
             "description": "A stock is held (0: no limit)",
             "default": 0
           },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsIn",
+            "default": {
+              "split": "one",
+              "least_pct": 0.0,
+              "most_pct": 100.0,
+              "shares": [],
+              "keep": "money",
+              "band_pct": 5.0,
+              "stocks": 0,
+              "standing": false,
+              "apart_months": 0,
+              "invested": false
+            }
+          },
           "cash": {
             "$ref": "#/components/schemas/CashIn",
             "default": {
@@ -41789,6 +41804,17 @@
             "format": "date",
             "title": "End"
           },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "range",
+              "found",
+              "given"
+            ],
+            "title": "Answer",
+            "description": "The most there is; between the route and `bound`; the best fixed weights found, or whole shares, with no bound; or weights that were given"
+          },
           "exact": {
             "type": "boolean",
             "title": "Exact",
@@ -41812,6 +41838,32 @@
           "even": {
             "$ref": "#/components/schemas/HindsightSide",
             "description": "Every deposit split evenly between the stocks on its own day, held: it waits for no decision, so it can pass a route whose deposits do"
+          },
+          "without": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HindsightSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The best route with none of `limits`, or for the best days (`apart_months`) the one on the calendar; null: no limit is on"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WeightOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weights",
+            "description": "The fixed weights, found or given: the largest first, cash last"
           },
           "index": {
             "anyOf": [
@@ -41890,10 +41942,13 @@
           "warnings",
           "first",
           "end",
+          "answer",
           "exact",
           "bound",
           "route",
           "even",
+          "without",
+          "weights",
           "index",
           "steps",
           "stocks",
@@ -57132,6 +57187,111 @@
         "title": "Limits",
         "description": "An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account\ngives its sleeves (the allocations), not what a position's units are worth."
       },
+      "LimitsIn": {
+        "properties": {
+          "split": {
+            "type": "string",
+            "enum": [
+              "one",
+              "range",
+              "fixed",
+              "best"
+            ],
+            "title": "Split",
+            "description": "All the money in the best stock; each stock inside a range; weights given in `shares`; or the best fixed weights, found",
+            "default": "one"
+          },
+          "least_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Least Pct",
+            "description": "Of each stock, with a range or the best",
+            "default": 0.0
+          },
+          "most_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Most Pct",
+            "description": "Of each stock, with a range or the best",
+            "default": 100.0
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/ShareIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Shares"
+          },
+          "keep": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "money",
+              "always",
+              "band"
+            ],
+            "title": "Keep",
+            "description": "How the weights are kept: by each purchase alone; with new money, and nothing sold; on every switch day; or on one where a weight is off by more than `band_pct`. A range is of each purchase, or (`always`) of the whole account on every switch day",
+            "default": "money"
+          },
+          "band_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Band Pct",
+            "description": "Of the account",
+            "default": 5.0
+          },
+          "switches": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switches",
+            "description": "At most, each of the whole account; null: any"
+          },
+          "stocks": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Stocks",
+            "description": "Different ones at most (0: any)",
+            "default": 0
+          },
+          "standing": {
+            "type": "boolean",
+            "title": "Standing",
+            "description": "What is deposited between two buying days buys at once what the last chose",
+            "default": false
+          },
+          "apart_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Apart Months",
+            "description": "Trade on the best days, at least so many months apart, instead of the rhythms (0: off); with `switch` on the first day alone nothing is sold",
+            "default": 0
+          },
+          "invested": {
+            "type": "boolean",
+            "title": "Invested",
+            "description": "No waiting in cash once one may buy",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "LimitsIn",
+        "description": "What the choice is held to (MX4). Two limits that do not go together are refused."
+      },
       "LineOut": {
         "properties": {
           "dates": {
@@ -57182,6 +57342,21 @@
             "title": "Even",
             "description": "The equal split's net"
           },
+          "without": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Without",
+            "description": "The net without the limits; null: none is on"
+          },
           "index": {
             "anyOf": [
               {
@@ -57206,6 +57381,7 @@
           "level",
           "holdings",
           "even",
+          "without",
           "index"
         ],
         "title": "LineOut",
@@ -80465,6 +80641,58 @@
         "title": "ShadowTrade",
         "description": "One firing's paper trade (``app.analysis.follow_up``): frozen inputs, then its state as\nthe bars after it arrive. Prices are of one unit in the symbol's currency, in the bars' units\nnow (``split`` > 1 after a split: the stored entry times it)."
       },
+      "ShareIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "least_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Least Pct",
+            "description": "Null: as the others"
+          },
+          "most_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Pct",
+            "description": "Null: as the others"
+          },
+          "weight_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Weight Pct",
+            "description": "Its weight, when the weights are given",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "ShareIn",
+        "description": "A stock whose share is not the one of all the others."
+      },
       "SharpeOut": {
         "properties": {
           "enough": {
@@ -93561,6 +93789,24 @@
           "way"
         ],
         "title": "WayPassportRequest"
+      },
+      "WeightOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "share"
+        ],
+        "title": "WeightOut"
       },
       "WhyOut": {
         "properties": {

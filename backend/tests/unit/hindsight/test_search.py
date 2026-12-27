@@ -160,7 +160,7 @@ def test_limits_that_clash_are_refused_with_what_to_change() -> None:
     ("limits", "why"),
     [
         (Limits("fixed", (0.5,) * COUNT), "more than 100%"),
-        (Limits("fixed", (0.5,)), "Every stock needs its share"),
+        (Limits("fixed", (0.5,)), "Every stock needs its weight"),
         (Limits("range", (0.5,) * 2 + (0.0,) * 3, (0.4,) * COUNT), "above its most"),
         (Limits("range", NONE, (1.5,) * COUNT), "between 0% and 100%"),
         (replace(OPEN, keep="band"), "a band already"),

@@ -107,6 +107,7 @@ class Action:
     #: The tax of the sale by itself, and what it made after it.
     tax: float = 0.0
     profit: float = 0.0
+    #: ``NEXT`` for a purchase that a later target sold a part of, or may have.
     until: int = NEXT
     #: After the day: what is in cash, and the net line.
     cash: float = 0.0
@@ -574,6 +575,11 @@ def replay(
             action.cash, action.worth = cash, float(net[d])
     for action in account.actions[done:]:
         action.worth = float(net[-1])
+    # What a target may sell a part of has no day it is held until.
+    trims = max((x.day for x in targets if x.sell), default=first)
+    for action in account.actions:
+        if action.kind == "buy" and action.day < trims:
+            action.until = NEXT
     _moves(account, night)
     return Replay(
         days=days,

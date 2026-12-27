@@ -1,4 +1,3 @@
-import { format } from '../../components/formatNumber.ts';
 import panel from '../../components/IndicatorSettingsPanel.module.css';
 import { useHindsightStore } from '../../store/hindsightStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
@@ -7,6 +6,7 @@ import { PlannerField } from '../PlannerField.tsx';
 import { PlannerFold } from '../PlannerFold.tsx';
 import { percent, shekels } from '../plannerFormat.ts';
 import { PlannerSelect } from '../PlannerSelect.tsx';
+import { HindsightLimits } from './HindsightLimits.tsx';
 
 const CASH = [
   ['none', 'Nothing, 0%'],
@@ -28,13 +28,12 @@ const INDEXES = [
   ['assumed', 'An assumed rate'],
 ] as const;
 
-const months = (n: number) => `${format(n, 'count')} month${n === 1 ? '' : 's'}`;
 const pct = (value: number) => percent(value / 100);
 
 /** What opens on demand: the limits, the cash, the costs, the tax and the currency (MX3a). Each
  *  says beside its title what it holds. */
 export function HindsightMore() {
-  const { limits, cash, costs, taxes, useFx, inflation } = useHindsightStore((s) => s.form);
+  const { cash, costs, taxes, useFx, inflation } = useHindsightStore((s) => s.form);
   const update = useHindsightStore((s) => s.update);
   const settings = useSettingsStore((s) => s.planner);
   const gains = taxes.gains ?? settings.gains_tax_pct;
@@ -45,10 +44,6 @@ export function HindsightMore() {
   const setCash = (changes: Partial<typeof cash>) => {
     update({ cash: { ...cash, ...changes } });
   };
-  const held = [
-    ...(limits.least > 0 ? [`at least ${months(limits.least)}`] : []),
-    ...(limits.most > 0 ? [`at most ${months(limits.most)}`] : []),
-  ];
   const others = [
     ...(costs.deposit > 0 ? [`${pct(costs.deposit)} a deposit`] : []),
     ...(costs.management > 0 ? [`${pct(costs.management)} a year`] : []),
@@ -59,33 +54,7 @@ export function HindsightMore() {
   ];
   return (
     <>
-      <PlannerFold
-        title="Limits"
-        state={held.length === 0 ? 'none' : `held ${held.join(', ')}`}
-        initiallyOpen={false}
-      >
-        <div className={styles.grid}>
-          <PlannerField
-            label="Hold at least (months)"
-            kind="count"
-            value={limits.least}
-            max={1200}
-            onChange={(least) => {
-              update({ limits: { ...limits, least } });
-            }}
-          />
-          <PlannerField
-            label="Hold at most (months)"
-            kind="count"
-            value={limits.most}
-            max={1200}
-            onChange={(most) => {
-              update({ limits: { ...limits, most } });
-            }}
-          />
-        </div>
-        <p className={styles.note}>0: no limit. The end sells whatever is held.</p>
-      </PlannerFold>
+      <HindsightLimits />
       <PlannerFold
         title="Cash"
         state={

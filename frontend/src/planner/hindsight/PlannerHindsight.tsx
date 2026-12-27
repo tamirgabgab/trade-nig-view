@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { runHindsight, type HindsightResult } from '../../api/hindsight.ts';
+import { runHindsight, type HindsightRequest, type HindsightResult } from '../../api/hindsight.ts';
 import { isStopped } from '../../api/jobs.ts';
 import { Button } from '../../components/Button.tsx';
 import {
@@ -43,7 +43,11 @@ const keep = () => {
 export function PlannerHindsight({ hidden }: { hidden: boolean }) {
   const form = useHindsightStore((s) => s.form);
   const [running, setRunning] = useState(false);
-  const [shown, setShown] = useState<{ result: HindsightResult; ran: Ran } | null>(null);
+  const [shown, setShown] = useState<{
+    result: HindsightResult;
+    ran: Ran;
+    limits: HindsightRequest['limits'];
+  } | null>(null);
   // The error, with the inputs it was for: an edit clears it.
   const [failed, setFailed] = useState<{ problem: PlannerProblem; form: typeof form } | null>(null);
   const error = failed?.form === form ? failed.problem : null;
@@ -61,7 +65,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
       .then((result) => {
         const stocks = result.line.holdings.filter((h) => h.kind === 'stock');
         useHindsightStore.getState().paint(stocks.map((h) => h.name));
-        setShown({ result, ran: ranWith(request) });
+        setShown({ result, ran: ranWith(request), limits: request.limits });
         job.finish(true);
       })
       .catch((cause: unknown) => {
@@ -166,7 +170,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
           ready={ready}
           onAgain={() => inputs.current?.requestSubmit()}
         >
-          {shown !== null && <HindsightResults result={shown.result} />}
+          {shown !== null && <HindsightResults result={shown.result} limits={shown.limits} />}
         </PlannerRan>
       </div>
     </div>

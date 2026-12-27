@@ -75,11 +75,14 @@ export function HindsightChart({
   line,
   actions,
   mark,
+  without: free,
   onPick,
 }: {
   line: HindsightLine;
   actions: readonly HindsightAction[];
   mark: { day: string } | null;
+  /** What the line without the limits is called. */
+  without: string;
   onPick: (day: string) => void;
 }) {
   const [box, W] = useChartWidth();
@@ -87,11 +90,12 @@ export function HindsightChart({
   const colours = useHindsightStore((s) => s.colours);
   const [axis, setAxis] = useState<Scale>('auto');
   const [money, setMoney] = useState<Money>('net');
+  const [withFree, setFree] = useState(false);
   const [withEven, setEven] = useState(false);
   const [withIndex, setIndex] = useState(false);
   const hatch = `hatch${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
 
-  const { days, total, parts, put, even, index } = useMemo(
+  const { days, total, parts, put, even, without, index } = useMemo(
     () => painted(line, money),
     [line, money],
   );
@@ -103,6 +107,7 @@ export function HindsightChart({
   const deeds = deedsOf(actions, shekels);
   const auto = useMemo(() => autoLog(total), [total]);
   const beside = [
+    ...(withFree && without !== null ? [{ name: free, values: without, key: own.without }] : []),
     ...(withEven && even !== null ? [{ name: 'Equal split', values: even, key: own.even }] : []),
     ...(withIndex && index !== null ? [{ name: 'S&P 500', values: index, key: own.index }] : []),
   ];
@@ -268,6 +273,14 @@ export function HindsightChart({
         <div className={own.controls}>
           <PlannerSelect label="The line" value={money} options={MONEY} onChange={setMoney} />
           <PlannerSelect label="Scale" value={axis} options={SCALES} onChange={setAxis} />
+          {line.without !== null && (
+            <PlannerCheck
+              label={free}
+              checked={withFree}
+              off={without === null}
+              onChange={setFree}
+            />
+          )}
           <PlannerCheck
             label="Equal split"
             checked={withEven}

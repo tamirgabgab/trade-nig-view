@@ -14,6 +14,7 @@ import {
   useHindsightStore,
   withColours,
   type HindsightForm,
+  type HindsightStock,
 } from './hindsightStore.ts';
 
 const stock = { symbol: 'AAPL', currency: 'USD' as const, dividendYield: 0, withheld: 0 };
@@ -160,6 +161,62 @@ describe('notCopied', () => {
       'the Equity tab’s sales',
       'the deposit rule',
     ]);
+  });
+});
+
+describe('the limits (MX4)', () => {
+  const two = [stock, { ...stock, symbol: 'MSFT' }];
+  const limited = (changes: Partial<HindsightForm['limits']>, stocks: HindsightStock[] = two) =>
+    form({ stocks, limits: { ...DEFAULT_HINDSIGHT.limits, ...changes } });
+
+  it('sends none until one is on, whatever its fields hold', () => {
+    const [first = stock, second = stock] = two;
+    const typed = [{ ...first, least: 10, share: 70 }, second];
+    expect(toHindsight(limited({ keep: 'always' }, typed)).limits).toEqual({
+      split: 'one',
+      least_pct: 0,
+      most_pct: 100,
+      shares: [],
+      keep: 'money',
+      band_pct: 5,
+      switches: null,
+      stocks: 0,
+      standing: false,
+      apart_months: 0,
+      invested: false,
+    });
+    expect(toHindsight(limited({ capped: true, switches: 0 })).limits.switches).toBe(0);
+  });
+
+  it('holds the run while the shares cannot be', () => {
+    const [first = stock, second = stock] = two;
+    expect(missing(limited({ split: 'range' }))).toBeNull();
+    expect(missing(limited({ split: 'range', leastShare: 60, mostShare: 70 }))).toMatch(/together/);
+    expect(missing(limited({ split: 'best', leastShare: 50 }))).toBe(
+      'The least weight of AAPL is above its most.',
+    );
+    const own = [
+      { ...first, share: 33.4 },
+      { ...second, share: 66.6 },
+    ];
+    expect(missing(limited({ split: 'fixed' }, own))).toBeNull();
+    expect(missing(limited({ split: 'fixed' }))).toBe('Give a stock a weight.');
+  });
+
+  it('comes back from the browser, and what cannot be is dropped', () => {
+    const [first = stock, second = stock] = two;
+    const kept = limited({ split: 'fixed', keep: 'band', bestDays: false, capped: false }, [
+      { ...first, share: 40 },
+      { ...second, least: 5, most: 50 },
+    ]);
+    expect(readHindsight(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
+    const read = readHindsight({
+      ...kept,
+      stocks: [{ ...first, share: 400, least: 'x' }],
+      limits: { least: 6, split: 'all', keep: 'never', switches: '3' },
+    });
+    expect(read.stocks).toEqual([first]);
+    expect(read.limits).toEqual({ ...DEFAULT_HINDSIGHT.limits, least: 6 });
   });
 });
 

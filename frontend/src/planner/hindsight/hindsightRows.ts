@@ -1,4 +1,9 @@
-import type { HindsightAction, HindsightSide, HindsightStep } from '../../api/hindsight.ts';
+import type {
+  HindsightAction,
+  HindsightResult,
+  HindsightSide,
+  HindsightStep,
+} from '../../api/hindsight.ts';
 import { datesIn, formatDay } from '../../components/calendar.ts';
 import { format } from '../../components/formatNumber.ts';
 import type { WaterfallRow } from '../plannerCharts.ts';
@@ -194,21 +199,53 @@ export const FILE_FIELDS = [
   'best_meanwhile_change',
 ] as const;
 
+type Answer = Pick<HindsightResult, 'answer' | 'weights'>;
+
+/** What the answer is called: the best route, or the weights, found or typed (MX4). */
+export const answerName = ({ answer, weights }: Answer) =>
+  answer === 'given' ? 'Your weights' : weights === null ? 'Best route' : 'Best weights';
+
+export const NO_LIMIT = 'No limit';
+/** The same plan without its limits; for the best days, the one on the calendar. */
+export const withoutName = (months: number | undefined) =>
+  months === undefined || months === 0
+    ? NO_LIMIT
+    : `Every ${months === 1 ? 'month' : `${format(months, 'count')} months`}`;
+
 /** The tab's answer in one sentence. */
-export function hindsightStory(first: string, end: string, route: HindsightSide): string {
+export function hindsightStory({
+  first,
+  end,
+  route,
+  ...answer
+}: Answer & Pick<HindsightResult, 'first' | 'end' | 'route'>): string {
+  const name = {
+    'Best route': 'the best route leaves',
+    'Best weights': 'the best fixed weights found leave',
+    'Your weights': 'your weights leave',
+  }[answerName(answer)];
   const rate =
     route.yearly === null
       ? ''
       : `: the same as a fixed ${percent(route.yearly)} a year on them, net`;
   return datesIn(
-    `From ${first} to ${end}, the best route leaves ${shekels(route.real)} real ` +
+    `From ${first} to ${end}, ${name} ${shekels(route.real)} real ` +
       `(${shekels(route.final)}) after every cost and tax, from ${shekels(route.deposited)} put in${rate}.`,
   );
 }
 
 /** How sure "the most" is. */
-export function certainty(exact: boolean, bound: number | null, final: number): string {
-  if (exact) return 'Exact: no other plan under these limits leaves more.';
+export function certainty({
+  answer,
+  bound,
+  weights,
+  route: { final },
+}: Pick<HindsightResult, 'answer' | 'bound' | 'weights' | 'route'>): string {
+  if (answer === 'exact') return 'Exact: no other plan under these limits leaves more.';
+  if (answer === 'given') return 'Your own weights: nothing was searched.';
+  if (weights !== null) {
+    return 'The best mix found: moving any part of it to another stock leaves less. It is no proof that no other mix leaves more.';
+  }
   if (bound === null) {
     return 'With whole shares another route may leave more than this one: there is no bound on it.';
   }

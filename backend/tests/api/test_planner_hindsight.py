@@ -334,3 +334,112 @@ def test_without_the_index_the_rest_stands(settings: Settings) -> None:
     assert got["index"] is None
     assert got["line"]["index"] is None
     assert any(w.startswith("Nothing in the S&P 500 beside it") for w in got["warnings"])
+
+
+# ---------------------------------------------------------------- the limits (MX4)
+
+HALF = {"every_months": 6}
+#: The limits, what kind of answer each gives, and what must be true of its actions.
+LIMITS: list[tuple[dict[str, Any], set[str]]] = [
+    ({"split": "range", "least_pct": 10, "most_pct": 50}, {"exact", "range"}),
+    ({"split": "range", "most_pct": 50, "keep": "always"}, {"exact", "range"}),
+    ({"switches": 1}, {"exact", "range"}),
+    ({"stocks": 1}, {"exact", "range"}),
+    ({"standing": True}, {"exact", "range"}),
+    ({"apart_months": 7}, {"exact", "range"}),
+    ({"invested": True}, {"exact", "range"}),
+    ({"split": "best", "most_pct": 60, "keep": "always"}, {"found"}),
+    ({"split": "fixed", "shares": [{"symbol": "aapl", "weight_pct": 60}]}, {"given"}),
+]
+
+
+@pytest.mark.parametrize(("limits", "answers"), LIMITS, ids="-".join)
+def test_a_limit_and_the_plan_without_it(
+    client: TestClient, limits: dict[str, Any], answers: set[str]
+) -> None:
+    got = run(client, buy=HALF, switch=HALF, limits=limits)
+    route, free = got["route"], got["without"]
+    assert got["answer"] in answers
+    assert got["exact"] == (got["answer"] == "exact")
+    assert (got["bound"] is None) == (got["answer"] in ("found", "given"))
+    assert got["bound"] is None or got["bound"] >= route["final"]
+    assert route["final"] == pytest.approx(
+        route["deposited"] + sum(s["amount"] for s in got["steps"])
+    )
+    assert sum(s["total"] for s in got["stocks"]) == pytest.approx(route["profit"])
+    assert got["line"]["without"][-1] == pytest.approx(free["final"])
+    if not {"standing", "apart_months"} & limits.keys():  # they buy on other days
+        assert route["final"] <= free["final"] * (1 + 1e-9)
+    if "apart_months" in limits:
+        assert route["final"] >= free["final"] * (1 - 1e-9)
+    rows = got["actions"]
+    if limits.get("switches"):
+        sold = {r["date"] for r in rows if r["kind"] == "sell" and r["date"] < got["end"]}
+        assert len(sold) <= 1
+    if limits.get("stocks"):
+        assert len({r["symbols"][0] for r in rows if r["kind"] == "buy"}) == 1
+    if limits.get("invested"):
+        assert not [r for r in rows if r["kind"] == "stayed"]
+
+
+def test_with_no_limit_there_is_nothing_to_set_beside_it(client: TestClient) -> None:
+    got = run(client)
+    assert (got["answer"], got["without"], got["line"]["without"], got["weights"]) == (
+        "exact", None, None, None,
+    )  # fmt: skip
+
+
+def test_the_shares_are_shown_and_kept(client: TestClient) -> None:
+    shares = [{"symbol": "MSFT", "weight_pct": 25}, {"symbol": "AAPL", "weight_pct": 60}]
+    limits = {"split": "fixed", "keep": "always", "shares": shares}
+    got = run(client, buy=HALF, switch=HALF, limits=limits)
+    assert [(w["name"], round(w["share"], 9)) for w in got["weights"]] == [
+        ("AAPL", 0.6), ("MSFT", 0.25), ("Cash", 0.15),
+    ]  # fmt: skip
+    held = {h["name"]: h["values"] for h in got["line"]["holdings"]}
+    traded = sorted({r["date"] for r in got["actions"] if r["kind"] == "sell"})[:-1]
+    assert traded
+    for day in traded:
+        on = got["line"]["dates"].index(day)
+        whole = sum(v[on] for v in held.values())
+        assert held["AAPL"][on] / whole == pytest.approx(0.6)
+        assert held["Cash"][on] / whole == pytest.approx(0.15)
+    # Bought and then sold a part at a time: no day they are held until, and no days held.
+    bought = [r for r in got["actions"] if r["kind"] == "buy"]
+    assert bought[0]["until"] is None
+    assert got["route"]["days_held"] is None
+    # The best shares are no worse than these.
+    best = run(client, buy=HALF, switch=HALF, limits={"split": "best", "keep": "always"})
+    assert best["route"]["final"] >= got["route"]["final"]
+    assert sum(w["share"] for w in best["weights"]) == pytest.approx(1.0)
+
+
+def test_a_stock_with_a_range_of_its_own(client: TestClient) -> None:
+    limits = {
+        "split": "range", "most_pct": 40, "least_pct": 5,
+        "shares": [{"symbol": "AAPL", "least_pct": 20}, {"symbol": "MSFT", "most_pct": 70}],
+    }  # fmt: skip
+    got = run(client, recurring=[], limits=limits, switch={"every_months": 0})
+    first = {
+        r["symbols"][0]: r["amount"] / 50_000
+        for r in got["actions"]
+        if r["kind"] == "buy" and r["date"] == "2021-03-01"
+    }
+    assert first["AAPL"] >= 0.2 * 0.999
+    assert 0.05 * 0.999 <= first["MSFT"] <= 0.7
+    # TEVA is not in the data yet; when it is, it takes its own least.
+    assert "TEVA.TA" not in first
+
+
+@pytest.mark.parametrize(
+    ("limits", "why"),
+    [
+        ({"switches": 2, "standing": True}, "change one of the two"),
+        ({"stocks": 1, "split": "fixed"}, "change one of the two"),
+        ({"split": "fixed", "shares": [{"symbol": "NVDA", "weight_pct": 5}]}, "NVDA, which is not"),
+        ({"split": "range", "least_pct": 40}, "more than 100%"),
+        ({"split": "range", "keep": "band"}, "a band already"),
+    ],
+)
+def test_limits_that_are_refused(client: TestClient, limits: dict[str, Any], why: str) -> None:
+    assert why in refused(client, limits=limits)["detail"]

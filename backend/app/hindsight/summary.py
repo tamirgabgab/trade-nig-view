@@ -16,13 +16,14 @@ replay took back to the final sum; it is not the plan run again without them.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from itertools import pairwise
 
 import numpy as np
 
-from app.hindsight.replay import Replay
+from app.hindsight.replay import Action, Replay
 from app.hindsight.spec import CASH
 from app.models.bars import FloatArray, IntArray
 from app.planner.deposits import EPOCH
@@ -71,7 +72,8 @@ class Summary:
     months_up: float | None
     purchases: int
     sales: int
-    #: The days a stock was held, by the money put in it; None: none was bought.
+    #: The days a stock was held, by the money put in it; None: none was bought, or they were sold
+    #: a part at a time.
     days_held: float | None
     #: The share of the time the money was in cash, by the money.
     in_cash: float
@@ -105,7 +107,6 @@ def summarise(done: Replay, cpi: CpiPath) -> Summary:
     years = _periods(done.days, line, "Y")
     months = _periods(done.days, line, "M")
     buys = [x for x in done.actions if x.kind == "buy"]
-    bought = sum(x.amount for x in buys)
     values = done.values.sum(axis=0)
     some = values > 0.0
     waiting: FloatArray = done.values[CASH][some] / values[some]
@@ -131,10 +132,17 @@ def summarise(done: Replay, cpi: CpiPath) -> Summary:
         months_up=float(np.mean([m[1] > 0.0 for m in months])) if months else None,
         purchases=len(buys),
         sales=sum(x.kind == "sell" and x.asset != CASH for x in done.actions),
-        days_held=sum(x.amount * (x.until - x.day) for x in buys) / bought if bought else None,
+        days_held=days_held(buys),
         in_cash=float(waiting.mean()) if len(waiting) else 0.0,
         best=(top, float(made[top] / made.sum())) if buys and made.sum() > 0.0 else None,
     )
+
+
+def days_held(buys: Sequence[Action]) -> float | None:
+    """How long purchases were held, by their money (``Summary.days_held``)."""
+    if not buys or any(x.until < 0 for x in buys):
+        return None
+    return sum(x.amount * (x.until - x.day) for x in buys) / sum(x.amount for x in buys)
 
 
 def _periods(days: IntArray, line: FloatArray, unit: str) -> list[tuple[int, float]]:

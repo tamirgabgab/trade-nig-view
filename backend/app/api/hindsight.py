@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import math
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Annotated, Literal, Self, cast
 
 import numpy as np
@@ -39,10 +40,21 @@ from app.errors import DataUnavailableError
 from app.hindsight.dates import nodes, open_days
 from app.hindsight.line import Cut, drawn, stretches
 from app.hindsight.replay import SAME, Action, Replay, agrees, replay
-from app.hindsight.route import find
-from app.hindsight.spec import CASH, CASH_RATE, FEES, Cash, Plan, Rhythm
+from app.hindsight.route import Route, find
+from app.hindsight.search import calendar, check, search
+from app.hindsight.spec import (
+    CASH,
+    CASH_RATE,
+    FEES,
+    Cash,
+    Keep,
+    Limits,
+    Plan,
+    Rhythm,
+    Split,
+)
 from app.hindsight.split import even_split
-from app.hindsight.summary import Summary, summarise
+from app.hindsight.summary import Summary, days_held, summarise
 from app.macro.service import MacroService
 from app.models.planner import LossSettings
 from app.models.settings import Planner
@@ -198,6 +210,70 @@ class SaleTaxesIn(FromSettings):
         return terms, t.losses
 
 
+class ShareIn(BaseModel):
+    """A stock whose share is not the one of all the others."""
+
+    symbol: str = Field(min_length=1, max_length=20)
+    least_pct: Percent | None = Field(default=None, description="Null: as the others")
+    most_pct: Percent | None = Field(default=None, description="Null: as the others")
+    weight_pct: Percent = Field(default=0.0, description="Its weight, when the weights are given")
+
+
+class LimitsIn(BaseModel):
+    """What the choice is held to (MX4). Two limits that do not go together are refused."""
+
+    split: Split = Field(
+        default="one",
+        description="All the money in the best stock; each stock inside a range; weights given in "
+        "`shares`; or the best fixed weights, found",
+    )
+    least_pct: Percent = Field(default=0.0, description="Of each stock, with a range or the best")
+    most_pct: Percent = Field(default=100.0, description="Of each stock, with a range or the best")
+    shares: list[ShareIn] = Field(default_factory=list[ShareIn], max_length=60)
+    keep: Keep = Field(
+        default="money",
+        description="How the weights are kept: by each purchase alone; with new money, and nothing "
+        "sold; on every switch day; or on one where a weight is off by more than `band_pct`. A "
+        "range is of each purchase, or (`always`) of the whole account on every switch day",
+    )
+    band_pct: Percent = Field(default=5.0, description="Of the account")
+    switches: int | None = Field(
+        default=None, ge=0, le=1000, description="At most, each of the whole account; null: any"
+    )
+    stocks: int = Field(default=0, ge=0, le=60, description="Different ones at most (0: any)")
+    standing: bool = Field(
+        default=False,
+        description="What is deposited between two buying days buys at once what the last chose",
+    )
+    apart_months: int = Field(
+        default=0, ge=0, le=120,
+        description="Trade on the best days, at least so many months apart, instead of the "
+        "rhythms (0: off); with `switch` on the first day alone nothing is sold",
+    )  # fmt: skip
+    invested: bool = Field(default=False, description="No waiting in cash once one may buy")
+
+    def limits(self, symbols: Sequence[str]) -> Limits:
+        own = {x.symbol.strip().upper(): x for x in self.shares}
+        unknown = own.keys() - {s.upper() for s in symbols}
+        if unknown:
+            raise PlanError(f"A weight for {min(unknown)}, which is not in the list")
+
+        def each(name: Literal["least_pct", "most_pct"]) -> tuple[float, ...]:
+            typed = [getattr(own.get(s.upper()), name, None) for s in symbols]
+            return tuple((getattr(self, name) if x is None else x) / 100 for x in typed)
+
+        least, most = tuple[float, ...](), tuple[float, ...]()
+        if self.split == "fixed":
+            least = tuple(own[s.upper()].weight_pct / 100 if s.upper() in own else 0.0
+                          for s in symbols)  # fmt: skip
+        elif self.split != "one":
+            least, most = each("least_pct"), each("most_pct")
+        return Limits(
+            self.split, least, most, self.keep, self.band_pct / 100, self.switches, self.stocks,
+            self.standing, self.apart_months, self.invested,
+        )  # fmt: skip
+
+
 class HindsightRequest(MixIn):
     deposits: list[DepositIn] = Field(default_factory=list[DepositIn], max_length=MAX_DEPOSITS)
     recurring: list[EveryIn] = Field(default_factory=list[EveryIn], max_length=20)
@@ -211,6 +287,7 @@ class HindsightRequest(MixIn):
     switch: RhythmIn = RhythmIn()
     least_months: int = Field(default=0, ge=0, le=1200, description="A stock is held (0: no limit)")
     most_months: int = Field(default=0, ge=0, le=1200, description="A stock is held (0: no limit)")
+    limits: LimitsIn = LimitsIn()
     cash: CashIn = CashIn()
     costs: CostsIn = CostsIn()
     whole_shares: bool = False
@@ -333,6 +410,7 @@ class LineOut(BaseModel):
     level: list[float] = Field(description="The CPI over the first day's")
     holdings: list[HoldingOut] = Field(description="What was held: the most money first, cash last")
     even: list[float] = Field(description="The equal split's net")
+    without: list[float] | None = Field(description="The net without the limits; null: none is on")
     index: list[float] | None = Field(description="The S&P 500's net")
 
 
@@ -360,9 +438,18 @@ class BetweenOut(BaseModel):
     year: list[StretchOut]
 
 
+class WeightOut(BaseModel):
+    name: str
+    share: float
+
+
 class HindsightResponse(Noted):
     first: dt.date
     end: dt.date
+    answer: Literal["exact", "range", "found", "given"] = Field(
+        description="The most there is; between the route and `bound`; the best fixed weights "
+        "found, or whole shares, with no bound; or weights that were given"
+    )
     exact: bool = Field(description="No plan under the same limits leaves more")
     bound: float | None = Field(
         description="No plan under the same limits leaves more than this; null: not known"
@@ -371,6 +458,13 @@ class HindsightResponse(Noted):
     even: HindsightSide = Field(
         description="Every deposit split evenly between the stocks on its own day, held: it "
         "waits for no decision, so it can pass a route whose deposits do"
+    )
+    without: HindsightSide | None = Field(
+        description="The best route with none of `limits`, or for the best days (`apart_months`) "
+        "the one on the calendar; null: no limit is on"
+    )
+    weights: list[WeightOut] | None = Field(
+        description="The fixed weights, found or given: the largest first, cash last"
     )
     index: HindsightSide | None = Field(description="Every deposit in the S&P 500, held")
     index_symbol: str = INDEX
@@ -446,14 +540,13 @@ def _stocks(done: Replay, names: Sequence[str]) -> list[StockOut]:
         mine = [x for x in done.actions if x.kind == "buy" and x.asset == k]
         if not mine:
             continue
-        put = sum(x.amount for x in mine)
         costs = float(s["commission"][k] + s["conversion"][k] + s["management"][k])
         taxes = float(s["dividend_tax"][k] + s["gains_tax"][k])
         price, dollar, paid = (float(s[x][k]) for x in ("price", "dollar", "dividends"))
         out.append(
             StockOut(
                 name=name, kind="stock", purchases=len(mine),
-                days_held=sum(x.amount * (x.until - x.day) for x in mine) / put,
+                days_held=days_held(mine),
                 price=price, dollar=dollar, income=paid, costs=costs, taxes=taxes,
                 total=price + dollar + paid + costs + taxes,
             )
@@ -497,13 +590,17 @@ def _instead(assets: Sequence[AssetData], day: int, until: int) -> InsteadOut | 
     return InsteadOut(symbol=symbol, change=change, until=_date(until))
 
 
-def _actions(done: Replay, plan: Plan) -> list[ActionOut]:
+def _actions(done: Replay, plan: Plan, best: Route) -> list[ActionOut]:
     """The replay's actions, and a row for each decision that did nothing."""
     names = [a.symbol for a in plan.assets]
     at = nodes(plan)
     end = int(at.days[-1])
-    buys = set(at.days[at.buys].tolist())
-    decided = sorted((buys | set(at.days[at.sells[at.free]].tolist())) - {end})
+    if plan.limits.apart:  # the days are the route's own
+        buys = {x.day for x in best.orders if x.asset != CASH}
+        decided = sorted(buys)
+    else:
+        buys = set(at.days[at.buys].tolist())
+        decided = sorted((buys | set(at.days[at.sells[at.free]].tolist())) - {end})
     next_buy = [*sorted(buys), end]
 
     def instead(day: int) -> InsteadOut | None:
@@ -554,8 +651,8 @@ def _actions(done: Replay, plan: Plan) -> list[ActionOut]:
 
 
 def _line(
-    done: Replay, even: Replay, index: Replay | None, cpi: CpiPath, names: Sequence[str],
-    actions: Sequence[ActionOut],
+    done: Replay, even: Replay, without: Replay | None, index: Replay | None, cpi: CpiPath,
+    names: Sequence[str], actions: Sequence[ActionOut],
 ) -> LineOut:  # fmt: skip
     at = drawn(done, {day_number(a.date) for a in actions})
     level = cpi.at(done.days[at]) / float(cpi.at(int(done.days[0])))
@@ -574,6 +671,7 @@ def _line(
         level=level.tolist(),
         holdings=holdings,
         even=even.net[at].tolist(),
+        without=None if without is None else without.net[at].tolist(),
         index=None if index is None else index.net[at].tolist(),
     )
 
@@ -598,8 +696,10 @@ def _between(done: Replay, cpi: CpiPath, names: Sequence[str]) -> BetweenOut:
 def _notes(body: HindsightRequest, plan: Plan, losses: LossSettings, *, dollars: bool) -> list[str]:
     """What the plan assumes, and what its choices do to the answer."""
     notes = [
-        "Found with the prices of the whole period, which nobody knew: a ceiling on what these "
-        "stocks could have left, never a forecast or advice",
+        "Your weights, run on the past: never a forecast or advice"
+        if plan.limits.split == "fixed"
+        else "Found with the prices of the whole period, which nobody knew: a ceiling on what "
+        "these stocks could have left, never a forecast or advice",
         "The list is hindsight too: a stock that is known today was not always",
         "A sale and the purchase after it are on one day, at the close",
         "Each sale pays its tax on its day, and what the year's losses save comes back on the "
@@ -631,7 +731,50 @@ def _notes(body: HindsightRequest, plan: Plan, losses: LossSettings, *, dollars:
             "Whole shares are of today's size: before a split its price is per today's share. "
             "Dividends and what buys no share wait in cash for the next purchase"
         )
-    return [Assumption(n) for n in notes]
+    return [Assumption(n) for n in [*notes, *_limits_notes(plan)]]
+
+
+def _limits_notes(plan: Plan) -> list[str]:
+    """What the limits that are on do."""
+    x = plan.limits
+    notes: list[str] = []
+    if x.split == "range":
+        notes.append(
+            "On every switch day the whole account is brought inside the range, by selling and "
+            "buying; a purchase between two of them is split inside it"
+            if x.keep == "always"
+            else "The range is of each purchase: what grows is not sold for it"
+        )
+    if x.split in ("fixed", "best"):
+        notes.append(
+            {
+                "purchase": "Each purchase is split by the weights, and then every stock drifts",
+                "money": "New money goes to what is under its weight, and nothing is sold for it",
+                "always": "On every switch day what is over its weight is sold for what is under it",
+                "band": "What is over its weight is sold for what is under it on a switch day "
+                f"when some weight is off by more than {fmt(100 * x.band, 'percent')}",
+            }[x.keep]
+        )
+        notes.append("A stock that does not trade yet leaves its weight to the others")
+    if x.split == "best":
+        notes.append(
+            "The best weights are found by moving parts of them until no move leaves more, in "
+            "whole percents: a very good mix, not a proof that no other is better"
+        )
+    if x.switches is not None:
+        notes.append("A switch sells the whole account, to another stock or to cash")
+    if x.standing:
+        notes.append("Every deposit buys on its own day what the last decision chose for it")
+    if x.apart:
+        notes.append(
+            "A day of trade is the first trading day of a month. They are found by moving them "
+            "until no move leaves more; the bound lets every shekel choose its own days"
+            if plan.switch.every
+            else "A day of trade is the first trading day of a month, and nothing is sold"
+        )
+    if x.invested:
+        notes.append("Money is in stocks from the first day one may buy, in a bad year too")
+    return notes
 
 
 def _about(loaded: Sequence[LoadedAsset], first: int, end: int) -> list[str]:
@@ -690,48 +833,78 @@ def _run(
         assets, _deposits(body, end, cpi, fx), end, body.buy.rhythm(), body.switch.rhythm(),
         body.costs.fees(), body.costs.least_commission, body.whole_shares,
         body.costs.conversion_pct / 100, taxes, Cash(rate, body.cash.deposit, body.cash.managed),
-        body.least_months, body.most_months,
+        body.least_months, body.most_months, body.limits.limits([a.symbol for a in assets]),
     )  # fmt: skip
+    check(plan)
     warnings += _about(loaded, day_number(first), day_number(end))
     names = [a.symbol for a in assets]
 
-    best = find(plan, cpi)
-    tick(0.6)
-    done = replay(plan, best.orders, cpi, lambda share: tick(0.6 + 0.1 * share))
+    best = search(plan, cpi, lambda share: tick(0.5 + 0.2 * share))
+    tick(0.7)
+    done = replay(
+        plan, best.orders, cpi, lambda share: tick(0.7 + 0.1 * share), targets=best.targets
+    )
     if agrees(best, done, plan) is False:
         warnings.append(
             "The day-by-day account and the search disagree by more than rounding: do not rely on "
             f"this run (₪{fmt(done.final, 'money')} against ₪{fmt(best.final, 'money')})"
         )
-    if body.costs.monthly_fee or body.costs.least_commission or body.whole_shares:
+    left_out = body.costs.monthly_fee or body.costs.least_commission or body.whole_shares
+    if left_out and plan.limits.split != "fixed":  # given weights are not searched
         warnings.append(
             "The search leaves out the flat fee, the least commission and whole shares, and the "
             "account counts them: another route may leave a little more"
         )
-    even = replay(plan, even_split(plan), cpi, lambda share: tick(0.7 + 0.2 * share))
+    even = replay(plan, even_split(plan), cpi, lambda share: tick(0.8 + 0.1 * share))
     index = _index(plan, body, service, universe, cpi, fx, warnings)
-    actions = _actions(done, plan)
+    without = None
+    if plan.limits.any:
+        free = calendar(plan) if plan.limits.apart else replace(plan, limits=Limits())
+        without = replay(free, find(free, cpi).orders, cpi)
+    actions = _actions(done, plan, best)
     tick(1.0)
-    bound = None if plan.whole_shares else max(best.bound, done.final)
+    bound = None if plan.whole_shares or best.bound is None else max(best.bound, done.final)
+    exact = bound is not None and done.final >= bound * (1.0 - SAME)
     return HindsightResponse(
         first=first,
         end=end,
-        exact=bound is not None and done.final >= bound * (1.0 - SAME),
+        answer=_answer(plan, exact=exact, bounded=bound is not None),
+        exact=exact,
         bound=bound,
         route=_side(done, cpi, names),
         even=_side(even, cpi, names),
+        without=None if without is None else _side(without, cpi, names),
+        weights=_weights(best, names),
         index=None if index is None else _side(index, cpi, [INDEX]),
         steps=[
             HindsightStep(key=cast("Step", k), amount=float(x.sum())) for k, x in done.steps.items()
         ],
         stocks=_stocks(done, names),
         actions=actions,
-        line=_line(done, even, index, cpi, names, actions),
+        line=_line(done, even, without, index, cpi, names, actions),
         between=_between(done, cpi, names),
         fx_source=None if fx is None else fx.source,
         usd_ils_last=rate_on(fx, day_number(end)),
         warnings=[*warnings, *_notes(body, plan, losses, dollars=dollars)],
     )  # fmt: skip
+
+
+def _answer(
+    plan: Plan, *, exact: bool, bounded: bool
+) -> Literal["exact", "range", "found", "given"]:
+    if plan.limits.split == "fixed":
+        return "given"
+    return "exact" if exact else "range" if bounded else "found"
+
+
+def _weights(best: Route, names: Sequence[str]) -> list[WeightOut] | None:
+    if best.weights is None:
+        return None
+    stocks = zip(names, best.weights, strict=False)
+    rows = sorted(stocks, key=lambda x: -x[1])
+    shares = [WeightOut(name=name, share=share) for name, share in rows if share > 0.0]
+    cash = best.weights[CASH]
+    return [*shares, WeightOut(name="Cash", share=cash)] if cash > SAME else shares
 
 
 def _rate(

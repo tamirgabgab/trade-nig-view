@@ -127,6 +127,7 @@
 .net,
 .put,
 .even,
+.without,
 .index {
   fill: none;
   stroke: var(--color-text-strong);
@@ -144,6 +145,20 @@
 
 .index {
   stroke-dasharray: 9 3 2 3;
+}
+
+.without {
+  stroke-dasharray: 14 4;
+}
+
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-strong);
 }
 
 .picked {
@@ -260,4 +275,39 @@
 
 .day:focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
+}
+
+/* A limit and, while another one blocks it, the reason (MX4). */
+.limit {
+  min-width: 0;
+}
+
+.limit > p {
+  margin: var(--space-1) 0 0;
+}
+
+.shares {
+  margin: var(--space-3) 0;
+}
+
+.shares summary {
+  cursor: pointer;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.share > * {
+  flex: 0 0 7rem;
+}
+
+.share > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-strong);
 }
