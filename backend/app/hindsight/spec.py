@@ -17,8 +17,8 @@ from app.planner.market import AssetData, Fees, Taxes
 FEES = Fees(buy=0.0008, sell=0.0006)
 #: The place of cash beside the plan's stocks: the last row of an array of them.
 CASH = -1
-#: What cash earns a year unless said otherwise, before tax.
-CASH_RATE = 0.02
+#: What cash earns a year unless said otherwise: nothing (the user's, 2026-12-27).
+CASH_RATE = 0.0
 #: A deposit's interest, not linked (``capital_gains.RULES``, "interest").
 DEPOSIT_TAX = 0.15
 

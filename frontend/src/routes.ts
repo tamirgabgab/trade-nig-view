@@ -34,6 +34,7 @@ export const PAGE_TABS = {
   ],
   planner: [
     ['market', 'Market'],
+    ['hindsight', 'Hindsight'],
     ['home', 'Apartment'],
     ['compare', 'Compare'],
     ['withdraw', 'Withdraw'],

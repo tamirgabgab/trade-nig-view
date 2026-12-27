@@ -213,7 +213,9 @@ PageTabResearch = Literal[
     "events",
     "last",
 ]
-PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "track", "last"]
+PageTabPlanner = Literal[
+    "market", "hindsight", "home", "compare", "withdraw", "equity", "track", "last"
+]
 PageTabAgents = Literal[
     "home", "recommendations", "ranking", "accounts", "research", "paper", "reviews", "last"
 ]
@@ -342,7 +344,7 @@ class MarketStrip(BaseModel):
     ] = Field(default_factory=lambda: ["^GSPC", "BTC-USD", "ILS=X"])
 
 
-PlannerTab = Literal["market", "home", "compare", "withdraw", "equity", "track"]
+PlannerTab = Literal["market", "hindsight", "home", "compare", "withdraw", "equity", "track"]
 
 
 class General(BaseModel):

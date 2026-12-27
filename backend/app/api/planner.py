@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.equity_plan import EquityPlanRequest
 from app.api.equity_worlds import EquityDepositOut, equity_deposits
+from app.api.jobs import Tick, no_tick
 from app.data.bar_service import BarService
 from app.data.issuers import Issuer
 from app.data.universe import Universe
@@ -306,8 +307,8 @@ class AssetsRequest(BaseModel):
     assets: list[AssetIn] = Field(min_length=1, max_length=60)
 
 
-class MarketOptionIn(AssetsRequest):
-    """A market account: its mix, its deposits and its costs."""
+class MixIn(AssetsRequest):
+    """The assets of a plan and the dollar rate they are read with."""
 
     use_fx: bool = Field(default=True, description="Convert dollar assets by the USD/ILS rate")
     fx_source: Literal["boi", "yahoo"] | None = Field(
@@ -315,6 +316,11 @@ class MarketOptionIn(AssetsRequest):
         description="The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last "
         "day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move",
     )
+
+
+class MarketOptionIn(MixIn):
+    """A market account: its mix, its deposits and its costs."""
+
     deposits: list[DepositIn] = Field(default_factory=list[DepositIn], max_length=MAX_DEPOSITS)
     recurring: list[RecurringIn] = Field(default_factory=list[RecurringIn], max_length=20)
     fees: FeesIn = FeesIn()
@@ -888,20 +894,24 @@ def official_rate_note(fx: FxSeries | None, first: int) -> list[str]:
 
 
 def load_mix(
-    body: MarketOptionIn,
+    body: MixIn,
     service: BarService,
     macro: Macro,
     universe: Universe,
     first: int,
+    tick: Tick = no_tick,
 ) -> tuple[list[LoadedAsset], FxSeries | None, list[str]]:
     """The assets of a request with their shekel rates, the rate series when a dollar asset
-    uses it, and warnings (``first`` is the plan's first day)."""
+    uses it, and warnings (``first`` is the plan's first day); ``tick`` hears the share loaded."""
     warnings: list[str] = []
     requests = [_request(a) for a in body.assets]
     dollars = any(asset_info(universe, r).currency == "USD" for r in requests)
     source = body.fx_source or "yahoo"
     fx = usd_ils(service, macro, universe, source) if body.use_fx and dollars else None
-    assets = [load_asset(service, universe, r, fx) for r in requests]
+    assets: list[LoadedAsset] = []
+    for k, r in enumerate(requests):
+        assets.append(load_asset(service, universe, r, fx))
+        tick((k + 1) / len(requests))
     if fx is not None:
         warnings.extend(fx.warnings)
         warnings.extend(official_rate_note(fx, first))

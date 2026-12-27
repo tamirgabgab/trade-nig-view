@@ -1,0 +1,157 @@
+import { DEFAULT_FORM } from './plannerStore.ts';
+import {
+  DEFAULT_HINDSIGHT,
+  fromMarket,
+  NEW_EVERY,
+  readAmounts,
+  readDeposits,
+  readHindsight,
+  toHindsight,
+  type HindsightForm,
+} from './hindsightStore.ts';
+
+const stock = { symbol: 'AAPL', currency: 'USD' as const, dividendYield: 0, withheld: 0 };
+const form = (changes: Partial<HindsightForm>): HindsightForm => ({
+  ...DEFAULT_HINDSIGHT,
+  stocks: [stock],
+  ...changes,
+});
+
+describe('toHindsight', () => {
+  it('sends what the form opens with: once a year in January, 0.08% and 0.06%, cash at 0%', () => {
+    const sent = toHindsight(form({}));
+    expect(sent.assets).toEqual([
+      {
+        symbol: 'AAPL',
+        weight: 1,
+        currency: 'USD',
+        dividend_yield_pct: 0,
+        withheld_abroad_pct: 0,
+      },
+    ]);
+    expect(sent.deposits).toEqual([{ date: '2015-01-02', amount: 10_000 }]);
+    expect(sent.end).toBeNull();
+    expect(sent.buy).toEqual({ every_months: 12, month: 1, deposits: false });
+    expect(sent.switch).toEqual(sent.buy);
+    expect(sent.costs).toMatchObject({ buy_pct: 0.08, sell_pct: 0.06, least_commission: 0 });
+    expect(sent.cash).toMatchObject({ source: 'rate', rate_pct: 0 });
+    // Settings › Planner fills the rates left to it.
+    expect(sent.taxes).toEqual({ gains_pct: null, dividend_pct: null, base: 'nominal' });
+  });
+
+  it('sends each rhythm, and a typed rate only when cash earns one', () => {
+    const sent = toHindsight(
+      form({
+        buy: { often: 'deposits', months: 9 },
+        switch: { often: '0', months: 9 },
+        month: 0,
+        cash: { ...DEFAULT_HINDSIGHT.cash, kind: 'rate', rate: 2 },
+      }),
+    );
+    expect(sent.buy).toEqual({ every_months: 0, month: null, deposits: true });
+    expect(sent.switch).toEqual({ every_months: 0, month: null, deposits: false });
+    expect(sent.cash?.rate_pct).toBe(2);
+    expect(toHindsight(form({ buy: { often: 'n', months: 18 } })).buy?.every_months).toBe(18);
+    const boi = toHindsight(form({ cash: { ...DEFAULT_HINDSIGHT.cash, kind: 'boi', spread: 1 } }));
+    expect(boi.cash).toMatchObject({ source: 'boi', rate_pct: 0, spread_pct: 1 });
+  });
+
+  it('sends a changing amount as it is chosen, and nothing of the choice left', () => {
+    const row = { ...NEW_EVERY, start: '2020-01-01', raisePct: 5, amounts: '1000, 1500, 800' };
+    const [same, raised, listed, ended, empty] =
+      toHindsight(
+        form({
+          every: [
+            row,
+            { ...row, change: 'raise', indexed: true },
+            { ...row, change: 'list', times: 7 },
+            { ...row, change: 'list', listEnds: true },
+            { ...row, start: '' },
+          ],
+        }),
+      ).recurring ?? [];
+    expect(same).toMatchObject({ raise_pct: 0, indexed: false, amounts: [], count: 0 });
+    expect(raised).toMatchObject({ raise_pct: 5, indexed: true, amounts: [] });
+    expect(listed).toMatchObject({ raise_pct: 0, amounts: [1000, 1500, 800], count: 7 });
+    expect(ended).toMatchObject({ count: 3 });
+    expect(empty).toBeUndefined();
+  });
+});
+
+describe('typed lists', () => {
+  it('reads amounts with a comma, a space or a thousands separator', () => {
+    expect(readAmounts('1000, 1500, 800')).toEqual([1000, 1500, 800]);
+    expect(readAmounts('₪1,000; 1,500.50 0')).toEqual([1000, 1500.5, 0]);
+    expect(readAmounts('10,20')).toEqual([10, 20]);
+    expect(readAmounts('1000, x')).toBeNull();
+    expect(readAmounts('  ')).toBeNull();
+  });
+
+  it('reads a spreadsheet’s two columns, or names the line it cannot', () => {
+    expect(readDeposits('2020-01-15\t10,000\n\n01/03/2021, ₪5000.5\n15 Mar 2022  300')).toEqual([
+      { date: '2020-01-15', amount: 10_000 },
+      { date: '2021-03-01', amount: 5000.5 },
+      { date: '2022-03-15', amount: 300 },
+    ]);
+    expect(readDeposits('2020-01-15 100\n31/02/2021 100')).toBe(
+      'Line 2 is not a date and an amount: 31/02/2021 100',
+    );
+    expect(readDeposits('2020-01-15 -5')).toMatch(/^Line 1/);
+    expect(readDeposits('2020-01-15')).toMatch(/^Line 1/);
+  });
+});
+
+describe('fromMarket', () => {
+  it('takes the Market plan, and keeps the commissions here where Market has none', () => {
+    const market = {
+      ...DEFAULT_FORM,
+      assets: [
+        { symbol: ' spy ', weight: 60, currency: 'USD' as const, dividendYield: 1.5, withheld: 25 },
+        { symbol: 'SPY', weight: 40, currency: 'USD' as const, dividendYield: 0 },
+        { symbol: '', weight: 10, currency: 'USD' as const, dividendYield: 0 },
+      ],
+      recurring: [{ start: '2015-02-01', amount: 1500, everyMonths: 3, count: 40, indexed: true }],
+      fees: { deposit: 0, buy: 0, sell: 0.2, management: 0.6, monthly: 5 },
+    };
+    const got = { ...DEFAULT_HINDSIGHT, ...fromMarket(market, DEFAULT_HINDSIGHT) };
+    expect(got.stocks).toEqual([
+      { symbol: 'SPY', currency: 'USD', dividendYield: 1.5, withheld: 25 },
+    ]);
+    expect(got.costs).toMatchObject({ buy: 0.08, sell: 0.2, management: 0.6, monthly: 5 });
+    expect(got.end).toBe(DEFAULT_FORM.end);
+    const [row] = toHindsight(got).recurring ?? [];
+    expect(row).toMatchObject({ every: 3, unit: 'months', count: 40, indexed: true, raise_pct: 0 });
+  });
+});
+
+describe('readHindsight', () => {
+  it('gives back a form that was stored', () => {
+    const kept = form({
+      every: [
+        { ...NEW_EVERY, start: '2020-01-01', unit: 'weeks', change: 'list', amounts: '5, 6' },
+      ],
+      taxes: { gains: 30, dividend: null, base: 'law' },
+      cash: { ...DEFAULT_HINDSIGHT.cash, kind: 'boi' },
+    });
+    expect(readHindsight(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
+  });
+
+  it('puts what cannot be shown back to its default', () => {
+    expect(readHindsight(null)).toEqual(DEFAULT_HINDSIGHT);
+    const read = readHindsight({
+      stocks: [{ symbol: 'A', currency: 'GBP' }, 'x', {}],
+      deposits: [{ date: '1/1/20', amount: 'a' }],
+      every: [{ unit: 'hours', change: 'odd', start: 5 }],
+      buy: { often: '7' },
+      month: 13,
+      end: 'soon',
+      cash: { kind: 'gold' },
+      taxes: { gains: 'x', base: 'none' },
+    });
+    expect(read.stocks).toEqual([{ symbol: 'A', currency: 'USD', dividendYield: 0, withheld: 0 }]);
+    expect(read.deposits).toEqual([{ date: '', amount: 1 }]);
+    expect(read.every).toEqual([NEW_EVERY]);
+    expect(read).toMatchObject({ buy: { often: '12' }, month: 1, end: '', cash: { kind: 'none' } });
+    expect(read.taxes).toEqual({ gains: null, dividend: null, base: 'nominal' });
+  });
+});

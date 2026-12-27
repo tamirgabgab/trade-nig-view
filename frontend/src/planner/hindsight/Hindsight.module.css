@@ -1,0 +1,97 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.buttons button,
+.every legend button,
+.add button,
+.chips li button {
+  margin-top: 0;
+}
+
+/* A space under the choice of a currency, above the deposits. */
+.currency {
+  margin-bottom: var(--space-3);
+}
+
+.every {
+  min-width: 0;
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.every legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  color: var(--color-text-strong);
+}
+
+.paste {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-numbers);
+  font-size: var(--text-small);
+  resize: vertical;
+}
+
+.paste:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+.add {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  padding-left: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
+  font-size: var(--text-small);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.filters label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.filters label:has(input[type='checkbox']) {
+  display: flex;
+}

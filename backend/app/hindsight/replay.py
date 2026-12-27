@@ -47,7 +47,7 @@ them. For every other cost the search leaves out, it is one: each only takes mon
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Literal
@@ -170,7 +170,7 @@ class _Account:
         # index of its day, and what the fee sales already brought.
         self.whose = np.zeros(0, dtype=np.int64)
         self.units, self.cost, self.linked, self.brought = (np.zeros(0) for _ in range(4))
-        self.holdings: list[tuple[int, float, int]] = []  # whose, units, until
+        self.holdings: dict[tuple[int, int], float] = {}  # (whose, until): units
         self.year, self.carried, self.withheld = YearResults(), 0.0, 0.0
         self.paid_out = np.zeros(stocks + 1)  # the year's dividends, gross
         self.steps = {name: np.zeros(stocks + 1) for name in STEPS}
@@ -205,7 +205,7 @@ class _Account:
         self.cost = np.append(self.cost, cost)
         self.linked = np.append(self.linked, cost / self.level[asset, d])
         self.brought = np.append(self.brought, 0.0)
-        self.holdings.append((asset, units, until))
+        self.holdings[asset, until] = self.holdings.get((asset, until), 0.0) + units
 
     def results(self, share: FloatArray, kept: FloatArray, d: int) -> FloatArray:
         """The taxable result of selling ``share`` of each lot, ``kept[lot]`` of its price left by
@@ -305,13 +305,9 @@ class _Account:
         """The units of every holding that ends on ``day``, taken off the list; ``spare``: the
         money left over too."""
         out: dict[int, float] = defaultdict(float)
-        stay: list[tuple[int, float, int]] = []
-        for asset, units, until in self.holdings:
+        for asset, until in [*self.holdings]:
             if everything or until == day or (spare and until == NEXT):
-                out[asset] += units
-            else:
-                stay.append((asset, units, until))
-        self.holdings = stay
+                out[asset] += self.holdings.pop((asset, until))
         return out
 
     def true_up(self) -> float:
@@ -380,7 +376,7 @@ class _Account:
         grow = 1.0 + per_unit * (1.0 - self.lost) / self.price[:, d]
         self.units = self.units * grow[self.whose]
         self.cost, self.linked = self.cost + added, self.linked + added / self.level[self.whose, d]
-        self.holdings = [(a, u * float(grow[a]), until) for a, u, until in self.holdings]
+        self.holdings = {key: units * float(grow[key[0]]) for key, units in self.holdings.items()}
 
     def month_end(self, d: int) -> None:
         fees, whole = self.plan.fees, self.plan.whole_shares
@@ -451,22 +447,22 @@ class _Account:
     def leave(self, asset: int, units: float) -> None:
         """``units`` of a stock or of cash were sold outside the orders: its first holdings lose
         them."""
-        stay: list[tuple[int, float, int]] = []
-        for a, held, until in self.holdings:
-            cut = min(held, units) if a == asset else 0.0
+        for key, held in [x for x in self.holdings.items() if x[0][0] == asset]:
+            cut = min(held, units)
             units -= cut
-            if held - cut > DUST * held:
-                stay.append((a, held - cut, until))
-        self.holdings = stay
+            self.holdings[key] = held - cut  # in its place: the first ones stay the first
+            if self.holdings[key] <= DUST * held:
+                del self.holdings[key]
 
     def shave(self, share: float, d: int) -> None:
         """Sell ``share`` of every stock for a fee: taxed with the rest of its lot."""
         cut = np.where(self.whose == CASH, 0.0, share)
         self.brought = self.brought + cut * self.units * self.price[self.whose, d]
         self.units = self.units * (1.0 - cut)
-        self.holdings = [
-            (a, u if a == CASH else u * (1.0 - share), until) for a, u, until in self.holdings
-        ]
+        self.holdings = {
+            key: units if key[0] == CASH else units * (1.0 - share)
+            for key, units in self.holdings.items()
+        }
 
     def convert(self, sales: dict[int, Action], dollars: float) -> float:
         """Turn ``dollars`` of what ``sales`` left into shekels; the fee, on each stock's step."""
@@ -513,8 +509,11 @@ class _Account:
         return max(float(left.sum()) - fee + self.withheld + noted - owed, 0.0)
 
 
-def replay(plan: Plan, orders: Sequence[Order], cpi: CpiPath) -> Replay:
-    """Run ``plan``'s deposits on ``orders`` (see the module docstring)."""
+def replay(
+    plan: Plan, orders: Sequence[Order], cpi: CpiPath, tick: Callable[[float], None] | None = None
+) -> Replay:
+    """Run ``plan``'s deposits on ``orders`` (see the module docstring); ``tick`` hears the share
+    done at every month's end."""
     put: dict[int, float] = defaultdict(float)
     for x in plan.deposits:
         put[day_number(x.day)] += x.amount
@@ -540,6 +539,8 @@ def replay(plan: Plan, orders: Sequence[Order], cpi: CpiPath) -> Replay:
         values[:, d], net[d] = account.held() * account.price[:, d], account.worth(d)
         if day in month_end:
             account.month_end(d)
+            if tick is not None:
+                tick(d / len(days))
         if (EPOCH + timedelta(days=day + 1)).timetuple().tm_yday == 1:
             account.close_year(d)
         night[:, d] = account.held()

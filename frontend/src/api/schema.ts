@@ -1764,6 +1764,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/hindsight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight
+         * @description The most the stocks could have left on these deposits, net, and the way there.
+         */
+        post: operations["hindsight_api_planner_hindsight_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Job
+         * @description The run in the background (``/planner/jobs``).
+         */
+        post: operations["hindsight_job_api_planner_hindsight_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hindsight Job Result
+         * @description A background run's result, or its error as ``/planner/hindsight`` would give it.
+         */
+        get: operations["hindsight_job_result_api_planner_hindsight_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/tax-presets": {
         parameters: {
             query?: never;
@@ -7421,6 +7481,73 @@ export interface components {
             /** Deposits */
             deposits: number;
         };
+        /**
+         * ActionOut
+         * @description What was done on a day. ``stayed``: a decision that left money in cash and bought nothing;
+         *     ``kept``: one that left every stock as it was.
+         */
+        ActionOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deposit" | "buy" | "sell" | "to_cash" | "from_cash" | "stayed" | "kept";
+            /** Symbols */
+            symbols: string[];
+            /** Units */
+            units?: number | null;
+            /**
+             * Price
+             * @description In the stock's currency
+             */
+            price?: number | null;
+            /**
+             * Rate
+             * @description Shekels to the dollar; null: none used
+             */
+            rate?: number | null;
+            /**
+             * Amount
+             * @description Shekels, before the costs and the tax
+             */
+            amount?: number | null;
+            /**
+             * Costs
+             * @default 0
+             */
+            costs: number;
+            /**
+             * Tax
+             * @default 0
+             */
+            tax: number;
+            /**
+             * Profit
+             * @description A sale's, net
+             */
+            profit?: number | null;
+            /**
+             * Until
+             * @description Held, or waiting, until this day
+             */
+            until?: string | null;
+            /**
+             * Cash
+             * @description After the day
+             */
+            cash: number;
+            /**
+             * Net
+             * @description What everything would leave if sold at the day's close
+             */
+            net: number;
+            instead?: components["schemas"]["InsteadOut"] | null;
+        };
         /** ActionRow */
         ActionRow: {
             /**
@@ -10157,6 +10284,43 @@ export interface components {
             target_pct: number;
         };
         /**
+         * CashIn
+         * @description What the money that waits earns.
+         */
+        CashIn: {
+            /**
+             * Source
+             * @description A typed yearly rate, or the Bank of Israel's as it was
+             * @default rate
+             * @enum {string}
+             */
+            source: "rate" | "boi";
+            /**
+             * Rate Pct
+             * @description Before tax
+             * @default 0
+             */
+            rate_pct: number;
+            /**
+             * Spread Pct
+             * @description Off the Bank of Israel's
+             * @default 0
+             */
+            spread_pct: number;
+            /**
+             * Deposit
+             * @description A bank deposit, its interest taxed 15%; off: a fund
+             * @default false
+             */
+            deposit: boolean;
+            /**
+             * Managed
+             * @description The management fee is taken from it too
+             * @default true
+             */
+            managed: boolean;
+        };
+        /**
          * Cause
          * @description Why it was sold.
          * @enum {string}
@@ -11334,6 +11498,48 @@ export interface components {
              * @description The slippage measured, bps, from 20 fills
              */
             proposed?: number | null;
+        };
+        /** CostsIn */
+        CostsIn: {
+            /**
+             * Deposit Pct
+             * @default 0
+             */
+            deposit_pct: number;
+            /**
+             * Buy Pct
+             * @default 0.08
+             */
+            buy_pct: number;
+            /**
+             * Sell Pct
+             * @default 0.06
+             */
+            sell_pct: number;
+            /**
+             * Management Pct
+             * @description Of the account's value, a year
+             * @default 0
+             */
+            management_pct: number;
+            /**
+             * Monthly Fee
+             * @description Shekels a month
+             * @default 0
+             */
+            monthly_fee: number;
+            /**
+             * Least Commission
+             * @description Of a purchase or a sale, in the stock's currency
+             * @default 0
+             */
+            least_commission: number;
+            /**
+             * Conversion Pct
+             * @description Of every sum moved between shekels and dollars
+             * @default 0
+             */
+            conversion_pct: number;
         };
         /**
          * Counted
@@ -14655,6 +14861,65 @@ export interface components {
             regime: boolean;
         };
         /**
+         * EveryIn
+         * @description A deposit every interval, whose amount may change after each one.
+         */
+        EveryIn: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Every
+             * @default 1
+             */
+            every: number;
+            /**
+             * Unit
+             * @default months
+             * @enum {string}
+             */
+            unit: "days" | "weeks" | "months" | "years";
+            /**
+             * Count
+             * @description 0: until the plan ends
+             * @default 0
+             */
+            count: number;
+            /**
+             * Raise Pct
+             * @description Of the amount, each raise
+             * @default 0
+             */
+            raise_pct: number;
+            /**
+             * Raise Sum
+             * @description Added at each raise
+             * @default 0
+             */
+            raise_sum: number;
+            /**
+             * Raise Yearly
+             * @description A raise a year, not one a deposit
+             * @default false
+             */
+            raise_yearly: boolean;
+            /**
+             * Indexed
+             * @description Raise the amount yearly with the CPI
+             * @default false
+             */
+            indexed: boolean;
+            /**
+             * Amounts
+             * @description The amounts one by one, instead of `amount` and its raises; the last goes on
+             */
+            amounts?: number[];
+        };
+        /**
          * Evidence
          * @description What the leaderboard knew of a model when it was saved (AG1b).
          */
@@ -15191,6 +15456,26 @@ export interface components {
              * @description When a run of it after that passed
              */
             passed?: string | null;
+        };
+        /** FallOut */
+        FallOut: {
+            /** Share */
+            share: number;
+            /**
+             * Peak
+             * Format: date
+             */
+            peak: string;
+            /**
+             * Bottom
+             * Format: date
+             */
+            bottom: string;
+            /**
+             * Over
+             * @description The day it was made up; null: not by the end
+             */
+            over: string | null;
         };
         /** Family */
         Family: {
@@ -16628,7 +16913,7 @@ export interface components {
             /** Today Seen */
             today_seen?: number | null;
             /** Planner Seen */
-            planner_seen?: ("market" | "home" | "compare" | "withdraw" | "equity" | "track")[];
+            planner_seen?: ("market" | "hindsight" | "home" | "compare" | "withdraw" | "equity" | "track")[];
             /**
              * Start Symbol
              * @default AAPL
@@ -17066,6 +17351,241 @@ export interface components {
             total_return: number;
             /** Cagr */
             cagr: number | null;
+        };
+        /** HindsightRequest */
+        HindsightRequest: {
+            /** Assets */
+            assets: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * Deposit Currency
+             * @description Of every deposit; a dollar one is worth its day's rate
+             * @default ILS
+             * @enum {string}
+             */
+            deposit_currency: "USD" | "ILS";
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            buy: components["schemas"]["RhythmIn"];
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            switch: components["schemas"]["RhythmIn"];
+            /**
+             * Least Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            least_months: number;
+            /**
+             * Most Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            most_months: number;
+            /**
+             * @default {
+             *       "source": "rate",
+             *       "rate_pct": 0,
+             *       "spread_pct": 0,
+             *       "deposit": false,
+             *       "managed": true
+             *     }
+             */
+            cash: components["schemas"]["CashIn"];
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0.08,
+             *       "sell_pct": 0.06,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0,
+             *       "least_commission": 0,
+             *       "conversion_pct": 0
+             *     }
+             */
+            costs: components["schemas"]["CostsIn"];
+            /**
+             * Whole Shares
+             * @default false
+             */
+            whole_shares: boolean;
+            /**
+             * @default {
+             *       "base": "nominal"
+             *     }
+             */
+            taxes: components["schemas"]["SaleTaxesIn"];
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+        };
+        /** HindsightResponse */
+        HindsightResponse: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Exact
+             * @description No plan under the same limits leaves more
+             */
+            exact: boolean;
+            /**
+             * Bound
+             * @description No plan under the same limits leaves more than this; null: not known
+             */
+            bound: number | null;
+            route: components["schemas"]["HindsightSide"];
+            /** @description Every deposit split evenly between the stocks, held */
+            even: components["schemas"]["HindsightSide"];
+            /** @description Every deposit in the S&P 500, held */
+            index: components["schemas"]["HindsightSide"] | null;
+            /**
+             * Index Symbol
+             * @default SPY
+             */
+            index_symbol: string;
+            /**
+             * Steps
+             * @description From the deposits to the final sum
+             */
+            steps: components["schemas"]["HindsightStep"][];
+            /** Stocks */
+            stocks: components["schemas"]["StockOut"][];
+            /** Actions */
+            actions: components["schemas"]["ActionOut"][];
+            /** Fx Source */
+            fx_source: ("boi" | "yahoo" | "official") | null;
+            /** Usd Ils Last */
+            usd_ils_last: number | null;
+        };
+        /**
+         * HindsightSide
+         * @description The final numbers of one way to invest the deposits (``app.hindsight.summary``).
+         */
+        HindsightSide: {
+            /** Deposited */
+            deposited: number;
+            /**
+             * Final
+             * @description Net: after every cost and tax, all of it sold
+             */
+            final: number;
+            /** Profit */
+            profit: number;
+            /**
+             * Real
+             * @description The final sum in shekels of the first deposit's day
+             */
+            real: number;
+            /** Before Tax */
+            before_tax: number;
+            /**
+             * Costs
+             * @description Every fee and commission
+             */
+            costs: number;
+            /** Taxes */
+            taxes: number;
+            /**
+             * Yearly
+             * @description The fixed yearly return that leaves the same sum
+             */
+            yearly: number | null;
+            /** Yearly Real */
+            yearly_real: number | null;
+            /** Yearly Before Tax */
+            yearly_before_tax: number | null;
+            /**
+             * Yearly Before Costs
+             * @description Before every cost and tax
+             */
+            yearly_before_costs: number | null;
+            /**
+             * Weighted
+             * @description The time-weighted return a year
+             */
+            weighted: number;
+            fall: components["schemas"]["FallOut"] | null;
+            best_year: components["schemas"]["YearOut"] | null;
+            worst_year: components["schemas"]["YearOut"] | null;
+            /** Months Up */
+            months_up: number | null;
+            /** Purchases */
+            purchases: number;
+            /** Sales */
+            sales: number;
+            /** Days Held */
+            days_held: number | null;
+            /**
+             * In Cash
+             * @description The share of the time in cash, by the money
+             */
+            in_cash: number;
+            /**
+             * Best Symbol
+             * @description The stock that made the most
+             */
+            best_symbol: string | null;
+            /**
+             * Best Share
+             * @description Of what all of them and the cash made
+             */
+            best_share: number | null;
+        };
+        /** HindsightStep */
+        HindsightStep: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "price" | "dollar" | "dividends" | "cash" | "deposit_fee" | "commission" | "conversion" | "management" | "monthly" | "dividend_tax" | "gains_tax" | "set_off";
+            /** Amount */
+            amount: number;
         };
         /** Histogram */
         Histogram: {
@@ -18221,6 +18741,21 @@ export interface components {
             toggled: number | null;
             /** Why */
             why: string | null;
+        };
+        /**
+         * InsteadOut
+         * @description What the best stock did until the next decision, before costs and tax.
+         */
+        InsteadOut: {
+            /** Symbol */
+            symbol: string;
+            /** Change */
+            change: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
         };
         /**
          * Interval
@@ -31448,6 +31983,30 @@ export interface components {
             };
             usage: components["schemas"]["Usage"];
         };
+        /**
+         * RhythmIn
+         * @description How often one may decide; the plan's first day always counts.
+         */
+        RhythmIn: {
+            /**
+             * Every Months
+             * @description 0: the first day only
+             * @default 12
+             */
+            every_months: number;
+            /**
+             * Month
+             * @description A calendar month it falls in; null: from the first day
+             * @default 1
+             */
+            month: number | null;
+            /**
+             * Deposits
+             * @description On every deposit's day too
+             * @default false
+             */
+            deposits: boolean;
+        };
         /** RiskBacktest */
         RiskBacktest: {
             /**
@@ -32395,6 +32954,19 @@ export interface components {
              * @description What reached the hand, after the sell commission
              */
             amount: number;
+        };
+        /**
+         * SaleTaxesIn
+         * @description The tax of each sale; null: Settings > Planner's rates and Settings > Tax's losses.
+         */
+        SaleTaxesIn: {
+            /** Gains Pct */
+            gains_pct?: number | null;
+            /** Dividend Pct */
+            dividend_pct?: number | null;
+            /** @default nominal */
+            base: components["schemas"]["TaxBase"];
+            losses?: components["schemas"]["LossSettings"] | null;
         };
         /**
          * Sample
@@ -35589,7 +36161,7 @@ export interface components {
              * @default market
              * @enum {string}
              */
-            planner: "market" | "home" | "compare" | "withdraw" | "equity" | "track" | "last";
+            planner: "market" | "hindsight" | "home" | "compare" | "withdraw" | "equity" | "track" | "last";
             /**
              * Agents
              * @default home
@@ -35733,6 +36305,38 @@ export interface components {
              * @description Notes made
              */
             notes: number;
+        };
+        /**
+         * StockOut
+         * @description What one stock, the cash or the account itself made; the rows add up to the profit.
+         */
+        StockOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "stock" | "cash" | "account";
+            /** Purchases */
+            purchases: number;
+            /** Days Held */
+            days_held: number | null;
+            /** Price */
+            price: number;
+            /** Dollar */
+            dollar: number;
+            /**
+             * Income
+             * @description Dividends, or the cash's interest
+             */
+            income: number;
+            /** Costs */
+            costs: number;
+            /** Taxes */
+            taxes: number;
+            /** Total */
+            total: number;
         };
         /** StockRow */
         StockRow: {
@@ -40929,6 +41533,13 @@ export interface components {
              */
             do: "write_out";
         };
+        /** YearOut */
+        YearOut: {
+            /** Year */
+            year: number;
+            /** Change */
+            change: number;
+        };
         /** YearRow */
         YearRow: {
             /** Year */
@@ -44372,6 +44983,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_api_planner_hindsight_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HindsightRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HindsightResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_job_api_planner_hindsight_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HindsightRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_job_result_api_planner_hindsight_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HindsightResponse"];
                 };
             };
             /** @description Validation Error */

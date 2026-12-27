@@ -519,7 +519,7 @@ def test_it_agrees_with_the_search_only_where_nothing_was_left_out() -> None:
 # ---------------------------------------------------------------- what adds up on every day
 
 
-@pytest.mark.parametrize("cash", [Cash(), Cash(0.05, deposit=True)])
+@pytest.mark.parametrize("cash", [Cash(0.02), Cash(0.05, deposit=True)])
 def test_the_net_line_is_the_plan_ended_on_that_day(cash: Cash) -> None:
     """On a day in every fortnight: the same orders, the plan ending there."""
     assets, cpi = world(9, 4, START, 3)

@@ -94,7 +94,7 @@ def test_the_tax_of_a_switch_can_cost_more_than_the_better_stock_adds() -> None:
 
 def test_cash_when_nothing_rises_and_between_two_holdings() -> None:
     fall = Plan([stock("A", -0.3, -0.1)], [Deposit(START, 1000.0)], add_months(START, 24), YEARLY,
-                YEARLY, Fees())  # fmt: skip
+                YEARLY, Fees(), cash=Cash(0.02))  # fmt: skip
     waits = find(fall, FLAT)
     length = (day_number(fall.end) - day_number(START)) / 365.25
     assert years(waits, fall) == [("cash", 0, 2)]
@@ -203,6 +203,7 @@ def test_a_switch_calendar_of_its_own() -> None:
         buy=YEARLY,
         switch=Rhythm(0),
         fees=Fees(),
+        cash=Cash(0.02),
     )
     route = find(plan, FLAT)  # B kept for two years: 1.35; or cash, then B: 1.015 x 1.375
     assert route.final == pytest.approx(1000 * 1.015 * 1.375, rel=1e-4)
@@ -249,7 +250,8 @@ def test_a_loss_the_search_did_not_use_widens_the_bound() -> None:
     for the tax. What its loss could save is in the bound only."""
     a = stock("A", -0.03)
     paid = replace(a, factor=np.exp(np.linspace(-0.1, 0.0, len(a.days))))
-    plan = Plan([paid], [Deposit(START, 1000.0)], add_months(START, 12), fees=Fees())
+    plan = Plan([paid], [Deposit(START, 1000.0)], add_months(START, 12), fees=Fees(),
+                cash=Cash(0.02))  # fmt: skip
     route = find(plan, FLAT)
     (held,) = route.holdings
     assert (held.asset, route.exact) == (0, False)

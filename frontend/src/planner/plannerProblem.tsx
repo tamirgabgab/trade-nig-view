@@ -33,6 +33,13 @@ export const PROBLEM_FIELDS: Record<string, [id: string, name: string, verb: str
     home_end: ['planner-home-end', 'Sold on', '', 'home'],
     home_equity: ['planner-home-equity', 'Equity', '', 'home'],
     home_tracks: ['planner-home-tracks', 'the mortgage tracks', '', 'home'],
+    hindsight_start: [
+      'planner-hindsight-start',
+      'the first deposit’s date',
+      'Start on',
+      'hindsight',
+    ],
+    hindsight_end: ['planner-hindsight-end', 'The plan ends on', 'End on', 'hindsight'],
     contents: ['planner-compare-contents', 'what each option holds', '', 'compare'],
   };
 

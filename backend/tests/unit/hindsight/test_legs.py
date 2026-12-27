@@ -95,20 +95,20 @@ def kept(cash: Cash, taxes: Taxes | None = None, fee: float = 0.0, rise: float =
 
 def test_the_fund_and_the_deposit() -> None:
     grown = 1.02**4
-    assert kept(Cash()) == pytest.approx(1 + 0.75 * (grown - 1))
-    assert kept(Cash(deposit=True)) == pytest.approx(1 + (1 - DEPOSIT_TAX) * (grown - 1))
+    assert kept(Cash(0.02)) == pytest.approx(1 + 0.75 * (grown - 1))
+    assert kept(Cash(0.02, deposit=True)) == pytest.approx(1 + (1 - DEPOSIT_TAX) * (grown - 1))
     # By the law the fund is taxed above the CPI: nothing when prices rose more than it.
     law = Taxes(base=TaxBase.LAW)
-    assert kept(Cash(), law) == pytest.approx(grown)
+    assert kept(Cash(0.02), law) == pytest.approx(grown)
     assert kept(Cash(0.05), law) == pytest.approx(1.05**4 - 0.25 * (1.05**4 - 1.03**4))
     # A deposit's interest is taxed as paid on every base.
-    assert kept(Cash(deposit=True), law) == pytest.approx(kept(Cash(deposit=True)))
+    assert kept(Cash(0.02, deposit=True), law) == pytest.approx(kept(Cash(0.02, deposit=True)))
 
 
 def test_the_account_s_fee_on_cash() -> None:
     left = (1.02 * 0.995) ** 4
-    assert kept(Cash(), fee=0.005) == pytest.approx(1 + 0.75 * (left - 1))
-    assert kept(Cash(managed=False), fee=0.005) == pytest.approx(kept(Cash()))
+    assert kept(Cash(0.02), fee=0.005) == pytest.approx(1 + 0.75 * (left - 1))
+    assert kept(Cash(0.02, managed=False), fee=0.005) == pytest.approx(kept(Cash(0.02)))
     # A fund that yields less than the fee is left alone.
     assert (kept(Cash(0.004), fee=0.005), kept(Cash(0.0))) == (1.0, 1.0)
 
