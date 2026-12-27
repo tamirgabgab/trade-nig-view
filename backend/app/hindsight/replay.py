@@ -746,7 +746,9 @@ def _aim(
         home = float(cost[asset]) * share
         rest -= home
         if asset == CASH:
-            account.wait(home, d, int(account.days[-1]))
+            until = NEXT if target.waits else int(account.days[-1])
+            account.actions.append(Action(int(account.days[d]), "wait", CASH, home, until=until))
+            account.wait(home, d, until)
         else:
             rest += account.buy(asset, home, float(straight[asset]), d, account.leaves[asset])
     if rest > DUST * max(shekels, 1.0):

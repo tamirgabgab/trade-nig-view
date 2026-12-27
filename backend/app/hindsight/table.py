@@ -81,11 +81,12 @@ def table(plan: Plan, at: Nodes, cpi: CpiPath) -> Table:
         leg = legs(asset, at.days, at.buys, at.sells, fees=plan.fees, taxes=plan.taxes, cpi=cpi)
         can = held_long(plan, asset, at)
         net[a], tax[a], loss[a] = (np.where(can, x, 0.0) for x in (leg.net, leg.tax, leg.loss))
-    taxes = plan.taxes
+    taxes, set_off = plan.taxes, plan.taxes.losses.set_off
     return Table(
         cash, net, tax, loss, at.buys, at.sells,
         np.array([a.foreign for a in plan.assets], dtype=bool), 1.0 - plan.conversion,
-        taxes.gains if taxes.losses.set_off else 0.0, max(taxes.gains, taxes.dividend), later,
+        taxes.gains if set_off else 0.0,
+        max(taxes.gains, taxes.dividend) if set_off else 0.0, later,
     )  # fmt: skip
 
 
@@ -152,7 +153,9 @@ def wait(t: Table, f: FloatArray, i: int) -> tuple[float, int]:
 
 
 def follow(t: Table, plan: Plan, at: Nodes, choices: Choices, bound: float | None) -> Route:
-    """The deposits along ``choices``."""
+    """The deposits along ``choices``. With no conversion fee dollars are shekels, so a purchase is
+    split alike whatever paid for it, a loss's returned tax too; with one, the shares of a day's
+    shekels make up for what its dollars did not buy, and that tax is split by them."""
     last = len(at.days) - 1
     row = {int(node): k for k, node in enumerate(t.buys)}
     column = {int(node): k for k, node in enumerate(t.sells)}
@@ -161,6 +164,8 @@ def follow(t: Table, plan: Plan, at: Nodes, choices: Choices, bound: float | Non
     orders: list[Order] = []
     for i in range(last):
         day, home, abroad = int(at.days[i]), float(shekels[i]), float(dollars[i])
+        if t.keep == 1.0:
+            home, abroad = home + abroad, 0.0
         into: dict[tuple[int, int], list[float]] = {}  # the sum put in, and the fee on it
         turned: dict[tuple[int, int], float] = {}  # dollars into shekels, by what they go to
         for a, j, share in choices.of_dollars.get(i, [(CASH, i, 1.0)]) if abroad > 0.0 else []:

@@ -68,6 +68,11 @@ Split = Literal["one", "range", "fixed", "best"]
 #: to what is under its share, and nothing is sold; on every switch day, by selling and buying; or
 #: on one where some share is off by more than the band.
 Keep = Literal["purchase", "money", "always", "band"]
+#: The kinds of limit two of which may not go together (``search.CLASHES``).
+Limit = Literal[
+    "switches", "stocks", "standing", "apart", "invested", "holding", "range", "least", "kept",
+    "shares",
+]  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +97,11 @@ class Limits:
     apart: int = 0
     #: No waiting in cash once one may buy.
     invested: bool = False
+
+    @property
+    def any(self) -> bool:
+        """Whether something is limited."""
+        return self != Limits(keep=self.keep, band=self.band)
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,3 +155,5 @@ class Target:
     sell: bool = False
     #: Sell only when some share is off by more than this.
     band: float = 0.0
+    #: Its cash is only waiting: the next purchase may use it.
+    waits: bool = False
