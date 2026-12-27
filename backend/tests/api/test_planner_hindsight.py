@@ -55,11 +55,51 @@ def test_every_number_adds_up(client: TestClient) -> None:
     )
     assert sum(s["total"] for s in got["stocks"]) == pytest.approx(route["profit"])
     assert route["before_tax"] - route["taxes"] == pytest.approx(route["final"])
-    # The best route is never below the plain ways the same limits allow.
-    assert route["final"] >= max(got["even"]["final"], got["index"]["final"])
     assert {got["even"]["deposited"], got["index"]["deposited"]} == {route["deposited"]}
     # 50,000 and a thousand on every first of a month until the last day with prices.
     assert (got["first"], got["end"], route["deposited"]) == ("2021-03-01", "2026-11-20", 116_000)
+
+
+def test_the_plain_ways_buy_on_each_deposit_s_day(client: TestClient) -> None:
+    """They pass a route that may buy once a year; none passes one that buys with every deposit
+    from a list that holds the index."""
+    spy = {"assets": [{"symbol": "SPY"}], "deposits": [{"date": "2021-03-01", "amount": 1000}]}
+    waits = run(client, **spy)
+    assert waits["exact"] is True
+    assert waits["even"]["final"] > waits["route"]["final"]
+    often = {"every_months": 12, "deposits": True}
+    with_all = run(client, assets=[*STOCKS, {"symbol": "SPY"}], buy=often)
+    best = with_all["route"]["final"]
+    assert best >= max(with_all["even"]["final"], with_all["index"]["final"])
+
+
+def test_the_change_of_whole_shares_is_not_a_stay_in_cash(client: TestClient) -> None:
+    got = run(
+        client, assets=[{"symbol": "SPY"}], recurring=[], whole_shares=True,
+        buy={"every_months": 3}, switch={"every_months": 3},
+    )  # fmt: skip
+    kept = [r for r in got["actions"] if r["kind"] == "kept"]
+    assert any(0 < r["cash"] < 0.05 * r["net"] for r in kept)
+    assert all(r["symbols"] == ["SPY"] for r in kept)
+    waiting = [r for r in got["actions"] if r["kind"] == "to_cash"]
+    for r in got["actions"]:
+        if r["kind"] == "stayed":
+            assert any(w["date"] < r["date"] < w["until"] for w in waiting)
+
+
+def test_an_assumed_yield_counts_in_what_the_best_stock_did(client: TestClient) -> None:
+    def meanwhile(dividend: float) -> dict[str, float]:
+        rows = run(
+            client, assets=[{"symbol": "NVDA", "dividend_yield_pct": dividend}], recurring=[],
+        )["actions"]  # fmt: skip
+        years = {r["date"]: r["instead"] for r in rows if r["instead"]}
+        return {day: x["change"] for day, x in years.items() if x["until"][5:7] == "01"}
+
+    plain, paid = meanwhile(0), meanwhile(4)
+    both = plain.keys() & paid.keys()  # a yield also moves years out of cash
+    assert both
+    for day in both:
+        assert paid[day] == pytest.approx((1 + plain[day]) * 1.04 - 1, abs=1e-3)
 
 
 def test_the_rows_can_be_followed(client: TestClient) -> None:
@@ -143,6 +183,9 @@ def test_the_deposits(client: TestClient) -> None:
     assert len(put(every=1, unit="years")) == 1
     assert [a for _, a in put(count=3, raise_pct=10, raise_sum=5)] == pytest.approx([100, 115, 131])
     assert [a for _, a in put(count=4, amounts=[100, 0, 50])] == [100, 50, 50]
+    # A count that runs past the plan's end, and past the last year there is.
+    assert put(every=10, unit="years", count=1000) == put(count=1)
+    assert len(put(count=600, raise_pct=5)) == 12
 
 
 def test_deposits_in_dollars(client: TestClient) -> None:

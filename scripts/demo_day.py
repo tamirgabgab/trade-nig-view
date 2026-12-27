@@ -1780,13 +1780,15 @@ def _constant_rates(api: Api) -> str:
 
 
 def _hindsight(api: Api) -> str:
-    """The best route in hindsight (MX3a) on your bars: its steps add up, its last row is the final
-    sum, no plainer way passes it, and twice the deposits leave twice the sum."""
+    """The best route in hindsight (MX3a) on your bars, buying with every deposit as the plain ways
+    beside it do: its steps add up, its last row is the final sum, neither of them passes it, and
+    twice the deposits leave twice the sum."""
     path = "/planner/hindsight"
     body: dict[str, Any] = {
         "assets": [{"symbol": s} for s in ("AAPL", "MSFT", "SPY")],
         "deposits": [{"date": "2022-01-03", "amount": 100_000}],
         "recurring": [{"start": "2022-02-01", "amount": 1000}],
+        "buy": {"every_months": 12, "deposits": True},
     }
     got = api.post(path, body)
     route = got["route"]

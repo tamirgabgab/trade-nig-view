@@ -7483,7 +7483,7 @@ export interface components {
         };
         /**
          * ActionOut
-         * @description What was done on a day. ``stayed``: a decision that left money in cash and bought nothing;
+         * @description What was done on a day. ``stayed``: a decision that left waiting money in cash;
          *     ``kept``: one that left every stock as it was.
          */
         ActionOut: {
@@ -17480,7 +17480,7 @@ export interface components {
              */
             bound: number | null;
             route: components["schemas"]["HindsightSide"];
-            /** @description Every deposit split evenly between the stocks, held */
+            /** @description Every deposit split evenly between the stocks on its own day, held: it waits for no decision, so it can pass a route whose deposits do */
             even: components["schemas"]["HindsightSide"];
             /** @description Every deposit in the S&P 500, held */
             index: components["schemas"]["HindsightSide"] | null;

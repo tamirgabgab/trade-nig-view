@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import styles from './DateField.module.css';
 import fieldStyles from './Field.module.css';
+import { amountMark } from './formatNumber.ts';
 import { useHeldSubmit } from './useHeldSubmit.ts';
 
 /**
@@ -21,6 +22,7 @@ export function PatternField({
   format = (v) => v,
   mask = (next) => next,
   optional = false,
+  amount = false,
   className,
 }: {
   /** The accessible name. */
@@ -38,6 +40,8 @@ export function PatternField({
   mask?: (next: string, previous: string) => string;
   /** Can be emptied ('' then means none). */
   optional?: boolean;
+  /** It holds amounts: dots while Hide amounts is on, as NumberInput's. */
+  amount?: boolean;
   className?: string | undefined;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -85,6 +89,7 @@ export function PatternField({
         data-refused={problem === null ? undefined : ''}
         placeholder={placeholder}
         value={text}
+        data-amount={amount ? amountMark(value) : undefined}
         onChange={(event) => {
           const next = mask(event.target.value, text);
           setDraft(next);

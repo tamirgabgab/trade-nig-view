@@ -20232,7 +20232,7 @@
           "net"
         ],
         "title": "ActionOut",
-        "description": "What was done on a day. ``stayed``: a decision that left money in cash and bought nothing;\n``kept``: one that left every stock as it was."
+        "description": "What was done on a day. ``stayed``: a decision that left waiting money in cash;\n``kept``: one that left every stock as it was."
       },
       "ActionRow": {
         "properties": {
@@ -41770,7 +41770,7 @@
           },
           "even": {
             "$ref": "#/components/schemas/HindsightSide",
-            "description": "Every deposit split evenly between the stocks, held"
+            "description": "Every deposit split evenly between the stocks on its own day, held: it waits for no decision, so it can pass a route whose deposits do"
           },
           "index": {
             "anyOf": [

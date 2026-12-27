@@ -151,7 +151,8 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
       <h2 className={styles.heading}>The final numbers</h2>
       <p className={styles.note}>
         On the same deposits, costs and tax. Equal split: every deposit is split evenly between the
-        stocks and held. S&P 500: every deposit in {result.index_symbol}, held.
+        stocks and held. S&P 500: every deposit in {result.index_symbol}, held. Both buy on each
+        deposit’s own day, so they can pass a route whose deposits wait long for a decision.
       </p>
       <PlannerTable label="The final numbers" columns={columns} rows={MEASURES} />
       <PlannerHeading csv="hindsight stocks" rows={result.stocks} fields={STOCK_FIELDS}>

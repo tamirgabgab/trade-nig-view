@@ -68,7 +68,7 @@ from app.planner.deposits import (
     months_between,
 )
 from app.planner.inflation import CpiPath
-from app.planner.market import AssetData, Fees, PlanError, TaxBase, Taxes
+from app.planner.market import DAYS_PER_YEAR, AssetData, Fees, PlanError, TaxBase, Taxes
 from app.planner.notes import Assumption, Noted
 
 router = APIRouter(tags=["planner"])
@@ -102,17 +102,16 @@ class EveryIn(BaseModel):
     )
 
     def until(self, end: dt.date) -> Recurring:
-        """The deposits, those until the plan's ``end`` counted when no count is given."""
+        """The deposits until the plan's ``end``, at most ``count`` of them when one is given."""
         days = {"days": self.every, "weeks": 7 * self.every}.get(self.unit)
         months = self.every * (12 if self.unit == "years" else 1)
-        if self.count:
-            count = self.count
-        elif self.start > end:
+        if self.start > end:
             count = 0
         elif days is None:
             count = months_between(self.start, end) // months + 1
         else:
             count = (end - self.start).days // days + 1
+        count = min(count, self.count or count)
         return Recurring(
             self.start, self.amount, months, count, self.indexed, every_days=days,
             growth=self.raise_pct / 100, step=self.raise_sum, yearly=self.raise_yearly,
@@ -298,7 +297,7 @@ class InsteadOut(BaseModel):
 
 
 class ActionOut(BaseModel):
-    """What was done on a day. ``stayed``: a decision that left money in cash and bought nothing;
+    """What was done on a day. ``stayed``: a decision that left waiting money in cash;
     ``kept``: one that left every stock as it was."""
 
     date: dt.date
@@ -325,7 +324,10 @@ class HindsightResponse(Noted):
         description="No plan under the same limits leaves more than this; null: not known"
     )
     route: HindsightSide
-    even: HindsightSide = Field(description="Every deposit split evenly between the stocks, held")
+    even: HindsightSide = Field(
+        description="Every deposit split evenly between the stocks on its own day, held: it "
+        "waits for no decision, so it can pass a route whose deposits do"
+    )
     index: HindsightSide | None = Field(description="Every deposit in the S&P 500, held")
     index_symbol: str = INDEX
     steps: list[HindsightStep] = Field(description="From the deposits to the final sum")
@@ -430,9 +432,10 @@ def _stocks(done: Replay, names: Sequence[str]) -> list[StockOut]:
 
 
 def _worth(asset: AssetData, day: int) -> float:
-    """A unit in shekels with its dividends, on the last bar by ``day``."""
+    """A unit in shekels with its dividends, an assumed yield's too, on the last bar by ``day``."""
     bar = max(int(np.searchsorted(asset.days, day, "right")) - 1, 0)
-    return float(asset.close[bar] * asset.factor[bar] * asset.fx[bar])
+    paid = (1.0 + asset.dividend_yield) ** (float(asset.days[bar]) / DAYS_PER_YEAR)
+    return float(asset.close[bar] * asset.factor[bar] * asset.fx[bar] * paid)
 
 
 def _instead(assets: Sequence[AssetData], day: int, until: int) -> InsteadOut | None:
@@ -492,11 +495,13 @@ def _actions(done: Replay, plan: Plan) -> list[ActionOut]:
             continue
         d = day - int(done.days[0])
         held, cash = np.flatnonzero(done.values[:CASH, d] > 0.0), float(done.values[CASH, d])
+        # Money the route left in cash past this day; not the change of whole shares.
+        waits = any(x.kind == "wait" and x.day < day < x.until for x in done.actions)
         rows.append(
             ActionOut(
-                date=_date(day), kind="stayed" if cash > 0.0 else "kept",
+                date=_date(day), kind="stayed" if waits else "kept",
                 symbols=[names[k] for k in held.tolist()], cash=cash, net=float(done.net[d]),
-                instead=instead(day) if cash > 0.0 else None,
+                instead=instead(day) if waits else None,
             )
         )  # fmt: skip
     return sorted(rows, key=lambda r: r.date)

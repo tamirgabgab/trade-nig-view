@@ -47,7 +47,7 @@ const CHANGES: readonly (readonly [Change, string])[] = [
 
 const readList = (text: string) =>
   readAmounts(text) === null
-    ? { problem: 'Amounts with a comma between them: 1000, 1500, 800.' }
+    ? { problem: 'Type amounts with a comma and a space between them: 1000, 1500, 800.' }
     : { value: text.trim() };
 
 /** When and how much is put in: one-off deposits, repeated ones, and the plan's end (MX3a). */
@@ -151,7 +151,7 @@ export function HindsightMoney() {
       {fieldError('planner-hindsight-start', startProblem)}
       <div className={own.buttons}>
         <Button
-          disabled={deposits.length >= MOST_DEPOSITS}
+          disabled={deposits.length >= SHOWN}
           onClick={() => {
             update({ deposits: [...deposits, { date: '', amount: 10_000 }] });
           }}
@@ -218,6 +218,7 @@ function EveryRow({
   onRemove: () => void;
 }) {
   const id = String(n);
+  const amounts = row.change === 'list' ? readAmounts(row.amounts) : null;
   return (
     <fieldset className={own.every}>
       <legend>
@@ -360,12 +361,19 @@ function EveryRow({
                 label={`Amounts ${id}`}
                 placeholder="1000, 1500, 800"
                 parse={readList}
+                amount
                 value={row.amounts}
                 onChange={(amounts) => {
                   onChange({ amounts });
                 }}
               />
             </label>
+            {amounts !== null && (
+              <p className={[styles.note, styles.wide].join(' ')}>
+                Read as {amounts.map((a) => format(a, 'money', { currency: unit })).join(', then ')}
+                .
+              </p>
+            )}
             <label className={[panel.check, styles.wide].join(' ')}>
               <input
                 type="checkbox"
@@ -395,11 +403,12 @@ function PasteDeposits() {
       return;
     }
     const { form, update } = useHindsightStore.getState();
-    if (form.deposits.length + rows.length > MOST_DEPOSITS) {
+    const dated = form.deposits.filter((d) => d.date !== '');
+    if (dated.length + rows.length > MOST_DEPOSITS) {
       setProblem(`At most ${format(MOST_DEPOSITS, 'count')} deposits.`);
       return;
     }
-    update({ deposits: [...form.deposits, ...rows].sort((a, b) => a.date.localeCompare(b.date)) });
+    update({ deposits: [...dated, ...rows].sort((a, b) => a.date.localeCompare(b.date)) });
     setText('');
     setProblem(null);
   };
@@ -412,6 +421,7 @@ function PasteDeposits() {
           aria-label="Dates and amounts"
           aria-invalid={problem !== null || undefined}
           aria-describedby={problem === null ? undefined : 'hindsight-paste-error'}
+          data-amount={text === '' ? undefined : ''}
           rows={4}
           spellCheck={false}
           placeholder={`${formatDay('2020-01-15')}  5000`}

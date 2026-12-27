@@ -204,7 +204,7 @@ input:is([type='number'], [inputmode='decimal'], [inputmode='numeric']) {
 
 /* Hide amounts (QW5, ADR 0254): a field that holds one shows four dots, however long the number
    is, until it is edited. */
-:root[data-amounts-hidden] input[data-amount]:not(:focus) {
+:root[data-amounts-hidden] :is(input, textarea)[data-amount]:not(:focus) {
   --dot: radial-gradient(circle, var(--color-text) 2px, transparent 2.5px);
   color: transparent;
   background-image: var(--dot), var(--dot), var(--dot), var(--dot);

@@ -212,8 +212,8 @@ The most a list of stocks could have left on your deposits, had every decision b
 commission, fee and tax, and what was bought and sold on the way. It knows the future, so it is a **ceiling for the
 past**: not a forecast, not a plan and not advice.
 
-- **Use the Market plan's inputs** copies the Market tab's stocks, deposits, dates, costs and tax; **Undo** in the
-  toast puts yours back. A commission that is 0 there keeps the one here.
+- **Use the Market plan's inputs** copies the Market tab's stocks, deposits, dates, costs and tax; the toast names what it
+  could not copy (the Equity tab's sales, a deposit rule), and its **Undo** puts yours back. A commission that is 0 there keeps the one here.
 - **Money:**
   - **Deposits in:** shekels or dollars; a dollar deposit is worth its own day's rate, and the results are in shekels.
   - **Deposit date 1**, **Deposit amount 1**, **Remove deposit 1**, **Add deposit:** one sum at the start is enough.
@@ -221,7 +221,7 @@ past**: not a forecast, not a plan and not advice.
     weeks, months or years), and **Times 1** (0 goes on until the plan ends). **The amount 1** says how it changes: the
     same each time; **Rises** by **Raise % 1**, by **Raise sum 1** or both, once a year or after every deposit
     (**Raised 1**), **And with the CPI, yearly**; or **One amount after another**, typed in **Amounts 1** ("1000, 1500,
-    800"), whose last one repeats unless **The deposits end with the list**. Several rows make periods: 1,000 a month for
+    800": the line under it says how they were read), whose last one repeats unless **The deposits end with the list**. Several rows make periods: 1,000 a month for
     three years, then 5,000 every half year. **Remove repeated deposit 1** drops a row.
   - **Paste exact dates:** a date and an amount on each line of **Dates and amounts**, as copied from a spreadsheet's two
     columns, then **Add these deposits**. More than 30 deposits are shown as one line with **Clear these deposits**.
@@ -260,7 +260,8 @@ The answer, from the top:
   route may do a little better; with whole shares there is no such limit to show.
 - **From the deposits to the final sum:** what the prices, the dollar and the dividends added, and what each fee and tax took.
 - **The final numbers** of the best route beside an **equal split** (every deposit split between the stocks and held) and the
-  **S&P 500** (every deposit in SPY, held), on the same deposits, costs and tax. **Yearly return, net** is the one fixed
+  **S&P 500** (every deposit in SPY, held), on the same deposits, costs and tax. Both buy on each deposit's own day, so
+  they can pass a route whose deposits wait long for a decision. **Yearly return, net** is the one fixed
   yearly return that leaves the same sum on the same deposits; hover a row for what it means.
 - **What each stock made**, with what the cash and the account's own fees did; the rows add up to the net profit.
 - **What was done, by date:** a row for every deposit, purchase, sale and move to cash, with its units, price, rate, costs,

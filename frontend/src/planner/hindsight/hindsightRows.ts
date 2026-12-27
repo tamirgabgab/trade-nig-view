@@ -35,7 +35,7 @@ export const wayRows = (steps: readonly HindsightStep[], side: HindsightSide): W
 ];
 
 /** A number of days as a person says it: years from a year on, else days. */
-const span = (days: number | null) =>
+export const held = (days: number | null) =>
   days === null
     ? '—'
     : days >= 365
@@ -107,7 +107,7 @@ export const MEASURES: Measure[] = [
   },
   { label: 'Purchases', text: (s) => format(s.purchases, 'count') },
   { label: 'Sales', text: (s) => format(s.sales, 'count') },
-  { label: 'A stock was held', text: (s) => span(s.days_held), note: 'By the money put in it' },
+  { label: 'A stock was held', text: (s) => held(s.days_held), note: 'By the money put in it' },
   { label: 'Time in cash', text: (s) => plainPercent(s.in_cash), note: 'By the money' },
   {
     label: 'Made the most',
@@ -117,8 +117,6 @@ export const MEASURES: Measure[] = [
         : `${s.best_symbol}, ${plainPercent(s.best_share)} of it`,
   },
 ];
-
-export const held = span;
 
 /** What was done, in words. */
 export function what(a: HindsightAction): string {

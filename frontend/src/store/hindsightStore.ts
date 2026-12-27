@@ -5,7 +5,8 @@ import { isRecord } from '../api/client.ts';
 import type { HindsightRequest } from '../api/hindsight.ts';
 import { parseDay } from '../components/dateText.ts';
 import { fxField } from './fxChoice.ts';
-import { sameKinds, type PlannerForm } from './plannerStore.ts';
+import { issuerOf, sameKinds, type PlannerForm } from './plannerStore.ts';
+import { useSettingsStore } from './settingsStore.ts';
 
 /** The Planner's most stocks and deposits (`MixIn.assets`, `MAX_DEPOSITS`). */
 export const MOST_STOCKS = 60;
@@ -126,33 +127,51 @@ export const DEFAULT_HINDSIGHT: HindsightForm = {
   inflation: { mode: 'historical', mean: 2.5 },
 };
 
-/** The amounts of a typed list ("1,000; 1500 800"), or null when one is not an amount. A comma is
- *  between two amounts unless exactly three digits follow it. */
+/** Digits in groups of three with a comma between them: 1,000 or 1,250,000. */
+const GROUPED = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+
+/** The amounts of a typed list ("1000, 1500, 800"), or null when it does not read as one. A comma
+ *  with no space after it is a thousands separator where it can be one; a list that is one such
+ *  number may be either ("500,800"), so it is refused. */
 export function readAmounts(text: string): number[] | null {
-  const parts = text
-    .replaceAll(/(\d),(?=\d{3}(?!\d))/g, '$1')
-    .split(/[\s,;₪$]+/)
-    .filter((part) => part !== '');
-  const amounts = parts.map(Number);
-  return amounts.length > 0 && amounts.every((a) => Number.isFinite(a) && a >= 0) ? amounts : null;
+  const parts = text.split(/,(?=\s|$)|[\s;₪$]+/).filter((part) => part !== '');
+  if (parts.length === 1 && GROUPED.test(parts[0] ?? '')) return null;
+  const amounts = parts.flatMap((part) =>
+    GROUPED.test(part) ? [Number(part.replaceAll(',', ''))] : part.split(',').map(readAmount),
+  );
+  return amounts.length > 0 && amounts.every((a) => a >= 0) ? amounts : null;
 }
 
+const readAmount = (text: string) => (/^\d+(\.\d+)?$/.test(text) ? Number(text) : Number.NaN);
+
 /** Rows of a date and an amount, pasted from a spreadsheet or typed; or the first line that is not
- *  one. */
+ *  one (a third column is refused, never joined to the amount). */
 export function readDeposits(text: string): { date: string; amount: number }[] | string {
   const out: { date: string; amount: number }[] = [];
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     if (line.trim() === '') continue;
     const [, day = '', sum = ''] =
-      /^\s*(\d{1,2} [a-z]+ \d{4}|[\d./-]+)[\s,;]+(.+?)\s*$/i.exec(line) ?? [];
+      /^\s*(\d{1,2} [a-z]+ \d{4}|[\d./-]+)[\s,;]+[₪$]?\s*(\d[\d,]*(?:\.\d+)?)\s*[₪$]?\s*$/i.exec(
+        line,
+      ) ?? [];
     const date = parseDay(day);
-    const amount = Number(sum.replaceAll(/[\s,₪$]/g, '') || Number.NaN);
+    const amount = readAmount(sum.replaceAll(',', ''));
     if (date === null || !(amount > 0)) {
       return `Line ${String(index + 1)} is not a date and an amount: ${line.trim()}`;
     }
     out.push({ date, amount });
   }
   return out;
+}
+
+/** What the form still needs before it can run; null: nothing. */
+export function missing({ stocks, deposits, every }: HindsightForm): string | null {
+  if (stocks.length === 0) return 'Add a stock to run.';
+  const empty = every.findIndex((r) => r.change === 'list' && readAmounts(r.amounts) === null);
+  if (empty >= 0) return `Type the amounts of repeated deposit ${String(empty + 1)}.`;
+  return [...deposits.map((d) => d.date), ...every.map((r) => r.start)].some((d) => d !== '')
+    ? null
+    : 'Enter the day of a deposit.';
 }
 
 const rhythm = ({ often, months }: Rhythm, month: number) => ({
@@ -164,6 +183,7 @@ const rhythm = ({ often, months }: Rhythm, month: number) => ({
 /** The API request of a form (rows without a date or an amount are left out). */
 export function toHindsight(form: HindsightForm): HindsightRequest {
   const { cash, costs, taxes, inflation } = form;
+  const settings = useSettingsStore.getState().planner;
   return {
     assets: form.stocks.map((s) => ({
       symbol: s.symbol,
@@ -171,6 +191,7 @@ export function toHindsight(form: HindsightForm): HindsightRequest {
       currency: s.currency,
       dividend_yield_pct: s.dividendYield,
       withheld_abroad_pct: s.withheld,
+      ...issuerOf(s.symbol),
     })),
     use_fx: form.useFx,
     ...fxField('settings'),
@@ -218,7 +239,13 @@ export function toHindsight(form: HindsightForm): HindsightRequest {
       conversion_pct: costs.conversion,
     },
     whole_shares: costs.whole,
-    taxes: { gains_pct: taxes.gains, dividend_pct: taxes.dividend, base: taxes.base },
+    // Settings' as they are now, so a change there marks the results (UI1).
+    taxes: {
+      gains_pct: taxes.gains ?? settings.gains_tax_pct,
+      dividend_pct: taxes.dividend ?? settings.dividend_tax_pct,
+      base: taxes.base,
+      losses: settings.losses,
+    },
     inflation: {
       mode: inflation.mode,
       mean_pct: inflation.mean,
@@ -227,6 +254,12 @@ export function toHindsight(form: HindsightForm): HindsightRequest {
     },
   };
 }
+
+/** What of the Market plan this form cannot hold, for the message after a copy. */
+export const notCopied = ({ equity, rule }: PlannerForm): string[] => [
+  ...(equity ? ['the Equity tab’s sales'] : []),
+  ...(rule.kind === 'as_typed' ? [] : ['the deposit rule']),
+];
 
 /** What the Market plan has, in this form: its stocks, deposits, dates, costs and tax. A commission
  *  Market leaves at zero keeps the one here. */

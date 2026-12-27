@@ -3,7 +3,13 @@ import { useRef, useState } from 'react';
 import { runHindsight, type HindsightResult } from '../../api/hindsight.ts';
 import { isStopped } from '../../api/jobs.ts';
 import { Button } from '../../components/Button.tsx';
-import { fromMarket, toHindsight, useHindsightStore } from '../../store/hindsightStore.ts';
+import {
+  fromMarket,
+  missing,
+  notCopied,
+  toHindsight,
+  useHindsightStore,
+} from '../../store/hindsightStore.ts';
 import { usePlannerStore } from '../../store/plannerStore.ts';
 import styles from '../Planner.module.css';
 import { PlannerError } from '../PlannerError.tsx';
@@ -44,7 +50,8 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
   const inputs = useRef<HTMLFormElement>(null);
   const job = useJob('planner:hindsight', 'Hindsight', 'hindsight');
   useRequestSources();
-  const ready = form.stocks.length > 0;
+  const lacks = missing(form);
+  const ready = lacks === null;
 
   const run = () => {
     const request = toHindsight(form);
@@ -71,10 +78,13 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
     if (field === 'hindsight_end') useHindsightStore.getState().update({ end: day });
   };
   const copy = () => {
+    const market = usePlannerStore.getState().form;
+    const left = notCopied(market);
     undoable(
-      'Copied from the Market plan: its stocks, deposits, dates, costs and tax.',
+      'Copied from the Market plan: its stocks, deposits, dates, costs and tax.' +
+        (left.length === 0 ? '' : ` Not copied: ${left.join(' and ')}.`),
       () => {
-        useHindsightStore.getState().update(fromMarket(usePlannerStore.getState().form, form));
+        useHindsightStore.getState().update(fromMarket(market, form));
       },
       keep,
     );
@@ -121,7 +131,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
             >
               Reset inputs
             </Button>
-            {!ready && <span className={styles.note}>Add a stock to run.</span>}
+            {!ready && <span className={styles.note}>{lacks}</span>}
           </div>
         </form>
       </ProblemContext>

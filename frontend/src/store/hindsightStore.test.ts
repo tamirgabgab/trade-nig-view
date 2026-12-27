@@ -1,7 +1,11 @@
+import { useIssuerStore } from './issuerStore.ts';
 import { DEFAULT_FORM } from './plannerStore.ts';
+import { useSettingsStore } from './settingsStore.ts';
 import {
   DEFAULT_HINDSIGHT,
   fromMarket,
+  missing,
+  notCopied,
   NEW_EVERY,
   readAmounts,
   readDeposits,
@@ -35,8 +39,24 @@ describe('toHindsight', () => {
     expect(sent.switch).toEqual(sent.buy);
     expect(sent.costs).toMatchObject({ buy_pct: 0.08, sell_pct: 0.06, least_commission: 0 });
     expect(sent.cash).toMatchObject({ source: 'rate', rate_pct: 0 });
-    // Settings › Planner fills the rates left to it.
-    expect(sent.taxes).toEqual({ gains_pct: null, dividend_pct: null, base: 'nominal' });
+    // Settings' rates and loss rules, as they are now: a change there is another request.
+    const { planner } = useSettingsStore.getState();
+    expect(sent.taxes).toEqual({
+      gains_pct: planner.gains_tax_pct,
+      dividend_pct: planner.dividend_tax_pct,
+      base: 'nominal',
+      losses: planner.losses,
+    });
+    useSettingsStore.setState({ planner: { ...planner, gains_tax_pct: 30 } });
+    expect(toHindsight(form({})).taxes.gains_pct).toBe(30);
+    useSettingsStore.setState({ planner });
+  });
+
+  it('sends what the user confirmed a stock is to the tax, as Market does', () => {
+    const issuer = { kind: 'fund' as const, country: 'IL' as const };
+    useIssuerStore.setState({ issuers: { AAPL: issuer } });
+    expect(toHindsight(form({})).assets[0]).toMatchObject({ issuer });
+    useIssuerStore.setState({ issuers: {} });
   });
 
   it('sends each rhythm, and a typed rate only when cash earns one', () => {
@@ -81,10 +101,14 @@ describe('toHindsight', () => {
 describe('typed lists', () => {
   it('reads amounts with a comma, a space or a thousands separator', () => {
     expect(readAmounts('1000, 1500, 800')).toEqual([1000, 1500, 800]);
+    expect(readAmounts('1000,1500,800')).toEqual([1000, 1500, 800]);
     expect(readAmounts('₪1,000; 1,500.50 0')).toEqual([1000, 1500.5, 0]);
     expect(readAmounts('10,20')).toEqual([10, 20]);
-    expect(readAmounts('1000, x')).toBeNull();
-    expect(readAmounts('  ')).toBeNull();
+    expect(readAmounts('1000')).toEqual([1000]);
+    // Three amounts, or one of half a billion: refused, not guessed.
+    expect(readAmounts('500,800,900')).toBeNull();
+    for (const bad of ['1000, x', '  ', '1e9', '-5', '1000, -5'])
+      expect(readAmounts(bad)).toBeNull();
   });
 
   it('reads a spreadsheet’s two columns, or names the line it cannot', () => {
@@ -98,6 +122,8 @@ describe('typed lists', () => {
     );
     expect(readDeposits('2020-01-15 -5')).toMatch(/^Line 1/);
     expect(readDeposits('2020-01-15')).toMatch(/^Line 1/);
+    // A third column (a balance) is not more digits of the amount.
+    expect(readDeposits('2020-01-15\t1000\t5000')).toMatch(/^Line 1/);
   });
 });
 
@@ -121,6 +147,31 @@ describe('fromMarket', () => {
     expect(got.end).toBe(DEFAULT_FORM.end);
     const [row] = toHindsight(got).recurring ?? [];
     expect(row).toMatchObject({ every: 3, unit: 'months', count: 40, indexed: true, raise_pct: 0 });
+  });
+});
+
+describe('notCopied', () => {
+  it('names what this form cannot hold', () => {
+    expect(notCopied(DEFAULT_FORM)).toEqual([]);
+    const rule = { ...DEFAULT_FORM.rule, kind: 'dip' as const };
+    expect(notCopied({ ...DEFAULT_FORM, equity: true, rule })).toEqual([
+      'the Equity tab’s sales',
+      'the deposit rule',
+    ]);
+  });
+});
+
+describe('missing', () => {
+  it('says what a form lacks: a stock, a day, or the amounts of a list', () => {
+    expect(missing(DEFAULT_HINDSIGHT)).toBe('Add a stock to run.');
+    expect(missing(form({}))).toBeNull();
+    expect(missing(form({ deposits: [{ date: '', amount: 5 }] }))).toBe(
+      'Enter the day of a deposit.',
+    );
+    const row = { ...NEW_EVERY, start: '2020-01-01' };
+    const list = { ...row, change: 'list' as const };
+    expect(missing(form({ every: [row, list] }))).toBe('Type the amounts of repeated deposit 2.');
+    expect(missing(form({ every: [{ ...list, amounts: '5, 6' }] }))).toBeNull();
   });
 });
 

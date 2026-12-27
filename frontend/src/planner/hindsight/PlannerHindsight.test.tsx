@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { HindsightRequest } from '../../api/hindsight.ts';
-import { DEFAULT_HINDSIGHT, useHindsightStore } from '../../store/hindsightStore.ts';
+import { DEFAULT_HINDSIGHT, NEW_EVERY, useHindsightStore } from '../../store/hindsightStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../../store/plannerStore.ts';
 import { useUiStore } from '../../store/uiStore.ts';
 import { HINDSIGHT, SIDE } from '../../test/hindsightBody.ts';
@@ -130,6 +130,25 @@ describe('PlannerHindsight', () => {
       screen.getByText(/31 deposits, ₪3,100\.00 in all, from 01\/01\/2020 to 31\/01\/2020/),
     ).toBeVisible();
     expect(screen.queryByLabelText('Deposit amount 1')).toBeNull();
+    // A row could not be typed in: no button for one.
+    expect(press('Add deposit')).toBeDisabled();
+  });
+
+  it('holds the run while a list has no amounts, and says how one was read', async () => {
+    const user = userEvent.setup();
+    stubApi({});
+    const every = [{ ...NEW_EVERY, start: '2020-01-01' }];
+    useHindsightStore.setState({ form: { ...DEFAULT_HINDSIGHT, stocks: [AAPL], every } });
+    renderWithQuery(<PlannerHindsight hidden={false} />);
+    expect(press('Run')).toBeEnabled();
+    await user.selectOptions(screen.getByLabelText('The amount 1'), 'One amount after another');
+    expect(press('Run')).toBeDisabled();
+    expect(screen.getByText('Type the amounts of repeated deposit 1.')).toBeVisible();
+    const list = screen.getByLabelText('Amounts 1');
+    await user.type(list, '1000,1500{Enter}');
+    expect(screen.getByText('Read as ₪1,000.00, then ₪1,500.00.')).toBeVisible();
+    expect(press('Run')).toBeEnabled();
+    expect(list).toHaveAttribute('data-amount'); // dots while Hide amounts is on
   });
 });
 

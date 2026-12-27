@@ -53,14 +53,13 @@ test('hindsight: what the best decisions would have left (MX3a)', async ({ page 
   await demoStep(
     page,
     '2254',
-    'The best route is never below the equal split or the S&P 500 beside it',
+    'With one sum at the start, the best route is never below the equal split beside it',
     async () => {
       const row = numbers.getByRole('row', { name: /^Final sum, net/ }).getByRole('cell');
-      const [, best = 0, even = 0, index = 0] = (await row.allInnerTexts()).map((t) =>
+      const [, best = 0, even = 0] = (await row.allInnerTexts()).map((t) =>
         Number(t.replace(/[₪,]/g, '')),
       );
       expect(best).toBeGreaterThanOrEqual(even);
-      expect(best).toBeGreaterThanOrEqual(index);
     },
   );
 

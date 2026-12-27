@@ -219,7 +219,7 @@ const SEED = 1;
 const DEPOSIT_TIME_ZONE = 'Asia/Jerusalem';
 
 /** What the user confirmed the symbol is to the tax; without it the backend suggests. */
-const issuerOf = (symbol: string) => {
+export const issuerOf = (symbol: string) => {
   const issuer = useIssuerStore.getState().issuers[symbol];
   return issuer === undefined ? {} : { issuer };
 };
