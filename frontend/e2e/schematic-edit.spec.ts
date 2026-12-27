@@ -82,6 +82,8 @@ test('LK13: a rule drawn from nothing: the lists, a wire, the block’s line, un
   await held.getByRole('textbox').fill('3');
   await held.getByRole('textbox').press('Enter');
   await expect(text).toHaveValue('rsi(14) < 30 and held(close > sma(20), 3)');
+  // The text is ahead of the drawing, and a click on the drawing before it marks nothing.
+  await expect(block(drawing, 'held(close > sma(20), 3)')).toBeVisible();
   await block(drawing, 'rsi(14) < 30').click();
   await expect(editor).toContainText('True or false, from');
   // The check of the text comes back late, and the drawing under it stays where it is.
