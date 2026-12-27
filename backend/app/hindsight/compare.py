@@ -10,7 +10,8 @@ route a little worse, the earlier one is kept. The one stock alone may end under
 which holds stocks that join later: one stock for all the money is not a split of it.
 
 **How often:** both rhythms at every 24, 12, 6, 3 and 1 months, from every calendar month there is,
-with switches and never sold, under the plan's own limits. The heavy searches (``heavy``) run from
+with switches and never sold, under the plan's own limits and still
+on the deposits' days if it decides on them. The heavy searches (``heavy``) run from
 the plan's own month alone, and a plan of the best days has no months: its spacing changes.
 
 **What each input costs:** the plan searched again without it, so the route may change and the

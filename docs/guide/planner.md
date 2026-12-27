@@ -300,7 +300,7 @@ done and **Cancel**. It is of the run on screen: a new run clears it. Each has i
   stocks that joined on the way, and the page says so when it happens. Your plan and the S&P 500 stand beside the ladder and are not rungs of it.
 - **Compare the rhythms:** decisions every 2 years, year, half year, quarter and month, from every month there is: the best
   month, the middle one and the worst, and what the best leaves when nothing is ever sold. **The months of** draws one
-  rhythm's months. How far the best month is from the worst is luck, not a rule for the next years. A plan whose search is
+  rhythm's months. A plan that buys with every deposit goes on doing so. How far the best month is from the worst is luck, not a rule for the next years. A plan whose search is
   long (the best fixed weights, a range kept on every switch day, a few stocks out of more than 20) or that picks the best
   days runs once for each rhythm. This is the longest of the four: up to a minute or so.
 - **Show what each input costs:** the best route searched again without each cost, tax and limit the plan has, and without the

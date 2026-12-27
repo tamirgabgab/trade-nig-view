@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **MX1, MX2, MX3a, MX3b and MX4 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
-  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md) and [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights. Next: MX5, the ladder and the inputs.
+- Status: **MX1, MX2, MX3a, MX3b, MX4 and MX5 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
+  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md) and [0284](adr/0284-one-thing-changed-at-a-time.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs. Next: MX6, other periods.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -343,9 +343,12 @@ MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can r
 - Left for later: buying an index between two decisions.
 - **Done when:** each method equals the recorded answers of the linear programme, and every range holds the recorded best.
 
-### MX5 — the ladder and the inputs
-- The ladder is nested by definition: a step that allows more can never end lower, and a test holds it.
+### MX5 — the ladder and the inputs (done 2026-12-27, ADR 0284)
+- `compare.py`, `POST /planner/hindsight/compare` and `HindsightCompare.tsx`: the plan again with one thing changed, a job each.
+- The ladder is **not** nested by definition, as this plan had said: a plan that waits for its calendar can end under an equal split. Every rung buys on the deposits' own days, and what the rung before left is a floor. The one best stock alone may end under the equal split.
 - Deposits compared at the same total: once, monthly, quarterly, half-yearly, yearly, each with its profit **and** its yearly return.
+- The user's answers: each comparison on its own click; every rung on the deposits' days; an input's cost is a new search without it; the total and the period from the form.
+- The deposits are drawn before a run (from MX3a).
 
 ### MX6 — other periods
 - The map: start by length, a cell the best plan's yearly real return, and how many times an equal split it is. A cell opens its route.
