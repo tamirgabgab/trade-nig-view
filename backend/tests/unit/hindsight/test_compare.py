@@ -83,6 +83,16 @@ def test_every_rhythm_and_month_is_the_plan_asked_by_itself() -> None:
     assert by["6", 1, True] == pytest.approx(alone(plan, cpi), rel=1e-12)
 
 
+def test_a_rhythm_keeps_the_days_of_the_deposits() -> None:
+    """A plan that buys with every deposit does so at every rhythm: its own row is there."""
+    plan, cpi = short(1, Limits(invested=True))
+    plan = replace(plan, buy=Rhythm(12, 1, deposits=True), switch=Rhythm(12, 1))
+    rows = {(r.key, r.month, r.switches): r.done for r in compare.often(plan, cpi, quiet)}
+    assert rows["12", 1, True].final == pytest.approx(alone(plan, cpi), rel=1e-12)
+    bought = {x.day for x in rows["24", 5, False].actions if x.kind == "buy"}
+    assert len(bought) == len(plan.deposits)
+
+
 def test_a_heavy_search_has_one_month_and_the_best_days_none() -> None:
     plan, cpi = short(0, Limits("best", (0.0,) * COUNT, (0.4,) * COUNT))
     plan = replace(plan, buy=Rhythm(6, 3), switch=Rhythm(6, 3))
@@ -152,6 +162,29 @@ def test_a_route_that_changed_is_said() -> None:
     cpi = CpiPath(np.array([0, 40_000]), np.array([100.0, 100.0]))
     changed = {r.key: r.changed for r in compare.costs(plan, cpi, quiet)}
     assert changed == {"plan": False, "commissions": True, "taxes": False, "all_costs": True}
+
+
+def test_another_split_of_the_same_stocks_is_another_route() -> None:
+    """Not a part that moved by less than half a percent, nor one whole share more."""
+    plan, cpi = short(0, Limits("range", (0.0,) * COUNT, (0.4,) * COUNT))
+    plan = replace(plan, deposits=[Deposit(d.day, 100 * d.amount) for d in plan.deposits])
+    route = search(plan, cpi, quiet)
+    own = replay(plan, route.orders, cpi)
+    day = next(o.day for o in route.orders if o.share == pytest.approx(0.4))
+
+    def moved(by: float, there: Plan = plan) -> bool:
+        first, second = [k for k, o in enumerate(route.orders) if o.day == day][:2]
+        orders = [*route.orders]
+        orders[first] = replace(orders[first], share=orders[first].share - by)
+        orders[second] = replace(orders[second], share=orders[second].share + by)
+        other = replace(route, orders=orders)
+        done = replay(there, orders, cpi)
+        return compare._changed(other, done, route, own)  # pyright: ignore[reportPrivateUsage]
+
+    assert not moved(0.0)
+    assert not moved(0.002)
+    assert moved(0.02)
+    assert not moved(0.0, replace(plan, whole_shares=True))
 
 
 def test_one_sum_put_in_every_way() -> None:

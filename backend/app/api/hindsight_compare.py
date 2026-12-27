@@ -32,7 +32,7 @@ from app.hindsight import compare
 from app.hindsight.spec import Plan
 from app.macro.service import MacroService
 from app.models.settings import Planner
-from app.planner.data import Macro, cpi_path
+from app.planner.data import Macro, cpi_path, rate_on
 from app.planner.deposits import day_number
 from app.planner.market import PlanError
 
@@ -74,11 +74,12 @@ class ScheduleOut(BaseModel):
 
 
 def _undollared(body: HindsightRequest, got: Ready) -> Plan | None:
-    """The plan without the dollar's moves; None: it has none."""
-    if not body.use_fx or not got.dollars:
+    """The plan with the dollar at its first day's rate until the end; None: it has none."""
+    rate = rate_on(got.fx, day_number(got.first))
+    if not body.use_fx or rate is None or not (got.dollars or body.deposit_currency == "USD"):
         return None
     plan = got.plan
-    flat = [replace(a, fx=np.ones(len(a.days))) if a.foreign else a for a in plan.assets]
+    flat = [replace(a, fx=np.full(len(a.days), rate)) if a.foreign else a for a in plan.assets]
     deposits = deposits_of(body.model_copy(update={"use_fx": False}), plan.end, got.cpi, got.fx)
     return replace(plan, assets=flat, deposits=deposits)
 
@@ -158,10 +159,11 @@ def hindsight_deposits(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> ScheduleOut:
-    """Every deposit the form asks for, before a run; with no end, until today."""
+    """Every deposit the form asks for, before a run; until today at the latest, as a run is."""
     asked = filled(body, planner)
     starts = [d.date for d in asked.deposits] + [r.start for r in asked.recurring]
-    end = asked.end or dt.date.today()
+    today = dt.date.today()
+    end = min(asked.end or today, today)
     with refusals():
         if not starts:
             raise PlanError("A plan needs at least one deposit")

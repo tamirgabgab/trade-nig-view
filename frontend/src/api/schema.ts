@@ -1895,7 +1895,7 @@ export interface paths {
         put?: never;
         /**
          * Hindsight Deposits
-         * @description Every deposit the form asks for, before a run; with no end, until today.
+         * @description Every deposit the form asks for, before a run; until today at the latest, as a run is.
          */
         post: operations["hindsight_deposits_api_planner_hindsight_deposits_post"];
         delete?: never;

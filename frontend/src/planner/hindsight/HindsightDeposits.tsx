@@ -52,7 +52,7 @@ export function HindsightDeposits() {
         until={dayOf(until)}
         least={5}
       />
-      {form.end === '' && (
+      {form.end !== until && (
         <p className={styles.note}>Drawn until today. The run stops at the last day with prices.</p>
       )}
     </PlannerFold>

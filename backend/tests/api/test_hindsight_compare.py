@@ -86,6 +86,19 @@ def test_the_dollar_is_no_row_without_one(client: TestClient) -> None:
     assert got["dollar"] == pytest.approx(flat["route"]["final"])
 
 
+def test_the_dollar_at_one_rate(client: TestClient) -> None:
+    """Deposits in dollars into a stock in shekels move with it too, and a least commission in
+    dollars stays one: at one rate all along the row is the plan's own sum."""
+    abroad = {"deposit_currency": "USD", "assets": [{"symbol": "TEVA.TA"}]}
+    got = finals(rows(client, "costs", **abroad))
+    assert got["dollar"] == pytest.approx(run(client, **abroad, use_fx=False)["route"]["final"])
+    # The rate of the first day, and not 1: five dollars are some eighteen shekels.
+    least = finals(rows(client, "costs", costs={"least_commission": 5}))
+    bare = finals(rows(client, "costs", costs={"buy_pct": 0, "sell_pct": 0}))
+    paid = run(client, costs={"least_commission": 5})["route"]["purchases"]
+    assert bare["dollar"] - least["dollar"] > 5 * 2.5 * paid
+
+
 def test_the_same_sum_put_in_another_way(client: TestClient) -> None:
     found = rows(client, "schedules")
     assert [r["key"] for r in found] == ["0", "12", "6", "3", "1"]
@@ -129,5 +142,9 @@ def test_the_deposits_before_a_run(client: TestClient) -> None:
     assert open_end["end"] == dt.date.today().isoformat()
     twice = shown(deposits=[{"date": "2021-01-04", "amount": x} for x in (5, 7)], end="2022-01-01")
     assert (twice["dates"], twice["amounts"], twice["total"]) == (["2021-01-04"], [12], 12)
+    # No further than today, as no run is.
+    late = shown(recurring=form["recurring"], end="2090-01-01")
+    assert late["end"] == open_end["end"]
+    assert len(late["dates"]) == len(open_end["dates"])
     for wrong in ({}, {**form, "end": "2020-01-01"}):
         assert client.post("/api/planner/hindsight/deposits", json=wrong).status_code == 422

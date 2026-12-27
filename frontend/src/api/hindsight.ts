@@ -47,7 +47,7 @@ export const compareHindsight = (request: HindsightRequest, of: HindsightOf, wat
     watch,
   );
 
-/** Every deposit a form asks for, before a run (MX5); with no end, until today. */
+/** Every deposit a form asks for, before a run (MX5), until today at the latest. */
 export const hindsightDeposits = (request: DepositsRequest, signal: AbortSignal) =>
   apiPost(
     '/planner/hindsight/deposits',

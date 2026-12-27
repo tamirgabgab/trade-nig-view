@@ -227,7 +227,7 @@ past**: not a forecast, not a plan and not advice.
     columns, then **Add these deposits**. More than 30 deposits are shown as one line with **Clear these deposits**.
   - **The plan ends on:** left empty, the last day with prices.
   - **All the deposits:** with more than one, a bar for each on its day, how many there are and their total, before
-    anything is run. With no end typed they are drawn until today.
+    anything is run. They are drawn until today at the latest, as a run ends on the last day with prices.
 - **Stocks:** **Tickers to add** takes one or many, with a comma or a space between them; Enter or **Add stocks** adds
   them. **Add a whole list** adds a watchlist, an account's holdings (their names only) or a group of the symbol list.
   Up to 60; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with

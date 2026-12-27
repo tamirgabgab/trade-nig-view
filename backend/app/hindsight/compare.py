@@ -24,6 +24,7 @@ deposit until the end.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from typing import Literal
@@ -41,6 +42,8 @@ Tick = Callable[[float], None]
 #: Months between two decisions, and between two deposits, that are set beside each other.
 RHYTHMS = (24, 12, 6, 3, 1)
 SCHEDULES = (12, 6, 3, 1)
+#: A day's money split otherwise by no more than this is the same split.
+SPLIT = 0.005
 #: From so many stocks on, picking a few of them takes long.
 MANY = 20
 
@@ -126,11 +129,10 @@ def often(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
                 continue
             months = [plan.buy.month] if heavy(plan) else [*range(1, min(every, 12) + 1)]
             for month in months:
-                rhythm = Rhythm(every, month)
-                rows.append(
-                    (every, month, switches,
-                     replace(plan, buy=rhythm, switch=rhythm if switches else Rhythm(0)))
-                )  # fmt: skip
+                # A plan that also decides on each deposit's day goes on doing so.
+                buy = Rhythm(every, month, plan.buy.deposits)
+                switch = Rhythm(every, month, plan.switch.deposits) if switches else Rhythm(0)
+                rows.append((every, month, switches, replace(plan, buy=buy, switch=switch)))
     return [
         Row(str(every), _run(there, cpi, part)[1], month, switches)
         for (every, month, switches, there), part in zip(rows, _parts(tick, len(rows)), strict=True)
@@ -178,20 +180,44 @@ def costs(plan: Plan, cpi: CpiPath, tick: Tick, *, undollared: Plan | None = Non
     rows = [Row("plan", own)]
     for (name, there), part in zip(others, ticks, strict=True):
         found, done = _run(there, cpi, part)
-        changed = _deeds(found) != _deeds(route)
+        changed = _changed(found, done, route, own)
         if name not in ("dollar", "standing") and done.final < own.final:
             done, changed = replay(there, route.orders, cpi, targets=route.targets), False
         rows.append(Row(name, done, changed=changed))
     return rows
 
 
-def _deeds(route: Route) -> set[tuple[int, int, int]]:
-    """What is bought when and until when, or the weights held on each day (whole percents)."""
-    if route.targets:
-        return {
-            (t.day, a, round(100 * w)) for t in route.targets for a, w in enumerate(t.weights) if w
-        }
-    return {(o.day, o.asset, o.until) for o in route.orders}
+def _changed(found: Route, done: Replay, route: Route, own: Replay) -> bool:
+    """Whether something else was bought, or kept until another day, or in another split."""
+    if route.targets or found.targets:
+        return _weights(found) != _weights(route)
+    (now, room), (then, more) = _split(done), _split(own)
+    return any(
+        abs(now.get(key, 0.0) - then.get(key, 0.0)) > SPLIT + max(room, more)
+        for key in now.keys() | then.keys()
+    )
+
+
+def _weights(route: Route) -> set[tuple[int, int, int]]:
+    """The weights held on each day, in whole percents."""
+    return {(t.day, a, round(100 * w)) for t in route.targets for a, w in enumerate(t.weights) if w}
+
+
+def _split(done: Replay) -> tuple[dict[tuple[int, int, int], float], float]:
+    """Each stock's part of what a day bought, by the day it is kept until, and by how much whole
+    shares may move one: each stock's own by a share, and the day's sum by one a stock."""
+    bought = [x for x in done.actions if x.kind == "buy"]
+    spent = dict.fromkeys((x.day for x in bought), 0.0)
+    parts = {(x.day, x.asset, x.until): 0.0 for x in bought}
+    for x in bought:
+        spent[x.day] += x.amount
+        parts[x.day, x.asset, x.until] += x.amount
+    room = 0.0
+    if all(x.units == round(x.units) for x in bought):
+        many = Counter(x.day for x in bought)
+        shares = ((1 + many[x.day]) * x.amount / x.units / spent[x.day] for x in bought)
+        room = max(shares, default=0.0)
+    return {key: part / spent[key[0]] for key, part in parts.items()}, room
 
 
 def schedules(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
