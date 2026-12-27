@@ -139,7 +139,7 @@ def often(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
 
 def _cheaper(plan: Plan) -> list[tuple[Input, Plan]]:
     """The plan without each cost and each limit it has."""
-    fees, limits, x = plan.fees, plan.limits, plan.limits
+    fees, x = plan.fees, plan.limits
     taxes = replace(plan.taxes, gains=0.0, dividend=0.0, losses=LossRules(set_off=False))
     untaxed = replace(plan, taxes=taxes, cash=replace(plan.cash, deposit=False))
     costs: list[tuple[Input, bool, Plan]] = [
@@ -151,11 +151,11 @@ def _cheaper(plan: Plan) -> list[tuple[Input, Plan]]:
         ("conversion", plan.conversion > 0, replace(plan, conversion=0.0)),
         ("whole_shares", plan.whole_shares, replace(plan, whole_shares=False)),
         ("taxes", plan.taxes.gains > 0 or plan.taxes.dividend > 0, untaxed),
-        ("split", x.split != "one", replace(plan, limits=replace(limits, split="one"))),
-        ("switches", x.switches is not None, replace(plan, limits=replace(limits, switches=None))),
-        ("stocks", x.stocks > 0, replace(plan, limits=replace(limits, stocks=0))),
-        ("standing", x.standing, replace(plan, limits=replace(limits, standing=False))),
-        ("invested", x.invested, replace(plan, limits=replace(limits, invested=False))),
+        ("split", x.split != "one", replace(plan, limits=replace(x, split="one"))),
+        ("switches", x.switches is not None, replace(plan, limits=replace(x, switches=None))),
+        ("stocks", x.stocks > 0, replace(plan, limits=replace(x, stocks=0))),
+        ("standing", x.standing, replace(plan, limits=replace(x, standing=False))),
+        ("invested", x.invested, replace(plan, limits=replace(x, invested=False))),
         ("holding", plan.least_months > 0 or plan.most_months > 0,
          replace(plan, least_months=0, most_months=0)),
     ]  # fmt: skip
