@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import datetime as dt
 import math
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 from typing import Annotated, Literal, Self, cast
 
 import numpy as np
@@ -274,14 +275,34 @@ class LimitsIn(BaseModel):
         )  # fmt: skip
 
 
-class HindsightRequest(MixIn):
+class DepositsIn(BaseModel):
+    """The money put in, and until when."""
+
     deposits: list[DepositIn] = Field(default_factory=list[DepositIn], max_length=MAX_DEPOSITS)
     recurring: list[EveryIn] = Field(default_factory=list[EveryIn], max_length=20)
-    deposit_currency: Currency = Field(
-        default="ILS", description="Of every deposit; a dollar one is worth its day's rate"
-    )
     end: dt.date | None = Field(
         default=None, le=LAST_DAY, description="Null: the last day with prices"
+    )
+    inflation: InflationIn = InflationIn()
+
+    def every(self, end: dt.date, cpi: CpiPath) -> list[Deposit]:
+        """Every deposit until ``end``, in the currency typed."""
+        plans = [r.until(end) for r in self.recurring]
+        if len(self.deposits) + sum(p.count for p in plans) > MAX_DEPOSITS:
+            most = fmt(MAX_DEPOSITS, "count")
+            raise PlanError(f"At most {most} deposits: deposit less often, or for a shorter time")
+        try:
+            every = expand([Deposit(d.date, d.amount) for d in self.deposits], plans, cpi)
+        except OverflowError:
+            every = [Deposit(end, math.inf)]
+        if any(d.amount > MOST for d in every):
+            raise PlanError("The deposits rise too fast: a smaller raise, or fewer of them")
+        return every
+
+
+class HindsightRequest(MixIn, DepositsIn):
+    deposit_currency: Currency = Field(
+        default="ILS", description="Of every deposit; a dollar one is worth its day's rate"
     )
     buy: RhythmIn = RhythmIn()
     switch: RhythmIn = RhythmIn()
@@ -292,7 +313,6 @@ class HindsightRequest(MixIn):
     costs: CostsIn = CostsIn()
     whole_shares: bool = False
     taxes: SaleTaxesIn = SaleTaxesIn()
-    inflation: InflationIn = InflationIn()
 
     @model_validator(mode="after")
     def _limits(self) -> Self:
@@ -481,20 +501,11 @@ def _date(day: int) -> dt.date:
     return EPOCH + dt.timedelta(days=int(day))
 
 
-def _deposits(
+def deposits_of(
     body: HindsightRequest, end: dt.date, cpi: CpiPath, fx: FxSeries | None
 ) -> list[Deposit]:
     """Every deposit before ``end``, in shekels."""
-    plans = [r.until(end) for r in body.recurring]
-    if len(body.deposits) + sum(p.count for p in plans) > MAX_DEPOSITS:
-        most = fmt(MAX_DEPOSITS, "count")
-        raise PlanError(f"At most {most} deposits: deposit less often, or for a shorter time")
-    try:
-        every = expand([Deposit(d.date, d.amount) for d in body.deposits], plans, cpi)
-    except OverflowError:
-        every = [Deposit(end, math.inf)]
-    if any(d.amount > MOST for d in every):
-        raise PlanError("The deposits rise too fast: a smaller raise, or fewer of them")
+    every = body.every(end, cpi)
     if body.deposit_currency == "USD":
         assert fx is not None  # noqa: S101 - loaded when a deposit is in dollars
         # Without the dollar's effect the rate stays the first day's.
@@ -506,7 +517,7 @@ def _deposits(
     return [d for d in every if d.day < end]
 
 
-def _side(done: Replay, cpi: CpiPath, names: Sequence[str]) -> HindsightSide:
+def side(done: Replay, cpi: CpiPath, names: Sequence[str]) -> HindsightSide:
     s: Summary = summarise(done, cpi)
     total = {name: float(x.sum()) for name, x in done.steps.items()}
     taxes = total["dividend_tax"] + total["gains_tax"] + total["set_off"]
@@ -789,20 +800,32 @@ def _about(loaded: Sequence[LoadedAsset], first: int, end: int) -> list[str]:
     return out
 
 
-def run_hindsight(
-    body: HindsightRequest, service: BarService, macro: Macro, universe: Universe, tick: Tick
-) -> HindsightResponse:
-    """The whole run. ``tick`` hears the share done: the prices, the search, the three accounts."""
+@contextmanager
+def refusals() -> Generator[None]:
+    """A plan's error as the form shows it, on the input it is about."""
     try:
-        return _run(body, service, macro, universe, tick)
+        yield
     except PlanError as exc:
         field = None if exc.field is None else FIELDS.get(exc.field)
         raise InvalidPlanError(str(exc), field, exc.fix) from exc
 
 
-def _run(
+@dataclass(frozen=True, slots=True)
+class Ready:
+    """A request read: its plan on the real prices, and what the answer says of them."""
+
+    plan: Plan
+    cpi: CpiPath
+    first: dt.date
+    fx: FxSeries | None
+    losses: LossSettings
+    dollars: bool
+    warnings: list[str]
+
+
+def ready(
     body: HindsightRequest, service: BarService, macro: Macro, universe: Universe, tick: Tick
-) -> HindsightResponse:
+) -> Ready:
     starts = [d.date for d in body.deposits] + [r.start for r in body.recurring]
     if not starts:
         raise PlanError("A plan needs at least one deposit")
@@ -811,7 +834,7 @@ def _run(
     first = min(starts)
     loaded, fx, warnings = load_mix(
         body.model_copy(update={"fx_source": body.fx_source or "boi"}),
-        service, macro, universe, day_number(first), lambda done: tick(0.5 * done),
+        service, macro, universe, day_number(first), tick,
     )  # fmt: skip
     dollars = fx is not None or any(x.info.currency == "USD" for x in loaded)
     if fx is None and (body.use_fx or body.deposit_currency == "USD"):
@@ -830,15 +853,30 @@ def _run(
         boi = boi_rates(cpi, macro)
         rate = Rates(boi.days, np.maximum(boi.values - body.cash.spread_pct / 100, 0.0))
     plan = Plan(
-        assets, _deposits(body, end, cpi, fx), end, body.buy.rhythm(), body.switch.rhythm(),
+        assets, deposits_of(body, end, cpi, fx), end, body.buy.rhythm(), body.switch.rhythm(),
         body.costs.fees(), body.costs.least_commission, body.whole_shares,
         body.costs.conversion_pct / 100, taxes, Cash(rate, body.cash.deposit, body.cash.managed),
         body.least_months, body.most_months, body.limits.limits([a.symbol for a in assets]),
     )  # fmt: skip
     check(plan)
     warnings += _about(loaded, day_number(first), day_number(end))
-    names = [a.symbol for a in assets]
+    return Ready(plan, cpi, first, fx, losses, dollars, warnings)
 
+
+def run_hindsight(
+    body: HindsightRequest, service: BarService, macro: Macro, universe: Universe, tick: Tick
+) -> HindsightResponse:
+    """The whole run. ``tick`` hears the share done: the prices, the search, the three accounts."""
+    with refusals():
+        got = ready(body, service, macro, universe, lambda done: tick(0.5 * done))
+        return _run(body, got, service, universe, tick)
+
+
+def _run(
+    body: HindsightRequest, got: Ready, service: BarService, universe: Universe, tick: Tick
+) -> HindsightResponse:
+    plan, cpi, fx, warnings = got.plan, got.cpi, got.fx, got.warnings
+    names = [a.symbol for a in plan.assets]
     best = search(plan, cpi, lambda share: tick(0.5 + 0.2 * share))
     tick(0.7)
     done = replay(
@@ -868,16 +906,16 @@ def _run(
     bound = None if plan.whole_shares or best.bound is None else max(best.bound, done.final)
     exact = bound is not None and done.final >= bound * (1.0 - SAME)
     return HindsightResponse(
-        first=first,
-        end=end,
+        first=got.first,
+        end=plan.end,
         answer=_answer(plan, exact=exact, bounded=bound is not None),
         exact=exact,
         bound=bound,
-        route=_side(done, cpi, names),
-        even=_side(even, cpi, names),
-        without=None if without is None else _side(without, cpi, names),
+        route=side(done, cpi, names),
+        even=side(even, cpi, names),
+        without=None if without is None else side(without, cpi, names),
         weights=_weights(best, names),
-        index=None if index is None else _side(index, cpi, [INDEX]),
+        index=None if index is None else side(index, cpi, [INDEX]),
         steps=[
             HindsightStep(key=cast("Step", k), amount=float(x.sum())) for k, x in done.steps.items()
         ],
@@ -886,8 +924,8 @@ def _run(
         line=_line(done, even, without, index, cpi, names, actions),
         between=_between(done, cpi, names),
         fx_source=None if fx is None else fx.source,
-        usd_ils_last=rate_on(fx, day_number(end)),
-        warnings=[*warnings, *_notes(body, plan, losses, dollars=dollars)],
+        usd_ils_last=rate_on(fx, day_number(plan.end)),
+        warnings=[*warnings, *_notes(body, plan, got.losses, dollars=got.dollars)],
     )  # fmt: skip
 
 

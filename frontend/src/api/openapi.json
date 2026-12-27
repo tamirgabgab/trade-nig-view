@@ -5424,6 +5424,175 @@
         }
       }
     },
+    "/api/planner/hindsight/compare": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Compare",
+        "description": "One comparison of a hindsight plan.",
+        "operationId": "hindsight_compare_api_planner_hindsight_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/compare/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Compare Job",
+        "description": "The comparison in the background (``/planner/jobs``), one of each kind at a time.",
+        "operationId": "hindsight_compare_job_api_planner_hindsight_compare_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/compare/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Compare Result",
+        "description": "A background comparison's result, or its error as the endpoint would give it.",
+        "operationId": "hindsight_compare_result_api_planner_hindsight_compare_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/deposits": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Deposits",
+        "description": "Every deposit the form asks for, before a run; with no end, until today.",
+        "operationId": "hindsight_deposits_api_planner_hindsight_deposits_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/tax-presets": {
       "get": {
         "tags": [
@@ -28008,6 +28177,251 @@
         ],
         "title": "CompareOut"
       },
+      "CompareRequest": {
+        "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/EveryIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null: the last day with prices"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Assets"
+          },
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
+          "deposit_currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "ILS"
+            ],
+            "title": "Deposit Currency",
+            "description": "Of every deposit; a dollar one is worth its day's rate",
+            "default": "ILS"
+          },
+          "buy": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "switch": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "least_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Least Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "most_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Most Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsIn",
+            "default": {
+              "split": "one",
+              "least_pct": 0.0,
+              "most_pct": 100.0,
+              "shares": [],
+              "keep": "money",
+              "band_pct": 5.0,
+              "stocks": 0,
+              "standing": false,
+              "apart_months": 0,
+              "invested": false
+            }
+          },
+          "cash": {
+            "$ref": "#/components/schemas/CashIn",
+            "default": {
+              "source": "rate",
+              "rate_pct": 0.0,
+              "spread_pct": 0.0,
+              "deposit": false,
+              "managed": true
+            }
+          },
+          "costs": {
+            "$ref": "#/components/schemas/CostsIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.08,
+              "sell_pct": 0.06,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0,
+              "least_commission": 0.0,
+              "conversion_pct": 0.0
+            }
+          },
+          "whole_shares": {
+            "type": "boolean",
+            "title": "Whole Shares",
+            "default": false
+          },
+          "taxes": {
+            "$ref": "#/components/schemas/SaleTaxesIn",
+            "default": {
+              "base": "nominal"
+            }
+          },
+          "of": {
+            "type": "string",
+            "enum": [
+              "ladder",
+              "often",
+              "costs",
+              "schedules"
+            ],
+            "title": "Of",
+            "description": "What was known in advance, a rung at a time; every rhythm and month; the plan without each of its inputs; or its sum put in once and at every rhythm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets",
+          "of"
+        ],
+        "title": "CompareRequest"
+      },
+      "CompareResponse": {
+        "properties": {
+          "of": {
+            "type": "string",
+            "enum": [
+              "ladder",
+              "often",
+              "costs",
+              "schedules"
+            ],
+            "title": "Of"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CompareRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "of",
+          "rows"
+        ],
+        "title": "CompareResponse"
+      },
+      "CompareRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The rung (`equal`, `one_stock`, `each_deposit`, `switches`), the months between two decisions or deposits (`0`: once), or the input left out (`plan`: none)"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month",
+            "description": "The calendar month decisions fall in; null: none"
+          },
+          "switches": {
+            "type": "boolean",
+            "title": "Switches",
+            "description": "Stocks may be switched"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "Something else is bought or sold than in the plan itself"
+          },
+          "side": {
+            "$ref": "#/components/schemas/HindsightSide"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "month",
+          "switches",
+          "changed",
+          "side"
+        ],
+        "title": "CompareRow"
+      },
       "ComputeRequest": {
         "properties": {
           "symbol": {
@@ -31468,6 +31882,46 @@
         ],
         "title": "DepositRuleOut",
         "description": "A deposit rule beside plain deposits (TY4, ADR 0205)."
+      },
+      "DepositsIn": {
+        "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/EveryIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null: the last day with prices"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "title": "DepositsIn",
+        "description": "The money put in, and until when."
       },
       "DepthOut": {
         "properties": {
@@ -41615,6 +42069,39 @@
       },
       "HindsightRequest": {
         "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/EveryIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null: the last day with prices"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
           "assets": {
             "items": {
               "$ref": "#/components/schemas/AssetIn"
@@ -41646,22 +42133,6 @@
             "title": "Fx Source",
             "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
           },
-          "deposits": {
-            "items": {
-              "$ref": "#/components/schemas/DepositIn"
-            },
-            "type": "array",
-            "maxItems": 2000,
-            "title": "Deposits"
-          },
-          "recurring": {
-            "items": {
-              "$ref": "#/components/schemas/EveryIn"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "title": "Recurring"
-          },
           "deposit_currency": {
             "type": "string",
             "enum": [
@@ -41671,19 +42142,6 @@
             "title": "Deposit Currency",
             "description": "Of every deposit; a dollar one is worth its day's rate",
             "default": "ILS"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End",
-            "description": "Null: the last day with prices"
           },
           "buy": {
             "$ref": "#/components/schemas/RhythmIn",
@@ -41764,10 +42222,6 @@
             "default": {
               "base": "nominal"
             }
-          },
-          "inflation": {
-            "$ref": "#/components/schemas/InflationIn",
-            "default": {}
           }
         },
         "type": "object",
@@ -77275,6 +77729,43 @@
         ],
         "title": "ScenarioUpdate",
         "description": "``PUT`` body: the whole state, and the revision it was based on (optimistic locking)."
+      },
+      "ScheduleOut": {
+        "properties": {
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates"
+          },
+          "amounts": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Amounts"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dates",
+          "amounts",
+          "total",
+          "end"
+        ],
+        "title": "ScheduleOut",
+        "description": "Every deposit, in the currency typed."
       },
       "ScheduleRow": {
         "properties": {

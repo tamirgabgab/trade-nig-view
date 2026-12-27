@@ -1824,6 +1824,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/hindsight/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Compare
+         * @description One comparison of a hindsight plan.
+         */
+        post: operations["hindsight_compare_api_planner_hindsight_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/compare/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Compare Job
+         * @description The comparison in the background (``/planner/jobs``), one of each kind at a time.
+         */
+        post: operations["hindsight_compare_job_api_planner_hindsight_compare_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/compare/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hindsight Compare Result
+         * @description A background comparison's result, or its error as the endpoint would give it.
+         */
+        get: operations["hindsight_compare_result_api_planner_hindsight_compare_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Deposits
+         * @description Every deposit the form asks for, before a run; with no end, until today.
+         */
+        post: operations["hindsight_deposits_api_planner_hindsight_deposits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/tax-presets": {
         parameters: {
             query?: never;
@@ -11030,6 +11110,156 @@ export interface components {
              */
             psr: number | null;
         };
+        /** CompareRequest */
+        CompareRequest: {
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /** Assets */
+            assets: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /**
+             * Deposit Currency
+             * @description Of every deposit; a dollar one is worth its day's rate
+             * @default ILS
+             * @enum {string}
+             */
+            deposit_currency: "USD" | "ILS";
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            buy: components["schemas"]["RhythmIn"];
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            switch: components["schemas"]["RhythmIn"];
+            /**
+             * Least Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            least_months: number;
+            /**
+             * Most Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            most_months: number;
+            /**
+             * @default {
+             *       "split": "one",
+             *       "least_pct": 0,
+             *       "most_pct": 100,
+             *       "shares": [],
+             *       "keep": "money",
+             *       "band_pct": 5,
+             *       "stocks": 0,
+             *       "standing": false,
+             *       "apart_months": 0,
+             *       "invested": false
+             *     }
+             */
+            limits: components["schemas"]["LimitsIn"];
+            /**
+             * @default {
+             *       "source": "rate",
+             *       "rate_pct": 0,
+             *       "spread_pct": 0,
+             *       "deposit": false,
+             *       "managed": true
+             *     }
+             */
+            cash: components["schemas"]["CashIn"];
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0.08,
+             *       "sell_pct": 0.06,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0,
+             *       "least_commission": 0,
+             *       "conversion_pct": 0
+             *     }
+             */
+            costs: components["schemas"]["CostsIn"];
+            /**
+             * Whole Shares
+             * @default false
+             */
+            whole_shares: boolean;
+            /**
+             * @default {
+             *       "base": "nominal"
+             *     }
+             */
+            taxes: components["schemas"]["SaleTaxesIn"];
+            /**
+             * Of
+             * @description What was known in advance, a rung at a time; every rhythm and month; the plan without each of its inputs; or its sum put in once and at every rhythm
+             * @enum {string}
+             */
+            of: "ladder" | "often" | "costs" | "schedules";
+        };
+        /** CompareResponse */
+        CompareResponse: {
+            /**
+             * Of
+             * @enum {string}
+             */
+            of: "ladder" | "often" | "costs" | "schedules";
+            /** Rows */
+            rows: components["schemas"]["CompareRow"][];
+        };
+        /** CompareRow */
+        CompareRow: {
+            /**
+             * Key
+             * @description The rung (`equal`, `one_stock`, `each_deposit`, `switches`), the months between two decisions or deposits (`0`: once), or the input left out (`plan`: none)
+             */
+            key: string;
+            /**
+             * Month
+             * @description The calendar month decisions fall in; null: none
+             */
+            month: number | null;
+            /**
+             * Switches
+             * @description Stocks may be switched
+             */
+            switches: boolean;
+            /**
+             * Changed
+             * @description Something else is bought or sold than in the plan itself
+             */
+            changed: boolean;
+            side: components["schemas"]["HindsightSide"];
+        };
         /** ComputeRequest */
         ComputeRequest: {
             /** Symbol */
@@ -12614,6 +12844,23 @@ export interface components {
              * @default []
              */
             sales: components["schemas"]["SaleOut"][];
+        };
+        /**
+         * DepositsIn
+         * @description The money put in, and until when.
+         */
+        DepositsIn: {
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
         };
         /** DepthOut */
         DepthOut: {
@@ -17368,6 +17615,17 @@ export interface components {
         };
         /** HindsightRequest */
         HindsightRequest: {
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
             /** Assets */
             assets: components["schemas"]["AssetIn"][];
             /**
@@ -17381,10 +17639,6 @@ export interface components {
              * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
              */
             fx_source?: ("boi" | "yahoo") | null;
-            /** Deposits */
-            deposits?: components["schemas"]["DepositIn"][];
-            /** Recurring */
-            recurring?: components["schemas"]["EveryIn"][];
             /**
              * Deposit Currency
              * @description Of every deposit; a dollar one is worth its day's rate
@@ -17392,11 +17646,6 @@ export interface components {
              * @enum {string}
              */
             deposit_currency: "USD" | "ILS";
-            /**
-             * End
-             * @description Null: the last day with prices
-             */
-            end?: string | null;
             /**
              * @default {
              *       "every_months": 12,
@@ -17473,8 +17722,6 @@ export interface components {
              *     }
              */
             taxes: components["schemas"]["SaleTaxesIn"];
-            /** @default {} */
-            inflation: components["schemas"]["InflationIn"];
         };
         /** HindsightResponse */
         HindsightResponse: {
@@ -33685,6 +33932,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * ScheduleOut
+         * @description Every deposit, in the currency typed.
+         */
+        ScheduleOut: {
+            /** Dates */
+            dates: string[];
+            /** Amounts */
+            amounts: number[];
+            /** Total */
+            total: number;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+        };
         /** ScheduleRow */
         ScheduleRow: {
             /**
@@ -45324,6 +45588,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HindsightResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_compare_api_planner_hindsight_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_compare_job_api_planner_hindsight_compare_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_compare_result_api_planner_hindsight_compare_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_deposits_api_planner_hindsight_deposits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepositsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"];
                 };
             };
             /** @description Validation Error */
