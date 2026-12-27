@@ -24468,7 +24468,7 @@ export interface components {
         /**
          * LineOut
          * @description The route over time, for a graph (``app.hindsight.line.drawn``): a value a day, or a long
-         *     plan's falls, tops and every day something was done on.
+         *     plan's falls, tops and the day of every row of ``actions``.
          */
         LineOut: {
             /** Dates */
