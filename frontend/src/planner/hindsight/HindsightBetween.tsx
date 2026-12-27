@@ -29,9 +29,6 @@ const FIELDS = [
   'since', 'until', 'held', 'start', 'put', 'end', 'profit', 'change', 'real', 'real_change',
 ] as const; // prettier-ignore
 
-/** A row's share, and that of a year of rows: of the money at its start and what came in. */
-const share = (profit: number, base: number) => (base > 0 ? percent(profit / base) : '—');
-
 const COLUMNS: PlannerColumn<HindsightStretch>[] = [
   ['From', (s) => formatDay(s.since)],
   ['Until', (s) => formatDay(s.until), (rows) => formatDay(rows.at(-1)?.until ?? '')],
@@ -47,11 +44,10 @@ const COLUMNS: PlannerColumn<HindsightStretch>[] = [
   [
     'Of the money',
     (s) => percent(s.change),
-    (rows) =>
-      share(
-        sum(rows, (s) => s.profit),
-        (rows[0]?.start ?? 0) + sum(rows, (s) => s.put),
-      ),
+    (rows) => {
+      const base = (rows[0]?.start ?? 0) + sum(rows, (s) => s.put);
+      return percent(base > 0 ? sum(rows, (s) => s.profit) / base : null);
+    },
   ],
   [
     'Net profit, real',
@@ -128,8 +124,7 @@ function Bars({ rows, byDeposit }: { rows: readonly HindsightStretch[]; byDeposi
       bottom: AXIS,
     },
   });
-  const { plot, x } = view;
-  const { hover } = view;
+  const { plot, x, hover } = view;
   const over = hover === null ? undefined : bars.findLast((b) => b.span[0] <= hover);
   const read = (over ?? bars.at(-1))?.s;
   return (
@@ -168,7 +163,6 @@ function Bars({ rows, byDeposit }: { rows: readonly HindsightStretch[]; byDeposi
             <rect
               key={s.since}
               className={s.profit < 0 ? styles.loss : styles.gain}
-              data-over={s === over?.s || undefined}
               x={x(from)}
               // A gap between bars, while there is room for one.
               width={Math.max(wide > 4 ? wide - 1 : wide, 1)}

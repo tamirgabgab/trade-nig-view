@@ -173,7 +173,6 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
         <HindsightChart
           line={result.line}
           actions={result.actions}
-          indexName="S&P 500"
           day={mark?.day ?? null}
           onPick={(day) => {
             setPicked({ day, by: 'graph' });

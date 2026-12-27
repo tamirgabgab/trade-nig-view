@@ -19,7 +19,6 @@ function chart(changes: Partial<typeof LINE> = {}) {
     <HindsightChart
       line={{ ...LINE, ...changes }}
       actions={HINDSIGHT.actions}
-      indexName="S&P 500"
       day={null}
       onPick={onPick}
     />,

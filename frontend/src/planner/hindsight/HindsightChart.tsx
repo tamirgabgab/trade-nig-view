@@ -73,13 +73,11 @@ interface Fill {
 export function HindsightChart({
   line,
   actions,
-  indexName,
   day,
   onPick,
 }: {
   line: HindsightLine;
   actions: readonly HindsightAction[];
-  indexName: string;
   day: string | null;
   onPick: (day: string) => void;
 }) {
@@ -105,7 +103,7 @@ export function HindsightChart({
   const auto = useMemo(() => autoLog(total), [total]);
   const beside = [
     ...(withEven && even !== null ? [{ name: 'Equal split', values: even, key: own.even }] : []),
-    ...(withIndex && index !== null ? [{ name: indexName, values: index, key: own.index }] : []),
+    ...(withIndex && index !== null ? [{ name: 'S&P 500', values: index, key: own.index }] : []),
   ];
   const positive = lowest(total) > 0;
   const log = positive && (axis === 'log' || (axis === 'auto' && auto));
@@ -216,12 +214,7 @@ export function HindsightChart({
     },
   });
 
-  const read =
-    view.hover !== null
-      ? nearestIndex(days, view.hover)
-      : day !== null
-        ? nearestIndex(days, dayOf(day))
-        : days.length - 1;
+  const read = nearestIndex(days, view.hover ?? (day === null ? last : dayOf(day)));
   const date = line.dates[read] ?? '';
   const now = total[read] ?? 0;
   const inHand = parts.filter((part) => (part.values[read] ?? 0) > 0);
@@ -358,7 +351,14 @@ export function HindsightChart({
         </text>
       ))}
       {day !== null && (
-        <line className={own.picked} x1={x(dayOf(day))} x2={x(dayOf(day))} y1={TOP} y2={bottom} />
+        <line
+          className={own.picked}
+          data-png="skip"
+          x1={x(dayOf(day))}
+          x2={x(dayOf(day))}
+          y1={TOP}
+          y2={bottom}
+        />
       )}
       {roomFor(deposits) &&
         deposits.map((d) => (
