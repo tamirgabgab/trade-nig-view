@@ -258,6 +258,10 @@ class PlanError(ValueError):
         self.fix = fix
 
 
+class NoBarError(PlanError):
+    """A deposit that no bar before the end buys."""
+
+
 def month_ends(first: int, last: int) -> IntArray:
     """Day numbers of the month ends in ``[first, last)``."""
     out: list[int] = []
@@ -409,7 +413,7 @@ def prepare(  # noqa: PLR0912, PLR0915 - the checks and the purchases of every a
         i = np.searchsorted(asset.days, reaches, side="left")
         t_last = int(np.searchsorted(asset.days, end_day, side="right")) - 1
         if np.any(i > t_last):
-            raise PlanError(f"{asset.symbol} has no bar between a deposit and the end date")
+            raise NoBarError(f"{asset.symbol} has no bar between a deposit and the end date")
         if end_day - asset.days[t_last] > MAX_STALE_DAYS:
             last = date(1970, 1, 1) + timedelta(days=int(asset.days[t_last]))
             raise PlanError(

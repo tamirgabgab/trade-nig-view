@@ -25,8 +25,9 @@ goal is reached, and bisects each crossing (``study.leads``). It is exact with n
 when there is no answer, and lists them all when there is more than one.
 
 **The return.** With every asset replaced by one that grows at a constant :math:`r`, a lot sells
-for :math:`P_j(r)`, which rises with :math:`r`, and its cost does not move: the net value rises by
-at least :math:`(1 - \\tau) P_j'(r) > 0`. The same grid and bisection find :math:`r`.
+for :math:`P_j(r)`, which rises with :math:`r`, and its cost does not move (nor its index: each
+asset keeps its own): the net value rises by at least :math:`(1 - \\tau) P_j'(r) > 0`. The same
+grid and bisection find :math:`r`.
 
 **The day.** The net value on a day is not monotone in the day (prices fall, too), so the first
 day it reaches the goal is looked for, not bisected (``first_reached``): on every month date in
@@ -40,10 +41,7 @@ from collections.abc import Callable, Sequence
 from datetime import date, timedelta
 from functools import cache
 
-import numpy as np
-
 from app.planner import study
-from app.planner.market import PlanError
 
 #: Where the multiple is read around the closed form's.
 AROUND = (0.25, 0.5, 0.9, 1.1, 2.0, 4.0)
@@ -57,10 +55,7 @@ def multiples(net: Callable[[float], float], goal: float, tolerance: float) -> l
 
     @cache
     def over(s: float) -> float:
-        try:
-            return net(s) - goal
-        except PlanError:
-            return np.nan
+        return net(s) - goal
 
     none, rise = over(0.0), over(1.0) - over(0.0)
     near = -none / rise if none < 0 < rise else 1.0

@@ -154,3 +154,61 @@ def test_what_is_not_needed_or_not_there(client: TestClient) -> None:
     assert once["reached"] is None
     bad = client.post("/api/planner/market/goal", json={**MARKET, "goal": 0})
     assert bad.status_code == 422
+
+
+def test_money_that_waits_for_a_fall_counts_as_cash(client: TestClient) -> None:
+    dip = {"kind": "dip", "fall_pct": 90, "spread_pct": 20}  # no such fall, and no interest
+    plan: dict[str, Any] = {
+        **MARKET, "deposit_rule": dip, "inflation": {"mean_pct": 0, "yearly_std_pct": 0},
+        "deposits": [{"date": "2015-07-01", "amount": 100_000}],
+        "recurring": [{"start": "2015-07-01", "amount": 1_000, "count": 60}],
+    }  # fmt: skip
+    net = real(client, plan)
+    bought = real(client, {**plan, "recurring": []})
+    assert net == pytest.approx(bought + 60_000)
+    # The savings alone never buy: 60,000 in cash, and the one-off deposit brings the rest.
+    found = post(client, "/goal", {**plan, "goal": 60_000 + 0.04 * bought})["one_off"]
+    assert [r["reached"] for r in found["ranges"]] == [False, True]
+    assert found["solutions"] == pytest.approx([0.04], abs=1e-6)
+    # Without a purchase the account is its cash: the 30th month's deposit brings 30,000.
+    late = [{"date": "2025-07-01", "amount": 1}]  # what makes the whole plan buy
+    small = {**plan, "deposits": late}
+    assert post(client, "/goal", {**small, "goal": 30_000})["reached"] == "2017-12-02"
+
+
+def test_a_deposit_that_waits_for_the_next_bar_does_not_hide_the_day(client: TestClient) -> None:
+    # Saturday 2023-12-30 is not bought by Sunday the 31st, a month end of the path.
+    plan: dict[str, Any] = {
+        **MARKET, "recurring": [], "end": "2024-06-28",
+        "deposits": [
+            {"date": "2023-11-30", "amount": 50_000}, {"date": "2023-12-30", "amount": 10},
+        ],
+    }  # fmt: skip
+    alone = {**plan, "deposits": plan["deposits"][:1]}
+    days = [date(2023, 12, 1) + timedelta(days=k) for k in range(31)]
+    every = {d: real(client, {**alone, "end": str(d)}) for d in days}
+    assert client.post("/api/planner/market", json={**plan, "end": "2023-12-31"}).status_code == 422
+    goal = every[days[-1]]
+    first = next(d for d, v in every.items() if v >= goal - 0.005)
+    assert post(client, "/goal", {**plan, "goal": goal})["reached"] == str(first)
+
+
+@pytest.mark.parametrize("base", ["nominal", "real", "currency", "law"])
+def test_the_constant_return_keeps_what_each_cost_is_linked_to(
+    client: TestClient, base: str
+) -> None:
+    """One dollar deposit: the shekels it sells for, taxed by the mix's own index, are the goal."""
+    plan: dict[str, Any] = {
+        **MARKET, "assets": [{"symbol": "AAPL"}], "use_fx": True, "recurring": [],
+        "deposits": [{"date": "2022-03-01", "amount": 100_000}], "taxes": {"base": base},
+    }  # fmt: skip
+    found = post(client, "/goal", {**plan, "goal": 130_000})
+    (rate,) = found["rate"]["solutions"]
+    years = (date(2025, 7, 15) - date(2022, 3, 1)).days / 365.25
+    worth = 100_000 * (1 + rate) ** years
+    # What the plan's own tax linked the cost to, which the constant return leaves as it was.
+    (row,) = post(client, "", plan)["deposits"]
+    cost = row["value"] - row["tax"] / 0.25
+    risen = {"nominal": 1.0, "real": found["nominal"] / 130_000}
+    assert cost / 100_000 == pytest.approx(risen.get(base, 1.0356), abs=1e-4)
+    assert worth - 0.25 * (worth - cost) == pytest.approx(found["nominal"], abs=0.1)

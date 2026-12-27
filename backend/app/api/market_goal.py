@@ -35,8 +35,8 @@ from app.planner import study
 from app.planner.deposit_rules import Ruled, ruled
 from app.planner.deposits import EPOCH, Deposit, Recurring, day_number
 from app.planner.goal import first_reached, multiples
-from app.planner.market import MarketResult, PlanError, TaxTiming, run_market
-from app.planner.scenario_data import growing_asset
+from app.planner.market import MarketResult, NoBarError, PlanError, TaxTiming, run_market
+from app.planner.scenario_data import grown
 
 router = APIRouter(tags=["planner"])
 
@@ -60,7 +60,7 @@ class GoalResponse(BaseModel):
     recurring: GoalAmounts | None = Field(description="Null: the plan has none")
     one_off: GoalAmounts
     rate: Reached | None = Field(
-        description="One constant yearly return of the whole mix, in shekels; null: buy the dip, "
+        description="One constant yearly return of every asset, in shekels; null: buy the dip, "
         "which waits for the mix's own falls"
     )
     reached: dt.date | None = Field(
@@ -104,13 +104,21 @@ def _goal(
         return real(result.net_value + cash, end)
 
     def sold(one: list[Deposit], more: list[Recurring], end: dt.date) -> float:
-        if not one and not more:
-            return 0.0
-        plan = ruled(
-            rule, one, more, cpi, end, mix, lambda: boi_rates(cpi, macro), glide_to=body.end
-        )
-        until = whole.model_copy(update={"end": end})
-        return net(plan, run_plan(until, service, ran.assets, plan, plan.deposits, cpi), end)
+        by = end
+        while True:
+            plan = ruled(
+                rule, one, more, cpi, by, mix, lambda: boi_rates(cpi, macro),
+                glide_to=body.end, idle=True,
+            )  # fmt: skip
+            if not plan.deposits:
+                return real(0.0 if plan.dipped is None else plan.dipped.cash, end)
+            until = whole.model_copy(update={"end": end})
+            try:
+                result = run_plan(until, service, ran.assets, plan, plan.deposits, cpi)
+            except NoBarError:  # the last purchase waits for the next bar: it is not in yet
+                by = max(d.day for d in plan.deposits)
+            else:
+                return net(plan, result, end)
 
     def scaled(at: Callable[[float], float], typed: list[float], *, added: bool) -> GoalAmounts:
         found = reached_at(multiples(at, goal, SHEKELS / max(typed)))
@@ -129,15 +137,13 @@ def _goal(
     def rate() -> Reached | None:
         if rule.kind == "dip":
             return None
-        plan = ruled(
-            replace(rule, glide=None), one_off, recurring, cpi, body.end, [],
-            lambda: boi_rates(cpi, macro),
-        )  # fmt: skip
+        plan = ruled(rule, one_off, recurring, cpi, body.end, mix, lambda: boi_rates(cpi, macro))
 
         def over(r: float) -> float:
             result = run_market(
-                [growing_asset(r, ran.first, ran.last)], plan.deposits, body.end,
+                [grown(a, r, ran.first, ran.last) for a in mix], plan.deposits, body.end,
                 fees=fees_of(whole), taxes=taxes_of(whole), cpi=cpi, averaging=plan.averaging,
+                glide=plan.glide,
             )  # fmt: skip
             return net(plan, result, body.end) - goal
 
@@ -161,7 +167,7 @@ def _goal(
                 return False
         try:
             return sold(one_off, recurring, end) >= goal - study.EQUAL
-        except PlanError:  # no deposit before it, or no bar since the only one
+        except PlanError:  # no price that day: its trading stopped for over a week
             return False
 
     months = [EPOCH + dt.timedelta(days=d) for d in ran.result.path_days]

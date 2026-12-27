@@ -312,9 +312,11 @@ def ruled(
     *,
     last_in: bool = False,
     glide_to: date | None = None,
+    idle: bool = False,
 ) -> Ruled:
     """The deposits before ``end`` under ``rule`` (``rates`` read only by buy the dip;
-    ``last_in`` as ``dip``'s; ``glide_to``: a plan sold early, its glide path as it was)."""
+    ``last_in`` as ``dip``'s; ``glide_to``: a plan sold early, its glide path as it was;
+    ``idle``: buy the dip that never bought is its cash and no deposits, not an error)."""
     # In ``expand``'s order: one-off deposits first on equal dates.
     tagged = sorted(
         [(d, False) for d in one_off] + [(d, True) for d in expand([], recurring, cpi)],
@@ -345,7 +347,7 @@ def ruled(
             glide_path=path,
             last_in=last_in,
         )
-        if not dipped.deposits:
+        if not dipped.deposits and not idle:
             raise PlanError(
                 "No fall came that buys: every deposit stayed in cash; lower the fall", "deposits"
             )

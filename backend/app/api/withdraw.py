@@ -680,21 +680,26 @@ def since_purchase(
     on every window and in every world, as the cost share is. ``one``: the market is one modelled
     asset, in shekels (as on an assumed return)."""
     base = account.taxes.base
-    if body.bought is None:
+    if body.bought is None or body.capital <= 0:
         return account
+    foreign = [False] if one or account.mix is None else [a.foreign for a in account.mix]
+    by_cpi = base is TaxBase.REAL or (base is TaxBase.LAW and not all(foreign))
+    by_rate = base in (TaxBase.CURRENCY, TaxBase.LAW) and any(foreign) and account.fx is not None
+    if not by_cpi and not by_rate:
+        note = "The purchase date changes nothing: on this tax base no index moves the cost"
+        return replace(account, warnings=[*account.warnings, note])
     if body.bought > first:
         raise PlanError(f"The capital must be bought on or before the first day, {first}")
-    foreign = [False] if one or account.mix is None else [a.foreign for a in account.mix]
     moved: dict[bool, float] = {False: 1.0, True: 1.0}
     said: list[str] = []
-    if base is TaxBase.REAL or (base is TaxBase.LAW and not all(foreign)):
+    if by_cpi:
         moved[False], held = published_rise(body.bought, first, macro)
         said.append(f"the CPI by {fmt(moved[False] - 1.0, 'fraction')}")
         if held:
             said[-1] += " (to its last published value)"
         if base is TaxBase.REAL:
             moved[True] = moved[False]
-    if base is not TaxBase.REAL and any(foreign) and account.fx is not None:
+    if by_rate and account.fx is not None:
         rates = account.fx.on(np.array([day_number(body.bought), day_number(first)]))
         if not np.all(np.isfinite(rates)):
             starts = dt.date(1970, 1, 1) + dt.timedelta(days=int(account.fx.days[0]))
@@ -704,8 +709,6 @@ def since_purchase(
     note = (
         f"The capital's cost is linked from {body.bought}: by the first day, {first}, its "
         "index moved, " + " and ".join(said)
-        if said
-        else "The purchase date changes nothing: on this tax base no index moves the cost"
     )
     risen = tuple(moved[abroad] for abroad in foreign)
     return replace(account, warnings=[*account.warnings, note], risen=risen)

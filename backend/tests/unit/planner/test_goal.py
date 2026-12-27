@@ -50,15 +50,17 @@ def test_the_multiple_solves_the_docstrings_net(
     assert net(s) == pytest.approx(goal, abs=1e-6 * goal + 1e-3)
 
 
-def test_a_goal_no_multiple_reaches_and_a_plan_that_cannot_run_at_none() -> None:
+def test_a_goal_no_multiple_reaches_and_a_multiple_the_plan_cannot_run_at() -> None:
     assert [r.leader for r in multiples(lambda _: 5.0, 10.0, 1e-9)] == [-1]
 
-    def only_with(s: float) -> float:
+    def never_at_none(s: float) -> float:
         if s == 0.0:
             raise PlanError("no deposit")
         return 4.0 * s
 
-    assert study.crossings(multiples(only_with, 10.0, 1e-9)) == pytest.approx([2.5])
+    # Told, not skipped: a gap at 0 would read as "none needed".
+    with pytest.raises(PlanError, match="no deposit"):
+        multiples(never_at_none, 10.0, 1e-9)
 
 
 @given(st.lists(st.booleans(), min_size=1, max_size=400), st.integers(0, 40))

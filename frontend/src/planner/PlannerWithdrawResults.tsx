@@ -128,7 +128,7 @@ export function PlannerWithdrawResults({
     needed.push([
       'Return needed',
       value,
-      'The lowest return, the same every year, with which the withdrawals last to the end: before the fees and the tax, all of it growth and no dividends',
+      'The lowest return in shekels, the same every year, with which the withdrawals last to the end: before the fees and the tax, all of it growth and no dividends',
       caption,
     ]);
   }

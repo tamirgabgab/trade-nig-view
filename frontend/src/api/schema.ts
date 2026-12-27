@@ -16815,7 +16815,7 @@ export interface components {
             /** @description Null: the plan has none */
             recurring: components["schemas"]["GoalAmounts"] | null;
             one_off: components["schemas"]["GoalAmounts"];
-            /** @description One constant yearly return of the whole mix, in shekels; null: buy the dip, which waits for the mix's own falls */
+            /** @description One constant yearly return of every asset, in shekels; null: buy the dip, which waits for the mix's own falls */
             rate: components["schemas"]["Reached"] | null;
             /**
              * Reached

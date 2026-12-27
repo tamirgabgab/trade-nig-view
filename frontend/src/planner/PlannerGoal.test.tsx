@@ -49,7 +49,9 @@ async function ask(found: GoalResult) {
     },
   });
   const user = userEvent.setup();
-  renderWithQuery(<PlannerGoal request={toMarketRequest(usePlannerStore.getState().form)} />);
+  renderWithQuery(
+    <PlannerGoal request={toMarketRequest(usePlannerStore.getState().form)} run={1} />,
+  );
   const find = screen.getByRole('button', { name: 'Find what reaches it' });
   expect(find).toBeDisabled(); // no goal yet
   const field = screen.getByRole('spinbutton', { name: 'Goal ₪ net, real' });
@@ -112,6 +114,28 @@ describe('PlannerGoal (CR3)', () => {
     expect(card('Constant yearly return')).toHaveTextContent('Not with this rule');
     expect(card('First day reached')).toHaveTextContent('15/03/2021');
     expect(card('First day reached')).toHaveTextContent('By the end it is back at ₪800,000.00');
+  });
+
+  it('asks again when pressed again, after an error too', async () => {
+    let calls = 0;
+    stubApi({
+      '/api/planner/market/goal': () => {
+        calls += 1;
+        return calls === 1 ? jsonResponse({ title: 'Broken' }, 500) : jsonResponse(FOUND);
+      },
+    });
+    usePlannerStore.getState().update({ goal: 900_000 });
+    const user = userEvent.setup();
+    renderWithQuery(
+      <PlannerGoal request={toMarketRequest(usePlannerStore.getState().form)} run={1} />,
+    );
+    const find = screen.getByRole('button', { name: 'Find what reaches it' });
+    await user.click(find);
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await user.click(find);
+    expect(await screen.findByText('First day reached', { selector: 'dt' })).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(calls).toBe(2);
   });
 
   it('says when nothing more is needed and when nothing is enough', async () => {

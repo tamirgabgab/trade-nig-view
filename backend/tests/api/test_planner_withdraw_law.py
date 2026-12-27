@@ -77,6 +77,13 @@ def test_with_no_index_the_date_changes_nothing_and_says_so(client: TestClient) 
         since = post(client, "withdraw", market=taxed(base), bought=OLD)
         assert since["summary"] == without["summary"]
         assert any("no index moves the cost" in w for w in since["warnings"])
+    # A dollar asset with its rate, too, and any date: it is not read.
+    dollar = {**DOLLAR, "market": {**DOLLAR["market"], "taxes": {"base": "nominal"}}}
+    without = post(client, "withdraw", **dollar)
+    for bought in ("2022-06-15", "2024-01-01"):
+        since = post(client, "withdraw", **dollar, bought=bought)
+        assert since["summary"] == without["summary"]
+        assert any("no index moves the cost" in w for w in since["warnings"])
 
 
 def test_a_dollar_assets_cost_follows_the_rate(client: TestClient) -> None:
@@ -146,6 +153,9 @@ def test_two_phases_link_the_first_days_capital(client: TestClient, method: str)
     )
     assert late.status_code == 422
     assert "2010-01-15" in late.json()["detail"]
+    # No capital, no purchase: a date left in the form refuses nothing and says nothing.
+    none = post(client, "withdraw/retire/simulate", **{**body, "capital": 0}, bought="2011-01-01")
+    assert not any("2011-01-01" in w for w in none["warnings"])
 
 
 def test_the_laws_caps_say_what_they_assume(client: TestClient) -> None:

@@ -74,7 +74,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const [result, setResult] = useState<MarketResult | null>(null);
   // What gave the result: an edit after it marks it (UI1).
   const [ran, setRan] = useState<Ran | null>(null);
-  const [asked, setAsked] = useState<MarketRequest | null>(null);
+  const [asked, setAsked] = useState<{ request: MarketRequest; run: number } | null>(null);
   const [depths, setDepths] = useState<AssetDepth[] | null>(null);
   const inputs = useRef<HTMLFormElement>(null);
   useRequestSources();
@@ -112,7 +112,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
       const of = ranWith(request);
       setResult(await runMarket(request));
       setRan(of);
-      setAsked(request);
+      setAsked((last) => ({ request, run: (last?.run ?? 0) + 1 }));
       setDepths(null);
     });
   };
@@ -247,7 +247,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
                     : ''
                 }`}
               />
-              {asked !== null && <PlannerGoal request={asked} />}
+              {asked !== null && <PlannerGoal {...asked} />}
               {result.deposit_rule != null && (
                 <>
                   <PlannerDepositRuleResult result={result.deposit_rule} />

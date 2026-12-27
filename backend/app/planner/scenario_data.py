@@ -162,6 +162,21 @@ def growing_asset(rate: float, first: int, last: int) -> AssetData:
     return AssetData("RETURN", 1.0, days, close, close, close, close, ones, ones)
 
 
+def grown(asset: AssetData, rate: float, first: int, last: int) -> AssetData:
+    """``asset`` on every day of ``first .. last`` as if it grew by ``rate`` a year in shekels,
+    with no dividends: its weight, what it is to the tax and its exchange rate (the last known by
+    each day, which its cost may be linked to) stay."""
+    path = growing_asset(rate, first, last)
+    known = np.isfinite(asset.fx)
+    k = np.searchsorted(asset.days[known], path.days, side="right") - 1
+    fx = asset.fx[known][np.maximum(k, 0)]
+    close = path.close / fx
+    return replace(
+        asset, days=path.days, open=close, high=close, low=close, close=close, factor=path.factor,
+        fx=fx, dividend_yield=0.0, withheld=0.0,
+    )  # fmt: skip
+
+
 def _rate_move(macro: Macro, day: date) -> float:
     """The Bank of Israel rate on ``day`` (the last one published on or before it) minus the
     last published one, as a fraction."""

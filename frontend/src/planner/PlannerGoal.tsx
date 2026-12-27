@@ -78,14 +78,15 @@ function goalCards({ recurring, one_off, rate, reached, net }: GoalResult, goal:
 
 /**
  * What reaches a net goal (CR3): the deposits, a constant return and the first day, on the run's
- * own `request`. Asked for by its button; then it follows each run.
+ * own `request` (`run`: which run it is, as its prices may be newer). Asked for by its button; then
+ * it follows each run.
  */
-export function PlannerGoal({ request }: { request: MarketRequest }) {
+export function PlannerGoal({ request, run }: { request: MarketRequest; run: number }) {
   const goal = usePlannerStore((s) => s.form.goal);
   const update = usePlannerStore((s) => s.update);
-  const [asked, setAsked] = useState(0);
+  const [{ asked, press }, setAsked] = useState({ asked: 0, press: 0 });
   const { data, error, isFetching } = useQuery({
-    queryKey: ['planner', 'goal', request, asked],
+    queryKey: ['planner', 'goal', request, run, asked, press],
     queryFn: () => fetchGoal({ ...request, goal: asked }),
     enabled: asked > 0,
   });
@@ -97,7 +98,7 @@ export function PlannerGoal({ request }: { request: MarketRequest }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          setAsked(goal);
+          setAsked({ asked: goal, press: press + 1 }); // a press again asks again
         }}
       >
         <PlannerField
