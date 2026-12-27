@@ -9353,6 +9353,20 @@ export interface components {
             spec: components["schemas"]["BettermentIn"];
         };
         /**
+         * BetweenOut
+         * @description The net profit between one deposit and the next, and by calendar period.
+         */
+        BetweenOut: {
+            /** Deposits */
+            deposits: components["schemas"]["StretchOut"][];
+            /** Month */
+            month: components["schemas"]["StretchOut"][];
+            /** Quarter */
+            quarter: components["schemas"]["StretchOut"][];
+            /** Year */
+            year: components["schemas"]["StretchOut"][];
+        };
+        /**
          * Block
          * @description A part of the rule with a value on every bar.
          */
@@ -17498,6 +17512,8 @@ export interface components {
             stocks: components["schemas"]["StockOut"][];
             /** Actions */
             actions: components["schemas"]["ActionOut"][];
+            line: components["schemas"]["LineOut"];
+            between: components["schemas"]["BetweenOut"];
             /** Fx Source */
             fx_source: ("boi" | "yahoo" | "official") | null;
             /** Usd Ils Last */
@@ -17647,6 +17663,21 @@ export interface components {
              * @description Units x the day's change, in `currency` (the quote's, else the ledger's)
              */
             value_change: number | null;
+        };
+        /** HoldingOut */
+        HoldingOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "stock" | "cash";
+            /**
+             * Values
+             * @description At each day's close, before any cost of selling
+             */
+            values: number[];
         };
         /** HoldingSort */
         HoldingSort: {
@@ -24433,6 +24464,45 @@ export interface components {
              * @description This % below its peak: flat at the next open, stopped for good
              */
             kill_drawdown_pct?: number | null;
+        };
+        /**
+         * LineOut
+         * @description The route over time, for a graph (``app.hindsight.line.drawn``): a value a day, or a long
+         *     plan's falls, tops and every day something was done on.
+         */
+        LineOut: {
+            /** Dates */
+            dates: string[];
+            /**
+             * Net
+             * @description What everything would leave if sold at the day's close
+             */
+            net: number[];
+            /**
+             * Put
+             * @description Put in by the end of the day
+             */
+            put: number[];
+            /**
+             * Level
+             * @description The CPI over the first day's
+             */
+            level: number[];
+            /**
+             * Holdings
+             * @description What was held: the most money first, cash last
+             */
+            holdings: components["schemas"]["HoldingOut"][];
+            /**
+             * Even
+             * @description The equal split's net
+             */
+            even: number[];
+            /**
+             * Index
+             * @description The S&P 500's net
+             */
+            index: number[] | null;
         };
         /**
          * Link
@@ -36665,6 +36735,47 @@ export interface components {
              * @description Paid to the bank until the sale
              */
             paid: number;
+        };
+        /**
+         * StretchOut
+         * @description The net profit of a part of the plan; the parts add up to the whole.
+         */
+        StretchOut: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /**
+             * Held
+             * @description The most money for the most days first
+             */
+            held: string[];
+            /** Start */
+            start: number;
+            /** Put */
+            put: number;
+            /** End */
+            end: number;
+            /** Profit */
+            profit: number;
+            /**
+             * Change
+             * @description Of the start and what was put in
+             */
+            change: number | null;
+            /**
+             * Real
+             * @description In shekels of the first deposit's day
+             */
+            real: number;
+            /** Real Change */
+            real_change: number | null;
         };
         /** StudyRequest */
         StudyRequest: {

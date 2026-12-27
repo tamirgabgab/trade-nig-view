@@ -37,6 +37,7 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.errors import DataUnavailableError
 from app.hindsight.dates import nodes, open_days
+from app.hindsight.line import Cut, drawn, stretches
 from app.hindsight.replay import SAME, Action, Replay, agrees, replay
 from app.hindsight.route import find
 from app.hindsight.spec import CASH, CASH_RATE, FEES, Cash, Plan, Rhythm
@@ -316,6 +317,49 @@ class ActionOut(BaseModel):
     instead: InsteadOut | None = None
 
 
+class HoldingOut(BaseModel):
+    name: str
+    kind: Literal["stock", "cash"]
+    values: list[float] = Field(description="At each day's close, before any cost of selling")
+
+
+class LineOut(BaseModel):
+    """The route over time, for a graph (``app.hindsight.line.drawn``): a value a day, or a long
+    plan's falls, tops and every day something was done on."""
+
+    dates: list[dt.date]
+    net: list[float] = Field(description="What everything would leave if sold at the day's close")
+    put: list[float] = Field(description="Put in by the end of the day")
+    level: list[float] = Field(description="The CPI over the first day's")
+    holdings: list[HoldingOut] = Field(description="What was held: the most money first, cash last")
+    even: list[float] = Field(description="The equal split's net")
+    index: list[float] | None = Field(description="The S&P 500's net")
+
+
+class StretchOut(BaseModel):
+    """The net profit of a part of the plan; the parts add up to the whole."""
+
+    since: dt.date
+    until: dt.date
+    held: list[str] = Field(description="The most money for the most days first")
+    start: float
+    put: float
+    end: float
+    profit: float
+    change: float | None = Field(description="Of the start and what was put in")
+    real: float = Field(description="In shekels of the first deposit's day")
+    real_change: float | None
+
+
+class BetweenOut(BaseModel):
+    """The net profit between one deposit and the next, and by calendar period."""
+
+    deposits: list[StretchOut]
+    month: list[StretchOut]
+    quarter: list[StretchOut]
+    year: list[StretchOut]
+
+
 class HindsightResponse(Noted):
     first: dt.date
     end: dt.date
@@ -333,6 +377,8 @@ class HindsightResponse(Noted):
     steps: list[HindsightStep] = Field(description="From the deposits to the final sum")
     stocks: list[StockOut]
     actions: list[ActionOut]
+    line: LineOut
+    between: BetweenOut
     fx_source: Literal["boi", "yahoo", "official"] | None
     usd_ils_last: float | None
 
@@ -507,6 +553,47 @@ def _actions(done: Replay, plan: Plan) -> list[ActionOut]:
     return sorted(rows, key=lambda r: r.date)
 
 
+def _line(
+    done: Replay, even: Replay, index: Replay | None, cpi: CpiPath, names: Sequence[str]
+) -> LineOut:
+    at = drawn(done)
+    level = cpi.at(done.days[at]) / float(cpi.at(int(done.days[0])))
+    money = done.values.sum(axis=1)
+    holdings = [
+        HoldingOut(name=names[k], kind="stock", values=done.values[k, at].tolist())
+        for k in sorted(range(len(names)), key=lambda k: -money[k])
+        if money[k] > 0.0
+    ]
+    if money[CASH] > 0.0:
+        holdings.append(HoldingOut(name="Cash", kind="cash", values=done.values[CASH, at].tolist()))
+    return LineOut(
+        dates=[_date(d) for d in done.days[at].tolist()],
+        net=done.net[at].tolist(),
+        put=np.cumsum(done.deposits)[at].tolist(),
+        level=level.tolist(),
+        holdings=holdings,
+        even=even.net[at].tolist(),
+        index=None if index is None else index.net[at].tolist(),
+    )
+
+
+def _between(done: Replay, cpi: CpiPath, names: Sequence[str]) -> BetweenOut:
+    def rows(by: Cut) -> list[StretchOut]:
+        return [
+            StretchOut(
+                since=_date(s.since), until=_date(s.until),
+                held=["Cash" if k == CASH else names[k] for k in s.held],
+                start=s.start, put=s.put, end=s.end, profit=s.profit, change=s.change,
+                real=s.real, real_change=s.real_change,
+            )
+            for s in stretches(done, cpi, by)
+        ]  # fmt: skip
+
+    return BetweenOut(
+        deposits=rows("deposits"), month=rows("month"), quarter=rows("quarter"), year=rows("year")
+    )
+
+
 def _notes(body: HindsightRequest, plan: Plan, losses: LossSettings, *, dollars: bool) -> list[str]:
     """What the plan assumes, and what its choices do to the answer."""
     notes = [
@@ -631,12 +718,14 @@ def _run(
         bound=bound,
         route=_side(done, cpi, names),
         even=_side(even, cpi, names),
-        index=index,
+        index=None if index is None else _side(index, cpi, [INDEX]),
         steps=[
             HindsightStep(key=cast("Step", k), amount=float(x.sum())) for k, x in done.steps.items()
         ],
         stocks=_stocks(done, names),
         actions=_actions(done, plan),
+        line=_line(done, even, index, cpi, names),
+        between=_between(done, cpi, names),
         fx_source=None if fx is None else fx.source,
         usd_ils_last=rate_on(fx, day_number(end)),
         warnings=[*warnings, *_notes(body, plan, losses, dollars=dollars)],
@@ -660,7 +749,7 @@ def _rate(
 def _index(
     plan: Plan, body: HindsightRequest, service: BarService, universe: Universe, cpi: CpiPath,
     fx: FxSeries | None, warnings: list[str],
-) -> HindsightSide | None:  # fmt: skip
+) -> Replay | None:  # fmt: skip
     """The same deposits, costs and tax with everything in the S&P 500; None: no prices."""
     if body.use_fx and fx is None:
         return None
@@ -671,7 +760,7 @@ def _index(
             least_commission=plan.least_commission, whole_shares=plan.whole_shares,
             conversion=plan.conversion, taxes=plan.taxes, cash=plan.cash,
         )  # fmt: skip
-        return _side(replay(alone, even_split(alone), cpi), cpi, [INDEX])
+        return replay(alone, even_split(alone), cpi)
     except (DataUnavailableError, PlanError) as exc:
         detail = exc.detail if isinstance(exc, DataUnavailableError) else str(exc)
         warnings.append(f"Nothing in the S&P 500 beside it: {detail}")

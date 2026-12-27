@@ -24213,6 +24213,47 @@
         ],
         "title": "BettermentPresetOut"
       },
+      "BetweenOut": {
+        "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/StretchOut"
+            },
+            "type": "array",
+            "title": "Deposits"
+          },
+          "month": {
+            "items": {
+              "$ref": "#/components/schemas/StretchOut"
+            },
+            "type": "array",
+            "title": "Month"
+          },
+          "quarter": {
+            "items": {
+              "$ref": "#/components/schemas/StretchOut"
+            },
+            "type": "array",
+            "title": "Quarter"
+          },
+          "year": {
+            "items": {
+              "$ref": "#/components/schemas/StretchOut"
+            },
+            "type": "array",
+            "title": "Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deposits",
+          "month",
+          "quarter",
+          "year"
+        ],
+        "title": "BetweenOut",
+        "description": "The net profit between one deposit and the next, and by calendar period."
+      },
       "Block": {
         "properties": {
           "op": {
@@ -41810,6 +41851,12 @@
             "type": "array",
             "title": "Actions"
           },
+          "line": {
+            "$ref": "#/components/schemas/LineOut"
+          },
+          "between": {
+            "$ref": "#/components/schemas/BetweenOut"
+          },
           "fx_source": {
             "anyOf": [
               {
@@ -41851,6 +41898,8 @@
           "steps",
           "stocks",
           "actions",
+          "line",
+          "between",
           "fx_source",
           "usd_ils_last",
           "assumptions"
@@ -42215,6 +42264,37 @@
           "value_change"
         ],
         "title": "HoldingMove"
+      },
+      "HoldingOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "stock",
+              "cash"
+            ],
+            "title": "Kind"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "At each day's close, before any cost of selling"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "values"
+        ],
+        "title": "HoldingOut"
       },
       "HoldingSort": {
         "properties": {
@@ -57051,6 +57131,85 @@
         "type": "object",
         "title": "Limits",
         "description": "An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account\ngives its sleeves (the allocations), not what a position's units are worth."
+      },
+      "LineOut": {
+        "properties": {
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates"
+          },
+          "net": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Net",
+            "description": "What everything would leave if sold at the day's close"
+          },
+          "put": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Put",
+            "description": "Put in by the end of the day"
+          },
+          "level": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Level",
+            "description": "The CPI over the first day's"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingOut"
+            },
+            "type": "array",
+            "title": "Holdings",
+            "description": "What was held: the most money first, cash last"
+          },
+          "even": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Even",
+            "description": "The equal split's net"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "The S&P 500's net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dates",
+          "net",
+          "put",
+          "level",
+          "holdings",
+          "even",
+          "index"
+        ],
+        "title": "LineOut",
+        "description": "The route over time, for a graph (``app.hindsight.line.drawn``): a value a day, or a long\nplan's falls, tops and every day something was done on."
       },
       "Link": {
         "properties": {
@@ -84177,6 +84336,87 @@
           "paid"
         ],
         "title": "StressOut"
+      },
+      "StretchOut": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "held": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Held",
+            "description": "The most money for the most days first"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "put": {
+            "type": "number",
+            "title": "Put"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "Of the start and what was put in"
+          },
+          "real": {
+            "type": "number",
+            "title": "Real",
+            "description": "In shekels of the first deposit's day"
+          },
+          "real_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Real Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "held",
+          "start",
+          "put",
+          "end",
+          "profit",
+          "change",
+          "real",
+          "real_change"
+        ],
+        "title": "StretchOut",
+        "description": "The net profit of a part of the plan; the parts add up to the whole."
       },
       "StudyRequest": {
         "properties": {

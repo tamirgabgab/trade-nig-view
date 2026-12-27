@@ -125,6 +125,37 @@ def test_the_rows_can_be_followed(client: TestClient) -> None:
     ]  # fmt: skip
 
 
+def test_the_graph_and_the_profit_between_deposits(client: TestClient) -> None:
+    got = run(client, cash={"rate_pct": 3})
+    line, route = got["line"], got["route"]
+    assert (line["dates"][0], line["dates"][-1]) == (got["first"], got["end"])
+    assert line["dates"] == sorted(set(line["dates"]))
+    assert {len(line[k]) for k in ("net", "put", "level", "even", "index")} == {len(line["dates"])}
+    assert line["net"][-1] == pytest.approx(route["final"])
+    assert (line["put"][-1], line["level"][0]) == (pytest.approx(route["deposited"]), 1.0)
+    assert line["net"][-1] / line["level"][-1] == pytest.approx(route["real"])
+    assert line["even"][-1] == pytest.approx(got["even"]["final"])
+    assert line["index"][-1] == pytest.approx(got["index"]["final"])
+    # What was held on a day is what the rows bought and did not sell yet.
+    at = {day: k for k, day in enumerate(line["dates"])}
+    values = {h["name"]: h["values"] for h in line["holdings"]}
+    assert line["holdings"][-1]["kind"] == "cash"
+    for row in got["actions"]:
+        k = at[row["date"]]
+        assert line["net"][k] == pytest.approx(row["net"])
+        if row["kind"] == "buy":
+            assert values[row["symbols"][0]][k] >= row["amount"] * (1 - 1e-9)
+        if row["date"] != got["end"]:
+            assert values["Cash"][k] == pytest.approx(row["cash"])
+    between = got["between"]
+    for rows in between.values():
+        assert sum(r["profit"] for r in rows) == pytest.approx(route["profit"])
+        assert (rows[0]["start"], rows[-1]["end"]) == (0.0, pytest.approx(route["final"]))
+    assert len(between["deposits"]) == sum(r["kind"] == "deposit" for r in got["actions"])
+    assert [r["since"][:4] for r in between["year"]] == [str(y) for y in range(2021, 2027)]
+    assert {x for r in between["year"] for x in r["held"]} <= set(values)
+
+
 def test_a_decision_that_changed_nothing_has_a_row(client: TestClient) -> None:
     rows = run(client, assets=[{"symbol": "NVDA"}], recurring=[])["actions"]
     januaries = {y: [r for r in rows if r["date"].startswith(f"{y}-01")] for y in range(2022, 2027)}
@@ -285,4 +316,5 @@ def test_without_the_index_the_rest_stands(settings: Settings) -> None:
     # 10 units at 101; the 2% dividend is reinvested; sold at 119.
     assert got["route"]["final"] == pytest.approx(10 * 119 / 0.98)
     assert got["index"] is None
+    assert got["line"]["index"] is None
     assert any(w.startswith("Nothing in the S&P 500 beside it") for w in got["warnings"])
