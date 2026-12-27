@@ -234,3 +234,31 @@ def test_the_withdrawals_follow_the_loss_rules_and_say_so(client: TestClient) ->
     none, said = drawn(set_off=False)
     assert "never lowers a later month's tax" in said
     assert law < year <= none
+
+
+@pytest.mark.parametrize("base", ["nominal", "real", "law"])
+def test_the_return_needed_typed_as_the_assumed_one_just_lasts(
+    e2e_client: TestClient, base: str
+) -> None:
+    body = {
+        "start": "2015-01-15", "months": 240, "capital": 1_000_000, "cost_share_pct": 40,
+        "rule": {"kind": "fixed", "amount": 6_000}, "inflation": {"mean_pct": 2},
+        "account": {"taxes": {"base": base}},
+    }  # fmt: skip
+
+    def at(rate: float) -> dict[str, Any]:
+        returns = {"mode": "assumed", "yearly_pct": rate}
+        response = e2e_client.post("/api/planner/withdraw", json={**body, "returns": returns})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    needed = at(5)["needed_return"]
+    (rate,) = needed["solutions"]
+    assert [r["reached"] for r in needed["ranges"]] == [False, True]
+    assert at(100 * rate + 0.002)["summary"]["depleted_month"] is None
+    assert at(100 * rate - 0.002)["summary"]["depleted_month"] is not None
+    # It does not depend on the return assumed.
+    assert at(9)["needed_return"] == needed
+    share = {**body, "rule": {"kind": "percent", "percent": 4}, "returns": {"mode": "assumed"}}
+    response = e2e_client.post("/api/planner/withdraw", json=share)
+    assert response.json()["needed_return"] is None

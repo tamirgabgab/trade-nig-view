@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react';
 
-import { assetDepths, runMarket, type AssetDepth, type MarketResult } from '../api/planner.ts';
+import {
+  assetDepths,
+  runMarket,
+  type AssetDepth,
+  type MarketRequest,
+  type MarketResult,
+} from '../api/planner.ts';
 import { toMarketRequest, toRequest, usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
@@ -11,6 +17,7 @@ import { PlannerDeposits } from './PlannerDeposits.tsx';
 import { PlannerDepositRule } from './PlannerDepositRule.tsx';
 import { PlannerDepositRuleResult } from './PlannerDepositRuleResult.tsx';
 import { PlannerDepositsTable } from './PlannerDepositsTable.tsx';
+import { PlannerGoal } from './PlannerGoal.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { PlannerInflation } from './PlannerInflation.tsx';
@@ -67,6 +74,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const [result, setResult] = useState<MarketResult | null>(null);
   // What gave the result: an edit after it marks it (UI1).
   const [ran, setRan] = useState<Ran | null>(null);
+  const [asked, setAsked] = useState<MarketRequest | null>(null);
   const [depths, setDepths] = useState<AssetDepth[] | null>(null);
   const inputs = useRef<HTMLFormElement>(null);
   useRequestSources();
@@ -104,6 +112,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
       const of = ranWith(request);
       setResult(await runMarket(request));
       setRan(of);
+      setAsked(request);
       setDepths(null);
     });
   };
@@ -238,6 +247,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
                     : ''
                 }`}
               />
+              {asked !== null && <PlannerGoal request={asked} />}
               {result.deposit_rule != null && (
                 <>
                   <PlannerDepositRuleResult result={result.deposit_rule} />

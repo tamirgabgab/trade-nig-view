@@ -31,6 +31,16 @@ functions on the batches of ``app.planner.withdraw.run_many``.
   then bisection to a ten-thousandth of it (half a shekel at least). Lasting is taken to rise
   with the capital: a rule of a share sells the same fraction of any capital, so only its needs
   and its fixed fees make the capital matter.
+* **The return needed** (CR3, ADR 0278): the lowest constant yearly return :math:`r` with which a
+  plan's withdrawals last, its rules, costs, tax, lots and index as they are: every asset's price
+  becomes :math:`u_0 (1 + r)^{k/12}`, with no dividends. With a fixed amount lasting rises with
+  :math:`r`: what a unit brings after its tax is :math:`p - \\tau t` with a taxed gain :math:`t`
+  that rises by at most what :math:`p` does (its cost does not move; the law's median moves with
+  :math:`p` or not at all), so it rises by at least :math:`1 - \\tau` of it, every month sells
+  fewer units, and more of them are left for the next. A rule whose amount follows the account
+  can turn it around, so the returns are read on a grid, each change between two of them is
+  divided again (``PARTS`` parts at once, one realization a return) down to ``RETURN_TOLERANCE``,
+  and every stretch is told.
 * **The months in reverse**: the market's monthly growths in reverse order,
   :math:`u'_k = u_0 \\prod_{j \\le k} u_{T+1-j} / u_{T-j}`. A month's reinvested dividends keep
   their share of the value, :math:`\\rho'_k = \\rho_{T+1-k}\\,\\ell_{T+1-k}/u_{T+1-k} \\cdot
@@ -44,12 +54,14 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from itertools import pairwise
 
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
 from app.planner.capital_gains import taxable
-from app.planner.withdraw import Grid, Home, Many, Plan, Rule, run_many
+from app.planner.study import Lead
+from app.planner.withdraw import OWING, Grid, Home, Lots, Many, Plan, Rule, run_many
 
 #: The percentiles of the income fan.
 FAN = (5, 25, 50, 75, 95)
@@ -58,6 +70,10 @@ NEAREST = 0.5
 HIGHEST = 1e12
 #: A target search's first step above 0, in shekels.
 SMALLEST_STEP = 1_000.0
+#: The constant returns a plan is first tried at, and how each change between two is divided.
+RETURNS = (-0.5, -0.3, -0.15, -0.05, 0.0, 0.03, 0.06, 0.09, 0.12, 0.2, 0.4, 0.7, 1.0)
+PARTS = 16
+RETURN_TOLERANCE = 1e-5
 
 
 def stack(grids: Sequence[Grid]) -> Grid:
@@ -247,6 +263,64 @@ def capital_for(plan: Plan, run: Callable[[Plan], Many], share: float) -> float 
         middle = (low + high) / 2.0
         low, high = (low, middle) if lasts(middle) else (middle, high)
     return high
+
+
+def at_returns(grid: Grid, rates: Sequence[float]) -> Grid:
+    """``grid`` with every asset growing at one constant yearly rate and no dividends, a
+    realization for each of ``rates``."""
+    years = np.arange(len(grid.unit)) / 12.0
+    unit = np.power.outer(1.0 + np.array(rates), years)[:, :, None] * grid.unit[0]
+    none = np.zeros_like(unit)
+    return Grid(
+        unit,
+        none,
+        np.broadcast_to(grid.level, unit.shape),
+        np.broadcast_to(grid.cpi, unit.shape[:2]),
+        None if grid.plain is None else none,
+    )
+
+
+def needed_return(plan: Plan, grid: Grid, home: Home | None, lots: Lots | None) -> list[Lead]:
+    """On which constant yearly returns one realization's withdrawals last (leader 1) or not
+    (-1), from ``RETURNS``' lowest to its highest (see the module docstring)."""
+    found: dict[float, bool] = {}
+
+    def add(rates: Sequence[float]) -> None:
+        n = len(rates)
+        many = run_many(
+            plan,
+            at_returns(grid, rates),
+            None if home is None else stack_homes([home] * n),
+            None if lots is None else lots.each(lambda v: np.stack([v[0]] * n)),
+        )
+        found.update(zip(rates, (many.depleted == 0).tolist(), strict=True))
+
+    add(RETURNS)
+    while between := [
+        r
+        for a, b in pairwise(sorted(found))
+        if found[a] != found[b] and b - a > RETURN_TOLERANCE
+        for r in np.linspace(a, b, PARTS + 1)[1:-1].tolist()
+    ]:
+        add(between)
+    out: list[Lead] = []
+    for rate in sorted(found):
+        leader = 1 if found[rate] else -1
+        if out and out[-1].leader != leader:
+            edge = (out[-1].high + rate) / 2.0
+            out[-1] = replace(out[-1], high=edge)
+            out.append(Lead(edge, rate, leader))
+        elif out:
+            out[-1] = replace(out[-1], high=rate)
+        else:
+            out.append(Lead(rate, rate, leader))
+    return out
+
+
+def return_matters(plan: Plan) -> bool:
+    """Whether a return can be too low: an amount is owed (a rule's, or a dated need). A rule of a
+    share pays less instead."""
+    return plan.rule in OWING or (plan.needs is not None and bool(plan.needs.spend.any()))
 
 
 def reverse(grid: Grid) -> Grid:

@@ -34,6 +34,7 @@ from app.api.planner import (
     MarketOptionIn,
     MarketRequest,
     Percent,
+    Reached,
     TaxesIn,
     Used,
     accumulate,
@@ -41,6 +42,7 @@ from app.api.planner import (
     filled,
     inflation_spec,
     load_mix,
+    reached_at,
     taxes_of,
     used,
     with_equity,
@@ -78,7 +80,7 @@ from app.planner.withdraw import (
     run,
     sample,
 )
-from app.planner.withdraw_study import reverse, start_worth
+from app.planner.withdraw_study import needed_return, return_matters, reverse, start_worth
 
 router = APIRouter(tags=["planner"])
 
@@ -400,6 +402,10 @@ class WithdrawResponse(Noted):
     )
     rows: list[WithdrawRow] = Field(description="One per month date, the start included")
     objective: ObjectiveValue = Field(description="The plan's value under the objective, real")
+    needed_return: Reached | None = Field(
+        description="The constant yearly returns with which the withdrawals last to the end, at "
+        "this cost share; null: a rule of a share alone, which any return pays"
+    )
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
@@ -854,13 +860,16 @@ def _run(
     # A plan's lots as they stand on the first day; without one, one pooled lot at a cost share.
     lots = None if held is None else handover(held.lots, grid, account.fees.sell)
 
-    def at(share: float, path: Grid = grid) -> Result:
+    def plan_at(share: float) -> Plan:
         # With known lots the cost share is an outcome, not an input: any valid one will do.
-        pooled = min(max(share, 0.0), 1.0)
-        plan = plan_of(body, account, weights, pooled)
-        return run(replace(plan, carried=0.0 if held is None else held.carried), path, home, lots)
+        plan = plan_of(body, account, weights, min(max(share, 0.0), 1.0))
+        return replace(plan, carried=0.0 if held is None else held.carried)
+
+    def at(share: float, path: Grid = grid) -> Result:
+        return run(plan_at(share), path, home, lots)
 
     share = body.cost_share_pct / 100 if held is None else held.cost_share
+    whole = plan_at(share)
     result = at(share)
     # From known lots the tax is known: the plan is its own floor and ceiling.
     floor, ceiling = (at(0.0), at(1.0)) if held is None else (result, result)
@@ -875,8 +884,7 @@ def _run(
     chosen = body.objective.objective()
     discount = chosen.discount
     # The goal's default is the start counted as the study counts it (net of the sale with a home).
-    planned = plan_of(body, account, weights, min(max(share, 0.0), 1.0))
-    start = start_worth(planned, home, 1, law=taxes.base is TaxBase.LAW)[0]
+    start = start_worth(whole, home, 1, law=taxes.base is TaxBase.LAW)[0]
     value = monthly(chosen, worth, np.array(end / prices[-1]), result.net[1:] / prices[1:], start)
     return WithdrawResponse(
         start=dates[0],
@@ -924,5 +932,8 @@ def _run(
             for k in range(body.months + 1)
         ],
         objective=ObjectiveValue(kind=chosen.kind.value, value=float(value)),
+        needed_return=reached_at(needed_return(whole, grid, home, lots))
+        if return_matters(whole)
+        else None,
         warnings=warnings,
     )

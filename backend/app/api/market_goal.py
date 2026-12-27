@@ -14,10 +14,12 @@ from app.api.deps import get_bar_service, get_macro_service, get_planner_setting
 from app.api.planner import (
     InvalidPlanError,
     MarketRequest,
+    Reached,
     accumulate,
     boi_rates,
     fees_of,
     filled,
+    reached_at,
     rule_of,
     run_plan,
     schedule,
@@ -45,18 +47,7 @@ class GoalRequest(MarketRequest):
     )
 
 
-class GoalRange(BaseModel):
-    low: float
-    high: float
-    reached: bool = Field(description="The goal is reached all along it (or is not)")
-
-
-class GoalSolved(BaseModel):
-    solutions: list[float] = Field(description="Where the goal starts or stops being reached")
-    ranges: list[GoalRange]
-
-
-class GoalAmounts(GoalSolved):
+class GoalAmounts(Reached):
     """One kind of the deposits multiplied, the other as typed: the solutions are multiples."""
 
     typed: list[float] = Field(description="The amounts multiplied (one-off with none: the goal)")
@@ -68,19 +59,12 @@ class GoalResponse(BaseModel):
     net: float = Field(description="The plan as typed, in the goal's shekels")
     recurring: GoalAmounts | None = Field(description="Null: the plan has none")
     one_off: GoalAmounts
-    rate: GoalSolved | None = Field(
+    rate: Reached | None = Field(
         description="One constant yearly return of the whole mix, in shekels; null: buy the dip, "
         "which waits for the mix's own falls"
     )
     reached: dt.date | None = Field(
         description="The first day a sale would give the goal, by month dates and then by days"
-    )
-
-
-def _solved(found: list[study.Lead]) -> GoalSolved:
-    return GoalSolved(
-        solutions=study.crossings(found),
-        ranges=[GoalRange(low=r.low, high=r.high, reached=r.leader >= 0) for r in found],
     )
 
 
@@ -129,7 +113,7 @@ def _goal(
         return net(plan, run_plan(until, service, ran.assets, plan, plan.deposits, cpi), end)
 
     def scaled(at: Callable[[float], float], typed: list[float], *, added: bool) -> GoalAmounts:
-        found = _solved(multiples(at, goal, SHEKELS / max(typed)))
+        found = reached_at(multiples(at, goal, SHEKELS / max(typed)))
         return GoalAmounts(**found.model_dump(), typed=typed, added=added)
 
     def recurring_at(times: float) -> float:
@@ -142,7 +126,7 @@ def _goal(
         one = [replace(d, amount=d.amount * times) for d in lump] if times else []
         return sold([*one, *fixed], recurring, body.end)
 
-    def rate() -> GoalSolved | None:
+    def rate() -> Reached | None:
         if rule.kind == "dip":
             return None
         plan = ruled(
@@ -157,7 +141,7 @@ def _goal(
             )  # fmt: skip
             return net(plan, result, body.end) - goal
 
-        return _solved(study.leads(over, MARKET_RETURN, tolerance=TOLERANCE))
+        return reached_at(study.leads(over, MARKET_RETURN, tolerance=TOLERANCE))
 
     # A sale on a month date gives no more than the account before the month's fee; with the tax by
     # year also the year's tax and refunds, which that sale settles otherwise: a quarter more covers

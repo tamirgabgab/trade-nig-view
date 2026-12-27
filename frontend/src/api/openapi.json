@@ -40294,11 +40294,11 @@
             },
             "type": "array",
             "title": "Solutions",
-            "description": "Where the goal starts or stops being reached"
+            "description": "Where it starts or stops being reached"
           },
           "ranges": {
             "items": {
-              "$ref": "#/components/schemas/GoalRange"
+              "$ref": "#/components/schemas/ReachedRange"
             },
             "type": "array",
             "title": "Ranges"
@@ -40326,30 +40326,6 @@
         ],
         "title": "GoalAmounts",
         "description": "One kind of the deposits multiplied, the other as typed: the solutions are multiples."
-      },
-      "GoalRange": {
-        "properties": {
-          "low": {
-            "type": "number",
-            "title": "Low"
-          },
-          "high": {
-            "type": "number",
-            "title": "High"
-          },
-          "reached": {
-            "type": "boolean",
-            "title": "Reached",
-            "description": "The goal is reached all along it (or is not)"
-          }
-        },
-        "type": "object",
-        "required": [
-          "low",
-          "high",
-          "reached"
-        ],
-        "title": "GoalRange"
       },
       "GoalRequest": {
         "properties": {
@@ -40531,7 +40507,7 @@
           "rate": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/GoalSolved"
+                "$ref": "#/components/schemas/Reached"
               },
               {
                 "type": "null"
@@ -40563,31 +40539,6 @@
           "reached"
         ],
         "title": "GoalResponse"
-      },
-      "GoalSolved": {
-        "properties": {
-          "solutions": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Solutions",
-            "description": "Where the goal starts or stops being reached"
-          },
-          "ranges": {
-            "items": {
-              "$ref": "#/components/schemas/GoalRange"
-            },
-            "type": "array",
-            "title": "Ranges"
-          }
-        },
-        "type": "object",
-        "required": [
-          "solutions",
-          "ranges"
-        ],
-        "title": "GoalSolved"
       },
       "Granularity": {
         "type": "string",
@@ -69634,6 +69585,56 @@
         "title": "RatesPoint",
         "description": "The scenario's Bank of Israel rate and CPI on one of its month dates, and history's."
       },
+      "Reached": {
+        "properties": {
+          "solutions": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Solutions",
+            "description": "Where it starts or stops being reached"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/ReachedRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "solutions",
+          "ranges"
+        ],
+        "title": "Reached",
+        "description": "The values of one input at which a plan reaches what was asked of it (CR3, ADR 0278)."
+      },
+      "ReachedRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "reached": {
+            "type": "boolean",
+            "title": "Reached",
+            "description": "Reached all along it (or not)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "reached"
+        ],
+        "title": "ReachedRange"
+      },
       "ReadIn": {
         "properties": {
           "ids": {
@@ -92992,6 +92993,17 @@
             "$ref": "#/components/schemas/ObjectiveValue",
             "description": "The plan's value under the objective, real"
           },
+          "needed_return": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reached"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The constant yearly returns with which the withdrawals last to the end, at this cost share; null: a rule of a share alone, which any return pays"
+          },
           "used": {
             "anyOf": [
               {
@@ -93017,6 +93029,7 @@
           "reversed",
           "rows",
           "objective",
+          "needed_return",
           "assumptions"
         ],
         "title": "WithdrawResponse"

@@ -16710,11 +16710,11 @@ export interface components {
         GoalAmounts: {
             /**
              * Solutions
-             * @description Where the goal starts or stops being reached
+             * @description Where it starts or stops being reached
              */
             solutions: number[];
             /** Ranges */
-            ranges: components["schemas"]["GoalRange"][];
+            ranges: components["schemas"]["ReachedRange"][];
             /**
              * Typed
              * @description The amounts multiplied (one-off with none: the goal)
@@ -16725,18 +16725,6 @@ export interface components {
              * @description No one-off sum is typed: one on the first day
              */
             added: boolean;
-        };
-        /** GoalRange */
-        GoalRange: {
-            /** Low */
-            low: number;
-            /** High */
-            high: number;
-            /**
-             * Reached
-             * @description The goal is reached all along it (or is not)
-             */
-            reached: boolean;
         };
         /** GoalRequest */
         GoalRequest: {
@@ -16828,22 +16816,12 @@ export interface components {
             recurring: components["schemas"]["GoalAmounts"] | null;
             one_off: components["schemas"]["GoalAmounts"];
             /** @description One constant yearly return of the whole mix, in shekels; null: buy the dip, which waits for the mix's own falls */
-            rate: components["schemas"]["GoalSolved"] | null;
+            rate: components["schemas"]["Reached"] | null;
             /**
              * Reached
              * @description The first day a sale would give the goal, by month dates and then by days
              */
             reached: string | null;
-        };
-        /** GoalSolved */
-        GoalSolved: {
-            /**
-             * Solutions
-             * @description Where the goal starts or stops being reached
-             */
-            solutions: number[];
-            /** Ranges */
-            ranges: components["schemas"]["GoalRange"][];
         };
         /**
          * Granularity
@@ -30123,6 +30101,31 @@ export interface components {
              */
             history_cpi: number | null;
         };
+        /**
+         * Reached
+         * @description The values of one input at which a plan reaches what was asked of it (CR3, ADR 0278).
+         */
+        Reached: {
+            /**
+             * Solutions
+             * @description Where it starts or stops being reached
+             */
+            solutions: number[];
+            /** Ranges */
+            ranges: components["schemas"]["ReachedRange"][];
+        };
+        /** ReachedRange */
+        ReachedRange: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * Reached
+             * @description Reached all along it (or not)
+             */
+            reached: boolean;
+        };
         /** ReadIn */
         ReadIn: {
             /**
@@ -40432,6 +40435,8 @@ export interface components {
             rows: components["schemas"]["WithdrawRow"][];
             /** @description The plan's value under the objective, real */
             objective: components["schemas"]["ObjectiveValue"];
+            /** @description The constant yearly returns with which the withdrawals last to the end, at this cost share; null: a rule of a share alone, which any return pays */
+            needed_return: components["schemas"]["Reached"] | null;
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
         };

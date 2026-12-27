@@ -62,6 +62,20 @@ export function parseDepths(body: unknown): AssetDepth[] {
 export const runMarket = (request: MarketRequest) =>
   apiPost('/planner/market', request, parseMarket);
 
+/** POST /api/planner/market/goal: what reaches a net goal in the same plan (CR3). */
+export type GoalRequest = Schemas['GoalRequest'];
+export type GoalResult = Schemas['GoalResponse'];
+
+export function parseGoal(body: unknown): GoalResult {
+  if (!isRecord(body) || !isRecord(body['one_off']) || !('reached' in body)) {
+    throw new Error('Unexpected /api/planner/market/goal response');
+  }
+  return body as unknown as GoalResult;
+}
+
+export const fetchGoal = (request: GoalRequest) =>
+  apiPost('/planner/market/goal', request, parseGoal);
+
 export const assetDepths = (assets: MarketRequest['assets']) =>
   apiPost('/planner/assets', { assets }, parseDepths);
 

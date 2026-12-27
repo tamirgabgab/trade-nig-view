@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import zoneinfo
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from http import HTTPStatus
 from typing import Annotated, Literal, Self, cast
@@ -33,6 +34,7 @@ from app.models.planner import (
 )
 from app.models.settings import Planner
 from app.models.synthetic import LAST_DAY
+from app.planner import study
 from app.planner.data import (
     AssetRequest,
     FxSeries,
@@ -927,6 +929,26 @@ def run_market_plan(
         return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError.at_field(exc) from exc
+
+
+class ReachedRange(BaseModel):
+    low: float
+    high: float
+    reached: bool = Field(description="Reached all along it (or not)")
+
+
+class Reached(BaseModel):
+    """The values of one input at which a plan reaches what was asked of it (CR3, ADR 0278)."""
+
+    solutions: list[float] = Field(description="Where it starts or stops being reached")
+    ranges: list[ReachedRange]
+
+
+def reached_at(found: Sequence[study.Lead]) -> Reached:
+    return Reached(
+        solutions=study.crossings(found),
+        ranges=[ReachedRange(low=r.low, high=r.high, reached=r.leader >= 0) for r in found],
+    )
 
 
 @dataclass(frozen=True, slots=True)

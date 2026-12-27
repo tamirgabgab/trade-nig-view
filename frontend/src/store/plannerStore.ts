@@ -163,6 +163,8 @@ export interface PlannerForm {
   /** The Equity tab's sales and refunds added as deposits (ES5). */
   equity: boolean;
   rule: DepositRuleForm;
+  /** A net value to solve for, in shekels of the first deposit's day (CR3; 0: none). */
+  goal: number;
 }
 
 export const DEFAULT_FORM: PlannerForm = {
@@ -208,6 +210,7 @@ export const DEFAULT_FORM: PlannerForm = {
   },
   equity: false,
   rule: DEFAULT_RULE,
+  goal: 0,
 };
 
 /** The seed of "draw at random": fixed, so a run can be repeated. */
@@ -829,13 +832,15 @@ export function readForm(form: unknown): PlannerForm | null {
     (Object.keys(DEFAULT_FORM) as (keyof PlannerForm)[]).every(
       // A form saved before the savings vehicles (M5) or the Equity tab's sales (ES5) has
       // none: it loads with them off. One saved before DEF5 has no dollar source: null.
-      // One saved before the deposit rules (TY4) buys its deposits as typed.
+      // One saved before the deposit rules (TY4) buys its deposits as typed, and before the
+      // goal (CR3) has none.
       (key) =>
         key in form ||
         key === 'vehicles' ||
         key === 'equity' ||
         key === 'fxSource' ||
-        key === 'rule',
+        key === 'rule' ||
+        key === 'goal',
     );
   if (!ok) return null;
   const read = form as unknown as PlannerForm;
@@ -855,6 +860,7 @@ export function readForm(form: unknown): PlannerForm | null {
     equity: form['equity'] === true,
     fxSource: readFxChoice(form['fxSource']),
     rule: readRule(form['rule']),
+    goal: typeof read.goal === 'number' && read.goal > 0 ? read.goal : 0,
   };
 }
 
