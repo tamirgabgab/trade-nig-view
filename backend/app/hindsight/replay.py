@@ -789,8 +789,10 @@ def _moves(account: _Account, units: FloatArray) -> None:
 
 def agrees(route: Route, done: Replay, plan: Plan) -> bool | None:
     """Whether the replay leaves what the search said; None where the search leaves something out:
-    a flat or a least fee, whole shares, a loss to set off, or lots sold out of their order."""
+    a flat or a least fee, whole shares, a loss to set off, lots sold out of their order, or an
+    account brought to its shares, which has no holdings of its own (``mix.leaves``)."""
     left_out = plan.fees.monthly or plan.least_commission or plan.whole_shares
-    if left_out or not route.in_order or any(x.loss > 0.0 for x in route.holdings):
+    known = route.holdings and route.in_order
+    if left_out or not known or any(x.loss > 0.0 for x in route.holdings):
         return None
     return abs(done.final - route.final) <= SAME * route.final

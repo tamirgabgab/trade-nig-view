@@ -126,8 +126,7 @@ def test_the_shares_hold_and_every_shekel_has_a_name(
         date(2018, 12, 3), fees=fees, conversion=conversion, taxes=Taxes(base=base),
         cash=Cash(0.03),
     )  # fmt: skip
-    common = set.intersection(*(set(a.days.tolist()) for a in assets))
-    dates = [d for d in dates if day_number(d) in common]
+    dates = [d for d in dates if all(day_number(d) in a.days for a in assets)]
     assert len(dates) > 6
     done = replay(plan, [], cpi, targets=[aim(d, *weights, sell=True) for d in dates])
     for d in dates:
