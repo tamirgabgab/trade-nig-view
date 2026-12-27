@@ -98,6 +98,49 @@ def test_indexed_deposits_step_once_a_year_with_the_cpi() -> None:
 # ---------------------------------------------------------------- XIRR
 
 
+def amounts(plan: Recurring) -> list[float]:
+    return [round(d.amount, 6) for d in expand([], [plan])]
+
+
+def test_a_deposit_every_so_many_days() -> None:
+    weekly = Recurring(date(2020, 2, 20), 50.0, count=4, every_days=7)
+    assert [d.day for d in expand([], [weekly])] == [
+        date(2020, 2, 20),
+        date(2020, 2, 27),
+        date(2020, 3, 5),
+        date(2020, 3, 12),
+    ]
+
+
+def test_an_amount_that_changes_after_every_deposit_or_every_year() -> None:
+    start = date(2020, 1, 31)
+    assert amounts(Recurring(start, 100.0, count=3, growth=0.1)) == [100.0, 110.0, 121.0]
+    assert amounts(Recurring(start, 100.0, count=3, step=25.0)) == [100.0, 125.0, 150.0]
+    yearly = Recurring(start, 100.0, 6, 5, growth=0.1, step=5.0, yearly=True)
+    assert amounts(yearly) == [100.0, 100.0, 115.0, 115.0, 131.0]
+    # By days, a year is a whole one from the start: day 364 is not, day 371 is.
+    by_days = Recurring(start, 100.0, count=54, every_days=7, step=1.0, yearly=True)
+    assert amounts(by_days)[52:] == [100.0, 101.0]
+    # An amount that would reach zero ends the deposits.
+    assert amounts(Recurring(start, 100.0, count=5, step=-40.0)) == [100.0, 60.0, 20.0]
+
+
+def test_typed_amounts_whose_last_goes_on() -> None:
+    start = date(2020, 1, 1)
+    plan = Recurring(start, 1.0, count=5, amounts=(1000.0, 1500.0, 800.0))
+    assert amounts(plan) == [1000.0, 1500.0, 800.0, 800.0, 800.0]
+    skipped = Recurring(start, 1.0, count=3, amounts=(1000.0, 0.0, 800.0))
+    assert [d.day.month for d in expand([], [skipped])] == [1, 3]
+
+
+def test_a_schedule_and_its_dates_typed_one_by_one_are_the_same() -> None:
+    cpi = assumed_cpi(D0, day_number(date(2025, 1, 15)), mu=0.03)
+    plan = Recurring(date(2020, 1, 15), 100.0, 3, 9, indexed=True, step=10.0)
+    typed = expand([], [plan], cpi)
+    assert expand(typed, [], cpi) == typed
+    assert typed[4].amount == pytest.approx(140.0 * 1.03)
+
+
 def test_xirr_of_one_deposit_is_its_yearly_growth() -> None:
     assert xirr([0, 365.25], [-100.0, 110.0]) == pytest.approx(0.10, abs=1e-9)
     assert xirr([0, 2 * 365.25], [-100.0, 121.0]) == pytest.approx(0.10, abs=1e-9)
