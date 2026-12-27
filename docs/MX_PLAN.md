@@ -5,7 +5,9 @@
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
   it, and a plan as general as possible: the final sum from typed amounts, with or without the currency's effect, deposit
-  fees, management fees and more.
+  fees, management fees and more. Then, the same day: **cash in a money-market fund** at a typed yield (2% gross, say), a **graph of
+  the net money** over time, linear or logarithmic, **painted by what was held**, a **table of every purchase, sale and stay in cash** by
+  date, the **net profit between deposits**, and **deposits on any dates and in any amounts**, down to one deposit at the start.
 - **What the number is.** A ceiling, computed with prices nobody knew. It is never a forecast, a signal or a strategy, and no
   agent, leaderboard or recommendation reads it. The screen says so beside the headline.
 - **Safety, unchanged** (CLAUDE.md §10): history only, no order, no broker, no credential.
@@ -18,13 +20,16 @@ Contents: [what exists](#what-exists-and-what-is-missing) · [the algorithm](#th
 
 | Needed | Today | Missing |
 |---|---|---|
-| Deposits: one sum, monthly, yearly, linked to the CPI | `app/planner/deposits.py` (`Deposit`, `Recurring`) | A yearly raise in percent |
+| Deposits: one sum, on given dates, every 1 to 12 months, linked to the CPI | `app/planner/deposits.py` (`Deposit`, `Recurring`): up to 2,000 dates and 20 schedules | An interval in days or weeks, an amount that changes after every interval, a list pasted at once |
+| Cash that earns | Buy the dip's cash, at the Bank of Israel's rate less a spread | A money-market fund at a typed yield, held between stocks |
 | Deposit fee, commissions, management fee, a flat monthly fee | `Fees` in `app/planner/market.py` | A minimum commission, a currency conversion fee, whole shares |
 | Capital-gains tax by the law, dividend tax, tax withheld abroad | `app/planner/capital_gains.py`, `Taxes` | A sale in the middle of the plan, chosen by the user or by a search |
 | With or without the dollar | `use_fx` of the Market plan | The dollar's part of the profit, as a number |
 | The CPI, real shekels, the yearly return | `app/planner/inflation.py`, `xirr.py` | — |
 | Rolling starts and a win map | `app/planner/study.py`, `PlannerWinMap.tsx` | The same for a search instead of a fixed mix |
 | Background runs with progress and Cancel | `app/api/jobs.py` | — |
+| A graph over time with Auto, Linear and Log | `EquityChart.tsx`, `plotScale.ts`. The Planner's own graph (`PlannerLinesChart.tsx`) is linear, three lines at most | A graph painted by what was held |
+| Colours that tell names apart | Four in each theme (`--color-series-1` to `4`) | Twelve in each theme, and one of the user's own for any name |
 | **Which stock, when to buy and when to switch** | Nothing. The backtest's hindsight ceiling only decides a strategy's own reversals | **This phase** |
 
 ## The algorithm
@@ -50,11 +55,16 @@ $O(1)$**: all legs of $N$ stocks over $n$ dates take $O(N n^2)$, with no simulat
 ### The search: dynamic programming
 Let $f_i$ be the most that one shekel in cash on date $i$ can be worth at the end. Working backwards from $f_n = 1$:
 
-$$f_i = \max\Big(\underbrace{c_i\,f_{i+1}}_{\text{wait}},\;\; \underbrace{\max_{a,\; j \in S,\; j > i} M_a(i,j)\,f_j}_{\text{buy, if } i \in B}\Big),
+$$f_i = \max\Big(\underbrace{\max_{j \in B \cup \{n\},\; j > i} M_0(i,j)\,f_j}_{\text{wait in cash until } j},\;\;
+\underbrace{\max_{a \ge 1,\; j \in S,\; j > i} M_a(i,j)\,f_j}_{\text{buy, if } i \in B}\Big),
 \qquad \text{final sum} = \sum_d D_d\,(1-\delta)\,f_d$$
 
-with $c_i \ge 1$ what cash earns to the next date, $D_d$ the deposits and $\delta$ the deposit fee. The choices behind the maxima are
-the route. A minimum or a maximum holding time only removes some $j$.
+with $D_d$ the deposits, on any dates and of any size, and $\delta$ the deposit fee. The choices behind the maxima are the route. A minimum or a
+maximum holding time only removes some $j$.
+
+**Cash is asset number 0.** A money-market fund at a typed yearly yield $r$ is a share whose price is $(1+r)^t$: its leg $M_0$ is the formula
+above, with the same tax at its sale and no commission. It may be entered on any date (a deposit goes in at once) and is left when something is bought.
+Nothing special is needed in the search, and it stays exact. Money outside any fund is $M_0 = 1$.
 
 **Why it is exact, tax included.** The usual obstacle is that the tax depends on what was paid. A purchase starts a new cost, so all
 of a leg's tax is inside its $M$, and a shekel after a sale carries nothing but itself. Every cost in the formula is a percentage, so
@@ -62,7 +72,7 @@ each shekel's best route does not depend on the others.
 
 **Why losses do not break it.** The law sets losses against gains, which would tie legs together. But a leg that loses $\ell$ is never
 part of the best route: waiting in cash instead leaves $\ell$ more on the same date, worth $\ell f_j$ at the end, while the loss is
-worth at most $\tau \ell$ of tax later, and $f$ never rises with the date. This needs cash to be allowed, with interest of at least
+worth at most $\tau \ell$ of tax later, and $f$ never rises with the date. This needs cash to be allowed, with a yield of at least
 zero. "Always invested" is therefore a separate mode, shown as a range.
 
 ### Is there a better algorithm?
@@ -85,7 +95,7 @@ every limit (from below) and a bound no plan can pass (from above).
 | Constraint | Method | Answer |
 |---|---|---|
 | How often to buy and to sell, separate calendars, a minimum or maximum holding time | Route DP | Exact |
-| Costs in percent, deposit fee, management fee, currency, interest on cash, a stock that starts trading in the middle, forbidden periods | Route DP | Exact |
+| Costs in percent, deposit fee, management fee, currency, cash at a yield, deposits on any dates, a stock that starts trading in the middle, forbidden periods | Route DP | Exact |
 | At most w% of **each purchase** in one stock | Route DP; every purchase fills its best stocks in order | Exact |
 | **Standing order:** decide once a year, every monthly deposit buys the stock decided | Route DP, one choice a period | Exact |
 | One purchase in any N months, on any date, never sold | DP over the purchase dates | Exact |
@@ -115,10 +125,11 @@ proves the method and its speed. It says nothing about real stocks.
 | One purchase in any N dates, against every set of dates | 30 cases, 0 differ |
 | Standing order, against every choice | 30 cases, 0 differ |
 | A 40% cap kept on every decision date: the range's width | Median 1.0%, worst 4.2%; the true best was inside in all 75 |
+| Cash in a fund at 2%, taxed by the law, deposits of random sizes, against linear programming | 60 cases, equal to 1e-15 |
 | Greedy against the best route, deciding once in 12, 6 and 3 months | Median 0.0% to 0.1% below, worst 7.4%, 12.5% and 5.9% |
 | 60 stocks, 30 years | All legs on monthly dates 0.4 s; a route 0.01 s, a yearly one 0.001 s |
 
-Not measured yet, only argued: interest on cash, cash kept in dollars, a maximum holding time, the always-invested range, the range for
+Not measured yet, only argued: cash kept in dollars, a maximum holding time, the always-invested range, the range for
 m stocks, and the range for free trading days.
 
 **How often one may decide is the strongest input of all.** 20 invented stocks, ten years, ₪1,000 a month (₪125,000 in all), 0.1% a
@@ -137,11 +148,31 @@ trade each way, 0.6% a year, tax by the law. An equal split ends at ₪227,000. 
   median and the worst month, not only the best.
 - **A standing order** beat waiting in cash by 25% (median of 40 invented worlds, 18% to 43%), since the deposits do not sit idle for months.
 
+**When the best route sits in cash.** The same invented worlds, 40 of each, the fund at 2% gross. The share of the time the first deposit spends in the
+fund, and what the fund adds to the final sum against cash at 0% (medians):
+
+| Names to choose from | Decide yearly | Half-yearly | Monthly |
+|---|---|---|---|
+| 1 | 39% of the time, +3.4% | 43%, +3.7% | 47%, +4.7% |
+| 3 | 3%, +1.0% | 5%, +0.9% | 12%, +1.3% |
+| 10 | 0%, +0.6% | 0%, +0.2% | 0%, +0.0% |
+
+With many names something nearly always rises, so the route is hardly ever in cash. **One index fund and cash** is where cash matters, and it is a
+question of its own: when to be in the market and when to be out. The form gets it as a ready choice, **One fund, in or out**.
+
 ## Every input
 Everything a Market plan has already is reused with its defaults from Settings; **new** marks what the phase adds.
 
-**Money.** The sum put in at the start. A regular deposit: the amount, every 1, 3, 6, 12 or N months, from and until, linked to the CPI
-or raised by x% a year (**new**). Single deposits on their dates. The amounts in shekels, or in dollars (**new**).
+**Money.** Five ways to say when and how much, from the simplest, and they can be combined:
+- **Once, at the start:** one sum and nothing after it.
+- **Every interval:** an amount every N days, weeks, months or years (days and weeks are **new**), from a date, until a date or a number of times.
+- **An amount that changes after every interval** (**new**): by x% or by a sum each time or each year, linked to the CPI, or a typed list of amounts,
+  one after each interval (₪1,000, then ₪1,500, then ₪800); the last one repeats, or the deposits end with the list.
+- **Periods:** a row for each, with its own interval and amount: ₪1,000 a month for three years, then ₪5,000 every half year, then nothing for a year.
+- **Exact dates:** a table of date and amount, typed or pasted from a spreadsheet, up to 2,000 rows.
+
+A graph of the deposits over time and their sum are shown before a run. A date with no trading buys on the next trading day, as in the Market plan.
+Amounts in shekels, or in dollars (**new**). **A deposit's date is not a decision date** unless the plan says so: "buy with every deposit" makes it one.
 
 **Stocks.** Typed tickers, a watchlist, a sector's group, or the names held in the portfolio (names only, no amounts). Up to 60, priced in
 dollars or in shekels (the Planner refuses other currencies today). A stock joins on its first bar and leaves on its last. In MX7: the S&P 500's members **as they were on each date**.
@@ -173,21 +204,77 @@ at each sale, as an Israeli broker withholds it. In MX9: the surtax and the tax-
 **Inflation.** The CBS index or an assumed rate. With typed deposits it never changes which route wins, except through the tax's index; it
 changes what the profit is worth.
 
-**Waiting cash:** 0%, or the Bank of Israel's rate less a spread (as Buy the dip reads it), taxed as it is earned.
+**Cash** (**new**), where money waits between two holdings, before the first and after the last:
+- **A money-market fund at a typed gross yield a year**, 2% at first. "Gross" is before tax and after the fund's own fees. The account's management fee
+  applies to it, as to any holding, with a tick that leaves it out.
+- **The Bank of Israel's rate as it was**, less a spread. A fixed 2% is a simplification: the rate averaged 0.1% in 2021
+  and 4.5% in 2024, and 1.55% over 2016 to 2025 (the committed snapshot).
+- **Nothing**, 0%.
+- **The tax:** on the fund's real gain when it is sold, at the capital-gains rate, by the law's own function (a mutual fund in shekels). A bank deposit
+  instead: 15% of the nominal interest. Both are read in an official source in MX1 before they are defaults.
+- **When it may be used:** whenever it is the best (default), never (always invested), or only between holdings and not for new deposits.
+
+**Colours** (**new**): every name gets one, and any of them can be changed. Cash is always grey.
 
 ## What the screen shows
 A seventh Planner tab, **Hindsight**, after Market. English, as the rest of the app; every number through `format`.
 
-1. **The headline:** the final sum, net. Beside it: put in, net profit, the same in shekels of the first day, the yearly return (nominal
-   and real), **Exact** or the range, and "computed with prices nobody knew".
+1. **The final numbers:** the final sum, net, and the yearly return equal to it, with the rest of [the table below](#the-final-numbers); **Exact** or the
+   range; and "computed with prices nobody knew".
 2. **From the deposits to the final sum:** put in, price gains, the dollar, dividends, each fee, each tax, the final sum. They add up exactly.
 3. **The ladder:** an equal split; an index; the one best stock; the best stock for each deposit, never sold; your calendar; your calendar with your
    limits. Each step is one more thing known in advance, and what it was worth.
-4. **The route:** a row a leg (stock, bought, sold, held, gain, tax, share of the profit), and a strip over time coloured by stock.
-5. **The account along the way:** its value against the deposits, the equal split and the index, with a real line.
-6. **How often:** the table above for the user's own plan, with the best, median and worst month.
-7. **What each input costs:** the final sum with each fee, the tax, the dollar and each limit removed in turn.
-8. **Other periods** (MX6) and **Could it have been known** (MX7).
+4. **My money, net, over time:** the graph below.
+5. **What was done, by date:** the table below, and under it a row a holding: bought, sold, held, gain, tax, share of the profit.
+6. **Net profit between deposits:** the bars and the table below.
+7. **How often:** the table above for the user's own plan, with the best, median and worst month.
+8. **What each input costs:** the final sum with each fee, the tax, the dollar and each limit removed in turn.
+9. **Other periods** (MX6) and **Could it have been known** (MX7).
+
+### The final numbers
+Three large, the rest in one table, each beside the equal split and the index on the same deposits:
+
+| Group | What |
+|---|---|
+| **The sum** | **The final sum, net**; everything put in; the net profit in shekels; how many times the money put in; the final sum in shekels of the first day; the sum before tax |
+| **The return** | **The equivalent yearly return, net:** the one fixed yearly return that, on the same deposits on the same dates, gives the same final sum (`xirr.py`). The same after inflation, and before tax. Beside it the time-weighted return a year, which leaves the size and the timing of the deposits out; with one deposit at the start the two are the same number |
+| **What it cost** | The capital-gains tax, the dividend tax, every fee, and each as a share of the gross profit; the yearly return that costs and taxes took |
+| **The way there** | The deepest fall of the net line, its dates and how long until it was made up; the best and the worst calendar year; the share of months with a gain |
+| **What was done** | The number of purchases and sales, the average holding time, the share of the time in cash and what the fund earned, the names held, and the share of the profit that came from the best one |
+| **Against the others** | How much more than the equal split and the index, in shekels and in yearly return |
+
+The equivalent return is defined only when there is a sum left and at least a day between the deposits and the end; under a year it is shown for the period, not
+stretched to a year. A sentence says it in words: "The same as a fixed 11.40% a year on your deposits, net."
+
+### The graph: my money, net, painted by what was held
+- **The line is the money in hand if everything were sold that day:** after the selling commission and the tax. So a switch does not make it jump,
+  since the tax was already off it; only the commission shows. Gross and real are a click away.
+- **Linear or logarithmic,** with Auto, as the backtest's equity graph has. On a log scale the same slope is the same yearly growth.
+- **Painted by the holding.** One holding at a time: the area under the line has its colour, and the change of colour is the switch. Several at once,
+  linear: the area is split between them, one over the other, and the parts add up to the line. **On a log scale parts do not add up by eye,** so
+  there the area has the colour of the largest holding, and a strip under the graph shows every share out of 100%.
+- **Cash is grey and hatched,** so it is seen at once when the money was out of the market.
+- **On the line:** a step line of what was put in, a mark at each deposit, purchase and sale. The equal split and the index can be added as thin lines.
+- **Colour is never the only sign:** the name is written on every stretch wide enough for it, and the pointer reads the date, the holdings, the net sum, the profit so
+  far and what was put in. The twelve colours are checked for contrast in the eight themes; past twelve names, the ones held the most (money times days) get a
+  colour and the others share one, each still named in the table. A colour belongs to its name everywhere in the tab, and stays for the next plan.
+
+### The table: what was done, by date
+A row for every date on which something happened: **Deposit, Buy, Sell, To cash, Stayed in cash.** The columns: the name with its colour, units, price, the
+dollar's rate, the amount, the costs, the tax, the sale's net profit, the cash after it, the net money after it.
+- **Stayed in cash** is a row of its own on a decision date that bought nothing: how long, what the fund paid net, and what the best stock would have done by the next
+  decision. A decision that kept what was held is there too, hidden at first.
+- A row a year, which opens (as the Market plan's long tables), filters by name and by action, and **Download CSV**. A click on a row marks its day on the graph, and
+  a click on a mark finds its row.
+
+### Net profit between deposits
+Between one deposit and the next, with $W$ the net line just before a deposit and $D$ the deposit:
+
+$$P_k = W_{k+1} - W_k - D_k, \qquad \sum_k P_k = \text{final sum} - \text{everything put in}$$
+
+A bar a stretch in the gain and loss colours, and a row: from, until, what was held, the money at the start, the deposit, the money at the end, the net profit in shekels
+and in percent of $W_k + D_k$, and the same after inflation. The profits add up to the whole net profit exactly, and the last row says so. With monthly
+deposits it is a row a year which opens; with one deposit at the start, one can ask for a row a month, a quarter or a year.
 
 ## Rounds
 The model is the one recommended for the round's session: **Opus 5.6** where the mathematics is new and a mistake would be silent, **Sonnet 5.6** where the
@@ -195,37 +282,51 @@ parts exist and the round puts them together (half the price a token).
 
 | Round | What | Main risk | Model | Effort | Size | Needs |
 |---|---|---|---|---|---|---|
-| MX1 | **The search:** legs, route DP, calendars, percent costs, the currency, cash interest, holding times. No screen | A leg that is not what the account pays | Opus 5.6 | high | L | — |
+| MX1 | **The search:** legs, route DP, calendars, percent costs, the currency, cash as a fund, deposits on any dates, holding times. No screen | A leg that is not what the account pays | Opus 5.6 | high | L | — |
 | MX2 | **The replay:** a day-by-day account for any route, with flat and minimum fees, whole shares, conversion, dollars kept | The replay copying the search's mistake: it shares no code with it but the law's `taxable` | Opus 5.6 | high | L | MX1 |
-| MX3 | **The tab:** the form, the final sum, the way from the deposits, the route, the chart | A form with too many fields: three open, the rest folded | Sonnet 5.6 | high | L | MX2 |
+| MX3a | **The tab:** the form with the five ways to deposit, the final sum, the way from the deposits, the table of what was done | A form with too many fields: three open, the rest folded | Sonnet 5.6 | high | L | MX2 |
+| MX3b | **The pictures:** the net money over time, linear or log, painted by the holding; a colour a name; the net profit between deposits | An area that misleads on a log scale, and twelve colours that must differ in eight themes | Sonnet 5.6 | high | M | MX3a |
 | MX4 | **The limits:** split, standing order, K switches, m stocks, free dates, a kept cap with its range | A range shown as if it were exact | Opus 5.6 | high | L | MX1, MX2 |
-| MX5 | **The ladder and the inputs:** how often, which month, what each input costs, one sum against monthly against yearly deposits of the same total | Comparing deposit plans by profit only: more months in the market always look better, so the yearly return is beside it | Sonnet 5.6 | high | M | MX3, MX4 |
+| MX5 | **The ladder and the inputs:** how often, which month, what each input costs, one sum against monthly against yearly deposits of the same total | Comparing deposit plans by profit only: more months in the market always look better, so the yearly return is beside it | Sonnet 5.6 | high | M | MX3b, MX4 |
 | MX6 | **Other periods:** a map of start by length, every start in history, the same constraints | Overlapping periods read as independent ones | Opus 5.6 | high | L | MX5 |
 | MX7 | **Could it have been known:** last period's winner bought in the next, simple rules without the future, random routes, S&P 500 members by date | A rule that sees the future by one bar | Opus 5.6 | high | L | MX6 |
-| MX8 | **Your own plan against the best:** a typed route, or the ledger's real deposits, on the same replay | The ledger is personal: no Claude tool reads it (ADR 0190) | Sonnet 5.6 | high | M | MX3 |
+| MX8 | **Your own plan against the best:** a typed route, or the ledger's real deposits, on the same replay | The ledger is personal: no Claude tool reads it (ADR 0190) | Sonnet 5.6 | high | M | MX3b |
 | MX9 | **Optional: the vehicles and the surtax:** a study fund and a provident fund, where switches are not taxed; the surtax by year | A fund that lets one hold single stocks is a managed (IRA) one, with its own terms | Opus 5.6 | high | M | MX4 |
 | MX10 | **The close:** the learn page, the guide and its pictures, a review of the phase, a skill, one demo | — | Sonnet 5.6 | medium | S | all |
 
-**Order.** MX1 to MX3 give a working tab: amounts in, a final sum out, for any calendar, cost and currency. MX4 and MX5 make it general. MX6 and
-MX7 answer whether it means anything. MX8 can run any time after MX3. MX4 can run beside MX3 in another session.
+**Order.** MX1 to MX3a give a working tab: amounts in, a final sum and every action out, for any calendar, cost and currency. MX3b draws it. MX4 and MX5 make it general. MX6 and
+MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can run beside MX3a and MX3b in another session.
 
 ### MX1 — the search
 - `backend/app/hindsight/`: `spec.py` (the plan, frozen dataclasses), `calendar.py` (the dates one may decide), `legs.py`, `route.py`. Pure numpy,
   the formulas in the docstrings. It reads `AssetData` from `app.planner.data` and never fetches.
+- Cash is a leg like any other (`legs.py`), from a typed yield or from the Bank of Israel's rate (`app.macro`). The tax of a money-market fund and of a bank
+  deposit is read in an official source and kept with it, as `capital_gains.RULES` does.
+- Deposits on any dates and of any size: each date joins the list of dates. `Recurring` gets days and weeks, and an amount that changes after every interval,
+  without moving a saved plan.
 - The calendars take the exchange's own trading days; a mix of New York and Tel Aviv decides on the first day both trade.
 - **Done when:** the prototype's checks are tests, and a leg equals `run_market` on every tax base, cost and currency mode.
 
 ### MX2 — the replay
-- `replay.py`: a plain loop over days, lots and orders. Money that arrives, orders on their dates, a month's fee, a dividend, a sale's tax.
+- `replay.py`: a plain loop over days, lots and orders. Money that arrives, orders on their dates, a month's fee, a dividend, the fund's yield, a sale's tax.
+- It keeps, for every day, each holding's value and what everything would leave if sold that day: the net line, its colours and the profit between deposits come from it.
+- The final numbers are its own too, on the functions there are: `xirr.py` for the equivalent return, `risk.max_drawdown` for the fall.
 - Every shekel has a name (price, dollar, dividend, each fee, each tax), so the way from the deposits adds up by construction.
 - **Done when:** it equals the search to $10^{-9}$ with the percent costs, and hand-worked cases with whole shares and a minimum commission match.
 
-### MX3 — the tab
+### MX3a — the tab
 - `POST /api/planner/hindsight`, as a job with progress and Cancel, on the request models Market has (`AssetIn`, `DepositIn`, `RecurringIn`, `FeesIn`, `TaxesIn`,
   `InflationIn`). `frontend/src/planner/hindsight/`.
-- Open from the start: Money, Stocks, How often. Folded: Limits, Costs, Tax, Currency, each with its state in a word.
+- Open from the start: Money (**Once, at the start** or **Every interval**, the rest behind More), Stocks, How often. Folded: Limits, Cash, Costs, Tax, Currency, each with its state in a word.
 - **Use the Market plan's inputs** copies the deposits, the stocks and the costs from Market in one press.
 - **Done when:** the user types amounts and stocks and gets a final sum that can be followed row by row to its tax.
+
+### MX3b — the pictures
+- One new graph, `HindsightChart.tsx`, on the page-chart kit (`ChartFrame`, `usePageChart`, `plotScale`), so the zoom, the PNG and the keys are the app's. The canvas
+  chart is not used: this is a Planner graph.
+- Eight more `--color-series` tokens in each theme, checked by the contrast tests there are; the picker is the one the drawings use.
+- **Done when:** the parts of the area add up to the line on every date, the net line does not jump at a switch by more than the commissions, the profits between deposits add
+  up to the net profit, and the graph can be read with the colours off.
 
 ### MX4 — the limits
 - `split.py`, `account.py`, `subset.py`, `priced.py`. The range's lower end is always a route the replay ran.
@@ -255,11 +356,15 @@ MX7 answer whether it means anything. MX8 can run any time after MX3. MX4 can ru
 ## How it is tested
 Each piece as a DUT, as the indicators are:
 - **Golden model:** a scalar loop for the legs and the recursion, against the numpy code on every date (`rtol=1e-9`).
+- **The equivalent return, put back:** a fund that grows at exactly that rate, on the same deposits, ends at the same final sum (`rtol=1e-9`).
+- **Identities on the replay:** the holdings and the cash add up to the net line on every day; the profits between deposits add up to the final sum less what was put in; every
+  row of the table is an order the replay ran, and running the table's rows again gives the final sum.
 - **Every possible plan** on small cases: calendars, K switches, m stocks, free dates, standing order.
 - **Recorded answers of a linear programme** (`tests/fixtures/hindsight/`), written once by a script run with `uv run --with scipy`: no
   dependency is added.
 - **The app's own engine:** one leg, and a plan that never sells, against `run_market`.
-- **Properties:** another stock, another date or a looser limit never lowers the sum; a higher fee or tax never raises it; twice the deposits give twice the
+- **Properties:** another stock, another date or a looser limit never lowers the sum; a higher fee or tax never raises it; a higher yield on cash never lowers it; one schedule and the same dates
+  typed one by one give the same sum; twice the deposits give twice the
   sum when every cost is a percentage; without foreign shares the currency changes nothing; no random route passes the best one; the
   bound is never below the plan.
 - **No look-ahead** for MX7's rules: prices after a date never change what a rule chose on it. The search itself looks ahead by design, and nothing but this tab imports it (a test).
@@ -275,8 +380,10 @@ Each piece as a DUT, as the indicators are:
 | 4 | The default of the currency | With the dollar, and "what the dollar did" as its own line |
 | 5 | The default diversification | None in the headline, and a purchase split at 20% as the ladder's next step |
 | 6 | When the tax is paid | At each sale, as an Israeli broker does. The exact search rests on it |
-| 7 | Cash between two holdings | Allowed, at 0% |
+| 7 | Cash between two holdings | Allowed, in a money-market fund at 2% gross a year (typed), taxed on its real gain |
 | 8 | MX9 (vehicles and surtax) | Decide after MX7 |
+| 9 | What "net" is on the graph | The money left if everything were sold that day, after the commission and the tax |
+| 10 | The deposits the form opens with | One sum at the start, with "every interval" one press away |
 
 Decided unless the user says otherwise: the plan's first day always counts as a decision, so the first deposit does not wait for the calendar.
 
