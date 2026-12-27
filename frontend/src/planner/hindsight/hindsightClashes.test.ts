@@ -1,5 +1,5 @@
 import { DEFAULT_HINDSIGHT, type HindsightLimits } from '../../store/hindsightStore.ts';
-import { blocked, clash, limitsOn, limitsText, type Limit } from './hindsightLimits.ts';
+import { blocked, clash, limitsOn, limitsText, type Limit } from './hindsightClashes.ts';
 
 const STOCK = { symbol: 'AAPL', currency: 'USD' as const, dividendYield: 0, withheld: 0 };
 const form = (changes: Partial<HindsightLimits>) => ({

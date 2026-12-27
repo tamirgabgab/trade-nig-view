@@ -18,7 +18,7 @@ import { PlannerNumber } from '../PlannerNumber.tsx';
 import { percent } from '../plannerFormat.ts';
 import { PlannerSelect } from '../PlannerSelect.tsx';
 import own from './Hindsight.module.css';
-import { blocked, limitOf, limitsOn, limitsText, type Limit } from './hindsightLimits.ts';
+import { blocked, limitOf, limitsOn, limitsText, type Limit } from './hindsightClashes.ts';
 
 const SPLITS: readonly (readonly [Split, string])[] = [
   ['one', 'All of it in the best stock'],

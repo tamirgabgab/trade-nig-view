@@ -25,7 +25,7 @@ import { HindsightMoney } from './HindsightMoney.tsx';
 import { HindsightMore } from './HindsightMore.tsx';
 import { HindsightResults } from './HindsightResults.tsx';
 import { HindsightRhythm } from './HindsightRhythm.tsx';
-import { clash } from './hindsightLimits.ts';
+import { clash } from './hindsightClashes.ts';
 import { HindsightStocks } from './HindsightStocks.tsx';
 
 /** The form as it is now, and how to put it back. */
