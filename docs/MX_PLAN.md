@@ -1,6 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **MX1 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md)): the search, with no screen. Next: MX2, the replay.
+- Status: **MX1 and MX2 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md) and [0280](adr/0280-the-replay-of-a-route-day-by-day.md)): the search and
+  the replay, with no screen. Next: MX3a, the tab.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -307,10 +308,12 @@ MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can r
 - The calendars take the exchange's own trading days; a mix of New York and Tel Aviv decides on the first day both trade.
 - **Done when:** the prototype's checks are tests, and a leg equals `run_market` on every tax base, cost and currency mode.
 
-### MX2 — the replay
+### MX2 — the replay (done 2026-12-27, ADR 0280)
 - `replay.py`: a plain loop over days, lots and orders. Money that arrives, orders on their dates, a month's fee, a dividend, the fund's yield, a sale's tax.
 - It keeps, for every day, each holding's value and what everything would leave if sold that day: the net line, its colours and the profit between deposits come from it.
-- The final numbers are its own too, on the functions there are: `xirr.py` for the equivalent return, `risk.max_drawdown` for the fall.
+- The final numbers are in `summary.py`: `xirr.py` gives the equivalent return, and the fall is read on the growth of one shekel, with its dates.
+- The user's answers: no least commission at first, with a field; parts of a share, with a switch for whole ones; first in, first out; the flat fee out of cash first.
+- With whole shares the search's sum is no bound, as their dividends wait in cash: the tab must not call it one.
 - Every shekel has a name (price, dollar, dividend, each fee, each tax), so the way from the deposits adds up by construction.
 - **Done when:** it equals the search to $10^{-9}$ with the percent costs, and hand-worked cases with whole shares and a minimum commission match.
 

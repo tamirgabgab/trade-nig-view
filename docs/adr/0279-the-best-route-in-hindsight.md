@@ -1,6 +1,7 @@
 # ADR 0279 — The best route in hindsight: a search over decision dates
 
-- Status: Accepted (2026-12-27)
+- Status: Accepted (2026-12-27), amended by ADR [0280](0280-the-replay-of-a-route-day-by-day.md) the same day: cash waits only for a purchase or
+  the end, and the bound counts what a loss given back could have earned in cash
 - Round: MX1 of Phase MX ([MX_PLAN.md](../MX_PLAN.md)): the search, with no screen. Builds on ADR 0019 (the market account), 0096
   (the tax by the law) and 0216 (the order of losses). No new dependency, no change of `app.db`, of the settings, of the API or of
   any existing number; no Claude tool.
@@ -33,7 +34,7 @@ every sale taxed by itself, and once with every loss given back whole on its own
 is whether the two meet. On 240 invented plans with yearly decisions, 60 on each base, all did.
 
 The order of sale is said too: the search sells each purchase on its own best date, while the tax takes units first in, first out unless the
-seller proves otherwise. `Route.in_order` is false when a later purchase of a stock is sold before an earlier one (7 of the 240).
+seller proves otherwise. `Route.in_order` is false when a later purchase of a stock, or of cash, is sold before an earlier one (7 of the 240).
 
 ### The dates
 - A decision waits for the first day on which **every stock that trades around then has a bar**, so New York and Tel Aviv decide together.
@@ -70,6 +71,6 @@ and a test holds it.
 ## Consequences
 - 60 stocks over 30 years with monthly decisions take 0.3 s; a budget of 2 s is checked nightly.
 - The flat monthly fee, a minimum commission, whole shares and the surtax are not in the search: they tie every shekel to the others. MX2's replay counts
-  them, and the search's sum stays a bound for them.
+  the first three (ADR 0280), and the search's sum stays a bound for the fee and the commission. It is none for whole shares, whose dividends wait in cash.
 - Another market's stock can move the decision dates by days, so adding one is not always for the better.
 - *Not chosen:* the law's base as the default (the user kept nominal); buying the day after a sale; `scipy` as a dependency.

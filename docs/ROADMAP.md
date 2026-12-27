@@ -1253,7 +1253,8 @@ under the constraints typed, how often one may decide among them. History only: 
 prototype outside the repo; the models, the efforts and the questions before MX1 are in the plan.
 - [x] MX1 — The search: every buy and sell priced net of its tax, dynamic programming over a decision calendar, costs in percent, the
   currency, cash in a money-market fund at a typed yield, deposits on any dates and in any amounts; no screen (2026-12-27, ADR 0279)
-- [ ] MX2 — The replay: a day-by-day account for any route, with flat and minimum fees, whole shares and the losses set off by the law
+- [x] MX2 — The replay: a day-by-day account for any route, with flat and minimum fees, whole shares and the losses set off by the law; the net
+  money on every day, a name for every shekel and the final numbers; no screen (2026-12-27, ADR 0280)
 - [ ] MX3a — The Planner's Hindsight tab: amounts in; the final sum, the equivalent yearly return and the other final numbers out; every purchase,
   sale and stay in cash by date
 - [ ] MX3b — The net money over time, linear or log, painted by what was held, a colour a name; the net profit between deposits
