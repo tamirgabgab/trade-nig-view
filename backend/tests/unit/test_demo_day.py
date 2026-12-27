@@ -1448,12 +1448,21 @@ def _best(per: float = 1.5, even: float = 1.2, **more: Any) -> Callable[[Any], t
             "first": "2022-01-03",
             "end": "2026-12-11",
             "exact": True,
-            "route": {"deposited": put, "final": per * put},
+            "route": {"deposited": put, "final": per * put, "profit": (per - 1) * put},
             "even": {"final": even * put},
             "index": None,
             "steps": [{"key": "price", "amount": 0.5 * put}],
-            "actions": [{"net": 1.5 * put}],
+            "actions": [{"date": "2026-12-11", "net": 1.5 * put}],
             "warnings": [],
+            "line": {
+                "dates": ["2022-01-03", "2026-12-11"],
+                "net": [put, 1.5 * put],
+                "holdings": [{"values": [put, 0.0]}, {"values": [0.0, 1.6 * put]}],
+            },
+            "between": {
+                "deposits": [{"profit": 0.7 * put}, {"profit": -0.2 * put}],
+                "year": [{"profit": 0.5 * put}],
+            },
             **more,
         }
 
@@ -2039,6 +2048,25 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2258 [MX3a]", _set(HINDSIGHT, to=_best(even=1.7)), "FAIL", "even passes the best"),
     ("2258 [MX3a]", _set(HINDSIGHT, to=_best(actions=[{"net": 1.0}])), "FAIL", "the last row"),
     ("2258 [MX3a]", _set(HINDSIGHT, to=_best(warnings=["they disagree"])), "FAIL", "disagree"),
+    ("2267 [MX3b]", _set(HINDSIGHT, to=_best(per=1.6)), "FAIL", "does not end at the final sum"),
+    (
+        "2267 [MX3b]",
+        _set(HINDSIGHT, to=_best(actions=[{"date": "2026-12-11", "net": 1.0}])),
+        "FAIL",
+        "the line and the table differ",
+    ),
+    (
+        "2267 [MX3b]",
+        _set(HINDSIGHT, to=_best(actions=[{"date": "2025-01-01", "net": 1.0}])),
+        "FAIL",
+        "the line and the table differ",
+    ),
+    (
+        "2267 [MX3b]",
+        _set(HINDSIGHT, to=_best(between={"year": [{"profit": 1.0}]})),
+        "FAIL",
+        "by year do not add up",
+    ),
     ("2111 [BT3]", _set(TREND, "run", to=None), "SKIP", "no Portfolio run yet"),
     ("2111 [BT3]", _set(TREND, "defaults", "symbols", to=[]), "FAIL", "on the 20 ETFs"),
     (

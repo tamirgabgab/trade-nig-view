@@ -100,7 +100,8 @@ export function HindsightChart({
     () => ({ each: parts.flatMap(runsOf), largest: largestOf(parts, days.length) }),
     [parts, days],
   );
-  const deeds = useMemo(() => deedsOf(actions, shekels), [actions]);
+  // Not kept: their amounts follow Hide amounts.
+  const deeds = deedsOf(actions, shekels);
   const auto = useMemo(() => autoLog(total), [total]);
   const beside = [
     ...(withEven && even !== null ? [{ name: 'Equal split', values: even, key: own.even }] : []),

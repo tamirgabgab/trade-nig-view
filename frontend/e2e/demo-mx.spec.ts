@@ -4,7 +4,8 @@ import { demoStep, saveDemo } from './demo.ts';
 import { freshStart } from './fixtures.ts';
 
 /**
- * Phase MX's demo (MX3a): the best route in hindsight, from the amounts to every purchase and sale.
+ * Phase MX's demo (MX3a, MX3b): the best route in hindsight, from the amounts to every purchase and
+ * sale, and what it looks like over time.
  * `scripts/demo-videos MX` records it.
  */
 
@@ -100,6 +101,92 @@ test('hindsight: what the best decisions would have left (MX3a)', async ({ page 
       await tab.getByRole('button', { name: 'Add a repeated deposit' }).click();
       await run();
       await expect(tab.getByText('What cash earned').first()).toBeVisible();
+    },
+  );
+});
+
+test('hindsight: the money over time, and between deposits (MX3b)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await freshStart(page);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+  const svg = page.getByRole('img', { name: /^My money over time/ });
+  const chart = tab.locator('figure').filter({ has: svg });
+  const done = tab.getByRole('table', { name: 'What was done, by date' });
+
+  await demoStep(
+    page,
+    '2262',
+    'The money over time, net: the area has the colour of what was held, and cash is hatched',
+    async () => {
+      await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+      await tab.getByLabel('Deposit amount 1').fill('50000');
+      await tab.getByRole('button', { name: 'Add deposit' }).click();
+      await tab.getByLabel('Deposit date 2', { exact: true }).fill('01/06/2023');
+      await tab.getByLabel('Deposit amount 2').fill('30000');
+      await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, NVDA');
+      await tab.getByLabel('Tickers to add').press('Enter');
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      await expect(svg).toBeVisible({ timeout: 60_000 });
+      await svg.scrollIntoViewIfNeeded();
+      const held = await tab.getByRole('table', { name: 'What each stock made' }).innerText();
+      for (const name of ['AAPL', 'MSFT', 'NVDA'].filter((n) => held.includes(n)))
+        await expect(chart.locator(`[data-series="${name}"]`).first()).toBeAttached();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2263',
+    'Linear or log: on a log scale a strip under the graph shows the share of every holding',
+    async () => {
+      await chart.getByLabel('Scale').selectOption('Log');
+      await expect(chart.getByText(/the strip under it shows every share/)).toBeVisible();
+      await chart.getByLabel('Scale').selectOption('Linear');
+      await expect(chart.getByText(/the strip under it shows every share/)).toBeHidden();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2264',
+    'An equal split and the S&P 500 come over the graph when they are asked for',
+    async () => {
+      await expect(chart.getByLabel('Equal split')).not.toBeChecked();
+      await chart.getByLabel('Equal split').check();
+      await chart.getByLabel('S&P 500').check();
+      await expect(chart.locator('figcaption')).toContainText(/Equal split ₪.* · S&P 500 ₪/);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2265',
+    'A click on a dot of the graph finds its trade in the table',
+    async () => {
+      await chart.locator('[data-mark="trade"]').nth(1).click();
+      await expect(done.locator('tr[aria-current]').first()).toBeInViewport();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2266',
+    'The net profit between one deposit and the next: the rows add up to the whole',
+    async () => {
+      const between = tab.getByRole('table', { name: 'Net profit between deposits' });
+      await between.scrollIntoViewIfNeeded();
+      await expect(tab.getByLabel('By', { exact: true })).toHaveValue('deposits');
+      await expect(between.getByRole('row')).toHaveCount(3);
+      const amount = (text: string) => Number(text.replace(/[+₪,]/g, '').replace('−', '-'));
+      const parts = await between.getByRole('row').locator('td:nth-child(7)').allInnerTexts();
+      const profit = await tab
+        .getByRole('table', { name: 'The final numbers' })
+        .getByRole('row', { name: /^Net profit/ })
+        .getByRole('cell')
+        .nth(1)
+        .innerText();
+      expect(parts.map(amount).reduce((a, b) => a + b, 0)).toBeCloseTo(amount(profit), 1);
     },
   );
 });

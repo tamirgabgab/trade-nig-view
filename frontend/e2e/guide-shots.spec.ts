@@ -1630,6 +1630,13 @@ test('planner: the best route in hindsight', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
   await page.screenshot(shot('planner-hindsight'));
+  // The money over time, two holdings and cash, beside the S&P 500 (MX3b).
+  const graph = tab
+    .locator('figure')
+    .filter({ has: page.getByRole('img', { name: /^My money over time/ }) });
+  await graph.getByLabel('S&P 500').check();
+  await page.mouse.move(0, 0);
+  await graph.screenshot(shot('planner-hindsight-graph'));
 });
 
 test('planner: the equity worlds', async ({ page }) => {

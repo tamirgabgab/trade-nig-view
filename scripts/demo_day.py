@@ -1779,17 +1779,20 @@ def _constant_rates(api: Api) -> str:
     )
 
 
+#: Three stocks, a sum and a thousand a month, bought with every deposit.
+HINDSIGHT_PLAN: dict[str, Any] = {
+    "assets": [{"symbol": s} for s in ("AAPL", "MSFT", "SPY")],
+    "deposits": [{"date": "2022-01-03", "amount": 100_000}],
+    "recurring": [{"start": "2022-02-01", "amount": 1000}],
+    "buy": {"every_months": 12, "deposits": True},
+}
+
+
 def _hindsight(api: Api) -> str:
     """The best route in hindsight (MX3a) on your bars, buying with every deposit as the plain ways
     beside it do: its steps add up, its last row is the final sum, neither of them passes it, and
     twice the deposits leave twice the sum."""
-    path = "/planner/hindsight"
-    body: dict[str, Any] = {
-        "assets": [{"symbol": s} for s in ("AAPL", "MSFT", "SPY")],
-        "deposits": [{"date": "2022-01-03", "amount": 100_000}],
-        "recurring": [{"start": "2022-02-01", "amount": 1000}],
-        "buy": {"every_months": 12, "deposits": True},
-    }
+    path, body = "/planner/hindsight", HINDSIGHT_PLAN
     got = api.post(path, body)
     route = got["route"]
     final = route["final"]
@@ -1817,6 +1820,29 @@ def _hindsight(api: Api) -> str:
     return (
         f"three stocks from {got['first']} to {got['end']}: {len(got['actions'])} rows add up, "
         f"{'exact' if got['exact'] else 'under its bound'}, above the equal split and SPY"
+    )
+
+
+def _hindsight_line(api: Api) -> str:
+    """The money over time (MX3b) on your bars: the graph's line ends at the final sum, on each day
+    something was done it is the table's, and however the plan is cut its net profits add up."""
+    got = api.post("/planner/hindsight", HINDSIGHT_PLAN)
+    line, route = got["line"], got["route"]
+    need(abs(line["net"][-1] - route["final"]) < AGORA, "the line does not end at the final sum")
+    net = dict(zip(line["dates"], line["net"], strict=True))
+    for row in got["actions"]:
+        need(
+            abs(net.get(row["date"], -1.0) - row["net"]) < AGORA,
+            "the line and the table differ on a day something was done",
+        )
+    held = [sum(values) for values in zip(*(h["values"] for h in line["holdings"]), strict=True)]
+    need(min(held) > 0.0, "on some day nothing is held, not even cash")
+    for cut, rows in got["between"].items():
+        off = sum(row["profit"] for row in rows) - route["profit"]
+        need(abs(off) < AGORA, f"the net profits by {cut} do not add up to the whole")
+    return (
+        f"the line has {len(line['dates'])} days and ends at the final sum, and "
+        f"{len(got['between']['deposits'])} net profits between deposits add up to the whole"
     )
 
 
@@ -2418,6 +2444,9 @@ CHECKS: list[Check] = [
     ),
     Check("2248 [CR4]", "the return a withdrawal needs, by the law", _return_needed),
     Check("2258 [MX3a]", "the best route in hindsight on three stocks adds up", _hindsight),
+    Check(
+        "2267 [MX3b]", "its money over time, and its net profit between deposits", _hindsight_line
+    ),
 ]
 
 

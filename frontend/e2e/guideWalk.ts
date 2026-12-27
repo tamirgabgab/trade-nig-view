@@ -1275,6 +1275,12 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
   await tab
     .getByRole('button', { name: 'Download CSV: hindsight actions' })
     .waitFor({ timeout: 60_000 });
+  // A colour of one's own, and a day of the table marked on the graph (MX3b).
+  await tab.getByLabel('Colour of NVDA').fill('#ff8800');
+  await tab
+    .getByRole('table', { name: 'What was done, by date' })
+    .getByRole('button', { name: '2022', exact: true })
+    .click();
   await collect('Planner: Hindsight, a run');
   // More deposits than a table holds: one line, and its button.
   await tab

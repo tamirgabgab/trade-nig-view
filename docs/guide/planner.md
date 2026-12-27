@@ -258,6 +258,7 @@ The answer, from the top:
 - **How sure it is.** "Exact: no other plan under these limits leaves more" when the search proved it; otherwise the most
   any plan could leave. An account fee and a least commission are counted in the numbers but not in the search, so another
   route may do a little better; with whole shares there is no such limit to show.
+- **My money over time:** the best route's line, painted by what was held ([below](#my-money-over-time)).
 - **From the deposits to the final sum:** what the prices, the dollar and the dividends added, and what each fee and tax took.
 - **The final numbers** of the best route beside an **equal split** (every deposit split between the stocks and held) and the
   **S&P 500** (every deposit in SPY, held), on the same deposits, costs and tax. Both buy on each deposit's own day, so
@@ -267,7 +268,32 @@ The answer, from the top:
 - **What was done, by date:** a row for every deposit, purchase, sale and move to cash, with its units, price, rate, costs,
   tax, net profit, the cash after it and what everything would leave if sold that day. **Show** and **Of** filter it by kind and
   by stock; **Decisions that changed nothing** adds the decision days that kept what was held. While money sits in cash, the last
-  column says what the best stock did meanwhile, before costs and tax. A long table has a row a year, which opens.
+  column says what the best stock did meanwhile, before costs and tax. A long table has a row a year, which opens. A row's
+  date marks its day on the graph.
+- **Net profit between deposits:** a bar and a row for each stretch between one deposit and the next: what was held, the
+  money at the start, what was put in, the money just before the next deposit, and the net profit in shekels and out of
+  that money, before and after inflation. They add up to the whole net profit. **By** cuts the plan by calendar year,
+  quarter or month instead; with one deposit it opens by year.
+
+### My money over time
+
+![The graph of the money: the areas in the colours of what was held, cash hatched, and the S&P 500 beside it](img/planner-hindsight-graph.png)
+
+- **The line** is what would be left if all of it were sold that day, after the commission and the tax. So a switch does not
+  make it jump: its tax was already off. The other choices are the same in shekels of the first deposit's day (**Net, real**),
+  and what was held before a sale's costs and tax. The dotted line is what was put in.
+- **The colours** are of the names: each has one, here and in the tables, and keeps it for the next plan. Click a name under
+  the graph to change its colour (**Colour of** and the name); **Reset colours** drops your own. Cash is grey and
+  hatched. Past twelve names the ones held least share a grey.
+- **Scale:** on **Linear** the holdings of a day stand one on the other and add up to the line. On **Log** the same slope is
+  the same yearly growth, but parts do not add up by eye, so the area has the colour of the largest holding and the strip
+  under it shows every share. **Auto** picks log when the money is under a quarter of its top for half of the days.
+- **Equal split** and **S&P 500** add their lines, net, on the same deposits.
+- A triangle is a deposit and a dot is a purchase or a sale: a click on one opens its rows in **What was done, by date**. Where
+  they would touch, zoom in to see them.
+- The pointer reads a day: the money, the profit so far, what was put in, what was held and what was done. Drag across the
+  graph to zoom, **Reset zoom** to see all of it, and **Download PNG** for a picture. A plan of more than five years is
+  drawn from the lowest and the highest day of every few, and from every day something was done on.
 
 ## Apartment
 
