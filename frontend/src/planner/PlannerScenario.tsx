@@ -27,10 +27,14 @@ function breakevenCard(
   note?: string,
 ): PlannerCard[] {
   if (solved === undefined) return []; // the pair has no such input
-  const { solutions, ranges } = solved;
+  const { solutions, ranges, loans } = solved;
   const plain = solutions.length === 1 && ranges.length === 2;
+  const under = [
+    ...(loans.length > 0 ? [`A loan of ${loans.map(percent).join(' or ')} of the price`] : []),
+    ...(plain ? [] : [whoLeads(ranges, names, show)]),
+  ];
   return [
-    [label, equalAt(solved, show, unit), note, plain ? undefined : whoLeads(ranges, names, show)],
+    [label, equalAt(solved, show, unit), note, under.length > 0 ? under.join('. ') : undefined],
   ];
 }
 
@@ -57,7 +61,7 @@ interface ScenarioProps {
   clicked?: ClickedPaths | null;
 }
 
-/** One scenario: what each option is worth at the end, and the breakeven rates. */
+/** One scenario: what each option is worth at the end, and the breakeven values. */
 export function PlannerScenario({ result, names, rents, clicked = null }: ScenarioProps) {
   const [x, y] = names;
   const paths = clicked?.paths ?? result.paths;
@@ -126,6 +130,22 @@ export function PlannerScenario({ result, names, rents, clicked = null }: Scenar
       'a month',
       rents.length > 1 ? 'Both rents multiplied alike' : 'The rent of the first month',
     ),
+    ...breakevenCard(
+      'Apartment price',
+      of('price'),
+      names,
+      shekels,
+      '',
+      'The equity as entered, up to the whole price, and the rest a loan split as entered',
+    ),
+    ...breakevenCard(
+      'Equity',
+      of('equity'),
+      names,
+      shekels,
+      '',
+      'Of the price as entered; the loan is the rest',
+    ),
   ];
   return (
     <>
@@ -168,7 +188,7 @@ export function PlannerScenario({ result, names, rents, clicked = null }: Scenar
         above the values at the end (the cards below), which are after them.
       </p>
       <PlannerCards cards={cards} />
-      <h2 className={styles.heading}>Breakeven rates</h2>
+      <h2 className={styles.heading}>Breakeven values</h2>
       <PlannerCards cards={breakeven} />
       <p className={styles.note}>
         The value of one input at which the two options{' '}

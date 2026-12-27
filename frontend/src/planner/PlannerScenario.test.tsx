@@ -7,7 +7,10 @@ import { PlannerScenario } from './PlannerScenario.tsx';
 type Solved = (typeof SCENARIO_RESULT)['breakeven']['solved'][number];
 
 const show = (solved: Partial<Solved>[], rents: number[] = []) => {
-  const breakeven = { ...SCENARIO_RESULT.breakeven, solved };
+  const breakeven = {
+    ...SCENARIO_RESULT.breakeven,
+    solved: solved.map((s) => ({ loans: [], ...s })),
+  };
   render(
     <PlannerScenario
       result={parseScenario({ ...SCENARIO_RESULT, breakeven })}
@@ -68,6 +71,25 @@ describe('PlannerScenario’s breakeven cards (CR1)', () => {
     );
     expect(card('Rent')).toHaveTextContent(
       '₪2,000.00 and ₪3,000.00 or ₪8,000.00 and ₪12,000.00 a month',
+    );
+  });
+
+  it('says the loan at each price the two are equal at (CR3)', () => {
+    show([
+      {
+        input: 'price',
+        solutions: [500_000, 1_200_000],
+        ranges: [
+          { low: 150_000, high: 500_000, leader: 'x' },
+          { low: 500_000, high: 1_200_000, leader: 'y' },
+          { low: 1_200_000, high: 4_500_000, leader: 'x' },
+        ],
+        loans: [0, 0.5],
+      },
+    ]);
+    expect(card('Apartment price')).toHaveTextContent('₪500,000.00 or ₪1,200,000.00');
+    expect(card('Apartment price')).toHaveTextContent(
+      'A loan of 0.00% or 50.00% of the price. Apartment ahead from ₪150,000.00 to ₪500,000.00',
     );
   });
 });

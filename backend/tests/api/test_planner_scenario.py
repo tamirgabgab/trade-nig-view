@@ -234,6 +234,64 @@ def test_every_solution_of_a_breakeven_is_listed(client: TestClient) -> None:
     assert "rent_scale" not in {s["input"] for s in alone["solved"]}
 
 
+def test_the_price_and_the_equity_at_which_the_two_end_equal(client: TestClient) -> None:
+    body = post(client, "run")["breakeven"]
+    solved = {s["input"]: s for s in body["solved"]}
+    # Under half the price entered the rent is worth it; the equity of 600,000 then covers it all.
+    price = body["price"]
+    assert 375_000 < price < 750_000
+    assert solved["price"]["solutions"] == [price]
+    assert [r["leader"] for r in solved["price"]["ranges"]] == ["x", "y"]
+    assert (solved["price"]["ranges"][0]["low"], solved["price"]["ranges"][-1]["high"]) == (
+        150_000,
+        4_500_000,
+    )
+    assert solved["price"]["loans"] == [pytest.approx(max(1 - 600_000 / price, 0))]
+    # The plan typed at that price ends equal: the same financing, by hand.
+    loan = price - min(600_000, price)
+    typed: dict[str, Any] = {
+        **HOME,
+        "price": price,
+        "equity": price - loan,
+        "tracks": [] if loan == 0 else HOME["tracks"],
+    }
+    again = post(client, "run", x={"home": typed})
+    assert again["difference"] == pytest.approx(0, abs=0.05)
+    # No equity makes up the gap: the market leads from none to all of the price.
+    assert body["equity"] is None
+    assert [(r["low"], r["high"], r["leader"]) for r in solved["equity"]["ranges"]] == [
+        (0, 1_500_000, "y")
+    ]
+
+
+def test_an_equity_that_ends_equal_is_the_plan_typed_with_it(client: TestClient) -> None:
+    # A rent at which the loan's size decides: the equity found, typed, ends equal.
+    scale = post(client, "run")["breakeven"]["rent_scale"]
+    home = {**HOME, "rent": {"mode": "live", "monthly": 4_000 * scale * 1.05}}
+    body = post(client, "run", x={"home": home})["breakeven"]
+    solved = next(s for s in body["solved"] if s["input"] == "equity")
+    assert solved["solutions"]
+    for equity, loan in zip(solved["solutions"], solved["loans"], strict=True):
+        assert loan == pytest.approx(1 - equity / 1_500_000)
+        half = [{**t, "amount": loan * 1_500_000 / 2} for t in HOME["tracks"]]
+        typed = {**home, "equity": equity, "tracks": half}
+        assert post(client, "run", x={"home": typed})["difference"] == pytest.approx(0, abs=0.05)
+
+
+def test_a_price_is_of_one_apartment_and_an_equity_needs_a_loan(client: TestClient) -> None:
+    cash: dict[str, Any] = {**HOME, "equity": 1_500_000, "tracks": []}
+    body = post(client, "run", x={"home": cash})["breakeven"]
+    solved = {s["input"]: s for s in body["solved"]}
+    assert "equity" not in solved
+    assert solved["price"]["loans"] == [0.0] * len(solved["price"]["solutions"])
+    # Two apartments in the pair are two prices: neither is moved.
+    both = post(client, "run", y={"home": HOME, "market": MARKET})["breakeven"]
+    assert (both["price"], both["equity"]) == (None, None)
+    # The other options' apartments do not count, and stay as they were.
+    of_a_pair = post(client, "run", more=[{"home": HOME}])["breakeven"]
+    assert of_a_pair["price"] == post(client, "run")["breakeven"]["price"]
+
+
 def test_a_breakeven_with_two_solutions_lists_both(client: TestClient) -> None:
     other = {
         **HOME, "price": 1_000_000, "equity": 300_000, "value": {"mean_pct": 5},

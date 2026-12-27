@@ -98,6 +98,13 @@ class ScenarioSpec:
         return self.options[self.pair[0]], self.options[self.pair[1]]
 
 
+def with_home(spec: ScenarioSpec, at: int, home: HomeSpec) -> ScenarioSpec:
+    """The options with option ``at``'s apartment as ``home``."""
+    options = list(spec.options)
+    options[at] = replace(options[at], home=home)
+    return replace(spec, x=options[0], y=options[1], more=options[2:])
+
+
 @dataclass(frozen=True, slots=True)
 class Change:
     shift: int = 0

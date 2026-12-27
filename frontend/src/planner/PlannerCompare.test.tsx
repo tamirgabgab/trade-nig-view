@@ -60,11 +60,16 @@ describe('PlannerCompare', () => {
     expect(card('Apartment minus market')).toHaveTextContent('−₪400,000.00');
     expect(card('Market: yearly return')).toHaveTextContent('12.07%');
     expect(card('Market: net worth averaged over time')).toHaveTextContent('₪1,400,000.00');
-    // The breakeven rates: one without a root, and the rent as shekels a month.
+    // The breakeven values: one without a root, and the rent as shekels a month.
     expect(card('Apartment appreciation')).toHaveTextContent('6.25% a year');
     expect(card('Mortgage rates')).toHaveTextContent('None in range');
     expect(card('Mortgage rates')).toHaveTextContent('Market ahead from −10.00 to +30.00');
     expect(card('Rent')).toHaveTextContent('₪8,250.00 a month');
+    // The price with its loan at the solution, and an equity at which nothing changes the leader.
+    expect(card('Apartment price')).toHaveTextContent('₪1,200,000.00');
+    expect(card('Apartment price')).toHaveTextContent('A loan of 50.00% of the price');
+    expect(card('Equity')).toHaveTextContent('None in range');
+    expect(card('Equity')).toHaveTextContent('Market ahead from ₪0.00 to ₪1,500,000.00');
     expect(screen.getByText('After the last published CPI it is held flat')).toBeVisible();
     expect(screen.queryByRole('table', { name: 'Win map' })).not.toBeInTheDocument();
     // What the answer depends on: the apartment's return by source, adding up to it.
@@ -625,11 +630,11 @@ describe('PlannerCompare', () => {
       expect(compare).toBeEnabled();
     });
     await user.click(compare);
-    await screen.findByRole('heading', { name: 'Breakeven rates' });
+    await screen.findByRole('heading', { name: 'Breakeven values' });
     fail = true;
     await user.click(compare);
     expect(await screen.findByRole('alert')).toHaveTextContent('SPY has no data before');
-    expect(screen.queryByRole('heading', { name: 'Breakeven rates' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Breakeven values' })).not.toBeInTheDocument();
   });
 });
 
@@ -767,7 +772,7 @@ describe('PlannerCompare with a rate path', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Without the rate path: The historical CPI is used from 1994 on',
     );
-    expect(screen.getByRole('heading', { name: 'Breakeven rates' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Breakeven values' })).toBeVisible();
     expect(
       screen.queryByRole('table', { name: 'Results with and without the rate path' }),
     ).toBeNull();

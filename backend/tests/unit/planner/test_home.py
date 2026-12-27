@@ -7,6 +7,8 @@ from datetime import date
 
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from app.planner.home import (
     Betterment,
@@ -17,6 +19,7 @@ from app.planner.home import (
     assumed_values,
     betterment_tax,
     bracket_tax,
+    financed,
     run_home,
 )
 from app.planner.market import PlanError
@@ -211,3 +214,27 @@ def test_plans_that_cannot_run_say_why() -> None:
         run_home(HomePlan(START, 0, 1_000_000, 1_000_000, []), flat(12))
     with pytest.raises(PlanError, match="do not reach"):
         run_home(HomePlan(START, 12, 1_000_000, 500_000, [track]), flat(24))
+
+
+@given(
+    price=st.floats(1.0, 1e8),
+    equity=st.floats(0.0, 1e8),
+    loans=st.lists(st.floats(1.0, 1e7), max_size=4),
+)
+def test_another_price_or_equity_keeps_the_tracks_split(
+    price: float, equity: float, loans: list[float]
+) -> None:
+    tracks = [Track(months=120, rate=0.04, amount=a) for a in loans]
+    plan = HomePlan(date(2020, 1, 1), 12, sum(loans) + 100.0, 100.0, tracks)
+    moved = financed(plan, price, equity)
+    borrowed = sum(t.amount for t in moved.tracks)
+    assert moved.price == price
+    assert 0 <= moved.equity <= price
+    assert moved.equity + borrowed == pytest.approx(price, rel=1e-12)
+    # The equity is as asked while the price covers it; a plan with no loan stays all cash.
+    assert moved.equity == (min(equity, price) if loans else price)
+    for one, was in zip(moved.tracks, loans, strict=True):
+        assert one.amount * sum(loans) == pytest.approx(was * borrowed, rel=1e-9, abs=1e-6)
+    # The plan's own price and equity give the plan back.
+    same = financed(plan, plan.price, plan.equity)
+    assert [t.amount for t in same.tracks] == pytest.approx(loans)

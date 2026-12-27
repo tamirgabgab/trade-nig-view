@@ -9845,6 +9845,16 @@ export interface components {
              */
             rent_scale: number | null;
             /**
+             * Price
+             * @description The price of the pair's one apartment, its equity as entered and the loan the rest, split between the tracks as entered (null too when both options hold one)
+             */
+            price: number | null;
+            /**
+             * Equity
+             * @description Of that price as entered; null too with no loan
+             */
+            equity: number | null;
+            /**
              * Objective
              * @description What they equalize: the objective, or the end value when it is not continuous
              * @enum {string}
@@ -35027,7 +35037,7 @@ export interface components {
              * Input
              * @enum {string}
              */
-            input: "appreciation" | "market_return" | "mortgage_shift" | "rent_scale";
+            input: "appreciation" | "market_return" | "mortgage_shift" | "rent_scale" | "price" | "equity";
             /**
              * Solutions
              * @description Where the leader changes, the ends of a stretch of equality among them
@@ -35038,6 +35048,12 @@ export interface components {
              * @description Who leads on each stretch between them
              */
             ranges: components["schemas"]["LeadRange"][];
+            /**
+             * Loans
+             * @description A price's or an equity's: the loan's share of the price at each solution
+             * @default []
+             */
+            loans: number[];
         };
         /**
          * Sounds

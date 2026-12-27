@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import date
 from typing import Annotated, Literal
 
@@ -40,7 +41,7 @@ from app.models.settings import Planner
 from app.planner import explain, fan, study, waterfall
 from app.planner.data import FxSeries, Macro, MacroMemo
 from app.planner.deposits import add_months, day_number
-from app.planner.home import RentMode
+from app.planner.home import HomePlan, RentMode, financed
 from app.planner.market import FillSpec, PlanError
 from app.planner.notes import Assumption, Noted
 from app.planner.objective import CONTINUOUS, INCOME, Kind, Objective
@@ -58,6 +59,7 @@ from app.planner.scenario_data import (
     sensitivity,
     spending_gap,
     term_months,
+    with_home,
 )
 
 router = APIRouter(tags=["planner"])
@@ -71,7 +73,12 @@ APPRECIATION = (-0.2, -0.1, -0.05, 0.0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.35
 MARKET_RETURN = (-0.5, -0.3, -0.15, -0.05, 0.0, 0.03, 0.06, 0.09, 0.12, 0.2, 0.4, 0.7, 1.0)
 MORTGAGE_SHIFT = (-0.1, -0.05, -0.025, 0.0, 0.025, 0.05, 0.1, 0.2, 0.3)
 RENT_SCALE = (0.0, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0)
+#: Multiples of the apartment's price, and shares of it that are equity (CR3).
+PRICE = (0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 3.0)
+EQUITY = (0.0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0)
 TOLERANCE = 1e-7
+#: Of an amount in shekels: half an agora.
+SHEKELS = 0.005
 #: The time-averaged net worth samples about this many exit months.
 AVERAGE_POINTS = 60
 #: A warning when both options spend this much more than the larger plan alone.
@@ -181,7 +188,7 @@ class LeadRange(BaseModel):
     leader: Literal["x", "y"] | None = Field(description="Null: the two are equal all along it")
 
 
-Input = Literal["appreciation", "market_return", "mortgage_shift", "rent_scale"]
+Input = Literal["appreciation", "market_return", "mortgage_shift", "rent_scale", "price", "equity"]
 
 
 class SolvedOut(BaseModel):
@@ -192,6 +199,10 @@ class SolvedOut(BaseModel):
         description="Where the leader changes, the ends of a stretch of equality among them"
     )
     ranges: list[LeadRange] = Field(description="Who leads on each stretch between them")
+    loans: list[float] = Field(
+        default=[],
+        description="A price's or an equity's: the loan's share of the price at each solution",
+    )
 
 
 class BreakevenOut(BaseModel):
@@ -202,6 +213,11 @@ class BreakevenOut(BaseModel):
     market_return: float | None = Field(description="Yearly return of the market asset")
     mortgage_shift: float | None = Field(description="Added to every track's yearly rate")
     rent_scale: float | None = Field(description="A multiple of the rent")
+    price: float | None = Field(
+        description="The price of the pair's one apartment, its equity as entered and the loan the "
+        "rest, split between the tracks as entered (null too when both options hold one)"
+    )
+    equity: float | None = Field(description="Of that price as entered; null too with no loan")
     objective: ObjectiveKind = Field(
         description="What they equalize: the objective, or the end value when it is not continuous"
     )
@@ -713,17 +729,45 @@ def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> Breakeve
 
     solved: list[SolvedOut] = []
 
+    def found(
+        name: Input,
+        grid: Sequence[float],
+        at: Callable[[float], float],
+        tolerance: float,
+        loan: Callable[[float], float] | None = None,
+    ) -> float | None:
+        leads = study.leads(at, grid, tolerance=tolerance)
+        solutions = study.crossings(leads)
+        loans = [loan(v) for v in solutions] if loan else []
+        ranges = lead_ranges(leads)
+        solved.append(SolvedOut(input=name, solutions=solutions, ranges=ranges, loans=loans))
+        return solutions[0] if len(solutions) == 1 else None
+
     def solve(
         applies: bool, name: Input, grid: Sequence[float], change: Callable[[float], Change]
     ) -> float | None:
         if not applies:
             return None
-        found = study.leads(
-            lambda v: difference(spec, macro, change(v), value), grid, tolerance=TOLERANCE
-        )
-        solutions = study.crossings(found)
-        solved.append(SolvedOut(input=name, solutions=solutions, ranges=lead_ranges(found)))
-        return solutions[0] if len(solutions) == 1 else None
+        return found(name, grid, lambda v: difference(spec, macro, change(v), value), TOLERANCE)
+
+    def bought(
+        name: Input, shares: Sequence[float], plan: Callable[[HomePlan, float], HomePlan]
+    ) -> float | None:
+        """Over ``shares`` of the price of the pair's one apartment, which ``plan`` moves. Not a
+        ``Change``: that moves every option's apartment, and two of them have two prices."""
+        if len(homes) != 1 or (name == "equity" and not homes[0].plan.tracks):
+            return None
+        (home,), (where,) = homes, [i for i in spec.pair if spec.options[i].home is not None]
+
+        def at(v: float) -> float:
+            moved = with_home(spec, where, replace(home, plan=plan(home.plan, v)))
+            return difference(moved, macro, Change(), value)
+
+        def loan(v: float) -> float:
+            moved = plan(home.plan, v)
+            return 1.0 - moved.equity / moved.price
+
+        return found(name, [s * home.plan.price for s in shares], at, SHEKELS, loan)
 
     return BreakevenOut(
         appreciation=solve(
@@ -739,6 +783,8 @@ def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> Breakeve
             lambda v: Change(rate_shift=v),
         ),
         rent_scale=solve(rented, "rent_scale", RENT_SCALE, lambda v: Change(rent_scale=v)),
+        price=bought("price", PRICE, lambda plan, v: financed(plan, v, plan.equity)),
+        equity=bought("equity", EQUITY, lambda plan, v: financed(plan, plan.price, v)),
         objective=chosen.kind.value if follows else "end_value",
         solved=solved,
     )

@@ -46,7 +46,7 @@ otherwise pay.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from enum import StrEnum
 
@@ -159,6 +159,17 @@ class HomePlan:
     #: was bought (for the linear rule). None: the price and the purchase costs, on the first day.
     cost: float | None = None
     bought: date | None = None
+
+
+def financed(plan: HomePlan, price: float, equity: float) -> HomePlan:
+    """The same apartment at another ``price``, with ``equity`` of it in cash (all of it when the
+    price is lower) and the rest borrowed: every track's amount moves by one factor, so the split
+    between them stays. A plan with no loan stays all cash."""
+    borrowed = sum(t.amount for t in plan.tracks)
+    equity = min(equity, price) if borrowed else price
+    scale = (price - equity) / borrowed if borrowed else 0.0
+    tracks = tuple(replace(t, amount=t.amount * scale) for t in plan.tracks)
+    return replace(plan, price=price, equity=equity, tracks=tracks)
 
 
 @dataclass(frozen=True, slots=True)

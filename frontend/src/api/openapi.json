@@ -25467,6 +25467,30 @@
             "title": "Rent Scale",
             "description": "A multiple of the rent"
           },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "The price of the pair's one apartment, its equity as entered and the loan the rest, split between the tracks as entered (null too when both options hold one)"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Of that price as entered; null too with no loan"
+          },
           "objective": {
             "type": "string",
             "enum": [
@@ -25498,6 +25522,8 @@
           "market_return",
           "mortgage_shift",
           "rent_scale",
+          "price",
+          "equity",
           "objective",
           "solved"
         ],
@@ -80633,7 +80659,9 @@
               "appreciation",
               "market_return",
               "mortgage_shift",
-              "rent_scale"
+              "rent_scale",
+              "price",
+              "equity"
             ],
             "title": "Input"
           },
@@ -80652,6 +80680,15 @@
             "type": "array",
             "title": "Ranges",
             "description": "Who leads on each stretch between them"
+          },
+          "loans": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Loans",
+            "description": "A price's or an equity's: the loan's share of the price at each solution",
+            "default": []
           }
         },
         "type": "object",

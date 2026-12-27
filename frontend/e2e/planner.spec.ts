@@ -176,7 +176,7 @@ test('planner: the apartment against the same money in the market, for one plan 
   await expect(card('Put in by each')).toContainText('₪');
   await expect(card('Apartment: worth at the end')).toContainText('₪');
   await expect(card('Market: yearly return')).toContainText('%');
-  await expect(compare.getByRole('heading', { name: 'Breakeven rates' })).toBeVisible();
+  await expect(compare.getByRole('heading', { name: 'Breakeven values' })).toBeVisible();
   await expect(card('Apartment appreciation')).toContainText(/% a year|None in range/);
   await expect(compare.getByRole('table', { name: 'Win map' })).toBeHidden();
 
@@ -243,7 +243,7 @@ test('planner: the apartment against the same money in the market, for one plan 
   await planner.getByRole('tab', { name: 'Compare' }).click();
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(compare.getByRole('alert')).toContainText('The equity cannot exceed the price');
-  await expect(compare.getByRole('heading', { name: 'Breakeven rates' })).toBeHidden();
+  await expect(compare.getByRole('heading', { name: 'Breakeven values' })).toBeHidden();
 });
 
 test('planner: a rate and inflation scenario in every tab, and Compare with and without it', async ({

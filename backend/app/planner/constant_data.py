@@ -33,7 +33,7 @@ from app.planner.constant import Case, Refinance, Terms
 from app.planner.constant import run as run_case
 from app.planner.data import InflationSpec, Macro
 from app.planner.deposits import Deposit, add_months, day_number, expand
-from app.planner.home import Bracket, HomePlan, HomeResult, RentMode, bracket_tax
+from app.planner.home import Bracket, HomePlan, HomeResult, RentMode, bracket_tax, financed
 from app.planner.home_data import HomeSpec
 from app.planner.inflation import assumed_cpi
 from app.planner.market import DAYS_PER_YEAR, AssetData, PlanError, TaxBase, TaxTiming
@@ -329,19 +329,12 @@ def case(basis: Basis, picked: Picked) -> Case:
     def of(name: str, otherwise: float = 0.0) -> float:
         return picked[name] if name in axes else otherwise
 
-    price = picked["price"]
-    equity = min(of("equity", price), price)
-    borrowed = sum(t.amount for t in plan.tracks)
-    scale = (price - equity) / borrowed if borrowed else 0.0
+    paid = financed(plan, picked["price"], of("equity", picked["price"]))
     shift = picked["loan_rate"] - axes["loan_rate"].plan if "loan_rate" in axes else 0.0
     home = replace(
-        plan,
-        price=price,
-        equity=equity,
+        paid,
         months=round(picked["months"]),
-        tracks=tuple(
-            replace(t, amount=t.amount * scale, rate=max(t.rate + shift, 0.0)) for t in plan.tracks
-        ),
+        tracks=tuple(replace(t, rate=max(t.rate + shift, 0.0)) for t in paid.tracks),
         purchase_tax=(Bracket(None, moved["purchase_tax"]),)
         if "purchase_tax" in moved
         else plan.purchase_tax,

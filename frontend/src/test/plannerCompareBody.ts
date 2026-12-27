@@ -1,8 +1,14 @@
 /** One breakeven input as solved: the edges of its stretches, and each stretch's leader. */
-const solved = (input: string, edges: number[], leaders: ('x' | 'y' | null)[]) => ({
+const solved = (
+  input: string,
+  edges: number[],
+  leaders: ('x' | 'y' | null)[],
+  loans: number[] = [],
+) => ({
   input,
   solutions: edges.slice(1, -1),
   ranges: leaders.map((leader, i) => ({ low: edges[i], high: edges[i + 1], leader })),
+  loans,
 });
 
 const RUN_X = {
@@ -49,12 +55,16 @@ export const SCENARIO_RESULT = {
     market_return: 0.12,
     mortgage_shift: null,
     rent_scale: 1.5,
+    price: 1_200_000,
+    equity: null,
     objective: 'end_value',
     solved: [
       solved('appreciation', [-0.2, 0.0625, 0.5], ['y', 'x']),
       solved('market_return', [-0.5, 0.12, 1], ['x', 'y']),
       solved('mortgage_shift', [-0.1, 0.3], ['y']),
       solved('rent_scale', [0, 1.5, 20], ['y', 'x']),
+      solved('price', [150_000, 1_200_000, 4_500_000], ['x', 'y'], [0.5]),
+      solved('equity', [0, 1_500_000], ['y']),
     ],
   },
   average: {
