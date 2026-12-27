@@ -127,6 +127,12 @@ test('the planner', async ({ page }) => {
     timeout: 30_000,
   });
   await expectAccessible(page, 'planner: market');
+  await planner.getByRole('tab', { name: 'Hindsight' }).click();
+  await planner.getByLabel('Tickers to add').fill('AAPL');
+  await planner.getByLabel('Tickers to add').press('Enter');
+  await planner.getByRole('button', { name: 'Run', exact: true }).click();
+  await planner.getByRole('table', { name: 'The final numbers' }).waitFor({ timeout: 30_000 });
+  await expectAccessible(page, 'planner: Hindsight');
   for (const tab of ['Apartment', 'Compare', 'Withdraw']) {
     await planner.getByRole('tab', { name: tab }).click();
     await expectAccessible(page, `planner: ${tab}`);

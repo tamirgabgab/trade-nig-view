@@ -173,6 +173,10 @@ test('no amount is left in the Planner, with every plan run', async ({ page }) =
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
   for (const [tab, name] of PAGE_TABS.planner) {
     await go(page, 'planner', tab);
+    if (tab === 'hindsight') {
+      await planner.getByLabel('Tickers to add').fill('aapl');
+      await planner.getByLabel('Tickers to add').press('Enter');
+    }
     for (const run of ['Run', 'Compare', 'Run history']) {
       const button = planner.getByRole('button', { name: run, exact: true });
       if ((await button.count()) > 0) await button.click();

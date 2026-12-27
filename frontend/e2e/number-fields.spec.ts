@@ -87,7 +87,7 @@ for (const width of [1280, 1440]) {
     // The Planner, tab by tab (the savings vehicles' ceilings shown).
     await page.getByRole('button', { name: 'Planner', exact: true }).click();
     const planner = page.getByRole('region', { name: 'Planner' });
-    for (const tab of ['Market', 'Apartment', 'Compare', 'Withdraw']) {
+    for (const tab of ['Market', 'Hindsight', 'Apartment', 'Compare', 'Withdraw']) {
       await planner.getByRole('tab', { name: tab, exact: true }).click();
       if (tab === 'Market') {
         await planner.getByLabel('Compare with a study fund and a provident fund').check();

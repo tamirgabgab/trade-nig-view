@@ -9,7 +9,7 @@
 .every legend button,
 .add button,
 .chips li button {
-  margin-top: 0;
+  margin: 0;
 }
 
 /* A space under the choice of a currency, above the deposits. */

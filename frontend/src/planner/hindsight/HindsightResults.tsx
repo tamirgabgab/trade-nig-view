@@ -117,12 +117,17 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
       />
       <PlannerCards
         cards={[
-          ['Final sum, net', card(route.final), fxSourceNote(result.fx_source, rate)],
-          ['Net profit', card(route.profit)],
+          [
+            'Final sum, net',
+            card(route.final),
+            fxSourceNote(result.fx_source, rate),
+            `${card(route.profit)} of it profit`,
+          ],
           [
             'Yearly return, net',
             percent(route.yearly),
             'The one fixed yearly return that leaves the same sum on the same deposits',
+            `${percent(route.yearly_real)} real`,
           ],
           ['Above an equal split', card(route.final - even.final)],
           ...(best === null
