@@ -1,6 +1,6 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **planned** (2026-12-27). Nothing is built. The [questions](#questions-before-mx1) wait for the user's answers.
+- Status: **MX1 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md)): the search, with no screen. Next: MX2, the replay.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -14,7 +14,7 @@
 
 Contents: [what exists](#what-exists-and-what-is-missing) · [the algorithm](#the-algorithm) · [measured](#what-was-measured) ·
 [every input](#every-input) · [what the screen shows](#what-the-screen-shows) · [rounds](#rounds) · [tests](#how-it-is-tested) ·
-[questions](#questions-before-mx1) · [left out](#left-out)
+[questions and answers](#questions-before-mx1) · [left out](#left-out)
 
 ## What exists, and what is missing
 
@@ -63,17 +63,17 @@ with $D_d$ the deposits, on any dates and of any size, and $\delta$ the deposit 
 maximum holding time only removes some $j$.
 
 **Cash is asset number 0.** A money-market fund at a typed yearly yield $r$ is a share whose price is $(1+r)^t$: its leg $M_0$ is the formula
-above, with the same tax at its sale and no commission. It may be entered on any date (a deposit goes in at once) and is left when something is bought.
+above, with the same tax at its sale and no commission; the management fee comes off its yield, and cash never earns less than nothing. It may be entered on any date (a deposit goes in at once) and is left when something is bought.
 Nothing special is needed in the search, and it stays exact. Money outside any fund is $M_0 = 1$.
 
 **Why it is exact, tax included.** The usual obstacle is that the tax depends on what was paid. A purchase starts a new cost, so all
 of a leg's tax is inside its $M$, and a shekel after a sale carries nothing but itself. Every cost in the formula is a percentage, so
 each shekel's best route does not depend on the others.
 
-**Why losses do not break it.** The law sets losses against gains, which would tie legs together. But a leg that loses $\ell$ is never
-part of the best route: waiting in cash instead leaves $\ell$ more on the same date, worth $\ell f_j$ at the end, while the loss is
-worth at most $\tau \ell$ of tax later, and $f$ never rises with the date. This needs cash to be allowed, with a yield of at least
-zero. "Always invested" is therefore a separate mode, shown as a range.
+**Losses, and what is exact.** The law sets losses against gains, which ties legs together. This plan first said that a losing leg is never on the best
+route. MX1 found that wrong: a stock can end above what was paid and still be a loss to the tax, as its reinvested dividends were added to its cost. So
+the search runs twice: every sale taxed by itself, and every loss given back whole on its own day, the most it can ever save. The second sum is a bound
+no plan can pass, and the answer is **exact** when the two meet, which is nearly always (ADR 0279). "Always invested" is a separate mode, shown as a range.
 
 ### Is there a better algorithm?
 **For this problem, no.** Any leg may turn out to be the best one, and no leg tells anything about another, so an exact method must
@@ -90,7 +90,7 @@ look at every leg. The recursion does that once. A decision calendar makes it sm
 
 ### Which method answers which constraint
 The solver reads the plan and picks the strongest method that fits. Every result says **Exact**, or shows a **range**: a plan that keeps
-every limit (from below) and a bound no plan can pass (from above).
+every limit (from below) and a bound no plan can pass (from above). "Exact" below is but for the losses above, which each run checks for itself.
 
 | Constraint | Method | Answer |
 |---|---|---|
@@ -187,7 +187,7 @@ dollars or in shekels (the Planner refuses other currencies today). A stock join
 **Limits** (**new**): the most of a purchase in one stock; a cap kept along the way; at most K switches; at most m stocks; a shortest and
 a longest holding time; cash allowed or always invested.
 
-**Costs.** Deposit fee %, management fee % a year, a flat fee a month, buy and sell commission %; **new:** a minimum commission a trade,
+**Costs.** Deposit fee %, management fee % a year, a flat fee a month, buy and sell commission % (0.08% and 0.06% at first, here only); **new:** a minimum commission a trade,
 half the spread %, a currency conversion fee %, whole shares only.
 
 **Currency:**
@@ -196,9 +196,9 @@ half the spread %, a currency conversion fee %, whole shares only.
 - **What the dollar did** (**new**): the same route with and without it, and the difference as its own line. Beside it, whether the best
   route itself changes without the dollar.
 - **Dollars kept between two dollar shares** (**new**), so the conversion fee is paid only when shekels are really bought or sold. The
-  search then has cash in two currencies on each date.
+  search then has cash in two currencies on each date (done in MX1).
 
-**Tax.** The rate, the dividend rate, tax withheld abroad, and the four tax bases there are (nominal, real, currency, by the law). Tax is paid
+**Tax.** The rate, the dividend rate, tax withheld abroad, and the four tax bases there are (nominal at first, as in Market; real, currency, by the law). Tax is paid
 at each sale, as an Israeli broker withholds it. In MX9: the surtax and the tax-free vehicles.
 
 **Inflation.** The CBS index or an assumed rate. With typed deposits it never changes which route wins, except through the tax's index; it
@@ -210,8 +210,8 @@ changes what the profit is worth.
 - **The Bank of Israel's rate as it was**, less a spread. A fixed 2% is a simplification: the rate averaged 0.1% in 2021
   and 4.5% in 2024, and 1.55% over 2016 to 2025 (the committed snapshot).
 - **Nothing**, 0%.
-- **The tax:** on the fund's real gain when it is sold, at the capital-gains rate, by the law's own function (a mutual fund in shekels). A bank deposit
-  instead: 15% of the nominal interest. Both are read in an official source in MX1 before they are defaults.
+- **The tax:** on the fund's gain when it is sold, at the capital-gains rate and on the plan's base (real by the law, as a mutual fund in shekels). A bank deposit
+  instead: 15% of the nominal interest. Both were read in an official source in MX1 (the Income Tax Ordinance, sections 88 and 91(b)(1); the 2025 guide).
 - **When it may be used:** whenever it is the best (default), never (always invested), or only between holdings and not for new deposits.
 
 **Colours** (**new**): every name gets one, and any of them can be changed. Cash is always grey.
@@ -283,7 +283,7 @@ parts exist and the round puts them together (half the price a token).
 | Round | What | Main risk | Model | Effort | Size | Needs |
 |---|---|---|---|---|---|---|
 | MX1 | **The search:** legs, route DP, calendars, percent costs, the currency, cash as a fund, deposits on any dates, holding times. No screen | A leg that is not what the account pays | Opus 5.6 | high | L | — |
-| MX2 | **The replay:** a day-by-day account for any route, with flat and minimum fees, whole shares, conversion, dollars kept | The replay copying the search's mistake: it shares no code with it but the law's `taxable` | Opus 5.6 | high | L | MX1 |
+| MX2 | **The replay:** a day-by-day account for any route, with flat and minimum fees, whole shares, and the losses set off by the law | The replay copying the search's mistake: it shares no code with it but the law's `taxable` | Opus 5.6 | high | L | MX1 |
 | MX3a | **The tab:** the form with the five ways to deposit, the final sum, the way from the deposits, the table of what was done | A form with too many fields: three open, the rest folded | Sonnet 5.6 | high | L | MX2 |
 | MX3b | **The pictures:** the net money over time, linear or log, painted by the holding; a colour a name; the net profit between deposits | An area that misleads on a log scale, and twelve colours that must differ in eight themes | Sonnet 5.6 | high | M | MX3a |
 | MX4 | **The limits:** split, standing order, K switches, m stocks, free dates, a kept cap with its range | A range shown as if it were exact | Opus 5.6 | high | L | MX1, MX2 |
@@ -297,8 +297,8 @@ parts exist and the round puts them together (half the price a token).
 **Order.** MX1 to MX3a give a working tab: amounts in, a final sum and every action out, for any calendar, cost and currency. MX3b draws it. MX4 and MX5 make it general. MX6 and
 MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can run beside MX3a and MX3b in another session.
 
-### MX1 — the search
-- `backend/app/hindsight/`: `spec.py` (the plan, frozen dataclasses), `calendar.py` (the dates one may decide), `legs.py`, `route.py`. Pure numpy,
+### MX1 — the search (done 2026-12-27, ADR 0279)
+- `backend/app/hindsight/`: `spec.py` (the plan, frozen dataclasses), `dates.py` (the dates one may decide), `legs.py`, `route.py`. Pure numpy,
   the formulas in the docstrings. It reads `AssetData` from `app.planner.data` and never fetches.
 - Cash is a leg like any other (`legs.py`), from a typed yield or from the Bank of Israel's rate (`app.macro`). The tax of a money-market fund and of a bank
   deposit is read in an official source and kept with it, as `capital_gains.RULES` does.
@@ -384,6 +384,15 @@ Each piece as a DUT, as the indicators are:
 | 8 | MX9 (vehicles and surtax) | Decide after MX7 |
 | 9 | What "net" is on the graph | The money left if everything were sold that day, after the commission and the tax |
 | 10 | The deposits the form opens with | One sum at the start, with "every interval" one press away |
+
+The user took every recommendation (2026-12-27), and answered four more before MX1:
+
+| Question | Answer |
+|---|---|
+| Commissions | 0.08% to buy and 0.06% to sell, the defaults of this tab only |
+| The tax base it opens on | Nominal, as in Market (by the law was recommended) |
+| The price and the day of a switch | The sale and the purchase on the same day, at the close |
+| The conversion fee | In MX1, 0% at first; dollars stay dollars between two dollar stocks |
 
 Decided unless the user says otherwise: the plan's first day always counts as a decision, so the first deposit does not wait for the calendar.
 

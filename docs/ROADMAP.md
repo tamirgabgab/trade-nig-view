@@ -1247,13 +1247,13 @@ offered were approved in two steps, CR1 and CR2, then CR3 and CR4.
 - [x] CR4 — The law's caps in Withdraw, lot by lot, in both engines, both phases and Track, with the numbers before and
   after; the day a capital was bought links its cost from then (2026-12-27, ADR 0278)
 
-### Phase MX — Hindsight: what the best decisions would have earned (planned 2026-12-27)
+### Phase MX — Hindsight: what the best decisions would have earned (planned 2026-12-27; in progress)
 Asked for by the user on 2026-12-27 ([MX_PLAN.md](MX_PLAN.md)): the most money a group of stocks could have left, net of tax and inflation,
 under the constraints typed, how often one may decide among them. History only: a ceiling, never a forecast. The algorithm was checked in a
 prototype outside the repo; the models, the efforts and the questions before MX1 are in the plan.
-- [ ] MX1 — The search: every buy and sell priced net of its tax, dynamic programming over a decision calendar, costs in percent, the
-  currency, cash in a money-market fund at a typed yield, deposits on any dates and in any amounts
-- [ ] MX2 — The replay: a day-by-day account for any route, with flat and minimum fees, whole shares and the conversion fee
+- [x] MX1 — The search: every buy and sell priced net of its tax, dynamic programming over a decision calendar, costs in percent, the
+  currency, cash in a money-market fund at a typed yield, deposits on any dates and in any amounts; no screen (2026-12-27, ADR 0279)
+- [ ] MX2 — The replay: a day-by-day account for any route, with flat and minimum fees, whole shares and the losses set off by the law
 - [ ] MX3a — The Planner's Hindsight tab: amounts in; the final sum, the equivalent yearly return and the other final numbers out; every purchase,
   sale and stay in cash by date
 - [ ] MX3b — The net money over time, linear or log, painted by what was held, a colour a name; the net profit between deposits
