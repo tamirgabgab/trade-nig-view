@@ -248,7 +248,10 @@ def test_a_batch_of_parts_is_its_realizations_one_by_one() -> None:
         return replace(
             first,
             grid=Grid(
-                *(np.concatenate([getattr(p.grid, f) for p in every]) for f in Grid.__slots__)
+                np.concatenate([p.grid.unit for p in every]),
+                np.concatenate([p.grid.reinvested for p in every]),
+                np.concatenate([p.grid.level for p in every]),
+                np.concatenate([p.grid.cpi for p in every]),
             ),
             lots=Lots(
                 np.concatenate([p.lots.units for p in every]),

@@ -16,6 +16,7 @@ import {
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { partnerOf, usePlannerStore, type Slot } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
+import { PlannerCapitalBought } from './PlannerCapitalBought.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
@@ -35,6 +36,7 @@ import { PlannerTrackButton } from './PlannerTrackButton.tsx';
 import { useJob } from './useJob.ts';
 import { isStopped } from '../api/jobs.ts';
 import {
+  CAPITAL_BOUGHT,
   mixLabel,
   ruleLabel,
   toModelRisk,
@@ -157,6 +159,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
 
   // From the Market tab's plan: the capital, its cost and the first day follow from it.
   const fromPlan = settings.source === 'plan';
+  const base = form.taxes.base === 'nominal' ? 'nominal' : 'linked';
   const assumed = !fromPlan && settings.returns === 'assumed';
   const fixed = settings.rule === 'fixed';
   const target = settings.rule === 'target';
@@ -384,6 +387,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               setYears={(years) => {
                 set({ years });
               }}
+              base={base}
             />
           )}
           {!fromPlan && (
@@ -414,6 +418,12 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                     set({ costShare });
                   }}
                 />
+                <PlannerCapitalBought
+                  value={settings.bought}
+                  onChange={(bought) => {
+                    set({ bought });
+                  }}
+                />
                 <PlannerSelect
                   label="The account grows by"
                   value={settings.returns}
@@ -441,7 +451,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                 {assumed
                   ? 'The account grows by the assumed return, with the Market tab’s fees and taxes; its mix is not used.'
                   : `Runs ${whose}: ${mixLabel(form)}, with its fees and taxes.`}{' '}
-                The cost share is the part of the capital that was paid for it.
+                The cost share is the part of the capital that was paid for it.{' '}
+                {CAPITAL_BOUGHT[base]}
               </p>
             </>
           )}

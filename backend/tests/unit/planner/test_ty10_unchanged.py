@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from app.planner.withdraw import Grid, Home, Lots, Many, Plan, Rule, Sale, run_many, run_parts
+from app.planner.withdraw_study import stack
 from tests.unit.planner.test_withdraw import world
 from tests.unit.planner.test_withdraw_lots import some_lots
 from tests.unit.planner.test_withdraw_needs import needs
@@ -30,7 +31,7 @@ SEEDS = (11, 12, 13)
 def worlds() -> Grid:
     """Three realizations of two assets, with dividends and inflation."""
     each = [world(seed, months=MONTHS, assets=2) for seed in SEEDS]
-    return Grid(*(np.stack([getattr(g, f.name) for g in each]) for f in fields(Grid)))
+    return stack(each)
 
 
 def apartment() -> Home:

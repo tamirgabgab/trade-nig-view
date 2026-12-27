@@ -24396,6 +24396,11 @@ export interface components {
              * @default 50
              */
             cost_share_pct: number;
+            /**
+             * Bought
+             * @description The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots
+             */
+            bought?: string | null;
             rule: components["schemas"]["RuleIn"];
             /**
              * @default {
@@ -24412,7 +24417,7 @@ export interface components {
             needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
-            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
+            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
             /**
              * Sustain Pct
@@ -25152,6 +25157,11 @@ export interface components {
              * @default 50
              */
             cost_share_pct: number;
+            /**
+             * Bought
+             * @description The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots
+             */
+            bought?: string | null;
             rule: components["schemas"]["RuleIn"];
             /**
              * @default {
@@ -25168,7 +25178,7 @@ export interface components {
             needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
-            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
+            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
             /**
              * Sustain Pct
@@ -31005,6 +31015,11 @@ export interface components {
              * @default 50
              */
             cost_share_pct: number;
+            /**
+             * Bought
+             * @description The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots
+             */
+            bought?: string | null;
             rule: components["schemas"]["RuleIn"];
             /**
              * @default {
@@ -31021,7 +31036,7 @@ export interface components {
             needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
-            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
+            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
             /**
              * Sustain Pct
@@ -40176,6 +40191,11 @@ export interface components {
              * @default 50
              */
             cost_share_pct: number;
+            /**
+             * Bought
+             * @description The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots
+             */
+            bought?: string | null;
             rule: components["schemas"]["RuleIn"];
             /**
              * @default {
@@ -40192,7 +40212,7 @@ export interface components {
             needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
-            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
+            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
         };
         /** WithdrawResponse */
@@ -40365,6 +40385,11 @@ export interface components {
              * @default 50
              */
             cost_share_pct: number;
+            /**
+             * Bought
+             * @description The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots
+             */
+            bought?: string | null;
             rule: components["schemas"]["RuleIn"];
             /**
              * @default {
@@ -40381,7 +40406,7 @@ export interface components {
             needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
-            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
+            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
             /**
              * Sustain Pct

@@ -156,6 +156,11 @@ class Lot:
     fees_paid: float
     reinvested: float
     gain: float
+    #: What it cost by the end, its reinvested dividends in and the account fees its units paid
+    #: out: as paid, and linked to the index of the tax base. Sold that day, the gain is its value
+    #: after the commission less one of them (``capital_gains.taxable`` of both by the law).
+    plain: float
+    indexed: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -644,6 +649,8 @@ def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the m
                 fees_paid=float(fees_paid[j]),
                 reinvested=float(plain[j]),
                 gain=float(gain[j]),
+                plain=float(cost[a][j] + plain[j] - fees_paid[j]),
+                indexed=float(indexed_cost[j] - fees_paid[j]),
             )
             for j in range(n)
         )

@@ -33,6 +33,19 @@ describe('toWithdraw', () => {
     useEquityStore.setState(EQUITY_DEFAULTS);
   });
 
+  it('sends the day the capital was bought, and none with a plan’s own lots (CR4)', () => {
+    const typed = { ...DEFAULT_WITHDRAW, bought: '2011-03-01' };
+    expect(toWithdraw(DEFAULT_WITHDRAW, DEFAULT_FORM).bought).toBeNull();
+    expect(toWithdraw(typed, DEFAULT_FORM).bought).toBe('2011-03-01');
+    expect(toWithdraw({ ...typed, source: 'plan' }, DEFAULT_FORM).bought).toBeNull();
+    // Two phases have a capital of their own, on the plan's first day.
+    const retire = { ...DEFAULT_WITHDRAW.retire, bought: '2009-01-01' };
+    expect(toWithdrawRetire({ ...typed, source: 'plan', retire }, DEFAULT_FORM).bought).toBe(
+      '2009-01-01',
+    );
+    expect(toWithdrawRetire({ ...typed, source: 'plan' }, DEFAULT_FORM).bought).toBeNull();
+  });
+
   it('sends the settings in the API’s units, with the Market tab’s mix, fees and taxes', () => {
     const form = { ...DEFAULT_FORM, fees: { ...DEFAULT_FORM.fees, sell: 0.5 } };
     const request = toWithdraw({ ...DEFAULT_WITHDRAW, years: 7.5, costShare: 30 }, form);

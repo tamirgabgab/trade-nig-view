@@ -47,6 +47,14 @@ function toHome(home: WithdrawHome): NonNullable<WithdrawRequest['home']> {
   };
 }
 
+/** What the capital's purchase date does, by whether the tax base links a cost to an index. */
+export const CAPITAL_BOUGHT = {
+  linked:
+    'With the average day it was bought, that cost is linked to its index (the CPI, or the dollar) from then; without it, from the first day.',
+  nominal:
+    'The day it was bought changes nothing on the nominal tax base: choose another one in Market, under Taxes.',
+} as const;
+
 /** The request of the Withdraw tab: its settings, and the Market form's mix, fees and taxes. */
 export function toWithdraw(
   settings: WithdrawSettings,
@@ -63,6 +71,7 @@ export function toWithdraw(
     // With the Equity tab's sales when the Market tab adds them (ES5).
     plan: plan ? { ...market, equity: equityOf(form) } : null,
     cost_share_pct: settings.costShare,
+    bought: plan || settings.bought === '' ? null : settings.bought,
     rule: {
       kind: settings.rule,
       amount: settings.amount,
@@ -208,6 +217,7 @@ export function toWithdrawRetire(
     plan: toMarketRequest(form),
     capital: retire.capital,
     cost_share_pct: retire.costShare,
+    bought: retire.bought === '' ? null : retire.bought,
     runs: Math.round(retire.runs),
     retire: {
       birth: retire.birth,

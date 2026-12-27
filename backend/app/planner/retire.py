@@ -77,6 +77,7 @@ from app.planner.withdraw import (
     run_parts,
     sample,
     sample_days,
+    taxed_lots,
 )
 from app.planner.withdraw_study import stack
 
@@ -101,6 +102,8 @@ class Terms:
     #: The plain account's money on the plan's first day, and the share of it that is cost.
     capital: float = 0.0
     cost_share: float = 1.0
+    #: What each asset's index multiplied by from its purchase to that day (``Plan.risen``).
+    risen: Sequence[float] | None = None
     #: None: no birth date, a provident fund is always taxed.
     birth: date | None = None
     #: A study fund's rate on all it gives before its lock.
@@ -257,12 +260,15 @@ def capital(
     weights = weights / weights.sum()
     n, assets = len(switched), len(weights)
     units, basis, carried = np.zeros((n, 1, assets)), np.zeros((n, 1, assets)), np.zeros(n)
+    law = switched[0].pieces[0][0][0].plain is not None
+    plain = np.zeros((n, 1, assets)) if law else None
     if terms.capital <= 0:
-        return Lots(units, basis), carried
+        return Lots(units, basis, plain), carried
     plan = Plan(
         terms.capital,
         terms.weights,
         terms.cost_share,
+        risen=terms.risen,
         rule=Rule.PERCENT,
         percent=0.0,
         sell=terms.fees.sell,
@@ -282,7 +288,10 @@ def capital(
         if size == 0:
             # Held for no step: it is the capital on the switch.
             units[rows, 0] = terms.capital * weights / start
-            basis[rows, 0] = terms.cost_share * terms.capital * weights / level
+            paid = terms.cost_share * terms.capital * weights
+            basis[rows, 0] = (paid if terms.risen is None else paid * terms.risen) / level
+            if plain is not None:
+                plain[rows, 0] = paid
             continue
         held = [switched[i].held for i in rows]
         many = run_many(plan, stack([g for g in held if g is not None]))
@@ -290,8 +299,10 @@ def capital(
         # The same bar on both grids: units of one are units of the other by their unit values.
         units[rows] = many.held.units * (last / start)[:, None]
         basis[rows] = many.held.basis
+        if plain is not None and many.held.plain is not None:
+            plain[rows] = many.held.plain
         carried[rows] = many.carried
-    return Lots(units, basis), carried
+    return Lots(units, basis, plain), carried
 
 
 def schedules(
@@ -315,7 +326,8 @@ def schedules(
 
 
 def _empty(grid: Grid) -> Lots:
-    return Lots(np.zeros((0, grid.unit.shape[1])), np.zeros((0, grid.unit.shape[1])))
+    none = np.zeros((0, grid.unit.shape[1]))
+    return Lots(none, none, None if grid.plain is None else none)
 
 
 def _fund(ran: MarketResult | None, grid: Grid, cost: float) -> Lots:
@@ -368,9 +380,7 @@ def _padded(lots: Sequence[Lots]) -> Lots:
     def pad(values: FloatArray) -> FloatArray:
         return np.pad(values, ((0, most - values.shape[0]), (0, 0)))
 
-    return Lots(
-        np.stack([pad(lot.units) for lot in lots]), np.stack([pad(lot.basis) for lot in lots])
-    )
+    return lots[0].each(lambda rows: np.stack([pad(row) for row in rows]), *lots[1:])
 
 
 def at_switch(parts: Sequence[Part]) -> tuple[FloatArray, FloatArray]:
@@ -379,10 +389,14 @@ def at_switch(parts: Sequence[Part]) -> tuple[FloatArray, FloatArray]:
     net: FloatArray = np.zeros_like(value)
     for part in parts:
         worth = (part.lots.units * part.grid.unit[:, None, 0]).sum(axis=(1, 2))
-        cost = (part.lots.basis * part.grid.level[:, None, 0]).sum(axis=(1, 2))
         proceeds = worth * (1.0 - part.sell)
+        if part.lots.plain is None:
+            gain = proceeds - (part.lots.basis * part.grid.level[:, None, 0]).sum(axis=(1, 2))
+        else:
+            price = part.grid.unit[:, 0] * (1.0 - part.sell)
+            gain = taxed_lots(part.lots, price, part.grid.level[:, 0]).sum(axis=(1, 2))
         loss = 0.0 if part.carried is None or part.fund else part.carried
-        tax = part.gains_tax[0] * np.maximum(proceeds - cost - loss, 0.0)
+        tax = part.gains_tax[0] * np.maximum(gain - loss, 0.0)
         value += worth
         net += proceeds - tax - part.whole_tax[0] * proceeds
     return value, net
@@ -412,10 +426,7 @@ def handed(
             if role == 0:
                 # The capital is the plain account's oldest lot.
                 lots = [
-                    Lots(
-                        np.concatenate([held.units[i], one.units]),
-                        np.concatenate([held.basis[i], one.basis]),
-                    )
+                    held.each(lambda v, i=i: v[0][i]).each(np.concatenate, one)
                     for i, one in enumerate(lots)
                 ]
                 loss = loss + carried

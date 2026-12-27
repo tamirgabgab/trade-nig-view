@@ -340,7 +340,8 @@ def from_today(
         plan = plan_of(made.body, made.account, made.weights, made.body.cost_share_pct / 100)
         published = historical_cpi(memo.get("cpi").data)
         linked = _linked(made.grid, made.account.taxes.base)
-        actual = tracking.actual(plan, published.at(days), linked, balances)
+        law = made.account.taxes.base is TaxBase.LAW
+        actual = tracking.actual(plan, published.at(days), linked, balances, law=law)
         again = tracking.from_today(plan, actual, made.grid)
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc

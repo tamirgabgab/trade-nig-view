@@ -2,10 +2,11 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import { format } from '../components/formatNumber.ts';
 import type { WithdrawRetire } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
+import { PlannerCapitalBought } from './PlannerCapitalBought.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
-import { yearsBetween } from './withdraw.ts';
+import { CAPITAL_BOUGHT, yearsBetween } from './withdraw.ts';
 import { GROUPS } from '../store/plannerFollow.ts';
 import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
 
@@ -25,6 +26,8 @@ interface PlannerWithdrawRetireProps {
   /** The withdrawal years, which "Until age" sets. */
   years: number;
   setYears: (years: number) => void;
+  /** Whether the Market tab's tax base links a cost to an index. */
+  base: keyof typeof CAPITAL_BOUGHT;
 }
 
 /**
@@ -37,6 +40,7 @@ export function PlannerWithdrawRetire({
   end,
   years,
   setYears,
+  base,
 }: PlannerWithdrawRetireProps) {
   const atSwitch = yearsBetween(retire.birth, end);
   return (
@@ -88,6 +92,12 @@ export function PlannerWithdrawRetire({
                 set({ costShare });
               }}
             />
+            <PlannerCapitalBought
+              value={retire.bought}
+              onChange={(bought) => {
+                set({ bought });
+              }}
+            />
             <PlannerField
               label="Study fund before its lock, tax %"
               unit="%"
@@ -122,7 +132,7 @@ export function PlannerWithdrawRetire({
           <p className={styles.note}>
             Age {format(atSwitch, 'number')} on the switch day. Run history and Simulate repeat
             these deposits on every start and world; months past the data are drawn, and marked. No
-            apartment while this is ticked.
+            apartment while this is ticked. {retire.capital > 0 && CAPITAL_BOUGHT[base]}
           </p>
           <PlannerDefaultButtons target="withdraw" group={GROUPS.retire} />
           <PlannerLearn page="retirement">Retirement in two phases</PlannerLearn>

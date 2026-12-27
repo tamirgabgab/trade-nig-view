@@ -527,6 +527,8 @@ export interface WithdrawRetire {
   /** Money on the plan's first day, in the plain account, and the share of it that is cost. */
   capital: number;
   costShare: number;
+  /** The average day it was bought: its cost is linked from then ('': from the first day, CR4). */
+  bought: string;
   /** A study fund's tax on all it gives before its lock. */
   early: number;
   /** The worlds of a simulation (the plan alone keeps its own number). */
@@ -542,6 +544,7 @@ const DEFAULT_WITHDRAW_RETIRE: WithdrawRetire = {
   retirementAge: P.retirement_age,
   capital: 0,
   costShare: 100,
+  bought: '',
   early: P.early_study_tax_pct,
   runs: P.retire_worlds,
   uncertain: false,
@@ -592,6 +595,8 @@ export interface WithdrawSettings {
   capital: number;
   /** The share of the capital that is cost; the rest is gain not yet taxed. */
   costShare: number;
+  /** The average day it was bought: its cost is linked from then ('': from the first day, CR4). */
+  bought: string;
   rule: (typeof WITHDRAW_RULES)[number];
   /** A fixed rule: net a month, in shekels of the first day. */
   amount: number;
@@ -636,6 +641,7 @@ export const DEFAULT_WITHDRAW: WithdrawSettings = {
   years: 10,
   capital: 1_000_000,
   costShare: 50,
+  bought: '',
   rule: 'fixed',
   amount: 4_000,
   indexed: true,
@@ -995,6 +1001,7 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
     years: read.years >= 1 && read.years <= 100,
     capital: read.capital >= 0,
     costShare: read.costShare >= 0 && read.costShare <= 100,
+    bought: read.bought === '' || DATE.test(read.bought),
     amount: read.amount > 0,
     percent: read.percent > 0 && read.percent <= 1200,
     target: read.target >= 0,
@@ -1047,6 +1054,7 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
       retirementAge: retire.retirementAge >= 60 && retire.retirementAge <= 75,
       capital: retire.capital >= 0,
       costShare: retire.costShare >= 0 && retire.costShare <= 100,
+      bought: retire.bought === '' || DATE.test(retire.bought),
       early: retire.early >= 0 && retire.early < 100,
       runs: retire.runs >= 10 && retire.runs <= 5000,
     }),

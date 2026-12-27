@@ -87,7 +87,9 @@ test('a Market plan starts from the accounts that trade: the mix and one deposit
 test('a Withdraw plan takes the value as its capital and the lots’ cost share (XY16)', async () => {
   const user = userEvent.setup();
   stub();
-  usePlannerStore.getState().setWithdraw({ source: 'plan', capital: 5, costShare: 5 });
+  usePlannerStore
+    .getState()
+    .setWithdraw({ source: 'plan', capital: 5, costShare: 5, bought: '2010-01-04' });
   renderWithQuery(<PlannerPortfolioStart target="withdraw" />);
   await user.click(screen.getByRole('button', { name: 'Start from my portfolio' }));
   await waitFor(() => {
@@ -98,7 +100,8 @@ test('a Withdraw plan takes the value as its capital and the lots’ cost share 
     expect(usePlannerStore.getState().withdraw.capital).toBe(123_457);
   });
   const { withdraw, form } = usePlannerStore.getState();
-  expect([withdraw.source, withdraw.costShare]).toEqual(['capital', 61.4]);
+  // The day another capital was bought does not stay with the new one.
+  expect([withdraw.source, withdraw.costShare, withdraw.bought]).toEqual(['capital', 61.4, '']);
   expect(form.assets.map((a) => a.symbol)).toEqual(['SPY', 'TA35.TA']);
 });
 

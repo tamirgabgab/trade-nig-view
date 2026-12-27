@@ -31,6 +31,7 @@ from app.planner.withdraw_study import stack, stack_homes
 from tests.unit.planner.test_market import FLAT_CPI, asset
 from tests.unit.planner.test_scenario import START as GROWER_START
 from tests.unit.planner.test_scenario import grower
+from tests.unit.planner.test_tax_years import _piece  # pyright: ignore[reportPrivateUsage]
 from tests.unit.planner.test_withdraw import growing, world
 from tests.unit.planner.test_withdraw_home import PLANS, flows, home
 
@@ -143,7 +144,7 @@ def test_selling_everything_leaves_nothing() -> None:
 
 def test_too_many_deposits_are_not_handed_over() -> None:
     path = growing(2, 0.0)
-    lot = Lot(0, "A", 0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0)
+    lot = Lot(0, "A", 0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0)
     with pytest.raises(PlanError, match="more than 2000 lots an asset"):
         handover([lot] * 2001, path, 0.0)
 
@@ -160,13 +161,21 @@ def some_lots(seed: int, path: Grid, count: int = 5) -> Lots:
 
 
 def golden(  # noqa: PLR0912, PLR0915 - one plain loop, as the engine's docstring reads
-    plan: Plan, path: Grid, held: Lots, apartment: Home | None
+    plan: Plan, path: Grid, held: Lots, apartment: Home | None, *, pooled: bool = False
 ) -> dict[str, list[float]]:
-    """The plan with plain floats and lists of lots; every fraction found by bisection."""
+    """The plan with plain floats and lists of lots; every fraction found by bisection. A lot is
+    its units, its indexed cost and its cost as paid (by the law alone: ``path.plain``). ``pooled``:
+    ``held`` is one lot, and money invested joins it."""
     months, assets = path.unit.shape
+    law = path.plain is not None
+    paid = np.zeros_like(path.unit) if path.plain is None else path.plain
+    first_paid = np.zeros_like(held.units) if held.plain is None else held.plain
     total = sum(plan.weights)
     shares = [w / total for w in plan.weights]
-    book = [[list(held.units[j]), list(held.basis[j])] for j in range(len(held.units))]
+    book = [
+        [list(held.units[j]), list(held.basis[j]), list(first_paid[j])]
+        for j in range(len(held.units))
+    ]
     carried, debt = 0.0, 0.0
     rate = 1 - (1 - plan.management) ** (1 / 12)
     owned = apartment is not None
@@ -178,22 +187,26 @@ def golden(  # noqa: PLR0912, PLR0915 - one plain loop, as the engine's docstrin
     out["balance"] = [value_at(0)]
 
     def sale(f: float, k: int) -> tuple[float, list[list[float]]]:
-        """The cost (indexed to k) of selling ``f`` of every asset, and each lot's share sold."""
-        cost, taken = 0.0, [[0.0] * assets for _ in book]
+        """The gain of selling ``f`` of every asset (its costs indexed to k), and each lot's share
+        sold."""
+        gain, taken = 0.0, [[0.0] * assets for _ in book]
         for a in range(assets):
             left = f * sum(lot[0][a] for lot in book)
             for j, lot in enumerate(book):
                 units = min(lot[0][a], left)
                 left -= units
                 if lot[0][a] > 0:
-                    taken[j][a] = units / lot[0][a]
-                    cost += lot[1][a] * taken[j][a] * path.level[k, a]
-        return cost, taken
+                    share = taken[j][a] = units / lot[0][a]
+                    brought = units * path.unit[k, a] * (1 - plan.sell)
+                    indexed = lot[1][a] * share * path.level[k, a]
+                    gain += _piece(brought, lot[2][a] * share, indexed, law)
+        return gain, taken
 
     for k in range(1, months):
         for lot in book:
             for a in range(assets):
                 lot[1][a] += lot[0][a] * path.reinvested[k, a]
+                lot[2][a] += lot[0][a] * paid[k, a]
         value = value_at(k)
         proceeds = value * (1 - plan.sell)
         fee_due = min(value, value * rate + plan.monthly_fee)
@@ -203,8 +216,8 @@ def golden(  # noqa: PLR0912, PLR0915 - one plain loop, as the engine's docstrin
         invested, owed = 0.0, debt
 
         def leaves(f: float) -> float:
-            cost, _ = sale(f, k)  # noqa: B023 - used inside the month
-            return f * proceeds - plan.gains_tax * max(f * proceeds - cost - carried, 0.0)  # noqa: B023
+            gain, _ = sale(f, k)  # noqa: B023 - used inside the month
+            return f * proceeds - plan.gains_tax * max(gain - carried, 0.0)  # noqa: B023
 
         def fraction_for(need: float) -> float:
             if need <= 0 or value <= 0:  # noqa: B023
@@ -218,12 +231,18 @@ def golden(  # noqa: PLR0912, PLR0915 - one plain loop, as the engine's docstrin
             return high
 
         def buy(money: float) -> None:
-            book.append(
-                [
-                    [money * s / ((1 + plan.buy) * path.unit[k, a]) for a, s in enumerate(shares)],  # noqa: B023
-                    [money * s / path.level[k, a] for a, s in enumerate(shares)],  # noqa: B023
+            new = [
+                [money * s / ((1 + plan.buy) * path.unit[k, a]) for a, s in enumerate(shares)],  # noqa: B023
+                [money * s / path.level[k, a] for a, s in enumerate(shares)],  # noqa: B023
+                [money * s for s in shares],
+            ]
+            if pooled:
+                book[0] = [
+                    [x + y for x, y in zip(*pair, strict=True)]
+                    for pair in zip(book[0], new, strict=True)
                 ]
-            )
+            else:
+                book.append(new)
 
         if apartment is not None and owned:
             duty = fee_due - cash
@@ -249,14 +268,13 @@ def golden(  # noqa: PLR0912, PLR0915 - one plain loop, as the engine's docstrin
             fraction = max(min(plan.percent / 12, 1.0), fraction_for(duty)) if value > 0 else 0.0
         if (1 - fraction) * value < 0.005:
             fraction = 1.0 if value > 0 else 0.0
-        cost, taken = sale(fraction, k)
-        gain = fraction * proceeds - cost
+        gain, taken = sale(fraction, k)
         tax = plan.gains_tax * max(gain - carried, 0.0)
         carried = max(carried - gain, 0.0)
         for j, lot in enumerate(book):
             for a in range(assets):
-                lot[0][a] *= 1 - taken[j][a]
-                lot[1][a] *= 1 - taken[j][a]
+                for held_of in lot:
+                    held_of[a] *= 1 - taken[j][a]
         available = fraction * proceeds - tax + cash - owed
         debt = -available if available < -0.005 else 0.0
         fee = min(fee_due, max(available, 0.0))

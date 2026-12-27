@@ -58,8 +58,9 @@ from app.api.withdraw import (
     check,
     handed_over,
     home_cost,
-    law_note,
     plan_of,
+    since_purchase,
+    tax_assumptions,
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
@@ -330,7 +331,9 @@ def _report(
         home,
         method=method,
         starts=starts,
-        start_worth=float(start_worth(plans[1], home, count)[0]),
+        start_worth=float(
+            start_worth(plans[1], home, count, law=account.taxes.base is TaxBase.LAW)[0]
+        ),
         bounds=list(zip(shares, (floor, entered, ceiling), strict=True)),
         amount=sustainable(plans[1], grid, home, body.sustain_pct / 100)
         if body.rule.kind is Rule.FIXED
@@ -488,7 +491,7 @@ def _pooled[R: ManyRequest](
         taxes=plan.taxes,
     )
     share = min(max(held.cost_share, 0.0), 1.0)
-    changed = {"plan": None, "capital": value, "cost_share_pct": 100 * share}
+    changed = {"plan": None, "capital": value, "cost_share_pct": 100 * share, "bought": None}
     notes: list[str] = [
         Assumption(
             "Every start and world uses what the plan accumulated "
@@ -496,6 +499,13 @@ def _pooled[R: ManyRequest](
             f"({fmt(share, 'fraction')}), not lot by lot"
         )
     ]
+    if held.account.taxes.base is TaxBase.LAW:
+        notes.append(
+            Assumption(
+                "By the law that one cost is what was counted against the gain on the first day, "
+                "and the law's caps are on the whole of it from then on"
+            )
+        )
     if held.carried > 0:
         notes.append(
             f"The plan carries a loss of {fmt(held.carried, 'money', currency='₪')} from its "
@@ -523,10 +533,11 @@ def study_report(
             "the same"
         )
     account = account_of(body, service, macro, universe, mix=True)
+    account = since_purchase(body, account, macro, body.start)
     mix = account.mix or []
     spec = inflation_spec(body.inflation)
     cost, notes = (None, []) if body.home is None else home_cost(body.start, body.home, macro)
-    warnings = [*pooled, *account.warnings, *notes, *law_note(account)]
+    warnings = [*pooled, *account.warnings, *notes, *tax_assumptions(account, capital=not pooled)]
     # A start a month, from the earliest a series could have to today.
     shifts = month_shifts(body.start, EARLIEST_START, dt.datetime.now(dt.UTC).date(), 1)
 
@@ -747,7 +758,9 @@ def simulated(
     check(body)
     body, pooled, anchor = _pooled(body, service, macro, universe)
     assumed = body.returns.mode == "assumed"
+    one = body.one_market(assumed=assumed)
     account = account_of(body, service, macro, universe, mix=not assumed)
+    account = since_purchase(body, account, macro, body.start, one=one)
     mix = account.mix or []
     runs = body.worlds()[0]
     # The worlds' arrays: about 400 bytes a world-month and 50 more an asset (tracemalloc, V4-2).
@@ -761,8 +774,13 @@ def simulated(
     model, worlds, found = _worlds(body, account, macro, anchor)
     indexed_home = body.home is not None and body.home.growth == "index"
     cost, notes = (None, []) if body.home is None else home_cost(body.start, body.home, macro)
-    warnings = [*pooled, *account.warnings, *notes, *law_note(account), *found]
-    one = body.one_market(assumed=assumed)
+    warnings = [
+        *pooled,
+        *account.warnings,
+        *notes,
+        *tax_assumptions(account, capital=not pooled),
+        *found,
+    ]
     grids: list[Grid] = []
     homes: list[Home] = []
     for number in range(runs):

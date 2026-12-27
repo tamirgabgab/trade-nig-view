@@ -57134,6 +57134,19 @@
             "description": "The share of the capital that is cost; the rest is gain",
             "default": 50.0
           },
+          "bought": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought",
+            "description": "The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots"
+          },
           "rule": {
             "$ref": "#/components/schemas/RuleIn"
           },
@@ -57185,7 +57198,7 @@
                 "type": "null"
               }
             ],
-            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read)"
+            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read)"
           },
           "sustain_pct": {
             "type": "number",
@@ -58990,6 +59003,19 @@
             "description": "The share of the capital that is cost; the rest is gain",
             "default": 50.0
           },
+          "bought": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought",
+            "description": "The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots"
+          },
           "rule": {
             "$ref": "#/components/schemas/RuleIn"
           },
@@ -59041,7 +59067,7 @@
                 "type": "null"
               }
             ],
-            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read)"
+            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read)"
           },
           "sustain_pct": {
             "type": "number",
@@ -71704,6 +71730,19 @@
             "description": "The share of the capital that is cost; the rest is gain",
             "default": 50.0
           },
+          "bought": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought",
+            "description": "The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots"
+          },
           "rule": {
             "$ref": "#/components/schemas/RuleIn"
           },
@@ -71755,7 +71794,7 @@
                 "type": "null"
               }
             ],
-            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read)"
+            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read)"
           },
           "sustain_pct": {
             "type": "number",
@@ -92405,6 +92444,19 @@
             "description": "The share of the capital that is cost; the rest is gain",
             "default": 50.0
           },
+          "bought": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought",
+            "description": "The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots"
+          },
           "rule": {
             "$ref": "#/components/schemas/RuleIn"
           },
@@ -92456,7 +92508,7 @@
                 "type": "null"
               }
             ],
-            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read)"
+            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read)"
           }
         },
         "type": "object",
@@ -92855,6 +92907,19 @@
             "description": "The share of the capital that is cost; the rest is gain",
             "default": 50.0
           },
+          "bought": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought",
+            "description": "The average day the capital was bought: its cost is linked from then (null: from the first day). Unused on the nominal tax base and with a Market plan's own lots"
+          },
           "rule": {
             "$ref": "#/components/schemas/RuleIn"
           },
@@ -92906,7 +92971,7 @@
                 "type": "null"
               }
             ],
-            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read)"
+            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share, the purchase date and `market` are then not read)"
           },
           "sustain_pct": {
             "type": "number",

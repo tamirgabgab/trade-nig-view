@@ -39,9 +39,9 @@ function fill(target: 'market' | 'withdraw', start: LedgerStart): string | null 
   const dropped = start.assets.length - Math.min(mix.length, MOST_ASSETS);
   const undo = () => {
     const { assets, deposits, recurring } = form;
-    const { source, capital, costShare } = withdraw;
+    const { source, capital, costShare, bought } = withdraw;
     update(target === 'market' ? { assets, deposits, recurring } : { assets });
-    if (target === 'withdraw') setWithdraw({ source, capital, costShare });
+    if (target === 'withdraw') setWithdraw({ source, capital, costShare, bought });
   };
   update({ assets: mix.slice(0, MOST_ASSETS) }); // the largest first
   if (target === 'market') {
@@ -51,6 +51,7 @@ function fill(target: 'market' | 'withdraw', start: LedgerStart): string | null 
     setWithdraw({
       source: 'capital',
       capital: value,
+      bought: '', // another capital's day
       ...(start.cost_share_pct === null
         ? {}
         : { costShare: Math.round(start.cost_share_pct * 100) / 100 }),

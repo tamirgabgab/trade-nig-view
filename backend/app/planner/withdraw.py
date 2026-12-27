@@ -108,6 +108,30 @@ of the lot the sale ends in, kept inside a bracket that every step narrows (a ha
 would leave it): what a sale leaves is linear between kinks, so a step that stays in its lot
 lands on the answer.
 
+**The law's caps** (CR4, ADR 0278). By the law a lot's gain is not its proceeds less its indexed
+cost: an index that rose above the gain only cancels it, and one that fell is ignored
+(``capital_gains``, the module docstring). With :math:`p` what a unit brings after the sell
+commission, :math:`c` its cost as paid (its reinvested dividends in) and :math:`\\hat c` that cost
+moved by the index, its result by the cases of ``capital_gains.taxable`` is
+
+.. math::
+    t = \\max(p - \\max(c, \\hat c), 0) + \\min(p - \\min(c, \\hat c), 0)
+      = p - \\operatorname{median}(p, c, \\hat c).
+
+*Proof.* A rise, :math:`\\hat c \\ge c`: a gain :math:`p \\ge c` is taxed on
+:math:`(p - c) - \\min(\\hat c - c,\\ p - c) = \\max(p - \\hat c, 0)`, and a loss :math:`p < c` is
+:math:`p - c`. A fall, :math:`\\hat c < c`: a gain is :math:`p - c`, and a loss is
+:math:`\\min(p - c - (\\hat c - c), 0) = \\min(p - \\hat c, 0)`. Both are the line above.
+
+So it is a lot's own, and it is neither the sum nor the index of the lots' costs: a plan by the law
+carries both costs (``Grid.plain`` and ``Lots.plain`` beside the indexed ones). It is
+proportional to the units sold, so a pooled lot keeps the closed form with :math:`G = \\sum_a t_a`;
+known lots are read from the running totals of :math:`q_i t_i`, which are built again every month
+(the prices and the index moved), and every step of the search still reads two lots. A unit still
+never costs more tax than it brings: :math:`t \\le p`. On a flat index :math:`\\hat c = c` and the
+result is the nominal one. Money that joins the one pooled lot joins both its costs: the caps are
+then on the lot's average, as its first in, first out is.
+
 **Parts** (M6, ``app.planner.retire``). A vehicle can be several parts (``Part``): a study fund
 within its ceiling and above it, a provident fund and the account its excess went to. Each part
 has its own grid (a fund pays no dividend tax, and its dividends are not cost), lots, fees and a
@@ -163,7 +187,7 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from enum import StrEnum
@@ -173,7 +197,7 @@ import numpy.typing as npt
 
 from app.models.bars import FloatArray, IntArray
 from app.models.planner import GAINS_TAX_PCT
-from app.planner.capital_gains import LossRules
+from app.planner.capital_gains import LossRules, taxable
 from app.planner.deposits import add_months, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import (
@@ -181,6 +205,7 @@ from app.planner.market import (
     AssetData,
     Lot,
     PlanError,
+    TaxBase,
     Taxes,
     growth,
     index_level,
@@ -238,6 +263,9 @@ class Grid:
     reinvested: FloatArray
     level: FloatArray
     cpi: FloatArray
+    #: By the law alone: ``reinvested`` as paid, in shekels (see **The law's caps**). None: the tax
+    #: base has no caps.
+    plain: FloatArray | None = None
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -299,6 +327,9 @@ class Plan:
     fall: float = 0.05
     #: Dated needs, a pension and a personal inflation (TY3).
     needs: Needs | None = None
+    #: What each asset's index multiplied by from the capital's purchase to the first day (None: it
+    #: is linked from the first day; CR4).
+    risen: Sequence[float] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -319,10 +350,24 @@ class Home:
 class Lots:
     """The purchases behind an account, oldest first: ``(lots, assets)`` arrays for one
     realization (``(N, lots, assets)`` for a batch). ``basis`` is the cost in the units of the
-    grid's ``level`` (shekels on the nominal base)."""
+    grid's ``level`` (shekels on the nominal base), ``plain`` the cost as paid (by the law alone,
+    with the grid's)."""
 
     units: FloatArray
     basis: FloatArray
+    plain: FloatArray | None = None
+
+    def each(self, change: Callable[[Sequence[FloatArray]], FloatArray], *others: Lots) -> Lots:
+        """Lots whose every array is ``change`` of the same array of these lots and ``others``."""
+        every = (self, *others)
+        plain = [x.plain for x in every if x.plain is not None]
+        if len(plain) not in (0, len(every)):
+            raise ValueError("Lots by the law and lots that are not cannot be put together")
+        return Lots(
+            change([x.units for x in every]),
+            change([x.basis for x in every]),
+            change(plain) if plain else None,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -457,13 +502,16 @@ STATE_ROWS = (
 )
 
 
-def assumed_grid(months: int, rate: float, cpi: FloatArray, *, real: bool = False) -> Grid:
+def assumed_grid(
+    months: int, rate: float, cpi: FloatArray, *, real: bool = False, law: bool = False
+) -> Grid:
     """One asset that grows by ``rate`` a year (an effective rate, in nominal shekels),
-    compounded monthly. ``real``: the cost is linked to the CPI."""
+    compounded monthly. ``real``: the cost is linked to the CPI; ``law``: with the law's caps."""
     k = np.arange(months + 1, dtype=np.float64)
-    level = cpi[:, None] if real else np.ones((months + 1, 1))
+    level = cpi[:, None] if real or law else np.ones((months + 1, 1))
     unit: FloatArray = np.power(1.0 + rate, k / 12.0)[:, None]
-    return Grid(unit, np.zeros((months + 1, 1)), level, cpi)
+    none = np.zeros((months + 1, 1))
+    return Grid(unit, none, level, cpi, none if law else None)
 
 
 def sample(
@@ -495,7 +543,7 @@ def sample_days(
 ) -> Grid:
     """``sample`` on the given dates (day numbers, increasing)."""
     shape = (len(days), len(assets))
-    unit, reinvested, level = np.empty(shape), np.empty(shape), np.empty(shape)
+    unit, reinvested, level, plain = (np.empty(shape) for _ in range(4))
     for a, whole in enumerate(assets):
         if days[0] < whole.days[0]:
             first = date(1970, 1, 1) + timedelta(days=int(whole.days[0]))
@@ -537,11 +585,13 @@ def sample_days(
         # The cost of the net dividends reinvested on each bar, per unit held on the first bar.
         bought = np.zeros(len(units))
         bought[1:] = units[:-1] * (units[1:] / units[:-1] - 1.0) * shekel[1:]
-        total = np.cumsum(bought / index)
+        total, paid = np.cumsum(bought / index), np.cumsum(bought)
         unit[:, a] = units[i] * shekel[i]
         reinvested[:, a] = np.diff(total[i], prepend=total[i[0]])
+        plain[:, a] = np.diff(paid[i], prepend=paid[i[0]])
         level[:, a] = index[i]
-    return Grid(unit, reinvested, level, cpi.at(days))
+    law = taxes.base is TaxBase.LAW
+    return Grid(unit, reinvested, level, cpi.at(days), plain if law else None)
 
 
 def forgotten(dates: Sequence[date], rules: LossRules) -> frozenset[int]:
@@ -576,7 +626,9 @@ def handover(bought: Sequence[Lot], grid: Grid, sell: float) -> Lots:
     taxed every year its years' purchases too) on the day it becomes the withdrawal plan's:
     ``grid`` starts on that day. A lot's units are its value
     there; its cost is what the market account would tax it on, the indexed cost less the account
-    fees its units already paid, so selling everything on that day pays the same tax."""
+    fees its units already paid, so selling everything on that day pays the same tax. By the law
+    both its costs are handed on, less those fees: what is taxed there does not move when the
+    proceeds and the two costs move together."""
     assets = grid.unit.shape[1]
     deposits = len(bought) // assets
     if deposits > MAX_LOTS:
@@ -585,12 +637,28 @@ def handover(bought: Sequence[Lot], grid: Grid, sell: float) -> Lots:
             "when taxed every year) cannot be handed over lot by lot: use a capital and a cost "
             "share"
         )
-    value = np.array([lot.value for lot in bought]).reshape(assets, deposits).T
-    gain = np.array([lot.gain for lot in bought]).reshape(assets, deposits).T
+
+    def table(values: list[float]) -> FloatArray:
+        return np.array(values).reshape(assets, deposits).T
+
+    value = table([lot.value for lot in bought])
     # Oldest first: the order of the deposits' own days.
     order = np.argsort([lot.day for lot in bought[:deposits]], kind="stable")
-    cost = (1.0 - sell) * value - gain
-    return Lots((value / grid.unit[0])[order], (cost / grid.level[0])[order])
+    if grid.plain is None:
+        cost = (1.0 - sell) * value - table([lot.gain for lot in bought])
+        return Lots((value / grid.unit[0])[order], (cost / grid.level[0])[order])
+    return Lots(
+        (value / grid.unit[0])[order],
+        (table([lot.indexed for lot in bought]) / grid.level[0])[order],
+        table([lot.plain for lot in bought])[order],
+    )
+
+
+def taxed_lots(lots: Lots, price: FloatArray, level: FloatArray) -> FloatArray:
+    """Each lot's result by the law if all of it is sold at ``price`` a unit, on the index
+    ``level`` (see **The law's caps** in the module docstring); both are ``(N, assets)``."""
+    assert lots.plain is not None  # noqa: S101 - asked only of a plan by the law
+    return taxable(lots.units * price[:, None], lots.plain, lots.basis * level[:, None])
 
 
 def _weights(
@@ -626,6 +694,8 @@ def _weights(
     _check_dynamic(plan, shape[1])
     if len(weights) != assets or np.any(weights < 0) or weights.sum() <= 0:
         raise PlanError("The weights do not match the assets")
+    if plan.risen is not None and len(plan.risen) != assets:
+        raise PlanError("The index's rise since the purchase does not match the assets")
     return weights / weights.sum()
 
 
@@ -660,19 +730,25 @@ def _check_dynamic(plan: Plan, dates: int) -> None:
 
 
 class _Pooled:
-    """One lot an asset, sold pro rata: the plan's capital at its cost share (``(N, 1, A)``)."""
+    """One lot an asset, sold pro rata: the plan's capital at its cost share (``(N, 1, A)``);
+    ``plain`` its cost as paid, by the law alone."""
 
-    def __init__(self, units: FloatArray, basis: FloatArray) -> None:
-        self.units, self.basis = units, basis
+    def __init__(self, lots: Lots) -> None:
+        self.units, self.basis, self.plain = lots.units, lots.basis, lots.plain
 
-    def dividends(self, reinvested: FloatArray) -> None:
+    def dividends(self, reinvested: FloatArray, plain: FloatArray | None) -> None:
         self.basis += self.units * reinvested[:, None]
+        if self.plain is not None and plain is not None:
+            self.plain += self.units * plain[:, None]
 
     def value(self, unit: FloatArray) -> FloatArray:
         return np.einsum("nla,na->n", self.units, unit)
 
-    def cost(self, level: FloatArray) -> FloatArray:
-        return np.einsum("nla,na->n", self.basis, level)
+    def gain(self, proceeds: FloatArray, price: FloatArray, level: FloatArray) -> FloatArray:
+        """The gain of selling all of it for ``proceeds``, at ``price`` a unit."""
+        if self.plain is None:
+            return proceeds - np.einsum("nla,na->n", self.basis, level)
+        return taxed_lots(Lots(self.units, self.basis, self.plain), price, level).sum(axis=(1, 2))
 
     def realised(
         self, fraction: FloatArray, gain: FloatArray, proceeds: FloatArray, level: FloatArray
@@ -685,27 +761,24 @@ class _Pooled:
         share = fraction[:, None, None]
         self.units *= 1.0 - share
         self.basis *= 1.0 - share
+        if self.plain is not None:
+            self.plain *= 1.0 - share
 
     def shrink(self, keep: FloatArray) -> None:
         self.units *= keep[:, None, None]
 
-    def invest(self, units: FloatArray, basis: FloatArray, slot: int) -> None:
+    def invest(self, units: FloatArray, basis: FloatArray, plain: FloatArray, slot: int) -> None:
         del slot  # new money joins the one lot
         self.units[:, 0] += units
         self.basis[:, 0] += basis
+        if self.plain is not None:
+            self.plain[:, 0] += plain
 
     def held(self) -> Lots:
-        return Lots(self.units.copy(), self.basis.copy())
+        return Lots(self.units, self.basis, self.plain).each(lambda v: v[0].copy())
 
     def spread(self, n: int) -> _Pooled:
-        return _Pooled(_repeat(self.units, n), _repeat(self.basis, n))
-
-
-#: ``_Running``'s arrays with a row a realization.
-RUNNING = (
-    *("units", "paid", "per_unit", "sum_units", "sum_cost", "at", "lot", "before"),
-    *("reinvested", "scale"),
-)
+        return _Pooled(Lots(self.units, self.basis, self.plain).each(lambda v: _repeat(v[0], n)))
 
 
 class _Running:
@@ -714,6 +787,12 @@ class _Running:
     a unit since the first day. The slots from ``used`` on are empty room for money invested later,
     a slot a month in order: the running totals are kept up to the last slot that holds a lot
     (``top``), not through the empty room after it."""
+
+    #: The arrays with a row a realization.
+    ROWS: tuple[str, ...] = (
+        *("units", "paid", "per_unit", "sum_units", "sum_cost", "at", "lot", "before"),
+        *("reinvested", "scale"),
+    )
 
     def __init__(self, units: FloatArray, basis: FloatArray, used: int | None = None) -> None:
         n, slots, assets = units.shape
@@ -772,16 +851,19 @@ class _Running:
             fraction[:, None] >= 1.0, end, self.at + fraction[:, None] * (end - self.at)
         )
 
-    def dividends(self, reinvested: FloatArray) -> None:
+    def dividends(self, reinvested: FloatArray, plain: FloatArray | None) -> None:
+        del plain  # only by the law
         self.reinvested += reinvested
 
     def value(self, unit: FloatArray) -> FloatArray:
         return self.scale * ((self.sum_units[:, self.top] - self.at) * unit).sum(axis=1)
 
-    def cost(self, level: FloatArray) -> FloatArray:
+    def gain(self, proceeds: FloatArray, price: FloatArray, level: FloatArray) -> FloatArray:
+        """The gain of selling all of it for ``proceeds``, at ``price`` a unit."""
+        del price
         left = self.sum_units[:, self.top] - self.at
         held = self.sum_cost[:, self.top] - self.before + left * self.reinvested
-        return (held * level).sum(axis=1)
+        return proceeds - (held * level).sum(axis=1)
 
     def realised(
         self, fraction: FloatArray, gain: FloatArray, proceeds: FloatArray, level: FloatArray
@@ -802,7 +884,8 @@ class _Running:
     def shrink(self, keep: FloatArray) -> None:
         self.scale *= keep
 
-    def invest(self, units: FloatArray, basis: FloatArray, slot: int) -> None:
+    def invest(self, units: FloatArray, basis: FloatArray, plain: FloatArray, slot: int) -> None:
+        del plain
         # A unit held is worth ``scale`` of one (a fund's fees shrink them): the money's units.
         units = units / self.scale[:, None]
         paid = basis - units * self.reinvested
@@ -827,20 +910,103 @@ class _Running:
             self.sum_cost[:, self.top + 1 : top + 1] = self.sum_cost[:, self.top, None]
             self.top = top
 
-    def held(self) -> Lots:
+    def _left(self) -> FloatArray:
+        """Each lot's units not sold yet."""
         self._settle(self.units.shape[1])
         start, end = self.sum_units[:, :-1], self.sum_units[:, 1:]
-        left = np.clip(end - np.maximum(self.at[:, None], start), 0.0, None)
+        return np.clip(end - np.maximum(self.at[:, None], start), 0.0, None)
+
+    def held(self) -> Lots:
+        left = self._left()
         return Lots(
             self.scale[:, None, None] * left, left * (self.per_unit + self.reinvested[:, None])
         )
 
     def spread(self, n: int) -> _Running:
         new = copy.copy(self)
-        for name in RUNNING:
+        for name in self.ROWS:
             setattr(new, name, _repeat(getattr(self, name), n))
         new.rows = np.arange(n)[:, None]
         return new
+
+
+class _Capped(_Running):
+    """Known lots by the law (see **The law's caps** in the module docstring): ``linked`` and
+    ``paid_unit`` are each lot's two costs a unit, less the dividends' of the days before it, and
+    the running totals are of the lots' results at the month's prices, built again by ``gain``. A
+    fund is never taxed so: its units are not scaled."""
+
+    ROWS = (*_Running.ROWS, "linked", "paid_unit", "added")
+
+    def __init__(self, lots: Lots, used: int) -> None:
+        assert lots.plain is not None  # noqa: S101 - the book of a plan by the law
+        super().__init__(lots.units, lots.basis, used)
+        self.linked = self.per_unit.copy()
+        self.paid_unit = np.divide(
+            lots.plain, self.units, out=np.zeros_like(self.units), where=self.units > 0
+        )
+        self.added = np.zeros_like(self.reinvested)
+
+    def dividends(self, reinvested: FloatArray, plain: FloatArray | None) -> None:
+        assert plain is not None  # noqa: S101 - the grid is by the law too
+        super().dividends(reinvested, plain)
+        self.added += plain
+
+    def gain(self, proceeds: FloatArray, price: FloatArray, level: FloatArray) -> FloatArray:
+        # The lots every realization already sold are never read again.
+        first = int(self.lot.min())
+        here = slice(first, self.top)
+        self.per_unit[:, here] = taxable(
+            price[:, None],
+            self.paid_unit[:, here] + self.added[:, None],
+            (self.linked[:, here] + self.reinvested[:, None]) * level[:, None],
+        )
+        self.sum_cost[:, first] = 0.0
+        self.sum_cost[:, first + 1 : self.top + 1] = np.cumsum(
+            self.units[:, here] * self.per_unit[:, here], axis=1
+        )
+        self.before, _, _ = self._running(self.at)
+        return (self.sum_cost[:, self.top] - self.before).sum(axis=1)
+
+    def realised(
+        self, fraction: FloatArray, gain: FloatArray, proceeds: FloatArray, level: FloatArray
+    ) -> tuple[FloatArray, FloatArray]:
+        del gain, proceeds, level  # ``gain`` read them
+        to = self._to(fraction)
+        after, each, _ = self._running(to)
+        left = self.sum_units[:, self.top] - self.at
+        return (after - self.before).sum(axis=1), (left * each).sum(axis=1)
+
+    def invest(self, units: FloatArray, basis: FloatArray, plain: FloatArray, slot: int) -> None:
+        paid = self.units[:, slot] * self.paid_unit[:, slot] + plain - units * self.added
+        super().invest(units, basis, plain, slot)
+        self.linked[:, slot] = self.per_unit[:, slot]
+        self.paid_unit[:, slot] = np.divide(
+            paid, self.units[:, slot], out=np.zeros_like(paid), where=self.units[:, slot] > 0
+        )
+
+    def held(self) -> Lots:
+        left = self._left()
+        return Lots(
+            left,
+            left * (self.linked + self.reinvested[:, None]),
+            left * (self.paid_unit + self.added[:, None]),
+        )
+
+
+def _book(lots: Lots, months: int = 0) -> _Running:
+    """The book of known lots, with room for a purchase in each of ``months``."""
+    used = lots.units.shape[1]
+    if months:
+        room = np.zeros((lots.units.shape[0], months, lots.units.shape[2]))
+        lots = lots.each(lambda v: np.concatenate([v[0], room], axis=1))
+    return _Running(lots.units, lots.basis, used) if lots.plain is None else _Capped(lots, used)
+
+
+def _check_caps(grid: Grid, lots: Lots) -> None:
+    """Both sides carry the cost as paid, or neither: a side that lost it would drop the caps."""
+    if (grid.plain is None) != (lots.plain is None):
+        raise ValueError("The grid and the lots must both be by the law, or neither")
 
 
 def run_many(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = None) -> Many:
@@ -872,9 +1038,11 @@ def _many(
     n, months, assets = grid.unit.shape[0], grid.unit.shape[1] - 1, grid.unit.shape[2]
     weights = _weights(plan, assets, home, (n, months + 1), lots is not None)
     book: _Pooled | _Running
-    start = (
+    paid = plan.cost_share * plan.capital * weights
+    start = Lots(
         (plan.capital * weights / grid.unit[:, 0])[:, None],
-        (plan.cost_share * plan.capital * weights / grid.level[:, 0])[:, None],
+        ((paid if plan.risen is None else paid * plan.risen) / grid.level[:, 0])[:, None],
+        None if grid.plain is None else np.tile(paid, (n, 1, 1)),
     )
     newest = None if lots is None else lots.units.shape[1] - 1
     if begin is not None:
@@ -882,19 +1050,15 @@ def _many(
         book, newest = begin.books[0], begin.newest
     elif lots is None and plan.rule is not Rule.TARGET:
         # One pooled lot: its cost is a share of its value, and new money joins it.
-        book = _Pooled(*start)
+        book = _Pooled(start)
     else:
         # A target rule's injections are lots sold last: the capital is the oldest lot.
-        lots = Lots(*start) if lots is None else lots
+        lots = start if lots is None else lots
+        _check_caps(grid, lots)
         if lots.units.shape != lots.basis.shape or lots.units.shape[::2] != (n, assets):
             raise PlanError("The lots do not match the realizations and the assets")
         # A lot a month at most can join them: a rent surplus, an apartment's sale.
-        room = np.zeros((n, months, assets))
-        book = _Running(
-            np.concatenate([lots.units, room], axis=1),
-            np.concatenate([lots.basis, room], axis=1),
-            lots.units.shape[1],
-        )
+        book = _book(lots, months)
         newest = lots.units.shape[1] - 1
     terms = Part(
         grid,
@@ -924,13 +1088,13 @@ def run_parts(plan: Plan, parts: Sequence[Part]) -> Many:
             raise PlanError("The parts do not match the realizations and the months")
         if np.any(part.gains_tax + part.whole_tax >= 1.0):
             raise PlanError("A part's tax must leave something of a sale")
+        _check_caps(part.grid, part.lots)
+        if part.fund and part.grid.plain is not None:
+            raise ValueError("A fund is not taxed by the law's caps on securities")
         carried = np.zeros(n) if part.carried is None or part.fund else part.carried
-        units, basis, used = part.lots.units, part.lots.basis, part.lots.units.shape[1]
-        if new_money and j == 0:
-            # A lot a month at most.
-            room = np.zeros((n, months, units.shape[2]))
-            units, basis = np.concatenate([units, room], 1), np.concatenate([basis, room], 1)
-        books.append((_Running(units, basis, used), replace(part, carried=carried)))
+        # New money is a lot a month at most.
+        book = _book(part.lots, months if new_money and j == 0 else 0)
+        books.append((book, replace(part, carried=carried)))
     if not new_money:
         return _run(plan, None, books, None, None)[0]
     return _run(plan, weights, books, None, parts[0].lots.units.shape[1] - 1)[0]
@@ -1003,6 +1167,7 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         books[0][0].invest(
             money[:, None] * weights / ((1.0 + plan.buy) * grid.unit[:, k]),
             money[:, None] * weights / grid.level[:, k],
+            money[:, None] * weights,
             slot,
         )
         invested[:, k] += money
@@ -1014,7 +1179,7 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         for (book, part), keep, rate in zip(books, keeps, rates, strict=True):
             value = book.value(part.grid.unit[:, k])
             proceeds = value * keep
-            gain = proceeds - book.cost(part.grid.level[:, k])
+            gain = book.gain(proceeds, part.grid.unit[:, k] * keep, part.grid.level[:, k])
             out.append((value, proceeds, gain, np.minimum(value, value * rate + part.monthly_fee)))
         return out
 
@@ -1071,7 +1236,8 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         if k in plan.forget:
             carried = [np.zeros(n) for _ in books]
         for book, part in books:
-            book.dividends(part.grid.reinvested[:, k])
+            plain = part.grid.plain
+            book.dividends(part.grid.reinvested[:, k], None if plain is None else plain[:, k])
         now = account(k)
         # A fund's fee comes out of its units, before the month's sale.
         for (book, part), (value, _, _, fee_due) in zip(books, now, strict=True):
@@ -1313,9 +1479,15 @@ def run(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = No
         raise PlanError("The apartment's series do not match the plan's months")
     many = run_many(
         plan,
-        Grid(grid.unit[None], grid.reinvested[None], grid.level[None], grid.cpi[None]),
+        Grid(
+            grid.unit[None],
+            grid.reinvested[None],
+            grid.level[None],
+            grid.cpi[None],
+            None if grid.plain is None else grid.plain[None],
+        ),
         None if home is None else replace(home, cash=home.cash[None], worth=home.worth[None]),
-        None if lots is None else Lots(lots.units[None], lots.basis[None]),
+        None if lots is None else lots.each(lambda v: v[0][None]),
     )
     return Result(
         many.balance[0],

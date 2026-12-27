@@ -432,17 +432,20 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
     count_dividends(account, end)
     unit_value = bars.price[:, end][:, None]
     held = account.u * unit_value  # what each lot is worth on the end day, unsold
-    remaining = (account.b + account.u * bars.reinvest_indexed[:, end][:, None]) * bars.level[
-        :, end
-    ][:, None]
+
+    def costs(acc: _Account) -> tuple[FloatArray, FloatArray, FloatArray]:
+        """Each lot's cost on the end day, as paid and indexed, and its result if sold."""
+        paid = acc.a + acc.u * bars.reinvest[:, end][:, None]
+        indexed = acc.b + acc.u * bars.reinvest_indexed[:, end][:, None]
+        indexed *= bars.level[:, end][:, None]
+        worth = keep * (acc.u * unit_value)
+        return paid, indexed, taxable(worth, paid, indexed) if law else worth - indexed
 
     # The account handed on unsold: its year closed by a sale of its tax.
     kept = account.copy()
     close(kept, end, slots - 1, _year(p.end_day))
     kept_value = kept.u * unit_value
-    kept_cost = (kept.b + kept.u * bars.reinvest_indexed[:, end][:, None]) * bars.level[:, end][
-        :, None
-    ]
+    kept_plain, kept_cost, kept_gain = costs(kept)
     handover = Handover(
         lots=[
             Lot(
@@ -456,7 +459,9 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
                 value=float(kept_value[a, column]),
                 fees_paid=0.0,
                 reinvested=0.0,
-                gain=float(keep * kept_value[a, column] - kept_cost[a, column]),
+                gain=float(kept_gain[a, column]),
+                plain=float(kept_plain[a, column]),
+                indexed=float(kept_cost[a, column]),
             )
             for a, asset in enumerate(p.used)
             for column in range(lots)
@@ -466,6 +471,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
     )
 
     # The Market tab's answer: everything sold on the end day.
+    plain, indexed, gain = costs(account)
     value_total = float(held.sum())
     proceeds = keep * value_total
     commissions = float(p.amounts.sum()) * (1.0 - fees.deposit) / (1.0 + fees.buy) * fees.buy
@@ -497,7 +503,9 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
                 value=float(held[a, cols[j]]),
                 fees_paid=0.0,
                 reinvested=0.0,
-                gain=float(keep * held[a, cols[j]] - remaining[a, cols[j]]),
+                gain=float(gain[a, cols[j]]),
+                plain=float(plain[a, cols[j]]),
+                indexed=float(indexed[a, cols[j]]),
             )
             for j in range(n)
         )

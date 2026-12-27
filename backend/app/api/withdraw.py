@@ -87,10 +87,10 @@ NO_CURRENCY_BASE = (
     'The assumed return is in shekels: the "currency" tax base has no rate to follow, and the '
     "nominal one is used"
 )
-#: The withdrawal's own sales by the law (circular 10/2025's caps need each lot's own index).
-LAW_IN_WITHDRAW = Assumption(
-    "By the law, a withdrawal taxes each sale on its gain over the indexed cost: the law's caps "
-    "(an index rise larger than the gain, a fall of the index) are not applied lot by lot"
+#: The capital by the law: its real purchases are not known (a Market plan's lots are, CR4).
+LAW_POOLED = Assumption(
+    "By the law, the capital is one purchase at its average cost: the caps (an index rise larger "
+    "than the gain, a fall of the index) are on that average, not on each purchase behind it"
 )
 #: The loss rules of Settings > Tax the monthly sales follow (RM0): the two that touch a gain.
 NO_LOSSES = Assumption(
@@ -283,6 +283,13 @@ class WithdrawRequest(BaseModel):
     cost_share_pct: Percent = Field(
         default=50.0, description="The share of the capital that is cost; the rest is gain"
     )
+    bought: dt.date | None = Field(
+        default=None,
+        description=(
+            "The average day the capital was bought: its cost is linked from then (null: from the "
+            "first day). Unused on the nominal tax base and with a Market plan's own lots"
+        ),
+    )
     rule: RuleIn
     returns: ReturnsIn = ReturnsIn()
     market: AccountIn = Field(
@@ -299,8 +306,8 @@ class WithdrawRequest(BaseModel):
         default=None,
         description=(
             "The Market tab's plan whose end is the first day: its deposits are the account's "
-            "lots, sold first in, first out (the capital, the cost share and `market` are then "
-            "not read)"
+            "lots, sold first in, first out (the capital, the cost share, the purchase date and "
+            "`market` are then not read)"
         ),
     )
 
@@ -442,6 +449,18 @@ def summary_of(
     )
 
 
+def published_rise(bought: dt.date, first: dt.date, macro: Macro) -> tuple[float, bool]:
+    """What the published CPI multiplied by from ``bought`` to ``first``, and whether ``first`` is
+    past its last value (which is then held)."""
+    series = macro.get("cpi").data
+    if day_number(bought) < int(series.days[0]):
+        starts = dt.date(1970, 1, 1) + dt.timedelta(days=int(series.days[0]))
+        raise PlanError(f"The CPI starts on {starts}: the purchase must be after it")
+    published = CpiPath(series.days, series.values)
+    before, after = published.at(np.array([day_number(bought), day_number(first)]))
+    return float(after / before), day_number(first) > int(series.days[-1]) + MONTH_DAYS
+
+
 def home_cost(start: dt.date, home: HomeIn, macro: Macro) -> tuple[float | None, list[str]]:
     """What the apartment cost in shekels of the first day (None: not given), after checking
     the apartment can be read."""
@@ -453,16 +472,11 @@ def home_cost(start: dt.date, home: HomeIn, macro: Macro) -> tuple[float | None,
         return None, []
     if home.bought > start:
         raise PlanError("The apartment must be bought on or before the first day")
-    series = macro.get("cpi").data
-    published = CpiPath(series.days, series.values)
-    if day_number(home.bought) < int(series.days[0]):
-        first = dt.date(1970, 1, 1) + dt.timedelta(days=int(series.days[0]))
-        raise PlanError(f"The CPI starts on {first}: the purchase must be after it")
-    bought, first_day = published.at(np.array([day_number(home.bought), day_number(start)]))
+    rise, held = published_rise(home.bought, start, macro)
     notes: list[str] = []
-    if day_number(start) > int(series.days[-1]) + MONTH_DAYS:
+    if held:
         notes.append("The apartment's cost is indexed by the CPI to its last published value")
-    return home.cost * float(first_day / bought), notes
+    return home.cost * rise, notes
 
 
 def apartment(
@@ -537,6 +551,8 @@ class Account:
     warnings: list[str]
     #: The shekel rate a dollar asset uses (None: no asset does).
     fx: FxSeries | None = None
+    #: What each asset's index multiplied by since the capital was bought (``since_purchase``).
+    risen: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -584,10 +600,11 @@ def handed_over(
     return HandedOver(ran, account, lots, value, share, 0.0 if given is None else given.carried)
 
 
-def law_note(account: Account) -> list[str]:
-    """What the monthly sales' tax assumes: the law's base, and loss rules other than the law's."""
+def tax_assumptions(account: Account, *, capital: bool) -> list[str]:
+    """What the monthly sales' tax assumes: loss rules other than the law's, and of a ``capital``
+    at a cost share (not a Market plan's own lots) what is not known of its purchases."""
     rules = account.taxes.losses
-    notes: list[str] = [LAW_IN_WITHDRAW] if account.taxes.base is TaxBase.LAW else []
+    notes: list[str] = [LAW_POOLED] if capital and account.taxes.base is TaxBase.LAW else []
     if not rules.set_off:
         notes.append(NO_LOSSES)
     elif not rules.carry:
@@ -649,6 +666,45 @@ def account_of(
     return Account(taxes_of(option), fees_of(option), [a.data for a in assets], notes, fx)
 
 
+def since_purchase(
+    body: WithdrawRequest, account: Account, macro: Macro, first: dt.date, *, one: bool = False
+) -> Account:
+    """The account with what each asset's index multiplied by from the day the capital was bought
+    to ``first``, the plan's first day, by what was published: a fact of that day, so it is the same
+    on every window and in every world, as the cost share is. ``one``: the market is one modelled
+    asset, in shekels (as on an assumed return)."""
+    base = account.taxes.base
+    if body.bought is None:
+        return account
+    if body.bought > first:
+        raise PlanError(f"The capital must be bought on or before the first day, {first}")
+    foreign = [False] if one or account.mix is None else [a.foreign for a in account.mix]
+    moved: dict[bool, float] = {False: 1.0, True: 1.0}
+    said: list[str] = []
+    if base is TaxBase.REAL or (base is TaxBase.LAW and not all(foreign)):
+        moved[False], held = published_rise(body.bought, first, macro)
+        said.append(f"the CPI by {fmt(moved[False] - 1.0, 'fraction')}")
+        if held:
+            said[-1] += " (to its last published value)"
+        if base is TaxBase.REAL:
+            moved[True] = moved[False]
+    if base is not TaxBase.REAL and any(foreign) and account.fx is not None:
+        rates = account.fx.on(np.array([day_number(body.bought), day_number(first)]))
+        if not np.all(np.isfinite(rates)):
+            starts = dt.date(1970, 1, 1) + dt.timedelta(days=int(account.fx.days[0]))
+            raise PlanError(f"The exchange rate starts on {starts}: the purchase must be after it")
+        moved[True] = float(rates[1] / rates[0])
+        said.append(f"the dollar by {fmt(moved[True] - 1.0, 'fraction')}")
+    note = (
+        f"The capital's cost is linked from {body.bought}: by the first day, {first}, its "
+        "index moved, " + " and ".join(said)
+        if said
+        else "The purchase date changes nothing: on this tax base no index moves the cost"
+    )
+    risen = tuple(moved[abroad] for abroad in foreign)
+    return replace(account, warnings=[*account.warnings, note], risen=risen)
+
+
 def needs_of(body: WithdrawRequest) -> Needs | None:
     """The request's needs on the plan's months (None: none). A date falls on the first month
     date on or after it; one before the first day only repeats into the plan."""
@@ -689,6 +745,7 @@ def plan_of(
         capital=body.capital,
         weights=weights,
         cost_share=share,
+        risen=account.risen,
         rule=rule.kind,
         amount=rule.amount,
         indexed=rule.indexed,
@@ -763,9 +820,11 @@ def _run(
         if held is None
         else held.account
     )
+    if held is None:
+        account = since_purchase(body, account, macro, body.start)
     taxes = account.taxes
     warnings = list(account.warnings)
-    warnings.extend(law_note(account))
+    warnings.extend(tax_assumptions(account, capital=held is None))
     if last > int(cpi.days[-1]) + MONTH_DAYS:
         warnings.append("After the last published CPI it is held flat")
     if account.mix is None:
@@ -776,7 +835,8 @@ def _run(
             body.months,
             body.returns.yearly_pct / 100,
             cpi.at(days),
-            real=taxes.base in (TaxBase.REAL, TaxBase.LAW),
+            real=taxes.base is TaxBase.REAL,
+            law=taxes.base is TaxBase.LAW,
         )
         weights: list[float] = [1.0]
     else:
@@ -815,7 +875,8 @@ def _run(
     chosen = body.objective.objective()
     discount = chosen.discount
     # The goal's default is the start counted as the study counts it (net of the sale with a home).
-    start = start_worth(plan_of(body, account, weights, min(max(share, 0.0), 1.0)), home, 1)[0]
+    planned = plan_of(body, account, weights, min(max(share, 0.0), 1.0))
+    start = start_worth(planned, home, 1, law=taxes.base is TaxBase.LAW)[0]
     value = monthly(chosen, worth, np.array(end / prices[-1]), result.net[1:] / prices[1:], start)
     return WithdrawResponse(
         start=dates[0],

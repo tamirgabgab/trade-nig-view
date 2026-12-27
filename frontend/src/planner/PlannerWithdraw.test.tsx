@@ -450,6 +450,22 @@ describe('PlannerWithdraw', () => {
     expect(screen.getByText('None of the 3 worlds lasted.')).toBeVisible();
   });
 
+  it('links the capital’s cost from the day it was bought, and says when that changes nothing', async () => {
+    const user = userEvent.setup();
+    const sent = stub();
+    const { form, update } = usePlannerStore.getState();
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    expect(screen.getByText(/changes nothing on the nominal tax base/)).toBeVisible();
+    act(() => {
+      update({ taxes: { ...form.taxes, base: 'law' } });
+    });
+    expect(screen.getByText(/that cost is linked to its index/)).toBeVisible();
+    await user.type(screen.getByLabelText('Capital bought on'), '15/01/2005');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await screen.findByRole('heading', { name: /^Withdrawals:/ });
+    expect(sent[0]).toMatchObject({ bought: '2005-01-15', market: { taxes: { base: 'law' } } });
+  });
+
   it('withdraws from what the Market tab’s plan accumulated, lot by lot', async () => {
     const user = userEvent.setup();
     const sent = stub(WITHDRAW_LOTS_RESULT);

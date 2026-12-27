@@ -513,6 +513,16 @@ describe('the Withdraw tab’s settings', () => {
     });
   });
 
+  it('read a stored purchase day, and none from a plan stored before it or a damaged one', () => {
+    const read = (bought?: unknown) => {
+      const { withdraw } = sanitizePersisted({ withdraw: { bought, retire: { bought } } });
+      return [withdraw.bought, withdraw.retire.bought];
+    };
+    expect(read()).toEqual(['', '']);
+    expect(read('2012-05-01')).toEqual(['2012-05-01', '2012-05-01']);
+    expect(read('soon')).toEqual(['', '']);
+  });
+
   it('come with their defaults into a planner stored before the tab existed', async () => {
     const before = sanitizePersisted(null);
     const stored: Record<string, unknown> = { ...before, slot: 'a', same: false };

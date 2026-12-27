@@ -34,7 +34,8 @@ functions on the batches of ``app.planner.withdraw.run_many``.
 * **The months in reverse**: the market's monthly growths in reverse order,
   :math:`u'_k = u_0 \\prod_{j \\le k} u_{T+1-j} / u_{T-j}`. A month's reinvested dividends keep
   their share of the value, :math:`\\rho'_k = \\rho_{T+1-k}\\,\\ell_{T+1-k}/u_{T+1-k} \\cdot
-  u'_k / \\ell_k`; the CPI and the cost's index stay as they were (the dividends' cost is then
+  u'_k / \\ell_k` (as paid: the same share, with no index); the CPI and the cost's index stay as
+  they were (the dividends' cost is then
   indexed from the month date).
 """
 
@@ -47,6 +48,7 @@ from dataclasses import replace
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
+from app.planner.capital_gains import taxable
 from app.planner.withdraw import Grid, Home, Many, Plan, Rule, run_many
 
 #: The percentiles of the income fan.
@@ -67,7 +69,14 @@ def stack(grids: Sequence[Grid]) -> Grid:
         np.stack([g.reinvested for g in grids]),
         np.stack([g.level for g in grids]),
         np.stack([g.cpi for g in grids]),
+        None if grids[0].plain is None else np.stack([_plain(g) for g in grids]),
     )
+
+
+def _plain(grid: Grid) -> FloatArray:
+    if grid.plain is None:
+        raise ValueError("The realizations must all be by the law, or none")
+    return grid.plain
 
 
 def stack_homes(homes: Sequence[Home]) -> Home:
@@ -79,13 +88,21 @@ def stack_homes(homes: Sequence[Home]) -> Home:
     )
 
 
-def start_worth(plan: Plan, home: Home | None, count: int) -> FloatArray:
+def start_worth(plan: Plan, home: Home | None, count: int, *, law: bool = False) -> FloatArray:
     """What there was on the first day, on the basis ``left`` uses (a single run's ``home`` has
-    one path)."""
+    one path); ``law``: its tax with the law's caps."""
     if home is None:
         return np.full(count, plan.capital)
     proceeds = plan.capital * (1.0 - plan.sell)
-    tax = plan.gains_tax * max(proceeds - plan.cost_share * plan.capital, 0.0)
+    gain = proceeds - plan.cost_share * plan.capital
+    if plan.risen is not None:  # the cost was linked before the first day: an asset at a time
+        shares = np.asarray(plan.weights, dtype=np.float64)
+        shares = shares / shares.sum()
+        paid = plan.cost_share * plan.capital * shares
+        indexed = paid * plan.risen
+        gains = taxable(proceeds * shares, paid, indexed) if law else proceeds * shares - indexed
+        gain = float(gains.sum())
+    tax = plan.gains_tax * max(gain, 0.0)
     return np.full(count, proceeds - tax) + home.worth[..., 0]
 
 
@@ -239,4 +256,8 @@ def reverse(grid: Grid) -> Grid:
     share = grid.reinvested * grid.level / grid.unit
     reinvested = np.zeros_like(share)
     reinvested[1:] = share[:0:-1] * unit[1:] / grid.level[1:]
-    return Grid(unit, reinvested, grid.level, grid.cpi)
+    plain = None
+    if grid.plain is not None:
+        plain = np.zeros_like(share)
+        plain[1:] = (grid.plain / grid.unit)[:0:-1] * unit[1:]
+    return Grid(unit, reinvested, grid.level, grid.cpi, plain)

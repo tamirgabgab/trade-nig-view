@@ -83,10 +83,16 @@ class Actual:
 
 
 def actual(
-    plan: Plan, cpi: FloatArray, linked: npt.NDArray[np.bool_], balances: Mapping[int, float]
+    plan: Plan,
+    cpi: FloatArray,
+    linked: npt.NDArray[np.bool_],
+    balances: Mapping[int, float],
+    *,
+    law: bool = False,
 ) -> Actual:
     """The actual months from the balances typed (month ``1..T`` to the balance after its sale),
-    the actual CPI on the month dates ``0..T`` and which assets' cost follows it."""
+    the actual CPI on the month dates ``0..T`` and which assets' cost follows it; ``law``: the
+    plan's tax has the law's caps."""
     months, assets = len(cpi) - 1, len(linked)
     if plan.rule is Rule.TARGET and plan.monthly:
         raise PlanError(
@@ -99,7 +105,8 @@ def actual(
             raise PlanError(f"A balance must be 0 or more, on a month from 1 to {months}")
     unit = np.ones((1, months + 1, assets))
     level = np.where(linked, (cpi / cpi[0])[:, None], 1.0)[None]
-    grid = Grid(unit, np.zeros_like(unit), level, cpi[None])
+    none = np.zeros_like(unit)
+    grid = Grid(unit, none, level, cpi[None], none if law else None)
     state: State | None = None
     before = 0
     for month, balance in entries:
@@ -118,6 +125,7 @@ def actual(
                 np.broadcast_to(grid.reinvested, shape),
                 np.broadcast_to(level, shape),
                 np.broadcast_to(grid.cpi, (CANDIDATES, months + 1)),
+                np.broadcast_to(none, shape) if law else None,
             )
             miss = resume_many(plan, grown, state, month)[0].balance[:, month] - balance
             signs = np.sign(miss)
@@ -152,13 +160,17 @@ def splice(head: Grid, tail: Grid, month: int) -> Grid:
         tail.reinvested * (unit / level)[:, None],
         tail.level * level[:, None],
         tail.cpi * cpi[:, None],
+        None if tail.plain is None else tail.plain * unit[:, None],
     )
     for joined, first in zip(
-        (out.unit, out.reinvested, out.level, out.cpi),
-        (head.unit, head.reinvested, head.level, head.cpi),
+        (out.unit, out.reinvested, out.level, out.cpi, out.plain),
+        (head.unit, head.reinvested, head.level, head.cpi, head.plain),
         strict=True,
     ):
-        joined[:, : month + 1] = first[:, : month + 1]
+        if joined is not None and first is not None:
+            joined[:, : month + 1] = first[:, : month + 1]
+        elif joined is not first:
+            raise ValueError("The actual months and the worlds must both be by the law, or neither")
     return out
 
 

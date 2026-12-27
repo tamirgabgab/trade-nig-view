@@ -54,7 +54,14 @@ from app.api.planner import (
 )
 from app.api.planner_worlds import HISTORY, WorldMethod, methods_spec
 from app.api.scenario import EARLIEST_START, month_shifts
-from app.api.withdraw import NO_CURRENCY_BASE, Account, check, law_note, plan_of
+from app.api.withdraw import (
+    NO_CURRENCY_BASE,
+    Account,
+    check,
+    plan_of,
+    since_purchase,
+    tax_assumptions,
+)
 from app.api.withdraw_study import (
     DrawnOut,
     EvidenceOut,
@@ -175,6 +182,8 @@ class _Setup:
     #: What every world is made of, its first day, length, assets and splice set by each.
     worlds: WorldSpec
     warnings: list[str]
+    #: The capital's index since its purchase in a world of one modelled market.
+    risen_one: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,10 +228,11 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         raise PlanError("The end date must be after the first deposit")
     if body.retire.birth >= first:
         raise PlanError("The birth date must be before the plan's first day")
-    loaded, _, found = load_mix(market, service, macro, universe, day_number(first))
+    loaded, fx, found = load_mix(market, service, macro, universe, day_number(first))
     mix = [a.data for a in loaded]
     fees, taxes = fees_of(market), taxes_of(market)
-    account = Account(taxes, fees, mix, [])
+    account = Account(taxes, fees, mix, [], fx)
+    bought = since_purchase(body, account, macro, first)
     model = model_of(body, account)
     spec = inflation_spec(body.inflation)
     series: dict[str, tuple[IntArray, FloatArray]] = {}
@@ -235,8 +245,9 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
     panel = Panel(*panel_of(series))
     vehicles = _vehicles(body, first, macro)
     rule = rule_of(market)
-    notes = [*found, *equity_notes, *tax_notes(market), *rule_notes(rule), *law_note(account),
-             *_notes(body, vehicles), *_rule_notes(rule)]  # fmt: skip
+    notes = [*found, *equity_notes, *tax_notes(market), *rule_notes(rule), *bought.warnings,
+             *tax_assumptions(bought, capital=body.capital > 0), *_notes(body, vehicles),
+             *_rule_notes(rule)]  # fmt: skip
     if market.inflation != body.inflation:
         notes.append("Both phases follow this tab's inflation, not the Market tab's")
     if body.method not in HISTORY and taxes.base is TaxBase.CURRENCY:
@@ -268,10 +279,11 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
             vehicles,
             body.capital,
             body.cost_share_pct / 100,
-            retire.birth,
-            retire.early_pct / 100,
-            retire.provident == "annuity",
-            retire.retirement_age,
+            bought.risen,
+            birth=retire.birth,
+            early=retire.early_pct / 100,
+            annuity=retire.provident == "annuity",
+            retirement_age=retire.retirement_age,
         ),
         plan=plan_of(body, account, weights, 1.0),
         one_off=one_off,
@@ -286,6 +298,7 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         cpi_history=cpi_history,
         worlds=worlds,
         warnings=notes,
+        risen_one=since_purchase(body, account, macro, first, one=True).risen,
     )
 
 
@@ -487,7 +500,8 @@ def _run(
     terms, plan = setup.terms, setup.plan
     # A world drawn whole from a modelled market holds one asset, not the mix.
     if setup.body.one_market() and "drawn" in readings:
-        terms, plan = replace(terms, weights=[1.0]), replace(plan, weights=(1.0,))
+        terms = replace(terms, weights=[1.0], risen=setup.risen_one)
+        plan = replace(plan, weights=(1.0,))
     ran = _Ran([], [], terms, plan)
     shifted: list[int] = []
     reasons: dict[int, str] = {}

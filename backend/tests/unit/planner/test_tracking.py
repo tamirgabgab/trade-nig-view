@@ -50,7 +50,8 @@ PLANS = {
 
 def row(grid: Grid, i: int) -> Grid:
     return Grid(grid.unit[i : i + 1], grid.reinvested[i : i + 1], grid.level[i : i + 1],
-                grid.cpi[i : i + 1])  # fmt: skip
+                grid.cpi[i : i + 1],
+                None if grid.plain is None else grid.plain[i : i + 1])  # fmt: skip
 
 
 def typed(many: Many, months: range) -> dict[int, float]:
@@ -95,15 +96,18 @@ def test_each_percentile_of_the_fan_reads_as_itself() -> None:
 # ---------------------------------------------------------------- the actual months
 
 
-@pytest.mark.parametrize("real", [False, True])
+@pytest.mark.parametrize("base", ["nominal", "real", "law"])
 @pytest.mark.parametrize("name", sorted(PLANS))
-def test_the_plans_own_balances_give_back_its_months(name: str, real: bool) -> None:
+def test_the_plans_own_balances_give_back_its_months(name: str, base: str) -> None:
     # TY_PLAN's test: on the plan's own path, every month typed to month k, the plan again from
     # today in that world is the plan's month k onward; the months to k are its own too.
+    real, law = base != "nominal", base == "law"
     grid, plan = lognormal(7, real=real), PLANS[name]
+    if law:  # with the law's caps (CR4), and an index that rose before the first day
+        grid, plan = replace(grid, plain=grid.reinvested), replace(plan, risen=(1.3,))
     full = run_many(plan, grid)
     k = 25
-    read = actual(plan, grid.cpi[0], np.array([real]), typed(full, range(1, k + 1)))
+    read = actual(plan, grid.cpi[0], np.array([real]), typed(full, range(1, k + 1)), law=law)
     assert read.month == k
     assert read.many is not None
     for field in ("balance", "net", "due", "tax", "fee", "injected", "spent"):
@@ -179,14 +183,15 @@ def test_an_empty_account_stays_empty() -> None:
 # ---------------------------------------------------------------- the splice
 
 
+@pytest.mark.parametrize("law", [False, True])
 @pytest.mark.parametrize("month", [0, 7, 13, 40])
-def test_a_head_scaled_by_any_factor_runs_as_the_world_itself(month: int) -> None:
+def test_a_head_scaled_by_any_factor_runs_as_the_world_itself(month: int, law: bool) -> None:
     # The world's own head with its unit times c, its cost level times d and its CPI times e
     # (a dividend's cost a unit times c / d): the spliced world is the world, whatever c, d, e.
-    grid = worlds()
+    grid = replace(worlds(), plain=worlds().reinvested * worlds().level) if law else worlds()
     c, d, e = np.array([3.0, 0.25]), np.array([2.0, 7.0]), 0.6
     head = Grid(grid.unit[:1] * c, grid.reinvested[:1] * c / d, grid.level[:1] * d,
-                grid.cpi[:1] * e)  # fmt: skip
+                grid.cpi[:1] * e, None if grid.plain is None else grid.plain[:1] * c)  # fmt: skip
     joined = splice(head, grid, month)
     plan = Plan(1_200_000, (6, 4), 0.4, Rule.GUARDRAILS, sell=0.003, management=0.005)
     want, got = run_many(plan, row(grid, 0)), run_many(plan, row(joined, 0))
