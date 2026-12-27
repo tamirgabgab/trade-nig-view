@@ -26,6 +26,7 @@ import { PlannerNumber } from '../PlannerNumber.tsx';
 import { fieldError, useFieldProblem } from '../plannerProblem.tsx';
 import { PlannerSelect } from '../PlannerSelect.tsx';
 import own from './Hindsight.module.css';
+import { HindsightDeposits } from './HindsightDeposits.tsx';
 
 /** More typed deposits than this are one line, not a table. */
 const SHOWN = 30;
@@ -199,6 +200,7 @@ export function HindsightMoney() {
         />
         {fieldError('planner-hindsight-end', endProblem)}
       </label>
+      <HindsightDeposits />
     </Card>
   );
 }

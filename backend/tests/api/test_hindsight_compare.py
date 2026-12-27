@@ -127,5 +127,7 @@ def test_the_deposits_before_a_run(client: TestClient) -> None:
     # With no end: until today.
     open_end = shown(recurring=[{"start": "2021-06-01", "amount": 1000}])
     assert open_end["end"] == dt.date.today().isoformat()
+    twice = shown(deposits=[{"date": "2021-01-04", "amount": x} for x in (5, 7)], end="2022-01-01")
+    assert (twice["dates"], twice["amounts"], twice["total"]) == (["2021-01-04"], [12], 12)
     for wrong in ({}, {**form, "end": "2020-01-01"}):
         assert client.post("/api/planner/hindsight/deposits", json=wrong).status_code == 422

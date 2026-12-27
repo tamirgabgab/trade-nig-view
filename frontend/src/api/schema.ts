@@ -33934,7 +33934,7 @@ export interface components {
         };
         /**
          * ScheduleOut
-         * @description Every deposit, in the currency typed.
+         * @description What is put in on each day of a deposit, in the currency typed.
          */
         ScheduleOut: {
             /** Dates */

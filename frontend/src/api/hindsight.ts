@@ -1,4 +1,4 @@
-import { isRecord } from './client.ts';
+import { apiPost, checked, isRecord } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 import type { components } from './schema.ts';
 
@@ -13,6 +13,11 @@ export type HindsightLine = Schemas['LineOut'];
 export type HindsightStretch = Schemas['StretchOut'];
 /** What the net profit is cut by: the deposits, or a calendar period. */
 export type HindsightCut = keyof Schemas['BetweenOut'];
+/** What a comparison changes: what was known, how often, the inputs, or how the sum is put in. */
+export type HindsightOf = Schemas['CompareRequest']['of'];
+export type HindsightRow = Schemas['CompareRow'];
+export type HindsightDeposits = Schemas['ScheduleOut'];
+type DepositsRequest = Schemas['DepositsIn'];
 
 export function parseHindsight(body: unknown): HindsightResult {
   if (
@@ -31,3 +36,23 @@ export function parseHindsight(body: unknown): HindsightResult {
 /** The best route in the background, with its progress and a stop (MX3a). */
 export const runHindsight = (request: HindsightRequest, watch?: JobWatch) =>
   runJob('/planner/hindsight/job', request, '/planner/hindsight/jobs', parseHindsight, watch);
+
+/** One comparison of a run's plan in the background (MX5); each kind is a job of its own. */
+export const compareHindsight = (request: HindsightRequest, of: HindsightOf, watch?: JobWatch) =>
+  runJob(
+    '/planner/hindsight/compare/job',
+    { ...request, of },
+    '/planner/hindsight/compare/jobs',
+    (body) => checked(body, 'rows', '/api/planner/hindsight/compare')['rows'] as HindsightRow[],
+    watch,
+  );
+
+/** Every deposit a form asks for, before a run (MX5); with no end, until today. */
+export const hindsightDeposits = (request: DepositsRequest, signal: AbortSignal) =>
+  apiPost(
+    '/planner/hindsight/deposits',
+    request,
+    (body) =>
+      checked(body, 'dates', '/api/planner/hindsight/deposits') as unknown as HindsightDeposits,
+    { signal },
+  );

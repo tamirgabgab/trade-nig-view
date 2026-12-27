@@ -65,7 +65,7 @@ class CompareResponse(BaseModel):
 
 
 class ScheduleOut(BaseModel):
-    """Every deposit, in the currency typed."""
+    """What is put in on each day of a deposit, in the currency typed."""
 
     dates: list[dt.date]
     amounts: list[float]
@@ -169,10 +169,8 @@ def hindsight_deposits(
             raise PlanError("The end date must be after the first deposit", "sell")
         days = day_number(min(starts)), day_number(end)
         every = asked.every(end, cpi_path(inflation_spec(asked.inflation), *days, macro))
-    kept = [d for d in every if d.day < end]
-    return ScheduleOut(
-        dates=[d.day for d in kept],
-        amounts=[d.amount for d in kept],
-        total=sum(d.amount for d in kept),
-        end=end,
-    )
+    on: dict[dt.date, float] = {}
+    for d in every:
+        if d.day < end:
+            on[d.day] = on.get(d.day, 0.0) + d.amount
+    return ScheduleOut(dates=[*on], amounts=[*on.values()], total=sum(on.values()), end=end)
