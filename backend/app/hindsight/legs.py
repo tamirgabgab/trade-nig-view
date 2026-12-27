@@ -135,16 +135,22 @@ def legs(
     )
 
 
-def cash_legs(plan: Plan, nodes: Nodes, cpi: CpiPath) -> FloatArray:
-    """What a shekel in cash from any node to any later one leaves."""
+def cash_legs(plan: Plan, nodes: Nodes, cpi: CpiPath) -> tuple[FloatArray, float]:
+    """What a shekel in cash leaves from each node to a purchase date or to the end (0 to the other
+    nodes: money waits for something); and the most one that joins later can leave over it."""
     taxes = plan.taxes
     if plan.cash.deposit:
         taxes = replace(taxes, gains=DEPOSIT_TAX, base=TaxBase.NOMINAL)
     elif taxes.base is TaxBase.REAL:
         taxes = replace(taxes, base=TaxBase.LAW)
-    every = np.arange(len(nodes.days))
+    every, last = np.arange(len(nodes.days)), len(nodes.days) - 1
     held = fund(plan, int(nodes.days[0]), int(nodes.days[-1]))
-    return legs(held, nodes.days, every, every, fees=Fees(), taxes=taxes, cpi=cpi).net
+    left = legs(held, nodes.days, every, every, fees=Fees(), taxes=taxes, cpi=cpi).net
+    grown = float(held.close[-1])
+    return (
+        np.where(np.isin(every, [*nodes.buys, last]), left, 0.0),
+        grown / (1.0 + (1.0 - taxes.gains) * (grown - 1.0)),
+    )
 
 
 def fund(plan: Plan, first: int, end: int) -> AssetData:

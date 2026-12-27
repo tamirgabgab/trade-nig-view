@@ -90,7 +90,7 @@ def kept(cash: Cash, taxes: Taxes | None = None, fee: float = 0.0, rise: float =
         [asset], [Deposit(date(2021, 1, 1), 1.0)], day_of(end), Rhythm(0), Rhythm(0),
         Fees(management=fee), taxes=taxes or Taxes(), cash=cash,
     )  # fmt: skip
-    return float(cash_legs(plan, nodes(plan), cpi)[0, -1])
+    return float(cash_legs(plan, nodes(plan), cpi)[0][0, -1])
 
 
 def test_the_fund_and_the_deposit() -> None:

@@ -14,15 +14,19 @@ backwards from :math:`f_n = 1, h_n = 1 - \kappa`:
 over the dates :math:`i` one may buy and :math:`j` one may sell. A purchase starts a new cost, so
 all of its tax is inside its own leg, and every cost is a share of the sum: each shekel's best
 route does not depend on the others, and what is left is :math:`\sum_d D_d f_d`. Dollars are not
-kept waiting: between a sale and a purchase of another day the money is in cash, in shekels. The
-conversion fee is a cost of the way, not of the stock: it is not taken off the taxed gain.
+kept waiting: between a sale and a purchase of another day the money is in cash, in shekels, and
+cash waits for a purchase date or for the end. The conversion fee is a cost of the way, not of the
+stock: it is not taken off the taxed gain.
 
 **What is exact.** The search taxes each sale by itself. The law also sets a loss against gains and
 dividends, which ties sales together. The most a loss :math:`L` can ever save is
-:math:`\max(\tau, \tau_d) L`, on its own day at the earliest. A shekel is never worth more on a
-later date (cash may always wait) and a dollar saved is worth at most :math:`f / (1 - \kappa)`, so
-the same recursion with each leg worth :math:`M + \max(\tau, \tau_d) L / (1 - \kappa)^2` is a
-**bound** no plan can pass, whatever it does with its losses. When the two are equal the answer is
+:math:`\max(\tau, \tau_d) L`, on its own day at the earliest. A shekel in hand later is worth at
+most :math:`\rho` of one in hand now, as this one could have waited in cash: with :math:`g` the
+growth of cash before tax over the plan and :math:`\tau_0` its tax,
+:math:`\rho = g / (1 + (1 - \tau_0)(g - 1))`. A dollar saved is worth at most
+:math:`f / (1 - \kappa)`. So the same recursion with each leg worth
+:math:`M + \rho \max(\tau, \tau_d) L / (1 - \kappa)^2` is a **bound** no plan can pass, whatever
+it does with its losses. When the two are equal the answer is
 exact, and that is most plans: a stock that ends below what was paid is worse than cash even with
 its whole loss given back. But a stock can end above it and still be a loss to the tax, as its
 reinvested dividends were added to its cost, or on the real base with a rise under the CPI's.
@@ -43,14 +47,12 @@ import numpy.typing as npt
 
 from app.hindsight.dates import Nodes, nodes
 from app.hindsight.legs import Legs, cash_legs, legs
-from app.hindsight.spec import Plan
+from app.hindsight.spec import CASH, Order, Plan
 from app.models.bars import FloatArray, IntArray
 from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import AssetData
 
-#: ``Holding.asset`` of money in cash.
-CASH = -1
 #: Two values closer than this share are one: cash is taken before a stock, and a longer holding
 #: before a shorter one.
 EQUAL = 1e-12
@@ -83,7 +85,9 @@ class Route:
     #: No plan under the same limits can leave more, however its losses are set off.
     bound: float
     holdings: list[Holding]
-    #: No purchase of a stock is sold before an earlier purchase of it.
+    #: The same route as what to do on each date, for the replay.
+    orders: list[Order]
+    #: No purchase of a stock (or of cash) is sold before an earlier purchase of it.
     in_order: bool
 
     @property
@@ -161,7 +165,8 @@ def find(plan: Plan, cpi: CpiPath) -> Route:
         raise ValueError("The conversion fee is a share, less than the whole")
     at = nodes(plan)
     keep = 1.0 - plan.conversion
-    credit = max(plan.taxes.gains, plan.taxes.dividend) / keep**2
+    cash, later = cash_legs(plan, at, cpi)
+    credit = later * max(plan.taxes.gains, plan.taxes.dividend) / keep**2
     shape = (len(at.buys), len(at.sells))
     # In shekels and in dollars, as the search takes them and with every loss given back.
     taken = Market.empty(shape), Market.empty(shape)
@@ -172,16 +177,16 @@ def find(plan: Plan, cpi: CpiPath) -> Route:
         leg = Legs(np.where(can, leg.net, 0.0), np.where(can, leg.loss, 0.0))
         taken[asset.foreign].add(a, leg)
         most[asset.foreign].add(a, leg, credit)
-    cash = cash_legs(plan, at, cpi)
     values = solve(cash, *taken, at.buys, at.sells, keep)
     high = solve(cash, *most, at.buys, at.sells, keep)
-    final, holdings = _follow(values, plan, at, cash, taken)
+    final, holdings, orders = _follow(values, plan, at, cash, taken)
     return Route(
         deposited=sum(d.amount for d in plan.deposits),
         final=final,
         bound=max(float(at.money @ high.shekels), final),
         holdings=holdings,
-        in_order=_in_order(holdings),
+        orders=orders,
+        in_order=in_order(holdings),
     )
 
 
@@ -205,23 +210,27 @@ def _held(plan: Plan, asset: AssetData, at: Nodes) -> npt.NDArray[np.bool_]:
 
 def _follow(
     values: Values, plan: Plan, at: Nodes, cash: FloatArray, markets: tuple[Market, Market]
-) -> tuple[float, list[Holding]]:
-    """The deposits along the route: what is left at the end, and every holding on the way."""
+) -> tuple[float, list[Holding], list[Order]]:
+    """The deposits along the route: what is left at the end, every holding on the way, and the
+    orders that make them."""
     keep = 1.0 - plan.conversion
     row = {int(node): k for k, node in enumerate(at.buys)}
     column = {int(node): k for k, node in enumerate(at.sells)}
     last = len(at.days) - 1
     shekels, dollars = at.money.copy(), np.zeros(last + 1)
     holdings: list[Holding] = []
+    orders: list[Order] = []
     for i in range(last):
         into: dict[tuple[int, int], list[float]] = {}  # the sum put in, and the fee on it
         to = values.from_dollars[i]
         if dollars[i] > 0.0 and to[0] != CASH:
             into[to] = [float(dollars[i]), 0.0]
+            orders.append(Order(int(at.days[i]), to[0], int(at.days[to[1]]), dollars=True))
         elif dollars[i] > 0.0:
             shekels[i] += keep * dollars[i]
         if shekels[i] > 0.0:
             to = values.from_shekels[i]
+            orders.append(Order(int(at.days[i]), to[0], int(at.days[to[1]])))
             fee = plan.conversion * float(shekels[i]) if _foreign(plan, to[0]) else 0.0
             put = into.setdefault(to, [0.0, 0.0])
             put[0] += float(shekels[i]) - fee
@@ -246,18 +255,18 @@ def _follow(
                     loss=paid * float(loss),
                 )
             )
-    return float(shekels[last] + keep * dollars[last]), holdings
+    return float(shekels[last] + keep * dollars[last]), holdings, orders
 
 
 def _foreign(plan: Plan, asset: int) -> bool:
     return asset != CASH and plan.assets[asset].foreign
 
 
-def _in_order(holdings: list[Holding]) -> bool:
-    """Whether every stock's purchases are sold in the order they were made."""
+def in_order(holdings: list[Holding]) -> bool:
+    """Whether the purchases of every stock, and of cash, are sold in the order they were made."""
     latest: dict[int, int] = {}
     for x in sorted(holdings, key=lambda x: (x.bought, x.sold)):
-        if x.asset != CASH and x.sold < latest.get(x.asset, x.sold):
+        if x.sold < latest.get(x.asset, x.sold):
             return False
         latest[x.asset] = x.sold
     return True

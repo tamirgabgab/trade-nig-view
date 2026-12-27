@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from app.hindsight.legs import Legs
-from app.hindsight.route import CASH, Market, Route, find, solve
+from app.hindsight.route import CASH, Holding, Market, Route, find, in_order, solve
 from app.hindsight.spec import Cash, Plan, Rhythm
 from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.inflation import CpiPath
@@ -255,7 +255,8 @@ def test_a_loss_the_search_did_not_use_widens_the_bound() -> None:
     assert (held.asset, route.exact) == (0, False)
     assert held.received > 1000.0
     assert held.loss > 0.0
-    assert route.bound == pytest.approx(route.final + 0.25 * held.loss)
+    later = 1.02 / (1 + 0.75 * 0.02)  # what waiting in cash can cost
+    assert route.bound == pytest.approx(route.final + 0.25 * later * held.loss, rel=1e-6)
     assert find(replace(plan, assets=[stock("A", 0.1)]), FLAT).exact
 
 
@@ -298,6 +299,17 @@ def test_a_later_purchase_sold_first_is_said() -> None:
     assert years(route, plan) == [("A", 0, 3), ("A", 1, 2), ("B", 2, 3)]
     assert not route.in_order
     assert find(replace(plan, taxes=Taxes(gains=0.0)), FLAT).in_order
+
+
+def test_cash_has_an_order_too() -> None:
+    """A money-market fund is a security: the tax takes its oldest units first."""
+
+    def held(asset: int, bought: int, sold: int) -> Holding:
+        return Holding(asset, bought, sold, 1.0, 1.0, 0.0, 0.0)
+
+    assert in_order([held(CASH, 1, 5), held(CASH, 2, 5), held(0, 1, 9), held(1, 2, 3)])
+    assert not in_order([held(CASH, 1, 5), held(CASH, 2, 4)])
+    assert not in_order([held(0, 1, 5), held(0, 2, 4)])
 
 
 def test_the_conversion_fee_is_a_share() -> None:

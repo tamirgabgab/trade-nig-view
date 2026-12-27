@@ -1,5 +1,6 @@
 """What a hindsight search is asked (MX1, ADR 0279): the stocks, the deposits, how often one may
-decide, the costs, the tax and where money waits. Plain data; ``route.find`` answers it."""
+decide, the costs, the tax and where money waits; and the orders it answers with. Plain data:
+``route.find`` answers a plan with orders, and ``replay.replay`` carries any orders out."""
 
 from __future__ import annotations
 
@@ -14,6 +15,8 @@ from app.planner.market import AssetData, Fees, Taxes
 
 #: The commissions a new plan opens with (the user's, 2026-12-27): 0.08% to buy, 0.06% to sell.
 FEES = Fees(buy=0.0008, sell=0.0006)
+#: The place of cash beside the plan's stocks: the last row of an array of them.
+CASH = -1
 #: What cash earns a year unless said otherwise, before tax.
 CASH_RATE = 0.02
 #: A deposit's interest, not linked (``capital_gains.RULES``, "interest").
@@ -64,8 +67,13 @@ class Plan:
     end: date
     buy: Rhythm = Rhythm()
     switch: Rhythm = Rhythm()
-    #: The flat monthly fee is not in the search (it ties every shekel to the others): MX2's.
+    #: The flat monthly fee, like the two below it, ties every shekel to the others: the search
+    #: leaves it out and the replay counts it.
     fees: Fees = FEES
+    #: The least a purchase or a sale costs, in the stock's own currency.
+    least_commission: float = 0.0
+    #: Whole shares only, of today's size (a price before a split is per today's share).
+    whole_shares: bool = False
     #: Of every sum moved between shekels and dollars. Between two dollar stocks nothing is moved.
     conversion: float = 0.0
     #: The rates and the base are read; each sale is taxed on its day, by itself.
@@ -75,3 +83,17 @@ class Plan:
     #: held, however short.
     least_months: int = 0
     most_months: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Order:
+    """On ``day``, after its sales, ``share`` of the money in hand goes into ``asset`` until the
+    day ``until``. Into ``CASH`` it waits there, out of reach of the orders before that day."""
+
+    day: int
+    asset: int
+    until: int
+    #: Of the dollars a sale of that day left, not of the shekels. Dollars with no order are
+    #: turned into shekels first.
+    dollars: bool = False
+    share: float = 1.0

@@ -1,6 +1,8 @@
 """Properties of the hindsight search (MX1): more to choose from never leaves less, a dearer plan
 never leaves more, the sums scale with the deposits, the currency does nothing without a dollar
-stock, no route drawn at random passes the best one, and the bound is never below it."""
+stock, no route drawn at random passes the best one, and the bound is never below it. The replay
+(MX2) leaves what the search said wherever the search left nothing out, never more than its bound,
+and its steps add up to its final sum."""
 
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from hypothesis import strategies as st
 
 from app.hindsight.dates import nodes
 from app.hindsight.legs import cash_legs, legs
+from app.hindsight.replay import agrees, replay
 from app.hindsight.route import find
 from app.hindsight.spec import Cash, Plan, Rhythm
 from app.planner.deposits import Deposit, Recurring, expand
@@ -104,7 +107,7 @@ def test_no_random_route_passes_the_best(case: tuple[Plan, CpiPath], seed: int) 
     plan, cpi = case
     plan = replace(plan, conversion=0.0)
     at = nodes(plan)
-    cash = cash_legs(plan, at, cpi)
+    cash, _ = cash_legs(plan, at, cpi)
     stocks = [
         legs(a, at.days, at.buys, at.sells, fees=plan.fees, taxes=plan.taxes, cpi=cpi).net
         for a in plan.assets
@@ -125,3 +128,28 @@ def test_no_random_route_passes_the_best(case: tuple[Plan, CpiPath], seed: int) 
                     to, net = int(at.sells[j]), got
             money[to] += money[i] * net
         assert money[-1] <= best * SAME
+
+
+@settings(max_examples=60)
+@given(plans(), st.sampled_from([0.0, 9.0]), st.sampled_from([0.0, 4.0]), st.booleans())
+def test_the_replay_agrees_and_stays_under_the_bound(
+    case: tuple[Plan, CpiPath], monthly: float, least: float, whole: bool
+) -> None:
+    plan, cpi = case
+    route = find(plan, cpi)
+    done = replay(plan, route.orders, cpi)
+    assert agrees(route, done, plan) in (True, None)
+    dearer = replace(
+        plan,
+        fees=replace(plan.fees, monthly=monthly),
+        least_commission=least,
+        whole_shares=whole,
+    )
+    left = replay(dearer, route.orders, cpi)
+    for x in (done, left):
+        moved = sum(float(step.sum()) for step in x.steps.values())
+        assert np.isclose(x.deposits.sum() + moved, x.final, rtol=1e-9)
+        assert x.values.min() >= 0.0
+        assert x.net.min() > 0.0
+        if x is done or not whole:  # with whole shares dividends wait in cash
+            assert x.final <= route.bound * SAME

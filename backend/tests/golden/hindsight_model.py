@@ -225,8 +225,7 @@ def golden_search(plan: Plan, cpi: CpiPath) -> float:
     cash_base = TaxBase.LAW if t.base is TaxBase.REAL else t.base
     if plan.cash.deposit:
         cash_base = TaxBase.NOMINAL
-    paid = {day_number(d.day) for d in plan.deposits}
-    every = sorted({*paid, *at.buys, *at.sells, *at.stops, at.end})
+    until = sorted({*at.buys, at.end})
 
     def months_after(d: int, months: int) -> int:
         day = day_of(d)
@@ -251,7 +250,7 @@ def golden_search(plan: Plan, cpi: CpiPath) -> float:
         if dollars:
             yield from routes(i, False, worth * keep)
         else:
-            for j in (d for d in every if d > i):
+            for j in (d for d in until if d > i):
                 yield from routes(j, False, worth * waits(i, j))
         if i not in at.buys:
             return
