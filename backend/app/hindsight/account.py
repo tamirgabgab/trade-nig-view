@@ -3,9 +3,9 @@ r"""At most so many switches, each of the whole account (MX4, ADR 0283).
 The account is in one stock at a time, or in cash. New money joins it on the buying days. A
 **stretch** is a stock :math:`a` from a purchase on :math:`b` to a sale of everything on :math:`j`;
 each sale of the account is a switch, whatever it goes to, but for the last one, at the end. With
-:math:`P_i` what arrives on buying day :math:`i`, :math:`P_i(b)` what it is on :math:`b` when it goes
-on waiting in cash, and :math:`W_k(j)` the most in hand after the
-:math:`k`-th sale, on :math:`j`,
+:math:`P_i` what arrives on buying day :math:`i`, :math:`P_i(b)` what it is on :math:`b` when it
+goes on waiting in cash, and :math:`W_k(j)` the most in hand after the :math:`k`-th sale, on
+:math:`j`,
 
 .. math::
     Y_k(b) &= \max_{j \le b} \Big(M_0(j, b) W_k(j) + \sum_{j \le i \le b} P_i(b)\Big) \\

@@ -94,6 +94,7 @@ def test_a_dearer_plan_never_leaves_more(case: tuple[Plan, CpiPath]) -> None:
 def test_the_sums_scale_and_the_currency_needs_a_dollar_stock(case: tuple[Plan, CpiPath]) -> None:
     plan, cpi = case
     route = find(plan, cpi)
+    assert route.bound is not None
     assert route.bound >= route.final > 0
     twice = [Deposit(d.day, 2 * d.amount) for d in plan.deposits]
     assert np.isclose(find(replace(plan, deposits=twice), cpi).final, 2 * route.final, rtol=1e-9)
@@ -154,6 +155,7 @@ def test_the_replay_agrees_and_stays_under_the_bound(
         assert x.net.min() >= 0.0  # 400 a month empties most of the accounts
         assert all(isinstance(v, float) and np.isfinite(v) for v in _rates(summarise(x, cpi)))
         if x is done or not whole:  # with whole shares dividends wait in cash
+            assert route.bound is not None
             assert x.final <= route.bound * SAME
     # The net line of a day with no deposit or purchase is the plan ended there.
     day = int(left.days[len(left.days) // 2])

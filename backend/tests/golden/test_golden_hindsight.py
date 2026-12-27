@@ -89,6 +89,7 @@ def test_the_search_against_every_route(seed: int, count: int, years: float, ter
     _same_dates(plan)
     found = find(plan, cpi)
     assert found.final == pytest.approx(golden_search(plan, cpi), rel=1e-9)
+    assert found.bound is not None
     assert found.bound >= found.final
 
 

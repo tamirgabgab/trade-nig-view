@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **MX1, MX2, MX3a and MX3b done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
-  [0281](adr/0281-the-hindsight-tab.md) and [0282](adr/0282-the-money-over-time-and-between-deposits.md)): the search, the replay, the Planner's Hindsight tab and its pictures. Next: MX4, the limits.
+- Status: **MX1, MX2, MX3a, MX3b and MX4 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
+  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md) and [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights. Next: MX5, the ladder and the inputs.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -97,14 +97,16 @@ every limit (from below) and a bound no plan can pass (from above). "Exact" belo
 |---|---|---|
 | How often to buy and to sell, separate calendars, a minimum or maximum holding time | Route DP | Exact |
 | Costs in percent, deposit fee, management fee, currency, cash at a yield, deposits on any dates, a stock that starts trading in the middle, forbidden periods | Route DP | Exact |
-| At most w% of **each purchase** in one stock | Route DP; every purchase fills its best stocks in order | Exact |
-| **Standing order:** decide once a year, every monthly deposit buys the stock decided | Route DP, one choice a period | Exact |
+| At least and at most w% of **each purchase** in one stock | Route DP; every purchase fills its best stocks in order | Exact, or a range when a later lot was to be sold before an earlier one (found in MX4) |
+| **Standing order:** decide once a year, every monthly deposit buys the stock decided | Route DP, one choice a period | Exact; a range when a stock stops trading |
 | One purchase in any N months, on any date, never sold | DP over the purchase dates | Exact |
 | At most K switches in the whole plan, where a switch moves the whole account | DP over (date, switches used) | Exact |
 | At most m different stocks in the whole plan | Route DP on every group of m, while there are at most 20,000 groups; above it, a range | Exact or range |
-| A weight cap **kept on every decision date** (trim what grew) | DP with prices on the caps, and a feasible plan | Range |
-| One trading day in any N months, on any date, older holdings kept | The best fixed calendar below, the minimum-holding DP above | Range |
-| Always invested, no cash | The loss worth nothing below, worth its full tax above | Range |
+| A range of weights **kept on every switch day** (trim what grew) | DP with prices on the shares, and a feasible plan | Range |
+| Fixed weights, typed | None: the account is run | Given |
+| The best fixed weights | Many mixes at once, moved in whole percents | Found, with no bound |
+| One trading day in any N months, on any date, older holdings kept | The best calendar, its dates then moved, below; the minimum-holding DP above | Range |
+| Always invested, no cash | Route DP with no cash while a stock may take money | Exact or range |
 | Flat monthly fee, minimum commission, whole shares, surtax | Not in the search; counted by the replay | The replay's sum; the search's sum is the bound, since each of these only takes money |
 
 ### The replay
@@ -185,7 +187,7 @@ dollars or in shekels (the Planner refuses other currencies today). A stock join
 - **Free dates:** at least N months between purchases, on the best day.
 - **Money that arrives between decisions:** waits in cash, buys the stock last decided (a standing order), or buys an index until then.
 
-**Limits** (**new**): the most of a purchase in one stock; a cap kept along the way; at most K switches; at most m stocks; a shortest and
+**Limits** (**new**): the least and the most of a purchase in one stock; the same kept along the way; fixed weights, typed or the best; at most K switches; at most m stocks; a shortest and
 a longest holding time; cash allowed or always invested.
 
 **Costs.** Deposit fee %, management fee % a year, a flat fee a month, buy and sell commission % (0.08% and 0.06% at first, here only); **new:** a minimum commission a trade,
@@ -287,7 +289,7 @@ parts exist and the round puts them together (half the price a token).
 | MX2 | **The replay:** a day-by-day account for any route, with flat and minimum fees, whole shares, and the losses set off by the law | The replay copying the search's mistake: it shares no code with it but the law's `taxable` | Opus 5.6 | high | L | MX1 |
 | MX3a | **The tab:** the form with the five ways to deposit, the final sum, the way from the deposits, the table of what was done | A form with too many fields: three open, the rest folded | Sonnet 5.6 | high | L | MX2 |
 | MX3b | **The pictures:** the net money over time, linear or log, painted by the holding; a colour a name; the net profit between deposits | An area that misleads on a log scale, and twelve colours that must differ in eight themes | Sonnet 5.6 | high | M | MX3a |
-| MX4 | **The limits:** split, standing order, K switches, m stocks, free dates, a kept cap with its range | A range shown as if it were exact | Opus 5.6 | high | L | MX1, MX2 |
+| MX4 | **The limits and the weights:** a range, fixed weights, the best ones, standing order, K switches, m stocks, free dates, a kept range | A range shown as if it were exact | Opus 5.6 | high | L | MX1, MX2 |
 | MX5 | **The ladder and the inputs:** how often, which month, what each input costs, one sum against monthly against yearly deposits of the same total | Comparing deposit plans by profit only: more months in the market always look better, so the yearly return is beside it | Sonnet 5.6 | high | M | MX3b, MX4 |
 | MX6 | **Other periods:** a map of start by length, every start in history, the same constraints | Overlapping periods read as independent ones | Opus 5.6 | high | L | MX5 |
 | MX7 | **Could it have been known:** last period's winner bought in the next, simple rules without the future, random routes, S&P 500 members by date | A rule that sees the future by one bar | Opus 5.6 | high | L | MX6 |
@@ -334,8 +336,11 @@ MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can r
   up to the net profit, and the graph can be read with the colours off.
 - The user's answers: the scale opens on Auto; the equal split and the S&P 500 are off until asked for; with one deposit the profit is cut by year.
 
-### MX4 — the limits
-- `split.py`, `account.py`, `subset.py`, `priced.py`. The range's lower end is always a route the replay ran.
+### MX4 — the limits and the weights (done 2026-12-27, ADR 0283)
+- `split.py`, `account.py`, `subset.py`, `free.py`, `kept.py`, `mix.py`, and `search.py`, which picks. The range's lower end is always a route the replay ran.
+- The user added the weights of the portfolio: a range for each stock, their own fixed ones, and the best fixed ones, kept with new money unless said otherwise.
+- The user's answers: no limit stays the default; first in, first out, with a range when it matters; every sale of the whole account is one switch; limits that clash are blocked with the reason; all in one round.
+- Left for later: buying an index between two decisions.
 - **Done when:** each method equals the recorded answers of the linear programme, and every range holds the recorded best.
 
 ### MX5 — the ladder and the inputs
