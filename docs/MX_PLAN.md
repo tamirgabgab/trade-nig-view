@@ -1,0 +1,288 @@
+# Phase MX — Hindsight: what the best decisions would have earned (plan)
+
+- Status: **planned** (2026-12-27). Nothing is built. The [questions](#questions-before-mx1) wait for the user's answers.
+- Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
+  that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
+  Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
+  it, and a plan as general as possible: the final sum from typed amounts, with or without the currency's effect, deposit
+  fees, management fees and more.
+- **What the number is.** A ceiling, computed with prices nobody knew. It is never a forecast, a signal or a strategy, and no
+  agent, leaderboard or recommendation reads it. The screen says so beside the headline.
+- **Safety, unchanged** (CLAUDE.md §10): history only, no order, no broker, no credential.
+
+Contents: [what exists](#what-exists-and-what-is-missing) · [the algorithm](#the-algorithm) · [measured](#what-was-measured) ·
+[every input](#every-input) · [what the screen shows](#what-the-screen-shows) · [rounds](#rounds) · [tests](#how-it-is-tested) ·
+[questions](#questions-before-mx1) · [left out](#left-out)
+
+## What exists, and what is missing
+
+| Needed | Today | Missing |
+|---|---|---|
+| Deposits: one sum, monthly, yearly, linked to the CPI | `app/planner/deposits.py` (`Deposit`, `Recurring`) | A yearly raise in percent |
+| Deposit fee, commissions, management fee, a flat monthly fee | `Fees` in `app/planner/market.py` | A minimum commission, a currency conversion fee, whole shares |
+| Capital-gains tax by the law, dividend tax, tax withheld abroad | `app/planner/capital_gains.py`, `Taxes` | A sale in the middle of the plan, chosen by the user or by a search |
+| With or without the dollar | `use_fx` of the Market plan | The dollar's part of the profit, as a number |
+| The CPI, real shekels, the yearly return | `app/planner/inflation.py`, `xirr.py` | — |
+| Rolling starts and a win map | `app/planner/study.py`, `PlannerWinMap.tsx` | The same for a search instead of a fixed mix |
+| Background runs with progress and Cancel | `app/api/jobs.py` | — |
+| **Which stock, when to buy and when to switch** | Nothing. The backtest's hindsight ceiling only decides a strategy's own reversals | **This phase** |
+
+## The algorithm
+
+### The problem
+Time is a list of **dates** $t_0 < t_1 < \dots < t_n$: every deposit's day, every day a decision is allowed, and the end. Two calendars
+say what is allowed: $B$, the dates one may **buy**, and $S$, the dates one may **sell** (the end is always in $S$). "Buy once a year"
+is a $B$ with one date a year.
+
+### One leg
+A **leg** is: buy stock $a$ on date $i$, hold it, sell it on date $j$. $M_a(i,j)$ is the net shekels in hand after the sale and its
+tax, for each shekel put in. With close $p_s$, the exchange rate $x_s$ (1 without the currency), net dividend growth $G_s$ (as
+`market.growth`), the monthly management fee $\varphi = 1 - (1-\mu)^{1/12}$, $K_s = (1-\varphi)^{\text{month ends before } s}$, and the
+buy and sell costs $\beta, \sigma$:
+
+$$u_i = \frac{1}{(1+\beta)\,p_i\,x_i\,G_i\,K_i}, \qquad H_a(i,j) = u_i\,K_j\,G_j\,p_j\,x_j, \qquad
+M_a(i,j) = (1-\sigma)\,H_a(i,j) - \tau\,\max\big(\text{taxable}(i,j),\,0\big)$$
+
+`taxable` is the law's own function (`capital_gains.taxable`) on what the leg sold (the fee sales too) against its cost with the
+reinvested dividends, plain and linked to the index. Both costs are differences of running sums over the bars, so **every leg costs
+$O(1)$**: all legs of $N$ stocks over $n$ dates take $O(N n^2)$, with no simulation.
+
+### The search: dynamic programming
+Let $f_i$ be the most that one shekel in cash on date $i$ can be worth at the end. Working backwards from $f_n = 1$:
+
+$$f_i = \max\Big(\underbrace{c_i\,f_{i+1}}_{\text{wait}},\;\; \underbrace{\max_{a,\; j \in S,\; j > i} M_a(i,j)\,f_j}_{\text{buy, if } i \in B}\Big),
+\qquad \text{final sum} = \sum_d D_d\,(1-\delta)\,f_d$$
+
+with $c_i \ge 1$ what cash earns to the next date, $D_d$ the deposits and $\delta$ the deposit fee. The choices behind the maxima are
+the route. A minimum or a maximum holding time only removes some $j$.
+
+**Why it is exact, tax included.** The usual obstacle is that the tax depends on what was paid. A purchase starts a new cost, so all
+of a leg's tax is inside its $M$, and a shekel after a sale carries nothing but itself. Every cost in the formula is a percentage, so
+each shekel's best route does not depend on the others.
+
+**Why losses do not break it.** The law sets losses against gains, which would tie legs together. But a leg that loses $\ell$ is never
+part of the best route: waiting in cash instead leaves $\ell$ more on the same date, worth $\ell f_j$ at the end, while the loss is
+worth at most $\tau \ell$ of tax later, and $f$ never rises with the date. This needs cash to be allowed, with interest of at least
+zero. "Always invested" is therefore a separate mode, shown as a range.
+
+### Is there a better algorithm?
+**For this problem, no.** Any leg may turn out to be the best one, and no leg tells anything about another, so an exact method must
+look at every leg. The recursion does that once. A decision calendar makes it smaller, not harder: twenty years of yearly decisions on
+60 stocks are 12,600 legs.
+
+| Alternative | Verdict |
+|---|---|
+| Greedy: hold whatever rises most until the next decision | Exact without tax and costs. With them it sells winners too early: usually equal to the best, up to 13% below it at worst ([measured](#what-was-measured)) |
+| Linear programming (HiGHS through `scipy`) | Exact and more general, but a heavy native dependency the project has refused three times (ADR 0010, 0011, 0143) and Smart App Control may block. Used outside the repo, to record the tests' answers |
+| Mixed-integer programming | Only for whole shares and minimum commissions, a few shekels of difference. The replay counts them instead |
+| Genetic search, annealing, reinforcement learning | No guarantee and no way to know how far the answer is from the best. Rejected |
+| **DP with prices on the constraints** (Lagrangian relaxation) | **Added** for the one group of limits plain DP cannot hold: a weight cap kept along the way |
+
+### Which method answers which constraint
+The solver reads the plan and picks the strongest method that fits. Every result says **Exact**, or shows a **range**: a plan that keeps
+every limit (from below) and a bound no plan can pass (from above).
+
+| Constraint | Method | Answer |
+|---|---|---|
+| How often to buy and to sell, separate calendars, a minimum or maximum holding time | Route DP | Exact |
+| Costs in percent, deposit fee, management fee, currency, interest on cash, a stock that starts trading in the middle, forbidden periods | Route DP | Exact |
+| At most w% of **each purchase** in one stock | Route DP; every purchase fills its best stocks in order | Exact |
+| **Standing order:** decide once a year, every monthly deposit buys the stock decided | Route DP, one choice a period | Exact |
+| One purchase in any N months, on any date, never sold | DP over the purchase dates | Exact |
+| At most K switches in the whole plan, where a switch moves the whole account | DP over (date, switches used) | Exact |
+| At most m different stocks in the whole plan | Route DP on every group of m, while there are at most 20,000 groups; above it, a range | Exact or range |
+| A weight cap **kept on every decision date** (trim what grew) | DP with prices on the caps, and a feasible plan | Range |
+| One trading day in any N months, on any date, older holdings kept | The best fixed calendar below, the minimum-holding DP above | Range |
+| Always invested, no cash | The loss worth nothing below, worth its full tax above | Range |
+| Flat monthly fee, minimum commission, whole shares, surtax | Not in the search; counted by the replay | The replay's sum; the search's sum is the bound, since each of these only takes money |
+
+### The replay
+Every sum on screen comes from a **second implementation**: the account run day by day on the chosen route, as a broker's statement
+would show it, with the flat and minimum fees, whole shares and the surtax that the search leaves out. When none of those is on, the
+replay and the search must agree to $10^{-9}$, checked on every run and not only in the tests. It is the scoreboard of this DUT, and
+the same replay runs a route the user types (MX8).
+
+## What was measured
+A prototype outside the repo, on the app's own engine and **invented prices** (random walks with dividends and an exchange rate). It
+proves the method and its speed. It says nothing about real stocks.
+
+| Check | Result |
+|---|---|
+| A leg against `run_market`, by the law, 0.6% management fee, with and without the currency | 113 legs, largest difference 1e-15 |
+| Route DP against linear programming, three calendars | 75 cases, equal to 1e-15 |
+| At most 40% of each purchase in one stock, against linear programming | 75 cases, equal to 1e-15 |
+| At most K switches, against every possible plan | 160 cases, 0 differ |
+| One purchase in any N dates, against every set of dates | 30 cases, 0 differ |
+| Standing order, against every choice | 30 cases, 0 differ |
+| A 40% cap kept on every decision date: the range's width | Median 1.0%, worst 4.2%; the true best was inside in all 75 |
+| Greedy against the best route, deciding once in 12, 6 and 3 months | Median 0.0% to 0.1% below, worst 7.4%, 12.5% and 5.9% |
+| 60 stocks, 30 years | All legs on monthly dates 0.4 s; a route 0.01 s, a yearly one 0.001 s |
+
+Not measured yet, only argued: interest on cash, cash kept in dollars, a maximum holding time, the always-invested range, the range for
+m stocks, and the range for free trading days.
+
+**How often one may decide is the strongest input of all.** 20 invented stocks, ten years, ₪1,000 a month (₪125,000 in all), 0.1% a
+trade each way, 0.6% a year, tax by the law. An equal split ends at ₪227,000. Each cell is the median over the calendar's possible months:
+
+| Decide once in | Buy only, never sell | Buy and switch | Buy and switch, at most 20% of a purchase in one stock |
+|---|---|---|---|
+| 2 years | ₪563,000 | ₪2.1M | ₪0.80M |
+| 1 year | ₪639,000 | ₪8.3M | ₪2.1M |
+| 6 months | ₪685,000 | ₪49M | ₪6.6M |
+| 3 months | ₪704,000 | ₪458M | ₪28M |
+| 1 month | ₪746,000 | ₪316 billion | ₪1.4 billion |
+
+- A free monthly switch gives a number with no meaning, so the default is **once a year**, and the screen always shows the row's neighbours.
+- **The month matters too:** the same yearly plan ended between ₪4.4M and ₪15.6M by the month of the decision. The screen shows the best, the
+  median and the worst month, not only the best.
+- **A standing order** beat waiting in cash by 25% (median of 40 invented worlds, 18% to 43%), since the deposits do not sit idle for months.
+
+## Every input
+Everything a Market plan has already is reused with its defaults from Settings; **new** marks what the phase adds.
+
+**Money.** The sum put in at the start. A regular deposit: the amount, every 1, 3, 6, 12 or N months, from and until, linked to the CPI
+or raised by x% a year (**new**). Single deposits on their dates. The amounts in shekels, or in dollars (**new**).
+
+**Stocks.** Typed tickers, a watchlist, a sector's group, or the names held in the portfolio (names only, no amounts). Up to 60, priced in
+dollars or in shekels (the Planner refuses other currencies today). A stock joins on its first bar and leaves on its last. In MX7: the S&P 500's members **as they were on each date**.
+
+**When one may decide** (**new**):
+- **Buy:** with every deposit, monthly, quarterly, half-yearly, yearly, every N months, or once at the start.
+- **Switch:** never, or any of the same rhythms, apart from the buying one.
+- **The date:** the first trading day of the period, a chosen month, the plan's anniversary, or every month tried in turn.
+- **Free dates:** at least N months between purchases, on the best day.
+- **Money that arrives between decisions:** waits in cash, buys the stock last decided (a standing order), or buys an index until then.
+
+**Limits** (**new**): the most of a purchase in one stock; a cap kept along the way; at most K switches; at most m stocks; a shortest and
+a longest holding time; cash allowed or always invested.
+
+**Costs.** Deposit fee %, management fee % a year, a flat fee a month, buy and sell commission %; **new:** a minimum commission a trade,
+half the spread %, a currency conversion fee %, whole shares only.
+
+**Currency:**
+- **With the dollar** (default): the Bank of Israel's rate on every date, and by the law the tax index of a dollar share is the rate.
+- **Without it:** each share in its own currency, as `use_fx` off does today. The tax index of a dollar share is then flat.
+- **What the dollar did** (**new**): the same route with and without it, and the difference as its own line. Beside it, whether the best
+  route itself changes without the dollar.
+- **Dollars kept between two dollar shares** (**new**), so the conversion fee is paid only when shekels are really bought or sold. The
+  search then has cash in two currencies on each date.
+
+**Tax.** The rate, the dividend rate, tax withheld abroad, and the four tax bases there are (nominal, real, currency, by the law). Tax is paid
+at each sale, as an Israeli broker withholds it. In MX9: the surtax and the tax-free vehicles.
+
+**Inflation.** The CBS index or an assumed rate. With typed deposits it never changes which route wins, except through the tax's index; it
+changes what the profit is worth.
+
+**Waiting cash:** 0%, or the Bank of Israel's rate less a spread (as Buy the dip reads it), taxed as it is earned.
+
+## What the screen shows
+A seventh Planner tab, **Hindsight**, after Market. English, as the rest of the app; every number through `format`.
+
+1. **The headline:** the final sum, net. Beside it: put in, net profit, the same in shekels of the first day, the yearly return (nominal
+   and real), **Exact** or the range, and "computed with prices nobody knew".
+2. **From the deposits to the final sum:** put in, price gains, the dollar, dividends, each fee, each tax, the final sum. They add up exactly.
+3. **The ladder:** an equal split; an index; the one best stock; the best stock for each deposit, never sold; your calendar; your calendar with your
+   limits. Each step is one more thing known in advance, and what it was worth.
+4. **The route:** a row a leg (stock, bought, sold, held, gain, tax, share of the profit), and a strip over time coloured by stock.
+5. **The account along the way:** its value against the deposits, the equal split and the index, with a real line.
+6. **How often:** the table above for the user's own plan, with the best, median and worst month.
+7. **What each input costs:** the final sum with each fee, the tax, the dollar and each limit removed in turn.
+8. **Other periods** (MX6) and **Could it have been known** (MX7).
+
+## Rounds
+The model is the one recommended for the round's session: **Opus 5.6** where the mathematics is new and a mistake would be silent, **Sonnet 5.6** where the
+parts exist and the round puts them together (half the price a token).
+
+| Round | What | Main risk | Model | Effort | Size | Needs |
+|---|---|---|---|---|---|---|
+| MX1 | **The search:** legs, route DP, calendars, percent costs, the currency, cash interest, holding times. No screen | A leg that is not what the account pays | Opus 5.6 | high | L | — |
+| MX2 | **The replay:** a day-by-day account for any route, with flat and minimum fees, whole shares, conversion, dollars kept | The replay copying the search's mistake: it shares no code with it but the law's `taxable` | Opus 5.6 | high | L | MX1 |
+| MX3 | **The tab:** the form, the final sum, the way from the deposits, the route, the chart | A form with too many fields: three open, the rest folded | Sonnet 5.6 | high | L | MX2 |
+| MX4 | **The limits:** split, standing order, K switches, m stocks, free dates, a kept cap with its range | A range shown as if it were exact | Opus 5.6 | high | L | MX1, MX2 |
+| MX5 | **The ladder and the inputs:** how often, which month, what each input costs, one sum against monthly against yearly deposits of the same total | Comparing deposit plans by profit only: more months in the market always look better, so the yearly return is beside it | Sonnet 5.6 | high | M | MX3, MX4 |
+| MX6 | **Other periods:** a map of start by length, every start in history, the same constraints | Overlapping periods read as independent ones | Opus 5.6 | high | L | MX5 |
+| MX7 | **Could it have been known:** last period's winner bought in the next, simple rules without the future, random routes, S&P 500 members by date | A rule that sees the future by one bar | Opus 5.6 | high | L | MX6 |
+| MX8 | **Your own plan against the best:** a typed route, or the ledger's real deposits, on the same replay | The ledger is personal: no Claude tool reads it (ADR 0190) | Sonnet 5.6 | high | M | MX3 |
+| MX9 | **Optional: the vehicles and the surtax:** a study fund and a provident fund, where switches are not taxed; the surtax by year | A fund that lets one hold single stocks is a managed (IRA) one, with its own terms | Opus 5.6 | high | M | MX4 |
+| MX10 | **The close:** the learn page, the guide and its pictures, a review of the phase, a skill, one demo | — | Sonnet 5.6 | medium | S | all |
+
+**Order.** MX1 to MX3 give a working tab: amounts in, a final sum out, for any calendar, cost and currency. MX4 and MX5 make it general. MX6 and
+MX7 answer whether it means anything. MX8 can run any time after MX3. MX4 can run beside MX3 in another session.
+
+### MX1 — the search
+- `backend/app/hindsight/`: `spec.py` (the plan, frozen dataclasses), `calendar.py` (the dates one may decide), `legs.py`, `route.py`. Pure numpy,
+  the formulas in the docstrings. It reads `AssetData` from `app.planner.data` and never fetches.
+- The calendars take the exchange's own trading days; a mix of New York and Tel Aviv decides on the first day both trade.
+- **Done when:** the prototype's checks are tests, and a leg equals `run_market` on every tax base, cost and currency mode.
+
+### MX2 — the replay
+- `replay.py`: a plain loop over days, lots and orders. Money that arrives, orders on their dates, a month's fee, a dividend, a sale's tax.
+- Every shekel has a name (price, dollar, dividend, each fee, each tax), so the way from the deposits adds up by construction.
+- **Done when:** it equals the search to $10^{-9}$ with the percent costs, and hand-worked cases with whole shares and a minimum commission match.
+
+### MX3 — the tab
+- `POST /api/planner/hindsight`, as a job with progress and Cancel, on the request models Market has (`AssetIn`, `DepositIn`, `RecurringIn`, `FeesIn`, `TaxesIn`,
+  `InflationIn`). `frontend/src/planner/hindsight/`.
+- Open from the start: Money, Stocks, How often. Folded: Limits, Costs, Tax, Currency, each with its state in a word.
+- **Use the Market plan's inputs** copies the deposits, the stocks and the costs from Market in one press.
+- **Done when:** the user types amounts and stocks and gets a final sum that can be followed row by row to its tax.
+
+### MX4 — the limits
+- `split.py`, `account.py`, `subset.py`, `priced.py`. The range's lower end is always a route the replay ran.
+- **Done when:** each method equals the recorded answers of the linear programme, and every range holds the recorded best.
+
+### MX5 — the ladder and the inputs
+- The ladder is nested by definition: a step that allows more can never end lower, and a test holds it.
+- Deposits compared at the same total: once, monthly, quarterly, half-yearly, yearly, each with its profit **and** its yearly return.
+
+### MX6 — other periods
+- The map: start by length, a cell the best plan's yearly real return, and how many times an equal split it is. A cell opens its route.
+- Every start in history: the spread of the ceiling, of the equal split and of the gap, with the effective number of separate periods (`study.py`'s rule).
+
+### MX7 — could it have been known
+- **Persistence:** the best stock of one period, and its rank in the next, over every pair of periods; against chance.
+- **Rules without the future**, on the same calendar and costs: last period's winner, last period's loser, equal split, the index. The share
+  of the ceiling each one reached.
+- **Random routes:** 10,000 routes under the same constraints, and where the equal split and the user's own plan stand among them.
+- **The list is hindsight too:** choosing today's giants is already knowing the future. With the S&P 500's members by date (`app.data.research`,
+  since 2016) the search may only buy what was a member on that day; past members with no bars are counted and said.
+
+### MX8 — your own plan
+- A route typed by hand or edited from the best one, on the same replay: how far it was from the ceiling, and which single decision cost the most.
+- The ledger's own deposits and dates, with the stocks held or a list: what the same money could have been. Behind the ledger's privacy rules, and
+  Hide amounts hides it.
+
+## How it is tested
+Each piece as a DUT, as the indicators are:
+- **Golden model:** a scalar loop for the legs and the recursion, against the numpy code on every date (`rtol=1e-9`).
+- **Every possible plan** on small cases: calendars, K switches, m stocks, free dates, standing order.
+- **Recorded answers of a linear programme** (`tests/fixtures/hindsight/`), written once by a script run with `uv run --with scipy`: no
+  dependency is added.
+- **The app's own engine:** one leg, and a plan that never sells, against `run_market`.
+- **Properties:** another stock, another date or a looser limit never lowers the sum; a higher fee or tax never raises it; twice the deposits give twice the
+  sum when every cost is a percentage; without foreign shares the currency changes nothing; no random route passes the best one; the
+  bound is never below the plan.
+- **No look-ahead** for MX7's rules: prices after a date never change what a rule chose on it. The search itself looks ahead by design, and nothing but this tab imports it (a test).
+- **Speed:** 60 stocks over 30 years on monthly dates in under 2 s, in the time budgets (ADR 0174).
+
+## Questions before MX1
+
+| # | Question | Recommended |
+|---|---|---|
+| 1 | The default rhythm | Buy once a year and switch once a year, with half-yearly and two-yearly beside it |
+| 2 | Money that arrives between two decisions | Waits in cash, which is what buying once a year means. The same plan with a standing order (it buys the stock last decided) is shown beside it |
+| 3 | The date of a yearly decision | The first trading day of January, with the best, median and worst month beside it |
+| 4 | The default of the currency | With the dollar, and "what the dollar did" as its own line |
+| 5 | The default diversification | None in the headline, and a purchase split at 20% as the ladder's next step |
+| 6 | When the tax is paid | At each sale, as an Israeli broker does. The exact search rests on it |
+| 7 | Cash between two holdings | Allowed, at 0% |
+| 8 | MX9 (vehicles and surtax) | Decide after MX7 |
+
+Decided unless the user says otherwise: the plan's first day always counts as a decision, so the first deposit does not wait for the calendar.
+
+## Left out
+- **Short selling, margin and options:** a ceiling with leverage is infinite.
+- **Daily decisions:** possible (about 9 s for 20 stocks over ten years) but meaningless, as the table of rhythms shows. Monthly is the finest rhythm.
+- **The least risky best plan:** a limit on the deepest fall ties every shekel to the others on every day. The fall is shown, not searched.
+- **Tax paid a year later** (a foreign broker): the money keeps working until it is paid, which ties legs together. The plan says it assumes tax at the sale.
+- **Forecasts:** nothing here is carried forward to the future.
