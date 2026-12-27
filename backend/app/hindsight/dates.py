@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 import numpy as np
+import numpy.typing as npt
 
 from app.hindsight.spec import Plan, Rhythm
 from app.models.bars import FloatArray, IntArray
@@ -32,7 +33,7 @@ class Nodes:
     #: Where a stock may be sold: the decisions, the last bars, the end (always the last).
     sells: IntArray
     #: Which of ``sells`` are decisions or the end; the others sell only a stock that stops there.
-    free: IntArray
+    free: npt.NDArray[np.bool_]
 
 
 def asked(rhythm: Rhythm, first: date, end: date) -> list[date]:
@@ -73,6 +74,9 @@ def nodes(plan: Plan) -> Nodes:
     if end <= paid.max():
         raise PlanError("The end date must be after the last deposit", "sell")
     known = open_days(plan.assets)
+    if end - known[-1] > MAX_STALE_DAYS:
+        last = EPOCH + timedelta(days=int(known[-1]))
+        raise PlanError(f"No stock has data after {last}: end the plan by then", "sell", last)
 
     def decisions(rhythm: Rhythm) -> IntArray:
         start = EPOCH + timedelta(days=first)
@@ -94,6 +98,5 @@ def nodes(plan: Plan) -> Nodes:
     money = np.zeros(len(days))
     amounts = np.array([d.amount for d in plan.deposits]) * (1.0 - plan.fees.deposit)
     np.add.at(money, np.searchsorted(days, paid), amounts)
-    at = np.searchsorted(days, out)
-    free = np.flatnonzero(np.isin(out, sells) | (out == end))
-    return Nodes(days, money, np.searchsorted(days, buys), at, free)
+    free = np.isin(out, sells) | (out == end)
+    return Nodes(days, money, np.searchsorted(days, buys), np.searchsorted(days, out), free)

@@ -189,16 +189,15 @@ def _held(plan: Plan, asset: AssetData, at: Nodes) -> npt.NDArray[np.bool_]:
     """``[i, j]``: a purchase on the i-th date may be sold on the j-th. A stock's last bar and the
     end sell it however short it was held."""
     sold = at.days[at.sells]
-    free = np.isin(np.arange(len(sold)), at.free)
     must = (sold == asset.days[-1]) | (sold == at.days[-1])
 
     def after(months: int) -> IntArray:
         bought = (EPOCH + timedelta(days=int(d)) for d in at.days[at.buys])
         return np.array([day_number(add_months(d, months)) for d in bought])[:, None]
 
-    can = np.broadcast_to(must | free, (len(at.buys), len(sold)))
+    can = np.broadcast_to(must | at.free, (len(at.buys), len(sold)))
     if plan.least_months:
-        can = must | (free & (sold >= after(plan.least_months)))
+        can = must | (at.free & (sold >= after(plan.least_months)))
     if plan.most_months:
         can = can & (sold <= after(plan.most_months))
     return can

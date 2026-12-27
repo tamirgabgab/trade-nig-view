@@ -110,7 +110,7 @@ def test_no_random_route_passes_the_best(case: tuple[Plan, CpiPath], seed: int) 
         for a in plan.assets
     ]
     row = {int(i): k for k, i in enumerate(at.buys)}
-    free = set(at.free.tolist())
+    free = np.flatnonzero(at.free)
     rng = np.random.default_rng(seed)
     best = find(plan, cpi).final
     for _ in range(40):
@@ -119,7 +119,7 @@ def test_no_random_route_passes_the_best(case: tuple[Plan, CpiPath], seed: int) 
             to = int(rng.integers(i + 1, len(money)))
             net = cash[i, to]
             if (k := row.get(i)) is not None and rng.random() < 0.8:
-                j = int(rng.choice(sorted(free)))
+                j = int(rng.choice(free))
                 got = stocks[int(rng.integers(len(stocks)))][k, j]
                 if got > 0:
                     to, net = int(at.sells[j]), got

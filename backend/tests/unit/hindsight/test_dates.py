@@ -73,7 +73,7 @@ def test_a_stock_counts_only_while_it_trades() -> None:
     sales = [day_of(d) for d in at.days[at.sells]]
     # The first day, the last bar of ``early``, and the end; only the middle one is not free.
     assert sales == [date(2020, 3, 17), date(2021, 5, 4), END]
-    assert at.free.tolist() == [0, 2]
+    assert at.free.tolist() == [True, False, True]
     # A stock whose last bar is a few days before the end is sold at the end, as in a Market plan.
     ending = nodes(Plan([bars(FIRST, date(2022, 5, 27))], [Deposit(FIRST, 1.0)], END))
     assert date(2022, 5, 27) not in [day_of(d) for d in ending.days]
@@ -103,3 +103,7 @@ def test_what_is_refused() -> None:
         nodes(Plan([a], [Deposit(FIRST, 0.0)], END))
     with pytest.raises(PlanError, match="after the last deposit"):
         nodes(Plan([a], [Deposit(END, 1.0)], END))
+    with pytest.raises(PlanError, match="No stock has data after 2022-06-01") as late:
+        nodes(Plan([a], [Deposit(FIRST, 1.0)], date(2022, 6, 9)))
+    assert (late.value.field, late.value.fix) == ("sell", END)
+    assert day_of(nodes(Plan([a], [Deposit(FIRST, 1.0)], date(2022, 6, 8))).days[-1]).day == 8
