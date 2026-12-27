@@ -230,13 +230,18 @@ past**: not a forecast, not a plan and not advice.
   them. **Add a whole list** adds a watchlist, an account's holdings (their names only) or a group of the symbol list.
   Up to 60; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
   prices, and the run says so.
-- **How often one may decide:** **Buy** and **Switch** each have a rhythm of their own: with every deposit, every month,
-  3 months, half year, year or two years, **Every so many months…** (**Buy: months between**, **Switch: months between**),
-  or once: **Switch** on **Never: hold to the end** only buys. **On the first trading day of** is the month a yearly decision
-  falls in, or **Counted from the first deposit**. The first deposit's day always counts, and a deposit between two
-  decisions waits in cash. This is the strongest input: the more often one may decide, the less the answer means.
+- **How often one may decide:** **Decide** on a calendar, or on the best days.
+  - On a calendar **Buy** and **Switch** each have a rhythm of their own: with every deposit, every month,
+    3 months, half year, year or two years, **Every so many months…** (**Buy: months between**, **Switch: months between**),
+    or once: **Switch** on **Never: hold to the end** only buys. **On the first trading day of** is the month a yearly decision
+    falls in, or **Counted from the first deposit**. The first deposit's day always counts. This is the strongest input: the
+    more often one may decide, the less the answer means.
+  - **A deposit between two decisions** waits in cash for the next one, or buys at once, on its own day, what the last one
+    chose for it: a standing order. With one a stock is sold on a buying day only.
+  - On the best days the days are searched too, among the first trading days of the months, with **Months apart, at least**
+    between two of them. The results show the same plan on the calendar beside it.
 - Four sections open on demand, each saying beside its title what it holds:
-  - **Limits:** **Hold at least (months)** and **Hold at most (months)**; 0 is no limit.
+  - **Limits:** how the money is split, and what else the choice is held to ([below](#the-limits)).
   - **Cash:** **Money that waits earns** nothing (as it opens), a yearly rate (**Cash % a year, before tax**) or the Bank of
     Israel's rate as it was (**Less, % a year** takes a spread off it). It is **Held in** a money-market fund, taxed as a
     security, or a bank deposit, taxed 15% on its interest; **The management fee is taken from cash too** unless unticked.
@@ -256,13 +261,16 @@ The answer, from the top:
 - One sentence, this run's warnings and **Assumptions**; the final sum, the net profit, the yearly return, and how far
   above an equal split and the S&P 500 it is.
 - **How sure it is.** "Exact: no other plan under these limits leaves more" when the search proved it; otherwise the most
-  any plan could leave. An account fee and a least commission are counted in the numbers but not in the search, so another
+  any plan could leave, and the answer is between the two. The best fixed weights are the best mix **found**, with no proof;
+  your own weights are not searched at all. With a limit on, the line also says what the same plan leaves without it, and
+  fixed weights are listed under it. An account fee and a least commission are counted in the numbers but not in the search, so another
   route may do a little better; with whole shares there is no such limit to show.
 - **My money over time:** the best route's line, painted by what was held ([below](#my-money-over-time)).
 - **From the deposits to the final sum:** what the prices, the dollar and the dividends added, and what each fee and tax took.
 - **The final numbers** of the best route beside an **equal split** (every deposit split between the stocks and held) and the
   **S&P 500** (every deposit in SPY, held), on the same deposits, costs and tax. Both buy on each deposit's own day, so
-  they can pass a route whose deposits wait long for a decision. **Yearly return, net** is the one fixed
+  they can pass a route whose deposits wait long for a decision. With a limit on, **No limit** is the best route of the same
+  plan without the limits (for the best days: the one on the calendar). **Yearly return, net** is the one fixed
   yearly return that leaves the same sum on the same deposits; hover a row for what it means.
 - **What each stock made**, with what the cash and the account's own fees did; the rows add up to the net profit.
 - **What was done, by date:** a row for every deposit, purchase, sale and move to cash, with its units, price, rate, costs,
@@ -274,6 +282,34 @@ The answer, from the top:
   money at the start, what was put in, the money just before the next deposit, and the net profit in shekels and out of
   that money, before and after inflation. They add up to the whole net profit. **By** cuts the plan by calendar year,
   quarter or month instead; with one deposit it opens by year.
+
+### The limits
+
+With no limit all the money goes to one stock at a time, as that is where the most is: a sum with no meaning but its
+size. The **Limits** hold the choice to something closer to a portfolio.
+
+![The Limits: a range for each stock, and a limit that does not go with it](img/planner-hindsight-limits.png)
+
+- **How the money is split:**
+  - **All of it in the best stock**, as it opens.
+  - **Each stock within a range:** **Each stock at least %** and **Each stock at most %**; the search picks the shares inside
+    it. **A range of its own for a stock** opens a row a stock (the name with **at least %** and **at most %**), and
+    **Same range for every stock** drops them. **The range is** of each purchase, so what grows is not sold for it, or of
+    the whole account, which is brought back inside it on every switch day by selling and buying.
+  - **My own weights:** the name of each stock with **weight %**, or **Split evenly**. What they leave of 100% stays in cash.
+  - **The best fixed weights:** the ones that would have left the most, each inside the range, in whole percents.
+- **The weights are kept** with new money only, which goes to what is under its weight, and nothing is sold (as it opens);
+  on every switch day, by selling and buying; on a switch day when some weight is **Off by more than, % of the account**; or
+  at each purchase only, and then every stock drifts. A stock that does not trade yet leaves its weight to the others.
+- **Limit the switches:** **Switches at most, each of the whole account.** Selling everything to buy another stock is one
+  switch, to cash too. With 0 the account stays in one stock to the end.
+- **Different stocks at most:** in the whole plan; 0 is no limit.
+- **Always invested: no waiting in cash:** the money is in stocks from the first day one may buy, in a bad year too.
+- **Hold at least (months)** and **Hold at most (months):** each purchase of a stock; 0 is no limit.
+- **A limit that does not go with another is disabled**, and the line under it says why and what to change. A switch moves
+  the whole account, for example, so the switches cannot be counted while the money is split.
+- Lots are sold in the order they were bought. When a later purchase was to be sold first, the account leaves a little less
+  than the search said, and the answer is shown as a range.
 
 ### My money over time
 
@@ -288,7 +324,8 @@ The answer, from the top:
 - **Scale:** on **Linear** the holdings of a day stand one on the other and add up to the line. On **Log** the same slope is
   the same yearly growth, but parts do not add up by eye, so the area has the colour of the largest holding and the strip
   under it shows every share. **Auto** picks log when the money is under a quarter of its top for half of the days.
-- **Equal split** and **S&P 500** add their lines, net, on the same deposits.
+- **Equal split** and **S&P 500** add their lines, net, on the same deposits; with a limit on, **No limit** (for the best days:
+  **Every 12 months**, or what you typed) adds the plan without it.
 - A triangle is a deposit and a dot is a purchase or a sale: a click on one opens its rows in **What was done, by date**. Where
   they would touch, zoom in to see them.
 - The pointer reads a day: the money, the profit so far, what was put in, what was held and what was done. Drag across the

@@ -750,7 +750,7 @@ def _limits_notes(plan: Plan) -> list[str]:
             {
                 "purchase": "Each purchase is split by the weights, and then every stock drifts",
                 "money": "New money goes to what is under its weight, and nothing is sold for it",
-                "always": "On every switch day what is over its weight is sold for what is under it",
+                "always": "On a switch day what is over its weight is sold for what is under it",
                 "band": "What is over its weight is sold for what is under it on a switch day "
                 f"when some weight is off by more than {fmt(100 * x.band, 'percent')}",
             }[x.keep]

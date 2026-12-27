@@ -59,7 +59,7 @@ const CHANGE: Record<Limit, string> = {
   invested: 'untick “Always invested”',
   holding: 'put both holding times at 0',
   range: 'put all the money in the best stock',
-  least: 'put every least share at 0',
+  least: 'put every “at least” at 0',
   kept: 'keep the range by each purchase',
   shares: 'put all the money in the best stock',
 };

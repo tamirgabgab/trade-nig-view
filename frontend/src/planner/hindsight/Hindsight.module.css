@@ -294,6 +294,10 @@
   cursor: pointer;
 }
 
+.shares > button {
+  margin: var(--space-2) 0 0;
+}
+
 .share {
   display: flex;
   align-items: center;

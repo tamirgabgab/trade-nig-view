@@ -22,7 +22,7 @@ from app.hindsight.free import solve_free, solve_held
 from app.hindsight.kept import solve_kept
 from app.hindsight.mix import best_shares, held_to, leaves, world
 from app.hindsight.route import Route, find
-from app.hindsight.spec import CASH, Limit, Limits, Plan, Rhythm
+from app.hindsight.spec import Limit, Limits, Plan, Rhythm
 from app.hindsight.split import solve_split, solve_standing
 from app.hindsight.subset import solve_subset
 from app.hindsight.table import Table, follow, table
@@ -258,6 +258,3 @@ def _percents(shares: tuple[float, ...], cash: int) -> IntArray:
 
 def _deposited(plan: Plan) -> float:
     return sum(d.amount for d in plan.deposits)
-
-
-assert CASH == -1  # noqa: S101 - cash is the last of every array of shares here

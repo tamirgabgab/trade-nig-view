@@ -23,7 +23,7 @@ on screen is the replay's.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import timedelta
 from itertools import pairwise
 from typing import Literal
@@ -31,13 +31,13 @@ from typing import Literal
 import numpy as np
 
 from app.hindsight.dates import Nodes
-from app.hindsight.legs import fund, legs
-from app.hindsight.spec import CASH, DEPOSIT_TAX, Keep, Order, Plan, Target
+from app.hindsight.legs import cash_taxes, fund, legs
+from app.hindsight.spec import CASH, Keep, Order, Plan, Target
 from app.hindsight.table import BoolArray
 from app.models.bars import FloatArray, IntArray
 from app.planner.deposits import EPOCH
 from app.planner.inflation import CpiPath
-from app.planner.market import Fees, TaxBase
+from app.planner.market import Fees
 
 #: The parts of a share moved at a time, in percents: all of it first; and at the end every size, as
 #: a band makes the sum jump.
@@ -98,10 +98,7 @@ def world(plan: Plan, at: Nodes, cpi: CpiPath) -> World:
         gain = leg.tax / taxes.gains if taxes.gains else np.zeros_like(leg.tax)
         see(a, (leg.net + leg.tax) / (1.0 - plan.fees.sell), gain - leg.loss)
     # Cash, from every node to every other.
-    own = replace(taxes, gains=DEPOSIT_TAX, base=TaxBase.NOMINAL) if plan.cash.deposit else taxes
-    if own.base is TaxBase.REAL:
-        own = replace(own, base=TaxBase.LAW)
-    each = np.arange(len(at.days))
+    own, each = cash_taxes(plan), np.arange(len(at.days))
     held = fund(plan, int(at.days[0]), int(at.days[-1]))
     cash = legs(held, at.days, each, each, fees=Fees(), taxes=own, cpi=cpi)
     between = np.ix_(trade, trade)

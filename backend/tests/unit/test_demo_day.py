@@ -1440,10 +1440,13 @@ def _set(key: str, *path: str | int, to: Any) -> Change:
 
 
 def _best(per: float = 1.5, even: float = 1.2, **more: Any) -> Callable[[Any], tuple[int, Any]]:
-    """The best route in hindsight: ``per`` times what is put in, whatever it is."""
+    """The best route in hindsight: ``per`` times what is put in, whatever it is; with limits,
+    ``_limited`` of it."""
 
     def answer(body: Any) -> tuple[int, Any]:
         put = body["deposits"][0]["amount"] + 10 * body["recurring"][0]["amount"]
+        if "limits" in body:
+            return _limited()(body)
         return 200, {
             "first": "2022-01-03",
             "end": "2026-12-11",
@@ -1464,6 +1467,41 @@ def _best(per: float = 1.5, even: float = 1.2, **more: Any) -> Callable[[Any], t
                 "year": [{"profit": 0.5 * put}],
             },
             **more,
+        }
+
+    return answer
+
+
+def _limited(
+    free: float = 2.0, bound: float = 1.6, share: float = 0.5, best: float = 1.5
+) -> Callable[[Any], tuple[int, Any]]:
+    """The same with a limit on: what the plan without it leaves, the bound, the first stock's share
+    after a sale, and what the best weights leave, in times what is put in."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        if "limits" not in body:
+            return _best()(body)
+        put = body["deposits"][0]["amount"] + 10 * body["recurring"][0]["amount"]
+        split = body["limits"].get("split", "one")
+        per = best if split == "best" else 1.5
+        return 200, {
+            "end": "2026-12-11",
+            "exact": False,
+            "bound": None if split in ("fixed", "best") else bound * put,
+            "route": {"deposited": put, "final": per * put},
+            "without": {"final": free * put},
+            "steps": [{"key": "price", "amount": (per - 1.0) * put}],
+            "actions": [
+                {"date": "2024-01-02", "kind": "sell"},
+                {"date": "2026-12-11", "kind": "sell"},
+            ],
+            "line": {
+                "dates": ["2022-01-03", "2024-01-02", "2026-12-11"],
+                "holdings": [
+                    {"name": "AAPL", "values": [put, share * put, put]},
+                    {"name": "Cash", "values": [put, (1.0 - share) * put, put]},
+                ],
+            },
         }
 
     return answer
@@ -2049,6 +2087,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2258 [MX3a]", _set(HINDSIGHT, to=_best(actions=[{"net": 1.0}])), "FAIL", "the last row"),
     ("2258 [MX3a]", _set(HINDSIGHT, to=_best(warnings=["they disagree"])), "FAIL", "disagree"),
     ("2267 [MX3b]", _set(HINDSIGHT, to=_best(per=1.6)), "FAIL", "does not end at the final sum"),
+    ("2277 [MX4]", _set(HINDSIGHT, to=_limited(free=1.4)), "FAIL", "leaves more than none"),
+    ("2277 [MX4]", _set(HINDSIGHT, to=_limited(bound=1.4)), "FAIL", "passes its bound"),
+    ("2277 [MX4]", _set(HINDSIGHT, to=_limited(share=0.6)), "FAIL", "a weight is not kept"),
+    ("2277 [MX4]", _set(HINDSIGHT, to=_limited(best=1.3)), "FAIL", "less than half and half"),
     (
         "2267 [MX3b]",
         _set(HINDSIGHT, to=_best(actions=[{"date": "2026-12-11", "net": 1.0}])),

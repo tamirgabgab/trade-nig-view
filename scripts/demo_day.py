@@ -1846,6 +1846,48 @@ def _hindsight_line(api: Api) -> str:
     )
 
 
+def _hindsight_limits(api: Api) -> str:
+    """The limits (MX4) on your bars: none of them leaves more than the plan without them or passes
+    its own bound, half in one stock and half in cash are kept so on every switch day, and the best
+    weights leave no less."""
+    plan = {**HINDSIGHT_PLAN, "switch": {"every_months": 12}}
+
+    def run(**limits: Any) -> dict[str, Any]:
+        got = api.post("/planner/hindsight", {**plan, "limits": limits})
+        final, moved = got["route"]["final"], sum(step["amount"] for step in got["steps"])
+        need(
+            abs(got["route"]["deposited"] + moved - final) < AGORA,
+            "with a limit the steps do not add up to the sum",
+        )
+        # The losses set off on the way may add a little to either.
+        need(final <= 1.005 * got["without"]["final"], "a limit leaves more than none")
+        need(got["bound"] is None or final <= got["bound"] + AGORA, "a limit passes its bound")
+        return got
+
+    ranged = run(split="range", most_pct=40)
+    run(split="range", most_pct=40, keep="always")
+    run(switches=1)
+    first = plan["assets"][0]["symbol"]
+    half = {"symbol": first, "weight_pct": 50}
+    given = run(split="fixed", keep="always", shares=[half])
+    line = given["line"]
+    held = {x["name"]: x["values"] for x in line["holdings"]}
+    for row in given["actions"]:
+        if row["kind"] == "sell" and row["date"] < given["end"]:
+            on = line["dates"].index(row["date"])
+            share = held[first][on] / sum(values[on] for values in held.values())
+            need(abs(share - 0.5) < TOLERANCE, "a weight is not kept on a switch day")
+    best = run(split="best", keep="always")
+    need(
+        best["route"]["final"] >= given["route"]["final"] * (1.0 - TOLERANCE),
+        "the best weights leave less than half and half",
+    )
+    return (
+        "a range, one switch and weights stay under the plan without them, "
+        f"{'exact' if ranged['exact'] else 'inside a range'}; the weights are kept"
+    )
+
+
 def _typed_back(api: Api) -> str:
     """What is solved, typed back (CR3): the deposits, the first day and the apartment's price."""
     path = "/planner/market"
@@ -2447,6 +2489,7 @@ CHECKS: list[Check] = [
     Check(
         "2267 [MX3b]", "its money over time, and its net profit between deposits", _hindsight_line
     ),
+    Check("2277 [MX4]", "its limits, and the weights of the portfolio", _hindsight_limits),
 ]
 
 

@@ -1248,7 +1248,7 @@ async function walkTase(page: Page, collect: Collect): Promise<void> {
   await expect(dialog).toBeHidden();
 }
 
-/** The Hindsight tab (MX3a): what each choice of its form shows, and a run's tables and files. */
+/** The Hindsight tab (MX3a, MX4): what each choice of its form shows, and a run's tables and files. */
 async function walkHindsight(planner: Locator, collect: Collect): Promise<void> {
   await planner.getByRole('tab', { name: 'Hindsight' }).click();
   const tab = planner.getByRole('tabpanel', { name: 'Hindsight' });
@@ -1282,6 +1282,25 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
     .getByRole('button', { name: '2022', exact: true })
     .click();
   await collect('Planner: Hindsight, a run');
+  // The limits, one way after another, and the best days.
+  const split = tab.getByLabel('How the money is split');
+  await split.selectOption('Each stock within a range');
+  await tab.getByText('A range of its own for a stock').click();
+  await tab.getByLabel('NVDA at most %').fill('30');
+  await collect('Planner: Hindsight, a range');
+  await split.selectOption('My own weights');
+  await tab.getByRole('button', { name: 'Split evenly' }).click();
+  await tab.getByLabel('The weights are kept').selectOption('band');
+  await tab.getByRole('button', { name: 'Run again' }).click();
+  await tab.getByRole('list', { name: 'The weights' }).waitFor({ timeout: 60_000 });
+  await collect('Planner: Hindsight, my own weights');
+  await split.selectOption('All of it in the best stock');
+  await tab.getByLabel('Limit the switches').check();
+  await collect('Planner: Hindsight, at most so many switches');
+  await tab.getByLabel('Limit the switches').uncheck();
+  await tab.getByLabel('Decide', { exact: true }).selectOption('best');
+  await collect('Planner: Hindsight, the best days');
+  await tab.getByLabel('Decide', { exact: true }).selectOption('calendar');
   // More deposits than a table holds: one line, and its button.
   await tab
     .getByLabel('Dates and amounts')

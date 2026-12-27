@@ -1637,6 +1637,17 @@ test('planner: the best route in hindsight', async ({ page }) => {
   await graph.getByLabel('S&P 500').check();
   await page.mouse.move(0, 0);
   await graph.screenshot(shot('planner-hindsight-graph'));
+  // A range, and what does not go with it (MX4).
+  await tab.locator('summary').filter({ hasText: 'Limits' }).click();
+  const limits = tab.locator('details').filter({ has: page.getByLabel('How the money is split') });
+  await limits.getByLabel('How the money is split').selectOption('Each stock within a range');
+  await limits.getByText('A range of its own for a stock').click();
+  await limits.getByLabel('AAPL at least %').fill('20');
+  await limits.getByLabel('AAPL at least %').blur();
+  await page.mouse.move(0, 0);
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await limits.scrollIntoViewIfNeeded();
+  await limits.screenshot(shot('planner-hindsight-limits'));
 });
 
 test('planner: the equity worlds', async ({ page }) => {

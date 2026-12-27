@@ -192,14 +192,17 @@ def _priced(
 def _first_prices(
     w: World, legs: _Legs, days: IntArray, box: _Box
 ) -> tuple[FloatArray, FloatArray]:
-    """The prices that are right when everything is sold on every decision: what each asset leaves
+    """The prices that are right when everything is sold on every switch day: what each asset leaves
     until the next one; over what a shekel is then worth, which is returned beside them."""
-    after = np.append(days[1:], len(w.days) - 1)
+    switches = np.append(np.flatnonzero(w.switches), len(w.days) - 1)
+    after = switches[np.searchsorted(switches[:-1], days, "right")]
     until = np.stack([legs.net[:, i, j] for i, j in zip(days, after, strict=True)])
-    until = np.maximum(until, legs.net[CASH, days, after][:, None] * (until <= 0.0))
+    until = np.where(until > 0.0, until, legs.net[CASH, days, after][:, None])
     grows = (box.best(until) * until).sum(axis=1)
-    sizes = np.cumprod(grows[::-1])[::-1]
-    return until / grows[:, None], sizes[:, None]
+    sizes = np.ones(len(w.days))
+    for k in range(len(days) - 1, -1, -1):
+        sizes[days[k]] = grows[k] * sizes[after[k]]
+    return until / grows[:, None], sizes[days, None]
 
 
 def _route(
@@ -215,7 +218,7 @@ def _route(
         net, loss = legs.net[:, i, i + 1 :], legs.loss[:, i, i + 1 :]
         value = net * worth[i + 1 :] + credit * loss * refund[i + 1 :] + extra[:, i, i + 1 :]
         value = np.where(net > 0.0, np.maximum(value, 0.0), 0.0)
-        top = float(value.max())
+        top = max(float(value.max()), NONE)
         worth[i] = top
         if sharp is not None:
             part = (value / top) ** (sharp - 1.0)
