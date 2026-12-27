@@ -8,7 +8,7 @@ import { DEFAULT_HINDSIGHT, NEW_EVERY, useHindsightStore } from '../../store/hin
 import { HINDSIGHT, SIDE } from '../../test/hindsightBody.ts';
 import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../../test/render.tsx';
 import { HindsightCompare, type HindsightRun } from './HindsightCompare.tsx';
-import { costs, ladderRows, often, rungs } from './hindsightCompare.ts';
+import { costs, ladderRows, often, rungs } from './hindsightCompared.ts';
 import { HindsightDeposits } from './HindsightDeposits.tsx';
 
 const START = '/api/planner/hindsight/compare/job';

@@ -34,7 +34,7 @@ import {
   type Cost,
   type Often,
   type Rung,
-} from './hindsightCompare.ts';
+} from './hindsightCompared.ts';
 
 /** A run on screen: what it was asked and its answer. */
 export interface HindsightRun {
