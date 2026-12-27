@@ -1,0 +1,99 @@
+"""The dates of a hindsight search (MX1, ADR 0279): when one may buy, and when one may sell.
+
+A decision falls on the first day at or after the one asked on which **every stock that trades
+around then has a bar**, so a mix of New York and Tel Aviv decides when both are open. A stock
+trades from its first bar to its last. The **nodes** are every day something can happen: a deposit
+(it goes into cash on its own day, a weekend too), a decision, the last bar of a stock that stops
+trading inside the plan, and the end.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+import numpy as np
+
+from app.hindsight.spec import Plan, Rhythm
+from app.models.bars import FloatArray, IntArray
+from app.planner.deposits import EPOCH, add_months, day_number
+from app.planner.market import MAX_STALE_DAYS, AssetData, PlanError
+
+
+@dataclass(frozen=True, slots=True)
+class Nodes:
+    """Day numbers, increasing, and the positions among them of the dates one may act on."""
+
+    days: IntArray
+    #: What is deposited on each, after the deposit fee.
+    money: FloatArray
+    buys: IntArray
+    #: Where a stock may be sold: the decisions, the last bars, the end (always the last).
+    sells: IntArray
+    #: Which of ``sells`` are decisions or the end; the others sell only a stock that stops there.
+    free: IntArray
+
+
+def asked(rhythm: Rhythm, first: date, end: date) -> list[date]:
+    """The calendar dates a rhythm names after ``first`` and before ``end``."""
+    if rhythm.every == 0:
+        return []
+    start = first
+    if rhythm.month is not None:
+        start = date(first.year + (first.month >= rhythm.month), rhythm.month, 1)
+        back = (start.year - first.year) * 12 + start.month - first.month
+        start = add_months(start, -(back // rhythm.every) * rhythm.every)
+    out: list[date] = []
+    k = 0
+    while (day := add_months(start, k * rhythm.every)) < end:
+        if day > first:
+            out.append(day)
+        k += 1
+    return out
+
+
+def open_days(assets: Sequence[AssetData]) -> IntArray:
+    """The days on which every stock between its first bar and its last has one."""
+    days, bars = np.unique(np.concatenate([a.days for a in assets]), return_counts=True)
+    firsts = np.sort([int(a.days[0]) for a in assets])
+    lasts = np.sort([int(a.days[-1]) for a in assets])
+    trading = np.searchsorted(firsts, days, "right") - np.searchsorted(lasts, days, "left")
+    return days[bars == trading]
+
+
+def nodes(plan: Plan) -> Nodes:
+    """Every node of a plan, checked."""
+    if not plan.assets or not plan.deposits:
+        raise PlanError("A plan needs at least one asset and one deposit")
+    if any(d.amount <= 0 for d in plan.deposits):
+        raise PlanError("Every deposit must be positive", "deposits")
+    paid = np.array([day_number(d.day) for d in plan.deposits], dtype=np.int64)
+    first, end = int(paid.min()), day_number(plan.end)
+    if end <= paid.max():
+        raise PlanError("The end date must be after the last deposit", "sell")
+    known = open_days(plan.assets)
+
+    def decisions(rhythm: Rhythm) -> IntArray:
+        start = EPOCH + timedelta(days=first)
+        wanted = [first, *(day_number(d) for d in asked(rhythm, start, plan.end))]
+        if rhythm.deposits:
+            wanted.extend(paid.tolist())
+        at = np.searchsorted(known, np.array(wanted, dtype=np.int64), "left")
+        days = np.unique(known[at[at < len(known)]])
+        return days[days < end]
+
+    buys, sells = decisions(plan.buy), decisions(plan.switch)
+    # A stock that stops trading inside the plan is sold on its last bar.
+    stops = np.array(
+        [d for a in plan.assets if first < (d := int(a.days[-1])) < end - MAX_STALE_DAYS],
+        dtype=np.int64,
+    )
+    out = np.unique(np.concatenate([sells, stops, [end]]))
+    days = np.unique(np.concatenate([paid, buys, out]))
+    money = np.zeros(len(days))
+    amounts = np.array([d.amount for d in plan.deposits]) * (1.0 - plan.fees.deposit)
+    np.add.at(money, np.searchsorted(days, paid), amounts)
+    at = np.searchsorted(days, out)
+    free = np.flatnonzero(np.isin(out, sells) | (out == end))
+    return Nodes(days, money, np.searchsorted(days, buys), at, free)
