@@ -22,7 +22,8 @@ purchase date beside the cost share.
 ## Decisions
 ### What was already there, and stays
 The sustainable amount, the targets that last, the horizon and the capital needed are not built again. The breakevens of
-appreciation, market return, mortgage rates and rent keep their numbers bit for bit.
+appreciation, market return, mortgage rates and rent keep their numbers bit for bit. Withdraw's solves keep theirs on the
+nominal, real and currency bases; by the law they move with the engine they are solved on.
 
 ### CR3 — solving over the engine
 - **No second model.** Every answer is found by running the plan itself at other values, with the grid and bisection of
@@ -80,5 +81,8 @@ One purchase, ₪4,000 a month, the published CPI and dollar rate:
 - A rule added to the account's taxes must state what it does to a unit's result on both costs, and gets its case in
   `test_withdraw_law.py`, which holds both engines to a scalar loop over the lots.
 - A date before the CPI's or the dollar rate's first value is refused where that index is read.
+- A plan by the law tracked before this change still opens and runs from today. Its saved fan and its share of worlds at the
+  save are of the old rule and are not made again, while from today is of the new one: to compare like with like, track it
+  again.
 - *Not chosen:* the law's base as the default (the user kept nominal); a list of purchases in Withdraw (a Market plan
   gives real lots); two inputs solved at once (the breakeven map draws one such pair).

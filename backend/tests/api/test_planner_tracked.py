@@ -103,6 +103,25 @@ def test_from_today_with_nothing_put_down_is_the_plan_as_saved(client: TestClien
     assert out["months_left"] == 120
 
 
+def test_a_plan_by_the_law_saved_before_the_purchase_date_runs_from_today(
+    client: TestClient,
+) -> None:
+    # CR4: a plan already tracked has no `bought`; it opens, takes a balance and runs from today.
+    saved = track(client, market={**PLAN.get("market", {}), "taxes": {"base": "law"}})
+    app: Any = client.app
+    store: DocumentStore = app.state.tracked_plans
+    found = store.get("Mine")
+    assert found is not None
+    document = cast("dict[str, Any]", found[1])
+    del document["plan"]["bought"]
+    revision, _ = store.put("Mine", saved["revision"], document)
+    middle = saved["bands"]["p50"][12]
+    assert put(client, "Mine", 12, middle, revision).status_code == 200
+    out = today(client)
+    assert (out["month"], out["survival_then"]) == (12, saved["survival"])
+    assert out["percentile"] == pytest.approx(50, abs=0.5)
+
+
 def test_from_today_after_the_median_path(client: TestClient) -> None:
     saved = track(client)
     revision = saved["revision"]
