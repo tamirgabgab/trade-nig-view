@@ -172,6 +172,7 @@
 }
 
 .controls label {
+  margin: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);

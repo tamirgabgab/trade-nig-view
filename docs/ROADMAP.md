@@ -1257,7 +1257,7 @@ prototype outside the repo; the models, the efforts and the questions before MX1
   money on every day, a name for every shekel and the final numbers; no screen (2026-12-27, ADR 0280)
 - [x] MX3a — The Planner's Hindsight tab: amounts in; the final sum, the equivalent yearly return and the other final numbers out; every purchase,
   sale and stay in cash by date; beside an equal split and the S&P 500 (2026-12-27, ADR 0281)
-- [ ] MX3b — The net money over time, linear or log, painted by what was held, a colour a name; the net profit between deposits
+- [x] MX3b — The net money over time, linear or log, painted by what was held, a colour a name; the net profit between deposits (2026-12-27, ADR 0282)
 - [ ] MX4 — The limits: a split of each purchase, a standing order, a number of switches or of stocks, free dates, a kept weight cap with its range
 - [ ] MX5 — The ladder of what was known in advance, how often and in which month, what each input costs, deposit plans of one total
 - [ ] MX6 — Other periods and lengths: a map, and every start in history

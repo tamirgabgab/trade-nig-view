@@ -173,7 +173,7 @@ export function HindsightResults({ result }: { result: HindsightResult }) {
         <HindsightChart
           line={result.line}
           actions={result.actions}
-          day={mark?.day ?? null}
+          mark={mark}
           onPick={(day) => {
             setPicked({ day, by: 'graph' });
           }}
@@ -241,14 +241,20 @@ function Actions({
   const [seen, setSeen] = useState(asked);
   if (asked !== seen) {
     setSeen(asked);
-    if (asked !== null && !rows.some((a) => a.date === asked.day)) {
+    // Any row of the day left out, and not only all of them: the trade of a deposit's day.
+    const hidden = (a: HindsightAction) =>
+      a.date === asked?.day && a.kind !== 'kept' && !rows.includes(a);
+    if (result.actions.some(hidden)) {
       setKinds('all');
       setName('');
     }
   }
   const table = useRef<HTMLDivElement>(null);
+  // Once a click: the page's effects run again each time it is shown.
+  const found = useRef<Mark | null>(null);
   useEffect(() => {
-    if (asked === null) return;
+    if (asked === null || asked === found.current) return;
+    found.current = asked;
     table.current?.querySelector('tr[aria-current]')?.scrollIntoView({ block: 'center' });
   }, [asked]);
   const still = result.actions.some((a) => a.kind === 'kept');

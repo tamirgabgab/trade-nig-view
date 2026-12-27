@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.api.jobs import Jobs
 from app.config import Settings
+from app.hindsight import line
 from app.hindsight.legs import legs
 from app.main import create_app
 from app.planner.data import AssetRequest, load_asset, official_usd_ils
@@ -127,22 +128,24 @@ def test_the_rows_can_be_followed(client: TestClient) -> None:
 
 def test_the_graph_and_the_profit_between_deposits(client: TestClient) -> None:
     got = run(client, cash={"rate_pct": 3})
-    line, route = got["line"], got["route"]
-    assert (line["dates"][0], line["dates"][-1]) == (got["first"], got["end"])
-    assert line["dates"] == sorted(set(line["dates"]))
-    assert {len(line[k]) for k in ("net", "put", "level", "even", "index")} == {len(line["dates"])}
-    assert line["net"][-1] == pytest.approx(route["final"])
-    assert (line["put"][-1], line["level"][0]) == (pytest.approx(route["deposited"]), 1.0)
-    assert line["net"][-1] / line["level"][-1] == pytest.approx(route["real"])
-    assert line["even"][-1] == pytest.approx(got["even"]["final"])
-    assert line["index"][-1] == pytest.approx(got["index"]["final"])
+    graph, route = got["line"], got["route"]
+    assert (graph["dates"][0], graph["dates"][-1]) == (got["first"], got["end"])
+    assert graph["dates"] == sorted(set(graph["dates"]))
+    assert {len(graph[k]) for k in ("net", "put", "level", "even", "index")} == {
+        len(graph["dates"])
+    }
+    assert graph["net"][-1] == pytest.approx(route["final"])
+    assert (graph["put"][-1], graph["level"][0]) == (pytest.approx(route["deposited"]), 1.0)
+    assert graph["net"][-1] / graph["level"][-1] == pytest.approx(route["real"])
+    assert graph["even"][-1] == pytest.approx(got["even"]["final"])
+    assert graph["index"][-1] == pytest.approx(got["index"]["final"])
     # What was held on a day is what the rows bought and did not sell yet.
-    at = {day: k for k, day in enumerate(line["dates"])}
-    values = {h["name"]: h["values"] for h in line["holdings"]}
-    assert line["holdings"][-1]["kind"] == "cash"
+    at = {day: k for k, day in enumerate(graph["dates"])}
+    values = {h["name"]: h["values"] for h in graph["holdings"]}
+    assert graph["holdings"][-1]["kind"] == "cash"
     for row in got["actions"]:
         k = at[row["date"]]
-        assert line["net"][k] == pytest.approx(row["net"])
+        assert graph["net"][k] == pytest.approx(row["net"])
         if row["kind"] == "buy":
             assert values[row["symbols"][0]][k] >= row["amount"] * (1 - 1e-9)
         if row["date"] != got["end"]:
@@ -154,6 +157,19 @@ def test_the_graph_and_the_profit_between_deposits(client: TestClient) -> None:
     assert len(between["deposits"]) == sum(r["kind"] == "deposit" for r in got["actions"])
     assert [r["since"][:4] for r in between["year"]] == [str(y) for y in range(2021, 2027)]
     assert {x for r in between["year"] for x in r["held"]} <= set(values)
+
+
+def test_a_thinned_line_keeps_the_day_of_every_row(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(line, "PARTS", 5)
+    got = run(client, assets=[{"symbol": "SPY"}], recurring=[], buy={"every_months": 1},
+              switch={"every_months": 1})  # fmt: skip
+    drawn = dict(zip(got["line"]["dates"], got["line"]["net"], strict=True))
+    assert len(drawn) < 200
+    assert any(r["kind"] in ("kept", "stayed") for r in got["actions"])
+    for row in got["actions"]:
+        assert drawn[row["date"]] == pytest.approx(row["net"])
 
 
 def test_a_decision_that_changed_nothing_has_a_row(client: TestClient) -> None:

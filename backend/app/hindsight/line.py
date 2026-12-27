@@ -13,6 +13,7 @@ over the CPI of its own day, so it adds up too.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import Literal
@@ -52,18 +53,18 @@ class Stretch:
     real_change: float | None
 
 
-def drawn(done: Replay) -> IntArray:
+def drawn(done: Replay, rows: Collection[int]) -> IntArray:
     """The columns of ``done`` a graph needs: every day of a short plan; of a long one its falls and
-    its tops, each day something was done on and the day before it."""
+    its tops, the days of the table's ``rows`` and the day before each."""
     n = len(done.days)
     if n <= 2 * PARTS:
         return np.arange(n)
-    acted = np.array([x.day for x in done.actions], dtype=np.int64) - int(done.days[0])
+    said = np.array([*rows], dtype=np.int64) - int(done.days[0])
     ends = np.linspace(0, n, PARTS + 1).astype(np.int64).tolist()
     parts = [(a, done.net[a:b]) for a, b in pairwise(ends)]
     low = [a + int(np.argmin(x)) for a, x in parts]
     high = [a + int(np.argmax(x)) for a, x in parts]
-    return np.unique(np.concatenate([[0, n - 1], low, high, acted, np.maximum(acted - 1, 0)]))
+    return np.unique(np.concatenate([[0, n - 1], low, high, said, np.maximum(said - 1, 0)]))
 
 
 def stretches(done: Replay, cpi: CpiPath, by: Cut) -> list[Stretch]:

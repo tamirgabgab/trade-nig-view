@@ -325,7 +325,7 @@ class HoldingOut(BaseModel):
 
 class LineOut(BaseModel):
     """The route over time, for a graph (``app.hindsight.line.drawn``): a value a day, or a long
-    plan's falls, tops and every day something was done on."""
+    plan's falls, tops and the day of every row of ``actions``."""
 
     dates: list[dt.date]
     net: list[float] = Field(description="What everything would leave if sold at the day's close")
@@ -554,9 +554,10 @@ def _actions(done: Replay, plan: Plan) -> list[ActionOut]:
 
 
 def _line(
-    done: Replay, even: Replay, index: Replay | None, cpi: CpiPath, names: Sequence[str]
-) -> LineOut:
-    at = drawn(done)
+    done: Replay, even: Replay, index: Replay | None, cpi: CpiPath, names: Sequence[str],
+    actions: Sequence[ActionOut],
+) -> LineOut:  # fmt: skip
+    at = drawn(done, {day_number(a.date) for a in actions})
     level = cpi.at(done.days[at]) / float(cpi.at(int(done.days[0])))
     money = done.values.sum(axis=1)
     holdings = [
@@ -709,6 +710,7 @@ def _run(
         )
     even = replay(plan, even_split(plan), cpi, lambda share: tick(0.7 + 0.2 * share))
     index = _index(plan, body, service, universe, cpi, fx, warnings)
+    actions = _actions(done, plan)
     tick(1.0)
     bound = None if plan.whole_shares else max(best.bound, done.final)
     return HindsightResponse(
@@ -723,8 +725,8 @@ def _run(
             HindsightStep(key=cast("Step", k), amount=float(x.sum())) for k, x in done.steps.items()
         ],
         stocks=_stocks(done, names),
-        actions=_actions(done, plan),
-        line=_line(done, even, index, cpi, names),
+        actions=actions,
+        line=_line(done, even, index, cpi, names, actions),
         between=_between(done, cpi, names),
         fx_source=None if fx is None else fx.source,
         usd_ils_last=rate_on(fx, day_number(end)),

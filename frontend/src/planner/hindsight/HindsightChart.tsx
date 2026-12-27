@@ -68,17 +68,18 @@ interface Fill {
  * My money over time (MX3b, ADR 0282): the best route's line, painted by what was held. On a linear
  * scale a day's holdings are stacked and add up to the line. On a log scale, where parts do not add
  * up by eye, the area has the colour of the largest one and a strip under it shows every share.
- * A click on a mark asks for its day's rows (`onPick`); `day` is the one marked.
+ * A click on a mark asks for its day's rows (`onPick`); `mark` is the day marked, a new object each
+ * time it is asked for.
  */
 export function HindsightChart({
   line,
   actions,
-  day,
+  mark,
   onPick,
 }: {
   line: HindsightLine;
   actions: readonly HindsightAction[];
-  day: string | null;
+  mark: { day: string } | null;
   onPick: (day: string) => void;
 }) {
   const [box, W] = useChartWidth();
@@ -138,10 +139,12 @@ export function HindsightChart({
     const ticks = (log ? logTicks(low, top, 6) : niceTicks(low, top, 5)).filter(
       (t) => y(t) > TOP + 6 && y(t) < bottom - 6,
     );
-    return { y, ticks };
+    return { y, low, ticks };
   };
+  // Room at both ends for a whole mark.
+  const edge = (last - first) * 0.008;
   const view = usePageChart({
-    domain: [first, last],
+    domain: [first - edge, last + edge],
     data: `${String(line.net.at(-1))}|${String(line.net.length)}`,
     width: W,
     // The left axis as wide as its widest label (UT1).
@@ -153,12 +156,20 @@ export function HindsightChart({
     }),
   });
   const { plot, x } = view;
-  const { y, ticks } = axisOf(view.from, view.to);
+  const marked = mark === null ? null : dayOf(mark.day);
+  const [seen, setSeen] = useState(mark);
+  if (mark !== seen) {
+    setSeen(mark);
+    // A day out of the window zoomed to is shown by the whole graph.
+    if (marked !== null && (marked < view.from || marked > view.to)) view.reset();
+  }
+  const { y, low, ticks } = axisOf(view.from, view.to);
   const right = W - RIGHT;
   const xOf = (i: number) => x(days[i] ?? 0);
 
+  /** A line; what a log scale has no place for (an account a fee emptied) runs along its foot. */
   const path = (values: readonly number[]) =>
-    values.map((v, i) => `${i === 0 ? 'M' : 'L'}${px(xOf(i))},${px(y(v))}`).join('');
+    values.map((v, i) => `${i === 0 ? 'M' : 'L'}${px(xOf(i))},${px(y(Math.max(v, low)))}`).join('');
   /** What was put in holds until the next deposit. */
   const steps = put
     .map((v, i) => (i === 0 ? `M${px(xOf(i))},${px(y(v))}` : `H${px(xOf(i))}V${px(y(v))}`))
@@ -214,7 +225,7 @@ export function HindsightChart({
     },
   });
 
-  const read = nearestIndex(days, view.hover ?? (day === null ? last : dayOf(day)));
+  const read = nearestIndex(days, view.hover ?? marked ?? last);
   const date = line.dates[read] ?? '';
   const now = total[read] ?? 0;
   const inHand = parts.filter((part) => (part.values[read] ?? 0) > 0);
@@ -350,12 +361,12 @@ export function HindsightChart({
           {run.part.name}
         </text>
       ))}
-      {day !== null && (
+      {marked !== null && (
         <line
           className={own.picked}
           data-png="skip"
-          x1={x(dayOf(day))}
-          x2={x(dayOf(day))}
+          x1={x(marked)}
+          x2={x(marked)}
           y1={TOP}
           y2={bottom}
         />

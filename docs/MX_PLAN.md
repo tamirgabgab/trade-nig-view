@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **MX1, MX2 and MX3a done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md) and
-  [0281](adr/0281-the-hindsight-tab.md)): the search, the replay and the Planner's Hindsight tab. Next: MX3b, the pictures.
+- Status: **MX1, MX2, MX3a and MX3b done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
+  [0281](adr/0281-the-hindsight-tab.md) and [0282](adr/0282-the-money-over-time-and-between-deposits.md)): the search, the replay, the Planner's Hindsight tab and its pictures. Next: MX4, the limits.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -30,7 +30,7 @@ Contents: [what exists](#what-exists-and-what-is-missing) · [the algorithm](#th
 | Rolling starts and a win map | `app/planner/study.py`, `PlannerWinMap.tsx` | The same for a search instead of a fixed mix |
 | Background runs with progress and Cancel | `app/api/jobs.py` | — |
 | A graph over time with Auto, Linear and Log | `EquityChart.tsx`, `plotScale.ts`. The Planner's own graph (`PlannerLinesChart.tsx`) is linear, three lines at most | A graph painted by what was held |
-| Colours that tell names apart | Four in each theme (`--color-series-1` to `4`) | Twelve in each theme, and one of the user's own for any name |
+| Colours that tell names apart | Four in each theme (`--color-series-1` to `4`; twelve since MX3b) | Twelve in each theme, and one of the user's own for any name |
 | **Which stock, when to buy and when to switch** | Nothing. The backtest's hindsight ceiling only decides a strategy's own reversals | **This phase** |
 
 ## The algorithm
@@ -326,12 +326,13 @@ MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can r
 - The user's answers: cash at 0%; beside an equal split and the S&P 500; the form opens with no stock; only the last form is kept; deposits in shekels or dollars.
 - The plain ways buy on each deposit's own day, so they can pass a route whose deposits wait for a decision. Moved to MX5: the graph of the deposits before a run.
 
-### MX3b — the pictures
+### MX3b — the pictures (done 2026-12-27, ADR 0282)
 - One new graph, `HindsightChart.tsx`, on the page-chart kit (`ChartFrame`, `usePageChart`, `plotScale`), so the zoom, the PNG and the keys are the app's. The canvas
   chart is not used: this is a Planner graph.
 - Eight more `--color-series` tokens in each theme, checked by the contrast tests there are; the picker is the one the drawings use.
 - **Done when:** the parts of the area add up to the line on every date, the net line does not jump at a switch by more than the commissions, the profits between deposits add
   up to the net profit, and the graph can be read with the colours off.
+- The user's answers: the scale opens on Auto; the equal split and the S&P 500 are off until asked for; with one deposit the profit is cut by year.
 
 ### MX4 — the limits
 - `split.py`, `account.py`, `subset.py`, `priced.py`. The range's lower end is always a route the replay ran.

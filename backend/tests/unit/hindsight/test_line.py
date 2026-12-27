@@ -123,22 +123,23 @@ def test_money_in_cash_is_named_and_a_day_of_it_is_not() -> None:
 
 def test_a_short_plan_is_drawn_from_every_day(many: tuple[Replay, CpiPath]) -> None:
     done, _ = many
-    assert drawn(done).tolist() == list(range(len(done.days)))
+    assert drawn(done, ()).tolist() == list(range(len(done.days)))
 
 
-def test_a_long_plan_keeps_its_falls_its_tops_and_every_deed(
+def test_a_long_plan_keeps_its_falls_its_tops_and_every_row(
     many: tuple[Replay, CpiPath], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     done, _ = many
     monkeypatch.setattr(line, "PARTS", 40)
-    at = drawn(done)
+    decided = int(done.days[501])  # a decision that did nothing has a row too
+    at = drawn(done, {decided, *(x.day for x in done.actions)})
     assert (np.diff(at) > 0).all()
     assert (at[0], at[-1]) == (0, len(done.days) - 1)
     kept = set(at.tolist())
     acted = {x.day - int(done.days[0]) for x in done.actions}
-    assert acted <= kept
+    assert acted | {500, 501} <= kept
     assert {max(d - 1, 0) for d in acted} <= kept
-    assert len(at) <= 2 * 40 + 2 * len(acted) + 2
+    assert len(at) <= 2 * 40 + 2 * len(acted) + 4
     assert int(np.argmin(done.net)) in kept
     assert int(np.argmax(done.net)) in kept
     # Nowhere does the drawn line leave the days between two kept ones: they lie inside its parts.

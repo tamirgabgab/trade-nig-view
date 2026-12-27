@@ -1,4 +1,6 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { Activity } from 'react';
+
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { HindsightRequest } from '../../api/hindsight.ts';
@@ -231,6 +233,37 @@ describe('HindsightResults', () => {
     expect(screen.getByLabelText('Show')).toHaveValue('deposits');
     expect(marked()).toEqual(['Deposit']);
     expect(screen.getByText(/^04\/01\/2021 · Net/)).toBeVisible();
+  });
+
+  it('a trade on a deposit’s day is shown too, when deposits alone were (review)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<HindsightResults result={HINDSIGHT} />);
+    await user.selectOptions(screen.getByLabelText('Show'), 'Deposits');
+    const graph = screen.getByRole('img', { name: /^My money over time/ });
+    const bought = graph.querySelector('[data-mark="trade"]');
+    if (bought) fireEvent.click(bought);
+    const marked = [...table('What was done, by date').querySelectorAll('tr[aria-current]')];
+    expect(marked.map((r) => r.children[1]?.textContent)).toEqual(['Deposit', 'Buy']);
+  });
+
+  it('goes to the row once a click, not each time the page is shown again (review)', () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <HindsightResults result={HINDSIGHT} />
+      </Activity>
+    );
+    const { rerender } = render(page('visible'));
+    const graph = screen.getByRole('img', { name: /^My money over time/ });
+    const sale = graph.querySelectorAll('[data-mark="trade"]')[1];
+    if (sale) fireEvent.click(sale);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    rerender(page('hidden'));
+    rerender(page('visible'));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    if (sale) fireEvent.click(sale);
+    expect(scroll).toHaveBeenCalledTimes(2);
+    scroll.mockRestore();
   });
 
   it('says how sure the most is', () => {

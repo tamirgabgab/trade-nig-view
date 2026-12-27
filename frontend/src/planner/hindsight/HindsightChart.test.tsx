@@ -15,17 +15,21 @@ beforeEach(() => {
 
 function chart(changes: Partial<typeof LINE> = {}) {
   const onPick = vi.fn();
-  render(
+  const drawn = (mark: { day: string } | null) => (
     <HindsightChart
       line={{ ...LINE, ...changes }}
       actions={HINDSIGHT.actions}
-      day={null}
+      mark={mark}
       onPick={onPick}
-    />,
+    />
   );
+  const { rerender } = render(drawn(null));
   const svg = screen.getByRole('img', { name: /^My money over time/ });
+  const mark = (day: string) => {
+    rerender(drawn({ day }));
+  };
   const series = (name: string) => [...svg.querySelectorAll(`[data-series="${name}"]`)];
-  return { svg, series, onPick };
+  return { svg, series, onPick, mark };
 }
 
 describe('HindsightChart', () => {
@@ -83,6 +87,40 @@ describe('HindsightChart', () => {
     await user.selectOptions(screen.getByLabelText('The line'), 'real');
     // 100,000 over a CPI of 1.11, and what was put in over each day's own.
     expect(screen.getByText(/Net, real ₪90,090.09 · Profit \+₪30,381.35/)).toBeVisible();
+  });
+
+  it('on a log scale runs a line that reached zero along the foot, and draws the rest of it', async () => {
+    const user = userEvent.setup();
+    const { series } = chart({ even: [49_900, 0, 0, 75_000, 75_000, 80_000] });
+    await user.click(screen.getByLabelText('Equal split'));
+    await user.selectOptions(screen.getByLabelText('Scale'), 'Log');
+    const d = series('Equal split')[0]?.getAttribute('d') ?? '';
+    expect(d).not.toMatch(/NaN|Infinity/);
+    expect(d.match(/L/g)).toHaveLength(5);
+  });
+
+  it('shows the whole graph again for a marked day out of the zoom, and only then', () => {
+    const { svg, mark } = chart();
+    // jsdom draws nothing and has no pointer capture: a client x is the SVG's px.
+    const plot = svg as unknown as SVGSVGElement;
+    plot.getBoundingClientRect = () => ({ left: 0, width: 640 }) as DOMRect;
+    plot.setPointerCapture = () => undefined;
+    plot.releasePointerCapture = () => undefined;
+    const zoomed = () => screen.queryByRole('button', { name: /^Reset zoom/ }) !== null;
+    const zoom = () => {
+      fireEvent.pointerDown(svg, { button: 0, clientX: 300 });
+      fireEvent.pointerMove(svg, { clientX: 620 });
+      fireEvent.pointerUp(svg, { clientX: 620 });
+      expect(zoomed()).toBe(true);
+    };
+    zoom(); // from the middle of 2022 on
+    mark('2023-01-03');
+    expect(zoomed()).toBe(true);
+    mark('2021-01-04');
+    expect(zoomed()).toBe(false);
+    zoom();
+    mark('2021-01-04'); // the same day, asked for again
+    expect(zoomed()).toBe(false);
   });
 
   it('has no S&P 500 to ask for when it could not be read', () => {
