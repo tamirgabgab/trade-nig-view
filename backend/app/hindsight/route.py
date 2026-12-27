@@ -39,7 +39,7 @@ matters here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 
 import numpy as np
@@ -47,7 +47,7 @@ import numpy.typing as npt
 
 from app.hindsight.dates import Nodes, nodes
 from app.hindsight.legs import Legs, cash_legs, legs
-from app.hindsight.spec import CASH, Order, Plan
+from app.hindsight.spec import CASH, Order, Plan, Target
 from app.models.bars import FloatArray, IntArray
 from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.inflation import CpiPath
@@ -82,17 +82,22 @@ class Route:
     deposited: float
     #: What is left at the end, everything sold, each sale taxed by itself.
     final: float
-    #: No plan under the same limits can leave more, however its losses are set off.
-    bound: float
+    #: No plan under the same limits can leave more, however its losses are set off (None: not
+    #: known).
+    bound: float | None
     holdings: list[Holding]
     #: The same route as what to do on each date, for the replay.
     orders: list[Order]
     #: No purchase of a stock (or of cash) is sold before an earlier purchase of it.
     in_order: bool
+    #: Instead of ``orders``: the shares the account is brought to on each day (MX4).
+    targets: list[Target] = field(default_factory=list[Target])
+    #: The fixed shares found or given, by stock, cash last.
+    weights: tuple[float, ...] | None = None
 
     @property
     def exact(self) -> bool:
-        return self.bound <= self.final * (1.0 + 1e-9)
+        return self.bound is not None and self.bound <= self.final * (1.0 + 1e-9)
 
 
 @dataclass(slots=True)
@@ -173,7 +178,7 @@ def find(plan: Plan, cpi: CpiPath) -> Route:
     most = Market.empty(shape), Market.empty(shape)
     for a, asset in enumerate(plan.assets):
         leg = legs(asset, at.days, at.buys, at.sells, fees=plan.fees, taxes=plan.taxes, cpi=cpi)
-        can = _held(plan, asset, at)
+        can = held_long(plan, asset, at)
         leg = Legs(np.where(can, leg.net, 0.0), np.where(can, leg.loss, 0.0))
         taken[asset.foreign].add(a, leg)
         most[asset.foreign].add(a, leg, credit)
@@ -190,7 +195,7 @@ def find(plan: Plan, cpi: CpiPath) -> Route:
     )
 
 
-def _held(plan: Plan, asset: AssetData, at: Nodes) -> npt.NDArray[np.bool_]:
+def held_long(plan: Plan, asset: AssetData, at: Nodes) -> npt.NDArray[np.bool_]:
     """``[i, j]``: a purchase on the i-th date may be sold on the j-th. A stock's last bar and the
     end sell it however short it was held."""
     day, sold = at.days[at.sells], at.sells_for

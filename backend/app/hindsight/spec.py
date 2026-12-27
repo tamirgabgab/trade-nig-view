@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Literal
 
 from app.planner.capital_gains import Rule
 from app.planner.deposit_rules import Rates
@@ -60,6 +61,39 @@ class Cash:
     managed: bool = True
 
 
+#: How the money is split: all of it in the best stock; a share of each stock inside a range, which
+#: the search picks; shares given; or the best fixed shares, which the search finds.
+Split = Literal["one", "range", "fixed", "best"]
+#: What keeps the shares. At a purchase alone (then each stock drifts); with new money, which goes
+#: to what is under its share, and nothing is sold; on every switch day, by selling and buying; or
+#: on one where some share is off by more than the band.
+Keep = Literal["purchase", "money", "always", "band"]
+
+
+@dataclass(frozen=True, slots=True)
+class Limits:
+    """What the choice is held to (MX4, ADR 0283). Nothing unless said: the most there is."""
+
+    split: Split = "one"
+    #: Each stock's least and most share, by the plan's order (``range``), or its share, in
+    #: ``least`` (``fixed``). What they leave is in cash.
+    least: tuple[float, ...] = ()
+    most: tuple[float, ...] = ()
+    #: A range is of each purchase, or (``always``) of the whole account on every switch day.
+    keep: Keep = "money"
+    band: float = 0.05
+    #: The most times the whole account is sold to go elsewhere (None: no limit).
+    switches: int | None = None
+    #: The most different stocks in the whole plan (0: no limit).
+    stocks: int = 0
+    #: What is deposited between two buying days buys at once the stock its last one chose for it.
+    standing: bool = False
+    #: Months at least between two days of trade, which are then any (0: the plan's rhythms).
+    apart: int = 0
+    #: No waiting in cash once one may buy.
+    invested: bool = False
+
+
 @dataclass(frozen=True, slots=True)
 class Plan:
     assets: Sequence[AssetData]
@@ -83,6 +117,7 @@ class Plan:
     #: held, however short.
     least_months: int = 0
     most_months: int = 0
+    limits: Limits = Limits()
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,3 +132,16 @@ class Order:
     #: turned into shekels first.
     dollars: bool = False
     share: float = 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class Target:
+    """On ``day``, after its sales, the money in hand goes to the stocks that are under their share
+    of the account; with ``sell`` what is over its share is sold for it first."""
+
+    day: int
+    #: By stock, cash last; they add up to 1.
+    weights: tuple[float, ...]
+    sell: bool = False
+    #: Sell only when some share is off by more than this.
+    band: float = 0.0

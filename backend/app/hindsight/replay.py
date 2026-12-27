@@ -16,7 +16,9 @@ replay's.
 3. *Sales* due that day. A sale's units leave the stock's lots in the order they were bought (first
    in, first out). It pays the commission and its own tax.
 4. *Purchases*, by the orders. A trade costs its commission, a share of it or the least one. With
-   whole shares what does not buy one waits in cash until the next purchase.
+   whole shares what does not buy one waits in cash until the next purchase. On a day with a
+   *target* (MX4) the money in hand goes to what is under its share of the account instead, after
+   the sales of what is over it when the target sells (:class:`_Aim`).
 5. *A month's end:* the management fee's share of every stock, and the flat fee, first out of cash
    and then of every stock. As in the Market plan these sales pay no commission, and their gain is
    taxed when the rest of the lot is sold. With whole shares both come out of cash, and what is
@@ -55,7 +57,7 @@ from typing import Literal
 import numpy as np
 
 from app.hindsight.route import Route
-from app.hindsight.spec import CASH, DEPOSIT_TAX, Order, Plan
+from app.hindsight.spec import CASH, DEPOSIT_TAX, Order, Plan, Target
 from app.models.bars import FloatArray, IntArray
 from app.planner.capital_gains import Paid, YearResults, first_in, settle, taxable
 from app.planner.deposit_rules import Rates
@@ -63,6 +65,7 @@ from app.planner.deposits import EPOCH, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import (
     DAYS_PER_YEAR,
+    MAX_STALE_DAYS,
     PlanError,
     TaxBase,
     dividend_rate,
@@ -165,6 +168,11 @@ class _Account:
         self.price = self.close * self.rate
         self.foreign = np.array([*(a.foreign for a in plan.assets), False])
         self.keep = np.where(self.foreign, 1.0 - plan.conversion, 1.0)
+        end = int(days[-1])
+        #: The day each stock is sold at the latest: the end, or its last bar when it stops before.
+        self.leaves = [
+            int(a.days[-1]) if a.days[-1] < end - MAX_STALE_DAYS else end for a in plan.assets
+        ]
         self.lost = np.array([*(dividend_rate(a, plan.taxes.dividend) for a in plan.assets), 0.0])
         # The lots, in the order they were bought: whose, the units, the cost as paid and over the
         # index of its day, and what the fee sales already brought.
@@ -316,6 +324,22 @@ class _Account:
         saved, self.withheld = self.withheld - owed, owed
         self.steps["set_off"][CASH] += saved
         return saved
+
+    def would_leave(self, units: FloatArray, d: int) -> tuple[float, float]:
+        """The shekels and the dollars that selling ``units`` of each stock and of cash would leave,
+        less their commissions and what the year then owes."""
+        if not units.any():
+            return 0.0, 0.0
+        year, withheld = replace(self.year), self.withheld
+        left = [0.0, 0.0]
+        for asset in [a for a in (*range(len(units) - 1), CASH) if units[a] > 0.0]:
+            sale, _, results = self.priced(asset, float(units[asset]), d)
+            self.note(year, results)
+            if not (asset == CASH and self.plan.cash.deposit):
+                withheld += sale.tax
+            left[int(self.foreign[asset])] += sale.net
+        owed, _ = self.due(year)
+        return left[0] + withheld - owed, left[1]
 
     # ------------------------------------------------------------ buying
 
@@ -510,17 +534,18 @@ class _Account:
 
 
 def replay(
-    plan: Plan, orders: Sequence[Order], cpi: CpiPath, tick: Callable[[float], None] | None = None
-) -> Replay:
-    """Run ``plan``'s deposits on ``orders`` (see the module docstring); ``tick`` hears the share
-    done at every month's end."""
+    plan: Plan, orders: Sequence[Order], cpi: CpiPath, tick: Callable[[float], None] | None = None,
+    *, targets: Sequence[Target] = (),
+) -> Replay:  # fmt: skip
+    """Run ``plan``'s deposits on ``orders`` and ``targets`` (see the module docstring); ``tick``
+    hears the share done at every month's end."""
     put: dict[int, float] = defaultdict(float)
     for x in plan.deposits:
         put[day_number(x.day)] += x.amount
     first, end = min(put), day_number(plan.end)
     days = np.arange(first, end + 1, dtype=np.int64)
     account = _Account(plan, cpi, days)
-    todays = _by_day(orders, account)
+    todays, aims = _by_day(orders, account), {x.day: x for x in targets}
     month_end = set(month_ends(first, end).tolist())
     shape = (len(account.keep), len(days))
     night, values, net = np.zeros(shape), np.zeros(shape), np.zeros(len(days))
@@ -532,7 +557,7 @@ def replay(
             before[d] = account.worth(d)
         if last:  # what was held to the end
             values[:, d] = account.held() * account.price[:, d]
-        hand = _trade(account, d, put.get(day, 0.0), todays[day], last=last)
+        hand = _trade(account, d, put.get(day, 0.0), todays[day], aims.get(day), last=last)
         if last:
             net[d] = hand
             break
@@ -575,14 +600,18 @@ def _by_day(orders: Sequence[Order], account: _Account) -> dict[int, list[Order]
     return todays
 
 
-def _trade(account: _Account, d: int, put: float, orders: list[Order], *, last: bool) -> float:
+def _trade(
+    account: _Account, d: int, put: float, orders: list[Order], aim: Target | None, *, last: bool
+) -> float:
     """The day's deposit, sales and purchases; the shekels in hand after the sales."""
     fee = put * account.plan.fees.deposit
     if put:
         account.steps["deposit_fee"][CASH] -= fee
         account.actions.append(Action(int(account.days[d]), "deposit", CASH, put, commission=fee))
-    shekels, sales = _sales(account, d, orders, last=last)
+    shekels, sales = _sales(account, d, orders, last=last, spare=aim is not None)
     shekels += put - fee
+    if aim is not None and not last:
+        return _aim(account, d, shekels, sales, aim)
     keep = 1.0 - account.plan.conversion
     dollars = sum(x.net for x in sales.values())
     free = max(dollars - max(-shekels, 0.0) / keep, 0.0)  # a tax that is owed comes first
@@ -611,12 +640,126 @@ def _trade(account: _Account, d: int, put: float, orders: list[Order], *, last: 
     return shekels
 
 
+#: The steps that find the level a target brings the account to, and how close is there.
+STEPS_TO_LEVEL, CLOSE = 60, 1e-13
+
+
+class _Aim:
+    r"""The account on a day with a target. With :math:`V_a` what is held and :math:`w_a` its share,
+    there is one level :math:`L` at which the stocks under :math:`w_a L` are bought up to it, those
+    over it are sold down to it (when the target sells), and what the purchases cost is what is in
+    hand after the sales and their tax. More in hand buys more and a lower level sells more, so it
+    is found between nothing and all there is."""
+
+    def __init__(
+        self, account: _Account, d: int, shekels: float, dollars: float, aim: Target
+    ) -> None:
+        self.account, self.d, self.shekels, self.dollars = account, d, shekels, dollars
+        self.keep = 1.0 - account.plan.conversion
+        self.price = account.price[:, d]
+        self.held = account.held()
+        self.values = self.held * self.price
+        self.weights = np.array(aim.weights)
+        whole = float(self.values.sum())
+        off = np.abs(self.values / whole - self.weights).max() if whole > 0.0 else 0.0
+        self.sells = aim.sell and bool(off > aim.band)
+        self.most = max(whole + shekels + dollars, 0.0)
+
+    def over(self, level: float) -> FloatArray:
+        """The units to sell for a level."""
+        if not self.sells:
+            return np.zeros(len(self.values))
+        above = np.maximum(self.values - self.weights * level, 0.0)
+        units = above / np.where(self.price > 0.0, self.price, 1.0)
+        return np.where(units > CLOSE * self.held, np.minimum(units, self.held), 0.0)
+
+    def cost(self, level: float) -> FloatArray:
+        """What bringing the others up to it costs."""
+        under = np.maximum(self.weights * level - self.values, 0.0)
+        return under + self.account.commission(under, self.account.plan.fees.buy, self.d)
+
+    def spare(self, level: float) -> float:
+        """What is left in hand, in shekels, after the sales and the purchases of a level."""
+        home, dollars = self.account.would_leave(self.over(level), self.d)
+        cost = self.cost(level)
+        abroad = self.account.foreign
+        left = self.dollars + dollars - float(cost[abroad].sum())
+        return (
+            self.shekels + home - float(cost[~abroad].sum())
+            + (left * self.keep if left > 0.0 else left / self.keep)
+        )  # fmt: skip
+
+    def level(self) -> float:
+        """False position, the end that stays halved (Illinois)."""
+        low, high = 0.0, self.most
+        at_low, at_high = self.spare(low), self.spare(high)
+        while at_high > 0.0 and high > 0.0:  # a loss that saves tax leaves more than there was
+            low, at_low, high = high, at_high, high * 1.25
+            at_high = self.spare(high)
+        level = high
+        for _ in range(STEPS_TO_LEVEL):
+            if at_low <= 0.0 or high - low <= CLOSE * high:
+                break
+            level = (low * at_high - high * at_low) / (at_high - at_low)
+            now = self.spare(level)
+            if abs(now) <= CLOSE * high:
+                break
+            if now > 0.0:
+                low, at_low, at_high = level, now, at_high / 2.0
+            else:
+                high, at_high, at_low = level, now, at_low / 2.0
+        return level
+
+
+def _aim(
+    account: _Account, d: int, shekels: float, sales: dict[int, Action], target: Target
+) -> float:
+    """Bring the account to the shares of ``target`` as far as it may (:class:`_Aim`); the shekels
+    in hand after the sales."""
+    aim = _Aim(account, d, shekels, sum(x.net for x in sales.values()), target)
+    level = aim.level()
+    units = aim.over(level)
+    if account.plan.whole_shares:
+        units[:CASH] = np.minimum(np.ceil(units[:CASH]), aim.held[:CASH])
+    everyone = [*range(len(units) - 1), CASH]
+    for asset in [a for a in everyone if units[a] > 0.0]:
+        sale = account.sell(asset, float(units[asset]), d)
+        account.leave(asset, float(units[asset]))
+        account.actions.append(sale)
+        if account.foreign[asset]:
+            sales[asset] = sale
+        else:
+            shekels += sale.net
+    if units.any():
+        shekels += account.true_up()
+    cost = aim.cost(level)
+    # Dollars buy the dollar stocks first, and what they leave is turned into shekels.
+    dollars = sum(x.net for x in sales.values())
+    abroad = np.where(account.foreign, cost, 0.0)
+    straight = abroad * min(dollars / float(abroad.sum()), 1.0) if abroad.any() else abroad
+    left = dollars - float(straight.sum())
+    shekels = account.settle_up(shekels + left - account.convert(sales, left), d)
+    cost = np.where(account.foreign, (cost - straight) / aim.keep, cost)
+    share = shekels / float(cost.sum()) if cost.any() else 0.0
+    rest = shekels
+    for asset in [a for a in everyone if cost[a] + straight[a] > 0.0]:
+        home = float(cost[asset]) * share
+        rest -= home
+        if asset == CASH:
+            account.wait(home, d, int(account.days[-1]))
+        else:
+            rest += account.buy(asset, home, float(straight[asset]), d, account.leaves[asset])
+    if rest > DUST * max(shekels, 1.0):
+        account.wait(rest, d, NEXT)
+    return shekels
+
+
 def _sales(
-    account: _Account, d: int, orders: list[Order], *, last: bool
+    account: _Account, d: int, orders: list[Order], *, last: bool, spare: bool = False
 ) -> tuple[float, dict[int, Action]]:
     """What is due that day: the shekels it left, less a tax the year owes again (they may be below
     zero), and the sales that left dollars."""
-    buying = any(o.asset != CASH and not o.dollars for o in orders)
+    buying = spare or any(o.asset != CASH and not o.dollars for o in orders)
     due = account.due_today(int(account.days[d]), everything=last, spare=buying)
     shekels, sales = 0.0, dict[int, Action]()
     for asset, held in due.items():

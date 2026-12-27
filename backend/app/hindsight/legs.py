@@ -37,7 +37,7 @@ is not a gain: cash never loses, and is never a loss to the tax.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
 import numpy as np
@@ -71,6 +71,8 @@ class Legs:
     net: FloatArray
     #: The taxable loss, positive (0 for a gain).
     loss: FloatArray
+    #: The tax taken off ``net``.
+    tax: FloatArray = field(default_factory=lambda: np.zeros(0))
 
 
 def legs(
@@ -90,7 +92,7 @@ def legs(
     a = replace(asset, **{k: getattr(asset, k)[kept] for k in ("days", "close", "factor", "fx")})
     shape = (len(buys), len(sells))
     if len(a.days) == 0:
-        return Legs(np.zeros(shape), np.zeros(shape))
+        return Legs(np.zeros(shape), np.zeros(shape), np.zeros(shape))
     if not np.all(np.isfinite(a.fx)):
         day = EPOCH + timedelta(days=int(a.days[np.argmin(np.isfinite(a.fx))]))
         raise PlanError(f"No exchange rate for {a.symbol} on {day}")
@@ -129,9 +131,11 @@ def legs(
     else:
         result = proceeds - indexed
     can = can_buy[:, None] & can_sell & (days[sells] > days[buys][:, None])
+    tax = taxes.gains * np.maximum(result, 0.0)
     return Legs(
-        np.where(can, sold - taxes.gains * np.maximum(result, 0.0), 0.0),
+        np.where(can, sold - tax, 0.0),
         np.where(can, np.maximum(-result, 0.0), 0.0),
+        np.where(can, tax, 0.0),
     )
 
 
