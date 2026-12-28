@@ -222,6 +222,12 @@ describe('HindsightKnown (MX7)', () => {
 });
 
 describe('HindsightPicker (MX7)', () => {
+  const stock = (symbol: string) => ({
+    symbol,
+    currency: 'USD' as const,
+    dividendYield: 0,
+    withheld: 0,
+  });
   const symbols = () => useHindsightStore.getState().form.stocks.map((s) => s.symbol);
   const open = async () => {
     stubApi({ '/api/planner/hindsight/lists': { body: LISTS } });
@@ -254,6 +260,33 @@ describe('HindsightPicker (MX7)', () => {
     expect(screen.queryByLabelText('From')).toBeNull();
   });
 
+  it('adds every stock of an index at once, with what that asks of the first run', async () => {
+    const members = Array.from({ length: 503 }, (_, k) => ({
+      symbol: k === 0 ? 'AAPL' : `S${String(k)}`,
+      name: 'x',
+      kind: 'Energy',
+    }));
+    const index = { name: 'S&P 500', as_of: '2026-08-18', members };
+    stubApi({ '/api/planner/hindsight/lists': { body: [index, LISTS[1]] } });
+    useHindsightStore.setState({
+      form: { ...DEFAULT_HINDSIGHT, stocks: [{ ...stock('AAPL'), dividendYield: 2 }] },
+    });
+    renderWithQuery(<HindsightStocks />);
+    const user = userEvent.setup();
+    await screen.findByRole('option', { name: 'S&P 500 (503)' });
+    // Whole ETFs are not an index: their groups are already in the list.
+    expect(screen.queryByRole('option', { name: /ETFs in New York/ })).toBeNull();
+    expect(screen.queryByText(/The first run of a day/)).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Add a whole list'), 'index:S&P 500');
+    expect(symbols()).toHaveLength(503);
+    // The one that was there stays as it was.
+    expect(useHindsightStore.getState().form.stocks[0]?.dividendYield).toBe(2);
+    expect(screen.getByText(/^503 of at most 600\./)).toBeVisible();
+    expect(screen.getByText(/The first run of a day .* about 6 minutes/)).toBeVisible();
+    await user.click(press('Clear the stocks'));
+    expect(symbols()).toEqual([]);
+  });
+
   it('does not run the plan on Enter in its search', async () => {
     const submit = vi.fn((event: { preventDefault: () => void }) => {
       event.preventDefault();
@@ -273,12 +306,7 @@ describe('HindsightPicker (MX7)', () => {
   });
 
   it('adds no more than the plan can hold', async () => {
-    const many = Array.from({ length: MOST_STOCKS - 1 }, (_, k) => ({
-      symbol: `S${String(k)}`,
-      currency: 'USD' as const,
-      dividendYield: 0,
-      withheld: 0,
-    }));
+    const many = Array.from({ length: MOST_STOCKS - 1 }, (_, k) => stock(`S${String(k)}`));
     useHindsightStore.setState({ form: { ...DEFAULT_HINDSIGHT, stocks: many } });
     const user = await open();
     expect(press('Add all shown')).toBeDisabled();

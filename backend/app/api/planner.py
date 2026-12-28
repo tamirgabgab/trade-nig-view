@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import zoneinfo
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, replace
 from http import HTTPStatus
 from typing import Annotated, Literal, Self, cast
@@ -900,9 +900,11 @@ def load_mix(
     universe: Universe,
     first: int,
     tick: Tick = no_tick,
+    skip: Callable[[str, DataUnavailableError], None] | None = None,
 ) -> tuple[list[LoadedAsset], FxSeries | None, list[str]]:
     """The assets of a request with their shekel rates, the rate series when a dollar asset
-    uses it, and warnings (``first`` is the plan's first day); ``tick`` hears the share loaded."""
+    uses it, and warnings (``first`` is the plan's first day); ``tick`` hears the share loaded.
+    With ``skip`` an asset that cannot be read is told to it and left out, not refused."""
     warnings: list[str] = []
     requests = [_request(a) for a in body.assets]
     dollars = any(asset_info(universe, r).currency == "USD" for r in requests)
@@ -910,7 +912,12 @@ def load_mix(
     fx = usd_ils(service, macro, universe, source) if body.use_fx and dollars else None
     assets: list[LoadedAsset] = []
     for k, r in enumerate(requests):
-        assets.append(load_asset(service, universe, r, fx))
+        try:
+            assets.append(load_asset(service, universe, r, fx))
+        except DataUnavailableError as exc:
+            if skip is None:
+                raise
+            skip(r.symbol, exc)
         tick((k + 1) / len(requests))
     if fx is not None:
         warnings.extend(fx.warnings)

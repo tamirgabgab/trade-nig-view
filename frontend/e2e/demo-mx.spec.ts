@@ -578,4 +578,23 @@ test('hindsight: could it have been known, and stocks picked from an index (MX7)
       await expect(rules.getByText('No stock rose')).toHaveCount(0);
     },
   );
+
+  await demoStep(
+    page,
+    '2306',
+    'Every stock of an index in one choice, instead of typing them one by one, and a run of them',
+    async () => {
+      const chosen = tab.getByRole('list', { name: 'The stocks to choose from' });
+      await tab.getByRole('button', { name: 'Clear the stocks' }).click();
+      await expect(chosen).toHaveCount(0);
+      // The E2E data's index has four stocks; the real one has 503.
+      await tab.getByLabel('Add a whole list').selectOption({ label: 'S&P 500 (4)' });
+      await expect(chosen.getByRole('listitem')).toHaveCount(4);
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      await expect(tab.getByText('The inputs changed since this run.')).toHaveCount(0, {
+        timeout: 60_000,
+      });
+      await expect(tab.getByRole('table', { name: 'What was done, by date' })).toBeVisible();
+    },
+  );
 });

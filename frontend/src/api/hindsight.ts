@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+
 import { apiGet, apiPost, checked, isRecord } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 import type { components } from './schema.ts';
@@ -96,16 +98,21 @@ export const hindsightKnown = (
     watch,
   );
 
-/** The lists the stocks may be picked from (MX7): today's indices, and whole ETFs. */
-export const hindsightLists = (signal: AbortSignal) =>
-  apiGet(
-    '/planner/hindsight/lists',
-    (body) => {
-      if (!Array.isArray(body)) throw new Error('Unexpected /api/planner/hindsight/lists');
-      return body as HindsightList[];
-    },
-    { signal },
-  );
+/** The lists the stocks may be picked from (MX7): today's indexes, and whole ETFs. */
+export const useHindsightLists = () =>
+  useQuery({
+    queryKey: ['planner', 'hindsight', 'lists'],
+    queryFn: ({ signal }) =>
+      apiGet(
+        '/planner/hindsight/lists',
+        (body) => {
+          if (!Array.isArray(body)) throw new Error('Unexpected /api/planner/hindsight/lists');
+          return body as HindsightList[];
+        },
+        { signal },
+      ),
+    staleTime: Infinity,
+  });
 
 /** Every deposit a form asks for, before a run (MX5), until today at the latest. */
 export const hindsightDeposits = (request: DepositsRequest, signal: AbortSignal) =>

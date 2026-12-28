@@ -150,7 +150,7 @@ def run_periods(
     span = found[-1].span.shift - found[0].span.shift
     return PeriodsResponse(
         of=body.of,
-        stocks=len(body.assets),
+        stocks=len(own.plan.assets),
         periods=[_period(x) for x in found],
         left_out=[LeftOut(shift=x.shift, years=x.years, why=why) for x, why in left_out],
         step=min((b.shift - a.shift for a, b in pairwise(spans)), default=1)

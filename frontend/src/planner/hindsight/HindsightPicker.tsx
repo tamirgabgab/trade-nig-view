@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { hindsightLists } from '../../api/hindsight.ts';
+import { useHindsightLists } from '../../api/hindsight.ts';
 import { Button } from '../../components/Button.tsx';
 import { formatDay } from '../../components/calendar.ts';
 import { format } from '../../components/formatNumber.ts';
@@ -41,11 +40,7 @@ export function HindsightPicker({
 }
 
 function Lists({ picked, onAdd, onRemove }: Parameters<typeof HindsightPicker>[0]) {
-  const { data, error } = useQuery({
-    queryKey: ['planner', 'hindsight', 'lists'],
-    queryFn: ({ signal }) => hindsightLists(signal),
-    staleTime: Infinity,
-  });
+  const { data, error } = useHindsightLists();
   const [name, setName] = useState('');
   const [kind, setKind] = useState('');
   const [query, setQuery] = useState('');

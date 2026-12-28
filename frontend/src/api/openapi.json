@@ -27209,7 +27209,7 @@
               "$ref": "#/components/schemas/AssetIn"
             },
             "type": "array",
-            "maxItems": 60,
+            "maxItems": 600,
             "minItems": 1,
             "title": "Assets"
           },
@@ -28857,7 +28857,7 @@
               "$ref": "#/components/schemas/AssetIn"
             },
             "type": "array",
-            "maxItems": 60,
+            "maxItems": 600,
             "minItems": 1,
             "title": "Assets"
           },
@@ -42758,7 +42758,7 @@
               "$ref": "#/components/schemas/AssetIn"
             },
             "type": "array",
-            "maxItems": 60,
+            "maxItems": 600,
             "minItems": 1,
             "title": "Assets"
           },
@@ -46752,7 +46752,7 @@
               "$ref": "#/components/schemas/AssetIn"
             },
             "type": "array",
-            "maxItems": 60,
+            "maxItems": 600,
             "minItems": 1,
             "title": "Assets"
           },
@@ -58604,7 +58604,7 @@
               "$ref": "#/components/schemas/ShareIn"
             },
             "type": "array",
-            "maxItems": 60,
+            "maxItems": 600,
             "title": "Shares"
           },
           "keep": {
@@ -68142,7 +68142,7 @@
               "$ref": "#/components/schemas/AssetIn"
             },
             "type": "array",
-            "maxItems": 60,
+            "maxItems": 600,
             "minItems": 1,
             "title": "Assets"
           },

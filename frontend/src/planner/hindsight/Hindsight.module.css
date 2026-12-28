@@ -64,8 +64,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  /* A whole index is hundreds of them. */
+  max-height: 14rem;
   margin: var(--space-3) 0 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
 }
 

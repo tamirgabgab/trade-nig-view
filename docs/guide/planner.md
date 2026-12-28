@@ -229,12 +229,15 @@ past**: not a forecast, not a plan and not advice.
   - **All the deposits:** with more than one, a bar for each on its day, how many there are and their total, before
     anything is run. They are drawn until today at the latest, as a run ends on the last day with prices.
 - **Stocks and ETFs:** **Tickers to add** takes one or many, with a comma or a space between them; Enter or **Add stocks** adds
-  them. **Add a whole list** adds a watchlist, an account's holdings (their names only) or a group of the symbol list.
+  them. **Add a whole list** adds every stock of the S&P 500 or of the Nasdaq-100 in one choice, a watchlist, an account's holdings
+  (their names only) or a group of the symbol list.
   **Pick from an index or ETFs** opens lists to tick names in: today's S&P 500 and Nasdaq-100, and whole ETFs of New York and
   Tel Aviv. **From** picks the list, **Kind** a sector or a group, **Find a name or a ticker** a name; **Add all shown** adds what is
   left on screen, when it fits; **Close the lists** closes them. An index's list is today's, so picking from it is already knowing who did well.
-  Up to 60; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
-  prices, and the run says so.
+  Up to 600, so both indexes fit; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
+  prices, and the run says so. With more than 60 stocks the first run of a day reads the prices of all of them, a few minutes, and a stock with
+  no prices, or with a week or more missing, is left out: the run names it. If the price source stops in the middle, what was read is kept:
+  run again to go on.
 - **How often one may decide:** **Decide** on a calendar, or on the best days.
   - On a calendar **Buy** and **Switch** each have a rhythm of their own: with every deposit, every month,
     3 months, half year, year or two years, **Every so many months…** (**Buy: months between**, **Switch: months between**),
@@ -340,7 +343,7 @@ times go on until it.
 - **Separate periods:** two starts a month apart are nearly the same days, so a hundred starts of five years in fifteen
   years of history are about three periods. The page says the number: with few of them the spread says little.
 - Neither says anything about the choice of the stocks: they were picked today, knowing how they did.
-- A plan whose search is long has fewer starts and lengths, so that it ends in minutes.
+- A plan whose search is long, or with more than 60 stocks, has fewer starts and lengths, so that it ends in minutes.
 
 ### Could it have been known
 

@@ -54,6 +54,8 @@ SCHEDULES = (12, 6, 3, 1)
 SPLIT = 0.005
 #: From so many groups of stocks on, picking the best one takes long.
 MANY = 1000
+#: And from so many stocks on: an account that holds all of them takes seconds a run.
+MANY_STOCKS = 60
 
 Input = Literal[
     "plan", "deposit_fee", "commissions", "management", "monthly", "conversion", "whole_shares",
@@ -93,7 +95,8 @@ def heavy(plan: Plan) -> bool:
     """Whether a search of ``plan`` takes seconds: it tries plan after plan."""
     x = plan.limits
     kept = x.split == "range" and x.keep == "always"
-    return x.split == "best" or kept or (x.stocks > 0 and comb(len(plan.assets), x.stocks) > MANY)
+    groups = x.stocks > 0 and comb(len(plan.assets), x.stocks) > MANY
+    return x.split == "best" or kept or groups or len(plan.assets) > MANY_STOCKS
 
 
 def _free(plan: Plan) -> Plan:

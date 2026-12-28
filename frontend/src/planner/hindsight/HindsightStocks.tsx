@@ -1,17 +1,26 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
 
+import { useHindsightLists } from '../../api/hindsight.ts';
 import { useSymbols } from '../../api/market.ts';
 import { useShownWatchlists } from '../../api/watchlists.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { format } from '../../components/formatNumber.ts';
 import panel from '../../components/IndicatorSettingsPanel.module.css';
-import { MOST_STOCKS, useHindsightStore, type HindsightStock } from '../../store/hindsightStore.ts';
+import {
+  MOST_STOCKS,
+  TYPED_STOCKS,
+  useHindsightStore,
+  type HindsightStock,
+} from '../../store/hindsightStore.ts';
 import styles from '../Planner.module.css';
 import { percent } from '../plannerFormat.ts';
 import own from './Hindsight.module.css';
 import { HindsightPicker } from './HindsightPicker.tsx';
+
+/** As many as the free price source gives in a minute (`YahooProvider`: 2 a second). */
+const STOCKS_A_MINUTE = 100;
 
 /** What was copied from Market with the stock, said beside its name: nothing is hidden. */
 function terms(stock: HindsightStock): string {
@@ -31,6 +40,8 @@ export function HindsightStocks() {
   const [left, setLeft] = useState(0);
   const lists = useShownWatchlists() ?? [];
   const universe = useSymbols().data ?? [];
+  // An index has a day it was read on; the other lists are the groups below.
+  const indexes = useHindsightLists().data?.filter((l) => l.as_of !== null) ?? [];
   const groups = [...new Set(universe.map((s) => s.group))].filter((g) => g !== '');
   const add = (symbols: readonly string[]) => {
     const have = new Set(stocks.map((s) => s.symbol));
@@ -88,14 +99,24 @@ export function HindsightStocks() {
           value=""
           onChange={(event) => {
             const [kind, name = ''] = event.target.value.split(/:(.*)/s);
-            add(
+            const members =
               kind === 'list'
-                ? (lists.find((l) => l.name === name)?.sections.flatMap((s) => s.symbols) ?? [])
-                : universe.filter((s) => s.group === name).map((s) => s.symbol),
-            );
+                ? lists.find((l) => l.name === name)?.sections.flatMap((s) => s.symbols)
+                : (kind === 'index'
+                    ? indexes.find((l) => l.name === name)?.members
+                    : universe.filter((s) => s.group === name)
+                  )?.map((s) => s.symbol);
+            add(members ?? []);
           }}
         >
-          <option value="">Choose a watchlist, holdings or a group</option>
+          <option value="">Choose an index, a watchlist, holdings or a group</option>
+          <optgroup label="Every stock of an index, as it is today">
+            {indexes.map((list) => (
+              <option key={list.name} value={`index:${list.name}`}>
+                {list.name} ({format(list.members.length, 'count')})
+              </option>
+            ))}
+          </optgroup>
           <optgroup label="Watchlists and holdings">
             {lists.map((list) => (
               <option key={list.name} value={`list:${list.name}`}>
@@ -156,6 +177,13 @@ export function HindsightStocks() {
               Clear the stocks
             </Button>
           </p>
+          {stocks.length > TYPED_STOCKS && (
+            <p className={styles.note}>
+              The first run of a day reads the prices of all of them, about{' '}
+              {format(Math.ceil(stocks.length / STOCKS_A_MINUTE), 'count')} minutes. A stock with no
+              prices is left out, and the run says which.
+            </p>
+          )}
         </>
       )}
     </Card>

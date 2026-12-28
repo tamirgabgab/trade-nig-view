@@ -9,8 +9,10 @@ import { fxField } from './fxChoice.ts';
 import { issuerOf, sameKinds, type PlannerForm } from './plannerStore.ts';
 import { useSettingsStore } from './settingsStore.ts';
 
-/** The Planner's most stocks and deposits (`MixIn.assets`, `MAX_DEPOSITS`). */
-export const MOST_STOCKS = 60;
+/** The most stocks and deposits of a run (`MOST_STOCKS`, `MAX_DEPOSITS`). */
+export const MOST_STOCKS = 600;
+/** More than this is a whole index and not a typed list (`TYPED`). */
+export const TYPED_STOCKS = 60;
 export const MOST_DEPOSITS = 2000;
 export const MOST_ROWS = 20;
 
