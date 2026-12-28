@@ -19,7 +19,7 @@ from app.hindsight.route import find
 from app.hindsight.spec import CASH, Cash, Limits, Order, Rhythm, Surtax
 from app.hindsight.summary import summarise
 from app.planner.capital_gains import LossRules
-from app.planner.deposits import EPOCH, Deposit
+from app.planner.deposits import EPOCH, Deposit, day_number
 from app.planner.income_tax import tax_year, year_tax
 from app.planner.market import AssetData, TaxBase, Taxes
 from tests.unit.hindsight.test_replay import FLAT, PLAIN, START, adds_up, order, path, pays, total
@@ -204,9 +204,7 @@ def test_a_surtax_with_no_cash_is_paid_out_of_the_stock(whole: bool) -> None:
         taxes=Taxes(dividend=0.0), surtax=surtax(),
     )  # fmt: skip
     done = replay(plan, [order(START, 0, end)], FLAT)
-    year = np.searchsorted(
-        done.days, np.datetime64("2016-01-01").astype("datetime64[D]").astype(int)
-    )
+    year = day_number(date(2016, 1, 1)) - int(done.days[0])
     paid = total(done, "dividends")
     assert paid > 50_000.0
     assert done.values[:, year].sum() < done.values[:, year - 2].sum()
