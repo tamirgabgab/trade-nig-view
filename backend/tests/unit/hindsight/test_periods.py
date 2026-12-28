@@ -14,6 +14,7 @@ from app.hindsight.dates import open_days
 from app.hindsight.replay import Replay, replay
 from app.hindsight.search import search
 from app.hindsight.spec import CASH, Limits, Plan, Rhythm
+from app.hindsight.summary import summarise
 from app.hindsight.timing import best_days, in_shekels, worth
 from app.models.bars import FloatArray, IntArray
 from app.planner.deposits import EPOCH, Deposit, add_months, day_number
@@ -152,7 +153,10 @@ def test_each_period_is_the_plan_asked_by_itself() -> None:
     assert heard == sorted(heard)
     for x in found[::4]:
         there = at(x.span.shift, x.span.end)[0]
-        assert x.route.final == pytest.approx(alone(there, cpi).final, rel=1e-12)
+        done = alone(there, cpi)
+        assert x.route.final == pytest.approx(done.final, rel=1e-12)
+        s = summarise(done, cpi)
+        assert (x.route.yearly, x.route.yearly_real) == pytest.approx((s.yearly, s.yearly_real))
         assert x.trading == sum(a.days[0] <= day_number(x.span.start) <= a.days[-1]
                                 for a in plan.assets)  # fmt: skip
     # The plan's own length from every month: its own start is one, and equals the plan.
@@ -180,6 +184,20 @@ def test_only_periods_with_prices_and_not_too_many(monkeypatch: pytest.MonkeyPat
     assert len(periods.start_spans(heavy, known)) <= periods.FEW_STARTS
     assert {s.shift % 24 for s in periods.map_spans(heavy, known)} == {0}
     assert {s.years for s in periods.map_spans(heavy, known)} <= {*periods.FEW_LENGTHS}
+
+
+def test_a_start_needs_a_rate_and_an_index() -> None:
+    """Months that cannot run would only make the ones that can fewer."""
+    plan, _ = sparse(0)
+    plan = replace(plan, end=date(2016, 12, 5), deposits=plan.deposits[:3])
+    known, abroad = date(2019, 12, 31), plan.assets[0]
+    from_ = int(abroad.days[200])
+    unknown = replace(abroad, fx=np.where(abroad.days < from_, np.nan, 3.5))
+    dollar = replace(plan, assets=[unknown, *plan.assets[1:]])
+    first = min(day_number(s.start) for s in periods.start_spans(dollar, known))
+    assert from_ <= first < from_ + 31
+    later = min(day_number(s.start) for s in periods.map_spans(plan, known, since=from_))
+    assert from_ <= later < from_ + 366
 
 
 def test_a_period_that_cannot_run_is_left_out() -> None:

@@ -5,6 +5,7 @@ one of those periods by itself, with its route and when its money had better bee
 from __future__ import annotations
 
 import datetime as dt
+from itertools import pairwise
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
@@ -33,10 +34,9 @@ from app.hindsight.replay import replay
 from app.hindsight.search import search
 from app.hindsight.spec import Plan
 from app.hindsight.split import even_split
-from app.hindsight.summary import Summary
 from app.macro.service import MacroService
 from app.models.settings import Planner
-from app.planner.data import Macro
+from app.planner.data import HISTORICAL_FROM, Macro
 from app.planner.deposits import add_months, months_between
 from app.planner.inflation import CpiPath
 from app.planner.market import PlanError
@@ -78,6 +78,7 @@ class PeriodsResponse(BaseModel):
     of: Literal["map", "starts"]
     stocks: int
     periods: list[PeriodOut] = Field(description="Those that could run, by start and then length")
+    step: int = Field(description="Months between two starts")
     separate: float | None = Field(
         description="About how many of the starts do not overlap (`starts` alone)"
     )
@@ -115,7 +116,7 @@ def _period(x: periods.Period) -> PeriodOut:
     )  # fmt: skip
 
 
-def _sum(x: Summary) -> SumOut:
+def _sum(x: periods.Left) -> SumOut:
     return SumOut(final=x.final, yearly=x.yearly, yearly_real=x.yearly_real)
 
 
@@ -130,8 +131,10 @@ def run_periods(
             there = plan_on(moved(body, shift, end), got, macro)
             return there.plan, there.cpi
 
-        spans = periods.map_spans if body.of == "map" else periods.start_spans
-        found = periods.run(at, spans(own.plan, got.known), lambda done: tick(0.1 + 0.9 * done))
+        chosen = periods.map_spans if body.of == "map" else periods.start_spans
+        since = HISTORICAL_FROM if body.inflation.mode == "historical" else 0
+        spans = chosen(own.plan, got.known, since)
+        found = periods.run(at, spans, lambda done: tick(0.1 + 0.9 * done))
         if not found:
             raise PlanError("No other period of this plan has prices: take a shorter one")
 
@@ -141,6 +144,9 @@ def run_periods(
         of=body.of,
         stocks=len(body.assets),
         periods=[_period(x) for x in found],
+        step=min((b.shift - a.shift for a, b in pairwise(spans)), default=1)
+        if body.of == "starts"
+        else 12,
         separate=effective_samples(span, term) if body.of == "starts" else None,
     )
 

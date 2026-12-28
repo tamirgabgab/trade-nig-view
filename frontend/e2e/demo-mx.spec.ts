@@ -403,3 +403,95 @@ test('hindsight: what knowing the future was worth, and what each input costs (M
     },
   );
 });
+
+test('hindsight: other periods, and the best days to deposit (MX6)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await freshStart(page);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+  /** The amounts of a table's column. */
+  const amounts = async (label: string, column: number) => {
+    const rows = await tab.getByRole('table', { name: label }).locator('tbody tr').all();
+    return Promise.all(
+      rows.map(async (row) =>
+        Number((await row.getByRole('cell').nth(column).innerText()).replace(/[₪,]/g, '')),
+      ),
+    );
+  };
+
+  await demoStep(
+    page,
+    '2290',
+    'When to deposit: each deposit on its best day until the next, and all of it on the one best day',
+    async () => {
+      await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+      await tab.getByLabel('Deposit amount 1').fill('50000');
+      await tab.getByRole('button', { name: 'Add a repeated deposit' }).click();
+      await tab.getByLabel('Repeated from 1', { exact: true }).fill('01/06/2021');
+      await tab.getByLabel('Repeated amount 1').fill('6000');
+      await tab.getByLabel('Repeated every 1').fill('6');
+      await tab.getByRole('textbox', { name: 'The plan ends on' }).fill('01/03/2024');
+      await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, NVDA');
+      await tab.getByLabel('Tickers to add').press('Enter');
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      await tab
+        .getByRole('button', { name: 'Find the best days to deposit' })
+        .click({ timeout: 60_000 });
+      await expect(tab.getByRole('table', { name: 'When to deposit' })).toBeVisible({
+        timeout: 60_000,
+      });
+      const [, onTheDay = 0, each = 0, one = 0] = await amounts('When to deposit', 2);
+      expect(each).toBeGreaterThanOrEqual(onTheDay);
+      expect(one).toBeGreaterThanOrEqual(onTheDay);
+    },
+  );
+
+  const map = tab.getByRole('region', { name: 'Other periods: a map' }).first();
+  await demoStep(
+    page,
+    '2291',
+    'The map: the same plan from other years and for other lengths, painted two ways',
+    async () => {
+      await tab.getByRole('button', { name: 'Draw the map' }).click();
+      await expect(map.getByText('01/03/2021 (yours)')).toBeVisible({ timeout: 90_000 });
+      await map.getByLabel('Paint by').selectOption('Yearly return, real');
+      // The run's own period: the same number of times an equal split as in its final numbers.
+      const [final = 0] = await amounts('The final numbers', 1);
+      const [even = 1] = await amounts('The final numbers', 2);
+      const own = map.getByRole('button', { name: 'From 01/03/2021, 3 years' });
+      const times = Number((await own.locator('b').innerText()).replace(/[×*]/g, ''));
+      expect(Math.abs(times - final / even)).toBeLessThan(0.006);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2292',
+    'A click on a cell: its numbers, when to deposit in it, and its dates into the form',
+    async () => {
+      await map.getByRole('button', { name: 'From 01/03/2022, 2 years' }).click();
+      await expect(map.getByRole('table', { name: 'The numbers of this period' })).toBeVisible({
+        timeout: 60_000,
+      });
+      await expect(map.getByRole('table', { name: 'When to deposit' })).toBeVisible();
+      await map.getByRole('button', { name: 'Use these dates' }).click();
+      await expect(tab.getByLabel('Deposit date 1', { exact: true })).toHaveValue('01/03/2022');
+      await expect(tab.getByText('The inputs changed since this run.')).toBeVisible();
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(tab.getByLabel('Deposit date 1', { exact: true })).toHaveValue('01/03/2021');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2293',
+    'Every start in history: how much the start mattered, and how few separate periods there are',
+    async () => {
+      await tab.getByRole('button', { name: 'Run every start' }).click();
+      await expect(tab.getByRole('table', { name: 'Every start in history' })).toBeVisible({
+        timeout: 90_000,
+      });
+      await expect(tab.getByText(/^[\d.]+ separate periods$/)).toBeVisible();
+    },
+  );
+});

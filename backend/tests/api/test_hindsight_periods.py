@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.hindsight import periods
 from tests.api.test_planner_hindsight import PLAN, run
 
 
@@ -50,6 +51,9 @@ def test_every_start_of_the_plans_own_length(client: TestClient) -> None:
     assert mine["route"]["final"] == pytest.approx(
         run(client, end="2024-03-01")["route"]["final"]
     )  # fmt: skip
+    assert got["step"] == 1
+    shifts = [x["shift"] for x in got["periods"]]
+    assert shifts == [*range(shifts[0], shifts[-1] + 1)]
     span = got["periods"][-1]["shift"] - got["periods"][0]["shift"]
     assert got["separate"] == pytest.approx((span + 36) / 36)
     assert got["separate"] < len(starts)
@@ -88,7 +92,10 @@ def test_dollars_typed_are_the_same_dollars_on_the_new_day(client: TestClient) -
     assert one["side"]["final"] == pytest.approx(same["route"]["final"])
 
 
-def test_periods_in_the_background_and_refusals(client: TestClient) -> None:
+def test_periods_in_the_background_and_refusals(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(periods, "MOST_STARTS", 8)
     for path, more in (
         ("periods", {"of": "starts", "end": "2025-06-01", "assets": [{"symbol": "AAPL"}]}),
         ("period", {"shift": 0, "until": "2023-03-01"}),

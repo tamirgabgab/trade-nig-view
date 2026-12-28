@@ -29302,6 +29302,11 @@ export interface components {
              */
             periods: components["schemas"]["PeriodOut"][];
             /**
+             * Step
+             * @description Months between two starts
+             */
+            step: number;
+            /**
              * Separate
              * @description About how many of the starts do not overlap (`starts` alone)
              */

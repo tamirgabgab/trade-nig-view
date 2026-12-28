@@ -1,25 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   compareHindsight,
   type HindsightOf,
-  type HindsightRequest,
   type HindsightResult,
   type HindsightRow,
 } from '../../api/hindsight.ts';
-import { isStopped } from '../../api/jobs.ts';
-import { Button } from '../../components/Button.tsx';
 import styles from '../Planner.module.css';
-import { PlannerError } from '../PlannerError.tsx';
 import { percent, shekels, signedShekels } from '../plannerFormat.ts';
 import { PlannerHeading } from '../PlannerHeading.tsx';
-import { problemOf, type PlannerProblem } from '../plannerProblem.tsx';
-import { PlannerProgress } from '../PlannerProgress.tsx';
 import { PlannerSelect } from '../PlannerSelect.tsx';
 import { PlannerTable, type PlannerColumn } from '../PlannerTable.tsx';
-import { useJob } from '../useJob.ts';
 import { WaterfallChart } from '../WaterfallChart.tsx';
 import own from './Hindsight.module.css';
+import { HindsightComparison } from './HindsightComparison.tsx';
+import type { HindsightRun } from './useAnswer.ts';
 import { HindsightGain } from './HindsightGain.tsx';
 import {
   COMPARE_FIELDS,
@@ -31,16 +26,12 @@ import {
   monthRows,
   often,
   rungs,
+  times,
   type Cost,
   type Often,
   type Rung,
+  type When,
 } from './hindsightCompared.ts';
-
-/** A run on screen: what it was asked and its answer. */
-export interface HindsightRun {
-  request: HindsightRequest;
-  result: HindsightResult;
-}
 
 const WHAT: readonly {
   of: HindsightOf;
@@ -80,72 +71,37 @@ const WHAT: readonly {
     button: 'Compare the ways to deposit',
     Rows: Ways,
   },
+  {
+    of: 'timing',
+    title: 'When to deposit',
+    about:
+      'The same sums, but each put in on its best day until the next one comes; and all of them on the one best day of the plan.',
+    button: 'Find the best days to deposit',
+    Rows: Timing,
+  },
 ];
 
 /** The run's plan with one thing changed at a time (MX5, ADR 0284), each comparison on its own
  *  click: some search it dozens of times. */
 export function HindsightCompare({ run }: { run: HindsightRun | null }) {
-  return WHAT.map((what) => <Comparison key={what.of} run={run} {...what} />);
-}
-
-function Comparison({
-  run,
-  of,
-  title,
-  about,
-  button,
-  Rows,
-}: { run: HindsightRun | null } & (typeof WHAT)[number]) {
-  const [got, setGot] = useState<{ run: HindsightRun; rows: HindsightRow[] } | null>(null);
-  const [failed, setFailed] = useState<{ run: HindsightRun; problem: PlannerProblem } | null>(null);
-  const [running, setRunning] = useState(false);
-  const job = useJob(`planner:hindsight-${of}`, `Hindsight: ${title}`, 'hindsight');
-  // What was asked of a run that is no longer on screen is stopped.
-  const asked = useRef<{ run: HindsightRun; stop: () => void } | null>(null);
-  useEffect(() => {
-    if (asked.current !== null && asked.current.run !== run) asked.current.stop();
-  }, [run]);
-  if (run === null) return null;
-  const rows = got?.run === run ? got.rows : null;
-
-  const start = () => {
-    setRunning(true);
-    setFailed(null);
-    asked.current = { run, stop: job.cancel };
-    // Until the run's own last day: a newer price would compare two plans.
-    compareHindsight({ ...run.request, end: run.result.end }, of, job.watch())
-      .then((found) => {
-        setGot({ run, rows: found });
-        job.finish(true);
-      })
-      .catch((cause: unknown) => {
-        job.finish(false);
-        if (!isStopped(cause)) setFailed({ run, problem: problemOf(cause) });
-      })
-      .finally(() => {
-        asked.current = null;
-        setRunning(false);
-      });
-  };
-  return (
-    <section aria-label={title}>
-      {rows === null ? (
-        <h2 className={styles.heading}>{title}</h2>
-      ) : (
+  return WHAT.map(({ of, title, about, button, Rows }) => (
+    <HindsightComparison
+      key={of}
+      run={run}
+      id={of}
+      title={title}
+      about={about}
+      button={button}
+      ask={(request, watch) => compareHindsight(request, of, watch)}
+      heading={(rows) => (
         <PlannerHeading csv={`hindsight ${of}`} rows={rows.map(compareRow)} fields={COMPARE_FIELDS}>
           {title}
         </PlannerHeading>
       )}
-      <p className={[styles.note, own.about].join(' ')}>{about}</p>
-      {running ? (
-        <PlannerProgress label={title} progress={job.progress} onCancel={job.cancel} />
-      ) : (
-        rows === null && <Button onClick={start}>{button}</Button>
-      )}
-      {failed?.run === run && <PlannerError problem={failed.problem} />}
-      {rows !== null && <Rows rows={rows} result={run.result} />}
-    </section>
-  );
+    >
+      {(rows) => run !== null && <Rows rows={rows} result={run.result} />}
+    </HindsightComparison>
+  ));
 }
 
 const RUNGS: PlannerColumn<Rung>[] = [
@@ -282,6 +238,38 @@ function Ways({ rows, result }: { rows: HindsightRow[]; result: HindsightResult 
         {shekels(result.route.deposited)} each time. Money put in early is longer in the market, so
         the profit favours it whatever was bought; the yearly return is what the money made while it
         was in, the days it waited in cash for a decision included.
+      </p>
+    </>
+  );
+}
+
+const TIMES: PlannerColumn<When>[] = [
+  ['The money comes', (r) => r.name],
+  ['Deposited on', (r) => r.on],
+  ['Final sum, net', (r) => shekels(r.side.final)],
+  ['More than on your dates', (r) => (r.more === null ? '' : <HindsightGain value={r.more} />)],
+  ['Yearly return, net', (r) => percent(r.side.yearly)],
+];
+
+/** When the money had better been put in; also of one period of the map (MX6). */
+export function Timing({ rows }: { rows: HindsightRow[] }) {
+  if (rows.length < 2) {
+    return (
+      <p className={styles.note}>
+        This plan trades on the best days, whenever its money comes: a deposit’s own day changes
+        nothing in it.
+      </p>
+    );
+  }
+  return (
+    <>
+      <PlannerTable label="When to deposit" columns={TIMES} rows={times(rows)} />
+      <p className={styles.note}>
+        A deposit may wait until the day the next one comes, and the last until the end. Before its
+        day the money is outside the plan and earns nothing. The better days buy on the day the
+        money comes, so your own dates bought so stand between, where your plan waits for its
+        decisions. The days are chosen one deposit at a time, as if there were no limits: good ones,
+        with no proof that no others leave more.
       </p>
     </>
   );

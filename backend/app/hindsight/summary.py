@@ -91,17 +91,22 @@ def growth(done: Replay) -> FloatArray:
     return np.cumprod(ratio(done.before, earlier) * ratio(done.net, done.before + done.deposits))
 
 
-def summarise(done: Replay, cpi: CpiPath) -> Summary:
+def yearly(done: Replay, final: float, real: CpiPath | None = None) -> float | None:
+    """The one yearly return that leaves ``final`` on the deposits; ``real``: after this index."""
     put = done.deposits > 0.0
     days = np.append(done.days[put], done.days[-1])
-    level = cpi.at(days) / float(cpi.at(int(days[0])))
+    flows = np.append(-done.deposits[put], final)
+    return xirr(days, flows if real is None else flows / (real.at(days) / real.at(int(days[0]))))
+
+
+def summarise(done: Replay, cpi: CpiPath) -> Summary:
+    level = float(cpi.at(int(done.days[-1])) / cpi.at(int(done.days[done.deposits > 0.0][0])))
     total = {name: float(done.steps[name].sum()) for name in done.steps}
     before_tax = done.final - sum(total[name] for name in TAXES)
     deposited = float(done.deposits.sum())
 
-    def rate(final: float, deflate: FloatArray | None = None) -> float | None:
-        flows = np.append(-done.deposits[put], final)
-        return xirr(days, flows if deflate is None else flows / deflate)
+    def rate(final: float, real: CpiPath | None = None) -> float | None:
+        return yearly(done, final, real)
 
     line = growth(done)
     years = _periods(done.days, line, "Y")
@@ -119,10 +124,10 @@ def summarise(done: Replay, cpi: CpiPath) -> Summary:
         deposited=deposited,
         final=done.final,
         profit=done.final - deposited,
-        real=done.final / float(level[-1]),
+        real=done.final / level,
         before_tax=before_tax,
         yearly=rate(done.final),
-        yearly_real=rate(done.final, level),
+        yearly_real=rate(done.final, cpi),
         yearly_before_tax=rate(before_tax),
         yearly_before_costs=rate(deposited + sum(total[name] for name in GROWTH)),
         weighted=float(line[-1]) ** (DAYS_PER_YEAR / max(len(line) - 1, 1)) - 1.0,

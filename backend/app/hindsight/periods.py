@@ -18,15 +18,17 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from math import ceil
 
+import numpy as np
+
 from app.hindsight.compare import heavy
-from app.hindsight.replay import replay
+from app.hindsight.replay import Replay, replay
 from app.hindsight.search import search
 from app.hindsight.spec import Plan
 from app.hindsight.split import even_split
-from app.hindsight.summary import Summary, summarise
+from app.hindsight.summary import yearly
 from app.planner.deposits import EPOCH, add_months, day_number, months_between
 from app.planner.inflation import CpiPath
-from app.planner.market import AssetData, PlanError
+from app.planner.market import PlanError
 
 Tick = Callable[[float], None]
 #: The plan moved by so many months until a day, or a ``PlanError``.
@@ -50,28 +52,43 @@ class Span:
 
 
 @dataclass(frozen=True, slots=True)
+class Left:
+    """What a way left, and the yearly return it is the same as."""
+
+    final: float
+    yearly: float | None
+    yearly_real: float | None
+
+
+@dataclass(frozen=True, slots=True)
 class Period:
     span: Span
     #: The stocks that trade on the first day.
     trading: int
-    route: Summary
-    even: Summary
+    route: Left
+    even: Left
 
 
-def _starts(assets: Sequence[AssetData], first: date) -> tuple[int, int]:
-    """The months the plan may be moved by: from the first day with a price to the last."""
-    opens = min(int(a.days[0]) for a in assets)
-    closes = max(int(a.days[-1]) for a in assets)
-    back = months_between(EPOCH + timedelta(days=opens), first)
-    return -back, months_between(first, EPOCH + timedelta(days=closes))
+def _starts(plan: Plan, since: int) -> tuple[date, int, int]:
+    """The plan's first day, and the months it may be moved by: from the first day with a price, a
+    rate for every stock that needs one and an index (``since``) to the last with a price."""
+    first = min(d.day for d in plan.deposits)
+    opens = max(since, min(int(a.days[0]) for a in plan.assets))
+    for a in plan.assets:
+        rated = np.isfinite(a.fx)
+        if not rated.all() and rated.any():
+            opens = max(opens, int(a.days[rated.argmax()]))
+    low = -months_between(EPOCH + timedelta(days=opens), first)
+    low += day_number(add_months(first, low)) < opens
+    closes = max(int(a.days[-1]) for a in plan.assets)
+    return first, low, months_between(first, EPOCH + timedelta(days=closes))
 
 
-def map_spans(plan: Plan, known: date) -> list[Span]:
+def map_spans(plan: Plan, known: date, since: int = 0) -> list[Span]:
     """Every start a whole number of years from the plan's own, and every length that ends by
     ``known``."""
-    first, few = min(d.day for d in plan.deposits), heavy(plan)
-    low, high = _starts(plan.assets, first)
-    shifts = range(-(-low // 12) * 12, high + 1, 12)
+    (first, low, high), few = _starts(plan, since), heavy(plan)
+    shifts = [s for s in range(low, high + 1) if s % 12 == 0]
     shifts = [s for s in shifts if add_months(first, s + 12) <= known][-MOST_YEARS:]
     if few:  # every second one, the plan's own among them
         shifts = [s for s in shifts if s % 24 == 0]
@@ -83,16 +100,19 @@ def map_spans(plan: Plan, known: date) -> list[Span]:
     ]
 
 
-def start_spans(plan: Plan, known: date) -> list[Span]:
+def start_spans(plan: Plan, known: date, since: int = 0) -> list[Span]:
     """The plan's own length from every month, or every few of them when that is too many; the
     plan's own start is always one."""
-    first = min(d.day for d in plan.deposits)
-    low, high = _starts(plan.assets, first)
+    first, low, high = _starts(plan, since)
     every = [s for s in range(low, high + 1) if add_months(plan.end, s) <= known]
     step = max(1, ceil(len(every) / (FEW_STARTS if heavy(plan) else MOST_STARTS)))
     return [
         Span(s, None, add_months(first, s), add_months(plan.end, s)) for s in every if s % step == 0
     ]
+
+
+def _left(done: Replay, cpi: CpiPath) -> Left:
+    return Left(done.final, yearly(done, done.final), yearly(done, done.final, cpi))
 
 
 def run(at: At, spans: Sequence[Span], tick: Tick) -> list[Period]:
@@ -103,11 +123,11 @@ def run(at: At, spans: Sequence[Span], tick: Tick) -> list[Period]:
         try:
             plan, cpi = at(span.shift, span.end)
             best = search(plan, cpi, lambda done, k=k: tick((k + done) / len(spans)))
-            route = replay(plan, best.orders, cpi, targets=best.targets)
-            even = replay(plan, even_split(plan), cpi)
+            route = replay(plan, best.orders, cpi, targets=best.targets, daily=False)
+            even = replay(plan, even_split(plan), cpi, daily=False)
         except PlanError:
             continue
         start = day_number(span.start)
         trading = sum(a.days[0] <= start <= a.days[-1] for a in plan.assets)
-        out.append(Period(span, trading, summarise(route, cpi), summarise(even, cpi)))
+        out.append(Period(span, trading, _left(route, cpi), _left(even, cpi)))
     return out

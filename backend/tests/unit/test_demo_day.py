@@ -37,6 +37,8 @@ SECRET_NAME, SECRET_SYMBOL, SECRET_AMOUNT = "My Secret Account", "ZZPRIV", 987_6
 GOAL = "/planner/market/goal"
 HINDSIGHT = "/planner/hindsight"
 COMPARED = "/planner/hindsight/compare"
+PERIODS = "/planner/hindsight/periods"
+PERIOD = "/planner/hindsight/period"
 SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 #: A running paper account (its id may hold anything: it is never printed) and a retired one.
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
@@ -1195,6 +1197,8 @@ def _good() -> dict[str, Any]:
         HINDSIGHT: _best(),
         COMPARED: _compared(),
         "/planner/hindsight/deposits": _drawn(),
+        PERIODS: _periods(),
+        PERIOD: _period(),
         "/ledger/performance?benchmark=": (
             200,
             {
@@ -1542,6 +1546,30 @@ def _compared(
 
 def _drawn(per: float = 1.0) -> Callable[[Any], tuple[int, Any]]:
     return lambda body: (200, {"total": per * _put(body)})
+
+
+def _periods(years: int = 3, even: float = 1.2) -> Callable[[Any], tuple[int, Any]]:
+    """The map of ``_best``: another period and the plan's own, in times what it puts in."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        put = _put(body)
+        own = {"route": {"final": 1.5 * put}, "even": {"final": even * put}}
+        return 200, {
+            "periods": [{"shift": 12, "years": 1}, {"shift": 0, "years": years, **own}],
+        }
+
+    return answer
+
+
+def _period(own: float = 1.5, best: float = 1.6) -> Callable[[Any], tuple[int, Any]]:
+    def answer(body: Any) -> tuple[int, Any]:
+        put = _put(body)
+        finals = {"yours": own, "each_best": best, "one_best": 1.7}
+        return 200, {
+            "timing": [{"key": k, "side": {"final": per * put}} for k, per in finals.items()]
+        }
+
+    return answer
 
 
 def _constant(difference: float = 0.0) -> dict[str, Any]:
@@ -2128,6 +2156,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(bound=1.4)), "FAIL", "passes its bound"),
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(share=0.6)), "FAIL", "a weight is not kept"),
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(best=1.3)), "FAIL", "less than half and half"),
+    ("2294 [MX6]", _set(PERIODS, to=_periods(years=2)), "FAIL", "is not on the map"),
+    ("2294 [MX6]", _set(PERIODS, to=_periods(even=1.3)), "FAIL", "its even is not the run's"),
+    ("2294 [MX6]", _set(PERIOD, to=_period(own=1.4)), "FAIL", "a period is not its run"),
+    ("2294 [MX6]", _set(PERIOD, to=_period(best=1.4)), "FAIL", "each_best leaves less"),
     ("2286 [MX5]", _set(COMPARED, to=_compared(rung=1.1)), "FAIL", "less than the one under it"),
     ("2286 [MX5]", _set(HINDSIGHT, to=_best(even=1.3)), "FAIL", "is not the equal split"),
     ("2286 [MX5]", _set(COMPARED, to=_compared(own=1.4)), "FAIL", "is not the plan that ran"),

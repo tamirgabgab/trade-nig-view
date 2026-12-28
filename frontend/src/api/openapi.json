@@ -67760,6 +67760,11 @@
             "title": "Periods",
             "description": "Those that could run, by start and then length"
           },
+          "step": {
+            "type": "integer",
+            "title": "Step",
+            "description": "Months between two starts"
+          },
           "separate": {
             "anyOf": [
               {
@@ -67778,6 +67783,7 @@
           "of",
           "stocks",
           "periods",
+          "step",
           "separate"
         ],
         "title": "PeriodsResponse"

@@ -1786,6 +1786,8 @@ HINDSIGHT_PLAN: dict[str, Any] = {
     "recurring": [{"start": "2022-02-01", "amount": 1000}],
     "buy": {"every_months": 12, "deposits": True},
 }
+#: Of the plan until the start of 2025.
+HINDSIGHT_YEARS = 3
 
 
 def _hindsight(api: Api) -> str:
@@ -1921,6 +1923,26 @@ def _hindsight_compared(api: Api) -> str:
         f"{len(ladder) + 1} rungs, the plan without each of {len(costs)} inputs and "
         f"{len(ways)} ways to deposit the same sum agree with the run"
     )
+
+
+def _hindsight_periods(api: Api) -> str:
+    """The same plan over other periods (MX6) on your bars: a cell of the map is the run of its own
+    dates, and in it no better day of deposit leaves less than the plan's own dates do."""
+    plan = {**HINDSIGHT_PLAN, "end": "2025-01-03"}
+    got = api.post("/planner/hindsight", plan)
+    cells = api.post("/planner/hindsight/periods", {**plan, "of": "map"})["periods"]
+    own = [x for x in cells if x["shift"] == 0 and x["years"] == HINDSIGHT_YEARS]
+    need(len(own) == 1, "the plan's own period is not on the map")
+    for side in ("route", "even"):
+        need(
+            abs(own[0][side]["final"] - got[side]["final"]) < AGORA, f"its {side} is not the run's"
+        )
+    cell = api.post("/planner/hindsight/period", {**plan, "shift": 0, "until": plan["end"]})
+    left = {row["key"]: row["side"] for row in cell["timing"]}
+    need(abs(left["yours"]["final"] - got["route"]["final"]) < AGORA, "a period is not its run")
+    for key in ("each_best", "one_best"):
+        need(left[key]["final"] >= left["yours"]["final"] - AGORA, f"{key} leaves less")
+    return f"{len(cells)} periods on the map, the plan's own among them; better days leave no less"
 
 
 def _typed_back(api: Api) -> str:
@@ -2526,6 +2548,7 @@ CHECKS: list[Check] = [
     ),
     Check("2277 [MX4]", "its limits, and the weights of the portfolio", _hindsight_limits),
     Check("2286 [MX5]", "its ladder, what each input costs, and its deposits", _hindsight_compared),
+    Check("2294 [MX6]", "the same plan over other periods, and better days", _hindsight_periods),
 ]
 
 

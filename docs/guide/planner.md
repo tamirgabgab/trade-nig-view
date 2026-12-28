@@ -285,7 +285,8 @@ The answer, from the top:
   money at the start, what was put in, the money just before the next deposit, and the net profit in shekels and out of
   that money, before and after inflation. They add up to the whole net profit. **By** cuts the plan by calendar year,
   quarter or month instead; with one deposit it opens by year.
-- Under them, four comparisons of the same plan, each on its own button ([below](#one-thing-changed-at-a-time)).
+- Under them, five comparisons of the same plan ([below](#one-thing-changed-at-a-time)) and the same plan over other
+  periods ([below](#other-periods)), each on its own button.
 
 ### One thing changed at a time
 
@@ -302,13 +303,40 @@ done and **Cancel**. It is of the run on screen: a new run clears it. Each has i
   month, the middle one and the worst, and what the best leaves when nothing is ever sold. **The months of** draws one
   rhythm's months. A plan that buys with every deposit goes on doing so. How far the best month is from the worst is luck, not a rule for the next years. A plan whose search is
   long (the best fixed weights, a range kept on every switch day, a few stocks out of more than 20) or that picks the best
-  days runs once for each rhythm. This is the longest of the four: up to a minute or so.
+  days runs once for each rhythm. This is the longest of them: up to a minute or so.
 - **Show what each input costs:** the best route searched again without each cost, tax and limit the plan has, and without the
   dollar's moves. **The route** says whether something else would have been bought or sold. The differences do not add up,
   as each input is left out alone. Without its moves the dollar stays at the first day's rate, which may leave more or less.
 - **Compare the ways to deposit:** everything the plan puts in, at once on the first day or split evenly every year, half
   year, quarter or month until the end, beside the way you typed. Early money is longer in the market, so read the yearly
   return beside the profit.
+
+- **Find the best days to deposit:** the same sums on better days. **Each on its best day until the next** puts a deposit off
+  until the day the next one comes at most (the last until the end), and **All of it on the one best day** puts everything
+  in at once. The money buys on the day it comes; before that it is outside the plan and earns nothing. When your plan waits
+  for its decisions, your own dates bought on the day stand between, so that the waiting is not taken for the day's worth. The days
+  are chosen one deposit at a time and as if there were no limits: good ones, with no proof that no others leave more.
+
+### Other periods
+
+The same plan, with its stocks, limits, costs and tax, started on other days: was the answer the plan's, or only the
+period's? The deposits move with the start, keep their distances and sums, and are cut at the end; repeated ones with no number of
+times go on until it.
+
+![The map: a start in each row and a length in each column](img/planner-hindsight-map.png)
+
+- **Draw the map:** a start a year in each row (yours is marked) and a length in each column. A cell says how many times an
+  equal split the best route left, and its yearly return after costs, tax and the CPI. **Paint by** colours it by the one or
+  the other. A star: some of the stocks did not trade yet on that day, so there was less to choose from. A dash: no prices for it.
+- **A click on a cell** opens its period under the map: its numbers beside an equal split and the S&P 500, the best days to
+  deposit in it, and what was bought and sold. **Use these dates** puts them into the form, with an **Undo**; **Run** then
+  shows all of it.
+- **Run every start:** your plan's own length from every month there are prices for, or every few months when there are more
+  than 120. The graph and the table show the worst, the middle and the best start, and where yours stands among them.
+- **Separate periods:** two starts a month apart are nearly the same days, so a hundred starts of five years in fifteen
+  years of history are about three periods. The page says the number: with few of them the spread says little.
+- Neither says anything about the choice of the stocks: they were picked today, knowing how they did.
+- A plan whose search is long has fewer starts and lengths, so that it ends in minutes.
 
 ### The limits
 

@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react';
+
+import type { HindsightRequest } from '../../api/hindsight.ts';
+import type { JobWatch } from '../../api/jobs.ts';
+import { Button } from '../../components/Button.tsx';
+import styles from '../Planner.module.css';
+import { PlannerError } from '../PlannerError.tsx';
+import { PlannerProgress } from '../PlannerProgress.tsx';
+import own from './Hindsight.module.css';
+import { untilItsEnd, useAnswer, type HindsightRun } from './useAnswer.ts';
+
+/** Something more of a run, computed in the background on a click of its own (MX5, MX6). A new run
+ *  drops the answer, and stops one still on its way. */
+export function HindsightComparison<T>({
+  run,
+  id,
+  title,
+  about,
+  button,
+  ask,
+  heading,
+  children,
+}: {
+  /** Null: no run, and nothing is shown. */
+  run: HindsightRun | null;
+  id: string;
+  title: string;
+  about: string;
+  button: string;
+  ask: (request: HindsightRequest, watch: JobWatch) => Promise<T>;
+  /** The title with the answer's file. */
+  heading: (got: T) => ReactNode;
+  children: (got: T) => ReactNode;
+}) {
+  const { got, running, problem, job, start } = useAnswer<T, HindsightRun | null>(
+    id,
+    `Hindsight: ${title}`,
+    run,
+  );
+  if (run === null) return null;
+  return (
+    <section aria-label={title}>
+      {got === null ? <h2 className={styles.heading}>{title}</h2> : heading(got)}
+      <p className={[styles.note, own.about].join(' ')}>{about}</p>
+      {running ? (
+        <PlannerProgress label={title} progress={job.progress} onCancel={job.cancel} />
+      ) : (
+        got === null && (
+          <Button
+            onClick={() => {
+              start(run, (watch) => ask(untilItsEnd(run), watch));
+            }}
+          >
+            {button}
+          </Button>
+        )
+      )}
+      {problem !== null && <PlannerError problem={problem} />}
+      {got !== null && children(got)}
+    </section>
+  );
+}

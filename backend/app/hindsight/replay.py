@@ -536,10 +536,11 @@ class _Account:
 
 def replay(
     plan: Plan, orders: Sequence[Order], cpi: CpiPath, tick: Callable[[float], None] | None = None,
-    *, targets: Sequence[Target] = (),
+    *, targets: Sequence[Target] = (), daily: bool = True,
 ) -> Replay:  # fmt: skip
     """Run ``plan``'s deposits on ``orders`` and ``targets`` (see the module docstring); ``tick``
-    hears the share done at every month's end."""
+    hears the share done at every month's end. Not ``daily``: ``net`` and ``before`` are of the last
+    day alone, which takes a third of the time when only the end is asked for."""
     put: dict[int, float] = defaultdict(float)
     for x in plan.deposits:
         put[day_number(x.day)] += x.amount
@@ -551,18 +552,19 @@ def replay(
     shape = (len(account.keep), len(days))
     night, values, net = np.zeros(shape), np.zeros(shape), np.zeros(len(days))
     before, done = np.full(len(days), np.nan), 0
+    worth: Callable[[int], float] = account.worth if daily else lambda _: 0.0
     for d, day in enumerate(days.tolist()):
         account.pay_dividends(d)
         done, last = len(account.actions), day == end
         if day in put:
-            before[d] = account.worth(d)
+            before[d] = worth(d)
         if last:  # what was held to the end
             values[:, d] = account.held() * account.price[:, d]
         hand = _trade(account, d, put.get(day, 0.0), todays[day], aims.get(day), last=last)
         if last:
             net[d] = hand
             break
-        values[:, d], net[d] = account.held() * account.price[:, d], account.worth(d)
+        values[:, d], net[d] = account.held() * account.price[:, d], worth(d)
         if day in month_end:
             account.month_end(d)
             if tick is not None:

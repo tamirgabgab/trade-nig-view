@@ -17,6 +17,9 @@ export type HindsightCut = keyof Schemas['BetweenOut'];
 export type HindsightOf = Schemas['CompareRequest']['of'];
 export type HindsightRow = Schemas['CompareRow'];
 export type HindsightDeposits = Schemas['ScheduleOut'];
+export type HindsightPeriods = Schemas['PeriodsResponse'];
+export type HindsightPeriod = Schemas['PeriodOut'];
+export type HindsightCell = Schemas['CellResponse'];
 type DepositsRequest = Schemas['DepositsIn'];
 
 export function parseHindsight(body: unknown): HindsightResult {
@@ -44,6 +47,35 @@ export const compareHindsight = (request: HindsightRequest, of: HindsightOf, wat
     { ...request, of },
     '/planner/hindsight/compare/jobs',
     (body) => checked(body, 'rows', '/api/planner/hindsight/compare')['rows'] as HindsightRow[],
+    watch,
+  );
+
+/** A run's plan over other periods (MX6): every start by length, or its own length from each. */
+export const hindsightPeriods = (
+  request: HindsightRequest,
+  of: HindsightPeriods['of'],
+  watch?: JobWatch,
+) =>
+  runJob(
+    '/planner/hindsight/periods/job',
+    { ...request, of },
+    '/planner/hindsight/periods/jobs',
+    (body) =>
+      checked(body, 'periods', '/api/planner/hindsight/periods') as unknown as HindsightPeriods,
+    watch,
+  );
+
+/** One of those periods by itself: the plan `shift` months away, until a day. */
+export const hindsightPeriod = (
+  request: HindsightRequest,
+  { shift, end }: Pick<HindsightPeriod, 'shift' | 'end'>,
+  watch?: JobWatch,
+) =>
+  runJob(
+    '/planner/hindsight/period/job',
+    { ...request, shift, until: end },
+    '/planner/hindsight/period/jobs',
+    (body) => checked(body, 'timing', '/api/planner/hindsight/period') as unknown as HindsightCell,
     watch,
   );
 

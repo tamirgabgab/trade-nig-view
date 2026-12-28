@@ -1,5 +1,7 @@
 import type { HindsightResult, HindsightRow, HindsightSide } from '../../api/hindsight.ts';
+import { formatDay } from '../../components/calendar.ts';
 import { MONTHS } from '../../components/dateSettings.ts';
+import { format } from '../../components/formatNumber.ts';
 import type { WaterfallRow } from '../plannerCharts.ts';
 import { answerName } from './hindsightRows.ts';
 
@@ -153,8 +155,39 @@ export function costs(rows: readonly HindsightRow[]): Cost[] {
     .sort((a, b) => b.more - a.more);
 }
 
+const TIMES: Record<string, string> = {
+  yours: 'As your plan has it',
+  on_the_day: 'On your dates, bought on the day',
+  each_best: 'Each on its best day until the next',
+  one_best: 'All of it on the one best day',
+};
+
+export interface When {
+  name: string;
+  /** The day, or how many and from when to when. */
+  on: string;
+  side: HindsightSide;
+  /** Than on the plan's own dates; null: those. */
+  more: number | null;
+}
+
+/** When the money comes, the plan's own dates first. */
+export const times = (rows: readonly HindsightRow[]): When[] =>
+  rows.map(({ key, days = [], side }) => {
+    const [first = '', last = ''] = [days[0], days.at(-1)];
+    return {
+      name: TIMES[key] ?? key,
+      on:
+        days.length > 1
+          ? `${format(days.length, 'count')} days, ${formatDay(first)} to ${formatDay(last)}`
+          : formatDay(first),
+      side,
+      more: key === 'yours' ? null : side.final - (rows[0]?.side.final ?? 0),
+    };
+  });
+
 /** A row as the file has it: every number as the run gave it. */
-export const compareRow = ({ key, month, switches, changed, side }: HindsightRow) => ({
+export const compareRow = ({ key, month, switches, changed, side, days }: HindsightRow) => ({
   key,
   month,
   switches: switches ? 'yes' : 'no',
@@ -166,6 +199,7 @@ export const compareRow = ({ key, month, switches, changed, side }: HindsightRow
   yearly_real: side.yearly_real,
   costs: side.costs,
   taxes: side.taxes,
+  days: days?.join(' ') ?? '',
 });
 export const COMPARE_FIELDS = [
   'key',
@@ -179,4 +213,5 @@ export const COMPARE_FIELDS = [
   'yearly_real',
   'costs',
   'taxes',
+  'days',
 ] as const;

@@ -1282,18 +1282,26 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
     .getByRole('button', { name: '2022', exact: true })
     .click();
   await collect('Planner: Hindsight, a run');
-  // The four comparisons, each on its own button (MX5).
+  // The comparisons and the other periods, each on its own button (MX5, MX6).
   for (const [button, csv] of [
     ['Show the ladder', 'ladder'],
     ['Compare the rhythms', 'often'],
     ['Show what each input costs', 'costs'],
     ['Compare the ways to deposit', 'schedules'],
+    ['Find the best days to deposit', 'timing'],
+    ['Draw the map', 'map'],
+    ['Run every start', 'starts'],
   ] as const) {
     await tab.getByRole('button', { name: button }).click();
     await tab
       .getByRole('button', { name: `Download CSV: hindsight ${csv}` })
-      .waitFor({ timeout: 60_000 });
+      .waitFor({ timeout: 90_000 });
   }
+  await tab
+    .getByRole('button', { name: /^From .*, 1 year$/ })
+    .first()
+    .click();
+  await tab.getByRole('table', { name: 'The numbers of this period' }).waitFor({ timeout: 60_000 });
   await collect('Planner: Hindsight, compared');
   // The limits, one way after another, and the best days.
   const split = tab.getByLabel('How the money is split');

@@ -1643,6 +1643,12 @@ test('planner: the best route in hindsight', async ({ page }) => {
   await ladder.getByRole('table').waitFor({ timeout: 60_000 });
   await page.mouse.move(0, 0);
   await ladder.screenshot(shot('planner-hindsight-ladder'));
+  // The same plan from other years and for other lengths (MX6).
+  await tab.getByRole('button', { name: 'Draw the map' }).click();
+  const map = tab.getByRole('region', { name: 'Other periods: a map' }).first();
+  await map.getByRole('table').waitFor({ timeout: 90_000 });
+  await page.mouse.move(0, 0);
+  await map.screenshot(shot('planner-hindsight-map'));
   // A range, and what does not go with it (MX4).
   await tab.locator('summary').filter({ hasText: 'Limits' }).click();
   const limits = tab.locator('details').filter({ has: page.getByLabel('How the money is split') });

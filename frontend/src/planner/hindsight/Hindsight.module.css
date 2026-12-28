@@ -320,3 +320,48 @@
 .about {
   margin-bottom: var(--space-2);
 }
+
+/* The map of other periods (MX6): a button fills each cell. */
+.map td:has(button) {
+  padding: 0;
+}
+
+.map th[data-own] {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.cell {
+  display: grid;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.cell > span {
+  color: var(--color-text);
+  font-size: var(--text-small);
+}
+
+.cell:hover {
+  text-decoration: underline;
+}
+
+.cell:focus-visible,
+.cell[aria-pressed='true'] {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.period {
+  margin-top: var(--space-3);
+}
+
+.period > button:last-child {
+  margin-top: var(--space-3);
+}

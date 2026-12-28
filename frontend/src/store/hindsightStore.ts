@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
 import type { HindsightRequest } from '../api/hindsight.ts';
+import { addDays, addMonths } from '../components/calendar.ts';
 import { parseDay } from '../components/dateText.ts';
 import { fxField } from './fxChoice.ts';
 import { issuerOf, sameKinds, type PlannerForm } from './plannerStore.ts';
@@ -568,3 +569,31 @@ export const useHindsightStore = create<{
     },
   ),
 );
+
+/** The form as it is now, and how to put it back. */
+export const keepForm = () => {
+  const { form, update } = useHindsightStore.getState();
+  return () => {
+    update(form);
+  };
+};
+
+/** A day so many months later, on the last day of a month that has no such day (the backend's
+ *  `add_months`). */
+export function monthsLater(day: string, months: number): string {
+  if (day === '') return '';
+  const first = addMonths(day, months);
+  const last = addDays(addMonths(first, 1), -1);
+  return first.slice(0, 8) + (day.slice(8) < last.slice(8) ? day.slice(8) : last.slice(8));
+}
+
+/** The same deposits so many months later, until `end` (MX6). */
+export const movedDeposits = (
+  { deposits, every }: HindsightForm,
+  months: number,
+  end: string,
+): Partial<HindsightForm> => ({
+  deposits: deposits.map((d) => ({ ...d, date: monthsLater(d.date, months) })),
+  every: every.map((r) => ({ ...r, start: monthsLater(r.start, months) })),
+  end,
+});

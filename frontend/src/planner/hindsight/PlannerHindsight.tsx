@@ -5,6 +5,7 @@ import { isStopped } from '../../api/jobs.ts';
 import { Button } from '../../components/Button.tsx';
 import {
   fromMarket,
+  keepForm,
   missing,
   notCopied,
   toHindsight,
@@ -21,21 +22,15 @@ import { ranWith, runOnCtrlEnter, useRequestSources, type Ran } from '../planner
 import { resetInputs, undoable } from '../scenarioState.ts';
 import { useJob } from '../useJob.ts';
 import own from './Hindsight.module.css';
-import { HindsightCompare, type HindsightRun } from './HindsightCompare.tsx';
+import { HindsightCompare } from './HindsightCompare.tsx';
+import type { HindsightRun } from './useAnswer.ts';
 import { HindsightMoney } from './HindsightMoney.tsx';
 import { HindsightMore } from './HindsightMore.tsx';
+import { HindsightPeriods } from './HindsightPeriods.tsx';
 import { HindsightResults } from './HindsightResults.tsx';
 import { HindsightRhythm } from './HindsightRhythm.tsx';
 import { clash } from './hindsightClashes.ts';
 import { HindsightStocks } from './HindsightStocks.tsx';
-
-/** The form as it is now, and how to put it back. */
-const keep = () => {
-  const { form, update } = useHindsightStore.getState();
-  return () => {
-    update(form);
-  };
-};
 
 /**
  * The Hindsight tab (MX3a, ADR 0281): the most a list of stocks could have left on these deposits
@@ -63,7 +58,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
       .then((result) => {
         const stocks = result.line.holdings.filter((h) => h.kind === 'stock');
         useHindsightStore.getState().paint(stocks.map((h) => h.name));
-        setShown({ result, ran: ranWith(request), request });
+        setShown({ result, ran: ranWith(request), request, form });
         job.finish(true);
       })
       .catch((cause: unknown) => {
@@ -90,7 +85,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
       () => {
         useHindsightStore.getState().update(fromMarket(market, form));
       },
-      keep,
+      keepForm,
     );
   };
 
@@ -130,7 +125,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
             </Button>
             <Button
               onClick={() => {
-                resetInputs(useHindsightStore.getState().reset, keep);
+                resetInputs(useHindsightStore.getState().reset, keepForm);
               }}
             >
               Reset inputs
@@ -172,6 +167,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
             <HindsightResults result={shown.result} limits={shown.request.limits} />
           )}
           <HindsightCompare run={shown} />
+          <HindsightPeriods run={shown} />
         </PlannerRan>
       </div>
     </div>

@@ -7,7 +7,8 @@ import type { HindsightRow } from '../../api/hindsight.ts';
 import { DEFAULT_HINDSIGHT, NEW_EVERY, useHindsightStore } from '../../store/hindsightStore.ts';
 import { HINDSIGHT, SIDE } from '../../test/hindsightBody.ts';
 import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../../test/render.tsx';
-import { HindsightCompare, type HindsightRun } from './HindsightCompare.tsx';
+import { HindsightCompare } from './HindsightCompare.tsx';
+import type { HindsightRun } from './useAnswer.ts';
 import { costs, ladderRows, often, rungs } from './hindsightCompared.ts';
 import { HindsightDeposits } from './HindsightDeposits.tsx';
 
@@ -15,6 +16,7 @@ const START = '/api/planner/hindsight/compare/job';
 const RESULTS = '/api/planner/hindsight/compare/jobs';
 const RUN: HindsightRun = {
   request: { assets: [{ symbol: 'AAPL', weight: 1 }], end: null } as HindsightRun['request'],
+  form: DEFAULT_HINDSIGHT,
   result: HINDSIGHT,
 };
 const row = (key: string, final: number, more: Partial<HindsightRow> = {}): HindsightRow => ({
