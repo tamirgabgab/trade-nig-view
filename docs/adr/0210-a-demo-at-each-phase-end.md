@@ -70,3 +70,10 @@ moved to `hands`. Steps whose text no longer matches the app carry a Hebrew note
   migration, for a list that the walkthroughs and the demo day mostly replace.
 - **Keeping the list and only marking closed steps:** the open steps stay buried in a file of 953.
 - **Recording the videos in CI:** an artifact per push that nobody watches; CI runs the specs without recording.
+
+## The second triage (2026-12-28)
+At the user's request the 535 UI steps left open were read again against the tests and walkthroughs added since. 112 were
+closed by a test and 2 as gone, and with them the rollback steps 1257 to 1260, written for schema version 8. A sample was
+read against its tests; four held below the screen only stay open. 421 stay open, and what each lacks is in
+[the list](../history/demo-triage-2026-12-28.md): nearly always a text, a label or a click on the page, over logic that a
+test does hold. A script can check 417 of them; 4 need a person.
