@@ -11,8 +11,8 @@ import { useSettingsStore } from './settingsStore.ts';
 
 /** The most stocks and deposits of a run (`MOST_STOCKS`, `MAX_DEPOSITS`). */
 export const MOST_STOCKS = 600;
-/** More than this is a whole index and not a typed list (`TYPED`). */
-export const TYPED_STOCKS = 60;
+/** More than this is a whole index, which takes no weights (`MANY_STOCKS`). */
+export const MANY_STOCKS = 60;
 export const MOST_DEPOSITS = 2000;
 export const MOST_ROWS = 20;
 
@@ -233,6 +233,7 @@ export const sharesOf = (stocks: readonly HindsightStock[]) =>
 /** Why the shares cannot be; null: they can. */
 function wrongShares({ stocks, limits }: HindsightForm): string | null {
   if (limits.split === 'one') return null;
+  if (stocks.length > MANY_STOCKS) return `Weights are for at most ${String(MANY_STOCKS)} stocks: put all the money in the best stock.`; // prettier-ignore
   if (limits.split === 'fixed') {
     const whole = sharesOf(stocks);
     return whole > 100 ? 'The weights are more than 100% together.' : whole > 0 ? null : 'Give a stock a weight.'; // prettier-ignore

@@ -144,6 +144,8 @@ class LoadedAsset:
     info: SymbolInfo
     data: AssetData
     has_dividends: bool
+    #: Its refresh failed: the bars are those of an earlier day.
+    stale: bool = False
 
 
 #: The dollar rate's sources (``usd_ils``); a request's ``None`` is its screen's before DEF5.
@@ -251,11 +253,13 @@ def usd_ils(
 
 
 def load_asset(
-    service: BarService, universe: Universe, request: AssetRequest, fx: FxSeries | None
-) -> LoadedAsset:
-    """The asset's whole daily history (unadjusted prices and the dividend factor)."""
+    service: BarService, universe: Universe, request: AssetRequest, fx: FxSeries | None,
+    since: float | None = None,
+) -> LoadedAsset:  # fmt: skip
+    """The asset's whole daily history (unadjusted prices and the dividend factor); ``since``: as
+    it was read then or later (``BarService.daily_since``)."""
     info = asset_info(universe, request)
-    cached = service.daily(info)
+    cached = service.daily(info) if since is None else service.daily_since(info, since)
     if is_placeholder(cached.warnings):  # a shuffled copy without its source: not real bars
         raise PlanError(f"{info.symbol}: {cached.warnings[0]}")
     frame = cached.frame
@@ -289,7 +293,7 @@ def load_asset(
         abroad=issuer.abroad,
         fund=issuer.israeli_fund,
     )
-    return LoadedAsset(info, data, bool(np.ptp(factor) > DIVIDEND_TOLERANCE))
+    return LoadedAsset(info, data, bool(np.ptp(factor) > DIVIDEND_TOLERANCE), cached.stale)
 
 
 def session_fraction(info: SymbolInfo, bar_day: date, instant: datetime) -> float:

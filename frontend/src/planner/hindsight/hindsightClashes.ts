@@ -1,5 +1,9 @@
 import { format } from '../../components/formatNumber.ts';
-import type { HindsightForm, HindsightLimits } from '../../store/hindsightStore.ts';
+import {
+  MANY_STOCKS,
+  type HindsightForm,
+  type HindsightLimits,
+} from '../../store/hindsightStore.ts';
 import { percent } from '../plannerFormat.ts';
 
 /** The limits two of which may not go together (MX4), as `CLASHES` of the backend's
@@ -50,6 +54,9 @@ const CLASHES: readonly (readonly [Limit, Limit, string])[] = [
   ['kept', 'holding', 'The range says when a stock is sold'],
 ];
 
+/** The limits that say how much of each stock. */
+const WEIGHTS: ReadonlySet<Limit> = new Set(['range', 'least', 'kept', 'shares']);
+
 /** What to change for a limit that is on to be off. */
 const CHANGE: Record<Limit, string> = {
   switches: 'untick “Limit the switches”',
@@ -90,6 +97,8 @@ export function clash(form: HindsightForm): string | null {
 
 /** Why `limit` cannot be used with the others that are on, and what to change; null: it can. */
 export function blocked(form: HindsightForm, limit: Limit): string | null {
+  if (WEIGHTS.has(limit) && form.stocks.length > MANY_STOCKS)
+    return `Weights are for at most ${format(MANY_STOCKS, 'count')} stocks. To change this, remove some of them.`;
   const on = limitsOn(form);
   for (const [one, other, why] of CLASHES) {
     const against = one === limit ? other : other === limit ? one : null;

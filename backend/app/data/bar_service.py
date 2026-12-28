@@ -519,6 +519,16 @@ class BarService:
         """Return the cached daily history, downloading or refreshing it when needed."""
         return self.history(info, Interval.D1)
 
+    def daily_since(self, info: SymbolInfo, close: float) -> CachedBars:
+        """The daily history as it was read at ``close`` (epoch seconds) or later, whatever its TTL;
+        else ``daily``: hundreds of symbols are not read again with every run on them (ADR 0287)."""
+        key = series_key(Interval.D1)
+        coverage = self._cache.coverage(info.symbol, key)
+        if coverage is None or coverage.fetched_at < close:
+            return self.daily(info)
+        bars = self._cache.read(info.symbol, key)
+        return CachedBars(bars, coverage.source, stale=False, fetched_at=coverage.fetched_at)
+
     def read_daily(self, info: SymbolInfo, read: DailyReader) -> CachedBars | None:
         """The daily history with no download: through ``read`` (the backfill queue's cached one,
         E1), but for a synthetic symbol's, which is computed, and a pair's, computed from its

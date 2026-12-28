@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { Button } from '../../components/Button.tsx';
 import panel from '../../components/IndicatorSettingsPanel.module.css';
 import {
+  MANY_STOCKS,
   rangeOf,
   sharesOf,
   useHindsightStore,
@@ -131,7 +132,7 @@ export function HindsightLimits() {
           At most {percent(room / 100)} can be in stocks: the rest stays in cash.
         </p>
       )}
-      {split !== 'one' && stocks.length > 0 && (
+      {split !== 'one' && stocks.length > 0 && stocks.length <= MANY_STOCKS && (
         <Shares ranged={ranged} noLeast={leastOff !== null} />
       )}
       <div className={styles.grid}>

@@ -38,7 +38,7 @@ from typing import Literal
 
 from app.hindsight.replay import Replay, replay
 from app.hindsight.route import Route
-from app.hindsight.search import search
+from app.hindsight.search import MANY_STOCKS, search
 from app.hindsight.spec import Limits, Plan, Rhythm
 from app.hindsight.split import even_split
 from app.hindsight.timing import Rate, best_days, in_shekels
@@ -54,8 +54,6 @@ SCHEDULES = (12, 6, 3, 1)
 SPLIT = 0.005
 #: From so many groups of stocks on, picking the best one takes long.
 MANY = 1000
-#: And from so many stocks on: an account that holds all of them takes seconds a run.
-MANY_STOCKS = 60
 
 Input = Literal[
     "plan", "deposit_fee", "commissions", "management", "monthly", "conversion", "whole_shares",

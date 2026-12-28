@@ -9,8 +9,8 @@ import { Card } from '../../components/Card.tsx';
 import { format } from '../../components/formatNumber.ts';
 import panel from '../../components/IndicatorSettingsPanel.module.css';
 import {
+  MANY_STOCKS,
   MOST_STOCKS,
-  TYPED_STOCKS,
   useHindsightStore,
   type HindsightStock,
 } from '../../store/hindsightStore.ts';
@@ -177,7 +177,7 @@ export function HindsightStocks() {
               Clear the stocks
             </Button>
           </p>
-          {stocks.length > TYPED_STOCKS && (
+          {stocks.length > MANY_STOCKS && (
             <p className={styles.note}>
               The first run of a day reads the prices of all of them, about{' '}
               {format(Math.ceil(stocks.length / STOCKS_A_MINUTE), 'count')} minutes. A stock with no

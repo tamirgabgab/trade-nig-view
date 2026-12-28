@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import datetime as dt
 import math
-from collections.abc import Collection, Generator, Sequence
+import time
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import Annotated, Literal, Self, cast
@@ -36,6 +37,7 @@ from app.api.planner import (
     losses_note,
 )
 from app.data.bar_service import BarService
+from app.data.trading_calendar import nyse_last_close
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import DataUnavailableError, NoDataError
@@ -43,7 +45,7 @@ from app.hindsight.dates import nodes, open_days
 from app.hindsight.line import Cut, drawn, stretches
 from app.hindsight.replay import SAME, Action, Replay, agrees, replay
 from app.hindsight.route import Route, find
-from app.hindsight.search import calendar, check, search
+from app.hindsight.search import MANY_STOCKS, calendar, check, search
 from app.hindsight.spec import (
     CASH,
     CASH_RATE,
@@ -100,9 +102,6 @@ router = APIRouter(tags=["planner"])
 INDEX = "SPY"
 #: The S&P 500 and the Nasdaq-100 together, and room for more.
 MOST_STOCKS = 600
-#: More stocks than this are a whole index and not a list someone typed: one that has no prices is
-#: left out and said, and the rest runs.
-TYPED = 60
 #: So many stocks are named in a warning about many of them.
 NAMED = 5
 #: The largest deposit a rising amount may reach.
@@ -246,7 +245,7 @@ class LimitsIn(BaseModel):
     )
     least_pct: Percent = Field(default=0.0, description="Of each stock, with a range or the best")
     most_pct: Percent = Field(default=100.0, description="Of each stock, with a range or the best")
-    shares: list[ShareIn] = Field(default_factory=list[ShareIn], max_length=MOST_STOCKS)
+    shares: list[ShareIn] = Field(default_factory=list[ShareIn], max_length=60)
     keep: Keep = Field(
         default="money",
         description="How the weights are kept: by each purchase alone; with new money, and nothing "
@@ -269,10 +268,9 @@ class LimitsIn(BaseModel):
     )  # fmt: skip
     invested: bool = Field(default=False, description="No waiting in cash once one may buy")
 
-    def limits(self, symbols: Sequence[str], left_out: Collection[str] = ()) -> Limits:
-        """``left_out``: stocks of the list with no prices, whose weight stays in cash."""
+    def limits(self, symbols: Sequence[str]) -> Limits:
         own = {x.symbol.strip().upper(): x for x in self.shares}
-        unknown = own.keys() - {s.upper() for s in (*symbols, *left_out)}
+        unknown = own.keys() - {s.upper() for s in symbols}
         if unknown:
             raise PlanError(f"A weight for {min(unknown)}, which is not in the list")
 
@@ -831,10 +829,12 @@ def _named(symbols: Sequence[str]) -> str:
     return ", ".join(symbols[:NAMED]) + (f" and {more} more" if more > 0 else "")
 
 
-def _holed(asset: AssetData, first: int) -> bool:
-    """Whether ``asset`` stops trading for more than ``MAX_STALE_DAYS`` from ``first`` on. A day
-    counts as open when every stock trades on it, so one such stock would close it for all."""
-    return bool(np.any(np.diff(asset.days[asset.days >= first]) > MAX_STALE_DAYS))
+def _holed(asset: AssetData, first: int, end: int) -> bool:
+    """Whether ``asset`` has more than ``MAX_STALE_DAYS`` with no bar, and bars around them, in the
+    plan's days. A day is open when every stock trades on it: one such stock closes them for all."""
+    begin = max(int(np.searchsorted(asset.days, first, "right")) - 1, 0)
+    until = int(np.searchsorted(asset.days, end)) + 1
+    return bool(np.any(np.diff(asset.days[begin:until]) > MAX_STALE_DAYS))
 
 
 @contextmanager
@@ -857,8 +857,6 @@ class Prices:
     warnings: list[str]
     #: The last day with prices.
     known: dt.date
-    #: The stocks of a long list that could not be used.
-    left_out: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -887,36 +885,45 @@ def prices(
     first = _first(body)
     if len({a.symbol.strip().upper() for a in body.assets}) < len(body.assets):
         raise PlanError("A stock is in the list twice")
-    many, gone, unread = len(body.assets) > TYPED, list[str](), list[str]()
+    many, gone, unread = len(body.assets) > MANY_STOCKS, list[str](), list[str]()
+    close = nyse_last_close(time.time())
 
-    def skip(symbol: str, exc: DataUnavailableError) -> None:
-        (gone if isinstance(exc, NoDataError) else unread).append(symbol.strip().upper())
+    def read(request: AssetRequest, fx: FxSeries | None) -> LoadedAsset | None:
+        """Of a whole index: one that cannot be read does not stop the others from being read."""
+        try:
+            return load_asset(service, universe, request, fx, close)
+        except NoDataError:
+            gone.append(request.symbol)
+        except DataUnavailableError:
+            unread.append(request.symbol)
+        return None
 
     loaded, fx, warnings = load_mix(
         body.model_copy(update={"fx_source": body.fx_source or "boi"}),
-        service, macro, universe, day_number(first), tick, skip if many else None,
+        service, macro, universe, day_number(first), tick, read if many else None,
     )  # fmt: skip
+    if many:
+        # Bars that could not be brought up to the others' would read as a stock that stopped.
+        lasts = [day_number(last_day(x)) for x in loaded]
+        behind = max(lasts, default=0) - MAX_STALE_DAYS
+        unread += [
+            x.info.symbol for x, d in zip(loaded, lasts, strict=True) if x.stale and d < behind
+        ]
     if unread:
         raise DataUnavailableError(
             f"{len(unread)} of the {len(body.assets)} stocks could not be read now "
             f"({_named(unread)}). What was read is kept: run again in a few minutes to go on"
         )
-    holed = set[str]()
-    if many:
-        holed = {x.info.symbol for x in loaded if _holed(x.data, day_number(first))}
-        loaded = [x for x in loaded if x.info.symbol not in holed]
-        for out, why in ((gone, "no prices"), (sorted(holed), "a week or more without prices")):
-            if out:
-                warnings.append(f"Left out, {why}: {_named(out)}")
-        if not loaded:
-            raise PlanError("No stock of the list has prices")
+    if gone:
+        warnings.append(f"Left out, no prices: {_named(gone)}")
+    if not loaded:
+        raise PlanError("No stock of the list has prices")
     dollars = fx is not None or any(x.info.currency == "USD" for x in loaded)
     if fx is None and (body.use_fx or body.deposit_currency == "USD"):
         fx = _rate(body, service, macro, universe, warnings)
     return Prices(
-        loaded, fx, dollars, warnings, _date(int(open_days([x.data for x in loaded])[-1])),
-        frozenset({*gone, *holed}),
-    )  # fmt: skip
+        loaded, fx, dollars, warnings, _date(int(open_days([x.data for x in loaded])[-1]))
+    )
 
 
 def ready(
@@ -928,13 +935,20 @@ def ready(
 def plan_on(body: HindsightRequest, got: Prices, macro: Macro) -> Ready:
     """The plan of ``body`` on prices already read."""
     first, fx, warnings = _first(body), got.fx, [*got.warnings]
-    assets = [x.data for x in got.loaded]
     end = min(body.end or got.known, got.known)
     if body.end is not None and body.end > got.known:
         warnings.append(f"The plan ends on {got.known}, the last day with prices")
     if end <= first:
         raise PlanError("The end date must be after the first deposit", "sell")
-    cpi = cpi_path(inflation_spec(body.inflation), day_number(first), day_number(end), macro)
+    loaded, days = got.loaded, (day_number(first), day_number(end))
+    if len(body.assets) > MANY_STOCKS:
+        loaded = [x for x in loaded if not _holed(x.data, *days)]
+        if holed := [x.info.symbol for x in got.loaded if _holed(x.data, *days)]:
+            warnings.append(f"Left out, a week or more without prices: {_named(holed)}")
+    if not loaded:
+        raise PlanError("No stock of the list has prices")
+    assets = [x.data for x in loaded]
+    cpi = cpi_path(inflation_spec(body.inflation), *days, macro)
     taxes, losses = body.taxes.taxes()
     rate: float | Rates = body.cash.rate_pct / 100
     if body.cash.source == "boi":
@@ -944,11 +958,10 @@ def plan_on(body: HindsightRequest, got: Prices, macro: Macro) -> Ready:
         assets, deposits_of(body, end, cpi, fx), end, body.buy.rhythm(), body.switch.rhythm(),
         body.costs.fees(), body.costs.least_commission, body.whole_shares,
         body.costs.conversion_pct / 100, taxes, Cash(rate, body.cash.deposit, body.cash.managed),
-        body.least_months, body.most_months,
-        body.limits.limits([a.symbol for a in assets], got.left_out),
+        body.least_months, body.most_months, body.limits.limits([a.symbol for a in assets]),
     )  # fmt: skip
     check(plan)
-    warnings += _about(got.loaded, day_number(first), day_number(end))
+    warnings += _about(loaded, *days)
     return Ready(plan, cpi, first, fx, losses, got.dollars, warnings)
 
 

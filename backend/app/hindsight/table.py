@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from math import prod
 
 import numpy as np
 import numpy.typing as npt
@@ -29,6 +30,7 @@ from app.hindsight.route import EQUAL, Holding, Route, held_long, in_order
 from app.hindsight.spec import CASH, Order, Plan
 from app.models.bars import FloatArray, IntArray
 from app.planner.inflation import CpiPath
+from app.planner.market import PlanError
 
 BoolArray = npt.NDArray[np.bool_]
 
@@ -73,9 +75,17 @@ class Table:
         )  # fmt: skip
 
 
+#: The most legs a table may have: 24 bytes each, and a search copies some of them (ADR 0287).
+MOST_LEGS = 40_000_000
+
+
 def table(plan: Plan, at: Nodes, cpi: CpiPath) -> Table:
     cash, later = cash_legs(plan, at, cpi)
     shape = (len(plan.assets), len(at.buys), len(at.sells))
+    if prod(shape) > MOST_LEGS:
+        raise PlanError(
+            f"Too many decisions for {len(plan.assets)} stocks: decide less often, or choose fewer"
+        )
     net, tax, loss = np.zeros(shape), np.zeros(shape), np.zeros(shape)
     for a, asset in enumerate(plan.assets):
         leg = legs(asset, at.days, at.buys, at.sells, fees=plan.fees, taxes=plan.taxes, cpi=cpi)

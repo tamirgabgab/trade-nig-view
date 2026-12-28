@@ -234,7 +234,7 @@ past**: not a forecast, not a plan and not advice.
   **Pick from an index or ETFs** opens lists to tick names in: today's S&P 500 and Nasdaq-100, and whole ETFs of New York and
   Tel Aviv. **From** picks the list, **Kind** a sector or a group, **Find a name or a ticker** a name; **Add all shown** adds what is
   left on screen, when it fits; **Close the lists** closes them. An index's list is today's, so picking from it is already knowing who did well.
-  Up to 600, so both indexes fit; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
+  Up to 600, so both indexes fit (weights are for at most 60); **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
   prices, and the run says so. With more than 60 stocks the first run of a day reads the prices of all of them, a few minutes, and a stock with
   no prices, or with a week or more missing, is left out: the run names it. If the price source stops in the middle, what was read is kept:
   run again to go on.

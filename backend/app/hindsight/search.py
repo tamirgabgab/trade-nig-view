@@ -32,6 +32,8 @@ from app.planner.inflation import CpiPath
 from app.planner.market import PlanError
 
 Tick = Callable[[float], None]
+#: More stocks than this are a whole index: no weights are searched or kept for so many.
+MANY_STOCKS = 60
 #: A percent this close to a whole one is it.
 NEAR = 1e-6
 
@@ -109,6 +111,10 @@ def check(plan: Plan) -> None:
     if x.split == "range" and x.keep == "band":
         raise PlanError("A range is a band already: keep it always, or by each purchase")
     count = len(plan.assets)
+    if count > MANY_STOCKS:
+        raise PlanError(
+            f"Weights are for at most {MANY_STOCKS} stocks: put all the money in the best stock"
+        )
     if len(x.least) != count or (x.split != "fixed" and len(x.most) != count):
         raise PlanError("Every stock needs its weight")
     if any(not 0.0 <= v <= 1.0 for v in (*x.least, *x.most)):

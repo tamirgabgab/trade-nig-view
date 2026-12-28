@@ -1,4 +1,4 @@
-import { DEFAULT_HINDSIGHT, type HindsightLimits } from '../../store/hindsightStore.ts';
+import { DEFAULT_HINDSIGHT, missing, type HindsightLimits } from '../../store/hindsightStore.ts';
 import { blocked, clash, limitsOn, limitsText, type Limit } from './hindsightClashes.ts';
 
 const STOCK = { symbol: 'AAPL', currency: 'USD' as const, dividendYield: 0, withheld: 0 };
@@ -41,6 +41,22 @@ describe('the limits that do not go together', () => {
         }
       }
     }
+  });
+
+  it('takes no weights for a whole index', () => {
+    const index = Array.from({ length: 61 }, (_, k) => ({ ...STOCK, symbol: `S${String(k)}` }));
+    for (const limit of LIMITS) {
+      const why = blocked({ ...form({}), stocks: index }, limit);
+      if (['range', 'least', 'kept', 'shares'].includes(limit)) {
+        expect(why).toMatch(/^Weights are for at most 60 stocks\. To change this/);
+      } else expect(why).toBeNull();
+      expect(blocked({ ...form({}), stocks: index.slice(1) }, limit)).toBeNull();
+    }
+    // Weights that were on when the index was added: the form says so, and does not run.
+    const deposits = [{ date: '2020-01-01', amount: 1 }];
+    const left = { ...form({ split: 'best' }), stocks: index, deposits };
+    expect(missing(left)).toMatch(/^Weights are for at most 60 stocks/);
+    expect(missing({ ...left, stocks: index.slice(1) })).toBeNull();
   });
 
   it('finds two that are on together', () => {
