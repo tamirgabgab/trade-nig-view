@@ -235,7 +235,7 @@ past**: not a forecast, not a plan and not advice.
   Tel Aviv. **From** picks the list, **Kind** a sector or a group, **Find a name or a ticker** a name; **Add all shown** adds what is
   left on screen, when it fits; **Close the lists** closes them. An index's list is today's, so picking from it is already knowing who did well.
   Up to 600, so both indexes fit (weights are for at most 60); **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
-  prices, and the run says so. With more than 60 stocks the first run of a day reads the prices of all of them, a few minutes, and a stock with
+  prices, and one that stops trading is sold by its last; the run says so. With more than 60 stocks the first run of a day reads the prices of all of them, a few minutes, and a stock with
   no prices, or with a week or more missing, is left out: the run names it. If the price source stops in the middle, what was read is kept:
   run again to go on.
 - **How often one may decide:** **Decide** on a calendar, or on the best days.
@@ -319,7 +319,7 @@ done and **Cancel**. It is of the run on screen: a new run clears it. Each has i
   as each input is left out alone. Without its moves the dollar stays at the first day's rate, which may leave more or less.
 - **Compare the ways to deposit:** everything the plan puts in, at once on the first day or split evenly every year, half
   year, quarter or month until the end, beside the way you typed. Early money is longer in the market, so read the yearly
-  return beside the profit.
+  return beside the profit. A plan that switches with every deposit goes on switching on the days you typed.
 
 - **Find the best days to deposit:** the same sums on better days. **Each on its best day until the next** puts a deposit off
   until the day the next one comes at most (the last until the end), and **All of it on the one best day** puts everything

@@ -209,8 +209,8 @@ buys B instead and leaves ₪22,333.33.
   best stock for each deposit, then to switching. A long last step needs the most luck.
 - **More dates always leave more.** Deciding every month beats deciding every year here by construction, and says
   nothing about how often to trade.
-- **The map** shows the same plan over other years. When every cell is good, the period made the result; when only one
-  is, it was the choice of the dates.
+- **The map** shows the same plan over other years, by its yearly return and by how many times an equal split it left. A
+  high return that is hardly above the equal split came from the period, not from the choices.
 - **Where a rule that knows nothing stands** is the only part that speaks of something one could have done. A rule
   near the middle of the random routes added nothing to luck.
 

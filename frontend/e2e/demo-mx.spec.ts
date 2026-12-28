@@ -641,4 +641,52 @@ test('hindsight: the surtax, and a study fund first (MX9)', async ({ page }) => 
       await expect(fund.getByText('not counted here')).toBeVisible();
     },
   );
+
+  await demoStep(
+    page,
+    '2315',
+    'With every deposit as the days of decision: the fund decides on all of them, and never leaves less',
+    async () => {
+      await tab.getByRole('button', { name: 'Add a repeated deposit' }).click();
+      await tab.getByLabel('Repeated from 1', { exact: true }).fill('01/06/2021');
+      await tab.getByLabel('Repeated amount 1').fill('6000');
+      await tab.getByLabel('Buy', { exact: true }).selectOption('With every deposit');
+      await tab.getByLabel('Switch', { exact: true }).selectOption('With every deposit');
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      const fund = tab.getByRole('region', { name: 'With a study fund' });
+      const compare = fund.getByRole('button', { name: 'Compare with a study fund' });
+      await expect(compare).toBeEnabled({ timeout: 60_000 });
+      await compare.click();
+      await expect(fund.getByText(/more than the account alone/)).toBeVisible({ timeout: 60_000 });
+    },
+  );
+});
+
+test('hindsight: how the route is found (MX10)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await freshStart(page);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+
+  await demoStep(
+    page,
+    '2316',
+    'The page behind the number: the equations, and an example to solve by hand',
+    async () => {
+      await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2021');
+      await tab.getByLabel('Deposit amount 1').fill('50000');
+      await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, NVDA');
+      await tab.getByLabel('Tickers to add').press('Enter');
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      await tab.getByRole('link', { name: 'Hindsight', exact: true }).click({ timeout: 60_000 });
+      const learn = page.getByRole('complementary', {
+        name: 'Hindsight: the most it could have made',
+      });
+      await expect(learn.locator('.katex').first()).toBeVisible();
+      await expect(learn.locator('.katex-error')).toHaveCount(0);
+      const example = learn.getByRole('heading', { name: 'Worked example' });
+      await example.scrollIntoViewIfNeeded();
+      await expect(learn.getByText('₪4,016.67')).toBeVisible();
+    },
+  );
 });

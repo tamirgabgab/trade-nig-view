@@ -1267,4 +1267,4 @@ prototype outside the repo; the models, the efforts and the questions before MX1
   Nasdaq-100, and whole ETFs (2026-12-28, ADR 0286)
 - [x] A whole index in one choice: today's S&P 500 or Nasdaq-100 added at once to Hindsight, up to 600 stocks (2026-12-28, ADR 0287; in place of MX7b and MX8, which the user dropped)
 - [x] MX9 — The surtax in the replay, off until ticked, and the same deposits in a study fund first, on a click (2026-12-28, ADR 0288)
-- [ ] MX10 — The close: the learn page, the guide, a review of the phase, one demo
+- [x] MX10 — The close: the learn page with an example to solve by hand, the guide, a review of the whole phase, one demo of eight steps (2026-12-28, ADR 0289; no Claude skill, the user's choice)
