@@ -43,6 +43,8 @@ def test_the_ways_beside_the_ceiling(client: TestClient) -> None:
     for way in ways.values():
         assert way["of_ceiling"] == pytest.approx(way["left"]["final"] / top)
         assert 0.0 <= way["beats"] <= 1.0
+        assert way["measured"] == pytest.approx(way["left"]["final"], rel=0.05)
+    assert got["routes"]["high"] <= got["ceiling_measured"] * (1 + 1e-9)
     assert max(ways[k]["of_ceiling"] for k in ("winner", "loser", "even")) <= 1.0
 
 

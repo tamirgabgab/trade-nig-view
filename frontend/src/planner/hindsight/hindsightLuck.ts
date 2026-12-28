@@ -16,18 +16,28 @@ export interface WayRow {
   name: string;
   left: HindsightWay['left'];
   ofCeiling: number;
+  /** Its final sum as the random routes' are: where it stands on their graph. */
+  measured: number;
   /** The share of the random routes that left less; null: of the ceiling, which none passes. */
   beats: number | null;
 }
 
 /** The ceiling, and under it each way that knows nothing. */
-export const wayRows = ({ ceiling, ways }: HindsightKnown): WayRow[] => [
-  { key: 'ceiling', name: 'Knowing everything', left: ceiling, ofCeiling: 1, beats: null },
+export const wayRows = ({ ceiling, ceiling_measured, ways }: HindsightKnown): WayRow[] => [
+  {
+    key: 'ceiling',
+    name: 'Knowing everything',
+    left: ceiling,
+    ofCeiling: 1,
+    measured: ceiling_measured,
+    beats: null,
+  },
   ...ways.map((w) => ({
     key: w.key,
     name: WAYS[w.key],
     left: w.left,
     ofCeiling: w.of_ceiling,
+    measured: w.measured,
     beats: w.beats,
   })),
 ];
@@ -100,12 +110,13 @@ export const PAIR_FIELDS = [
   'loser_next_change',
 ] as const;
 export const PICK_FIELDS = ['date', 'winner', 'winner_change', 'loser', 'loser_change'] as const;
-export const wayFile = ({ name, left, ofCeiling, beats }: WayRow) => ({
+export const wayFile = ({ name, left, ofCeiling, measured, beats }: WayRow) => ({
   way: name,
   final: left.final,
   yearly: left.yearly,
   yearly_real: left.yearly_real,
   of_ceiling: ofCeiling,
+  measured_as_the_routes: measured,
   left_more_than: beats,
 });
 export const WAY_FIELDS = [
@@ -114,5 +125,6 @@ export const WAY_FIELDS = [
   'yearly',
   'yearly_real',
   'of_ceiling',
+  'measured_as_the_routes',
   'left_more_than',
 ] as const;

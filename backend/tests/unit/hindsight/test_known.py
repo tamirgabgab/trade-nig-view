@@ -20,7 +20,7 @@ from app.hindsight.route import find
 from app.hindsight.spec import CASH, Limits, Plan, Rhythm
 from app.planner.deposits import EPOCH, Deposit, add_months, day_number
 from app.planner.inflation import CpiPath
-from app.planner.market import AssetData, Fees
+from app.planner.market import AssetData, Fees, PlanError
 from tests.unit.hindsight.test_search import plan_of
 
 
@@ -171,12 +171,12 @@ def test_a_market_that_can_be_known_and_one_that_turns() -> None:
     the rule buys the worst stock each time, and the loser is the one to buy."""
     steady, cpi = world([[0.3] * 8, [0.1] * 8, [0.2] * 8], 8)
     found = rules.find_ways(steady, cpi, 12, cash=True, tick=quiet)
-    assert found.winner.done.final == pytest.approx(found.ceiling.final, rel=1e-9)
+    assert found.winner.done.final == pytest.approx(found.ceiling.done.final, rel=1e-9)
     assert {p.asset for p in found.winners} == {0}
     assert rules.below(found.routes, found.winner.measured) > 0.999
     turning, cpi = world([[0.4, 0.05] * 4, [0.05, 0.4] * 4], 8)
     found = rules.find_ways(turning, cpi, 12, cash=False, tick=quiet)
-    assert found.loser.done.final == pytest.approx(found.ceiling.final, rel=1e-9)
+    assert found.loser.done.final == pytest.approx(found.ceiling.done.final, rel=1e-9)
     assert rules.below(found.routes, found.winner.measured) == 0.0
 
 
@@ -198,10 +198,46 @@ def test_what_is_found_stands_on_the_deposits_days() -> None:
     assert found.known.plan == on_deposits(limited)
     assert found.known.plan.limits == Limits()
     for way in (found.winner, found.loser, found.even):
-        assert way.done.final <= found.ceiling.final
+        assert way.done.final <= found.ceiling.done.final
         assert way.measured <= way.done.final * (1 + 1e-9)  # set off, a loss only helps
     assert len(found.winners) == len(found.known.days)
     assert isinstance(found.winners[0], Pick)
+
+
+def test_money_that_comes_too_late_to_buy_is_in_every_sum() -> None:
+    """A deposit on the weekend before the end reaches no purchase: it is left as it came."""
+    plan, cpi = world([[0.3] * 8, [0.1] * 8, [0.2] * 8], 8)
+    late = Deposit(date(2017, 12, 31), 5000.0)
+    bars = [a.days % 7 != 3 for a in plan.assets]  # no bar on that day of the week, a Sunday
+    assets = [
+        replace(a, **{k: getattr(a, k)[b] for k in (
+            "days", "open", "high", "low", "close", "factor", "fx")})
+        for a, b in zip(plan.assets, bars, strict=True)
+    ]  # fmt: skip
+    assert day_number(late.day) % 7 == 3
+    with_late = replace(plan, assets=assets, deposits=[*plan.deposits, late])
+    found = rules.find_ways(with_late, cpi, 12, cash=True, tick=quiet)
+    alone = rules.find_ways(
+        replace(with_late, deposits=plan.deposits), cpi, 12, cash=True, tick=quiet
+    )
+    assert found.known.late == pytest.approx(5000.0)
+    assert found.routes == pytest.approx(alone.routes + 5000.0)
+    for way in (found.ceiling, found.winner, found.loser, found.even):
+        assert way.measured == pytest.approx(way.done.final, rel=1e-9)
+    # Nothing but such a deposit: no decision to speak of, said and not crashed on.
+    with pytest.raises(PlanError, match="last day"):
+        rules.find_ways(replace(with_late, deposits=[late]), cpi, 12, cash=True, tick=quiet)
+
+
+def test_a_way_is_measured_as_the_routes_are() -> None:
+    """A flat fee is in its account and in no route: its place is of the sum without it."""
+    plan, cpi = world([[0.3] * 8, [0.1] * 8, [0.2] * 8], 8)
+    plan = replace(plan, fees=Fees(monthly=4.0))
+    found = rules.find_ways(plan, cpi, 12, cash=True, tick=quiet)
+    for way in (found.ceiling, found.winner, found.loser, found.even):
+        assert way.measured > way.done.final
+    assert found.routes.max() <= found.ceiling.measured * (1 + 1e-9)
+    assert found.routes.max() > found.ceiling.done.final
 
 
 # ------------------------------------------------------------ does a winner repeat

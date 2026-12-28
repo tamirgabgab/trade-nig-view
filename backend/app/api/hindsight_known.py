@@ -61,6 +61,10 @@ class KnownWayOut(BaseModel):
     key: Literal["winner", "loser", "even", "index"]
     left: SumOut
     of_ceiling: float = Field(description="Its final sum as a share of the ceiling's")
+    measured: float = Field(
+        description="Its final sum as the random routes' are: each sale taxed by itself, no flat "
+        "fee, parts of a share"
+    )
     beats: float = Field(description="The share of the random routes that left less")
 
 
@@ -117,6 +121,7 @@ class RepeatOut(BaseModel):
 
 class KnownResponse(BaseModel):
     ceiling: SumOut = Field(description="The best route on the same days, with no limits")
+    ceiling_measured: float = Field(description="As a way's `measured`")
     ways: list[KnownWayOut]
     picks: list[PickOut]
     routes: RoutesOut
@@ -156,15 +161,17 @@ def run_known(
                 warnings.append(f"Nothing in the S&P 500 beside it: {exc}")
         pairs = repeat.pairs(plan.assets, plan.end, body.lookback_months)
         tick(1.0)
-    top = found.ceiling.final
+    top = found.ceiling.done.final
     return KnownResponse(
-        ceiling=_sum(found.ceiling, cpi),
+        ceiling=_sum(found.ceiling.done, cpi),
+        ceiling_measured=found.ceiling.measured,
         ways=[
             KnownWayOut.model_validate(
                 {
                     "key": key,
                     "left": _sum(way.done, cpi),
                     "of_ceiling": way.done.final / top if top > 0.0 else 0.0,
+                    "measured": way.measured,
                     "beats": known.below(found.routes, way.measured),
                 }
             )

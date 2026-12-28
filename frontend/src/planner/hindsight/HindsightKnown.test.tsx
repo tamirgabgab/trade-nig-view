@@ -30,10 +30,11 @@ const next = (symbol: string, before: number, place: number) => ({
 });
 const KNOWN: Known = {
   ceiling: left(400_000),
+  ceiling_measured: 410_000,
   ways: [
-    { key: 'winner', left: left(120_000), of_ceiling: 0.3, beats: 0.63 },
-    { key: 'loser', left: left(60_000), of_ceiling: 0.15, beats: 0.2 },
-    { key: 'even', left: left(100_000), of_ceiling: 0.25, beats: 0.5 },
+    { key: 'winner', left: left(120_000), of_ceiling: 0.3, measured: 125_000, beats: 0.63 },
+    { key: 'loser', left: left(60_000), of_ceiling: 0.15, measured: 60_000, beats: 0.2 },
+    { key: 'even', left: left(100_000), of_ceiling: 0.25, measured: 100_000, beats: 0.5 },
   ],
   picks: [
     {
@@ -159,6 +160,14 @@ describe('HindsightKnown (MX7)', () => {
     for (const name of ['Knowing everything', 'The last winner', 'Equal split']) {
       expect(within(graph).getByText(name)).toBeInTheDocument();
     }
+    // A line stands where the way is by the routes' own measure, not at its account's sum.
+    const lineOf = (name: string) =>
+      Number(
+        within(graph).getByText(name).parentElement?.querySelector('line')?.getAttribute('x1'),
+      );
+    const [even, winner] = [lineOf('Equal split'), lineOf('The last winner')];
+    const ratio = (winner - even) / (lineOf('Knowing everything') - even);
+    expect(ratio).toBeCloseTo(Math.log(1.25) / Math.log(4.1), 6);
     // Why a rule held cash.
     const rules = screen.getByRole('table', { name: 'What the two rules bought' });
     expect(within(rules).getByText('No prices so far back')).toBeVisible();
@@ -243,6 +252,24 @@ describe('HindsightPicker (MX7)', () => {
     expect(symbols()).toEqual(['AAPL', 'JPM', 'BAC']);
     await user.click(press('Close the lists'));
     expect(screen.queryByLabelText('From')).toBeNull();
+  });
+
+  it('does not run the plan on Enter in its search', async () => {
+    const submit = vi.fn((event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    });
+    stubApi({ '/api/planner/hindsight/lists': { body: LISTS } });
+    renderWithQuery(
+      <form onSubmit={submit}>
+        <HindsightStocks />
+        <button type="submit">Run</button>
+      </form>,
+    );
+    const user = userEvent.setup();
+    await user.click(press('Pick from an index or ETFs'));
+    await user.type(await screen.findByLabelText('Find a name or a ticker'), 'apple{Enter}');
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 
   it('adds no more than the plan can hold', async () => {

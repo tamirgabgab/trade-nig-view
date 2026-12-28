@@ -91,6 +91,10 @@ function Lists({ picked, onAdd, onRemove }: Parameters<typeof HindsightPicker>[0
             onChange={(event) => {
               setQuery(event.target.value);
             }}
+            onKeyDown={(event) => {
+              // The box is inside the plan's form: Enter would run it. Ctrl+Enter does, as always.
+              if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) event.preventDefault();
+            }}
           />
         </label>
       </div>

@@ -19877,6 +19877,11 @@ export interface components {
         KnownResponse: {
             /** @description The best route on the same days, with no limits */
             ceiling: components["schemas"]["SumOut"];
+            /**
+             * Ceiling Measured
+             * @description As a way's `measured`
+             */
+            ceiling_measured: number;
             /** Ways */
             ways: components["schemas"]["KnownWayOut"][];
             /** Picks */
@@ -19900,6 +19905,11 @@ export interface components {
              * @description Its final sum as a share of the ceiling's
              */
             of_ceiling: number;
+            /**
+             * Measured
+             * @description Its final sum as the random routes' are: each sale taxed by itself, no flat fee, parts of a share
+             */
+            measured: number;
             /**
              * Beats
              * @description The share of the random routes that left less

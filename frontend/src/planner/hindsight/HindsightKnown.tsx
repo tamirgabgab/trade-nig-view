@@ -151,7 +151,8 @@ function Answer({ got, months, cash }: { got: Known; months: number; cash: boole
           : `${format(routes.count, 'count')} routes picked at random`}
         , a stock{cash ? ' or cash' : ''} on each decision. The middle one left {shekels(middle)},
         and nine of ten between {shekels(low)} and {shekels(high)}. Each sale in them is taxed by
-        itself and no flat fee is taken, and a way’s place among them is measured alike.
+        itself, with parts of a share and no flat fee. On the graph and in the last column each way
+        is measured so too, so its line may stand a little off its final sum.
       </p>
       <PlannerHeading csv="hindsight rules" rows={picks} fields={PICK_FIELDS}>
         What the two rules bought

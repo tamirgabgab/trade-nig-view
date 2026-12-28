@@ -47,7 +47,7 @@ from app.models.bars import FloatArray, IntArray
 from app.planner.capital_gains import LossRules
 from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.inflation import CpiPath
-from app.planner.market import MAX_STALE_DAYS, AssetData, growth
+from app.planner.market import MAX_STALE_DAYS, AssetData, PlanError, growth
 
 Tick = Callable[[float], None]
 ROUTES = 10_000
@@ -82,18 +82,24 @@ class Known:
     days: IntArray
     #: Whether a decision moves what is held.
     switches: bool
-    #: What the deposits bring to each purchase date.
+    #: What the deposits bring to each purchase date, and what comes too late for any.
     came: FloatArray
+    late: float
 
     @classmethod
     def of(cls, plan: Plan, cpi: CpiPath) -> Known:
         base = on_deposits(plan)
         at = nodes(base)
+        if not len(at.buys):
+            raise PlanError(
+                "Every deposit comes on the plan's last day: end the plan later", "sell"
+            )
         legs, moves = table(base, at, cpi), switching(base)
         decides = np.isin(at.buys, at.sells[at.free]) if moves else np.ones(len(at.buys), bool)
         decides[0] = True
-        came = arrivals(legs, at.money)[at.buys]
-        return cls(base, at, legs, decides, at.days[at.buys[decides]], moves, came)
+        came = arrivals(legs, at.money)
+        days = at.days[at.buys[decides]]
+        return cls(base, at, legs, decides, days, moves, came[at.buys], float(came[-1]))
 
     def trading(self, day: int) -> list[int]:
         return [k for k, a in enumerate(self.plan.assets) if a.days[0] <= day < a.days[-1]]
@@ -196,7 +202,7 @@ def leaves(known: Known, chosen: IntArray) -> FloatArray:
     cash = t.cash + np.eye(end + 1)
     # A shekel in hand, and a shekel's worth of dollars just received, on each decision.
     home, abroad = np.ones((many + 1, count)), np.full((many + 1, count), t.keep)
-    total = np.zeros(count)
+    total = np.full(count, known.late)
     other = np.full(count, many)  # the next decision that picks something else
     for k in range(many - 1, -1, -1):
         a = chosen[:, k]
@@ -255,7 +261,7 @@ class Way:
 @dataclass(frozen=True, slots=True)
 class Found:
     known: Known
-    ceiling: Replay
+    ceiling: Way
     winner: Way
     loser: Way
     even: Way
@@ -279,7 +285,7 @@ def find_ways(plan: Plan, cpi: CpiPath, months: int, *, cash: bool, tick: Tick) 
     known = Known.of(plan, cpi)
     base = known.plan
     best = search(base, cpi, lambda done: tick(0.2 * done))
-    ceiling = replay(base, best.orders, cpi, targets=best.targets, daily=False)
+    top = replay(base, best.orders, cpi, targets=best.targets, daily=False)
     tick(0.3)
     winners, losers = picks(known, months, cash=cash)
 
@@ -294,5 +300,9 @@ def find_ways(plan: Plan, cpi: CpiPath, months: int, *, cash: bool, tick: Tick) 
     routes = leaves(known, chosen)
     tick(1.0)
     # The search leaves out what losses save: another way under the same calendar is a floor.
-    ceiling = max(ceiling, winner.done, loser.done, even.done, key=lambda x: x.final)
+    others = winner, loser, even
+    ceiling = Way(
+        max(top, *(x.done for x in others), key=lambda x: x.final),
+        max(best.final, *(x.measured for x in others)),
+    )
     return Found(known, ceiling, winner, loser, even, winners, losers, routes, every)

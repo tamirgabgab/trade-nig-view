@@ -46895,6 +46895,11 @@
             "$ref": "#/components/schemas/SumOut",
             "description": "The best route on the same days, with no limits"
           },
+          "ceiling_measured": {
+            "type": "number",
+            "title": "Ceiling Measured",
+            "description": "As a way's `measured`"
+          },
           "ways": {
             "items": {
               "$ref": "#/components/schemas/KnownWayOut"
@@ -46934,6 +46939,7 @@
         "type": "object",
         "required": [
           "ceiling",
+          "ceiling_measured",
           "ways",
           "picks",
           "routes",
@@ -46962,6 +46968,11 @@
             "title": "Of Ceiling",
             "description": "Its final sum as a share of the ceiling's"
           },
+          "measured": {
+            "type": "number",
+            "title": "Measured",
+            "description": "Its final sum as the random routes' are: each sale taxed by itself, no flat fee, parts of a share"
+          },
           "beats": {
             "type": "number",
             "title": "Beats",
@@ -46973,6 +46984,7 @@
           "key",
           "left",
           "of_ceiling",
+          "measured",
           "beats"
         ],
         "title": "KnownWayOut"

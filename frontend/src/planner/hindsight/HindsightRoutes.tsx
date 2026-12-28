@@ -28,7 +28,7 @@ export function HindsightRoutes({
   const log = routes.low > 0;
   const at = (value: number) => (log ? Math.log10(value) : value);
   const back = (value: number) => (log ? 10 ** value : value);
-  const finals = ways.map((w) => w.left.final).filter((v) => v > 0 || !log);
+  const finals = ways.map((w) => w.measured).filter((v) => v > 0 || !log);
   const low = at(Math.min(routes.low, ...finals));
   const high = at(Math.max(routes.high, ...finals));
   // The names stand over the bars, a line each, so that none is over another.
@@ -85,7 +85,7 @@ export function HindsightRoutes({
         </>
       }
     >
-      <g className={styles.marks}>
+      <g className={own.routes}>
         {bars.map(({ count, from, to }) => {
           const tall = (count / tallest) * BARS;
           return (
@@ -99,9 +99,9 @@ export function HindsightRoutes({
           );
         })}
       </g>
-      {ways.map(({ key, name, left }, k) => {
-        if (log && left.final <= 0) return null;
-        const px = x(at(left.final));
+      {ways.map(({ key, name, measured }, k) => {
+        if (log && measured <= 0) return null;
+        const px = x(at(measured));
         const right = px < W / 2;
         return (
           <g key={key} className={own.way}>

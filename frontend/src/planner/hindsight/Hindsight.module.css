@@ -386,6 +386,11 @@
 }
 
 /* Where the ways that know nothing stand among the random routes (MX7). */
+.routes rect {
+  fill: var(--color-series-1);
+  fill-opacity: 0.6;
+}
+
 .way line {
   stroke: var(--color-text-strong);
   stroke-width: 1.5;
