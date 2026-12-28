@@ -118,6 +118,13 @@ def test_the_fund_first_and_the_account_beside_it(client: TestClient) -> None:
     assert all(r["tax"] == 0.0 for r in rows)
 
 
+def test_the_six_years_start_with_the_first_shekel(client: TestClient) -> None:
+    late = {"start": "2021-03-01", "amount": 5000, "unit": "years", "amounts": [0, 0, 5000]}
+    got = ask(client, "/fund", **{**PLAN, "deposits": [], "recurring": [late]})
+    assert got["exempt_from"] == "2029-03-01"
+    assert got["locked"]
+
+
 def test_a_ceiling_over_everything_leaves_no_account(client: TestClient) -> None:
     def with_fee(management: float) -> dict[str, Any]:
         fund = {"ceiling": 1_000_000, "management_pct": management}

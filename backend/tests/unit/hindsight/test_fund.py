@@ -4,18 +4,18 @@ no tax, the rest is the account's, and the two together are the plan's own depos
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pytest
 
-from app.hindsight.fund import Funded, funded, together
-from app.hindsight.replay import SAME, replay
+from app.hindsight.fund import Funded, funded
+from app.hindsight.replay import SAME, Replay, replay
 from app.hindsight.route import find
-from app.hindsight.spec import Limits, Plan, Rhythm
+from app.hindsight.spec import Cash, Limits, Plan, Rhythm
 from app.hindsight.split import even_split
 from app.hindsight.summary import summarise
-from app.planner.deposits import Deposit, day_number
+from app.planner.deposits import EPOCH, Deposit, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import PlanError, Taxes, run_market
 from app.planner.vehicles import PRESETS, Kind, run_vehicles
@@ -62,9 +62,8 @@ def test_the_two_are_the_plan_s_own_deposits(seed: int) -> None:
     assert got.rest is not None
     done, own = got.both, replay(plan, find(plan, cpi).orders, cpi)
     assert np.array_equal(done.days, own.days)
-    assert done.deposits == pytest.approx(own.deposits)
-    assert done.net == pytest.approx(got.fund.net + np.append(
-        np.zeros(len(own.days) - len(got.rest.days)), got.rest.net))  # fmt: skip
+    assert done.deposits == pytest.approx(own.deposits, abs=1e-5)
+    assert np.array_equal(done.net, got.fund.net + got.rest.net)
     for x in (got.fund, got.rest, done):
         adds_up(x)
     assert done.final == pytest.approx(done.net[-1])
@@ -106,6 +105,11 @@ def test_the_fund_is_the_market_plan_s() -> None:
     assert held.final == pytest.approx(there.net_value, rel=1e-9)
 
 
+def bought(done: Replay) -> set[date]:
+    """The days of its purchases of more than a shekel."""
+    return {EPOCH + timedelta(days=x.day) for x in done.actions if x.kind == "buy" and x.amount > 1}
+
+
 def test_what_is_above_the_ceiling_waits_for_the_plan_s_own_days() -> None:
     """The first deposit above it comes in October; the plan buys in January alone, so that deposit
     is no purchase day of its own."""
@@ -113,12 +117,61 @@ def test_what_is_above_the_ceiling_waits_for_the_plan_s_own_days() -> None:
     plan = replace(plan, buy=Rhythm(12, 1), switch=Rhythm(12, 1))
     got = run(plan, cpi, 2500.0)
     assert got.rest is not None
-    bought = {x.day for x in got.rest.actions if x.kind == "buy"}
-    own = {x.day for x in replay(plan, find(plan, cpi).orders, cpi).actions if x.kind == "buy"}
-    first = min(own)
-    assert int(got.rest.days[0]) > first
-    assert bought
-    assert all(date.fromordinal(day + date(1970, 1, 1).toordinal()).month == 1 for day in bought)
+    assert bought(got.rest)
+    assert {d.month for d in bought(got.rest)} == {1}
+
+
+@pytest.mark.parametrize("every", [0, 12])
+def test_a_standing_order_buys_what_is_above_it_on_its_day(every: int) -> None:
+    """What the first day chose is bought with every deposit after it, in both accounts."""
+    plan, cpi = plan_of(0, Limits(standing=True))
+    plan = replace(plan, buy=Rhythm(every, 1), switch=Rhythm(every, 1), deposits=plan.deposits[:11])
+    got = run(plan, cpi, 2500.0)
+    assert got.rest is not None
+    alone = replay(plan, find(replace(plan, limits=Limits()), cpi).orders, cpi)
+    assert bought(got.rest) >= {d.day for d in plan.deposits[5:] if d.day.weekday() < 5}
+    assert got.both.final > 0.9 * alone.final
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [Limits(switches=1), Limits(stocks=1), Limits("range", (0.0,) * 4, (0.5,) * 4, "always"),
+     Limits(apart=6)],
+    ids=["switches", "stocks", "kept", "apart"],
+)  # fmt: skip
+def test_nothing_above_it_can_be_bought_with(limits: Limits) -> None:
+    """The plan buys on its first day alone, and what is above the ceiling comes later: cash."""
+    plan, cpi = plan_of(0, limits)
+    count = len(plan.assets)
+    if limits.split == "range":
+        limits = replace(limits, least=(0.0,) * count, most=(0.5,) * count)
+    late = plan.deposits[-1]
+    plan = replace(
+        plan, limits=limits, buy=Rhythm(0), switch=Rhythm(0),
+        deposits=[plan.deposits[0], replace(late, amount=5000.0)],
+    )  # fmt: skip
+    got = run(plan, cpi, 1500.0)
+    assert got.rest is not None
+    assert got.rest.final == pytest.approx(3500.0, rel=0.35)
+    adds_up(got.both)
+
+
+def test_cash_in_the_fund_pays_its_fee() -> None:
+    """The stock falls, so the money waits; in the account it steps out of a fee it cannot earn."""
+    a = path((START, 100.0), (date(2015, 2, 1), 50.0), (date(2016, 2, 1), 25.0))
+    plan = replace(
+        PLAIN, assets=[a], deposits=[Deposit(START, 1000.0)], end=date(2017, 1, 1),
+        cash=Cash(0.0, managed=False),
+    )  # fmt: skip
+    got = run(plan, FLAT, 5000.0, 0.01)
+    years = 731 / 365.25
+    assert got.both.final == pytest.approx(1000.0 * 0.99**years)
+    assert got.route.final == pytest.approx(got.both.final)
+    assert got.fund.steps["management"].sum() == pytest.approx(got.both.final - 1000.0)
+    # Cash that earns more than the fee grows by what is left.
+    earns = run(replace(plan, cash=Cash(0.03, managed=False)), FLAT, 5000.0, 0.01)
+    assert earns.both.final == pytest.approx(1000.0 * (1.03 * 0.99) ** years)
+    assert find(plan, FLAT).final == 1000.0
 
 
 def test_a_deposit_fee_and_a_ceiling_of_nothing() -> None:
@@ -143,4 +196,3 @@ def test_a_deposit_too_late_to_buy_is_cash() -> None:
     got = run(plan, FLAT, 100.0)
     assert got.rest is not None
     assert (got.fund.final, got.rest.final) == pytest.approx((200.0, 50.0))
-    assert np.array_equal(together(got.rest, got.fund).net, got.both.net)

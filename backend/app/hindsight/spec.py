@@ -60,6 +60,8 @@ class Cash:
     deposit: bool = False
     #: The account's management fee is taken from it too.
     managed: bool = True
+    #: It may not step out of a fee that is more than it earns, and falls (a study fund's, MX9).
+    locked: bool = False
 
 
 #: How the money is split: all of it in the best stock; a share of each stock inside a range, which
@@ -152,7 +154,7 @@ class Plan:
     most_months: int = 0
     limits: Limits = Limits()
     #: The day the rhythms are counted from (None: the first deposit's), which stays when the
-    #: deposits are moved, or are a part of another plan's: it is the first day that always counts.
+    #: deposits are moved.
     counted_from: date | None = None
     #: On what the year made. It ties every sale of a year to the others: the search leaves it out,
     #: as it does the flat fee, and the replay counts it.

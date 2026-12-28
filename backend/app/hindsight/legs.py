@@ -170,7 +170,8 @@ def fund(plan: Plan, first: int, end: int) -> AssetData:
     else:
         yearly = np.full(len(days), rate)
     fee = plan.fees.management if plan.cash.managed else 0.0
-    daily = np.maximum((1.0 + yearly[:-1]) * (1.0 - fee), 1.0) ** (1.0 / DAYS_PER_YEAR)
+    least = 0.0 if plan.cash.locked else 1.0
+    daily = np.maximum((1.0 + yearly[:-1]) * (1.0 - fee), least) ** (1.0 / DAYS_PER_YEAR)
     price = np.concatenate(([1.0], np.cumprod(daily)))
     ones = np.ones(len(days))
     return AssetData("Cash", 1.0, days, price, price, price, price, ones, ones)

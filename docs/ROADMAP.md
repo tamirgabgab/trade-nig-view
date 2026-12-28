@@ -1266,5 +1266,5 @@ prototype outside the repo; the models, the efforts and the questions before MX1
 - [x] MX7 — Could it have been known: the last winner and loser, an equal split and the S&P 500 among random routes, whether a winner goes on winning; stocks picked from today's S&P 500 and
   Nasdaq-100, and whole ETFs (2026-12-28, ADR 0286)
 - [x] A whole index in one choice: today's S&P 500 or Nasdaq-100 added at once to Hindsight, up to 600 stocks (2026-12-28, ADR 0287; in place of MX7b and MX8, which the user dropped)
-- [ ] MX9 — Optional: the study fund, the provident fund and the surtax
+- [x] MX9 — The surtax in the replay, off until ticked, and the same deposits in a study fund first, on a click (2026-12-28, ADR 0288)
 - [ ] MX10 — The close: the learn page, the guide, a review of the phase, one demo

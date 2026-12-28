@@ -88,7 +88,7 @@ def nodes(plan: Plan) -> Nodes:
         """Each trading day decided on (the end for one that falls on it or after), and the last
         date named that falls there."""
         start = plan.counted_from or EPOCH + timedelta(days=first)
-        named = {day_number(d) for d in (start, *asked(rhythm, start, plan.end))}
+        named = {first, *(day_number(d) for d in asked(rhythm, start, plan.end))}
         named = {d for d in named if d >= first}
         if rhythm.deposits:
             named.update(paid.tolist())

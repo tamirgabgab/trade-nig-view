@@ -7,8 +7,12 @@ exempt (``vehicles.FACTS``). So a leg is only the ratio of two prices less the c
 ties another, and the search's answer in it is exact. The fund takes its own fees in the place of
 the account's, and its trades pay the account's commissions.
 
-Each of the two is searched and run by itself under the plan's own rhythms and limits, counted from
-the plan's first day; the two accounts together are the day-by-day sum (:func:`together`).
+Money that waits in the fund pays its fee too, whatever it earns: it cannot step out.
+
+Each of the two is searched and run by itself under the plan's own rhythms and limits, and the two
+accounts together are the day-by-day sum (:func:`together`). The account's first deposit above the
+ceiling may come later than the plan's first; a millionth of a shekel (``MARK``) on the plan's first
+day keeps its days of decision, and a standing order's first choice, the plan's own.
 """
 
 from __future__ import annotations
@@ -16,18 +20,18 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-import numpy as np
-
 from app.hindsight.replay import Replay, replay
 from app.hindsight.route import Route
 from app.hindsight.search import search
 from app.hindsight.spec import Plan
-from app.models.bars import FloatArray
+from app.planner.deposits import Deposit
 from app.planner.inflation import CpiPath
 from app.planner.market import PlanError
 from app.planner.vehicles import Vehicle, split
 
 Tick = Callable[[float], None]
+#: Shekels put into the account on the plan's first day (the module docstring).
+MARK = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,40 +52,35 @@ def funded(
     within, above = split(plan.deposits, ceilings)
     if not within:
         raise PlanError("The fund's ceiling has no room for a deposit")
-    first = plan.counted_from or min(d.day for d in plan.deposits)
     inside = replace(
-        plan, deposits=[d for _, d in within], counted_from=first, surtax=None,
+        plan, deposits=[d for _, d in within], surtax=None,
         fees=replace(
             plan.fees, deposit=vehicle.deposit_fee, management=vehicle.management, monthly=0.0
         ),
-        taxes=replace(plan.taxes, gains=0.0, dividend=0.0), cash=replace(plan.cash, deposit=False),
+        taxes=replace(plan.taxes, gains=0.0, dividend=0.0),
+        cash=replace(plan.cash, deposit=False, managed=True, locked=True),
     )  # fmt: skip
     route = search(inside, cpi, lambda done: tick(0.4 * done))
     fund = replay(inside, route.orders, cpi, targets=route.targets)
     tick(0.5)
     if not above:
         return Funded(inside, route, fund, None, fund)
-    outside = replace(plan, deposits=[d for _, d in above], counted_from=first)
+    mark = Deposit(min(d.day for d in plan.deposits), MARK)
+    outside = replace(plan, deposits=[mark, *(d for _, d in above)])
     other = search(outside, cpi, lambda done: tick(0.5 + 0.4 * done))
     rest = replay(outside, other.orders, cpi, targets=other.targets)
     return Funded(inside, route, fund, rest, together(fund, rest))
 
 
 def together(one: Replay, other: Replay) -> Replay:
-    """Two accounts that end on one day, as one."""
-    long, short = (one, other) if len(one.days) >= len(other.days) else (other, one)
-    gap = len(long.days) - len(short.days)
-
-    def both(a: FloatArray, b: FloatArray) -> FloatArray:
-        return a + np.concatenate([np.zeros((*b.shape[:-1], gap)), b], axis=-1)
-
+    """Two accounts of the same days, as one."""
     return Replay(
-        days=long.days,
-        net=both(long.net, short.net),
-        before=both(long.before, short.before),
-        values=both(long.values, short.values),
-        deposits=both(long.deposits, short.deposits),
-        actions=sorted([*long.actions, *short.actions], key=lambda x: x.day),
-        steps={name: x + short.steps[name] for name, x in long.steps.items()},
-        final=long.final + short.final,
+        days=one.days,
+        net=one.net + other.net,
+        before=one.before + other.before,
+        values=one.values + other.values,
+        deposits=one.deposits + other.deposits,
+        actions=sorted([*one.actions, *other.actions], key=lambda x: x.day),
+        steps={name: x + other.steps[name] for name, x in one.steps.items()},
+        final=one.final + other.final,
     )

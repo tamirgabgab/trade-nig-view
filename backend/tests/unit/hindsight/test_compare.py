@@ -217,3 +217,17 @@ def test_the_share_done_rises_and_a_stop_is_heard(of) -> None:  # noqa: ANN001  
 
     with pytest.raises(Cancelled):
         of(plan, cpi, stop)
+
+
+def test_a_standing_order_buys_on_the_better_day_too() -> None:
+    """A deposit that is moved is bought on its new day, by what the last decision chose: the day
+    of the plan's first deposit counts wherever it goes."""
+    plan, cpi = plan_of(0, Limits(standing=True))
+    plan = replace(
+        plan, buy=Rhythm(12, 1), switch=Rhythm(12, 1),
+        deposits=[replace(d, amount=1000.0) for d in plan.deposits[:2]],
+    )  # fmt: skip
+    rows = {r.key: r.done for r in compare.timing(plan, cpi, lambda _: None)}
+    assert rows["one_best"].final > rows["yours"].final * 1.01
+    day = int(rows["one_best"].days[rows["one_best"].deposits > 0][0])
+    assert day in {x.day for x in rows["one_best"].actions if x.kind == "buy"}

@@ -74,7 +74,7 @@ def run_fund(
         there = funded(plan, cpi, vehicle, room, lambda done: tick(0.4 + 0.6 * done))
     both = there.both
     at = np.union1d(drawn(own, ()), drawn(both, ()))
-    exempt = add_months(got.first, 12 * LOCK_YEARS)
+    exempt = add_months(min(d.day for d in there.plan.deposits), 12 * LOCK_YEARS)
     return FundResponse(
         account=side(own, cpi, names),
         both=side(both, cpi, names),

@@ -105,6 +105,15 @@ def test_a_dividend_and_a_deposit_s_interest_count_and_a_loss_takes_off() -> Non
     less = replay(both, halves, FLAT)
     assert asked(less) == pytest.approx(0.05 * (total(less, "dividends") - 2000.0 - THRESHOLD))
     adds_up(less)
+    # Rules that give no dividend tax back leave the dividend whole, though a loss from abroad is
+    # spent on it (``ledger.tax`` counts it so).
+    abroad = replace(
+        both, assets=[replace(x, foreign=True, abroad=True) for x in both.assets],
+        taxes=replace(both.taxes, losses=LossRules(dividends=False)),
+    )  # fmt: skip
+    strict = replay(abroad, halves, FLAT)
+    assert total(strict, "set_off") == 0.0
+    assert asked(strict) == pytest.approx(0.05 * (total(strict, "dividends") - THRESHOLD))
     # A bank deposit: 10% on 20,000, taxed apart and income all the same.
     bank = replace(plan, deposits=[Deposit(START, 20_000.0)], cash=Cash(0.1, deposit=True))
     waited = replay(bank, [order(START, CASH, end)], FLAT)
@@ -182,3 +191,25 @@ def test_what_leaves_it_out() -> None:
     assert rows["taxes"] > rows["surtax"]
     no_losses = replace(plan, taxes=replace(plan.taxes, losses=LossRules(set_off=False)))
     assert "surtax" in {r.key for r in costs(no_losses, cpi, lambda _: None)}
+
+
+@pytest.mark.parametrize("whole", [False, True])
+def test_a_surtax_with_no_cash_is_paid_out_of_the_stock(whole: bool) -> None:
+    """A dividend passes the threshold and nothing is sold: at the year's end the account sells what
+    pays it, and what that sale adds to it."""
+    a = pays(path((START, 100.0), (date(2015, 2, 1), 200.0)), date(2015, 3, 1), 0.3)
+    end = date(2016, 6, 1)
+    plan = replace(
+        PLAIN, assets=[a], deposits=[Deposit(START, 100_000.0)], end=end, whole_shares=whole,
+        taxes=Taxes(dividend=0.0), surtax=surtax(),
+    )  # fmt: skip
+    done = replay(plan, [order(START, 0, end)], FLAT)
+    year = np.searchsorted(
+        done.days, np.datetime64("2016-01-01").astype("datetime64[D]").astype(int)
+    )
+    paid = total(done, "dividends")
+    assert paid > 50_000.0
+    assert done.values[:, year].sum() < done.values[:, year - 2].sum()
+    assert asked(done) > 0.05 * (paid - THRESHOLD)
+    assert len(done.actions) < 12
+    adds_up(done)

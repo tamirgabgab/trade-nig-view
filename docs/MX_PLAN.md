@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
 - Status: **MX1, MX2, MX3a, MX3b, MX4, MX5, MX6 and MX7 done** (2026-12-28, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
-  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md), [0284](adr/0284-one-thing-changed-at-a-time.md), [0285](adr/0285-other-periods-and-the-best-days-to-deposit.md) and [0286](adr/0286-could-it-have-been-known.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs, other periods, could it have been known. MX7b and MX8 were dropped by the user on 2026-12-28 ([left out](#left-out)), and in their place a whole index of today is added in one choice ([0287](adr/0287-a-whole-index-in-one-choice.md)). Next: MX10, the close; MX9 is optional.
+  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md), [0284](adr/0284-one-thing-changed-at-a-time.md), [0285](adr/0285-other-periods-and-the-best-days-to-deposit.md) and [0286](adr/0286-could-it-have-been-known.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs, other periods, could it have been known. MX7b and MX8 were dropped by the user on 2026-12-28 ([left out](#left-out)), and in their place a whole index of today is added in one choice ([0287](adr/0287-a-whole-index-in-one-choice.md)). MX9, the surtax and a study fund, is done ([0288](adr/0288-the-surtax-and-a-study-fund-first.md)). Next: MX10, the close.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -354,6 +354,12 @@ MX7 answer whether it means anything. MX4 can run beside MX3a and MX3b in anothe
 - `periods.py`, `POST /planner/hindsight/periods` and `/period`, `HindsightPeriods.tsx`: a cell is the run of its own dates.
 - Added by the user: the best days to deposit (`timing.py`), for the run and for each cell. They matter only for money that buys on the day it comes; in the plan, waiting in cash is never worse than coming later.
 - The user's answers: the deposits move with the start and are cut at the end, in the same shekels; a cell opens a short view; the map is painted by the gap or by the real return.
+
+### MX9 — the surtax and a study fund (done 2026-12-28, ADR 0288)
+- `spec.Surtax` in `replay.py`: settled with each year, a step of its own, off until ticked; the answer is then a range.
+- `fund.py`, `POST /planner/hindsight/fund` and `HindsightFund.tsx`: the deposits in a study fund first, up to its yearly ceiling, and the rest in the account; two searches, added day by day.
+- The user's answers: no limit on one stock in the fund; on a click; the fund first; one yearly income for the surtax.
+- Left out: the investment provident fund, as no source says its owner may manage it.
 
 ### MX7 — could it have been known (done 2026-12-28, ADR 0286)
 - `known.py`, `repeat.py`, `POST /planner/hindsight/known` and `HindsightKnown.tsx`; `HindsightPicker.tsx` and `GET /planner/hindsight/lists`.

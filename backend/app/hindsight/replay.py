@@ -203,7 +203,9 @@ class _Account:
                 yearly = yearly.on(int(self.days[d - 1]))
             gross = (1.0 + yearly) ** (1.0 / DAYS_PER_YEAR)
             net = ((1.0 + yearly) * (1.0 - managed)) ** (1.0 / DAYS_PER_YEAR)
-            if net <= 1.0:  # money steps out of a fund that yields no more than the fee
+            if (
+                net <= 1.0 and not cash.locked
+            ):  # money steps out of a fund that yields no more than the fee
                 gross = net = 1.0
             price[d] = price[d - 1] * net
             fee[d] = price[d - 1] * (gross - net)
@@ -284,7 +286,9 @@ class _Account:
         settled = settle(year, self.carried, dividends, taxes.dividend, taxes.losses)
         surtax = 0.0
         if self.plan.surtax is not None:
-            dividend = float(self.paid_out.sum()) - settled.against_dividends
+            dividend = float(self.paid_out.sum())
+            if taxes.losses.dividends:  # else a loss from abroad is spent on them, and they stay
+                dividend -= settled.against_dividends
             surtax = self.plan.surtax.of(self.calendar, settled.taxable + dividend + interest)
         return taxes.gains * settled.taxable - settled.refund, surtax, settled.carried
 
@@ -519,10 +523,7 @@ class _Account:
         """``hand`` with what the year's losses saved (``true_up``) in it. A tax it cannot pay is
         paid out of the account, whose sales have a tax or a loss of their own; what the whole
         account cannot pay goes unpaid."""
-        rounding = DUST * -hand  # what a sale for the surtax adds to it shrinks and never ends
         while hand < 0.0:
-            if -hand < rounding:
-                return 0.0
             missing = self.pay(-hand, d)
             if missing >= -hand:
                 self.steps["set_off"][CASH] += missing
