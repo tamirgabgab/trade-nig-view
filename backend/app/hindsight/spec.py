@@ -4,7 +4,7 @@ decide, the costs, the tax and where money waits; and the orders it answers with
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
@@ -12,6 +12,7 @@ from typing import Literal
 from app.planner.capital_gains import Rule
 from app.planner.deposit_rules import Rates
 from app.planner.deposits import Deposit
+from app.planner.equity_rules import SURTAX_CAPITAL_RATE, SURTAX_RATE
 from app.planner.market import AssetData, Fees, Taxes
 
 #: The commissions a new plan opens with (the user's, 2026-12-27): 0.08% to buy, 0.06% to sell.
@@ -105,6 +106,28 @@ class Limits:
 
 
 @dataclass(frozen=True, slots=True)
+class Surtax:
+    r"""The surtax (section 121B, MX9, ADR 0288): with :math:`W` the year's income from elsewhere,
+    :math:`H` its threshold and :math:`K` what the plan made in it from capital, it adds
+
+    .. math:: s\,[(W + K - H)^+ - (W - H)^+] + s_K\,(K - H)^+
+
+    as ``income_tax.year_tax`` has it."""
+
+    #: Of each calendar year of the plan, in its own shekels.
+    income: Mapping[int, float]
+    threshold: Mapping[int, float]
+    rate: float = SURTAX_RATE
+    capital_rate: float = SURTAX_CAPITAL_RATE
+
+    def of(self, year: int, capital: float) -> float:
+        """What ``capital`` income adds to the surtax of ``year``."""
+        room = self.threshold[year] - self.income[year]
+        above = max(capital - room, 0.0) - max(-room, 0.0)
+        return self.rate * above + self.capital_rate * max(capital - self.threshold[year], 0.0)
+
+
+@dataclass(frozen=True, slots=True)
 class Plan:
     assets: Sequence[AssetData]
     deposits: Sequence[Deposit]
@@ -129,8 +152,11 @@ class Plan:
     most_months: int = 0
     limits: Limits = Limits()
     #: The day the rhythms are counted from (None: the first deposit's), which stays when the
-    #: deposits are moved.
+    #: deposits are moved, or are a part of another plan's: it is the first day that always counts.
     counted_from: date | None = None
+    #: On what the year made. It ties every sale of a year to the others: the search leaves it out,
+    #: as it does the flat fee, and the replay counts it.
+    surtax: Surtax | None = None
 
 
 @dataclass(frozen=True, slots=True)

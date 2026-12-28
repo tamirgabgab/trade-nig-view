@@ -41,6 +41,7 @@ PERIODS = "/planner/hindsight/periods"
 PERIOD = "/planner/hindsight/period"
 KNOWN = "/planner/hindsight/known"
 LISTS = "/planner/hindsight/lists"
+FUND = "/planner/hindsight/fund"
 SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 #: A running paper account (its id may hold anything: it is never printed) and a retired one.
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
@@ -1202,6 +1203,7 @@ def _good() -> dict[str, Any]:
         PERIODS: _periods(),
         PERIOD: _period(),
         KNOWN: _without_the_future(),
+        FUND: _fund(),
         LISTS: (200, [{"name": "S&P 500", "members": [{"symbol": "AAPL"}]}]),
         "/ledger/performance?benchmark=": (
             200,
@@ -1450,7 +1452,9 @@ def _set(key: str, *path: str | int, to: Any) -> Change:
     return change
 
 
-def _best(per: float = 1.5, even: float = 1.2, **more: Any) -> Callable[[Any], tuple[int, Any]]:
+def _best(
+    per: float = 1.5, even: float = 1.2, surcharge: float = 0.1, **more: Any
+) -> Callable[[Any], tuple[int, Any]]:
     """The best route in hindsight: ``per`` times what is put in, whatever it is; with limits,
     ``_limited`` of it."""
 
@@ -1458,6 +1462,12 @@ def _best(per: float = 1.5, even: float = 1.2, **more: Any) -> Callable[[Any], t
         put = body["deposits"][0]["amount"] + 10 * body["recurring"][0]["amount"]
         if "limits" in body:
             return _limited()(body)
+        surtax = surcharge * put if body.get("taxes", {}).get("surtax") else 0.0
+        if surtax:
+            return 200, {
+                "route": {"final": per * put - surtax},
+                "steps": [{"key": "surtax", "amount": -surtax}],
+            }
         return 200, {
             "first": "2022-01-03",
             "end": "2026-12-11",
@@ -1543,6 +1553,23 @@ def _compared(
                 }
                 for key, per in finals.items()
             ]
+        }
+
+    return answer
+
+
+def _fund(
+    account: float = 1.5, both: float = 1.6, tax: float = 0.0
+) -> Callable[[Any], tuple[int, Any]]:
+    """``_best`` with a fifth of its money in a study fund, in times what the plan puts in."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        put = _put(body)
+        return 200, {
+            "account": {"final": account * put},
+            "both": {"deposited": put, "final": both * put},
+            "fund": {"deposited": 0.2 * put, "final": 0.4 * put, "taxes": tax},
+            "rest": {"deposited": 0.8 * put, "final": 1.2 * put, "taxes": 0.1 * put},
         }
 
     return answer
@@ -2186,6 +2213,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2302 [MX7]", _set(KNOWN, to=_without_the_future(pick="X")), "FAIL", "not in the plan"),
     ("2302 [MX7]", _set(KNOWN, to=_without_the_future(counts=9)), "FAIL", "do not add up"),
     ("2302 [MX7]", _set(LISTS, to=(200, [])), "FAIL", "no list of the S&P 500"),
+    ("2311 [MX9]", _set(HINDSIGHT, to=_best(surcharge=-0.1)), "FAIL", "more with the surtax"),
+    ("2311 [MX9]", _set(FUND, to=_fund(account=1.4)), "FAIL", "is not the run"),
+    ("2311 [MX9]", _set(FUND, to=_fund(both=1.7)), "FAIL", "do not add up"),
+    ("2311 [MX9]", _set(FUND, to=_fund(tax=5.0)), "FAIL", "paid a tax"),
     ("2294 [MX6]", _set(PERIODS, to=_periods(years=2)), "FAIL", "is not on the map"),
     ("2294 [MX6]", _set(PERIODS, to=_periods(even=1.3)), "FAIL", "its even is not the run's"),
     ("2294 [MX6]", _set(PERIOD, to=_period(own=1.4)), "FAIL", "a period is not its run"),

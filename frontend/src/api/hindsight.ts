@@ -25,6 +25,7 @@ export type HindsightCell = Schemas['CellResponse'];
 export type HindsightKnown = Schemas['KnownResponse'];
 export type HindsightWay = Schemas['KnownWayOut'];
 export type HindsightList = Schemas['PickListOut'];
+export type HindsightFund = Schemas['FundResponse'];
 type DepositsRequest = Schemas['DepositsIn'];
 
 export function parseHindsight(body: unknown): HindsightResult {
@@ -95,6 +96,20 @@ export const hindsightKnown = (
     { ...request, lookback_months: months, may_wait: cash },
     '/planner/hindsight/known/jobs',
     (body) => checked(body, 'ways', '/api/planner/hindsight/known') as unknown as HindsightKnown,
+    watch,
+  );
+
+/** The run's deposits in a study fund first, beside the account alone (MX9). */
+export const hindsightFund = (
+  request: HindsightRequest,
+  fund: Omit<Schemas['VehicleIn'], 'gains_pct'>, // its tax: none within the ceiling
+  watch?: JobWatch,
+) =>
+  runJob(
+    '/planner/hindsight/fund/job',
+    { ...request, fund },
+    '/planner/hindsight/fund/jobs',
+    (body) => checked(body, 'both', '/api/planner/hindsight/fund') as unknown as HindsightFund,
     watch,
   );
 

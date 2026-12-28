@@ -24,6 +24,7 @@ const STEPS: Record<HindsightStep['key'], string> = {
   dividend_tax: 'Dividend tax',
   gains_tax: 'Capital-gains tax',
   set_off: 'Tax the losses saved',
+  surtax: 'Surtax',
 };
 
 /** The way from the money put in to the final sum, a row a step that moved something. */

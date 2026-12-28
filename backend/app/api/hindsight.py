@@ -31,6 +31,7 @@ from app.api.planner import (
     MixIn,
     Percent,
     boi_rates,
+    ceiling_index,
     filled,
     inflation_spec,
     load_mix,
@@ -56,9 +57,10 @@ from app.hindsight.spec import (
     Plan,
     Rhythm,
     Split,
+    Surtax,
 )
 from app.hindsight.split import even_split
-from app.hindsight.summary import Summary, days_held, summarise
+from app.hindsight.summary import TAXES, Summary, days_held, summarise
 from app.macro.service import MacroService
 from app.models.planner import LossSettings
 from app.models.settings import Planner
@@ -84,6 +86,8 @@ from app.planner.deposits import (
     expand,
     months_between,
 )
+from app.planner.equity_rules import SURTAX_THRESHOLD
+from app.planner.income_tax import tax_year
 from app.planner.inflation import CpiPath
 from app.planner.market import (
     DAYS_PER_YEAR,
@@ -95,6 +99,7 @@ from app.planner.market import (
     Taxes,
 )
 from app.planner.notes import Assumption, Noted
+from app.planner.vehicles import CEILING_DAY
 
 router = APIRouter(tags=["planner"])
 
@@ -205,6 +210,11 @@ class SaleTaxesIn(FromSettings):
     dividend_pct: Percent | None = None
     base: TaxBase = TaxBase.NOMINAL
     losses: LossSettings | None = None
+    surtax: bool = Field(default=False, description="Count the surtax (section 121B) too")
+    other_income: float = Field(
+        default=0.0, ge=0, le=MOST,
+        description="A year's taxable income besides the plan, in 2026 shekels, for the surtax",
+    )  # fmt: skip
 
     def with_settings(self, p: Planner) -> Self:
         return self.model_copy(
@@ -378,7 +388,7 @@ class HindsightSide(BaseModel):
 
 Step = Literal[
     "price", "dollar", "dividends", "cash", "deposit_fee", "commission", "conversion",
-    "management", "monthly", "dividend_tax", "gains_tax", "set_off",
+    "management", "monthly", "dividend_tax", "gains_tax", "set_off", "surtax",
 ]  # fmt: skip
 
 
@@ -536,11 +546,11 @@ def deposits_of(
 def side(done: Replay, cpi: CpiPath, names: Sequence[str]) -> HindsightSide:
     s: Summary = summarise(done, cpi)
     total = {name: float(x.sum()) for name, x in done.steps.items()}
-    taxes = total["dividend_tax"] + total["gains_tax"] + total["set_off"]
+    taxes = sum(total[name] for name in TAXES)
     costs = ("deposit_fee", "commission", "conversion", "management", "monthly")
     return HindsightSide(
         deposited=s.deposited, final=s.final, profit=s.profit, real=s.real,
-        before_tax=s.before_tax, costs=-sum(total[c] for c in costs), taxes=-taxes,
+        before_tax=s.before_tax, costs=-sum(total[c] for c in costs), taxes=0.0 - taxes,
         yearly=s.yearly, yearly_real=s.yearly_real, yearly_before_tax=s.yearly_before_tax,
         yearly_before_costs=s.yearly_before_costs, weighted=s.weighted,
         fall=None if s.fall is None else FallOut(
@@ -593,7 +603,8 @@ def _stocks(done: Replay, names: Sequence[str]) -> list[StockOut]:
 
     own = {k: float(x[CASH]) for k, x in s.items()}
     rest("Cash", "cash", own["cash"], own["management"], own["gains_tax"])
-    rest("The account", "account", 0.0, own["deposit_fee"] + own["monthly"], own["set_off"])
+    rest("The account", "account", 0.0, own["deposit_fee"] + own["monthly"],
+         own["set_off"] + own["surtax"])  # fmt: skip
     return out
 
 
@@ -737,6 +748,12 @@ def _notes(body: HindsightRequest, plan: Plan, losses: LossSettings, *, dollars:
         notes.append(
             "By the law: a shekel asset's cost follows the CPI and a dollar asset's the exchange "
             "rate; an index rise above the gain only cancels it, and a fall is not a loss"
+        )
+    if body.taxes.surtax:
+        notes.append(
+            f"The surtax: 3% on a year's income above ₪{fmt(SURTAX_THRESHOLD, 'money')}, your "
+            "other income in it, and 2% more on income from capital that passes it by itself. The "
+            "rule of 2026 in every year, its sums moved by the CPI"
         )
     if body.cash.source == "boi" or body.cash.rate_pct > 0:
         notes.append(
@@ -959,10 +976,32 @@ def plan_on(body: HindsightRequest, got: Prices, macro: Macro) -> Ready:
         body.costs.fees(), body.costs.least_commission, body.whole_shares,
         body.costs.conversion_pct / 100, taxes, Cash(rate, body.cash.deposit, body.cash.managed),
         body.least_months, body.most_months, body.limits.limits([a.symbol for a in assets]),
+        surtax=_surtax(body, cpi, *days, macro),
     )  # fmt: skip
     check(plan)
     warnings += _about(loaded, *days)
     return Ready(plan, cpi, first, fx, losses, got.dollars, warnings)
+
+
+def _surtax(
+    body: HindsightRequest, cpi: CpiPath, first: int, end: int, macro: Macro
+) -> Surtax | None:
+    """2026's rule in every year (the user's, 2026-12-28): its threshold and the income typed, both
+    of 2026, move back by the CPI; a later year has its own threshold."""
+    if not body.taxes.surtax:
+        return None
+    index = ceiling_index(body.inflation, cpi, first, end, macro)
+    years = range(_date(first).year, _date(end).year + 1)
+    day = np.array([day_number(dt.date(y, 1, 1)) for y in years], dtype=np.int64)
+    level = index.at(day) / index.at(np.array([day_number(CEILING_DAY)]))
+    moved = dict(zip(years, level.tolist(), strict=True))
+    return Surtax(
+        {y: body.taxes.other_income * x for y, x in moved.items()},
+        {
+            y: SURTAX_THRESHOLD * x if y < CEILING_DAY.year else tax_year(y).surtax_threshold
+            for y, x in moved.items()
+        },
+    )
 
 
 def run_hindsight(
@@ -994,6 +1033,11 @@ def _run(
         warnings.append(
             "The search leaves out the flat fee, the least commission and whole shares, and the "
             "account counts them: another route may leave a little more"
+        )
+    if (surtax := -float(done.steps["surtax"].sum())) > 0.0:
+        warnings.append(
+            f"The surtax took ₪{fmt(surtax, 'money')}. The search leaves it out and the account "
+            "counts it: another route, that sells less in one year, may leave a little more"
         )
     even = replay(plan, even_split(plan), cpi, lambda share: tick(0.8 + 0.1 * share))
     index = index_of(plan, body, service, universe, cpi, fx, warnings)
@@ -1078,7 +1122,7 @@ def index_plan(
     return Plan(
         [spy.data], plan.deposits, plan.end, fees=plan.fees,
         least_commission=plan.least_commission, whole_shares=plan.whole_shares,
-        conversion=plan.conversion, taxes=plan.taxes, cash=plan.cash,
+        conversion=plan.conversion, taxes=plan.taxes, cash=plan.cash, surtax=plan.surtax,
     )  # fmt: skip
 
 

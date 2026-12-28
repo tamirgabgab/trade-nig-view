@@ -32,6 +32,11 @@ back on that day, never before the loss, so the search's bound holds. What a lat
 makes owed again is paid out of the day's money, and then as a fee is. A bank deposit's interest is
 taxed apart.
 
+**The surtax** (``spec.Surtax``, when the plan has one) is settled with the year so far too: after a
+sale, and at the year's end for what a dividend added. Its income is the gains the year is taxed on,
+the dividends no loss was set against, and a bank deposit's interest, as the portfolio's tax page
+counts it (``ledger.tax``).
+
 **The net line** of a day is what would be in hand had the plan ended there, everything sold at the
 close: after the commissions, the conversion and the year's tax, and before that day's month-end
 fees, as a sale on that day goes before them. The last day's is the final sum.
@@ -77,7 +82,7 @@ from app.planner.market import (
 #: last; the costs and the taxes are negative.
 STEPS = (
     "price", "dollar", "dividends", "cash", "deposit_fee", "commission", "conversion",
-    "management", "monthly", "dividend_tax", "gains_tax", "set_off",
+    "management", "monthly", "dividend_tax", "gains_tax", "set_off", "surtax",
 )  # fmt: skip
 #: Less than this share of a sum is rounding.
 DUST = 1e-12
@@ -181,6 +186,8 @@ class _Account:
         self.units, self.cost, self.linked, self.brought = (np.zeros(0) for _ in range(4))
         self.holdings: dict[tuple[int, int], float] = {}  # (whose, until): units
         self.year, self.carried, self.withheld = YearResults(), 0.0, 0.0
+        #: Of the calendar year in hand: which it is, a bank deposit's interest, the surtax paid.
+        self.calendar, self.interest, self.surtax = 0, 0.0, 0.0
         self.paid_out = np.zeros(stocks + 1)  # the year's dividends, gross
         self.steps = {name: np.zeros(stocks + 1) for name in STEPS}
         self.actions: list[Action] = []
@@ -245,21 +252,23 @@ class _Account:
             rate[self.whose == CASH] = DEPOSIT_TAX
         return rate * np.maximum(results, 0.0)
 
-    def note(self, year: YearResults, results: FloatArray) -> None:
-        """The results in the tax year; a bank deposit's interest is taxed apart."""
+    def note(self, year: YearResults, results: FloatArray) -> float:
+        """The results in the tax year; a bank deposit's interest, which is taxed apart."""
+        interest = 0.0
         for sign in (1.0, -1.0):
             sums = np.bincount(
                 self.whose % len(self.keep), np.maximum(sign * results, 0.0), len(self.keep)
             )
             if self.plan.cash.deposit:
-                sums[CASH] = 0.0
+                interest, sums[CASH] = max(interest, sign * float(sums[CASH])), 0.0
             for a in np.flatnonzero(sums).tolist():
                 stock = a < len(self.plan.assets)
                 year.add(sign * float(sums[a]), stock and self.plan.assets[a].abroad)
+        return interest
 
-    def due(self, year: YearResults) -> tuple[float, float]:
-        """The gains tax of ``year`` if it closed now, less the dividend tax its losses return;
-        and the loss it carries on."""
+    def due(self, year: YearResults, interest: float) -> tuple[float, float, float]:
+        """The gains tax of ``year`` if it closed now, less the dividend tax its losses return; its
+        surtax; and the loss it carries on."""
         taxes = self.plan.taxes
         paid = np.flatnonzero(self.paid_out).tolist()
         dividends = [
@@ -273,7 +282,11 @@ class _Account:
             for k, a in ((k, self.plan.assets[k]) for k in paid)
         ]
         settled = settle(year, self.carried, dividends, taxes.dividend, taxes.losses)
-        return taxes.gains * settled.taxable - settled.refund, settled.carried
+        surtax = 0.0
+        if self.plan.surtax is not None:
+            dividend = float(self.paid_out.sum()) - settled.against_dividends
+            surtax = self.plan.surtax.of(self.calendar, settled.taxable + dividend + interest)
+        return taxes.gains * settled.taxable - settled.refund, surtax, settled.carried
 
     # ------------------------------------------------------------ selling
 
@@ -298,7 +311,7 @@ class _Account:
 
     def sell(self, asset: int, units: float, d: int) -> Action:
         sale, share, results = self.priced(asset, units, d)
-        self.note(self.year, results)
+        self.interest += self.note(self.year, results)
         if not (asset == CASH and self.plan.cash.deposit):
             self.withheld += sale.tax
         self.steps["commission"][asset] -= sale.commission
@@ -320,27 +333,30 @@ class _Account:
         return out
 
     def true_up(self) -> float:
-        """What the year's losses save so far, against what its sales paid (negative: owed)."""
-        owed, _ = self.due(self.year)
+        """What the year's losses save so far, against what its sales paid, less what its surtax
+        grew by (negative: owed)."""
+        owed, surtax, _ = self.due(self.year, self.interest)
         saved, self.withheld = self.withheld - owed, owed
+        added, self.surtax = surtax - self.surtax, surtax
         self.steps["set_off"][CASH] += saved
-        return saved
+        self.steps["surtax"][CASH] -= added
+        return saved - added
 
     def would_leave(self, units: FloatArray, d: int) -> tuple[float, float]:
         """The shekels and the dollars that selling ``units`` of each stock and of cash would leave,
         less their commissions and what the year then owes."""
         if not units.any():
             return 0.0, 0.0
-        year, withheld = replace(self.year), self.withheld
+        year, withheld, interest = replace(self.year), self.withheld, self.interest
         left = [0.0, 0.0]
         for asset in [a for a in (*range(len(units) - 1), CASH) if units[a] > 0.0]:
             sale, _, results = self.priced(asset, float(units[asset]), d)
-            self.note(year, results)
+            interest += self.note(year, results)
             if not (asset == CASH and self.plan.cash.deposit):
                 withheld += sale.tax
             left[int(self.foreign[asset])] += sale.net
-        owed, _ = self.due(year)
-        return left[0] + withheld - owed, left[1]
+        owed, surtax, _ = self.due(year, interest)
+        return left[0] + withheld - owed + self.surtax - surtax, left[1]
 
     # ------------------------------------------------------------ buying
 
@@ -503,7 +519,10 @@ class _Account:
         """``hand`` with what the year's losses saved (``true_up``) in it. A tax it cannot pay is
         paid out of the account, whose sales have a tax or a loss of their own; what the whole
         account cannot pay goes unpaid."""
+        rounding = DUST * -hand  # what a sale for the surtax adds to it shrinks and never ends
         while hand < 0.0:
+            if -hand < rounding:
+                return 0.0
             missing = self.pay(-hand, d)
             if missing >= -hand:
                 self.steps["set_off"][CASH] += missing
@@ -513,8 +532,8 @@ class _Account:
 
     def close_year(self, d: int) -> None:
         self.wait(self.settle_up(self.true_up(), d), d, NEXT)
-        _, self.carried = self.due(self.year)
-        self.year, self.withheld = YearResults(), 0.0
+        _, _, self.carried = self.due(self.year, self.interest)
+        self.year, self.withheld, self.interest, self.surtax = YearResults(), 0.0, 0.0, 0.0
         self.paid_out = np.zeros(len(self.paid_out))
 
     def worth(self, d: int) -> float:
@@ -526,12 +545,12 @@ class _Account:
         results = self.results(np.ones(len(self.whose)), kept[self.whose], d)
         own = np.bincount(self.whose % len(values), self.own_tax(results), len(values))
         year = replace(self.year)
-        self.note(year, results)
-        owed, _ = self.due(year)
+        owed, surtax, _ = self.due(year, self.interest + self.note(year, results))
         noted = float(own.sum()) - (float(own[CASH]) if self.plan.cash.deposit else 0.0)
         left = values * kept - own
         fee = self.plan.conversion * max(float(left[self.foreign].sum()), 0.0)
-        return max(float(left.sum()) - fee + self.withheld + noted - owed, 0.0)
+        due = owed + surtax - self.surtax
+        return max(float(left.sum()) - fee + self.withheld + noted - due, 0.0)
 
 
 def replay(
@@ -554,6 +573,7 @@ def replay(
     before, done = np.full(len(days), np.nan), 0
     worth: Callable[[int], float] = account.worth if daily else lambda _: 0.0
     for d, day in enumerate(days.tolist()):
+        account.calendar = (EPOCH + timedelta(days=day)).year
         account.pay_dividends(d)
         done, last = len(account.actions), day == end
         if day in put:
@@ -797,9 +817,9 @@ def _moves(account: _Account, units: FloatArray) -> None:
 
 def agrees(route: Route, done: Replay, plan: Plan) -> bool | None:
     """Whether the replay leaves what the search said; None where the search leaves something out:
-    a flat or a least fee, whole shares, a loss to set off, lots sold out of their order, or an
-    account brought to its shares, which has no holdings of its own (``mix.leaves``)."""
-    left_out = plan.fees.monthly or plan.least_commission or plan.whole_shares
+    a flat or a least fee, whole shares, the surtax, a loss to set off, lots sold out of their
+    order, or an account brought to its shares, with no holdings of its own (``mix.leaves``)."""
+    left_out = plan.fees.monthly or plan.least_commission or plan.whole_shares or plan.surtax
     known = route.holdings and route.in_order
     if left_out or not known or any(x.loss > 0.0 for x in route.holdings):
         return None

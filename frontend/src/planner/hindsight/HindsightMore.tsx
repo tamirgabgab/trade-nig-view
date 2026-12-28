@@ -213,7 +213,7 @@ export function HindsightMore() {
       </PlannerFold>
       <PlannerFold
         title="Tax, dollar and CPI"
-        state={`${pct(gains)} on gains, ${useFx ? 'with' : 'without'} the dollar`}
+        state={`${pct(gains)} on gains${taxes.surtax ? ' and the surtax' : ''}, ${useFx ? 'with' : 'without'} the dollar`}
         initiallyOpen={false}
       >
         <div className={styles.grid}>
@@ -244,6 +244,28 @@ export function HindsightMore() {
               update({ taxes: { ...taxes, base } });
             }}
           />
+          <label className={[panel.check, styles.wide].join(' ')}>
+            <input
+              type="checkbox"
+              checked={taxes.surtax}
+              onChange={(event) => {
+                update({ taxes: { ...taxes, surtax: event.target.checked } });
+              }}
+            />
+            Count the surtax, 3% and 2% more on capital
+          </label>
+          {taxes.surtax && (
+            <PlannerField
+              label="Other income a year ₪ (2026)"
+              unit="₪"
+              kind="money"
+              value={taxes.income}
+              max={1e12}
+              onChange={(income) => {
+                update({ taxes: { ...taxes, income } });
+              }}
+            />
+          )}
           <PlannerSelect
             label="Inflation"
             value={inflation.mode}

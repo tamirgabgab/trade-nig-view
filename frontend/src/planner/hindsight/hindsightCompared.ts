@@ -20,6 +20,7 @@ const INPUTS: Record<string, string> = {
   monthly: 'The account fee',
   conversion: 'Currency conversion',
   whole_shares: 'Whole shares only',
+  surtax: 'The surtax',
   taxes: 'Tax',
   split: 'The split between stocks',
   switches: 'The most switches',

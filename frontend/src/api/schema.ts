@@ -1904,6 +1904,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/hindsight/fund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Fund
+         * @description A hindsight plan with a study fund, beside the account alone.
+         */
+        post: operations["hindsight_fund_api_planner_hindsight_fund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/fund/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Fund Job
+         * @description The same in the background (``/planner/jobs``).
+         */
+        post: operations["hindsight_fund_job_api_planner_hindsight_fund_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/fund/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hindsight Fund Result
+         * @description A background answer, or its error as the endpoint would give it.
+         */
+        get: operations["hindsight_fund_result_api_planner_hindsight_fund_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/hindsight/known": {
         parameters: {
             query?: never;
@@ -10741,7 +10801,9 @@ export interface components {
             whole_shares: boolean;
             /**
              * @default {
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "surtax": false,
+             *       "other_income": 0
              *     }
              */
             taxes: components["schemas"]["SaleTaxesIn"];
@@ -11559,7 +11621,9 @@ export interface components {
             whole_shares: boolean;
             /**
              * @default {
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "surtax": false,
+             *       "other_income": 0
              *     }
              */
             taxes: components["schemas"]["SaleTaxesIn"];
@@ -17420,6 +17484,169 @@ export interface components {
              */
             source_sha256?: string | null;
         };
+        /** FundLine */
+        FundLine: {
+            /** Dates */
+            dates: string[];
+            /**
+             * Account
+             * @description Net, with all of it in the account
+             */
+            account: number[];
+            /**
+             * Both
+             * @description Net, with the fund first
+             */
+            both: number[];
+        };
+        /** FundRequest */
+        FundRequest: {
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /** Assets */
+            assets: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /**
+             * Deposit Currency
+             * @description Of every deposit; a dollar one is worth its day's rate
+             * @default ILS
+             * @enum {string}
+             */
+            deposit_currency: "USD" | "ILS";
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            buy: components["schemas"]["RhythmIn"];
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            switch: components["schemas"]["RhythmIn"];
+            /**
+             * Least Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            least_months: number;
+            /**
+             * Most Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            most_months: number;
+            /**
+             * @default {
+             *       "split": "one",
+             *       "least_pct": 0,
+             *       "most_pct": 100,
+             *       "shares": [],
+             *       "keep": "money",
+             *       "band_pct": 5,
+             *       "stocks": 0,
+             *       "standing": false,
+             *       "apart_months": 0,
+             *       "invested": false
+             *     }
+             */
+            limits: components["schemas"]["LimitsIn"];
+            /**
+             * @default {
+             *       "source": "rate",
+             *       "rate_pct": 0,
+             *       "spread_pct": 0,
+             *       "deposit": false,
+             *       "managed": true
+             *     }
+             */
+            cash: components["schemas"]["CashIn"];
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0.08,
+             *       "sell_pct": 0.06,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0,
+             *       "least_commission": 0,
+             *       "conversion_pct": 0
+             *     }
+             */
+            costs: components["schemas"]["CostsIn"];
+            /**
+             * Whole Shares
+             * @default false
+             */
+            whole_shares: boolean;
+            /**
+             * @default {
+             *       "base": "nominal",
+             *       "surtax": false,
+             *       "other_income": 0
+             *     }
+             */
+            taxes: components["schemas"]["SaleTaxesIn"];
+            /**
+             * @default {
+             *       "ceiling": 18854,
+             *       "management_pct": 0.55,
+             *       "deposit_pct": 0,
+             *       "gains_pct": 25
+             *     }
+             */
+            fund: components["schemas"]["VehicleIn"];
+        };
+        /** FundResponse */
+        FundResponse: {
+            /** @description All of the money in the account: the plan itself */
+            account: components["schemas"]["HindsightSide"];
+            /** @description The fund and the account beside it, together */
+            both: components["schemas"]["HindsightSide"];
+            fund: components["schemas"]["HindsightSide"];
+            /** @description Above the ceilings; null: nothing is */
+            rest: components["schemas"]["HindsightSide"] | null;
+            /**
+             * Exempt From
+             * Format: date
+             * @description Six years after the fund's first deposit
+             */
+            exempt_from: string;
+            /**
+             * Locked
+             * @description The plan ends before that day
+             */
+            locked: boolean;
+            line: components["schemas"]["FundLine"];
+            /**
+             * Actions
+             * @description In the fund
+             */
+            actions: components["schemas"]["ActionOut"][];
+        };
         /**
          * FundTerms
          * @description A savings fund's terms of a new plan (M5, ADR 0096): its ceiling in 2026 shekels (moved
@@ -18067,7 +18294,9 @@ export interface components {
             whole_shares: boolean;
             /**
              * @default {
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "surtax": false,
+             *       "other_income": 0
              *     }
              */
             taxes: components["schemas"]["SaleTaxesIn"];
@@ -18223,7 +18452,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "price" | "dollar" | "dividends" | "cash" | "deposit_fee" | "commission" | "conversion" | "management" | "monthly" | "dividend_tax" | "gains_tax" | "set_off";
+            key: "price" | "dollar" | "dividends" | "cash" | "deposit_fee" | "commission" | "conversion" | "management" | "monthly" | "dividend_tax" | "gains_tax" | "set_off" | "surtax";
             /** Amount */
             amount: number;
         };
@@ -19856,7 +20085,9 @@ export interface components {
             whole_shares: boolean;
             /**
              * @default {
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "surtax": false,
+             *       "other_income": 0
              *     }
              */
             taxes: components["schemas"]["SaleTaxesIn"];
@@ -29589,7 +29820,9 @@ export interface components {
             whole_shares: boolean;
             /**
              * @default {
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "surtax": false,
+             *       "other_income": 0
              *     }
              */
             taxes: components["schemas"]["SaleTaxesIn"];
@@ -34227,6 +34460,18 @@ export interface components {
             /** @default nominal */
             base: components["schemas"]["TaxBase"];
             losses?: components["schemas"]["LossSettings"] | null;
+            /**
+             * Surtax
+             * @description Count the surtax (section 121B) too
+             * @default false
+             */
+            surtax: boolean;
+            /**
+             * Other Income
+             * @description A year's taxable income besides the plan, in 2026 shekels, for the surtax
+             * @default 0
+             */
+            other_income: number;
         };
         /**
          * Sample
@@ -46586,6 +46831,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_fund_api_planner_hindsight_fund_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_fund_job_api_planner_hindsight_fund_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_fund_result_api_planner_hindsight_fund_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundResponse"];
                 };
             };
             /** @description Validation Error */

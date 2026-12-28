@@ -1663,6 +1663,14 @@ test('planner: the best route in hindsight', async ({ page }) => {
     clip: { ...top, height: bottom.y + bottom.height - top.y },
   });
   await page.setViewportSize({ width: 1280, height: 800 });
+  // The same deposits in a study fund first (MX9).
+  const fund = tab.getByRole('region', { name: 'With a study fund' }).first();
+  await fund.getByRole('button', { name: 'Compare with a study fund' }).click();
+  await fund.locator('figure').first().waitFor({ timeout: 60_000 });
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.mouse.move(0, 0);
+  await fund.screenshot(shot('planner-hindsight-fund'));
+  await page.setViewportSize({ width: 1280, height: 800 });
   // A range, and what does not go with it (MX4).
   await tab.locator('summary').filter({ hasText: 'Limits' }).click();
   const limits = tab.locator('details').filter({ has: page.getByLabel('How the money is split') });

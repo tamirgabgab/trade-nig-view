@@ -598,3 +598,47 @@ test('hindsight: could it have been known, and stocks picked from an index (MX7)
     },
   );
 });
+
+test('hindsight: the surtax, and a study fund first (MX9)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+
+  await demoStep(
+    page,
+    '2309',
+    'The surtax, off until it is ticked: with it and an income beside the plan the way has a step of its own',
+    async () => {
+      await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2018');
+      await tab.getByLabel('Deposit amount 1').fill('500000');
+      await tab.getByLabel('Tickers to add').fill('AAPL, MSFT, NVDA');
+      await tab.getByLabel('Tickers to add').press('Enter');
+      await tab.getByText('Tax, dollar and CPI').click();
+      await tab.getByLabel(/^Count the surtax/).check();
+      await tab.getByLabel('Other income a year ₪ (2026)').fill('400000');
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      await expect(tab.getByText(/The surtax took ₪/)).toBeVisible({ timeout: 60_000 });
+      await expect(tab.getByText('Surtax', { exact: true }).first()).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2310',
+    'The same deposits in a study fund first, up to its yearly ceiling: nothing is taxed in it, and the rest is in the account',
+    async () => {
+      const fund = tab.getByRole('region', { name: 'With a study fund' });
+      await fund.getByRole('button', { name: 'Compare with a study fund' }).click();
+      const parts = fund.getByRole('table', { name: 'With a study fund' });
+      await expect(parts).toBeVisible({ timeout: 60_000 });
+      const inside = parts.getByRole('row').filter({ hasText: 'Of it, in the fund' });
+      await expect(inside.getByRole('cell').nth(4)).toHaveText('₪0.00');
+      await expect(fund.getByText(/more than the account alone/)).toBeVisible();
+      await expect(
+        fund.getByRole('table', { name: 'What was bought and sold in the fund' }),
+      ).toBeVisible();
+      await expect(fund.getByText('not counted here')).toBeVisible();
+    },
+  );
+});

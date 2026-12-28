@@ -1973,6 +1973,32 @@ def _hindsight_known(api: Api) -> str:
     )
 
 
+def _hindsight_fund(api: Api) -> str:
+    """The surtax and the study fund (MX9) on your bars: a large income beside the plan costs it a
+    step of its own, and the fund and the account beside it add up, with no tax in the fund."""
+    path, plan = "/planner/hindsight", HINDSIGHT_PLAN
+    run = api.post(path, plan)
+    taxed = api.post(path, {**plan, "taxes": {"surtax": True, "other_income": 2_000_000}})
+    took = sum(step["amount"] for step in taxed["steps"] if step["key"] == "surtax")
+    lost = run["route"]["final"] - taxed["route"]["final"]
+    need(took <= 0.0 and lost > -AGORA, "the plan leaves more with the surtax than without it")
+    need((took < 0.0) == (lost > AGORA), "the surtax is not the step it says")
+    got = api.post(f"{path}/fund", plan)
+    need(
+        abs(got["account"]["final"] - run["route"]["final"]) < AGORA,
+        "the account alone is not the run",
+    )
+    parts = [got["fund"], *([got["rest"]] if got["rest"] else [])]
+    for what in ("deposited", "final"):
+        need(
+            abs(sum(part[what] for part in parts) - got["both"][what]) < AGORA,
+            "the fund and the account beside it do not add up",
+        )
+    need(abs(got["fund"]["taxes"]) < AGORA, "the study fund paid a tax on the way")
+    more = got["both"]["final"] > got["account"]["final"]
+    return f"both add up; with the fund the plan leaves {'more' if more else 'no more'}"
+
+
 def _typed_back(api: Api) -> str:
     """What is solved, typed back (CR3): the deposits, the first day and the apartment's price."""
     path = "/planner/market"
@@ -2578,6 +2604,7 @@ CHECKS: list[Check] = [
     Check("2286 [MX5]", "its ladder, what each input costs, and its deposits", _hindsight_compared),
     Check("2294 [MX6]", "the same plan over other periods, and better days", _hindsight_periods),
     Check("2302 [MX7]", "ways that do not know the future, and lists", _hindsight_known),
+    Check("2311 [MX9]", "the surtax, and a study fund first", _hindsight_fund),
 ]
 
 

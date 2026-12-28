@@ -31,7 +31,7 @@ from app.planner.inflation import CpiPath
 from app.planner.market import DAYS_PER_YEAR
 from app.planner.xirr import xirr
 
-TAXES = ("dividend_tax", "gains_tax", "set_off")
+TAXES = ("dividend_tax", "gains_tax", "set_off", "surtax")
 #: What moves the money before any cost or tax.
 GROWTH = ("price", "dollar", "dividends", "cash")
 
@@ -116,7 +116,7 @@ def summarise(done: Replay, cpi: CpiPath) -> Summary:
     some = values > 0.0
     waiting: FloatArray = done.values[CASH][some] / values[some]
     # Of each stock and of cash; the account's own costs are of none.
-    own = ("deposit_fee", "monthly", "set_off")
+    own = ("deposit_fee", "monthly", "set_off", "surtax")
     each: list[FloatArray] = [x for name, x in done.steps.items() if name not in own]
     made = np.stack(each).sum(axis=0)
     top = int(np.argmax(made[:CASH])) if buys else CASH

@@ -57,7 +57,7 @@ MANY = 1000
 
 Input = Literal[
     "plan", "deposit_fee", "commissions", "management", "monthly", "conversion", "whole_shares",
-    "taxes", "all_costs", "dollar", "split", "switches", "stocks", "standing", "invested",
+    "surtax", "taxes", "all_costs", "dollar", "split", "switches", "stocks", "standing", "invested",
     "holding",
 ]  # fmt: skip
 
@@ -164,7 +164,7 @@ def _cheaper(plan: Plan) -> list[tuple[Input, Plan]]:
     """The plan without each cost and each limit it has."""
     fees, x = plan.fees, plan.limits
     taxes = replace(plan.taxes, gains=0.0, dividend=0.0, losses=LossRules(set_off=False))
-    untaxed = replace(plan, taxes=taxes, cash=replace(plan.cash, deposit=False))
+    untaxed = replace(plan, taxes=taxes, cash=replace(plan.cash, deposit=False), surtax=None)
     costs: list[tuple[Input, bool, Plan]] = [
         ("deposit_fee", fees.deposit > 0, replace(plan, fees=replace(fees, deposit=0.0))),
         ("commissions", fees.buy > 0 or fees.sell > 0 or plan.least_commission > 0,
@@ -173,6 +173,7 @@ def _cheaper(plan: Plan) -> list[tuple[Input, Plan]]:
         ("monthly", fees.monthly > 0, replace(plan, fees=replace(fees, monthly=0.0))),
         ("conversion", plan.conversion > 0, replace(plan, conversion=0.0)),
         ("whole_shares", plan.whole_shares, replace(plan, whole_shares=False)),
+        ("surtax", plan.surtax is not None, replace(plan, surtax=None)),
         ("taxes", plan.taxes.gains > 0 or plan.taxes.dividend > 0, untaxed),
         ("split", x.split != "one", replace(plan, limits=replace(x, split="one"))),
         ("switches", x.switches is not None, replace(plan, limits=replace(x, switches=None))),

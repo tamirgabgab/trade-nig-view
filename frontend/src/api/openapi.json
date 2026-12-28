@@ -5593,6 +5593,133 @@
         }
       }
     },
+    "/api/planner/hindsight/fund": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Fund",
+        "description": "A hindsight plan with a study fund, beside the account alone.",
+        "operationId": "hindsight_fund_api_planner_hindsight_fund_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/fund/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Fund Job",
+        "description": "The same in the background (``/planner/jobs``).",
+        "operationId": "hindsight_fund_job_api_planner_hindsight_fund_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/fund/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Fund Result",
+        "description": "A background answer, or its error as the endpoint would give it.",
+        "operationId": "hindsight_fund_result_api_planner_hindsight_fund_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/hindsight/known": {
       "post": {
         "tags": [
@@ -27322,7 +27449,9 @@
           "taxes": {
             "$ref": "#/components/schemas/SaleTaxesIn",
             "default": {
-              "base": "nominal"
+              "base": "nominal",
+              "surtax": false,
+              "other_income": 0.0
             }
           },
           "shift": {
@@ -28970,7 +29099,9 @@
           "taxes": {
             "$ref": "#/components/schemas/SaleTaxesIn",
             "default": {
-              "base": "nominal"
+              "base": "nominal",
+              "surtax": false,
+              "other_income": 0.0
             }
           },
           "of": {
@@ -41589,6 +41720,275 @@
         "title": "Frozen",
         "description": "A strategy as the agent froze it."
       },
+      "FundLine": {
+        "properties": {
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates"
+          },
+          "account": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Account",
+            "description": "Net, with all of it in the account"
+          },
+          "both": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Both",
+            "description": "Net, with the fund first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dates",
+          "account",
+          "both"
+        ],
+        "title": "FundLine"
+      },
+      "FundRequest": {
+        "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/EveryIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null: the last day with prices"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 600,
+            "minItems": 1,
+            "title": "Assets"
+          },
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
+          "deposit_currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "ILS"
+            ],
+            "title": "Deposit Currency",
+            "description": "Of every deposit; a dollar one is worth its day's rate",
+            "default": "ILS"
+          },
+          "buy": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "switch": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "least_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Least Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "most_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Most Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsIn",
+            "default": {
+              "split": "one",
+              "least_pct": 0.0,
+              "most_pct": 100.0,
+              "shares": [],
+              "keep": "money",
+              "band_pct": 5.0,
+              "stocks": 0,
+              "standing": false,
+              "apart_months": 0,
+              "invested": false
+            }
+          },
+          "cash": {
+            "$ref": "#/components/schemas/CashIn",
+            "default": {
+              "source": "rate",
+              "rate_pct": 0.0,
+              "spread_pct": 0.0,
+              "deposit": false,
+              "managed": true
+            }
+          },
+          "costs": {
+            "$ref": "#/components/schemas/CostsIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.08,
+              "sell_pct": 0.06,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0,
+              "least_commission": 0.0,
+              "conversion_pct": 0.0
+            }
+          },
+          "whole_shares": {
+            "type": "boolean",
+            "title": "Whole Shares",
+            "default": false
+          },
+          "taxes": {
+            "$ref": "#/components/schemas/SaleTaxesIn",
+            "default": {
+              "base": "nominal",
+              "surtax": false,
+              "other_income": 0.0
+            }
+          },
+          "fund": {
+            "$ref": "#/components/schemas/VehicleIn",
+            "default": {
+              "ceiling": 18854.0,
+              "management_pct": 0.55,
+              "deposit_pct": 0.0,
+              "gains_pct": 25.0
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets"
+        ],
+        "title": "FundRequest"
+      },
+      "FundResponse": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/HindsightSide",
+            "description": "All of the money in the account: the plan itself"
+          },
+          "both": {
+            "$ref": "#/components/schemas/HindsightSide",
+            "description": "The fund and the account beside it, together"
+          },
+          "fund": {
+            "$ref": "#/components/schemas/HindsightSide"
+          },
+          "rest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HindsightSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Above the ceilings; null: nothing is"
+          },
+          "exempt_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Exempt From",
+            "description": "Six years after the fund's first deposit"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "description": "The plan ends before that day"
+          },
+          "line": {
+            "$ref": "#/components/schemas/FundLine"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionOut"
+            },
+            "type": "array",
+            "title": "Actions",
+            "description": "In the fund"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "both",
+          "fund",
+          "rest",
+          "exempt_from",
+          "locked",
+          "line",
+          "actions"
+        ],
+        "title": "FundResponse"
+      },
       "FundTerms": {
         "properties": {
           "ceiling": {
@@ -42871,7 +43271,9 @@
           "taxes": {
             "$ref": "#/components/schemas/SaleTaxesIn",
             "default": {
-              "base": "nominal"
+              "base": "nominal",
+              "surtax": false,
+              "other_income": 0.0
             }
           }
         },
@@ -43284,7 +43686,8 @@
               "monthly",
               "dividend_tax",
               "gains_tax",
-              "set_off"
+              "set_off",
+              "surtax"
             ],
             "title": "Key"
           },
@@ -46865,7 +47268,9 @@
           "taxes": {
             "$ref": "#/components/schemas/SaleTaxesIn",
             "default": {
-              "base": "nominal"
+              "base": "nominal",
+              "surtax": false,
+              "other_income": 0.0
             }
           },
           "lookback_months": {
@@ -68255,7 +68660,9 @@
           "taxes": {
             "$ref": "#/components/schemas/SaleTaxesIn",
             "default": {
-              "base": "nominal"
+              "base": "nominal",
+              "surtax": false,
+              "other_income": 0.0
             }
           },
           "of": {
@@ -78078,6 +78485,20 @@
                 "type": "null"
               }
             ]
+          },
+          "surtax": {
+            "type": "boolean",
+            "title": "Surtax",
+            "description": "Count the surtax (section 121B) too",
+            "default": false
+          },
+          "other_income": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Other Income",
+            "description": "A year's taxable income besides the plan, in 2026 shekels, for the surtax",
+            "default": 0.0
           }
         },
         "type": "object",

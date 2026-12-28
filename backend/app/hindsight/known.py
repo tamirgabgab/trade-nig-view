@@ -234,11 +234,11 @@ def leaves(known: Known, chosen: IntArray) -> FloatArray:
 
 
 def plain(plan: Plan) -> Plan:
-    """The plan as the random routes are measured: with no flat fee and no least commission, parts
-    of a share, and each sale taxed by itself."""
+    """The plan as the random routes are measured: with no flat fee, no least commission and no
+    surtax, parts of a share, and each sale taxed by itself."""
     return replace(
         plan, fees=replace(plan.fees, monthly=0.0), least_commission=0.0, whole_shares=False,
-        taxes=replace(plan.taxes, losses=LossRules(set_off=False)),
+        surtax=None, taxes=replace(plan.taxes, losses=LossRules(set_off=False)),
     )  # fmt: skip
 
 

@@ -259,7 +259,9 @@ past**: not a forecast, not a plan and not advice.
     when shekels really become dollars or back, not between two dollar stocks) and **Whole shares only**.
   - **Tax, dollar and CPI:** **Capital gains %** and **Dividends %** ([Settings › Planner](learn:guide-settings#planner)'s
     until typed here), **Taxed on** (as in Market), **Inflation** (the actual CPI, or **Inflation % a year**) and **With
-    the dollar's effect on dollar stocks**.
+    the dollar's effect on dollar stocks**. **Count the surtax, 3% and 2% more on capital** is off until ticked: 3% on what a year's
+    income has above 721,560 ₪, with **Other income a year ₪ (2026)** in it, and 2% more on income from capital that passes it by
+    itself. It is 2026's rule in every year, its sums moved by the CPI.
 - **Run** works in the background, with its share done and **Cancel**. **Reset inputs** brings the defaults back. The last
   form is kept in this browser.
 
@@ -272,7 +274,7 @@ The answer, from the top:
 - **How sure it is.** "Exact: no other plan under these limits leaves more" when the search proved it; otherwise the most
   any plan could leave, and the answer is between the two. The best fixed weights are the best mix **found**, with no proof;
   your own weights are not searched at all. With a limit on, the line also says what the same plan leaves without it, and
-  fixed weights are listed under it. An account fee and a least commission are counted in the numbers but not in the search, so another
+  fixed weights are listed under it. An account fee, a least commission and the surtax are counted in the numbers but not in the search, so another
   route may do a little better; with whole shares there is no such limit to show.
 - **My money over time:** the best route's line, painted by what was held ([below](#my-money-over-time)).
 - **From the deposits to the final sum:** what the prices, the dollar and the dividends added, and what each fee and tax took.
@@ -345,6 +347,23 @@ times go on until it.
 - Neither says anything about the choice of the stocks: they were picked today, knowing how they did.
 - A plan whose search is long, or with more than 60 stocks, has fewer starts and lengths, so that it ends in minutes.
 
+### With a study fund
+
+**Compare with a study fund** puts the same deposits first into a study fund (keren hishtalmut), up to its yearly ceiling, and the rest into the
+account. Nothing is taxed inside the fund, so a switch there costs only its commissions.
+
+![The deposits in a study fund first, beside the account alone](img/planner-hindsight-fund.png)
+
+- **Ceiling ₪ a year (2026)** and **The fund's management fee % a year** start from [Settings › Planner](learn:guide-settings#planner). The ceiling moves on
+  every 1 January by the CPI, and is frozen in 2025-2027 as the law says; a year's deposits fill it first come, first in.
+- **The table** has all of it in the account, the two together, and each of the two. The fund and the account are searched each by itself,
+  under your own calendar and limits. The graph shows both ways, and **What was bought and sold in the fund** its route.
+- **Six years:** the fund's money is exempt six years after its first deposit. When the plan ends before that day the page says so, and
+  its sums are as if it were exempt.
+- **What is not counted:** picking stocks takes a self-managed fund (IRA), whose rules may hold the stock of one company to 10%, ETFs aside. No official
+  text of that was found, so it is said and not counted, and the fund's route may be one its rules forbid. An employee's deposits come
+  through the salary, 2.5% of it from the employee and 7.5% from the employer.
+
 ### Could it have been known
 
 The most is what was there for somebody who knew everything. **Run the ways that know nothing** shows how much of it was
@@ -366,8 +385,7 @@ there without that, on the same deposits, costs, tax and calendar, with no limit
 - **Does a winner go on winning:** all the history of your stocks, cut into periods as long as the look-back. Of each two
   neighbours: how often the winner of the first was first in the second, and how many of the others it beat, beside what
   chance alone would give. A small chance (under 5%) is a hint; with few periods nothing here is a proof.
-- The stocks were picked today, knowing how they did, so all of this looks better than it would have. A run over every stock of an
-  index as it was on each day is planned for later.
+- The stocks were picked today, knowing how they did, so all of this looks better than it would have.
 
 ### The limits
 

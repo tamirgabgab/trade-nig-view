@@ -3,7 +3,6 @@ import { useState, type ReactNode } from 'react';
 import {
   hindsightPeriod,
   hindsightPeriods,
-  type HindsightAction,
   type HindsightCell,
   type HindsightPeriod,
   type HindsightPeriods as Periods,
@@ -26,8 +25,6 @@ import own from './Hindsight.module.css';
 import { Timing } from './HindsightCompare.tsx';
 import { every } from './hindsightCompared.ts';
 import { HindsightComparison } from './HindsightComparison.tsx';
-import { HindsightGain } from './HindsightGain.tsx';
-import { HindsightNames } from './HindsightName.tsx';
 import {
   mapRows,
   PERIOD_FIELDS,
@@ -39,7 +36,8 @@ import {
   type Paint,
   type Spread,
 } from './hindsightPeriod.ts';
-import { MEASURES, what, type Measure } from './hindsightRows.ts';
+import { MEASURES, type Measure } from './hindsightRows.ts';
+import { HindsightTrades } from './HindsightTrades.tsx';
 import { untilItsEnd, useAnswer, type HindsightRun } from './useAnswer.ts';
 
 const MAP = 'Other periods: a map';
@@ -248,13 +246,6 @@ function Picked({
   );
 }
 
-const DONE: PlannerColumn<HindsightAction>[] = [
-  ['Date', (a) => formatDay(a.date)],
-  ['What', what, (rows) => `${format(rows.length, 'count')} rows`],
-  ['Stock', (a) => <HindsightNames names={a.symbols} />],
-  ['Amount', (a) => shekels(a.amount)],
-  ['Net profit', (a) => (a.profit == null ? '' : <HindsightGain value={a.profit} />)],
-];
 /** The final sum, the profit, the times and the two yearly returns. */
 const FIRST = MEASURES.slice(0, 5);
 
@@ -264,7 +255,6 @@ function One({ cell }: { cell: HindsightCell }) {
     name,
     (m) => m.text(of),
   ];
-  const done = cell.actions.filter((a) => a.kind === 'buy' || a.kind === 'sell');
   return (
     <>
       <PlannerTable
@@ -280,13 +270,7 @@ function One({ cell }: { cell: HindsightCell }) {
       <h4 className={styles.heading}>When to deposit in it</h4>
       <Timing rows={cell.timing} />
       <h4 className={styles.heading}>What was bought and sold in it</h4>
-      <PlannerTable
-        label="What was bought and sold in this period"
-        columns={DONE}
-        rows={done}
-        scroll
-        dayOf={(a) => a.date}
-      />
+      <HindsightTrades label="What was bought and sold in this period" actions={cell.actions} />
     </>
   );
 }

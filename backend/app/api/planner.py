@@ -349,6 +349,12 @@ def _preset(kind: Kind) -> VehicleIn:
     )
 
 
+def vehicle_of(kind: Kind, v: VehicleIn, *, nominal: bool = False) -> Vehicle:
+    return Vehicle(
+        kind, v.ceiling, v.management_pct / 100, v.deposit_pct / 100, v.gains_pct / 100, nominal
+    )
+
+
 class VehiclesIn(FromSettings):
     """The study fund and the provident fund, beside the market account. The defaults are the
     2026 presets (``app.planner.vehicles``), which the frontend's form starts from."""
@@ -368,14 +374,7 @@ class VehiclesIn(FromSettings):
 
     def terms(self) -> list[Vehicle]:
         return [
-            Vehicle(
-                kind,
-                v.ceiling,
-                v.management_pct / 100,
-                v.deposit_pct / 100,
-                v.gains_pct / 100,
-                nominal=bool(self.study_nominal),
-            )
+            vehicle_of(kind, v, nominal=bool(self.study_nominal))
             for kind, v in (
                 (Kind.STUDY_FUND, self.study_fund),
                 (Kind.PROVIDENT_FUND, self.provident_fund),
@@ -846,22 +845,28 @@ VEHICLES_RULED = Assumption(
 )
 
 
+def ceiling_index(
+    inflation: InflationIn, cpi: CpiPath, first: int, last: int, macro: Macro
+) -> CpiPath:
+    """The index a plan's yearly ceilings move by on every 1 January from 2026's: its own ``cpi``
+    (from ``first`` to ``last``), drawn on to 2026 and back to its first 1 January when it does not
+    reach them (a scenario holds before its start; a random path keeps its own draws)."""
+    ceiling_day = day_number(CEILING_DAY)
+    january = day_number(dt.date(_to_date(first).year, 1, 1))
+    spec = inflation_spec(inflation)
+    own = (
+        cpi
+        if last >= ceiling_day
+        else cpi_path(spec, first, ceiling_day, macro, anchor=first, cover=last)
+    )
+    before = cpi_path(spec, min(january, ceiling_day), first, macro, anchor=first)
+    return reaching_back(own, before)
+
+
 def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[VehicleOut]:
     """The two funds on the plan's own deposits and buy prices (M5)."""
     assert body.vehicles is not None  # noqa: S101 - asked only when they are
-    ceiling_day = day_number(CEILING_DAY)
-    january = day_number(dt.date(_to_date(ran.first).year, 1, 1))
-    # The ceilings move on every 1 January from 2026's: the plan's own index, drawn on to 2026
-    # and back to its first 1 January when it does not reach them (a scenario holds before its
-    # start; a random path keeps its own draws).
-    spec = inflation_spec(body.inflation)
-    own = (
-        ran.cpi
-        if ran.last >= ceiling_day
-        else cpi_path(spec, ran.first, ceiling_day, macro, anchor=ran.first, cover=ran.last)
-    )
-    before = cpi_path(spec, min(january, ceiling_day), ran.first, macro, anchor=ran.first)
-    ceiling_cpi = reaching_back(own, before)
+    ceiling_cpi = ceiling_index(body.inflation, ran.cpi, ran.first, ran.last, macro)
     got = run_vehicles(
         [a.data for a in ran.assets],
         [Deposit(row.day, row.amount) for row in ran.result.deposits],

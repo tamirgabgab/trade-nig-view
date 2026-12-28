@@ -1263,6 +1263,7 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
   await tab.getByLabel('Switch', { exact: true }).selectOption('n');
   await tab.getByLabel('Money that waits earns').selectOption('rate');
   await tab.getByLabel('Inflation', { exact: true }).selectOption('assumed');
+  await tab.getByLabel('Count the surtax, 3% and 2% more on capital').check();
   await collect('Planner: Hindsight, a rising deposit');
   await tab.getByLabel('The amount 1').selectOption('One amount after another');
   await tab.getByLabel('Amounts 1', { exact: true }).fill('1000, 2000');
@@ -1291,6 +1292,7 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
     ['Find the best days to deposit', 'timing'],
     ['Draw the map', 'map'],
     ['Run every start', 'starts'],
+    ['Compare with a study fund', 'fund'],
     ['Run the ways that know nothing', 'known'],
   ] as const) {
     await tab.getByRole('button', { name: button }).click();

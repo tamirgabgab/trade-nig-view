@@ -49,6 +49,8 @@ describe('toHindsight', () => {
       dividend_pct: planner.dividend_tax_pct,
       base: 'nominal',
       losses: planner.losses,
+      surtax: false,
+      other_income: 0,
     });
     useSettingsStore.setState({ planner: { ...planner, gains_tax_pct: 30 } });
     expect(toHindsight(form({})).taxes.gains_pct).toBe(30);
@@ -240,7 +242,8 @@ describe('readHindsight', () => {
       every: [
         { ...NEW_EVERY, start: '2020-01-01', unit: 'weeks', change: 'list', amounts: '5, 6' },
       ],
-      taxes: { gains: 30, dividend: null, base: 'law' },
+      taxes: { gains: 30, dividend: null, base: 'law', surtax: true, income: 300_000 },
+      fund: { ceiling: 10_000, management: null },
       cash: { ...DEFAULT_HINDSIGHT.cash, kind: 'boi' },
     });
     expect(readHindsight(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
@@ -262,7 +265,7 @@ describe('readHindsight', () => {
     expect(read.deposits).toEqual([{ date: '', amount: 1 }]);
     expect(read.every).toEqual([NEW_EVERY]);
     expect(read).toMatchObject({ buy: { often: '12' }, month: 1, end: '', cash: { kind: 'none' } });
-    expect(read.taxes).toEqual({ gains: null, dividend: null, base: 'nominal' });
+    expect(read.taxes).toEqual(DEFAULT_HINDSIGHT.taxes);
   });
 });
 

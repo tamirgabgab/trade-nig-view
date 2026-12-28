@@ -116,12 +116,22 @@ export interface HindsightForm {
     whole: boolean;
   };
   /** The rates typed here; null: Settings › Planner's. */
-  taxes: { gains: number | null; dividend: number | null; base: PlannerForm['taxes']['base'] };
+  taxes: {
+    gains: number | null;
+    dividend: number | null;
+    base: PlannerForm['taxes']['base'];
+    /** Whether the surtax counts, and a year's income besides the plan, in 2026 shekels (MX9). */
+    surtax: boolean;
+    income: number;
+  };
   useFx: boolean;
   inflation: { mode: 'historical' | 'assumed'; mean: number };
   /** What a way that does not know the future may do (MX7): how many months a rule looks back, and
    *  whether money may wait in cash. It is of the comparison, not of the run. */
   known: { months: number; cash: boolean };
+  /** The study fund the plan is set beside (MX9), of the comparison too: its yearly ceiling in 2026
+   *  shekels and its fee, in % a year; null: Settings › Planner's. */
+  fund: { ceiling: number | null; management: number | null };
 }
 
 export const NEW_EVERY: HindsightEvery = {
@@ -175,10 +185,11 @@ export const DEFAULT_HINDSIGHT: HindsightForm = {
     conversion: 0,
     whole: false,
   },
-  taxes: { gains: null, dividend: null, base: 'nominal' },
+  taxes: { gains: null, dividend: null, base: 'nominal', surtax: false, income: 0 },
   useFx: true,
   inflation: { mode: 'historical', mean: 2.5 },
   known: { months: 12, cash: true },
+  fund: { ceiling: null, management: null },
 };
 
 /** Digits in groups of three with a comma between them: 1,000 or 1,250,000. */
@@ -361,6 +372,8 @@ export function toHindsight(form: HindsightForm): HindsightRequest {
       dividend_pct: taxes.dividend ?? settings.dividend_tax_pct,
       base: taxes.base,
       losses: settings.losses,
+      surtax: taxes.surtax,
+      other_income: taxes.surtax ? taxes.income : 0,
     },
     inflation: {
       mode: inflation.mode,
@@ -410,7 +423,7 @@ export function fromMarket(market: PlannerForm, form: HindsightForm): Partial<Hi
       management: fees.management,
       monthly: fees.monthly,
     },
-    taxes: { gains: taxes.gains, dividend: taxes.dividend, base: taxes.base },
+    taxes: { ...form.taxes, gains: taxes.gains, dividend: taxes.dividend, base: taxes.base },
     useFx: market.useFx,
   };
 }
@@ -441,6 +454,7 @@ export function readHindsight(saved: unknown): HindsightForm {
   const D = DEFAULT_HINDSIGHT;
   const read = sameKinds(D, saved);
   const taxes = isRecord(saved['taxes']) ? saved['taxes'] : {};
+  const fund = isRecord(saved['fund']) ? saved['fund'] : {};
   const rate = (value: unknown) => (typeof value === 'number' ? value : null);
   const often = (r: Rhythm): Rhythm => ({ ...r, often: oneOf(OFTEN, r.often, '12') });
   return {
@@ -477,6 +491,7 @@ export function readHindsight(saved: unknown): HindsightForm {
     },
     cash: { ...read.cash, kind: oneOf(['none', 'rate', 'boi'], read.cash.kind, 'none') },
     taxes: {
+      ...read.taxes,
       gains: rate(taxes['gains']),
       dividend: rate(taxes['dividend']),
       base: oneOf(['nominal', 'real', 'currency', 'law'], read.taxes.base, 'nominal'),
@@ -486,6 +501,7 @@ export function readHindsight(saved: unknown): HindsightForm {
       mode: oneOf(['historical', 'assumed'], read.inflation.mode, 'historical'),
     },
     known: { ...read.known, months: Math.min(Math.max(Math.round(read.known.months), 1), 60) },
+    fund: { ceiling: rate(fund['ceiling']), management: rate(fund['management']) },
   };
 }
 
