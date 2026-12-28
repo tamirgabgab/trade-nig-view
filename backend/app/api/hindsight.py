@@ -892,15 +892,15 @@ def prices(
         """Of a whole index: one that cannot be read does not stop the others from being read."""
         try:
             return load_asset(service, universe, request, fx, close)
-        except NoDataError:
-            gone.append(request.symbol)
-        except DataUnavailableError:
-            unread.append(request.symbol)
-        return None
+        except DataUnavailableError as exc:
+            if not many:
+                raise
+            (gone if isinstance(exc, NoDataError) else unread).append(request.symbol)
+            return None
 
     loaded, fx, warnings = load_mix(
         body.model_copy(update={"fx_source": body.fx_source or "boi"}),
-        service, macro, universe, day_number(first), tick, read if many else None,
+        service, macro, universe, day_number(first), tick, read,
     )  # fmt: skip
     if many:
         # Bars that could not be brought up to the others' would read as a stock that stopped.

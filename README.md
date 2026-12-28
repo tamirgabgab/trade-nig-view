@@ -63,9 +63,10 @@ user's machine.
 - **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
   (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
   notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
-- **The best route in hindsight** (Planner › Hindsight, ADR 0279 to 0286): the most a list of stocks could have left on your deposits,
+- **The best route in hindsight** (Planner › Hindsight, ADR 0279 to 0287): the most a list of stocks could have left on your deposits,
   net of costs and tax, when one may decide only once in a while; every purchase and sale by date, beside an equal split and the
   S&P 500; the money over time, linear or log, painted by what was held, a colour a name; and the net profit between deposits.
+  The stocks are typed, or every one of today's S&P 500 or Nasdaq-100 is added at once.
   Limits on demand: the weights of a portfolio (a range for each stock, your own, or the best fixed ones), at most so many
   switches or stocks, a standing order, or the best days; beside them, the same plan with no limit.
   On a click: what knowing the future was worth, a step at a time; how often to decide and in which month; what each cost, limit

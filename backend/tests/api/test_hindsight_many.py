@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api import hindsight
@@ -49,12 +50,12 @@ def asked(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     seen: list[str] = []
 
     def invented(
-        service: Any, universe: Any, request: AssetRequest, fx: Any, since: float | None = None
+        service: Any, universe: Any, request: AssetRequest, fx: Any, after: int | None = None
     ) -> LoadedAsset:
         name = request.symbol
         if name == "SPY":
-            return load_asset(service, universe, request, fx, since)
-        assert since is not None  # an index is not read again on each run
+            return load_asset(service, universe, request, fx, after)
+        assert after is not None  # an index is not read again on each run
         seen.append(name)
         if name.startswith("GONE"):
             raise NoDataError(f"No 1d data for {name}")
@@ -133,6 +134,19 @@ def test_no_stock_of_the_list_has_prices(e2e_client: TestClient, asked: list[str
     got = e2e_client.post("/api/planner/hindsight", json=body)
     assert got.status_code == 422
     assert got.json()["detail"] == "No stock of the list has prices"
+
+
+def test_a_stock_kept_from_2016_on_is_read_from_its_first_year(e2e_client: TestClient) -> None:
+    """The research universe keeps its members' bars from 2016 (ADR 0148): a plan that starts
+    before must not read that as the stock's first day. And it is read once."""
+    service = cast("FastAPI", e2e_client.app).state.bar_service
+    info = service.resolve("AAPL")
+    kept = int(service.research_daily(info, date(2023, 1, 1)).frame.time[0])
+    assert kept >= 86_400 * day_number(date(2023, 1, 1))
+    got = e2e_client.post("/api/planner/hindsight", json={**PLAN, "assets": listed(["AAPL"])})
+    assert got.status_code == 200, got.text
+    assert not [w for w in got.json()["warnings"] if "joins on" in w]
+    assert service.daily(info).frame.time[0] < kept
 
 
 @pytest.mark.parametrize("split", ["range", "fixed", "best"])

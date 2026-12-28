@@ -58604,7 +58604,7 @@
               "$ref": "#/components/schemas/ShareIn"
             },
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 60,
             "title": "Shares"
           },
           "keep": {

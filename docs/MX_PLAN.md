@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
 - Status: **MX1, MX2, MX3a, MX3b, MX4, MX5, MX6 and MX7 done** (2026-12-28, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
-  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md), [0284](adr/0284-one-thing-changed-at-a-time.md), [0285](adr/0285-other-periods-and-the-best-days-to-deposit.md) and [0286](adr/0286-could-it-have-been-known.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs, other periods, could it have been known. Next: MX7b, every stock of the S&P 500 as it was on each day. MX8, your own plan against the best, was dropped by the user on 2026-12-28 ([left out](#left-out)).
+  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md), [0284](adr/0284-one-thing-changed-at-a-time.md), [0285](adr/0285-other-periods-and-the-best-days-to-deposit.md) and [0286](adr/0286-could-it-have-been-known.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs, other periods, could it have been known. MX7b and MX8 were dropped by the user on 2026-12-28 ([left out](#left-out)), and in their place a whole index of today is added in one choice ([0287](adr/0287-a-whole-index-in-one-choice.md)). Next: MX10, the close; MX9 is optional.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -292,7 +292,6 @@ parts exist and the round puts them together (half the price a token).
 | MX5 | **The ladder and the inputs:** how often, which month, what each input costs, one sum against monthly against yearly deposits of the same total | Comparing deposit plans by profit only: more months in the market always look better, so the yearly return is beside it | Sonnet 5.6 | high | M | MX3b, MX4 |
 | MX6 | **Other periods:** a map of start by length, every start in history, the same constraints | Overlapping periods read as independent ones | Opus 5.6 | high | L | MX5 |
 | MX7 | **Could it have been known:** last period's winner bought in the next, simple rules without the future, random routes, S&P 500 members by date | A rule that sees the future by one bar | Opus 5.6 | high | L | MX6 |
-| MX7b | **Every stock of the index:** the search, the rules and the random routes over the S&P 500's members as they were on each day | A stock bought on a day it was not a member; past members with no bars | Opus 5.6 | high | L | MX7 |
 | MX9 | **Optional: the vehicles and the surtax:** a study fund and a provident fund, where switches are not taxed; the surtax by year | A fund that lets one hold single stocks is a managed (IRA) one, with its own terms | Opus 5.6 | high | M | MX4 |
 | MX10 | **The close:** the learn page, the guide and its pictures, a review of the phase, a skill, one demo | — | Sonnet 5.6 | medium | S | all |
 
@@ -359,7 +358,7 @@ MX7 answer whether it means anything. MX4 can run beside MX3a and MX3b in anothe
 ### MX7 — could it have been known (done 2026-12-28, ADR 0286)
 - `known.py`, `repeat.py`, `POST /planner/hindsight/known` and `HindsightKnown.tsx`; `HindsightPicker.tsx` and `GET /planner/hindsight/lists`.
 - The user's answers: their own list now, with stocks picked from the S&P 500 and the Nasdaq-100 and whole ETFs; the look-back is typed; random routes and the rules may hold cash, unless it is unticked.
-- **MX7b, later:** the last item below, every member of an index by date.
+- **A whole index in one choice (ADR 0287, the same day):** today's S&P 500 or Nasdaq-100, up to 600 stocks a run, instead of the last item below, which was dropped.
 - **Persistence:** the best stock of one period, and its rank in the next, over every pair of periods; against chance.
 - **Rules without the future**, on the same calendar and costs: last period's winner, last period's loser, equal split, the index. The share
   of the ceiling each one reached.
@@ -416,5 +415,6 @@ Decided unless the user says otherwise: the plan's first day always counts as a 
 - **The least risky best plan:** a limit on the deepest fall ties every shekel to the others on every day. The fall is shown, not searched.
 - **Tax paid a year later** (a foreign broker): the money keeps working until it is paid, which ties legs together. The plan says it assumes tax at the sale.
 - **Forecasts:** nothing here is carried forward to the future.
+- **Every member of an index as it was on each day (it was MX7b; dropped by the user on 2026-12-28):** today's members are taken as they are. The list stays hindsight too, and the screen says so.
 - **Your own plan against the best (it was MX8; dropped by the user on 2026-12-28):** a typed route, and the ledger's real deposits. No round needs it, and MX7 answers whether
   the best route could have been known. The ledger's part also needs withdrawals, which neither the search nor the replay has. The number MX8 stays unused.

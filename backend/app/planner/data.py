@@ -35,7 +35,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from app.data.bar_service import BarService
+from app.data.bar_service import HISTORY_START, BarService
 from app.data.issuers import Issuer, issuer_of
 from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
@@ -45,7 +45,7 @@ from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Int
 from app.models.planner import INFLATION_MEAN_PCT, INFLATION_MODE, InflationMode
 from app.models.symbols import SymbolInfo, parse_session_start
 from app.models.synthetic import PREFIX as SYNTHETIC_PREFIX
-from app.models.synthetic import is_pair
+from app.models.synthetic import is_pair, is_synthetic
 from app.planner.deposits import Deposit, day_number
 from app.planner.fills import fill_prices
 from app.planner.inflation import HISTORICAL_FROM, CpiPath, assumed_cpi, historical_cpi
@@ -254,12 +254,16 @@ def usd_ils(
 
 def load_asset(
     service: BarService, universe: Universe, request: AssetRequest, fx: FxSeries | None,
-    since: float | None = None,
+    after: int | None = None,
 ) -> LoadedAsset:  # fmt: skip
-    """The asset's whole daily history (unadjusted prices and the dividend factor); ``since``: as
-    it was read then or later (``BarService.daily_since``)."""
+    """The asset's whole daily history (unadjusted prices and the dividend factor); ``after`` (a
+    close, UTC seconds): read once a day and after it, and from the first year there is, where the
+    research universe keeps its stocks from 2016 on (``BarService.research_daily``)."""
     info = asset_info(universe, request)
-    cached = service.daily(info) if since is None else service.daily_since(info, since)
+    if after is None or is_synthetic(info):
+        cached = service.daily(info)
+    else:
+        cached = service.research_daily(info, HISTORY_START, after=after)
     if is_placeholder(cached.warnings):  # a shuffled copy without its source: not real bars
         raise PlanError(f"{info.symbol}: {cached.warnings[0]}")
     frame = cached.frame

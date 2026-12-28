@@ -174,21 +174,6 @@ def test_a_series_fetched_before_fresh_after_is_refreshed_within_its_ttl(
     assert len(provider.calls) == 2
 
 
-def test_a_long_list_is_read_once_after_a_close(make_service: Factory) -> None:
-    """``daily_since``: what was read at the close or later is served past its TTL (ADR 0287)."""
-    provider = FakeProvider("p", history())
-    service, clock = make_service(provider)
-    close = clock.now
-    first = service.daily_since(AAA, close)
-    clock.now += 5_000.0
-    again = service.daily_since(AAA, close)
-    assert len(provider.calls) == 1
-    assert again.frame.equals(first.frame)
-    assert (again.source, again.stale, again.fetched_at) == ("p", False, close)
-    service.daily_since(AAA, close + 1.0)  # another close since: refreshed as ``daily`` does
-    assert len(provider.calls) == 2
-
-
 def test_corrected_last_bar_is_accepted_without_full_reload(make_service: Factory) -> None:
     provider = FakeProvider("p", history())
     service, clock = make_service(provider)

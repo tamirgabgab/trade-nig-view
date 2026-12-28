@@ -252,6 +252,20 @@ def test_a_day_later_alpaca_series_are_refreshed_by_alpaca_only(world: World) ->
     assert "GONE" not in later.research_missing()  # an empty re-read keeps the bars it had
 
 
+def test_without_alpaca_its_series_are_served_as_they_were_kept(world: World) -> None:
+    """A plan reads a past member too (ADR 0287), from an earlier year than it was kept from."""
+    queue = world.queue()
+    queue.load_research()
+    drain(queue)
+    world.yahoo.calls.clear()
+    gone = world.research.member("GONE")
+    assert gone is not None
+    kept = world.service.research_daily(gone.info, SINCE - timedelta(days=400))
+    assert (kept.source, kept.stale) == ("alpaca", True)
+    assert len(kept.frame) > 0
+    assert world.yahoo.calls == []
+
+
 def test_an_earlier_first_year_downloads_the_members_again_and_asks_the_missing(
     world: World,
 ) -> None:

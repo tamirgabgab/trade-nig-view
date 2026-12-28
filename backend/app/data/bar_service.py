@@ -519,16 +519,6 @@ class BarService:
         """Return the cached daily history, downloading or refreshing it when needed."""
         return self.history(info, Interval.D1)
 
-    def daily_since(self, info: SymbolInfo, close: float) -> CachedBars:
-        """The daily history as it was read at ``close`` (epoch seconds) or later, whatever its TTL;
-        else ``daily``: hundreds of symbols are not read again with every run on them (ADR 0287)."""
-        key = series_key(Interval.D1)
-        coverage = self._cache.coverage(info.symbol, key)
-        if coverage is None or coverage.fetched_at < close:
-            return self.daily(info)
-        bars = self._cache.read(info.symbol, key)
-        return CachedBars(bars, coverage.source, stale=False, fetched_at=coverage.fetched_at)
-
     def read_daily(self, info: SymbolInfo, read: DailyReader) -> CachedBars | None:
         """The daily history with no download: through ``read`` (the backfill queue's cached one,
         E1), but for a synthetic symbol's, which is computed, and a pair's, computed from its
@@ -570,16 +560,17 @@ class BarService:
         provider chain's, else ``fallback``'s (Alpaca's, adjusted for splits and dividends, for a
         past member that Yahoo no longer lists), stored as that source's. A series that starts
         after ``since`` (the first year moved earlier) is downloaded again in full; one from
-        ``fallback`` is refreshed by it only. Raises NoDataError when no one has any."""
+        ``fallback`` is refreshed by it only, and without it is served as it was kept. Raises
+        NoDataError when no one has any."""
         key = series_key(Interval.D1)
         lock = self._lock_for(f"{info.symbol}|{key}")
         with lock:
             coverage = self._cache.coverage(info.symbol, key)
             today = self._today()
             whole = coverage is not None and ts_to_date(coverage.start_ts) <= since
-            if coverage is not None and whole:
+            if coverage is not None:
                 fetched = int(coverage.fetched_at)
-                fresh = ts_to_date(fetched) >= today and fetched >= after
+                fresh = whole and ts_to_date(fetched) >= today and fetched >= after
                 if fresh or (coverage.source == AlpacaProvider.id and fallback is None):
                     frame = self._cache.read(info.symbol, key)
                     return CachedBars(
@@ -598,10 +589,7 @@ class BarService:
                     if fallback is None:
                         raise
             if frame is None:
-                if fallback is None:
-                    raise DataUnavailableError(
-                        f"No 1d data for {info.symbol}: its bars come from Alpaca, not set up"
-                    )
+                assert fallback is not None  # noqa: S101 - or the bars kept were served above
                 try:
                     frame, _ = validate_bars(fallback(info, since, today), symbol=info.symbol)
                 except ProviderError as exc:
