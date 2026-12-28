@@ -127,6 +127,7 @@ def test_a_tax_on_the_way_costs_more_than_one_at_the_end(months: int, most: floa
 
 
 @settings(max_examples=40, deadline=None)
+@example(months=11, market=0.0, dividend=0.0, management=0.0, base=TaxBase.NOMINAL)
 @example(months=16, market=0.0625, dividend=0.03125, management=0.0, base=TaxBase.NOMINAL)
 @given(
     months=st.integers(1, 360),
@@ -139,8 +140,8 @@ def test_the_constant_model_is_the_account_with_equal_months(
     months: int, market: float, dividend: float, management: float, base: TaxBase
 ) -> None:
     """The same account at the same constant rates: the model counts twelfths of a year, the engine
-    days, up to two days of growth over the whole plan; the fee's day inside its month; and a
-    dividend taxed once a month instead of every day."""
+    days, up to three days of growth over the whole plan (11 months from 15 March are 337); the
+    fee's day inside its month; and a dividend taxed once a month instead of every day."""
     fees, taxes = Fees(0.003, 0.001, 0.001, management), Taxes(base=base)
     asset, cpi, years = daily(market, dividend, months)
     engine = run_market(
@@ -155,7 +156,7 @@ def test_the_constant_model_is_the_account_with_equal_months(
     case = Case(home, 0.0, 0.025, 0.0, market, dividend)
     ours = grow(np.concatenate(([CAPITAL], np.zeros(months - 1))), case, Terms(fees, taxes))
     drift = abs(years - months / 12.0)
-    assert drift * 365.25 < 2.0
+    assert drift * 365.25 < 3.0
     rates = np.log1p(abs(market)) + np.log1p(0.025)
     # The gain a fee's sale is taxed on moves with its day: a month's growth of the fees.
     inside = management * months / 12.0 * rates / 12.0
