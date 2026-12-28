@@ -69,9 +69,9 @@ class Period:
     even: Left
 
 
-def _starts(plan: Plan, since: int) -> tuple[date, int, int]:
-    """The plan's first day, and the months it may be moved by: from the first day with a price, a
-    rate for every stock that needs one and an index (``since``) to the last with a price."""
+def _starts(plan: Plan, since: int) -> tuple[date, int]:
+    """The plan's first day, and the least months it may be moved by: to the first day with a price,
+    a rate for every stock that needs one and an index (``since``)."""
     first = min(d.day for d in plan.deposits)
     opens = max(since, min(int(a.days[0]) for a in plan.assets))
     for a in plan.assets:
@@ -80,16 +80,15 @@ def _starts(plan: Plan, since: int) -> tuple[date, int, int]:
             opens = max(opens, int(a.days[rated.argmax()]))
     low = -months_between(EPOCH + timedelta(days=opens), first)
     low += day_number(add_months(first, low)) < opens
-    closes = max(int(a.days[-1]) for a in plan.assets)
-    return first, low, months_between(first, EPOCH + timedelta(days=closes))
+    return first, low
 
 
 def map_spans(plan: Plan, known: date, since: int = 0) -> list[Span]:
     """Every start a whole number of years from the plan's own, and every length that ends by
     ``known``."""
-    (first, low, high), few = _starts(plan, since), heavy(plan)
-    shifts = [s for s in range(low, high + 1) if s % 12 == 0]
-    shifts = [s for s in shifts if add_months(first, s + 12) <= known][-MOST_YEARS:]
+    (first, low), few = _starts(plan, since), heavy(plan)
+    last = months_between(first, known) - 12
+    shifts = [s for s in range(low, last + 1) if s % 12 == 0][-MOST_YEARS:]
     if few:  # every second one, the plan's own among them
         shifts = [s for s in shifts if s % 24 == 0]
     return [
@@ -103,8 +102,8 @@ def map_spans(plan: Plan, known: date, since: int = 0) -> list[Span]:
 def start_spans(plan: Plan, known: date, since: int = 0) -> list[Span]:
     """The plan's own length from every month, or every few of them when that is too many; the
     plan's own start is always one."""
-    first, low, high = _starts(plan, since)
-    every = [s for s in range(low, high + 1) if add_months(plan.end, s) <= known]
+    first, low = _starts(plan, since)
+    every = range(low, months_between(plan.end, known) + 1)
     step = max(1, ceil(len(every) / (FEW_STARTS if heavy(plan) else MOST_STARTS)))
     return [
         Span(s, None, add_months(first, s), add_months(plan.end, s)) for s in every if s % step == 0
