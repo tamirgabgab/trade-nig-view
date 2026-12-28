@@ -1265,7 +1265,6 @@ prototype outside the repo; the models, the efforts and the questions before MX1
 - [x] MX6 — Other periods and lengths: a map, and every start in history with how few of them are separate; the best days to deposit (2026-12-28, ADR 0285)
 - [x] MX7 — Could it have been known: the last winner and loser, an equal split and the S&P 500 among random routes, whether a winner goes on winning; stocks picked from today's S&P 500 and
   Nasdaq-100, and whole ETFs (2026-12-28, ADR 0286)
-- [ ] MX7b — The same over every stock of an index as it was on each day (put off by the user)
-- [ ] MX8 — Your own plan, or the ledger's real deposits, against the best
+- [ ] MX7b — The same over every stock of the S&P 500 as it was on each day
 - [ ] MX9 — Optional: the study fund, the provident fund and the surtax
 - [ ] MX10 — The close: the learn page, the guide, a review of the phase, one demo
