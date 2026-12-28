@@ -133,7 +133,7 @@ export function RelationsTab() {
           Settings › Quant changed since this run: Recompute to use them.
         </p>
       )}
-      {r === null && (
+      {!lab.isPending && r === null && (
         <EmptyState
           icon={<Network size={24} />}
           action={{

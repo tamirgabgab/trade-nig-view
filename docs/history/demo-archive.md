@@ -2029,3 +2029,7 @@
 ### ‏TY8+TY9, ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare (‏ADR 0208)
 1665. **[ממשק]** ‏[TY9] ‏**Steps** › **Grouped**: השורות מתקבצות ל-Own money, ‏Top-ups, ‏Interest and indexation, ‏Rent, ‏Costs and fees, ‏Taxes, ‏Growth ו-Inflation, ו-End value לא זז. ‏**Values** › **Nominal**: שורת **Inflation** נעלמת, ו-End value הוא הערך הנומינלי מהכרטיסים.
    **נסגר (בדיקה):** frontend/src/planner/PlannerWaterfall.test.tsx::ends every option at its end value, detailed and grouped, real and nominal; frontend/src/planner/PlannerWaterfall.test.tsx::adds a group’s steps up, in order, and leaves out a step that moves nothing; backend/tests/api/test_planner_waterfall.py::test_the_steps_are_the_engines_quantities; frontend/e2e/planner.spec.ts::planner: the fan, the scatter and a clicked start, the waterfall and the breakeven map; backend/tests/api/test_planner_waterfall.py::test_the_steps_add_up_to_the_end_value
+
+### ‏UX6 ו-UX7: מילים וזרימות; ה-Planner
+190. **[ממשק]** ‏[UX7] ההערות ב-Planner (Compare, ‏Apartment, ‏Rate path, ‏Withdraw, ‏Simulation) קצרות, משפט או שניים, והפרטים נמצאים במדריך ובדפי הלימוד.
+   **נסגר (משתמש):** ההערות קצרות במדגם שהוא בדק, והוא אישר לוותר על הצעד (2026-12-28).

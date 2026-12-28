@@ -136,6 +136,7 @@ describe('Ranking (QB8)', () => {
   it('says shown only and that nothing is computed yet', async () => {
     stub(null);
     renderWithQuery(<Ranking />);
+    expect(screen.queryByText(/Not computed yet/)).toBeNull(); // still being read
     expect(await screen.findByText(/Not computed yet/)).toBeInTheDocument();
     expect(screen.getByText(/Shown only:/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recompute' })).toBeEnabled();

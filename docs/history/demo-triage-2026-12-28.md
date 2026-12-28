@@ -1,6 +1,6 @@
 # The interface steps still open after the triage of 2026-12-28
 
-421 of the 535 `[ממשק]` steps of `HANDOFF.md` are not wholly asserted by a test. What is missing in each, and whether a script on the
+420 of the 535 `[ממשק]` steps of `HANDOFF.md` are not wholly asserted by a test. What is missing in each, and whether a script on the
 E2E data can check it (`script`) or a person has to look (`eye`). A step is closed when a test asserts what is missing. Notes say where the step, not the code, is outdated.
 
 | Step | How | Missing | Note |
@@ -18,7 +18,7 @@ E2E data can check it (`script`) or a person has to look (`eye`). A step is clos
 | 265 | script | an Agents side panel (Start an account, New paper agent) closes on Back while the page stays (the router is tested, the panel wiring through useEscape is not) |  |
 | 266 | script | the foot of a recommendation reads "data to DD/MM/YYYY" | TicketView.tsx, footer. |
 | 267 | script | a preview swatch for each theme; the rendered sizes growing together on screen | The step is outdated: the sizes are 90, 100, 110, 125 and 140%, there is no 120% (settingsStore TEXT_SCALES). |
-| 268 | eye | nothing cut or overlapping, every view in Light and in Dark | scripts/look-matrix takes the pictures for this look; axe runs on every screen in Dark. |
+| 268 | eye | nothing cut or overlapping, every view in Light and in Dark | scripts/look-matrix takes the pictures for this look; axe runs on every screen in Dark. The user looked at a sample of the pictures on 2026-12-28 (Planner in Light, Portfolio in Dark): clean. |
 | 269 | script | the order of the Strategies headings with "How the engine works" last; the "Narrow windows" paragraph; the heading "A button is missing from the top bar"; top-toolbar.png shows the whole bar | All the texts are in the files today (strategies.md:661, chart.md:34, troubleshooting.md:187); only the picture needs a look. |
 | 10 | script | on screen: "N entry orders expired unfilled, M cancelled" in the results, and the line "Enters with …" in the Strategy tab |  |
 | 15 | script | the sentence itself: the real rate uses only the published CPI, the CPI charts are dated by their month |  |
@@ -100,7 +100,6 @@ E2E data can check it (`script`) or a person has to look (`eye`). A step is clos
 | 186 | script | Each part a card with a heading and no fieldset frame; each track opens with the words 'Track 1' and a line above it | A layout remark: computed borders can be checked by a script, the look needs a glance. |
 | 187 | script | On the Apartment tab itself: Go to the field beside the Equity error, which focuses Equity and scrolls to it |  |
 | 188 | script | Reset inputs with Undo on the Apartment tab |  |
-| 190 | eye | The Planner's notes are one or two sentences each | A remark on wording, not a behaviour: worth closing without a walk. The guide and the learn pages hold the details (their links are checked by test_guide.py and test_learn_pages.py). |
 | 192 | script | The menu stays at the top while the tab scrolls; the click scrolls the section into view; Backtest open and Evaluate and Ideas folded at first |  |
 | 193 | script | The profile described in one line; Decides on, Context and Overnight listed in the popover (only the trade cap is read) |  |
 | 194 | script | A rule of a saved strategy or example changed (the tag comes) and put back as it was (the tag goes) |  |

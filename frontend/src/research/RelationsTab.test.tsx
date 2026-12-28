@@ -154,7 +154,18 @@ describe('the Relations tab', () => {
     stub(false);
     const user = userEvent.setup();
     render(<ResearchPage className={undefined} />);
+    let answer = (): void => undefined;
+    const read = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const get = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/relations')) await read;
+      return get(url, init);
+    });
     await user.click(await screen.findByRole('tab', { name: 'Relations' }));
+    expect(screen.queryByText(/Not computed yet/)).toBeNull(); // still being read
+    answer();
     expect(await screen.findByText(/Not computed yet/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Recompute' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

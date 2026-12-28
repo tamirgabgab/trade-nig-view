@@ -334,6 +334,10 @@ test('Phase UT in the order of the screens, dark', async ({ page }) => {
             ).length,
         );
       expect(tallRows).toBe(0);
+      // BT's walkthrough computes it on the same server.
+      await page.route('**/api/ranking', (route) =>
+        route.fulfill({ json: { result: null, stale: false, job: null } }),
+      );
       await views(page).getByRole('button', { name: 'Agents', exact: true }).click();
       await page.getByRole('tab', { name: 'Ranking' }).click();
       await expect(page.getByText(/^Not computed yet/)).toBeVisible();

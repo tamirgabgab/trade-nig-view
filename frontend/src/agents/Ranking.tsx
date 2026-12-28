@@ -122,7 +122,7 @@ export function Ranking() {
         <strong>Shown only:</strong> candidates to study on paper, not orders. Nothing here changes
         a ticket or a paper account, and nothing is sent anywhere.
       </p>
-      {r === null && (
+      {!board.isPending && r === null && (
         <EmptyState
           icon={<ListOrdered size={24} />}
           action={{
