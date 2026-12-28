@@ -22,7 +22,6 @@ export function useRanking() {
   return useQuery({
     queryKey: ['ranking'],
     queryFn: ({ signal }) => apiGet('/ranking', parseOut, { signal }),
-    networkMode: 'always', // the backend is on this computer: no internet is needed
     placeholderData: keepPreviousData,
   });
 }

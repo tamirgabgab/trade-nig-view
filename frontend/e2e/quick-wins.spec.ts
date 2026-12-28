@@ -273,6 +273,25 @@ test('a server that does not answer: one note over every page, and it fills in b
   await clearLedger(page);
 });
 
+test('no internet: the server is on this computer, so the pages read and save as before', async ({
+  page,
+}) => {
+  // The browser says so once, when the network goes; localhost still answers.
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.goto('/#/today');
+  const today = page.getByRole('region', { name: 'Today' });
+  await expect(today.getByText(/^Since/)).toBeVisible();
+  await page.goto('/#/portfolio');
+  const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+  await region.getByRole('button', { name: 'Add account' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Add account' });
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Offline');
+  await dialog.getByRole('button', { name: 'Add account' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(region.getByRole('combobox', { name: 'Account' })).toContainText('Offline');
+  await clearLedger(page);
+});
+
 test('every tab of the portfolio holds its place while it loads: a layout shift under 0.1', async ({
   page,
 }) => {

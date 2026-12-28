@@ -624,7 +624,6 @@ export const useLedgerIssuers = () =>
     queryFn: readIssuers,
     refetchOnMount: 'always',
     retry: false,
-    networkMode: 'always', // the backend is on this computer: a page must not wait for the internet
   });
 
 /** What the user says each symbol is to the tax (RM0); the others keep what they have. */

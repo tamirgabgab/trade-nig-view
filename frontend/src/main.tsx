@@ -36,8 +36,12 @@ window.addEventListener('vite:preloadError', (event) => {
 });
 
 const queryClient = new QueryClient({
+  // The backend is on this computer: with no internet (the browser's `offline` event) React Query
+  // would hold every read and save, and each page would stay on its "Reading…".
   defaultOptions: {
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
       staleTime: 60_000,
       refetchOnWindowFocus: false,
       // A server that does not answer is waited for (QW2): what is on the screen stays, and what
