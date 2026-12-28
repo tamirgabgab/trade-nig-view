@@ -1904,6 +1904,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/hindsight/known": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Known
+         * @description What the plan's days would have left somebody who did not know the future.
+         */
+        post: operations["hindsight_known_api_planner_hindsight_known_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/known/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Known Job
+         * @description The same in the background (``/planner/jobs``).
+         */
+        post: operations["hindsight_known_job_api_planner_hindsight_known_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/known/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hindsight Known Result
+         * @description A background answer, or its error as the endpoint would give it.
+         */
+        get: operations["hindsight_known_result_api_planner_hindsight_known_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hindsight Lists
+         * @description What the plan's stocks may be picked from. An index's list is today's: picking from it is
+         *     knowing who is still in it.
+         */
+        get: operations["hindsight_lists_api_planner_hindsight_lists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/hindsight/periods": {
         parameters: {
             query?: never;
@@ -14990,8 +15071,8 @@ export interface components {
             years: number[];
             /** Count */
             count: number;
-            hold: components["schemas"]["WayOut"];
-            diversify: components["schemas"]["WayOut"];
+            hold: components["schemas"]["app__api__equity_worlds__WayOut"];
+            diversify: components["schemas"]["app__api__equity_worlds__WayOut"];
             /** Won */
             won: number;
             /** Won Real */
@@ -19670,6 +19751,142 @@ export interface components {
          * @enum {string}
          */
         Kind: "study_fund" | "provident_fund";
+        /** KnownRequest */
+        KnownRequest: {
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /** Assets */
+            assets: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /**
+             * Deposit Currency
+             * @description Of every deposit; a dollar one is worth its day's rate
+             * @default ILS
+             * @enum {string}
+             */
+            deposit_currency: "USD" | "ILS";
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            buy: components["schemas"]["RhythmIn"];
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            switch: components["schemas"]["RhythmIn"];
+            /**
+             * Least Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            least_months: number;
+            /**
+             * Most Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            most_months: number;
+            /**
+             * @default {
+             *       "split": "one",
+             *       "least_pct": 0,
+             *       "most_pct": 100,
+             *       "shares": [],
+             *       "keep": "money",
+             *       "band_pct": 5,
+             *       "stocks": 0,
+             *       "standing": false,
+             *       "apart_months": 0,
+             *       "invested": false
+             *     }
+             */
+            limits: components["schemas"]["LimitsIn"];
+            /**
+             * @default {
+             *       "source": "rate",
+             *       "rate_pct": 0,
+             *       "spread_pct": 0,
+             *       "deposit": false,
+             *       "managed": true
+             *     }
+             */
+            cash: components["schemas"]["CashIn"];
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0.08,
+             *       "sell_pct": 0.06,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0,
+             *       "least_commission": 0,
+             *       "conversion_pct": 0
+             *     }
+             */
+            costs: components["schemas"]["CostsIn"];
+            /**
+             * Whole Shares
+             * @default false
+             */
+            whole_shares: boolean;
+            /**
+             * @default {
+             *       "base": "nominal"
+             *     }
+             */
+            taxes: components["schemas"]["SaleTaxesIn"];
+            /**
+             * Lookback Months
+             * @description How far back a rule looks, until the day before
+             * @default 12
+             */
+            lookback_months: number;
+            /**
+             * May Wait
+             * @description The rules may hold cash (when nothing rose), random routes too
+             * @default true
+             */
+            may_wait: boolean;
+        };
+        /** KnownResponse */
+        KnownResponse: {
+            /** @description The best route on the same days, with no limits */
+            ceiling: components["schemas"]["SumOut"];
+            /** Ways */
+            ways: components["schemas"]["app__api__hindsight_known__WayOut"][];
+            /** Picks */
+            picks: components["schemas"]["PickOut"][];
+            routes: components["schemas"]["RoutesOut"];
+            /** @description Null: no two periods with two stocks in both */
+            repeat: components["schemas"]["RepeatOut"] | null;
+            /** Warnings */
+            warnings: string[];
+        };
         /** LabForecastRequest */
         LabForecastRequest: {
             /** Source */
@@ -25149,6 +25366,18 @@ export interface components {
             x: components["schemas"]["OptionLiquidity"];
             y: components["schemas"]["OptionLiquidity"];
         };
+        /** ListOut */
+        ListOut: {
+            /** Name */
+            name: string;
+            /**
+             * As Of
+             * @description The day of an index's list; null: the app's own
+             */
+            as_of: string | null;
+            /** Members */
+            members: components["schemas"]["ListedOut"][];
+        };
         /** ListRequest */
         ListRequest: {
             /** Rows */
@@ -25214,6 +25443,18 @@ export interface components {
             /** Binding */
             binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | "slice" | null;
             check: components["schemas"]["VerdictOut"];
+        };
+        /** ListedOut */
+        ListedOut: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @description Its sector, or the group of a fund with none
+             */
+            kind: string;
         };
         /** LivePending */
         LivePending: {
@@ -25385,6 +25626,34 @@ export interface components {
              * @description Share of copies below the real run (ties count half)
              */
             better_than: number;
+        };
+        /** LuckOut */
+        LuckOut: {
+            /**
+             * Firsts
+             * @description Times it was first in the next period
+             */
+            firsts: number;
+            /**
+             * Firsts Expected
+             * @description What chance alone would have it
+             */
+            firsts_expected: number;
+            /**
+             * Firsts Chance
+             * @description The chance of so many or more
+             */
+            firsts_chance: number;
+            /**
+             * Place
+             * @description Its mean place: 0 the best, 1 the worst, chance 0.5
+             */
+            place: number;
+            /**
+             * Place Chance
+             * @description The chance of places so good or better
+             */
+            place_chance: number;
         };
         /** LuckRequest */
         LuckRequest: {
@@ -27083,6 +27352,23 @@ export interface components {
              */
             top: components["schemas"]["NewsRow"][];
         };
+        /** NextOut */
+        NextOut: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Before
+             * @description Its change in the first period, in shekels
+             */
+            before: number;
+            /** After */
+            after: number;
+            /**
+             * Place
+             * @description In the second period: 1 is the best
+             */
+            place: number;
+        };
         /** Note */
         Note: {
             /** Seq */
@@ -28404,6 +28690,28 @@ export interface components {
              */
             calendar?: ("always" | "nyse" | "tase" | "weekdays") | null;
         };
+        /** PairOut */
+        PairOut: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Middle
+             * Format: date
+             */
+            middle: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Stocks */
+            stocks: number;
+            winner: components["schemas"]["NextOut"];
+            loser: components["schemas"]["NextOut"];
+        };
         /**
          * PairRequest
          * @description Two market symbols (a symbol or its display name) and the formula.
@@ -29316,6 +29624,33 @@ export interface components {
              * @description About how many of the starts do not overlap (`starts` alone)
              */
             separate: number | null;
+        };
+        /**
+         * PickOut
+         * @description What each rule bought on a decision; null: cash.
+         */
+        PickOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Early
+             * @description No stock had prices all along the look-back yet
+             */
+            early: boolean;
+            /** Winner */
+            winner: string | null;
+            /**
+             * Winner Change
+             * @description Over the look-back, in shekels
+             */
+            winner_change: number | null;
+            /** Loser */
+            loser: string | null;
+            /** Loser Change */
+            loser_change: number | null;
         };
         /**
          * Pin
@@ -32090,6 +32425,13 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
+        /** RepeatOut */
+        RepeatOut: {
+            /** Pairs */
+            pairs: components["schemas"]["PairOut"][];
+            winner: components["schemas"]["LuckOut"];
+            loser: components["schemas"]["LuckOut"];
+        };
         /** Report */
         Report: {
             /**
@@ -33185,6 +33527,32 @@ export interface components {
             missing: string[];
             /** Failed */
             failed: string[];
+        };
+        /** RoutesOut */
+        RoutesOut: {
+            /** Count */
+            count: number;
+            /**
+             * Every
+             * @description All the routes there are, not a sample of them
+             */
+            every: boolean;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * Quantiles
+             * @description The 5, 25, 50, 75 and 95 percent points
+             */
+            quantiles: number[];
+            /**
+             * Edges
+             * @description Of the bars, one more than `counts`
+             */
+            edges: number[];
+            /** Counts */
+            counts: number[];
         };
         /** RowOut */
         RowOut: {
@@ -41596,21 +41964,6 @@ export interface components {
              */
             real: number[];
         };
-        /**
-         * WayOut
-         * @description Hold's or diversify's over every realization.
-         */
-        WayOut: {
-            wealth: components["schemas"]["BandsOut"];
-            wealth_real: components["schemas"]["BandsOut"];
-            concentration: components["schemas"]["BandsOut"];
-            /** End */
-            end: number[];
-            /** End Real */
-            end_real: number[];
-            stats: components["schemas"]["StatsOut"];
-            stats_real: components["schemas"]["StatsOut"];
-        };
         /** WayPassportRequest */
         WayPassportRequest: {
             /**
@@ -42555,6 +42908,21 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * WayOut
+         * @description Hold's or diversify's over every realization.
+         */
+        app__api__equity_worlds__WayOut: {
+            wealth: components["schemas"]["BandsOut"];
+            wealth_real: components["schemas"]["BandsOut"];
+            concentration: components["schemas"]["BandsOut"];
+            /** End */
+            end: number[];
+            /** End Real */
+            end_real: number[];
+            stats: components["schemas"]["StatsOut"];
+            stats_real: components["schemas"]["StatsOut"];
+        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -42567,6 +42935,25 @@ export interface components {
             integer: boolean;
             /** Values */
             values: number[];
+        };
+        /** WayOut */
+        app__api__hindsight_known__WayOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "winner" | "loser" | "even" | "index";
+            left: components["schemas"]["SumOut"];
+            /**
+             * Of Ceiling
+             * @description Its final sum as a share of the ceiling's
+             */
+            of_ceiling: number;
+            /**
+             * Beats
+             * @description The share of the random routes that left less
+             */
+            beats: number;
         };
         /** LeftOut */
         app__api__hindsight_periods__LeftOut: {
@@ -46198,6 +46585,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_known_api_planner_hindsight_known_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_known_job_api_planner_hindsight_known_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_known_result_api_planner_hindsight_known_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_lists_api_planner_hindsight_lists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListOut"][];
                 };
             };
         };

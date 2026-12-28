@@ -100,18 +100,30 @@ def _free(plan: Plan) -> Plan:
     return replace(plan, limits=Limits(), least_months=0, most_months=0)
 
 
-def ladder(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
+def on_deposits(plan: Plan) -> Plan:
+    """The plan with no limits, all of its money bought on the day it comes, and its own calendar of
+    switches: what the ladder ends with, and what a way that knows nothing is held against."""
     calendar = plan.switch
     if plan.limits.apart and calendar.every:
         calendar = Rhythm(plan.limits.apart, None)
-    held = replace(_free(plan), buy=Rhythm(0, None, deposits=True), switch=Rhythm(0))
+    never = not (calendar.every or calendar.deposits)
+    buy = Rhythm(0, None, deposits=True) if never else replace(calendar, deposits=True)
+    return replace(_free(plan), buy=buy, switch=Rhythm(0) if never else calendar)
+
+
+def switching(plan: Plan) -> bool:
+    return plan.switch.every > 0 or plan.switch.deposits
+
+
+def ladder(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
+    top = on_deposits(plan)
+    held = replace(top, buy=Rhythm(0, None, deposits=True), switch=Rhythm(0))
     rungs = [
         ("one_stock", replace(held, limits=Limits(stocks=1))),
         ("each_deposit", held),
     ]
-    if calendar.every or calendar.deposits:
-        buy = replace(calendar, deposits=True)
-        rungs.append(("switches", replace(held, buy=buy, switch=calendar)))
+    if switching(top):
+        rungs.append(("switches", top))
     ticks = _parts(tick, len(rungs) + 1)
     next(ticks)
     rows = [Row("equal", replay(held, even_split(held), cpi))]

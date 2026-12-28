@@ -5593,6 +5593,159 @@
         }
       }
     },
+    "/api/planner/hindsight/known": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Known",
+        "description": "What the plan's days would have left somebody who did not know the future.",
+        "operationId": "hindsight_known_api_planner_hindsight_known_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnownRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnownResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/known/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Known Job",
+        "description": "The same in the background (``/planner/jobs``).",
+        "operationId": "hindsight_known_job_api_planner_hindsight_known_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnownRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/known/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Known Result",
+        "description": "A background answer, or its error as the endpoint would give it.",
+        "operationId": "hindsight_known_result_api_planner_hindsight_known_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnownResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/lists": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Lists",
+        "description": "What the plan's stocks may be picked from. An index's list is today's: picking from it is\nknowing who is still in it.",
+        "operationId": "hindsight_lists_api_planner_hindsight_lists_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListOut"
+                  },
+                  "type": "array",
+                  "title": "Response Hindsight Lists Api Planner Hindsight Lists Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/hindsight/periods": {
       "post": {
         "tags": [
@@ -36244,10 +36397,10 @@
             "title": "Count"
           },
           "hold": {
-            "$ref": "#/components/schemas/WayOut"
+            "$ref": "#/components/schemas/app__api__equity_worlds__WayOut"
           },
           "diversify": {
-            "$ref": "#/components/schemas/WayOut"
+            "$ref": "#/components/schemas/app__api__equity_worlds__WayOut"
           },
           "won": {
             "type": "number",
@@ -46558,6 +46711,236 @@
           "provident_fund"
         ],
         "title": "Kind"
+      },
+      "KnownRequest": {
+        "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/EveryIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null: the last day with prices"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Assets"
+          },
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
+          "deposit_currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "ILS"
+            ],
+            "title": "Deposit Currency",
+            "description": "Of every deposit; a dollar one is worth its day's rate",
+            "default": "ILS"
+          },
+          "buy": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "switch": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "least_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Least Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "most_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Most Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsIn",
+            "default": {
+              "split": "one",
+              "least_pct": 0.0,
+              "most_pct": 100.0,
+              "shares": [],
+              "keep": "money",
+              "band_pct": 5.0,
+              "stocks": 0,
+              "standing": false,
+              "apart_months": 0,
+              "invested": false
+            }
+          },
+          "cash": {
+            "$ref": "#/components/schemas/CashIn",
+            "default": {
+              "source": "rate",
+              "rate_pct": 0.0,
+              "spread_pct": 0.0,
+              "deposit": false,
+              "managed": true
+            }
+          },
+          "costs": {
+            "$ref": "#/components/schemas/CostsIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.08,
+              "sell_pct": 0.06,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0,
+              "least_commission": 0.0,
+              "conversion_pct": 0.0
+            }
+          },
+          "whole_shares": {
+            "type": "boolean",
+            "title": "Whole Shares",
+            "default": false
+          },
+          "taxes": {
+            "$ref": "#/components/schemas/SaleTaxesIn",
+            "default": {
+              "base": "nominal"
+            }
+          },
+          "lookback_months": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Lookback Months",
+            "description": "How far back a rule looks, until the day before",
+            "default": 12
+          },
+          "may_wait": {
+            "type": "boolean",
+            "title": "May Wait",
+            "description": "The rules may hold cash (when nothing rose), random routes too",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets"
+        ],
+        "title": "KnownRequest"
+      },
+      "KnownResponse": {
+        "properties": {
+          "ceiling": {
+            "$ref": "#/components/schemas/SumOut",
+            "description": "The best route on the same days, with no limits"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__hindsight_known__WayOut"
+            },
+            "type": "array",
+            "title": "Ways"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/PickOut"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "routes": {
+            "$ref": "#/components/schemas/RoutesOut"
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RepeatOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no two periods with two stocks in both"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ceiling",
+          "ways",
+          "picks",
+          "routes",
+          "repeat",
+          "warnings"
+        ],
+        "title": "KnownResponse"
       },
       "LabForecastRequest": {
         "properties": {
@@ -58417,6 +58800,41 @@
         ],
         "title": "LiquidityOut"
       },
+      "ListOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The day of an index's list; null: the app's own"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ListedOut"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "as_of",
+          "members"
+        ],
+        "title": "ListOut"
+      },
       "ListRequest": {
         "properties": {
           "rows": {
@@ -58617,6 +59035,30 @@
           "check"
         ],
         "title": "ListRowOut"
+      },
+      "ListedOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "Its sector, or the group of a fund with none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "kind"
+        ],
+        "title": "ListedOut"
       },
       "LivePending": {
         "properties": {
@@ -58912,6 +59354,44 @@
           "better_than"
         ],
         "title": "Luck"
+      },
+      "LuckOut": {
+        "properties": {
+          "firsts": {
+            "type": "integer",
+            "title": "Firsts",
+            "description": "Times it was first in the next period"
+          },
+          "firsts_expected": {
+            "type": "number",
+            "title": "Firsts Expected",
+            "description": "What chance alone would have it"
+          },
+          "firsts_chance": {
+            "type": "number",
+            "title": "Firsts Chance",
+            "description": "The chance of so many or more"
+          },
+          "place": {
+            "type": "number",
+            "title": "Place",
+            "description": "Its mean place: 0 the best, 1 the worst, chance 0.5"
+          },
+          "place_chance": {
+            "type": "number",
+            "title": "Place Chance",
+            "description": "The chance of places so good or better"
+          }
+        },
+        "type": "object",
+        "required": [
+          "firsts",
+          "firsts_expected",
+          "firsts_chance",
+          "place",
+          "place_chance"
+        ],
+        "title": "LuckOut"
       },
       "LuckRequest": {
         "properties": {
@@ -63050,6 +63530,36 @@
         ],
         "title": "NewsSummary"
       },
+      "NextOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "before": {
+            "type": "number",
+            "title": "Before",
+            "description": "Its change in the first period, in shekels"
+          },
+          "after": {
+            "type": "number",
+            "title": "After"
+          },
+          "place": {
+            "type": "integer",
+            "title": "Place",
+            "description": "In the second period: 1 is the best"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "before",
+          "after",
+          "place"
+        ],
+        "title": "NextOut"
+      },
       "Note": {
         "properties": {
           "seq": {
@@ -65936,6 +66446,45 @@
         "title": "PairDefinition",
         "description": "Two market symbols as one series, ``a / b`` (``ratio``) or ``a - b`` (``spread``) (LP7,\n``app.data.pairs``).\n\nThe symbol is derived, never chosen: ``SYN:`` plus ``a``, ``_`` (ratio) or ``-`` (spread), and\n``b``; the display is ``a/b`` or ``a-b``, as typed in the symbol search (``/`` cannot be in a\nURL path segment, so it stays out of the symbol). ``currency`` is the legs' when they share\none, else USD (``dollars`` names the shekel leg, put in dollars at the rate before each\nbar's day); the clock (time zone and hours) is ``a``'s; all set by the API when it is saved."
       },
+      "PairOut": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "middle": {
+            "type": "string",
+            "format": "date",
+            "title": "Middle"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "stocks": {
+            "type": "integer",
+            "title": "Stocks"
+          },
+          "winner": {
+            "$ref": "#/components/schemas/NextOut"
+          },
+          "loser": {
+            "$ref": "#/components/schemas/NextOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "middle",
+          "last",
+          "stocks",
+          "winner",
+          "loser"
+        ],
+        "title": "PairOut"
+      },
       "PairRequest": {
         "properties": {
           "a": {
@@ -67796,6 +68345,76 @@
           "separate"
         ],
         "title": "PeriodsResponse"
+      },
+      "PickOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "early": {
+            "type": "boolean",
+            "title": "Early",
+            "description": "No stock had prices all along the look-back yet"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          },
+          "winner_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Change",
+            "description": "Over the look-back, in shekels"
+          },
+          "loser": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loser"
+          },
+          "loser_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loser Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "early",
+          "winner",
+          "winner_change",
+          "loser",
+          "loser_change"
+        ],
+        "title": "PickOut",
+        "description": "What each rule bought on a decision; null: cash."
       },
       "Pin": {
         "properties": {
@@ -73538,6 +74157,30 @@
         ],
         "title": "Repayment"
       },
+      "RepeatOut": {
+        "properties": {
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/PairOut"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "winner": {
+            "$ref": "#/components/schemas/LuckOut"
+          },
+          "loser": {
+            "$ref": "#/components/schemas/LuckOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pairs",
+          "winner",
+          "loser"
+        ],
+        "title": "RepeatOut"
+      },
       "Report": {
         "properties": {
           "made_at": {
@@ -75973,6 +76616,61 @@
           "failed"
         ],
         "title": "RotationResponse"
+      },
+      "RoutesOut": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "every": {
+            "type": "boolean",
+            "title": "Every",
+            "description": "All the routes there are, not a sample of them"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "quantiles": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Quantiles",
+            "description": "The 5, 25, 50, 75 and 95 percent points"
+          },
+          "edges": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Edges",
+            "description": "Of the bars, one more than `counts`"
+          },
+          "counts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "every",
+          "low",
+          "high",
+          "quantiles",
+          "edges",
+          "counts"
+        ],
+        "title": "RoutesOut"
       },
       "RowOut": {
         "properties": {
@@ -95034,51 +95732,6 @@
         ],
         "title": "WaterfallStep"
       },
-      "WayOut": {
-        "properties": {
-          "wealth": {
-            "$ref": "#/components/schemas/BandsOut"
-          },
-          "wealth_real": {
-            "$ref": "#/components/schemas/BandsOut"
-          },
-          "concentration": {
-            "$ref": "#/components/schemas/BandsOut"
-          },
-          "end": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "End"
-          },
-          "end_real": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "End Real"
-          },
-          "stats": {
-            "$ref": "#/components/schemas/StatsOut"
-          },
-          "stats_real": {
-            "$ref": "#/components/schemas/StatsOut"
-          }
-        },
-        "type": "object",
-        "required": [
-          "wealth",
-          "wealth_real",
-          "concentration",
-          "end",
-          "end_real",
-          "stats",
-          "stats_real"
-        ],
-        "title": "WayOut",
-        "description": "Hold's or diversify's over every realization."
-      },
       "WayPassportRequest": {
         "properties": {
           "keep_pct": {
@@ -97115,6 +97768,51 @@
         ],
         "title": "RetireIn"
       },
+      "app__api__equity_worlds__WayOut": {
+        "properties": {
+          "wealth": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "wealth_real": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "concentration": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "end": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "End"
+          },
+          "end_real": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "End Real"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/StatsOut"
+          },
+          "stats_real": {
+            "$ref": "#/components/schemas/StatsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wealth",
+          "wealth_real",
+          "concentration",
+          "end",
+          "end_real",
+          "stats",
+          "stats_real"
+        ],
+        "title": "WayOut",
+        "description": "Hold's or diversify's over every realization."
+      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -97160,6 +97858,41 @@
           "values"
         ],
         "title": "AxisOut"
+      },
+      "app__api__hindsight_known__WayOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "winner",
+              "loser",
+              "even",
+              "index"
+            ],
+            "title": "Key"
+          },
+          "left": {
+            "$ref": "#/components/schemas/SumOut"
+          },
+          "of_ceiling": {
+            "type": "number",
+            "title": "Of Ceiling",
+            "description": "Its final sum as a share of the ceiling's"
+          },
+          "beats": {
+            "type": "number",
+            "title": "Beats",
+            "description": "The share of the random routes that left less"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "left",
+          "of_ceiling",
+          "beats"
+        ],
+        "title": "WayOut"
       },
       "app__api__hindsight_periods__LeftOut": {
         "properties": {

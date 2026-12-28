@@ -990,25 +990,41 @@ def _rate(
         return None
 
 
-def index_of(
-    plan: Plan, body: HindsightRequest, service: BarService, universe: Universe, cpi: CpiPath,
+def index_plan(
+    plan: Plan, body: HindsightRequest, service: BarService, universe: Universe,
     fx: FxSeries | None, warnings: list[str],
-) -> Replay | None:  # fmt: skip
-    """The same deposits, costs and tax with everything in the S&P 500; None: no prices."""
+) -> Plan | None:  # fmt: skip
+    """The same deposits, costs and tax with the S&P 500 alone; None: no prices."""
     if body.use_fx and fx is None:
         return None
     try:
         spy = load_asset(service, universe, AssetRequest(INDEX), fx if body.use_fx else None)
-        alone = Plan(
-            [spy.data], plan.deposits, plan.end, fees=plan.fees,
-            least_commission=plan.least_commission, whole_shares=plan.whole_shares,
-            conversion=plan.conversion, taxes=plan.taxes, cash=plan.cash,
-        )  # fmt: skip
-        return replay(alone, even_split(alone), cpi)
     except (DataUnavailableError, PlanError) as exc:
-        detail = exc.detail if isinstance(exc, DataUnavailableError) else str(exc)
-        warnings.append(f"Nothing in the S&P 500 beside it: {detail}")
+        warnings.append(_no_index(exc))
         return None
+    return Plan(
+        [spy.data], plan.deposits, plan.end, fees=plan.fees,
+        least_commission=plan.least_commission, whole_shares=plan.whole_shares,
+        conversion=plan.conversion, taxes=plan.taxes, cash=plan.cash,
+    )  # fmt: skip
+
+
+def index_of(
+    plan: Plan, body: HindsightRequest, service: BarService, universe: Universe, cpi: CpiPath,
+    fx: FxSeries | None, warnings: list[str],
+) -> Replay | None:  # fmt: skip
+    """Everything in the S&P 500, on each deposit's day; None: it could not run."""
+    alone = index_plan(plan, body, service, universe, fx, warnings)
+    try:
+        return None if alone is None else replay(alone, even_split(alone), cpi)
+    except PlanError as exc:
+        warnings.append(_no_index(exc))
+        return None
+
+
+def _no_index(exc: DataUnavailableError | PlanError) -> str:
+    detail = exc.detail if isinstance(exc, DataUnavailableError) else str(exc)
+    return f"Nothing in the S&P 500 beside it: {detail}"
 
 
 @router.post("/planner/hindsight", response_model=HindsightResponse)
