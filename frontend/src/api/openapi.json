@@ -67760,6 +67760,14 @@
             "title": "Periods",
             "description": "Those that could run, by start and then length"
           },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__hindsight_periods__LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "Those with prices that could not run"
+          },
           "step": {
             "type": "integer",
             "title": "Step",
@@ -67783,6 +67791,7 @@
           "of",
           "stocks",
           "periods",
+          "left_out",
           "step",
           "separate"
         ],
@@ -97151,6 +97160,36 @@
           "values"
         ],
         "title": "AxisOut"
+      },
+      "app__api__hindsight_periods__LeftOut": {
+        "properties": {
+          "shift": {
+            "type": "integer",
+            "title": "Shift"
+          },
+          "years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shift",
+          "years",
+          "why"
+        ],
+        "title": "LeftOut"
       },
       "app__api__home__TrackOut": {
         "properties": {

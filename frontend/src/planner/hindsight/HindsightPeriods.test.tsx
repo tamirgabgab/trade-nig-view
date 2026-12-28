@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -63,6 +65,23 @@ const CELL: HindsightCell = {
   ],
   actions: HINDSIGHT.actions,
 };
+/** The periods of a run, and a button that puts another one on screen. */
+function Host() {
+  const [run, setRun] = useState(RUN);
+  return (
+    <>
+      <HindsightPeriods run={run} />
+      <button
+        type="button"
+        onClick={() => {
+          setRun({ ...RUN });
+        }}
+      >
+        Another run
+      </button>
+    </>
+  );
+}
 const press = (name: string | RegExp) => screen.getByRole('button', { name });
 const cells = (table: string, name: string) =>
   within(
@@ -88,7 +107,8 @@ describe('HindsightPeriods (MX6)', () => {
       period(0, 2, 420_000, 100_000, 0.6),
       period(12, 1, 100_000, 100_000, null),
     ];
-    const body = { of: 'map', stocks: 2, periods, step: 12, separate: null };
+    const left_out = [{ shift: 12, years: 2, why: 'At most 2,000 deposits' }];
+    const body = { of: 'map', stocks: 2, periods, left_out, step: 12, separate: null };
     stubApi({
       ...jobRoutes(
         '/api/planner/hindsight/periods/job',
@@ -112,6 +132,9 @@ describe('HindsightPeriods (MX6)', () => {
     // Fewer stocks to choose from: marked, and said under the map.
     expect(cell).toHaveTextContent('0.90×*−5.00%');
     expect(screen.getByText(/Not all of the 2 stocks traded/)).toBeVisible();
+    // A hole says why.
+    expect(within(map).getByTitle('At most 2,000 deposits')).toHaveTextContent('—');
+    expect(within(map).getByTitle('No prices for it')).toBeVisible();
     // By the gap: under an equal split; by the return: a loss.
     const painted = (name: string) => press(name).closest('td')?.className;
     const [gap, even] = [painted('From 31/01/2021, 2 years'), painted('From 31/01/2022, 1 year')];
@@ -145,7 +168,7 @@ describe('HindsightPeriods (MX6)', () => {
     let asked = 0;
     stubApi({
       ...jobRoutes('/api/planner/hindsight/periods/job', '/api/planner/hindsight/periods/jobs', {
-        of: 'map', stocks: 2, step: 12, separate: null,
+        of: 'map', stocks: 2, step: 12, separate: null, left_out: [],
         periods: [period(0, 1, 2, 1), period(0, 2, 2, 1)],
       }), // prettier-ignore
       '/api/planner/hindsight/period/job': () => {
@@ -167,6 +190,31 @@ describe('HindsightPeriods (MX6)', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
   });
 
+  it('stops a period on its way when another run takes the map away', async () => {
+    const user = userEvent.setup();
+    const stopped: string[] = [];
+    const running = { id: 'p1', state: 'running', done_pct: 5, left_seconds: null };
+    stubApi({
+      ...jobRoutes('/api/planner/hindsight/periods/job', '/api/planner/hindsight/periods/jobs', {
+        of: 'map', stocks: 2, step: 12, separate: null, left_out: [], periods: [period(0, 1, 2, 1)],
+      }), // prettier-ignore
+      '/api/planner/hindsight/period/job': () => jsonResponse(running),
+      '/api/planner/jobs/p1': (_url, init) => {
+        if (init?.method === 'DELETE') stopped.push('p1');
+        return jsonResponse(running);
+      },
+    });
+    renderWithQuery(<Host />);
+    await user.click(press('Draw the map'));
+    await user.click(await screen.findByRole('button', { name: 'From 31/01/2021, 1 year' }));
+    expect(await screen.findByRole('button', { name: 'Cancel' })).toBeVisible();
+    await user.click(press('Another run'));
+    expect(press('Draw the map')).toBeVisible();
+    await waitFor(() => {
+      expect(stopped).toEqual(['p1']);
+    });
+  });
+
   it('spreads every start, and says how few of them are separate', async () => {
     const periods = [
       period(-12, null, 100, 100, 0.1),
@@ -176,6 +224,7 @@ describe('HindsightPeriods (MX6)', () => {
     stubApi(
       jobRoutes('/api/planner/hindsight/periods/job', '/api/planner/hindsight/periods/jobs', {
         of: 'starts', stocks: 2, periods, step: 1, separate: 1.67,
+        left_out: [{ shift: 24, years: null, why: 'No rate on 2023-01-31' }],
       }), // prettier-ignore
     );
     renderWithQuery(<HindsightPeriods run={RUN} />);
@@ -185,6 +234,7 @@ describe('HindsightPeriods (MX6)', () => {
       '1.00× (31/01/2020)', '2.00×', '3.00× (31/01/2021)', '3.00×', '100.00%',
     ]); // prettier-ignore
     expect(screen.getByText('1.67 separate periods')).toBeVisible();
+    expect(screen.getByText(/1 more could not run: No rate on 31\/01\/2023/)).toBeVisible();
     expect(screen.getByRole('img', { name: /Best route and Equal split/ })).toBeVisible();
   });
 });

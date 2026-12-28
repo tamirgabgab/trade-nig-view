@@ -148,7 +148,7 @@ def test_each_period_is_the_plan_asked_by_itself() -> None:
     assert {s.shift % 12 for s in spans} == {0}
     assert 0 in {s.shift for s in spans}
     at, heard = moving(plan, cpi), list[float]()
-    found = periods.run(at, spans, heard.append)
+    found = periods.run(at, spans, heard.append)[0]
     assert [x.span for x in found] == spans
     assert heard == sorted(heard)
     for x in found[::4]:
@@ -162,7 +162,7 @@ def test_each_period_is_the_plan_asked_by_itself() -> None:
     # The plan's own length from every month: its own start is one, and equals the plan.
     own = periods.start_spans(plan, known)
     assert [s.shift for s in own] == [*range(own[0].shift, own[-1].shift + 1)]
-    (here,) = periods.run(at, [s for s in own if s.shift == 0], quiet)
+    (here,) = periods.run(at, [s for s in own if s.shift == 0], quiet)[0]
     assert (here.span.start, here.span.end) == (first, plan.end)
     assert here.route.final == pytest.approx(alone(plan, cpi).final, rel=1e-12)
 
@@ -210,4 +210,40 @@ def test_a_period_that_cannot_run_is_left_out() -> None:
         return at(shift, end)
 
     spans = periods.map_spans(plan, date(2019, 12, 31))
-    assert {x.span.shift for x in periods.run(some, spans, quiet)} == {0}
+    found, left_out = periods.run(some, spans, quiet)
+    assert {x.span.shift for x in found} == {0}
+    assert {why for _, why in left_out} == {"No index before 1994"}
+    assert len(found) + len(left_out) == len(spans)
+
+
+def test_the_plans_own_start_is_on_the_map_however_old_it_is() -> None:
+    plan, _ = sparse(0)
+    known = add_months(plan.deposits[0].day, 12 * 30)
+    for limits in (Limits(), Limits(apart=6)):
+        shifts = {s.shift for s in periods.map_spans(replace(plan, limits=limits), known)}
+        assert 0 in shifts
+        assert len(shifts) <= periods.MOST_YEARS
+
+
+def test_a_plan_with_a_long_search_has_few_periods() -> None:
+    plan, _ = sparse(0)
+    plan = replace(plan, assets=[*plan.assets] * 4)  # 20: 15,504 groups of 5
+    known = date(2030, 12, 31)
+    for limits in (Limits(apart=1), Limits(stocks=5)):
+        there = replace(plan, limits=limits)
+        assert len(periods.start_spans(there, known)) <= periods.FEW_STARTS
+    assert len(periods.start_spans(replace(plan, limits=Limits(stocks=1)), known)) > 30
+
+
+@pytest.mark.parametrize("rhythm", [Rhythm(12, None), Rhythm(24, 1), Rhythm(9, None)])
+@pytest.mark.parametrize("seed", [1, 4])
+def test_the_calendar_stays_when_the_deposits_move(seed: int, rhythm: Rhythm) -> None:
+    """Counted from the first deposit, moving it would move every decision after it, and the day
+    that was priced would not be the day that is run."""
+    plan, cpi = sparse(seed)
+    plan = replace(plan, buy=replace(rhythm, deposits=True), switch=rhythm)
+    _, one = best_days(plan, cpi)
+    value = worth(plan, cpi, np.array([day_number(one[0].day)], dtype=np.int64))[0]
+    row = compare.timing(plan, cpi, quiet)[-1]
+    assert row.key == "one_best"
+    assert row.done.final == pytest.approx(value * one[0].amount, rel=0.01)

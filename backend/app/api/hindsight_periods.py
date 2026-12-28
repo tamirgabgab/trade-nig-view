@@ -74,10 +74,17 @@ class PeriodOut(BaseModel):
     even: SumOut
 
 
+class LeftOut(BaseModel):
+    shift: int
+    years: int | None
+    why: str
+
+
 class PeriodsResponse(BaseModel):
     of: Literal["map", "starts"]
     stocks: int
     periods: list[PeriodOut] = Field(description="Those that could run, by start and then length")
+    left_out: list[LeftOut] = Field(description="Those with prices that could not run")
     step: int = Field(description="Months between two starts")
     separate: float | None = Field(
         description="About how many of the starts do not overlap (`starts` alone)"
@@ -134,9 +141,10 @@ def run_periods(
         chosen = periods.map_spans if body.of == "map" else periods.start_spans
         since = HISTORICAL_FROM if body.inflation.mode == "historical" else 0
         spans = chosen(own.plan, got.known, since)
-        found = periods.run(at, spans, lambda done: tick(0.1 + 0.9 * done))
+        found, left_out = periods.run(at, spans, lambda done: tick(0.1 + 0.9 * done))
         if not found:
-            raise PlanError("No other period of this plan has prices: take a shorter one")
+            why = f": {left_out[0][1]}" if left_out else ""
+            raise PlanError(f"No other period of this plan can run{why}")
 
     term = max(months_between(own.first, own.plan.end), 1)
     span = found[-1].span.shift - found[0].span.shift
@@ -144,6 +152,7 @@ def run_periods(
         of=body.of,
         stocks=len(body.assets),
         periods=[_period(x) for x in found],
+        left_out=[LeftOut(shift=x.shift, years=x.years, why=why) for x, why in left_out],
         step=min((b.shift - a.shift for a, b in pairwise(spans)), default=1)
         if body.of == "starts"
         else 12,

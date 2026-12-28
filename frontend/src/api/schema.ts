@@ -29302,6 +29302,11 @@ export interface components {
              */
             periods: components["schemas"]["PeriodOut"][];
             /**
+             * Left Out
+             * @description Those with prices that could not run
+             */
+            left_out: components["schemas"]["app__api__hindsight_periods__LeftOut"][];
+            /**
              * Step
              * @description Months between two starts
              */
@@ -42562,6 +42567,15 @@ export interface components {
             integer: boolean;
             /** Values */
             values: number[];
+        };
+        /** LeftOut */
+        app__api__hindsight_periods__LeftOut: {
+            /** Shift */
+            shift: number;
+            /** Years */
+            years: number | null;
+            /** Why */
+            why: string;
         };
         /** TrackOut */
         app__api__home__TrackOut: {

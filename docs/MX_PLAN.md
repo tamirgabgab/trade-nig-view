@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **MX1, MX2, MX3a, MX3b, MX4 and MX5 done** (2026-12-27, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
-  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md) and [0284](adr/0284-one-thing-changed-at-a-time.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs. Next: MX6, other periods.
+- Status: **MX1, MX2, MX3a, MX3b, MX4, MX5 and MX6 done** (2026-12-28, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
+  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md), [0284](adr/0284-one-thing-changed-at-a-time.md) and [0285](adr/0285-other-periods-and-the-best-days-to-deposit.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs, other periods. Next: MX7, could it have been known.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -350,9 +350,12 @@ MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can r
 - The user's answers: each comparison on its own click; every rung on the deposits' days; an input's cost is a new search without it; the total and the period from the form.
 - The deposits are drawn before a run (from MX3a).
 
-### MX6 — other periods
+### MX6 — other periods (done 2026-12-28, ADR 0285)
 - The map: start by length, a cell the best plan's yearly real return, and how many times an equal split it is. A cell opens its route.
 - Every start in history: the spread of the ceiling, of the equal split and of the gap, with the effective number of separate periods (`study.py`'s rule).
+- `periods.py`, `POST /planner/hindsight/periods` and `/period`, `HindsightPeriods.tsx`: a cell is the run of its own dates.
+- Added by the user: the best days to deposit (`timing.py`), for the run and for each cell. They matter only for money that buys on the day it comes; in the plan, waiting in cash is never worse than coming later.
+- The user's answers: the deposits move with the start and are cut at the end, in the same shekels; a cell opens a short view; the map is painted by the gap or by the real return.
 
 ### MX7 — could it have been known
 - **Persistence:** the best stock of one period, and its rank in the next, over every pair of periods; against chance.

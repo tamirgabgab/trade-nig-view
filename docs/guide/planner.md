@@ -302,7 +302,7 @@ done and **Cancel**. It is of the run on screen: a new run clears it. Each has i
 - **Compare the rhythms:** decisions every 2 years, year, half year, quarter and month, from every month there is: the best
   month, the middle one and the worst, and what the best leaves when nothing is ever sold. **The months of** draws one
   rhythm's months. A plan that buys with every deposit goes on doing so. How far the best month is from the worst is luck, not a rule for the next years. A plan whose search is
-  long (the best fixed weights, a range kept on every switch day, a few stocks out of more than 20) or that picks the best
+  long (the best fixed weights, a range kept on every switch day, a few stocks out of many) or that picks the best
   days runs once for each rhythm. This is the longest of them: up to a minute or so.
 - **Show what each input costs:** the best route searched again without each cost, tax and limit the plan has, and without the
   dollar's moves. **The route** says whether something else would have been bought or sold. The differences do not add up,
@@ -327,7 +327,7 @@ times go on until it.
 
 - **Draw the map:** a start a year in each row (yours is marked) and a length in each column. A cell says how many times an
   equal split the best route left, and its yearly return after costs, tax and the CPI. **Paint by** colours it by the one or
-  the other. A star: some of the stocks did not trade yet on that day, so there was less to choose from. A dash: no prices for it.
+  the other. A star: some of the stocks did not trade yet on that day, so there was less to choose from. A dash: no prices for it, or hover it for why it could not run.
 - **A click on a cell** opens its period under the map: its numbers beside an equal split and the S&P 500, the best days to
   deposit in it, and what was bought and sold. **Use these dates** puts them into the form, with an **Undo**; **Run** then
   shows all of it.

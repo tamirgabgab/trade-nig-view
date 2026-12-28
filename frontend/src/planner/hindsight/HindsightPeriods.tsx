@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   hindsightPeriod,
@@ -10,7 +10,7 @@ import {
   type HindsightSide,
 } from '../../api/hindsight.ts';
 import { Button } from '../../components/Button.tsx';
-import { formatDay } from '../../components/calendar.ts';
+import { datesIn, formatDay } from '../../components/calendar.ts';
 import { format } from '../../components/formatNumber.ts';
 import { keepForm, movedDeposits, useHindsightStore } from '../../store/hindsightStore.ts';
 import { PlannerError } from '../PlannerError.tsx';
@@ -52,6 +52,14 @@ export function HindsightPeriods({ run }: { run: HindsightRun | null }) {
       {title}
     </PlannerHeading>
   );
+  // Here and not in the map: it stops a period on its way when a new run takes the map away.
+  const [picked, setPicked] = useState<{ run: HindsightRun; period: HindsightPeriod } | null>(null);
+  const period = picked?.run === run ? picked.period : null;
+  const cell = useAnswer<HindsightCell, HindsightPeriod | null>(
+    'period',
+    'Hindsight: one period',
+    period,
+  );
   return (
     <>
       <HindsightComparison
@@ -63,7 +71,20 @@ export function HindsightPeriods({ run }: { run: HindsightRun | null }) {
         ask={(request, watch) => hindsightPeriods(request, 'map', watch)}
         heading={heading(MAP, 'hindsight map')}
       >
-        {(got) => run !== null && <PeriodMap got={got} run={run} />}
+        {(got) =>
+          run !== null && (
+            <PeriodMap
+              got={got}
+              picked={period}
+              onPick={(next) => {
+                setPicked({ run, period: next });
+                cell.start(next, (watch) => hindsightPeriod(untilItsEnd(run), next, watch));
+              }}
+            >
+              {period !== null && <Picked period={period} cell={cell} run={run} />}
+            </PeriodMap>
+          )
+        }
       </HindsightComparison>
       <HindsightComparison
         run={run}
@@ -94,14 +115,21 @@ const tint = (period: HindsightPeriod, paint: Paint) => {
 
 const yearsText = (years: number) => (years === 1 ? '1 year' : `${format(years, 'count')} years`);
 
-function PeriodMap({ got, run }: { got: Periods; run: HindsightRun }) {
+function PeriodMap({
+  got,
+  picked,
+  onPick,
+  children,
+}: {
+  got: Periods;
+  picked: HindsightPeriod | null;
+  onPick: (period: HindsightPeriod) => void;
+  /** The period picked, under the map. */
+  children: ReactNode;
+}) {
   const [paint, setPaint] = useState<Paint>('gap');
-  const [picked, setPicked] = useState<HindsightPeriod | null>(null);
-  const cell = useAnswer<HindsightCell, HindsightPeriod | null>(
-    'period',
-    'Hindsight: one period',
-    picked,
-  );
+  const why = (shift: number, years: number | undefined) =>
+    got.left_out.find((x) => x.shift === shift && x.years === years)?.why ?? 'No prices for it';
   const { years, rows } = mapRows(got.periods);
   const fewer = got.periods.some((p) => p.trading < got.stocks);
   return (
@@ -109,7 +137,7 @@ function PeriodMap({ got, run }: { got: Periods; run: HindsightRun }) {
       <div className={own.filters}>
         <PlannerSelect label="Paint by" value={paint} options={PAINTS} onChange={setPaint} />
       </div>
-      <div className={styles.tableFrame} tabIndex={0} role="region" aria-label={MAP}>
+      <div className={styles.tableFrame} tabIndex={0} role="region" aria-label="Starts by lengths">
         <table className={[styles.map, own.map].join(' ')} aria-label={MAP}>
           <thead>
             <tr>
@@ -130,7 +158,11 @@ function PeriodMap({ got, run }: { got: Periods; run: HindsightRun }) {
                 </th>
                 {row.cells.map((period, k) =>
                   period === undefined ? (
-                    <td key={years[k]} className={styles.empty} title="No prices for it">
+                    <td
+                      key={years[k]}
+                      className={styles.empty}
+                      title={datesIn(why(row.shift, years[k]))}
+                    >
                       —
                     </td>
                   ) : (
@@ -142,10 +174,7 @@ function PeriodMap({ got, run }: { got: Periods; run: HindsightRun }) {
                         aria-label={`From ${formatDay(period.start)}, ${yearsText(period.years ?? 0)}`}
                         title={`${shekels(period.route.final)}; an equal split ${shekels(period.even.final)}, ${percent(period.even.yearly_real)} a year real`}
                         onClick={() => {
-                          setPicked(period);
-                          cell.start(period, (watch) =>
-                            hindsightPeriod(untilItsEnd(run), period, watch),
-                          );
+                          onPick(period);
                         }}
                       >
                         <b>
@@ -171,38 +200,51 @@ function PeriodMap({ got, run }: { got: Periods; run: HindsightRun }) {
           ` * Not all of the ${format(got.stocks, 'count')} stocks traded on its first day: there was less to choose from.`}{' '}
         The stocks were picked today, knowing how they did: an equal split of them does well too.
       </p>
-      {picked !== null && (
-        <section aria-label="One period" className={own.period}>
-          <h3 className={styles.heading}>
-            From {formatDay(picked.start)} to {formatDay(picked.end)}
-          </h3>
-          {cell.running && (
-            <PlannerProgress
-              label="One period"
-              progress={cell.job.progress}
-              onCancel={cell.job.cancel}
-            />
-          )}
-          {cell.problem !== null && <PlannerError problem={cell.problem} />}
-          {cell.got !== null && <One cell={cell.got} />}
-          <Button
-            onClick={() => {
-              undoable(
-                'The form has this period’s dates: press Run for all of it.',
-                () => {
-                  useHindsightStore
-                    .getState()
-                    .update(movedDeposits(run.form, picked.shift, picked.end));
-                },
-                keepForm,
-              );
-            }}
-          >
-            Use these dates
-          </Button>
-        </section>
-      )}
+      {children}
     </>
+  );
+}
+
+/** One period of the map, in short, and its dates for the form. */
+function Picked({
+  period,
+  cell,
+  run,
+}: {
+  period: HindsightPeriod;
+  cell: ReturnType<typeof useAnswer<HindsightCell, HindsightPeriod | null>>;
+  run: HindsightRun;
+}) {
+  return (
+    <section aria-label="One period" className={own.period}>
+      <h3 className={styles.heading}>
+        From {formatDay(period.start)} to {formatDay(period.end)}
+      </h3>
+      {cell.running && (
+        <PlannerProgress
+          label="One period"
+          progress={cell.job.progress}
+          onCancel={cell.job.cancel}
+        />
+      )}
+      {cell.problem !== null && <PlannerError problem={cell.problem} />}
+      {cell.got !== null && <One cell={cell.got} />}
+      <Button
+        onClick={() => {
+          undoable(
+            'The form has this period’s dates: press Run for all of it.',
+            () => {
+              useHindsightStore
+                .getState()
+                .update(movedDeposits(run.form, period.shift, period.end));
+            },
+            keepForm,
+          );
+        }}
+      >
+        Use these dates
+      </Button>
+    </section>
   );
 }
 
@@ -259,7 +301,7 @@ const SPREAD: PlannerColumn<Spread>[] = [
 ];
 
 function Starts({ got }: { got: Periods }) {
-  const { periods, separate, step } = got;
+  const { periods, separate, step, left_out } = got;
   const line = (name: string, of: (p: HindsightPeriod) => number | null) => ({
     name,
     path: periods.flatMap((p) => {
@@ -283,6 +325,8 @@ function Starts({ got }: { got: Periods }) {
         only about <strong>{format(separate, 'number')} separate periods</strong>: two starts beside
         each other are nearly the same days. So the spread says how much the start mattered in this
         history, and little about the next years.
+        {left_out.length > 0 &&
+          ` ${format(left_out.length, 'count')} more could not run: ${datesIn(left_out[0]?.why ?? '')}.`}
       </p>
     </>
   );

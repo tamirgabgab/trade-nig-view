@@ -42,6 +42,16 @@ def test_a_map_of_starts_and_lengths(client: TestClient) -> None:
     assert later["route"]["final"] == pytest.approx(moved["route"]["final"])
 
 
+def test_a_period_that_cannot_run_says_why(client: TestClient) -> None:
+    daily = [{"start": "2021-06-01", "amount": 10, "every": 1, "unit": "days"}]
+    got = ask(client, "periods", of="map", end="2022-06-01", recurring=daily,
+              assets=[{"symbol": "AAPL"}])  # fmt: skip
+    long = [x for x in got["left_out"] if x["years"] >= 7]
+    assert long
+    assert all("At most 2,000 deposits" in x["why"] for x in long)
+    assert {x["years"] for x in got["periods"]} >= {1, 5}
+
+
 def test_every_start_of_the_plans_own_length(client: TestClient) -> None:
     got = ask(client, "periods", of="starts", end="2024-03-01")
     starts = [x["start"] for x in got["periods"]]

@@ -128,6 +128,9 @@ class Plan:
     least_months: int = 0
     most_months: int = 0
     limits: Limits = Limits()
+    #: The day the rhythms are counted from (None: the first deposit's), which stays when the
+    #: deposits are moved.
+    counted_from: date | None = None
 
 
 @dataclass(frozen=True, slots=True)

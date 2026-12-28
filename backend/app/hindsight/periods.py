@@ -83,13 +83,22 @@ def _starts(plan: Plan, since: int) -> tuple[date, int]:
     return first, low
 
 
+def _slow(plan: Plan) -> bool:
+    """Whether a search takes seconds, so that fewer are run."""
+    return heavy(plan) or plan.limits.apart > 0
+
+
 def map_spans(plan: Plan, known: date, since: int = 0) -> list[Span]:
     """Every start a whole number of years from the plan's own, and every length that ends by
     ``known``."""
-    (first, low), few = _starts(plan, since), heavy(plan)
+    (first, low), few = _starts(plan, since), _slow(plan)
     last = months_between(first, known) - 12
-    shifts = [s for s in range(low, last + 1) if s % 12 == 0][-MOST_YEARS:]
-    if few:  # every second one, the plan's own among them
+    shifts = [s for s in range(low, last + 1) if s % 12 == 0]
+    # The newest ones, the plan's own among them.
+    newest = max(len(shifts) - MOST_YEARS, 0)
+    begin = min(newest, shifts.index(0)) if 0 in shifts else newest
+    shifts = shifts[begin : begin + MOST_YEARS]
+    if few:  # every second one
         shifts = [s for s in shifts if s % 24 == 0]
     return [
         Span(s, years, add_months(first, s), end)
@@ -104,7 +113,7 @@ def start_spans(plan: Plan, known: date, since: int = 0) -> list[Span]:
     plan's own start is always one."""
     first, low = _starts(plan, since)
     every = range(low, months_between(plan.end, known) + 1)
-    step = max(1, ceil(len(every) / (FEW_STARTS if heavy(plan) else MOST_STARTS)))
+    step = max(1, ceil(len(every) / (FEW_STARTS if _slow(plan) else MOST_STARTS)))
     return [
         Span(s, None, add_months(first, s), add_months(plan.end, s)) for s in every if s % step == 0
     ]
@@ -114,9 +123,10 @@ def _left(done: Replay, cpi: CpiPath) -> Left:
     return Left(done.final, yearly(done, done.final), yearly(done, done.final, cpi))
 
 
-def run(at: At, spans: Sequence[Span], tick: Tick) -> list[Period]:
-    """Each period that can run: its best route and its equal split."""
+def run(at: At, spans: Sequence[Span], tick: Tick) -> tuple[list[Period], list[tuple[Span, str]]]:
+    """Each period that can run, its best route and its equal split; and why each other cannot."""
     out: list[Period] = []
+    left_out: list[tuple[Span, str]] = []
     for k, span in enumerate(spans):
         tick(k / len(spans))
         try:
@@ -124,9 +134,10 @@ def run(at: At, spans: Sequence[Span], tick: Tick) -> list[Period]:
             best = search(plan, cpi, lambda done, k=k: tick((k + done) / len(spans)))
             route = replay(plan, best.orders, cpi, targets=best.targets, daily=False)
             even = replay(plan, even_split(plan), cpi, daily=False)
-        except PlanError:
+        except PlanError as exc:
+            left_out.append((span, str(exc)))
             continue
         start = day_number(span.start)
         trading = sum(a.days[0] <= start <= a.days[-1] for a in plan.assets)
         out.append(Period(span, trading, _left(route, cpi), _left(even, cpi)))
-    return out
+    return out, left_out

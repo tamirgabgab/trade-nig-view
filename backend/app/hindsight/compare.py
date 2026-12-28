@@ -33,6 +33,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
+from math import comb
 from typing import Literal
 
 from app.hindsight.replay import Replay, replay
@@ -51,8 +52,8 @@ RHYTHMS = (24, 12, 6, 3, 1)
 SCHEDULES = (12, 6, 3, 1)
 #: A day's money split otherwise by no more than this is the same split.
 SPLIT = 0.005
-#: From so many stocks on, picking a few of them takes long.
-MANY = 20
+#: From so many groups of stocks on, picking the best one takes long.
+MANY = 1000
 
 Input = Literal[
     "plan", "deposit_fee", "commissions", "management", "monthly", "conversion", "whole_shares",
@@ -92,7 +93,7 @@ def heavy(plan: Plan) -> bool:
     """Whether a search of ``plan`` takes seconds: it tries plan after plan."""
     x = plan.limits
     kept = x.split == "range" and x.keep == "always"
-    return x.split == "best" or kept or (x.stocks > 0 and len(plan.assets) > MANY)
+    return x.split == "best" or kept or (x.stocks > 0 and comb(len(plan.assets), x.stocks) > MANY)
 
 
 def _free(plan: Plan) -> Plan:
@@ -250,6 +251,7 @@ def timing(plan: Plan, cpi: CpiPath, tick: Tick, rate: Rate = in_shekels) -> lis
     now = plan.limits.standing or plan.buy.deposits
     ready = plan if now else replace(plan, buy=replace(plan.buy, deposits=True))
     each, one = best_days(ready, cpi, rate)
+    first = plan.counted_from or min(d.day for d in plan.deposits)
     ticks = _parts(tick, 4)
     rows = [Row("yours", _run(plan, cpi, next(ticks))[1])]
     if not now:
@@ -257,6 +259,6 @@ def timing(plan: Plan, cpi: CpiPath, tick: Tick, rate: Rate = in_shekels) -> lis
         rows.append(Row("on_the_day", max(done, rows[0].done, key=lambda x: x.final)))
     own = rows[-1].done
     for (key, deposits), part in zip([("each_best", each), ("one_best", one)], ticks, strict=False):
-        done = _run(replace(ready, deposits=deposits), cpi, part)[1]
+        done = _run(replace(ready, deposits=deposits, counted_from=first), cpi, part)[1]
         rows.append(Row(key, max(done, own, key=lambda x: x.final)))
     return rows

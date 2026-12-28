@@ -1262,7 +1262,7 @@ prototype outside the repo; the models, the efforts and the questions before MX1
   switches or of stocks, the best days, always invested; each exact, a range, or found, and beside it the plan without it (2026-12-27, ADR 0283)
 - [x] MX5 — The ladder of what was known in advance, how often and in which month, what each input costs, deposit plans of one total, each on its own click; the
   deposits drawn before a run (2026-12-27, ADR 0284)
-- [ ] MX6 — Other periods and lengths: a map, and every start in history
+- [x] MX6 — Other periods and lengths: a map, and every start in history with how few of them are separate; the best days to deposit (2026-12-28, ADR 0285)
 - [ ] MX7 — Could it have been known: last period's winner in the next, rules without the future, random routes, the S&P 500's members by date
 - [ ] MX8 — Your own plan, or the ledger's real deposits, against the best
 - [ ] MX9 — Optional: the study fund, the provident fund and the surtax
