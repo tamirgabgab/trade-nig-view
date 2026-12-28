@@ -164,7 +164,8 @@ describe('the Relations tab', () => {
       return get(url, init);
     });
     await user.click(await screen.findByRole('tab', { name: 'Relations' }));
-    expect(screen.queryByText(/Not computed yet/)).toBeNull(); // still being read
+    expect(screen.queryByText(/Not computed yet/)).toBeNull();
+    expect(screen.getByText('Reading the stored run…')).toBeInTheDocument();
     answer();
     expect(await screen.findByText(/Not computed yet/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Recompute' }));

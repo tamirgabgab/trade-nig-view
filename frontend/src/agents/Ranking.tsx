@@ -122,6 +122,11 @@ export function Ranking() {
         <strong>Shown only:</strong> candidates to study on paper, not orders. Nothing here changes
         a ticket or a paper account, and nothing is sent anywhere.
       </p>
+      {board.isPending && (
+        <p className={styles.note} role="status">
+          Reading the stored run…
+        </p>
+      )}
       {!board.isPending && r === null && (
         <EmptyState
           icon={<ListOrdered size={24} />}

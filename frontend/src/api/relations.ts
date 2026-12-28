@@ -38,6 +38,7 @@ export function useRelations() {
       await savedNow(); // the backend reads its saved copy: send the change first
       return apiGet('/relations', parseLab, { signal });
     },
+    networkMode: 'always', // the backend is on this computer: no internet is needed
     placeholderData: keepPreviousData,
   });
 }

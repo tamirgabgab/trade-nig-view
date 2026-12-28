@@ -133,6 +133,11 @@ export function RelationsTab() {
           Settings › Quant changed since this run: Recompute to use them.
         </p>
       )}
+      {lab.isPending && (
+        <p className={styles.note} role="status">
+          Reading the stored run…
+        </p>
+      )}
       {!lab.isPending && r === null && (
         <EmptyState
           icon={<Network size={24} />}

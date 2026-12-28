@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -133,10 +134,22 @@ function stub(result: RankingSummary | null, stale = false) {
 }
 
 describe('Ranking (QB8)', () => {
+  it('reads the stored run with no internet: the backend is on this computer', async () => {
+    onlineManager.setOnline(false);
+    try {
+      stub(null);
+      renderWithQuery(<Ranking />);
+      expect(await screen.findByRole('button', { name: 'Recompute' })).toBeEnabled();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   it('says shown only and that nothing is computed yet', async () => {
     stub(null);
     renderWithQuery(<Ranking />);
-    expect(screen.queryByText(/Not computed yet/)).toBeNull(); // still being read
+    expect(screen.queryByText(/Not computed yet/)).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Reading the stored run…');
     expect(await screen.findByText(/Not computed yet/)).toBeInTheDocument();
     expect(screen.getByText(/Shown only:/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recompute' })).toBeEnabled();
