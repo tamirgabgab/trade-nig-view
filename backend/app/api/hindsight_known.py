@@ -57,7 +57,7 @@ class KnownRequest(HindsightRequest):
     )
 
 
-class WayOut(BaseModel):
+class KnownWayOut(BaseModel):
     key: Literal["winner", "loser", "even", "index"]
     left: SumOut
     of_ceiling: float = Field(description="Its final sum as a share of the ceiling's")
@@ -117,23 +117,23 @@ class RepeatOut(BaseModel):
 
 class KnownResponse(BaseModel):
     ceiling: SumOut = Field(description="The best route on the same days, with no limits")
-    ways: list[WayOut]
+    ways: list[KnownWayOut]
     picks: list[PickOut]
     routes: RoutesOut
     repeat: RepeatOut | None = Field(description="Null: no two periods with two stocks in both")
     warnings: list[str]
 
 
-class ListedOut(BaseModel):
+class PickListedOut(BaseModel):
     symbol: str
     name: str
     kind: str = Field(description="Its sector, or the group of a fund with none")
 
 
-class ListOut(BaseModel):
+class PickListOut(BaseModel):
     name: str
     as_of: dt.date | None = Field(description="The day of an index's list; null: the app's own")
-    members: list[ListedOut]
+    members: list[PickListedOut]
 
 
 def run_known(
@@ -160,7 +160,7 @@ def run_known(
     return KnownResponse(
         ceiling=_sum(found.ceiling, cpi),
         ways=[
-            WayOut.model_validate(
+            KnownWayOut.model_validate(
                 {
                     "key": key,
                     "left": _sum(way.done, cpi),
@@ -278,16 +278,17 @@ def hindsight_known_result(
 @router.get("/planner/hindsight/lists")
 def hindsight_lists(
     research: Research, universe: Annotated[Universe, Depends(get_universe)]
-) -> list[ListOut]:
+) -> list[PickListOut]:
     """What the plan's stocks may be picked from. An index's list is today's: picking from it is
     knowing who is still in it."""
 
-    def out(name: str, members: list[SymbolInfo], as_of: dt.date | None = None) -> ListOut:
-        return ListOut(
+    def out(name: str, members: list[SymbolInfo], as_of: dt.date | None = None) -> PickListOut:
+        return PickListOut(
             name=name,
             as_of=as_of,
             members=[
-                ListedOut(symbol=s.symbol, name=s.name, kind=s.sector or s.group) for s in members
+                PickListedOut(symbol=s.symbol, name=s.name, kind=s.sector or s.group)
+                for s in members
             ],
         )
 

@@ -117,6 +117,9 @@ export interface HindsightForm {
   taxes: { gains: number | null; dividend: number | null; base: PlannerForm['taxes']['base'] };
   useFx: boolean;
   inflation: { mode: 'historical' | 'assumed'; mean: number };
+  /** What a way that does not know the future may do (MX7): how many months a rule looks back, and
+   *  whether money may wait in cash. It is of the comparison, not of the run. */
+  known: { months: number; cash: boolean };
 }
 
 export const NEW_EVERY: HindsightEvery = {
@@ -173,6 +176,7 @@ export const DEFAULT_HINDSIGHT: HindsightForm = {
   taxes: { gains: null, dividend: null, base: 'nominal' },
   useFx: true,
   inflation: { mode: 'historical', mean: 2.5 },
+  known: { months: 12, cash: true },
 };
 
 /** Digits in groups of three with a comma between them: 1,000 or 1,250,000. */
@@ -478,6 +482,7 @@ export function readHindsight(saved: unknown): HindsightForm {
       ...read.inflation,
       mode: oneOf(['historical', 'assumed'], read.inflation.mode, 'historical'),
     },
+    known: { ...read.known, months: Math.min(Math.max(Math.round(read.known.months), 1), 60) },
   };
 }
 

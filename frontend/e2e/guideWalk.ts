@@ -1291,6 +1291,7 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
     ['Find the best days to deposit', 'timing'],
     ['Draw the map', 'map'],
     ['Run every start', 'starts'],
+    ['Run the ways that know nothing', 'known'],
   ] as const) {
     await tab.getByRole('button', { name: button }).click();
     await tab
@@ -1303,6 +1304,10 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
     .click();
   await tab.getByRole('table', { name: 'The numbers of this period' }).waitFor({ timeout: 60_000 });
   await collect('Planner: Hindsight, compared');
+  await tab.getByRole('button', { name: 'Pick from an index or ETFs' }).click();
+  await tab.getByLabel('Find a name or a ticker').waitFor();
+  await collect('Planner: Hindsight, picking from a list');
+  await tab.getByRole('button', { name: 'Close the lists' }).click();
   // The limits, one way after another, and the best days.
   const split = tab.getByLabel('How the money is split');
   await split.selectOption('Each stock within a range');

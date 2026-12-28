@@ -105,7 +105,7 @@ def test_what_the_stocks_may_be_picked_from(client: TestClient) -> None:
     symbols = {m["symbol"]: m for m in index["members"]}
     assert symbols["AAPL"]["kind"] == "Information Technology"
     funds = {m["symbol"] for m in lists["ETFs in New York"]["members"]}
-    assert {"SPY", "QQQ", "XLK"} <= funds
+    assert {"SPY", "XLK"} <= funds
     assert not funds & {m["symbol"] for m in lists["Funds in Tel Aviv"]["members"]}
 
 

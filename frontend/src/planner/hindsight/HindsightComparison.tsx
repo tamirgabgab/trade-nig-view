@@ -17,6 +17,7 @@ export function HindsightComparison<T>({
   title,
   about,
   button,
+  fields,
   ask,
   heading,
   children,
@@ -27,6 +28,8 @@ export function HindsightComparison<T>({
   title: string;
   about: string;
   button: string;
+  /** What it asks besides the run: a change is another run to it. */
+  fields?: ReactNode;
   ask: (request: HindsightRequest, watch: JobWatch) => Promise<T>;
   /** The title with the answer's file. */
   heading: (got: T) => ReactNode;
@@ -42,6 +45,7 @@ export function HindsightComparison<T>({
     <section aria-label={title}>
       {got === null ? <h2 className={styles.heading}>{title}</h2> : heading(got)}
       <p className={[styles.note, own.about].join(' ')}>{about}</p>
+      {fields}
       {running ? (
         <PlannerProgress label={title} progress={job.progress} onCancel={job.cancel} />
       ) : (

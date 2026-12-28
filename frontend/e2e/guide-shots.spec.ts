@@ -1649,6 +1649,20 @@ test('planner: the best route in hindsight', async ({ page }) => {
   await map.getByRole('table').waitFor({ timeout: 90_000 });
   await page.mouse.move(0, 0);
   await map.screenshot(shot('planner-hindsight-map'));
+  // What was there for somebody who knew nothing (MX7): the ways and the random routes.
+  await tab.getByRole('button', { name: 'Run the ways that know nothing' }).click();
+  const known = tab.getByRole('region', { name: 'Could it have been known' }).first();
+  const routes = known.locator('figure').first();
+  await routes.waitFor({ timeout: 60_000 });
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.mouse.move(0, 0);
+  const [top, bottom] = [await known.boundingBox(), await routes.boundingBox()];
+  if (top === null || bottom === null) throw new Error('The ways are not on screen');
+  await page.screenshot({
+    ...shot('planner-hindsight-known'),
+    clip: { ...top, height: bottom.y + bottom.height - top.y },
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
   // A range, and what does not go with it (MX4).
   await tab.locator('summary').filter({ hasText: 'Limits' }).click();
   const limits = tab.locator('details').filter({ has: page.getByLabel('How the money is split') });

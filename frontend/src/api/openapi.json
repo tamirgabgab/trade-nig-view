@@ -5735,7 +5735,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ListOut"
+                    "$ref": "#/components/schemas/PickListOut"
                   },
                   "type": "array",
                   "title": "Response Hindsight Lists Api Planner Hindsight Lists Get"
@@ -36397,10 +36397,10 @@
             "title": "Count"
           },
           "hold": {
-            "$ref": "#/components/schemas/app__api__equity_worlds__WayOut"
+            "$ref": "#/components/schemas/WayOut"
           },
           "diversify": {
-            "$ref": "#/components/schemas/app__api__equity_worlds__WayOut"
+            "$ref": "#/components/schemas/WayOut"
           },
           "won": {
             "type": "number",
@@ -46897,7 +46897,7 @@
           },
           "ways": {
             "items": {
-              "$ref": "#/components/schemas/app__api__hindsight_known__WayOut"
+              "$ref": "#/components/schemas/KnownWayOut"
             },
             "type": "array",
             "title": "Ways"
@@ -46941,6 +46941,41 @@
           "warnings"
         ],
         "title": "KnownResponse"
+      },
+      "KnownWayOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "winner",
+              "loser",
+              "even",
+              "index"
+            ],
+            "title": "Key"
+          },
+          "left": {
+            "$ref": "#/components/schemas/SumOut"
+          },
+          "of_ceiling": {
+            "type": "number",
+            "title": "Of Ceiling",
+            "description": "Its final sum as a share of the ceiling's"
+          },
+          "beats": {
+            "type": "number",
+            "title": "Beats",
+            "description": "The share of the random routes that left less"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "left",
+          "of_ceiling",
+          "beats"
+        ],
+        "title": "KnownWayOut"
       },
       "LabForecastRequest": {
         "properties": {
@@ -58800,41 +58835,6 @@
         ],
         "title": "LiquidityOut"
       },
-      "ListOut": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "as_of": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "As Of",
-            "description": "The day of an index's list; null: the app's own"
-          },
-          "members": {
-            "items": {
-              "$ref": "#/components/schemas/ListedOut"
-            },
-            "type": "array",
-            "title": "Members"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "as_of",
-          "members"
-        ],
-        "title": "ListOut"
-      },
       "ListRequest": {
         "properties": {
           "rows": {
@@ -59035,30 +59035,6 @@
           "check"
         ],
         "title": "ListRowOut"
-      },
-      "ListedOut": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "kind": {
-            "type": "string",
-            "title": "Kind",
-            "description": "Its sector, or the group of a fund with none"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "name",
-          "kind"
-        ],
-        "title": "ListedOut"
       },
       "LivePending": {
         "properties": {
@@ -68345,6 +68321,65 @@
           "separate"
         ],
         "title": "PeriodsResponse"
+      },
+      "PickListOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The day of an index's list; null: the app's own"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/PickListedOut"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "as_of",
+          "members"
+        ],
+        "title": "PickListOut"
+      },
+      "PickListedOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "Its sector, or the group of a fund with none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "kind"
+        ],
+        "title": "PickListedOut"
       },
       "PickOut": {
         "properties": {
@@ -95732,6 +95767,51 @@
         ],
         "title": "WaterfallStep"
       },
+      "WayOut": {
+        "properties": {
+          "wealth": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "wealth_real": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "concentration": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "end": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "End"
+          },
+          "end_real": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "End Real"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/StatsOut"
+          },
+          "stats_real": {
+            "$ref": "#/components/schemas/StatsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wealth",
+          "wealth_real",
+          "concentration",
+          "end",
+          "end_real",
+          "stats",
+          "stats_real"
+        ],
+        "title": "WayOut",
+        "description": "Hold's or diversify's over every realization."
+      },
       "WayPassportRequest": {
         "properties": {
           "keep_pct": {
@@ -97768,51 +97848,6 @@
         ],
         "title": "RetireIn"
       },
-      "app__api__equity_worlds__WayOut": {
-        "properties": {
-          "wealth": {
-            "$ref": "#/components/schemas/BandsOut"
-          },
-          "wealth_real": {
-            "$ref": "#/components/schemas/BandsOut"
-          },
-          "concentration": {
-            "$ref": "#/components/schemas/BandsOut"
-          },
-          "end": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "End"
-          },
-          "end_real": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "End Real"
-          },
-          "stats": {
-            "$ref": "#/components/schemas/StatsOut"
-          },
-          "stats_real": {
-            "$ref": "#/components/schemas/StatsOut"
-          }
-        },
-        "type": "object",
-        "required": [
-          "wealth",
-          "wealth_real",
-          "concentration",
-          "end",
-          "end_real",
-          "stats",
-          "stats_real"
-        ],
-        "title": "WayOut",
-        "description": "Hold's or diversify's over every realization."
-      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -97858,41 +97893,6 @@
           "values"
         ],
         "title": "AxisOut"
-      },
-      "app__api__hindsight_known__WayOut": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "enum": [
-              "winner",
-              "loser",
-              "even",
-              "index"
-            ],
-            "title": "Key"
-          },
-          "left": {
-            "$ref": "#/components/schemas/SumOut"
-          },
-          "of_ceiling": {
-            "type": "number",
-            "title": "Of Ceiling",
-            "description": "Its final sum as a share of the ceiling's"
-          },
-          "beats": {
-            "type": "number",
-            "title": "Beats",
-            "description": "The share of the random routes that left less"
-          }
-        },
-        "type": "object",
-        "required": [
-          "key",
-          "left",
-          "of_ceiling",
-          "beats"
-        ],
-        "title": "WayOut"
       },
       "app__api__hindsight_periods__LeftOut": {
         "properties": {

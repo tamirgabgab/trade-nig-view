@@ -1945,6 +1945,34 @@ def _hindsight_periods(api: Api) -> str:
     return f"{len(cells)} periods on the map, the plan's own among them; better days leave no less"
 
 
+def _hindsight_known(api: Api) -> str:
+    """The ways that do not see the future (MX7) on your bars: none of them passes the ladder's last
+    rung, the equal split is the run's, and every decision's pick is one of its stocks or cash."""
+    plan = {**HINDSIGHT_PLAN, "switch": {"every_months": 12}}
+    got = api.post("/planner/hindsight/known", {**plan, "lookback_months": 12})
+    run = api.post("/planner/hindsight", {**plan, "end": None})
+    ways = {way["key"]: way for way in got["ways"]}
+    for key in ("winner", "loser", "even"):
+        need(ways[key]["of_ceiling"] <= 1.0 + TOLERANCE, f"{key} passes the most there is")
+    need(
+        abs(ways["even"]["left"]["final"] - run["even"]["final"]) < AGORA,
+        "the equal split is not the run's",
+    )
+    names = {asset["symbol"] for asset in plan["assets"]} | {None}
+    need(
+        all({pick["winner"], pick["loser"]} <= names for pick in got["picks"]),
+        "a rule bought a stock that is not in the plan",
+    )
+    routes = got["routes"]
+    need(sum(routes["counts"]) == routes["count"], "the random routes do not add up")
+    lists = {x["name"]: x["members"] for x in api.get("/planner/hindsight/lists")}
+    need(len(lists.get("S&P 500", [])) > 0, "there is no list of the S&P 500 to pick from")
+    return (
+        f"{len(got['picks'])} decisions and {routes['count']} random routes, none past the most; "
+        f"{len(lists)} lists to pick from"
+    )
+
+
 def _typed_back(api: Api) -> str:
     """What is solved, typed back (CR3): the deposits, the first day and the apartment's price."""
     path = "/planner/market"
@@ -2549,6 +2577,7 @@ CHECKS: list[Check] = [
     Check("2277 [MX4]", "its limits, and the weights of the portfolio", _hindsight_limits),
     Check("2286 [MX5]", "its ladder, what each input costs, and its deposits", _hindsight_compared),
     Check("2294 [MX6]", "the same plan over other periods, and better days", _hindsight_periods),
+    Check("2302 [MX7]", "ways that do not know the future, and lists", _hindsight_known),
 ]
 
 

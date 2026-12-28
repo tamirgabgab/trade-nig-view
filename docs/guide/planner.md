@@ -228,8 +228,11 @@ past**: not a forecast, not a plan and not advice.
   - **The plan ends on:** left empty, the last day with prices.
   - **All the deposits:** with more than one, a bar for each on its day, how many there are and their total, before
     anything is run. They are drawn until today at the latest, as a run ends on the last day with prices.
-- **Stocks:** **Tickers to add** takes one or many, with a comma or a space between them; Enter or **Add stocks** adds
+- **Stocks and ETFs:** **Tickers to add** takes one or many, with a comma or a space between them; Enter or **Add stocks** adds
   them. **Add a whole list** adds a watchlist, an account's holdings (their names only) or a group of the symbol list.
+  **Pick from an index or ETFs** opens lists to tick names in: today's S&P 500 and Nasdaq-100, and whole ETFs of New York and
+  Tel Aviv. **From** picks the list, **Kind** a sector or a group, **Find a name or a ticker** a name; **Add all shown** adds what is
+  left on screen, when it fits; **Close the lists** closes them. An index's list is today's, so picking from it is already knowing who did well.
   Up to 60; **Remove** with its name drops one, **Clear the stocks** all of them. A stock joins on its first day with
   prices, and the run says so.
 - **How often one may decide:** **Decide** on a calendar, or on the best days.
@@ -285,8 +288,9 @@ The answer, from the top:
   money at the start, what was put in, the money just before the next deposit, and the net profit in shekels and out of
   that money, before and after inflation. They add up to the whole net profit. **By** cuts the plan by calendar year,
   quarter or month instead; with one deposit it opens by year.
-- Under them, five comparisons of the same plan ([below](#one-thing-changed-at-a-time)) and the same plan over other
-  periods ([below](#other-periods)), each on its own button.
+- Under them, five comparisons of the same plan ([below](#one-thing-changed-at-a-time)), the same plan over other
+  periods ([below](#other-periods)), and what was there for somebody who did not know the future
+  ([below](#could-it-have-been-known)), each on its own button.
 
 ### One thing changed at a time
 
@@ -337,6 +341,30 @@ times go on until it.
   years of history are about three periods. The page says the number: with few of them the spread says little.
 - Neither says anything about the choice of the stocks: they were picked today, knowing how they did.
 - A plan whose search is long has fewer starts and lengths, so that it ends in minutes.
+
+### Could it have been known
+
+The most is what was there for somebody who knew everything. **Run the ways that know nothing** shows how much of it was
+there without that, on the same deposits, costs, tax and calendar, with no limits.
+
+![The ways that know nothing under the most, and where they stand among random routes](img/planner-hindsight-known.png)
+
+- **The last winner** buys, on each decision, the stock that made the most in the months before it, and **the last loser** the one
+  that made the least. **Look back, months** is how many months, until the day **before** the decision: neither sees the
+  price it buys at. **Equal split** and the **S&P 500** are the ones of the final numbers.
+- **Money may wait in cash:** when no stock rose, both rules hold cash, and the random routes may pick it too. Unticked,
+  every decision buys a stock.
+- **Of the most** is a way's final sum out of the best route's, when that buys on each deposit's own day as they do. The
+  S&P 500 is not one of your stocks, so it may pass it.
+- **Random routes:** a stock (or cash) picked at random on each decision, 10,000 times, or all the routes there are when they
+  are fewer. The graph shows what they left, on a scale where each step multiplies, and where each way stands.
+  **Left more than** is the share of them that left less: near 50%, a rule did no better than chance.
+- **What the two rules bought:** each decision, the stock, and the change it was picked by.
+- **Does a winner go on winning:** all the history of your stocks, cut into periods as long as the look-back. Of each two
+  neighbours: how often the winner of the first was first in the second, and how many of the others it beat, beside what
+  chance alone would give. A small chance (under 5%) is a hint; with few periods nothing here is a proof.
+- The stocks were picked today, knowing how they did, so all of this looks better than it would have. A run over every stock of an
+  index as it was on each day is planned for later.
 
 ### The limits
 

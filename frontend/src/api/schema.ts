@@ -15071,8 +15071,8 @@ export interface components {
             years: number[];
             /** Count */
             count: number;
-            hold: components["schemas"]["app__api__equity_worlds__WayOut"];
-            diversify: components["schemas"]["app__api__equity_worlds__WayOut"];
+            hold: components["schemas"]["WayOut"];
+            diversify: components["schemas"]["WayOut"];
             /** Won */
             won: number;
             /** Won Real */
@@ -19878,7 +19878,7 @@ export interface components {
             /** @description The best route on the same days, with no limits */
             ceiling: components["schemas"]["SumOut"];
             /** Ways */
-            ways: components["schemas"]["app__api__hindsight_known__WayOut"][];
+            ways: components["schemas"]["KnownWayOut"][];
             /** Picks */
             picks: components["schemas"]["PickOut"][];
             routes: components["schemas"]["RoutesOut"];
@@ -19886,6 +19886,25 @@ export interface components {
             repeat: components["schemas"]["RepeatOut"] | null;
             /** Warnings */
             warnings: string[];
+        };
+        /** KnownWayOut */
+        KnownWayOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "winner" | "loser" | "even" | "index";
+            left: components["schemas"]["SumOut"];
+            /**
+             * Of Ceiling
+             * @description Its final sum as a share of the ceiling's
+             */
+            of_ceiling: number;
+            /**
+             * Beats
+             * @description The share of the random routes that left less
+             */
+            beats: number;
         };
         /** LabForecastRequest */
         LabForecastRequest: {
@@ -25366,18 +25385,6 @@ export interface components {
             x: components["schemas"]["OptionLiquidity"];
             y: components["schemas"]["OptionLiquidity"];
         };
-        /** ListOut */
-        ListOut: {
-            /** Name */
-            name: string;
-            /**
-             * As Of
-             * @description The day of an index's list; null: the app's own
-             */
-            as_of: string | null;
-            /** Members */
-            members: components["schemas"]["ListedOut"][];
-        };
         /** ListRequest */
         ListRequest: {
             /** Rows */
@@ -25443,18 +25450,6 @@ export interface components {
             /** Binding */
             binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | "slice" | null;
             check: components["schemas"]["VerdictOut"];
-        };
-        /** ListedOut */
-        ListedOut: {
-            /** Symbol */
-            symbol: string;
-            /** Name */
-            name: string;
-            /**
-             * Kind
-             * @description Its sector, or the group of a fund with none
-             */
-            kind: string;
         };
         /** LivePending */
         LivePending: {
@@ -29624,6 +29619,30 @@ export interface components {
              * @description About how many of the starts do not overlap (`starts` alone)
              */
             separate: number | null;
+        };
+        /** PickListOut */
+        PickListOut: {
+            /** Name */
+            name: string;
+            /**
+             * As Of
+             * @description The day of an index's list; null: the app's own
+             */
+            as_of: string | null;
+            /** Members */
+            members: components["schemas"]["PickListedOut"][];
+        };
+        /** PickListedOut */
+        PickListedOut: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @description Its sector, or the group of a fund with none
+             */
+            kind: string;
         };
         /**
          * PickOut
@@ -41964,6 +41983,21 @@ export interface components {
              */
             real: number[];
         };
+        /**
+         * WayOut
+         * @description Hold's or diversify's over every realization.
+         */
+        WayOut: {
+            wealth: components["schemas"]["BandsOut"];
+            wealth_real: components["schemas"]["BandsOut"];
+            concentration: components["schemas"]["BandsOut"];
+            /** End */
+            end: number[];
+            /** End Real */
+            end_real: number[];
+            stats: components["schemas"]["StatsOut"];
+            stats_real: components["schemas"]["StatsOut"];
+        };
         /** WayPassportRequest */
         WayPassportRequest: {
             /**
@@ -42908,21 +42942,6 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /**
-         * WayOut
-         * @description Hold's or diversify's over every realization.
-         */
-        app__api__equity_worlds__WayOut: {
-            wealth: components["schemas"]["BandsOut"];
-            wealth_real: components["schemas"]["BandsOut"];
-            concentration: components["schemas"]["BandsOut"];
-            /** End */
-            end: number[];
-            /** End Real */
-            end_real: number[];
-            stats: components["schemas"]["StatsOut"];
-            stats_real: components["schemas"]["StatsOut"];
-        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -42935,25 +42954,6 @@ export interface components {
             integer: boolean;
             /** Values */
             values: number[];
-        };
-        /** WayOut */
-        app__api__hindsight_known__WayOut: {
-            /**
-             * Key
-             * @enum {string}
-             */
-            key: "winner" | "loser" | "even" | "index";
-            left: components["schemas"]["SumOut"];
-            /**
-             * Of Ceiling
-             * @description Its final sum as a share of the ceiling's
-             */
-            of_ceiling: number;
-            /**
-             * Beats
-             * @description The share of the random routes that left less
-             */
-            beats: number;
         };
         /** LeftOut */
         app__api__hindsight_periods__LeftOut: {
@@ -46701,7 +46701,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOut"][];
+                    "application/json": components["schemas"]["PickListOut"][];
                 };
             };
         };

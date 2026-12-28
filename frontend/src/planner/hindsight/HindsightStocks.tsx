@@ -11,6 +11,7 @@ import { MOST_STOCKS, useHindsightStore, type HindsightStock } from '../../store
 import styles from '../Planner.module.css';
 import { percent } from '../plannerFormat.ts';
 import own from './Hindsight.module.css';
+import { HindsightPicker } from './HindsightPicker.tsx';
 
 /** What was copied from Market with the stock, said beside its name: nothing is hidden. */
 function terms(stock: HindsightStock): string {
@@ -21,7 +22,8 @@ function terms(stock: HindsightStock): string {
   return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
 }
 
-/** The stocks one could have chosen from: typed, or a whole list or group at once (MX3a). */
+/** The stocks and ETFs one could have chosen from: typed, a whole list or group at once (MX3a), or
+ *  picked by name from an index (MX7). */
 export function HindsightStocks() {
   const stocks = useHindsightStore((s) => s.form.stocks);
   const update = useHindsightStore((s) => s.update);
@@ -55,12 +57,12 @@ export function HindsightStocks() {
     setTyped('');
   };
   return (
-    <Card title="Stocks" className={styles.section}>
+    <Card title="Stocks and ETFs" className={styles.section}>
       <div className={own.add}>
         <input
           className={panel.control}
           aria-label="Tickers to add"
-          placeholder="e.g. AAPL, MSFT, TEVA.TA"
+          placeholder="e.g. AAPL, SPY, TEVA.TA"
           spellCheck={false}
           maxLength={2000}
           value={typed}
@@ -110,6 +112,14 @@ export function HindsightStocks() {
           </optgroup>
         </select>
       </label>
+      <HindsightPicker
+        picked={stocks.map((s) => s.symbol)}
+        onAdd={add}
+        onRemove={(symbol) => {
+          setLeft(0);
+          update({ stocks: stocks.filter((s) => s.symbol !== symbol) });
+        }}
+      />
       {stocks.length === 0 ? (
         <p className={styles.note}>No stock yet: add the ones to choose from.</p>
       ) : (

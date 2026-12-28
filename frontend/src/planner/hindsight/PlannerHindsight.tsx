@@ -24,6 +24,7 @@ import { useJob } from '../useJob.ts';
 import own from './Hindsight.module.css';
 import { HindsightCompare } from './HindsightCompare.tsx';
 import type { HindsightRun } from './useAnswer.ts';
+import { HindsightKnown } from './HindsightKnown.tsx';
 import { HindsightMoney } from './HindsightMoney.tsx';
 import { HindsightMore } from './HindsightMore.tsx';
 import { HindsightPeriods } from './HindsightPeriods.tsx';
@@ -168,6 +169,7 @@ export function PlannerHindsight({ hidden }: { hidden: boolean }) {
           )}
           <HindsightCompare run={shown} />
           <HindsightPeriods run={shown} />
+          <HindsightKnown run={shown} />
         </PlannerRan>
       </div>
     </div>

@@ -495,3 +495,87 @@ test('hindsight: other periods, and the best days to deposit (MX6)', async ({ pa
     },
   );
 });
+
+test('hindsight: could it have been known, and stocks picked from an index (MX7)', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await freshStart(page);
+  await page.goto('/#/planner/hindsight');
+  const tab = page.getByRole('tabpanel', { name: 'Hindsight' });
+  const known = tab.getByRole('region', { name: 'Could it have been known' }).first();
+  /** A way's cell in the table under the most. */
+  const cell = async (way: string, column: number) => {
+    const row = known.getByRole('table', { name: 'Could it have been known' }).getByRole('row');
+    const text = await row.filter({ hasText: way }).getByRole('cell').nth(column).innerText();
+    return Number(text.replace(/[₪,%]| of the routes/g, ''));
+  };
+
+  await demoStep(
+    page,
+    '2298',
+    'Stocks picked by name out of an index, and a whole ETF beside them',
+    async () => {
+      await tab.getByLabel('Deposit date 1', { exact: true }).fill('01/03/2018');
+      await tab.getByLabel('Deposit amount 1').fill('50000');
+      await tab.getByRole('button', { name: 'Pick from an index or ETFs' }).click();
+      await tab.getByLabel('Find a name or a ticker').fill('nvidia');
+      await tab.getByRole('checkbox', { name: /^NVDA/ }).check();
+      await tab.getByLabel('Find a name or a ticker').fill('');
+      await tab.getByRole('checkbox', { name: /^AAPL/ }).check();
+      await tab.getByLabel('From', { exact: true }).selectOption('ETFs in New York');
+      await tab.getByRole('checkbox', { name: /^XLF/ }).check();
+      const chosen = tab.getByRole('list', { name: 'The stocks to choose from' });
+      await expect(chosen.getByRole('listitem')).toHaveCount(3);
+      await tab.getByRole('button', { name: 'Close the lists' }).click();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2299',
+    'Ways that know nothing: the last winner and loser, an equal split and the S&P 500, under the most',
+    async () => {
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      await tab
+        .getByRole('button', { name: 'Run the ways that know nothing' })
+        .click({ timeout: 60_000 });
+      await expect(known.getByRole('table', { name: 'What the two rules bought' })).toBeVisible({
+        timeout: 60_000,
+      });
+      for (const way of ['The last winner', 'The last loser', 'Equal split']) {
+        expect(await cell(way, 1)).toBeLessThanOrEqual(await cell('Knowing everything', 1));
+      }
+    },
+  );
+
+  await demoStep(
+    page,
+    '2300',
+    'Where each of them stands among random routes, and whether a winner goes on winning',
+    async () => {
+      await expect(
+        known.getByRole('img', { name: /^What the random routes left: [\d,]+ routes/ }),
+      ).toBeVisible();
+      expect(await cell('The last winner', 4)).toBeLessThanOrEqual(100);
+      await expect(
+        known.getByRole('table', { name: 'Does a winner go on winning' }).getByRole('row'),
+      ).toHaveCount(3);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2301',
+    'Another look-back, and money that may not wait in cash: every decision buys a stock',
+    async () => {
+      await known.getByLabel('Look back, months').fill('6');
+      await known.getByLabel('Look back, months').press('Tab');
+      await known.getByLabel('Money may wait in cash').uncheck();
+      await known.getByRole('button', { name: 'Run the ways that know nothing' }).click();
+      const rules = known.getByRole('table', { name: 'What the two rules bought' });
+      await expect(rules).toBeVisible({ timeout: 60_000 });
+      await expect(rules.getByText('No stock rose')).toHaveCount(0);
+    },
+  );
+});

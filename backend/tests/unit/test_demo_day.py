@@ -39,6 +39,8 @@ HINDSIGHT = "/planner/hindsight"
 COMPARED = "/planner/hindsight/compare"
 PERIODS = "/planner/hindsight/periods"
 PERIOD = "/planner/hindsight/period"
+KNOWN = "/planner/hindsight/known"
+LISTS = "/planner/hindsight/lists"
 SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
 #: A running paper account (its id may hold anything: it is never printed) and a retired one.
 RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
@@ -1199,6 +1201,8 @@ def _good() -> dict[str, Any]:
         "/planner/hindsight/deposits": _drawn(),
         PERIODS: _periods(),
         PERIOD: _period(),
+        KNOWN: _without_the_future(),
+        LISTS: (200, [{"name": "S&P 500", "members": [{"symbol": "AAPL"}]}]),
         "/ledger/performance?benchmark=": (
             200,
             {
@@ -1567,6 +1571,27 @@ def _period(own: float = 1.5, best: float = 1.6) -> Callable[[Any], tuple[int, A
         finals = {"yours": own, "each_best": best, "one_best": 1.7}
         return 200, {
             "timing": [{"key": k, "side": {"final": per * put}} for k, per in finals.items()]
+        }
+
+    return answer
+
+
+def _without_the_future(
+    winner: float = 0.6, even: float = 1.2, pick: str | None = "MSFT", counts: int = 10
+) -> Callable[[Any], tuple[int, Any]]:
+    """The ways that know nothing beside ``_best``: the last winner's share of the most, the equal
+    split in times what the plan puts in, a pick, and the bars of ten random routes."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        put = _put(body)
+        return 200, {
+            "ways": [
+                {"key": "winner", "of_ceiling": winner, "left": {"final": put}},
+                {"key": "loser", "of_ceiling": 0.3, "left": {"final": put}},
+                {"key": "even", "of_ceiling": 0.5, "left": {"final": even * put}},
+            ],
+            "picks": [{"winner": pick, "loser": None}],
+            "routes": {"count": 10, "counts": [counts]},
         }
 
     return answer
@@ -2156,6 +2181,11 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(bound=1.4)), "FAIL", "passes its bound"),
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(share=0.6)), "FAIL", "a weight is not kept"),
     ("2277 [MX4]", _set(HINDSIGHT, to=_limited(best=1.3)), "FAIL", "less than half and half"),
+    ("2302 [MX7]", _set(KNOWN, to=_without_the_future(winner=1.1)), "FAIL", "passes the most"),
+    ("2302 [MX7]", _set(KNOWN, to=_without_the_future(even=1.3)), "FAIL", "is not the run's"),
+    ("2302 [MX7]", _set(KNOWN, to=_without_the_future(pick="X")), "FAIL", "not in the plan"),
+    ("2302 [MX7]", _set(KNOWN, to=_without_the_future(counts=9)), "FAIL", "do not add up"),
+    ("2302 [MX7]", _set(LISTS, to=(200, [])), "FAIL", "no list of the S&P 500"),
     ("2294 [MX6]", _set(PERIODS, to=_periods(years=2)), "FAIL", "is not on the map"),
     ("2294 [MX6]", _set(PERIODS, to=_periods(even=1.3)), "FAIL", "its even is not the run's"),
     ("2294 [MX6]", _set(PERIOD, to=_period(own=1.4)), "FAIL", "a period is not its run"),

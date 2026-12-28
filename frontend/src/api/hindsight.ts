@@ -1,4 +1,4 @@
-import { apiPost, checked, isRecord } from './client.ts';
+import { apiGet, apiPost, checked, isRecord } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 import type { components } from './schema.ts';
 
@@ -20,6 +20,9 @@ export type HindsightDeposits = Schemas['ScheduleOut'];
 export type HindsightPeriods = Schemas['PeriodsResponse'];
 export type HindsightPeriod = Schemas['PeriodOut'];
 export type HindsightCell = Schemas['CellResponse'];
+export type HindsightKnown = Schemas['KnownResponse'];
+export type HindsightWay = Schemas['KnownWayOut'];
+export type HindsightList = Schemas['PickListOut'];
 type DepositsRequest = Schemas['DepositsIn'];
 
 export function parseHindsight(body: unknown): HindsightResult {
@@ -77,6 +80,31 @@ export const hindsightPeriod = (
     '/planner/hindsight/period/jobs',
     (body) => checked(body, 'timing', '/api/planner/hindsight/period') as unknown as HindsightCell,
     watch,
+  );
+
+/** What a run's days would have left somebody who did not know the future (MX7). */
+export const hindsightKnown = (
+  request: HindsightRequest,
+  { months, cash }: { months: number; cash: boolean },
+  watch?: JobWatch,
+) =>
+  runJob(
+    '/planner/hindsight/known/job',
+    { ...request, lookback_months: months, may_wait: cash },
+    '/planner/hindsight/known/jobs',
+    (body) => checked(body, 'ways', '/api/planner/hindsight/known') as unknown as HindsightKnown,
+    watch,
+  );
+
+/** The lists the stocks may be picked from (MX7): today's indices, and whole ETFs. */
+export const hindsightLists = (signal: AbortSignal) =>
+  apiGet(
+    '/planner/hindsight/lists',
+    (body) => {
+      if (!Array.isArray(body)) throw new Error('Unexpected /api/planner/hindsight/lists');
+      return body as HindsightList[];
+    },
+    { signal },
   );
 
 /** Every deposit a form asks for, before a run (MX5), until today at the latest. */
