@@ -610,7 +610,8 @@ def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the m
         taxed = np.cumsum(taxed)
         # rel[j, m]: the lot's units factor before fee event m (0 before the lot exists).
         active = np.arange(events)[None, :] >= k[:, None]
-        rel = np.where(active, np.exp(log_factor[:-1][None, :] - log_factor[k][:, None]), 0.0)
+        since = log_factor[:-1][None, :] - log_factor[k][:, None]
+        rel = np.exp(np.where(active, since, -np.inf))  # not of the rest: it can overflow
         e_safe = np.maximum(e, 0)
         fees_paid = per_g[a] * (rel * (phi * g[e_safe] * shekel[a][e_safe])[None, :]).sum(axis=1)
         # Dividends: before the first fee event at factor 1, then per segment between events.

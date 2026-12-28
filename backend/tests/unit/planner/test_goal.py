@@ -7,7 +7,7 @@ from datetime import date, timedelta
 
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from app.planner import study
@@ -41,6 +41,9 @@ def test_the_multiple_solves_the_docstrings_net(
     if net(0.0) >= goal:
         assert [r.leader for r in found] == [1]
         return
+    # Nearer than that, the points read beside the root are all "equal" (``study.EQUAL``), and the
+    # answer is a stretch, not a point: two of them differ by a tenth of the way at least.
+    assume(goal - net(0.0) > 20 * study.EQUAL)
     (s,) = study.crossings(found)
     assert [r.leader for r in found] == [-1, 1]
     # On one side of the bend or the other the net is a line: the root of that line.

@@ -8,7 +8,7 @@ from datetime import date
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.planner.constant import (
@@ -171,6 +171,11 @@ rates = st.floats(-0.03, 0.12)
 
 
 @settings(max_examples=120, deadline=None)
+@example(  # the rent leaves the account empty for years: the fee takes all of it, month after month
+    months=37, equity=0.375, market=0.0, appreciation=0.0, inflation=0.0, dividend=0.0,
+    loan=0.015625, rent=8945.0, management=0.0, monthly_fee=15.0, base=TaxBase.NOMINAL,
+    shield=False, linked=False,
+)  # fmt: skip
 @given(
     months=st.integers(1, 200),
     equity=st.floats(0.0, 1.0),

@@ -10,7 +10,7 @@ from datetime import date
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.planner.constant import Case, Terms, grow
@@ -127,6 +127,7 @@ def test_a_tax_on_the_way_costs_more_than_one_at_the_end(months: int, most: floa
 
 
 @settings(max_examples=40, deadline=None)
+@example(months=16, market=0.0625, dividend=0.03125, management=0.0, base=TaxBase.NOMINAL)
 @given(
     months=st.integers(1, 360),
     market=st.floats(-0.05, 0.12),
@@ -161,6 +162,10 @@ def test_the_constant_model_is_the_account_with_equal_months(
     # A month's units grow by 1 + (1 - t)(e^d - 1), not e^((1 - t) d): t (1 - t) d^2 / 2 more.
     paid = np.log1p(dividend) / 12.0
     compounding = months * taxes.dividend * (1.0 - taxes.dividend) * paid * paid / 2.0
+    # What it buys costs the month's last price, not each day's: half a month's growth of the
+    # account more in its cost, and the tax on that less.
+    grown = np.log1p(market) / 12.0 - (1.0 - taxes.dividend) * paid
+    cost = months * taxes.gains * (1.0 - taxes.dividend) * paid * abs(grown) / 2.0
     assert ours.proceeds - ours.tax == pytest.approx(
-        engine.net_value, rel=1.5 * (drift * rates + compounding) + inside + 1e-9
+        engine.net_value, rel=1.5 * (drift * rates + compounding + cost) + inside + 1e-9
     )
