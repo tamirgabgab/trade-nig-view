@@ -44,6 +44,7 @@ from app.hindsight.spec import CASH, Order, Plan
 from app.hindsight.split import arrivals, even_split
 from app.hindsight.table import BoolArray, Table, table
 from app.models.bars import FloatArray, IntArray
+from app.models.calc import SEED
 from app.planner.capital_gains import LossRules
 from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.inflation import CpiPath
@@ -51,7 +52,6 @@ from app.planner.market import MAX_STALE_DAYS, AssetData, PlanError, growth
 
 Tick = Callable[[float], None]
 ROUTES = 10_000
-SEED = 7
 
 
 def returns(asset: AssetData) -> FloatArray:
