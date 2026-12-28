@@ -5,7 +5,7 @@ decide, the costs, the tax and where money waits; and the orders it answers with
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Literal
 
@@ -153,12 +153,22 @@ class Plan:
     least_months: int = 0
     most_months: int = 0
     limits: Limits = Limits()
-    #: The day the rhythms are counted from (None: the first deposit's), which stays when the
-    #: deposits are moved.
-    counted_from: date | None = None
+    #: The days the rhythms go by once ``deposits`` are put in otherwise (``moved``): counted from
+    #: the first of them, and decided on with each. Empty: the deposits' own.
+    own_days: tuple[date, ...] = ()
     #: On what the year made. It ties every sale of a year to the others: the search leaves it out,
     #: as it does the flat fee, and the replay counts it.
     surtax: Surtax | None = None
+
+    @property
+    def switching(self) -> bool:
+        """A stock may be sold before the end."""
+        return self.switch.every > 0 or self.switch.deposits
+
+    def moved(self, deposits: Sequence[Deposit]) -> Plan:
+        """The plan with its money put in otherwise: it decides on the days it did."""
+        own = self.own_days or tuple(d.day for d in self.deposits)
+        return replace(self, deposits=deposits, own_days=own)
 
 
 @dataclass(frozen=True, slots=True)

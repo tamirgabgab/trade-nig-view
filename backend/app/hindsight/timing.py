@@ -7,8 +7,8 @@ A shekel put in on day :math:`d` that buys on that day is worth at the end
         (1 - \kappa) \max_{a \text{ in dollars},\, j} M_a(d, j) h_j\big)
 
 with the legs :math:`M` and the values :math:`f, h` of ``route`` on the plan's own dates: after the
-first purchase it is the plan's calendar again, counted from the plan's own first day wherever the
-deposits go (``Plan.counted_from``). Cash is no reason to wait inside the plan, so the
+first purchase it is the plan's days of decision again, wherever the deposits go (``Plan.moved``).
+Cash is no reason to wait inside the plan, so the
 days differ only because the money **buys on the day it arrives**; a plan whose money waits for a
 calendar would leave the most with everything put in on its first day.
 
@@ -46,11 +46,7 @@ def in_shekels(days: IntArray) -> FloatArray:
 
 def worth(plan: Plan, cpi: CpiPath, days: IntArray) -> FloatArray:
     """:math:`V` on each of ``days``."""
-    # The deposits' own days are about to move: after the purchase only the calendar is left.
-    plan = replace(
-        plan, limits=Limits(), buy=replace(plan.buy, deposits=False),
-        switch=replace(plan.switch, deposits=False),
-    )  # fmt: skip
+    plan = replace(plan, limits=Limits())
     at, keep = nodes(plan), 1.0 - plan.conversion
     values = solve(
         cash_legs(plan, at, cpi)[0], *markets(plan, at, cpi, 0.0)[0], at.buys, at.sells, keep

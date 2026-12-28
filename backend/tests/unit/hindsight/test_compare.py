@@ -203,6 +203,32 @@ def test_one_sum_put_in_every_way() -> None:
     assert [r.key for r in compare.schedules(short, cpi, quiet)] == ["0", "6", "3", "1"]
 
 
+def test_one_sum_is_switched_on_the_plan_s_own_days() -> None:
+    """A plan that decides with every deposit goes on deciding on those days, however its sum is put
+    in: as if a millionth of a shekel came on each of them."""
+    every = Rhythm(0, None, deposits=True)
+    plan, cpi = plan_of(0, Limits())
+    plan = replace(plan, buy=every, switch=every)
+    first, *others = plan.deposits
+    total = sum(d.amount for d in plan.deposits)
+    marks = [replace(d, amount=1e-6) for d in others]
+    once = compare.schedules(plan, cpi, quiet)[0].done
+    same = alone(replace(plan, deposits=[replace(first, amount=total), *marks]), cpi)
+    assert once.final == pytest.approx(same, rel=1e-6)
+    assert len({x.day for x in once.actions if x.kind == "sell"}) > 10
+
+
+def test_the_best_days_switch_whenever_the_form_was_left_at_every_deposit() -> None:
+    """Of the best days only whether one switches is asked of the calendar, not when."""
+    plan, cpi = plan_of(1, Limits(apart=12))
+    left = [
+        [r.done.final for r in compare.ladder(replace(plan, switch=x), cpi, quiet)]
+        for x in (Rhythm(12, 1), Rhythm(0, None, deposits=True))
+    ]
+    assert left[0] == left[1]
+    assert left[1][-1] > left[1][-2] * 1.01
+
+
 @pytest.mark.parametrize("of", [compare.ladder, compare.often, compare.costs, compare.schedules])
 def test_the_share_done_rises_and_a_stop_is_heard(of) -> None:  # noqa: ANN001  # pyright: ignore
     plan, cpi = short(0, Limits())

@@ -37,6 +37,7 @@ import numpy as np
 
 from app.data.bar_service import HISTORY_START, BarService
 from app.data.issuers import Issuer, issuer_of
+from app.data.providers.alpaca import AlpacaProvider
 from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
 from app.errors import DataUnavailableError, IntervalUnavailableError
@@ -144,7 +145,8 @@ class LoadedAsset:
     info: SymbolInfo
     data: AssetData
     has_dividends: bool
-    #: Its refresh failed: the bars are those of an earlier day.
+    #: Its refresh failed: the bars are those of an earlier day. Not of a stock that Yahoo no longer
+    #: lists, whose bars are kept from Alpaca (``BarService.research_daily``): it has no newer ones.
     stale: bool = False
 
 
@@ -297,7 +299,8 @@ def load_asset(
         abroad=issuer.abroad,
         fund=issuer.israeli_fund,
     )
-    return LoadedAsset(info, data, bool(np.ptp(factor) > DIVIDEND_TOLERANCE), cached.stale)
+    stale = cached.stale and cached.source != AlpacaProvider.id
+    return LoadedAsset(info, data, bool(np.ptp(factor) > DIVIDEND_TOLERANCE), stale)
 
 
 def session_fraction(info: SymbolInfo, bar_day: date, instant: datetime) -> float:

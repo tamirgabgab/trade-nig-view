@@ -104,16 +104,10 @@ def _free(plan: Plan) -> Plan:
 def on_deposits(plan: Plan) -> Plan:
     """The plan with no limits, all of its money bought on the day it comes, and its own calendar of
     switches: what the ladder ends with, and what a way that knows nothing is held against."""
-    calendar = plan.switch
-    if plan.limits.apart and calendar.every:
+    calendar = plan.switch if plan.switching else Rhythm(0, None)
+    if plan.limits.apart and plan.switching:
         calendar = Rhythm(plan.limits.apart, None)
-    never = not (calendar.every or calendar.deposits)
-    buy = Rhythm(0, None, deposits=True) if never else replace(calendar, deposits=True)
-    return replace(_free(plan), buy=buy, switch=Rhythm(0) if never else calendar)
-
-
-def switching(plan: Plan) -> bool:
-    return plan.switch.every > 0 or plan.switch.deposits
+    return replace(_free(plan), buy=replace(calendar, deposits=True), switch=calendar)
 
 
 def ladder(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
@@ -123,7 +117,7 @@ def ladder(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
         ("one_stock", replace(held, limits=Limits(stocks=1))),
         ("each_deposit", held),
     ]
-    if switching(top):
+    if top.switching:
         rungs.append(("switches", top))
     ticks = _parts(tick, len(rungs) + 1)
     next(ticks)
@@ -142,7 +136,7 @@ def often(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
         for every in RHYTHMS:
             if plan.limits.apart:
                 spaced = replace(plan, limits=replace(plan.limits, apart=every))
-                switch = plan.switch if plan.switch.every else Rhythm(12)
+                switch = plan.switch if plan.switching else Rhythm(12)
                 rows.append(
                     (every, None, switches,
                      replace(spaced, switch=switch if switches else Rhythm(0)))
@@ -253,7 +247,7 @@ def schedules(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
         if len(days) > 1:
             plans.append((every, [Deposit(d, total / len(days)) for d in days]))
     return [
-        Row(str(every), _run(replace(plan, deposits=deposits), cpi, part)[1])
+        Row(str(every), _run(plan.moved(deposits), cpi, part)[1])
         for (every, deposits), part in zip(plans, _parts(tick, len(plans)), strict=True)
     ]
 
@@ -265,7 +259,6 @@ def timing(plan: Plan, cpi: CpiPath, tick: Tick, rate: Rate = in_shekels) -> lis
     now = plan.limits.standing or plan.buy.deposits
     ready = plan if now else replace(plan, buy=replace(plan.buy, deposits=True))
     each, one = best_days(ready, cpi, rate)
-    first = plan.counted_from or min(d.day for d in plan.deposits)
     ticks = _parts(tick, 4)
     rows = [Row("yours", _run(plan, cpi, next(ticks))[1])]
     if not now:
@@ -273,6 +266,6 @@ def timing(plan: Plan, cpi: CpiPath, tick: Tick, rate: Rate = in_shekels) -> lis
         rows.append(Row("on_the_day", max(done, rows[0].done, key=lambda x: x.final)))
     own = rows[-1].done
     for (key, deposits), part in zip([("each_best", each), ("one_best", one)], ticks, strict=False):
-        done = _run(replace(ready, deposits=deposits, counted_from=first), cpi, part)[1]
+        done = _run(ready.moved(deposits), cpi, part)[1]
         rows.append(Row(key, max(done, own, key=lambda x: x.final)))
     return rows

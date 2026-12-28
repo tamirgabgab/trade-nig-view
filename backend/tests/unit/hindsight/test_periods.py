@@ -51,9 +51,7 @@ def test_a_shekel_is_worth_what_the_whole_plan_leaves_it(seed: int) -> None:
     left = worth(plan, cpi, days)
     bought = 0
     for day, value in zip(days.tolist(), (1000.0 * left).tolist(), strict=True):
-        route = search(
-            replace(plan, deposits=[Deposit(EPOCH + timedelta(days=day), 1000.0)]), cpi, quiet
-        )
+        route = search(plan.moved([Deposit(EPOCH + timedelta(days=day), 1000.0)]), cpi, quiet)
         if route.orders[0].asset == CASH:  # it had better wait in the plan for the calendar
             assert route.final >= value * (1.0 - 1e-9)
         else:
@@ -72,7 +70,7 @@ def test_no_day_leaves_more_than_the_one_picked(seed: int) -> None:
     known = known[(known >= first) & (known < end)]
 
     def left(day: int) -> float:
-        there = replace(plan, deposits=[Deposit(EPOCH + timedelta(days=day), total)])
+        there = plan.moved([Deposit(EPOCH + timedelta(days=day), total)])
         return search(there, cpi, quiet).final
 
     best = left(day_number(one[0].day))
@@ -235,7 +233,9 @@ def test_a_plan_with_a_long_search_has_few_periods() -> None:
     assert len(periods.start_spans(replace(plan, limits=Limits(stocks=1)), known)) > 30
 
 
-@pytest.mark.parametrize("rhythm", [Rhythm(12, None), Rhythm(24, 1), Rhythm(9, None)])
+@pytest.mark.parametrize(
+    "rhythm", [Rhythm(12, None), Rhythm(24, 1), Rhythm(9, None), Rhythm(0, None, deposits=True)]
+)
 @pytest.mark.parametrize("seed", [1, 4])
 def test_the_calendar_stays_when_the_deposits_move(seed: int, rhythm: Rhythm) -> None:
     """Counted from the first deposit, moving it would move every decision after it, and the day

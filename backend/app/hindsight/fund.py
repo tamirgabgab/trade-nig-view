@@ -10,9 +10,11 @@ the account's, and its trades pay the account's commissions.
 Money that waits in the fund pays its fee too, whatever it earns: it cannot step out.
 
 Each of the two is searched and run by itself under the plan's own rhythms and limits, and the two
-accounts together are the day-by-day sum (:func:`together`). The account's first deposit above the
-ceiling may come later than the plan's first; a millionth of a shekel (``MARK``) on the plan's first
-day keeps its days of decision, and a standing order's first choice, the plan's own.
+accounts together are the day-by-day sum (:func:`together`). A plan that decides with every deposit
+does so in both, whichever of the two a deposit goes to (``Plan.moved``). The account's first
+deposit above the ceiling may come later than the plan's first; a millionth of a shekel (``MARK``)
+on the plan's first day keeps its days of decision, and a standing order's first choice, the plan's
+own.
 """
 
 from __future__ import annotations
@@ -53,7 +55,7 @@ def funded(
     if not within:
         raise PlanError("The fund's ceiling has no room for a deposit")
     inside = replace(
-        plan, deposits=[d for _, d in within], surtax=None,
+        plan.moved([d for _, d in within]), surtax=None,
         fees=replace(
             plan.fees, deposit=vehicle.deposit_fee, management=vehicle.management, monthly=0.0
         ),
@@ -66,7 +68,7 @@ def funded(
     if not above:
         return Funded(inside, route, fund, None, fund)
     mark = Deposit(min(d.day for d in plan.deposits), MARK)
-    outside = replace(plan, deposits=[mark, *(d for _, d in above)])
+    outside = plan.moved([mark, *(d for _, d in above)])
     other = search(outside, cpi, lambda done: tick(0.5 + 0.4 * done))
     rest = replay(outside, other.orders, cpi, targets=other.targets)
     return Funded(inside, route, fund, rest, together(fund, rest))

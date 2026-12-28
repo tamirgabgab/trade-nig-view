@@ -206,7 +206,7 @@ class Monthly:
 
     def __init__(self, plan: Plan, cpi: CpiPath) -> None:
         monthly = Rhythm(1, 1)
-        self.never = plan.switch.every == 0 and not plan.switch.deposits
+        self.never = not plan.switching
         switch = Rhythm(0) if self.never else monthly
         self.plan = replace(plan, limits=Limits(), buy=monthly, switch=switch)
         self.cpi = cpi

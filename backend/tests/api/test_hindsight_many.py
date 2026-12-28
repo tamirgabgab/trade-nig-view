@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from app.api import hindsight
 from app.api.hindsight import MOST_STOCKS, NAMED
 from app.config import REPO_ROOT
+from app.data.bar_service import BarService, CachedBars
 from app.data.research import ResearchUniverse
 from app.data.universe import Universe
 from app.errors import DataUnavailableError, NoDataError
@@ -147,6 +148,31 @@ def test_a_stock_kept_from_2016_on_is_read_from_its_first_year(e2e_client: TestC
     assert got.status_code == 200, got.text
     assert not [w for w in got.json()["warnings"] if "joins on" in w]
     assert service.daily(info).frame.time[0] < kept
+
+
+def test_a_stock_that_yahoo_no_longer_lists_stopped_trading(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The research universe keeps such a member's bars from Alpaca, and nobody has newer ones: it
+    is sold on its last day, and does not stop a whole index from running."""
+    service = cast("BarService", cast("FastAPI", e2e_client.app).state.bar_service)
+    frame = service.daily(service.resolve("AAPL")).frame
+    kept = frame.take(frame.time <= 86_400 * day_number(date(2024, 6, 28)))
+
+    read = service.research_daily
+
+    def research(info: Any, *args: Any, **more: Any) -> CachedBars:
+        if info.symbol != "AAPL":
+            return read(info, *args, **more)
+        return CachedBars(kept, "alpaca", stale=True, fetched_at=0.0)
+
+    monkeypatch.setattr(service, "research_daily", research)
+    # Such a list asks who is behind the others: this one is not "could not be read now".
+    monkeypatch.setattr(hindsight, "MANY_STOCKS", 0)
+    got = run(e2e_client, ["AAPL", "SPY"], end="2025-06-30")
+    assert "AAPL has no prices after 2024-06-28: it is sold by then" in got["warnings"]
+    sold = {a["date"] for a in got["actions"] if a["kind"] == "sell" and "AAPL" in a["symbols"]}
+    assert max(sold) == "2024-06-28"
 
 
 @pytest.mark.parametrize("split", ["range", "fixed", "best"])

@@ -75,12 +75,19 @@ def test_the_two_are_the_plan_s_own_deposits(seed: int) -> None:
     assert got.route.bound == pytest.approx(got.fund.final, rel=SAME)
 
 
+@pytest.mark.parametrize("ceiling", [1e9, 3500.0])
+@pytest.mark.parametrize("rhythm", [None, Rhythm(0, None, deposits=True)])
 @pytest.mark.parametrize("seed", range(4))
-def test_with_no_fee_of_its_own_it_never_leaves_less(seed: int) -> None:
-    """The fund may carry out the account's own route, and pays no tax on it."""
+def test_with_no_fee_of_its_own_it_never_leaves_less(
+    seed: int, rhythm: Rhythm | None, ceiling: float
+) -> None:
+    """The fund may carry out the account's own route, and pays no tax on it: on every day the plan
+    decides on, whichever of the two a deposit goes to."""
     plan, cpi = plan_of(seed, Limits())
     plan = replace(plan, fees=replace(plan.fees, management=0.0))
-    assert run(plan, cpi, 1e9).both.final >= find(plan, cpi).final * (1 - 1e-12)
+    if rhythm is not None:
+        plan = replace(plan, buy=rhythm, switch=rhythm)
+    assert run(plan, cpi, ceiling).both.final >= find(plan, cpi).final * (1 - 1e-12)
 
 
 def test_the_fund_is_the_market_plan_s() -> None:

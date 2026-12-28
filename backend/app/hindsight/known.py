@@ -36,7 +36,7 @@ from math import prod
 
 import numpy as np
 
-from app.hindsight.compare import on_deposits, switching
+from app.hindsight.compare import on_deposits
 from app.hindsight.dates import Nodes, nodes
 from app.hindsight.replay import Replay, replay
 from app.hindsight.search import search
@@ -94,7 +94,7 @@ class Known:
             raise PlanError(
                 "Every deposit comes on the plan's last day: end the plan later", "sell"
             )
-        legs, moves = table(base, at, cpi), switching(base)
+        legs, moves = table(base, at, cpi), base.switching
         decides = np.isin(at.buys, at.sells[at.free]) if moves else np.ones(len(at.buys), bool)
         decides[0] = True
         came = arrivals(legs, at.money)

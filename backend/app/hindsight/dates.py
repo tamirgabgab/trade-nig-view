@@ -76,6 +76,7 @@ def nodes(plan: Plan) -> Nodes:
     if any(d.amount <= 0 for d in plan.deposits):
         raise PlanError("Every deposit must be positive", "deposits")
     paid = np.array([day_number(d.day) for d in plan.deposits], dtype=np.int64)
+    own = [day_number(d) for d in plan.own_days] or paid.tolist()
     first, end = int(paid.min()), day_number(plan.end)
     if end <= paid.max():
         raise PlanError("The end date must be after the last deposit", "sell")
@@ -84,14 +85,14 @@ def nodes(plan: Plan) -> Nodes:
         last = EPOCH + timedelta(days=int(known[-1]))
         raise PlanError(f"No stock has data after {last}: end the plan by then", "sell", last)
 
-    def decisions(rhythm: Rhythm) -> dict[int, int]:
+    def decisions(rhythm: Rhythm, also: Sequence[int] = ()) -> dict[int, int]:
         """Each trading day decided on (the end for one that falls on it or after), and the last
-        date named that falls there."""
-        start = plan.counted_from or EPOCH + timedelta(days=first)
+        date named that falls there. ``also``: the days with every deposit, beside the plan's."""
+        start = EPOCH + timedelta(days=min(own))
         named = {first, *(day_number(d) for d in asked(rhythm, start, plan.end))}
-        named = {d for d in named if d >= first}
         if rhythm.deposits:
-            named.update(paid.tolist())
+            named.update(own, also)
+        named = {d for d in named if d >= first}
         waits = [*known.tolist(), end]
         return {
             min(waits[k], end): d
@@ -99,7 +100,8 @@ def nodes(plan: Plan) -> Nodes:
             for k in [int(np.searchsorted(known, d, "left"))]
         }
 
-    buys, switches = decisions(plan.buy), decisions(plan.switch)
+    # Money that comes on another day may buy on it; it is no reason to sell.
+    buys, switches = decisions(plan.buy, paid.tolist()), decisions(plan.switch)
     buys.pop(end, None)
     # A stock that stops trading inside the plan is sold on its last bar.
     lasts = [int(a.days[-1]) for a in plan.assets]

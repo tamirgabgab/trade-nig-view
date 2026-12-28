@@ -813,7 +813,7 @@ def _limits_notes(plan: Plan) -> list[str]:
         notes.append(
             "A day of trade is the first trading day of a month. They are found by moving them "
             "while that leaves more; the bound lets every shekel choose its own days"
-            if plan.switch.every
+            if plan.switching
             else "A day of trade is the first trading day of a month, and nothing is sold"
         )
     if x.invested:
@@ -825,19 +825,24 @@ def _about(loaded: Sequence[LoadedAsset], first: int, end: int) -> list[str]:
     """The stocks that do not trade all along the plan: a line each, or one for many of them."""
     never: dict[str, str] = {}
     late: dict[str, str] = {}
+    gone: dict[str, str] = {}
     for x in loaded:
         name, since, last = x.info.symbol, first_day(x), last_day(x)
         if day_number(since) >= end or day_number(last) <= first:
             never[name] = f"{name} has no prices in these dates ({since} to {last})"
         elif day_number(since) > first:
             late[name] = f"{name} joins on {since}, its first day with prices"
-    out = [*never.values()]
-    if len(never) > NAMED:
-        out = [f"{len(never)} stocks have no prices in these dates: {_named([*never])}"]
-    if len(late) > NAMED:
-        return [*out, f"{len(late)} stocks join later, each on its first day with prices: "
-                f"{_named([*late])}"]  # fmt: skip
-    return [*out, *late.values()]
+        if name not in never and day_number(last) < end - MAX_STALE_DAYS:
+            gone[name] = f"{name} has no prices after {last}: it is sold by then"
+    out: list[str] = []
+    for some, what in (
+        (never, "have no prices in these dates"),
+        (late, "join later, each on its first day with prices"),
+        (gone, "stop trading before the end, and are sold by then"),
+    ):
+        whole = f"{len(some)} stocks {what}: {_named([*some])}"
+        out += [whole] if len(some) > NAMED else some.values()
+    return out
 
 
 def _named(symbols: Sequence[str]) -> str:

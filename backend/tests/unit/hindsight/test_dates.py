@@ -103,6 +103,31 @@ def test_deposits_on_their_days_and_after_the_fee() -> None:
     assert [day_of(d) for d in at.days[at.buys]] == [date(2020, 3, 16), date(2020, 5, 4)]
 
 
+def test_the_days_of_decision_stay_when_the_money_moves() -> None:
+    """When a plan decides with every deposit, a day the money moved to buys and sells nothing."""
+    every = Rhythm(0, None, deposits=True)
+    first, second, other = date(2016, 3, 15), date(2016, 6, 15), date(2016, 5, 4)
+    plan = Plan(
+        [bars(first, date(2016, 12, 30))],
+        [Deposit(first, 100.0), Deposit(second, 100.0)], date(2016, 12, 30), every, every,
+    )  # fmt: skip
+
+    def decided(there: Plan) -> tuple[list[date], list[date]]:
+        at = nodes(there)
+        days = [day_of(d) for d in at.days]
+        return [days[k] for k in at.buys], [days[k] for k in at.sells]
+
+    assert decided(plan) == ([first, second], [first, second, plan.end])
+    once = plan.moved([Deposit(first, 200.0)])
+    assert decided(once) == decided(plan)
+    assert decided(once.moved([Deposit(first, 100.0), Deposit(other, 100.0)])) == (
+        [first, other, second], [first, second, plan.end],
+    )  # fmt: skip
+    # Before the money comes there is nothing to decide on.
+    late = plan.moved([Deposit(other, 200.0)])
+    assert decided(late) == ([other, second], [other, second, plan.end])
+
+
 def test_what_is_refused() -> None:
     a = bars(date(2020, 1, 1), END)
     with pytest.raises(PlanError, match="at least one"):
