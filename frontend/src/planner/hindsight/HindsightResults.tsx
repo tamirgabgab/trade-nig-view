@@ -22,6 +22,7 @@ import {
   signedShekels,
 } from '../plannerFormat.ts';
 import { PlannerHeading } from '../PlannerHeading.tsx';
+import { PlannerLearn } from '../PlannerLearn.tsx';
 import { PlannerSelect } from '../PlannerSelect.tsx';
 import { PlannerStory } from '../PlannerStory.tsx';
 import { PlannerTable, type PlannerColumn } from '../PlannerTable.tsx';
@@ -191,6 +192,7 @@ export function HindsightResults({
           ? 'It is the past, not a forecast.'
           : 'Computed with prices nobody knew: a ceiling, not a forecast.'}
       </p>
+      <PlannerLearn page="hindsight">Hindsight</PlannerLearn>
       {weights !== null && (
         <ul className={own.weights} aria-label="The weights">
           {weights.map((w) => (

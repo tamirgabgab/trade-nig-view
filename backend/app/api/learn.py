@@ -98,6 +98,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "constant-rates": "Constant rates",
     # What reaches a net goal in a Market plan (CR3, ADR 0278).
     "reaching-a-goal": "Reaching a goal",
+    # The best route in hindsight (Phase MX, MX10, ADR 0289).
+    "hindsight": "Hindsight: the most it could have made",
     # The plan against reality (Phase TY, TY10, ADR 0211).
     "plan-against-reality": "The plan against reality",
     # The withdrawals (Phase J, ADR 0030).

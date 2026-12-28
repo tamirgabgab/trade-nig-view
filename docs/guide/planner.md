@@ -296,6 +296,7 @@ The answer, from the top:
 - Under them, five comparisons of the same plan ([below](#one-thing-changed-at-a-time)), the same plan over other
   periods ([below](#other-periods)), and what was there for somebody who did not know the future
   ([below](#could-it-have-been-known)), each on its own button.
+- How the route is found, with the equations and an example to solve by hand: [Hindsight](learn:hindsight).
 
 ### One thing changed at a time
 
