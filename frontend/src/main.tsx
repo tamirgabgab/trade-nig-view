@@ -42,6 +42,7 @@ const queryClient = new QueryClient({
     mutations: { networkMode: 'always' },
     queries: {
       networkMode: 'always',
+      refetchOnReconnect: true, // off with 'always': what the server could not download is asked again
       staleTime: 60_000,
       refetchOnWindowFocus: false,
       // A server that does not answer is waited for (QW2): what is on the screen stays, and what

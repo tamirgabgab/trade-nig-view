@@ -290,6 +290,34 @@ test('no internet: the server is on this computer, so the pages read and save as
   await expect(dialog).toBeHidden();
   await expect(region.getByRole('combobox', { name: 'Account' })).toContainText('Offline');
   await clearLedger(page);
+
+  // What the server could not download meanwhile is asked again when the internet is back.
+  let down = true;
+  await page.route('**/api/bars?*', (route) =>
+    down
+      ? route.fulfill({
+          status: 502,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            title: 'Provider',
+            status: 502,
+            detail: 'no internet',
+            code: 'x',
+          }),
+        })
+      : route.fallback(),
+  );
+  await page.goto('/#/chart');
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.type('MSFT');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('no internet').first()).toBeVisible({ timeout: 20_000 });
+  down = false;
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(page.getByText('no internet')).toHaveCount(0);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
 });
 
 test('every tab of the portfolio holds its place while it loads: a layout shift under 0.1', async ({
