@@ -28,7 +28,7 @@ export type HindsightList = Schemas['PickListOut'];
 export type HindsightFund = Schemas['FundResponse'];
 type DepositsRequest = Schemas['DepositsIn'];
 
-export function parseHindsight(body: unknown): HindsightResult {
+function parseHindsight(body: unknown): HindsightResult {
   if (
     !isRecord(body) ||
     !isRecord(body['route']) ||

@@ -24,7 +24,7 @@ interface Part {
   under: number[];
 }
 
-export interface Painted {
+interface Painted {
   days: number[];
   total: number[];
   /** Each holding's share of the line by its value, and the shares before it, which it stands on:
@@ -113,7 +113,7 @@ export function largestOf(parts: readonly Part[], length: number): Run[] {
 }
 
 /** A day on which something was done, and what, in words. */
-export interface Deed {
+interface Deed {
   date: string;
   deposit: boolean;
   trade: boolean;

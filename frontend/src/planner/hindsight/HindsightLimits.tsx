@@ -250,7 +250,7 @@ export function Limited({
 }
 
 /** A field with why it cannot be used under it. */
-export function Blockable({
+function Blockable({
   why,
   className,
   children,
