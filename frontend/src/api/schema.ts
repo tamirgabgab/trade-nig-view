@@ -1904,6 +1904,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/hindsight/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Periods
+         * @description A hindsight plan over other periods.
+         */
+        post: operations["hindsight_periods_api_planner_hindsight_periods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/periods/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Periods Job
+         * @description The periods in the background (``/planner/jobs``), one of each kind at a time.
+         */
+        post: operations["hindsight_periods_job_api_planner_hindsight_periods_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/periods/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hindsight Periods Result
+         * @description Background periods' result, or their error as the endpoint would give it.
+         */
+        get: operations["hindsight_periods_result_api_planner_hindsight_periods_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Period
+         * @description One of the periods by itself.
+         */
+        post: operations["hindsight_period_api_planner_hindsight_period_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/period/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hindsight Period Job
+         * @description One period in the background: another one asked for stops it.
+         */
+        post: operations["hindsight_period_job_api_planner_hindsight_period_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/hindsight/period/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hindsight Period Result
+         * @description A background period's result, or its error as the endpoint would give it.
+         */
+        get: operations["hindsight_period_result_api_planner_hindsight_period_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/tax-presets": {
         parameters: {
             query?: never;
@@ -10433,6 +10553,149 @@ export interface components {
             error: string | null;
         };
         /**
+         * CellRequest
+         * @description One period: the plan moved by ``shift`` months until ``until``.
+         */
+        CellRequest: {
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /** Assets */
+            assets: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /**
+             * Deposit Currency
+             * @description Of every deposit; a dollar one is worth its day's rate
+             * @default ILS
+             * @enum {string}
+             */
+            deposit_currency: "USD" | "ILS";
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            buy: components["schemas"]["RhythmIn"];
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            switch: components["schemas"]["RhythmIn"];
+            /**
+             * Least Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            least_months: number;
+            /**
+             * Most Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            most_months: number;
+            /**
+             * @default {
+             *       "split": "one",
+             *       "least_pct": 0,
+             *       "most_pct": 100,
+             *       "shares": [],
+             *       "keep": "money",
+             *       "band_pct": 5,
+             *       "stocks": 0,
+             *       "standing": false,
+             *       "apart_months": 0,
+             *       "invested": false
+             *     }
+             */
+            limits: components["schemas"]["LimitsIn"];
+            /**
+             * @default {
+             *       "source": "rate",
+             *       "rate_pct": 0,
+             *       "spread_pct": 0,
+             *       "deposit": false,
+             *       "managed": true
+             *     }
+             */
+            cash: components["schemas"]["CashIn"];
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0.08,
+             *       "sell_pct": 0.06,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0,
+             *       "least_commission": 0,
+             *       "conversion_pct": 0
+             *     }
+             */
+            costs: components["schemas"]["CostsIn"];
+            /**
+             * Whole Shares
+             * @default false
+             */
+            whole_shares: boolean;
+            /**
+             * @default {
+             *       "base": "nominal"
+             *     }
+             */
+            taxes: components["schemas"]["SaleTaxesIn"];
+            /** Shift */
+            shift: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** CellResponse */
+        CellResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            route: components["schemas"]["HindsightSide"];
+            even: components["schemas"]["HindsightSide"];
+            index: components["schemas"]["HindsightSide"] | null;
+            /**
+             * Timing
+             * @description As the comparison `timing` has them
+             */
+            timing: components["schemas"]["CompareRow"][];
+            /** Actions */
+            actions: components["schemas"]["ActionOut"][];
+        };
+        /**
          * Change
          * @description Another operator, function or output in the block's place.
          */
@@ -11221,10 +11484,10 @@ export interface components {
             taxes: components["schemas"]["SaleTaxesIn"];
             /**
              * Of
-             * @description What was known in advance, a rung at a time; every rhythm and month; the plan without each of its inputs; or its sum put in once and at every rhythm
+             * @description What was known in advance, a rung at a time; every rhythm and month; the plan without each of its inputs; its sum put in once and at every rhythm; or its deposits on their best days
              * @enum {string}
              */
-            of: "ladder" | "often" | "costs" | "schedules";
+            of: "ladder" | "often" | "costs" | "schedules" | "timing";
         };
         /** CompareResponse */
         CompareResponse: {
@@ -11232,7 +11495,7 @@ export interface components {
              * Of
              * @enum {string}
              */
-            of: "ladder" | "often" | "costs" | "schedules";
+            of: "ladder" | "often" | "costs" | "schedules" | "timing";
             /** Rows */
             rows: components["schemas"]["CompareRow"][];
         };
@@ -11240,7 +11503,7 @@ export interface components {
         CompareRow: {
             /**
              * Key
-             * @description The rung (`equal`, `one_stock`, `each_deposit`, `switches`), the months between two decisions or deposits (`0`: once), or the input left out (`plan`: none)
+             * @description The rung (`equal`, `one_stock`, `each_deposit`, `switches`), the months between two decisions or deposits (`0`: once), the input left out (`plan`: none), or when the money comes: `yours`, `on_the_day` (your days, bought on them), `each_best` (each on its best day until the next), `one_best` (all of it on one day)
              */
             key: string;
             /**
@@ -11258,6 +11521,11 @@ export interface components {
              * @description Something else is bought or sold than in the plan itself
              */
             changed: boolean;
+            /**
+             * Days
+             * @description Of its deposits, when they are what changed
+             */
+            days?: string[];
             side: components["schemas"]["HindsightSide"];
         };
         /** ComputeRequest */
@@ -28873,6 +29141,172 @@ export interface components {
              */
             limit?: number | null;
         };
+        /** PeriodOut */
+        PeriodOut: {
+            /**
+             * Shift
+             * @description Months from the plan's own start
+             */
+            shift: number;
+            /**
+             * Years
+             * @description Null: the plan's own length
+             */
+            years: number | null;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Trading
+             * @description The stocks that trade on its first day
+             */
+            trading: number;
+            route: components["schemas"]["SumOut"];
+            even: components["schemas"]["SumOut"];
+        };
+        /** PeriodsRequest */
+        PeriodsRequest: {
+            /** Deposits */
+            deposits?: components["schemas"]["DepositIn"][];
+            /** Recurring */
+            recurring?: components["schemas"]["EveryIn"][];
+            /**
+             * End
+             * @description Null: the last day with prices
+             */
+            end?: string | null;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /** Assets */
+            assets: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /**
+             * Deposit Currency
+             * @description Of every deposit; a dollar one is worth its day's rate
+             * @default ILS
+             * @enum {string}
+             */
+            deposit_currency: "USD" | "ILS";
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            buy: components["schemas"]["RhythmIn"];
+            /**
+             * @default {
+             *       "every_months": 12,
+             *       "month": 1,
+             *       "deposits": false
+             *     }
+             */
+            switch: components["schemas"]["RhythmIn"];
+            /**
+             * Least Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            least_months: number;
+            /**
+             * Most Months
+             * @description A stock is held (0: no limit)
+             * @default 0
+             */
+            most_months: number;
+            /**
+             * @default {
+             *       "split": "one",
+             *       "least_pct": 0,
+             *       "most_pct": 100,
+             *       "shares": [],
+             *       "keep": "money",
+             *       "band_pct": 5,
+             *       "stocks": 0,
+             *       "standing": false,
+             *       "apart_months": 0,
+             *       "invested": false
+             *     }
+             */
+            limits: components["schemas"]["LimitsIn"];
+            /**
+             * @default {
+             *       "source": "rate",
+             *       "rate_pct": 0,
+             *       "spread_pct": 0,
+             *       "deposit": false,
+             *       "managed": true
+             *     }
+             */
+            cash: components["schemas"]["CashIn"];
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0.08,
+             *       "sell_pct": 0.06,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0,
+             *       "least_commission": 0,
+             *       "conversion_pct": 0
+             *     }
+             */
+            costs: components["schemas"]["CostsIn"];
+            /**
+             * Whole Shares
+             * @default false
+             */
+            whole_shares: boolean;
+            /**
+             * @default {
+             *       "base": "nominal"
+             *     }
+             */
+            taxes: components["schemas"]["SaleTaxesIn"];
+            /**
+             * Of
+             * @description Every start by years and length, or the plan's own length from every month
+             * @enum {string}
+             */
+            of: "map" | "starts";
+        };
+        /** PeriodsResponse */
+        PeriodsResponse: {
+            /**
+             * Of
+             * @enum {string}
+             */
+            of: "map" | "starts";
+            /** Stocks */
+            stocks: number;
+            /**
+             * Periods
+             * @description Those that could run, by start and then length
+             */
+            periods: components["schemas"]["PeriodOut"][];
+            /**
+             * Separate
+             * @description About how many of the starts do not overlap (`starts` alone)
+             */
+            separate: number | null;
+        };
         /**
          * Pin
          * @description What a block takes: a wire from another block, or a value written in the rule. In a draft it
@@ -37354,6 +37788,24 @@ export interface components {
             /** Watchlist */
             watchlist?: string | null;
         };
+        /** SumOut */
+        SumOut: {
+            /**
+             * Final
+             * @description Shekels, net of every cost and tax
+             */
+            final: number;
+            /**
+             * Yearly
+             * @description The equivalent yearly return, net
+             */
+            yearly: number | null;
+            /**
+             * Yearly Real
+             * @description The same, after the CPI
+             */
+            yearly_real: number | null;
+        };
         /** Summary */
         Summary: {
             /** Deposited */
@@ -45718,6 +46170,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_periods_api_planner_hindsight_periods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_periods_job_api_planner_hindsight_periods_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_periods_result_api_planner_hindsight_periods_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_period_api_planner_hindsight_period_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CellRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CellResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_period_job_api_planner_hindsight_period_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CellRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hindsight_period_result_api_planner_hindsight_period_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CellResponse"];
                 };
             };
             /** @description Validation Error */

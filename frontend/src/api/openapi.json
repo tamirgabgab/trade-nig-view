@@ -5593,6 +5593,260 @@
         }
       }
     },
+    "/api/planner/hindsight/periods": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Periods",
+        "description": "A hindsight plan over other periods.",
+        "operationId": "hindsight_periods_api_planner_hindsight_periods_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeriodsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/periods/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Periods Job",
+        "description": "The periods in the background (``/planner/jobs``), one of each kind at a time.",
+        "operationId": "hindsight_periods_job_api_planner_hindsight_periods_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeriodsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/periods/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Periods Result",
+        "description": "Background periods' result, or their error as the endpoint would give it.",
+        "operationId": "hindsight_periods_result_api_planner_hindsight_periods_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/period": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Period",
+        "description": "One of the periods by itself.",
+        "operationId": "hindsight_period_api_planner_hindsight_period_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CellResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/period/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Period Job",
+        "description": "One period in the background: another one asked for stops it.",
+        "operationId": "hindsight_period_job_api_planner_hindsight_period_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/hindsight/period/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Hindsight Period Result",
+        "description": "A background period's result, or its error as the endpoint would give it.",
+        "operationId": "hindsight_period_result_api_planner_hindsight_period_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CellResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/tax-presets": {
       "get": {
         "tags": [
@@ -26762,6 +27016,239 @@
         ],
         "title": "Cell"
       },
+      "CellRequest": {
+        "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/EveryIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null: the last day with prices"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Assets"
+          },
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
+          "deposit_currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "ILS"
+            ],
+            "title": "Deposit Currency",
+            "description": "Of every deposit; a dollar one is worth its day's rate",
+            "default": "ILS"
+          },
+          "buy": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "switch": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "least_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Least Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "most_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Most Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsIn",
+            "default": {
+              "split": "one",
+              "least_pct": 0.0,
+              "most_pct": 100.0,
+              "shares": [],
+              "keep": "money",
+              "band_pct": 5.0,
+              "stocks": 0,
+              "standing": false,
+              "apart_months": 0,
+              "invested": false
+            }
+          },
+          "cash": {
+            "$ref": "#/components/schemas/CashIn",
+            "default": {
+              "source": "rate",
+              "rate_pct": 0.0,
+              "spread_pct": 0.0,
+              "deposit": false,
+              "managed": true
+            }
+          },
+          "costs": {
+            "$ref": "#/components/schemas/CostsIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.08,
+              "sell_pct": 0.06,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0,
+              "least_commission": 0.0,
+              "conversion_pct": 0.0
+            }
+          },
+          "whole_shares": {
+            "type": "boolean",
+            "title": "Whole Shares",
+            "default": false
+          },
+          "taxes": {
+            "$ref": "#/components/schemas/SaleTaxesIn",
+            "default": {
+              "base": "nominal"
+            }
+          },
+          "shift": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": -1200.0,
+            "title": "Shift"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets",
+          "shift",
+          "until"
+        ],
+        "title": "CellRequest",
+        "description": "One period: the plan moved by ``shift`` months until ``until``."
+      },
+      "CellResponse": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "route": {
+            "$ref": "#/components/schemas/HindsightSide"
+          },
+          "even": {
+            "$ref": "#/components/schemas/HindsightSide"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HindsightSide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timing": {
+            "items": {
+              "$ref": "#/components/schemas/CompareRow"
+            },
+            "type": "array",
+            "title": "Timing",
+            "description": "As the comparison `timing` has them"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionOut"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "route",
+          "even",
+          "index",
+          "timing",
+          "actions"
+        ],
+        "title": "CellResponse"
+      },
       "Change": {
         "properties": {
           "block": {
@@ -28339,10 +28826,11 @@
               "ladder",
               "often",
               "costs",
-              "schedules"
+              "schedules",
+              "timing"
             ],
             "title": "Of",
-            "description": "What was known in advance, a rung at a time; every rhythm and month; the plan without each of its inputs; or its sum put in once and at every rhythm"
+            "description": "What was known in advance, a rung at a time; every rhythm and month; the plan without each of its inputs; its sum put in once and at every rhythm; or its deposits on their best days"
           }
         },
         "type": "object",
@@ -28360,7 +28848,8 @@
               "ladder",
               "often",
               "costs",
-              "schedules"
+              "schedules",
+              "timing"
             ],
             "title": "Of"
           },
@@ -28384,7 +28873,7 @@
           "key": {
             "type": "string",
             "title": "Key",
-            "description": "The rung (`equal`, `one_stock`, `each_deposit`, `switches`), the months between two decisions or deposits (`0`: once), or the input left out (`plan`: none)"
+            "description": "The rung (`equal`, `one_stock`, `each_deposit`, `switches`), the months between two decisions or deposits (`0`: once), the input left out (`plan`: none), or when the money comes: `yours`, `on_the_day` (your days, bought on them), `each_best` (each on its best day until the next), `one_best` (all of it on one day)"
           },
           "month": {
             "anyOf": [
@@ -28407,6 +28896,15 @@
             "type": "boolean",
             "title": "Changed",
             "description": "Something else is bought or sold than in the plan itself"
+          },
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Of its deposits, when they are what changed"
           },
           "side": {
             "$ref": "#/components/schemas/HindsightSide"
@@ -67014,6 +67512,276 @@
         ],
         "title": "PendingOut"
       },
+      "PeriodOut": {
+        "properties": {
+          "shift": {
+            "type": "integer",
+            "title": "Shift",
+            "description": "Months from the plan's own start"
+          },
+          "years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years",
+            "description": "Null: the plan's own length"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "trading": {
+            "type": "integer",
+            "title": "Trading",
+            "description": "The stocks that trade on its first day"
+          },
+          "route": {
+            "$ref": "#/components/schemas/SumOut"
+          },
+          "even": {
+            "$ref": "#/components/schemas/SumOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shift",
+          "years",
+          "start",
+          "end",
+          "trading",
+          "route",
+          "even"
+        ],
+        "title": "PeriodOut"
+      },
+      "PeriodsRequest": {
+        "properties": {
+          "deposits": {
+            "items": {
+              "$ref": "#/components/schemas/DepositIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Deposits"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/EveryIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recurring"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null: the last day with prices"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Assets"
+          },
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
+          "deposit_currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "ILS"
+            ],
+            "title": "Deposit Currency",
+            "description": "Of every deposit; a dollar one is worth its day's rate",
+            "default": "ILS"
+          },
+          "buy": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "switch": {
+            "$ref": "#/components/schemas/RhythmIn",
+            "default": {
+              "every_months": 12,
+              "month": 1,
+              "deposits": false
+            }
+          },
+          "least_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Least Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "most_months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Most Months",
+            "description": "A stock is held (0: no limit)",
+            "default": 0
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsIn",
+            "default": {
+              "split": "one",
+              "least_pct": 0.0,
+              "most_pct": 100.0,
+              "shares": [],
+              "keep": "money",
+              "band_pct": 5.0,
+              "stocks": 0,
+              "standing": false,
+              "apart_months": 0,
+              "invested": false
+            }
+          },
+          "cash": {
+            "$ref": "#/components/schemas/CashIn",
+            "default": {
+              "source": "rate",
+              "rate_pct": 0.0,
+              "spread_pct": 0.0,
+              "deposit": false,
+              "managed": true
+            }
+          },
+          "costs": {
+            "$ref": "#/components/schemas/CostsIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.08,
+              "sell_pct": 0.06,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0,
+              "least_commission": 0.0,
+              "conversion_pct": 0.0
+            }
+          },
+          "whole_shares": {
+            "type": "boolean",
+            "title": "Whole Shares",
+            "default": false
+          },
+          "taxes": {
+            "$ref": "#/components/schemas/SaleTaxesIn",
+            "default": {
+              "base": "nominal"
+            }
+          },
+          "of": {
+            "type": "string",
+            "enum": [
+              "map",
+              "starts"
+            ],
+            "title": "Of",
+            "description": "Every start by years and length, or the plan's own length from every month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets",
+          "of"
+        ],
+        "title": "PeriodsRequest"
+      },
+      "PeriodsResponse": {
+        "properties": {
+          "of": {
+            "type": "string",
+            "enum": [
+              "map",
+              "starts"
+            ],
+            "title": "Of"
+          },
+          "stocks": {
+            "type": "integer",
+            "title": "Stocks"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/PeriodOut"
+            },
+            "type": "array",
+            "title": "Periods",
+            "description": "Those that could run, by start and then length"
+          },
+          "separate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Separate",
+            "description": "About how many of the starts do not overlap (`starts` alone)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "of",
+          "stocks",
+          "periods",
+          "separate"
+        ],
+        "title": "PeriodsResponse"
+      },
       "Pin": {
         "properties": {
           "block": {
@@ -85536,6 +86304,46 @@
         ],
         "title": "StudySet",
         "description": "The symbols: some by name (one, a list, a group of ETFs), a watchlist, the trading\nuniverse or QB4's research universe (daily bars only, its members point in time)."
+      },
+      "SumOut": {
+        "properties": {
+          "final": {
+            "type": "number",
+            "title": "Final",
+            "description": "Shekels, net of every cost and tax"
+          },
+          "yearly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly",
+            "description": "The equivalent yearly return, net"
+          },
+          "yearly_real": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Real",
+            "description": "The same, after the CPI"
+          }
+        },
+        "type": "object",
+        "required": [
+          "final",
+          "yearly",
+          "yearly_real"
+        ],
+        "title": "SumOut"
       },
       "Summary": {
         "properties": {

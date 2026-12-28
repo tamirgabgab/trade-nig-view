@@ -174,16 +174,8 @@ def find(plan: Plan, cpi: CpiPath, at: Nodes | None = None) -> Route:
     keep = 1.0 - plan.conversion
     cash, later = cash_legs(plan, at, cpi)
     credit = later * max(plan.taxes.gains, plan.taxes.dividend) / keep**2
-    shape = (len(at.buys), len(at.sells))
-    # In shekels and in dollars, as the search takes them and with every loss given back.
-    taken = Market.empty(shape), Market.empty(shape)
-    most = Market.empty(shape), Market.empty(shape)
-    for a, asset in enumerate(plan.assets):
-        leg = legs(asset, at.days, at.buys, at.sells, fees=plan.fees, taxes=plan.taxes, cpi=cpi)
-        can = held_long(plan, asset, at)
-        leg = Legs(np.where(can, leg.net, 0.0), np.where(can, leg.loss, 0.0))
-        taken[asset.foreign].add(a, leg)
-        most[asset.foreign].add(a, leg, credit)
+    # As the search takes them and with every loss given back.
+    taken, most = markets(plan, at, cpi, 0.0, credit)
     values = solve(cash, *taken, at.buys, at.sells, keep)
     high = solve(cash, *most, at.buys, at.sells, keep)
     final, holdings, orders = _follow(values, plan, at, cash, taken)
@@ -195,6 +187,19 @@ def find(plan: Plan, cpi: CpiPath, at: Nodes | None = None) -> Route:
         orders=orders,
         in_order=in_order(holdings),
     )
+
+
+def markets(plan: Plan, at: Nodes, cpi: CpiPath, *credits: float) -> list[tuple[Market, Market]]:
+    """The best legs in shekels and in dollars, once for each worth of a loss."""
+    shape = (len(at.buys), len(at.sells))
+    out = [(Market.empty(shape), Market.empty(shape)) for _ in credits]
+    for a, asset in enumerate(plan.assets):
+        leg = legs(asset, at.days, at.buys, at.sells, fees=plan.fees, taxes=plan.taxes, cpi=cpi)
+        can = held_long(plan, asset, at)
+        leg = Legs(np.where(can, leg.net, 0.0), np.where(can, leg.loss, 0.0))
+        for pair, credit in zip(out, credits, strict=True):
+            pair[asset.foreign].add(a, leg, credit)
+    return out
 
 
 def held_long(plan: Plan, asset: AssetData, at: Nodes) -> npt.NDArray[np.bool_]:

@@ -30,32 +30,39 @@ from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.hindsight import compare
 from app.hindsight.spec import Plan
+from app.hindsight.timing import Rate, in_shekels
 from app.macro.service import MacroService
 from app.models.settings import Planner
 from app.planner.data import Macro, cpi_path, rate_on
-from app.planner.deposits import day_number
+from app.planner.deposits import EPOCH, day_number
 from app.planner.market import PlanError
 
 router = APIRouter(tags=["planner"])
 
-Of = Literal["ladder", "often", "costs", "schedules"]
+Of = Literal["ladder", "often", "costs", "schedules", "timing"]
 
 
 class CompareRequest(HindsightRequest):
     of: Of = Field(
         description="What was known in advance, a rung at a time; every rhythm and month; the plan "
-        "without each of its inputs; or its sum put in once and at every rhythm"
+        "without each of its inputs; its sum put in once and at every rhythm; or its deposits "
+        "on their best days"
     )
 
 
 class CompareRow(BaseModel):
     key: str = Field(
         description="The rung (`equal`, `one_stock`, `each_deposit`, `switches`), the months "
-        "between two decisions or deposits (`0`: once), or the input left out (`plan`: none)"
+        "between two decisions or deposits (`0`: once), the input left out (`plan`: none), or "
+        "when the money comes: `yours`, `on_the_day` (your days, bought on them), `each_best` "
+        "(each on its best day until the next), `one_best` (all of it on one day)"
     )
     month: int | None = Field(description="The calendar month decisions fall in; null: none")
     switches: bool = Field(description="Stocks may be switched")
     changed: bool = Field(description="Something else is bought or sold than in the plan itself")
+    days: list[dt.date] = Field(
+        default_factory=list[dt.date], description="Of its deposits, when they are what changed"
+    )
     side: HindsightSide
 
 
@@ -100,18 +107,30 @@ def run_compare(
             rows = compare.often(plan, cpi, part)
         elif body.of == "costs":
             rows = compare.costs(plan, cpi, part, undollared=_undollared(body, got))
-        else:
+        elif body.of == "schedules":
             rows = compare.schedules(plan, cpi, part)
-    names = [a.symbol for a in plan.assets]
+        else:
+            rows = compare.timing(plan, cpi, part, rate_of(body, got))
     return CompareResponse(
-        of=body.of,
-        rows=[
-            CompareRow(
-                key=r.key, month=r.month, switches=r.switches, changed=r.changed,
-                side=side(r.done, cpi, names),
-            )
-            for r in rows
-        ],
+        of=body.of, rows=[row_of(r, got, days=body.of == "timing") for r in rows]
+    )
+
+
+def rate_of(body: HindsightRequest, got: Ready) -> Rate:
+    """A deposit in dollars is worth its own day's rate, wherever it is moved to."""
+    fx = got.fx
+    if body.deposit_currency == "ILS" or not body.use_fx or fx is None:
+        return in_shekels
+    return fx.on
+
+
+def row_of(row: compare.Row, got: Ready, *, days: bool) -> CompareRow:
+    done = row.done
+    put = done.days[done.deposits > 0.0] if days else done.days[:0]
+    return CompareRow(
+        key=row.key, month=row.month, switches=row.switches, changed=row.changed,
+        days=[EPOCH + dt.timedelta(days=int(d)) for d in put],
+        side=side(done, got.cpi, [a.symbol for a in got.plan.assets]),
     )  # fmt: skip
 
 

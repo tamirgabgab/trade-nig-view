@@ -21,6 +21,11 @@ dollar moves both ways: these have no floor. The best days have the calendar bes
 
 **The same sum put in another way:** once, or evenly every 1, 3, 6 or 12 months from the first
 deposit until the end.
+
+**When to deposit** (MX6, ADR 0285): the same sums, each on its best day until the next one comes,
+and all of them on the one best day (``timing``). Those buy on the day the money arrives, so the
+plan that does so on its own days stands between. The days are no proof of the most, so the plan's
+own are a floor. The best days of trade leave nothing to a deposit's day: such a plan is alone.
 """
 
 from __future__ import annotations
@@ -35,6 +40,7 @@ from app.hindsight.route import Route
 from app.hindsight.search import search
 from app.hindsight.spec import Limits, Plan, Rhythm
 from app.hindsight.split import even_split
+from app.hindsight.timing import Rate, best_days, in_shekels
 from app.planner.capital_gains import LossRules
 from app.planner.deposits import Deposit, add_months
 from app.planner.inflation import CpiPath
@@ -235,3 +241,22 @@ def schedules(plan: Plan, cpi: CpiPath, tick: Tick) -> list[Row]:
         Row(str(every), _run(replace(plan, deposits=deposits), cpi, part)[1])
         for (every, deposits), part in zip(plans, _parts(tick, len(plans)), strict=True)
     ]
+
+
+def timing(plan: Plan, cpi: CpiPath, tick: Tick, rate: Rate = in_shekels) -> list[Row]:
+    if plan.limits.apart:
+        return [Row("yours", _run(plan, cpi, tick)[1])]
+    # A standing order buys on every deposit's day already.
+    now = plan.limits.standing or plan.buy.deposits
+    ready = plan if now else replace(plan, buy=replace(plan.buy, deposits=True))
+    each, one = best_days(ready, cpi, rate)
+    ticks = _parts(tick, 4)
+    rows = [Row("yours", _run(plan, cpi, next(ticks))[1])]
+    if not now:
+        done = _run(ready, cpi, next(ticks))[1]
+        rows.append(Row("on_the_day", max(done, rows[0].done, key=lambda x: x.final)))
+    own = rows[-1].done
+    for (key, deposits), part in zip([("each_best", each), ("one_best", one)], ticks, strict=False):
+        done = _run(replace(ready, deposits=deposits), cpi, part)[1]
+        rows.append(Row(key, max(done, own, key=lambda x: x.final)))
+    return rows

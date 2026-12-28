@@ -601,7 +601,7 @@ def _instead(assets: Sequence[AssetData], day: int, until: int) -> InsteadOut | 
     return InsteadOut(symbol=symbol, change=change, until=_date(until))
 
 
-def _actions(done: Replay, plan: Plan, best: Route) -> list[ActionOut]:
+def actions_of(done: Replay, plan: Plan, best: Route) -> list[ActionOut]:
     """The replay's actions, and a row for each decision that did nothing."""
     names = [a.symbol for a in plan.assets]
     at = nodes(plan)
@@ -811,6 +811,18 @@ def refusals() -> Generator[None]:
 
 
 @dataclass(frozen=True, slots=True)
+class Prices:
+    """The stocks of a request with all of their history, and the dollar."""
+
+    loaded: list[LoadedAsset]
+    fx: FxSeries | None
+    dollars: bool
+    warnings: list[str]
+    #: The last day with prices.
+    known: dt.date
+
+
+@dataclass(frozen=True, slots=True)
 class Ready:
     """A request read: its plan on the real prices, and what the answer says of them."""
 
@@ -823,15 +835,19 @@ class Ready:
     warnings: list[str]
 
 
-def ready(
-    body: HindsightRequest, service: BarService, macro: Macro, universe: Universe, tick: Tick
-) -> Ready:
+def _first(body: DepositsIn) -> dt.date:
     starts = [d.date for d in body.deposits] + [r.start for r in body.recurring]
     if not starts:
         raise PlanError("A plan needs at least one deposit")
+    return min(starts)
+
+
+def prices(
+    body: HindsightRequest, service: BarService, macro: Macro, universe: Universe, tick: Tick
+) -> Prices:
+    first = _first(body)
     if len({a.symbol.strip().upper() for a in body.assets}) < len(body.assets):
         raise PlanError("A stock is in the list twice")
-    first = min(starts)
     loaded, fx, warnings = load_mix(
         body.model_copy(update={"fx_source": body.fx_source or "boi"}),
         service, macro, universe, day_number(first), tick,
@@ -839,11 +855,24 @@ def ready(
     dollars = fx is not None or any(x.info.currency == "USD" for x in loaded)
     if fx is None and (body.use_fx or body.deposit_currency == "USD"):
         fx = _rate(body, service, macro, universe, warnings)
-    assets = [x.data for x in loaded]
-    known = _date(int(open_days(assets)[-1]))
-    end = min(body.end or known, known)
-    if body.end is not None and body.end > known:
-        warnings.append(f"The plan ends on {known}, the last day with prices")
+    return Prices(
+        loaded, fx, dollars, warnings, _date(int(open_days([x.data for x in loaded])[-1]))
+    )
+
+
+def ready(
+    body: HindsightRequest, service: BarService, macro: Macro, universe: Universe, tick: Tick
+) -> Ready:
+    return plan_on(body, prices(body, service, macro, universe, tick), macro)
+
+
+def plan_on(body: HindsightRequest, got: Prices, macro: Macro) -> Ready:
+    """The plan of ``body`` on prices already read."""
+    first, fx, warnings = _first(body), got.fx, [*got.warnings]
+    assets = [x.data for x in got.loaded]
+    end = min(body.end or got.known, got.known)
+    if body.end is not None and body.end > got.known:
+        warnings.append(f"The plan ends on {got.known}, the last day with prices")
     if end <= first:
         raise PlanError("The end date must be after the first deposit", "sell")
     cpi = cpi_path(inflation_spec(body.inflation), day_number(first), day_number(end), macro)
@@ -859,8 +888,8 @@ def ready(
         body.least_months, body.most_months, body.limits.limits([a.symbol for a in assets]),
     )  # fmt: skip
     check(plan)
-    warnings += _about(loaded, day_number(first), day_number(end))
-    return Ready(plan, cpi, first, fx, losses, dollars, warnings)
+    warnings += _about(got.loaded, day_number(first), day_number(end))
+    return Ready(plan, cpi, first, fx, losses, got.dollars, warnings)
 
 
 def run_hindsight(
@@ -894,14 +923,14 @@ def _run(
             "account counts them: another route may leave a little more"
         )
     even = replay(plan, even_split(plan), cpi, lambda share: tick(0.8 + 0.1 * share))
-    index = _index(plan, body, service, universe, cpi, fx, warnings)
+    index = index_of(plan, body, service, universe, cpi, fx, warnings)
     without = None
     if plan.limits.apart:
         without = replay(plan, calendar(plan, cpi).orders, cpi)
     elif plan.limits.any or plan.least_months or plan.most_months:
         free = replace(plan, limits=Limits(), least_months=0, most_months=0)
         without = replay(free, find(free, cpi).orders, cpi)
-    actions = _actions(done, plan, best)
+    actions = actions_of(done, plan, best)
     tick(1.0)
     bound = None if plan.whole_shares or best.bound is None else max(best.bound, done.final)
     exact = bound is not None and done.final >= bound * (1.0 - SAME)
@@ -961,7 +990,7 @@ def _rate(
         return None
 
 
-def _index(
+def index_of(
     plan: Plan, body: HindsightRequest, service: BarService, universe: Universe, cpi: CpiPath,
     fx: FxSeries | None, warnings: list[str],
 ) -> Replay | None:  # fmt: skip
