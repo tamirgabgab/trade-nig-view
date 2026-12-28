@@ -221,7 +221,7 @@ vi.mock('lightweight-charts', () => ({
   CandlestickSeries: { kind: 'Candlestick' },
   HistogramSeries: { kind: 'Histogram' },
   LineSeries: { kind: 'Line' },
-  LineStyle: { Dashed: 2 },
+  LineStyle: { Dotted: 1, Dashed: 2 },
   LineType: { Simple: 0, WithSteps: 1 },
   PriceScaleMode: { Normal: 0, Logarithmic: 1, Percentage: 2, IndexedTo100: 3 },
   ColorType: { Solid: 'solid' },
@@ -557,7 +557,12 @@ describe('ChartEngine', () => {
       { price: 99, title: 'IBI cost' },
     ]);
     expect(candles.priceLines).toEqual([
-      expect.objectContaining({ price: 101.5, title: 'Leumi cost', axisLabelVisible: true }),
+      expect.objectContaining({
+        price: 101.5,
+        title: 'Leumi cost',
+        axisLabelVisible: true,
+        lineStyle: 1, // LineStyle.Dotted
+      }),
       expect.objectContaining({ price: 99, title: 'IBI cost' }),
     ]);
     chart.setChartType('line');

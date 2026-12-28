@@ -1,6 +1,6 @@
 # The interface steps still open after the triage of 2026-12-28
 
-420 of the 535 `[ממשק]` steps of `HANDOFF.md` are not wholly asserted by a test. What is missing in each, and whether a script on the
+402 of the 535 `[ממשק]` steps of `HANDOFF.md` are not wholly asserted by a test. What is missing in each, and whether a script on the
 E2E data can check it (`script`) or a person has to look (`eye`). A step is closed when a test asserts what is missing. Notes say where the step, not the code, is outdated.
 
 | Step | How | Missing | Note |
@@ -300,24 +300,6 @@ E2E data can check it (`script`) or a person has to look (`eye`). A step is clos
 | 1496 | script | Day note with a day already picked in the calendar opens that day's note (JournalPanel.tsx:94), not today's. |  |
 | 1499 | script | The Unkeep button on screen (its API is held); line A full and line B dashed. |  |
 | 1502 | script | The report also holds the equity chart with its drawdown strip, the five deepest drawdowns, the rolling Sharpe and volatility and the months; from a dark theme; the charts are vector in the PDF; a plain Ctrl+P prints the screen. | The test already makes the PDF with page.pdf(), so a script can read the rest; the browser's own print dialog needs Windows only for a look. |
-| 1523 | script | Alt+Shift+9 and Ctrl+K "Open portfolio" open the page; the dialog shows "An account named Brokerage exists" for a second one. |  |
-| 1524 | script | The tag Closed with its hover in the Transactions table; the refused delete of the second buy said on screen with the sale's number. |  |
-| 1527 | script | With another file the saved mapping is picked from "Saved mapping" and maps it; the button Undo import in the Imports list (the tests use the toast's Undo) and its refusal on screen. |  |
-| 1529 | script | The chart's two lines by name, "Value (ILS)" and "Put in", and the warning of cash below 0 on screen for a ledger with no deposit; the columns From the prices / From the dollar gone in USD. |  |
-| 1531 | script | Remove basket on screen puts the fixed value between the balances back; after the save the chart's value moves with SPY and the dollar (held in the backend only). |  |
-| 1532 | script | A second price on the same day replaces the first; "Used as" reads "A check" on screen for an account with securities. |  |
-| 1533 | script | The dialog opened again shows the saved 10 and 0.1. | The dialog has two more fields since RM: Israel's tax at a sale, and A US broker holds it. |
-| 1534 | script | By Sector: a security with no sector is in the row Unclassified (allocation.py:124); no test reads it. |  |
-| 1536 | script | asserted below the screen only | Outdated text: the "documented limit" is partly gone; the plan's tax now counts what the year already realized (test_a_sales_tax_counts_what_the_year_already_realized). |
-| 1537 | script | The table "Each holding's part" on screen, its parts adding up to the VaR. | There are seven rules today, not five: Drift and US assets were added since (test_the_risk_lists_its_rules). |
-| 1538 | script | On screen: the dividends by month under "By month"; the Remove button of the carried loss takes it out of 2025. |  |
-| 1539 | script | On the drawn chart: green and red arrows and the dotted line (ChartEngine.ts:1105); a click on Object tree › Markers › My real trades and cost (held only for the Calendar events group, chart-marks.spec.ts). |  |
-| 1540 | script | On screen: Rename, Add a section, Delete and + are off with their reason, prices and columns fill in, the Scan runs over the list; the copy keeps a symbol sold later in the ledger. | A symbol sold in full leaves the account's list: asserted (BBB in the first test). |
-| 1544 | script | Run on the plan filled from a real ledger; the amount in the message. |  |
-| 1546 | script | The chart of the net worth against the portfolio alone; the choice "The Planner's Home tab" takes the tab's apartment as it is. |  |
-| 1548 | script | The starting numbers shown in the fields: Smallest trade 1,000, Largest fee 1, and the thresholds 70, 40, 30 and 60 (20 and the VaR level 95 are asserted through the Risk tab). | The step is partly outdated: since RM0 "Capital gain" is in Settings › Tax (frontend/src/components/settingsIndex.ts: Capital gain, tax), not in Rebalancing plan. The section also gained "A group farther from its target than", Messages, Theses and Goals. Every field name is held by the guide walk. |
-| 1549 | script | VaR level 99 makes the VaR on the Risk tab larger at once; One holding above 90 turns Largest holding to Within. | Capital gain is now in Settings › Tax and is put back by that section's Reset section, not by Portfolio's. |
-| 1551 | script | On screen: the options of Into (they are the API's tradable accounts), and the words of the delete question ("...and the targets by account if they name it"). | Every rule is asserted in the API; the text is in frontend/src/portfolio/PortfolioPage.tsx. |
 | 1252 | script | Copy image puts the same picture on the clipboard; no crosshair in the image while the pointer is on the chart (Alt+S). | The line in the image, still selected, without its handles, is asserted. |
 | 1253 | script | the whole step | The code leaves the draft and the replay pick out of the image; no test takes a picture in the middle of a drawing or of a replay pick. Comparing two PNGs, as drawings.spec does, would do it. |
 | 1267 | script | Each rail button's tooltip shows whole on its left; the mouse wheel scrolls the rail when many buttons are pinned. | The step is partly outdated: since UT2 the default rail fits 1280×800 with nothing to scroll (rail.spec asserts 0 px); it scrolls only with more buttons pinned. |

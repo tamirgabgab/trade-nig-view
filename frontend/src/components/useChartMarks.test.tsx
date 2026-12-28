@@ -193,11 +193,11 @@ it("draws each real account's buys and sells and its cost line, but not a hidden
     expect(result.current.marks.filter((m) => m.id.startsWith('real:'))).toHaveLength(4);
   });
   const real = result.current.marks.filter((m) => m.id.startsWith('real:'));
-  expect(real.map((m) => [m.id, m.index, m.shape, m.price])).toEqual([
-    ['real:1:0', 1, 'arrowUp', 99.5],
-    ['real:1:1', 3, 'arrowDown', 101],
-    ['real:3:0', 1, 'arrowUp', 99.5],
-    ['real:3:1', 3, 'arrowDown', 101],
+  expect(real.map((m) => [m.id, m.index, m.shape, m.tone, m.price])).toEqual([
+    ['real:1:0', 1, 'arrowUp', 'up', 99.5],
+    ['real:1:1', 3, 'arrowDown', 'down', 101],
+    ['real:3:0', 1, 'arrowUp', 'up', 99.5],
+    ['real:3:1', 3, 'arrowDown', 'down', 101],
   ]);
   expect(result.current.costs).toEqual([{ price: 99.5, title: 'Leumi cost' }]);
   // The axis would say what Hide amounts hides in Holdings (QW7).
