@@ -109,8 +109,12 @@ class ResearchUniverse:
         nasdaq = [
             by_symbol.get(ticker)
             or trading.resolve(ticker)
-            or _info(ticker, (ticker, name, "", "", "")).model_copy(update={"exchange": "NASDAQ"})
-            for ticker, name in (_rows(path, ("ticker", "name")) if path.exists() else [])
+            or _info(ticker, (ticker, name, "", "", "")).model_copy(
+                update={"exchange": "NASDAQ", "group": industry}
+            )
+            for ticker, name, industry in (
+                _rows(path, ("ticker", "name", "industry")) if path.exists() else []
+            )
         ]
         return cls(members, etfs, as_of, nasdaq, _as_of(path) if nasdaq else None)
 

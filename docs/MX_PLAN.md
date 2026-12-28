@@ -1,7 +1,7 @@
 # Phase MX — Hindsight: what the best decisions would have earned (plan)
 
-- Status: **MX1, MX2, MX3a, MX3b, MX4, MX5 and MX6 done** (2026-12-28, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
-  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md), [0284](adr/0284-one-thing-changed-at-a-time.md) and [0285](adr/0285-other-periods-and-the-best-days-to-deposit.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs, other periods. Next: MX7, could it have been known.
+- Status: **MX1, MX2, MX3a, MX3b, MX4, MX5, MX6 and MX7 done** (2026-12-28, ADR [0279](adr/0279-the-best-route-in-hindsight.md), [0280](adr/0280-the-replay-of-a-route-day-by-day.md),
+  [0281](adr/0281-the-hindsight-tab.md), [0282](adr/0282-the-money-over-time-and-between-deposits.md), [0283](adr/0283-the-limits-and-the-weights-of-the-portfolio.md), [0284](adr/0284-one-thing-changed-at-a-time.md), [0285](adr/0285-other-periods-and-the-best-days-to-deposit.md) and [0286](adr/0286-could-it-have-been-known.md)): the search, the replay, the Planner's Hindsight tab, its pictures, the limits and the weights, the ladder and the inputs, other periods, could it have been known. Next: MX8, your own plan against the best; MX7b, every stock of an index as it was on each day, waits for the user.
 - Asked for by the user on 2026-12-27: choose a group of stocks, a period and the constraints, type the amounts, and see the way
   that would have left the most money, net of capital-gains tax and inflation; then the same over other lengths and other periods.
   Later the same day: a limit on **how often one may decide** (buy once a year, or once in half a year), the best algorithm for
@@ -357,7 +357,10 @@ MX7 answer whether it means anything. MX8 can run any time after MX3b. MX4 can r
 - Added by the user: the best days to deposit (`timing.py`), for the run and for each cell. They matter only for money that buys on the day it comes; in the plan, waiting in cash is never worse than coming later.
 - The user's answers: the deposits move with the start and are cut at the end, in the same shekels; a cell opens a short view; the map is painted by the gap or by the real return.
 
-### MX7 — could it have been known
+### MX7 — could it have been known (done 2026-12-28, ADR 0286)
+- `known.py`, `repeat.py`, `POST /planner/hindsight/known` and `HindsightKnown.tsx`; `HindsightPicker.tsx` and `GET /planner/hindsight/lists`.
+- The user's answers: their own list now, with stocks picked from the S&P 500 and the Nasdaq-100 and whole ETFs; the look-back is typed; random routes and the rules may hold cash, unless it is unticked.
+- **MX7b, later:** the last item below, every member of an index by date.
 - **Persistence:** the best stock of one period, and its rank in the next, over every pair of periods; against chance.
 - **Rules without the future**, on the same calendar and costs: last period's winner, last period's loser, equal split, the index. The share
   of the ceiling each one reached.

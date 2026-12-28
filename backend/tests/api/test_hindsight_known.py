@@ -3,16 +3,12 @@ ceiling is what the tab shows elsewhere, and the ways that know nothing stay und
 
 from __future__ import annotations
 
-import datetime as dt
 from itertools import pairwise
-from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.data.research import ResearchUniverse
-from app.data.universe import Universe
 from tests.api.test_planner_hindsight import PLAN, run
 
 
@@ -109,24 +105,3 @@ def test_what_the_stocks_may_be_picked_from(client: TestClient) -> None:
     funds = {m["symbol"] for m in lists["ETFs in New York"]["members"]}
     assert {"SPY", "XLK"} <= funds
     assert not funds & {m["symbol"] for m in lists["Funds in Tel Aviv"]["members"]}
-
-
-def test_the_nasdaq_list_is_its_file(tmp_path: Path) -> None:
-    """Missing, there is no such list; there, a member the app knows keeps its name and sector."""
-    source = Path(__file__).parents[2] / "config" / "research"
-    for name in ("sp500_members.csv", "sp500_current.csv", "renames.csv"):
-        (tmp_path / name).write_bytes((source / name).read_bytes())
-    trading = Universe.load(Path(__file__).parents[2] / "config" / "universe.toml")
-    assert len(ResearchUniverse.load(source, trading).today()) > 490
-    assert ResearchUniverse.load(tmp_path, trading).nasdaq == ()
-    (tmp_path / "nasdaq100_current.csv").write_text(
-        "# The Nasdaq-100 as of 2026-12-20.\nticker,name\nAAPL,Apple\nZZZZ,Zed Holdings\n",
-        encoding="utf-8",
-    )
-    got = ResearchUniverse.load(tmp_path, trading)
-    apple, zed = got.nasdaq
-    assert got.nasdaq_as_of == dt.date(2026, 12, 20)
-    assert apple.sector == "Information Technology"
-    assert (zed.symbol, zed.name, zed.exchange, zed.sector) == (
-        "ZZZZ", "Zed Holdings", "NASDAQ", None,
-    )  # fmt: skip

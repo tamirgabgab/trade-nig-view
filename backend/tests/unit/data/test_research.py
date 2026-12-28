@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 from datetime import date, timedelta
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 import pytest
@@ -189,15 +190,20 @@ def test_the_members_on_a_day_do_not_see_what_came_after_it(
     assert sorted(grown.on(day)) == expected
 
 
-def test_refresh_script_builds_stays_from_snapshots() -> None:
-    """The refresh script: the snapshot in force on ``since`` opens the window, a ticker missing
-    from a snapshot left the day before it, and a return is a second stay."""
+def _script() -> ModuleType:
     path = REPO_ROOT / "scripts" / "research_universe.py"
     spec = importlib.util.spec_from_file_location("research_universe", path)
     assert spec is not None
     assert spec.loader is not None
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
+    return script
+
+
+def test_refresh_script_builds_stays_from_snapshots() -> None:
+    """The refresh script: the snapshot in force on ``since`` opens the window, a ticker missing
+    from a snapshot left the day before it, and a return is a second stay."""
+    script = _script()
     snapshots = [
         (date(2015, 6, 1), {"A", "B"}),
         (date(2015, 12, 1), {"A", "B", "C"}),
@@ -214,3 +220,61 @@ def test_refresh_script_builds_stays_from_snapshots() -> None:
         ("C", date(2016, 1, 1), date(2018, 1, 1)),
     ]
     assert script.yahoo(" BRK.B") == "BRK-B"
+
+
+def test_the_nasdaq_100_is_its_file(tmp_path: Path) -> None:
+    """MX7: missing, there is no such list; there, a member the app knows keeps its own entry."""
+    folder = write(tmp_path / "r", "US1,2016-01-01,\nB,2016-01-01,\n", "B,Beta,Energy,Oil,\n")
+    assert universe(folder).nasdaq == ()
+    (folder / "nasdaq100_current.csv").write_text(
+        "# The Nasdaq-100 as of 2020-12-21, a note.\nticker,name,industry\n"
+        "B,Another name,Technology\nUS1,Another name,Technology\nZZ,Zed Holdings,Utilities\n"
+    )
+    got = universe(folder)
+    beta, one, zed = got.nasdaq
+    assert got.nasdaq_as_of == date(2020, 12, 21)
+    assert (beta.name, beta.sector, one) == ("Beta", "Energy", US1)
+    assert (zed.name, zed.group, zed.exchange, zed.sector) == (
+        "Zed Holdings", "Utilities", "NASDAQ", None,
+    )  # fmt: skip
+
+
+def test_the_real_nasdaq_100() -> None:
+    real = ResearchUniverse.load(CONFIG / "research", Universe.load(CONFIG / "universe.toml"))
+    symbols = [s.symbol for s in real.nasdaq]
+    assert 95 <= len(symbols) == len(set(symbols)) <= 105
+    assert {"AAPL", "GOOGL", "GOOG", "NVDA"} <= set(symbols)
+    assert real.nasdaq_as_of is not None
+
+
+def _page(
+    members: int, header: str = "<th>Ticker</th><th>Company</th><th>ICB Industry</th>"
+) -> str:
+    row = (
+        "<tr><td>T{0}.A</td>\n<td><a href='x'>Name &amp; Co {0}</a><sup>[1]</sup></td>"
+        "<td>Energy</td></tr>"
+    )
+    rows = "".join(row.format(k) for k in range(members))
+    return (
+        "<style>.x{}</style><p>As of December 21, 2026, the index comprised many.</p>"
+        f"<table class='w' id=\"constituents\"><tr>{header}</tr>{rows}</table><table></table>"
+    )
+
+
+def test_the_script_reads_wikipedias_list() -> None:
+    script = _script()
+    found, as_of = script.nasdaq_100(_page(101))
+    assert (len(found), as_of) == (101, date(2026, 12, 21))
+    assert found[3] == ("T3-A", "Name & Co 3", "Energy")
+
+
+@pytest.mark.parametrize(
+    "page",
+    [_page(12), _page(101, "<th>Company</th><th>Ticker</th><th>ICB Industry</th>"),
+     _page(101).replace("constituents", "other"), _page(101).replace("As of", "Until"), ""],
+    ids=["few", "columns", "no table", "no day", "empty"],
+)  # fmt: skip
+def test_a_page_that_changed_is_refused(page: str) -> None:
+    """The old file stays rather than a list of something else."""
+    with pytest.raises(ValueError):  # noqa: PT011 - any of them
+        _script().nasdaq_100(page)

@@ -12,17 +12,23 @@ Run on the user's machine from ``backend/`` (network; never in the tests)::
    ``name_changes`` of every past member and writes ``renames.csv``, so a renamed company is one
    research symbol. Without keys the old ``renames.csv`` stays. The keys are never printed.
 
-Review the diff, then commit the three files (``git add backend/config/research``).
+4. Writes ``nasdaq100_current.csv`` (MX7), today's Nasdaq-100, from Wikipedia's list of its companies.
+   A page that cannot be read keeps the old file.
+
+Review the diff, then commit the files (``git add backend/config/research``).
 """
 
 from __future__ import annotations
 
 import csv
+import html
 import io
+import re
 import sys
+import urllib.error
 import urllib.request
 from collections.abc import Iterable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from app.config import get_settings
@@ -36,6 +42,10 @@ CURRENT = "sp500.csv"
 SINCE = date(2016, 1, 1)
 FOLDER = Path(__file__).resolve().parents[1] / "backend" / "config" / "research"
 NOTE = "From fja05680/sp500 (MIT), built from Wikipedia (CC BY-SA)."
+
+NASDAQ = "https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies"
+#: Fewer rows than this are not the index: the page has changed.
+LEAST_NASDAQ = 90
 
 Stay = tuple[str, date, date | None]
 
@@ -64,6 +74,50 @@ def stays(snapshots: Iterable[tuple[date, set[str]]], since: date) -> tuple[list
 def download(name: str) -> str:
     with urllib.request.urlopen(SOURCE + name, timeout=60) as answer:  # noqa: S310 (fixed https)
         return answer.read().decode("utf-8")
+
+
+def nasdaq_page() -> str:
+    # Wikipedia refuses a client that does not name itself.
+    ask = urllib.request.Request(  # noqa: S310 (fixed https)
+        NASDAQ, headers={"User-Agent": "index-members-reader/1.0 (reads one page, by hand)"}
+    )
+    with urllib.request.urlopen(ask, timeout=60) as answer:  # noqa: S310
+        return answer.read().decode("utf-8")
+
+
+def nasdaq_100(page: str) -> tuple[list[tuple[str, str, str]], date]:
+    """The ticker, name and ICB industry of every member, and the day the page says it is of."""
+
+    def text(part: str) -> str:
+        bare = re.sub(r"<(style|sup)\b.*?</\1>|<[^>]+>", "", part, flags=re.DOTALL)
+        return " ".join(html.unescape(bare).split())
+
+    start = page.find('id="constituents"')
+    said = re.search(r"As of (\w+ \d{1,2}, \d{4})", text(page))
+    rows = [
+        [text(c) for c in re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.DOTALL)]
+        for row in re.findall(r"<tr\b.*?</tr>", page[start : page.find("</table>", start)], re.DOTALL)
+    ]
+    header = rows[0] if start >= 0 and rows else []
+    if said is None or header[:2] != ["Ticker", "Company"] or "ICB Industry" not in header:
+        raise ValueError("the page is not the list this script reads")
+    kind = header.index("ICB Industry")
+    found = [(yahoo(r[0]), r[1], r[kind]) for r in rows[1:] if len(r) == len(header)]
+    if len(found) < LEAST_NASDAQ:
+        raise ValueError(f"only {len(found)} members in the list")
+    return found, datetime.strptime(said[1], "%B %d, %Y").date()
+
+
+def write_nasdaq(page: str) -> int:
+    found, as_of = nasdaq_100(page)
+    write(
+        FOLDER / "nasdaq100_current.csv",
+        f"# The Nasdaq-100 as of {as_of}, from Wikipedia's list of its companies (CC BY-SA). "
+        "Refresh: scripts/research-universe.",
+        ["ticker", "name", "industry"],
+        found,
+    )
+    return len(found)
 
 
 def write(path: Path, note: str, header: list[str], rows: Iterable[Iterable[object]]) -> None:
@@ -145,6 +199,10 @@ def main() -> int:
             found,
         )
         print(f"{len(found)} renames written.")
+    try:
+        print(f"{write_nasdaq(nasdaq_page())} members of the Nasdaq-100 written.")
+    except (urllib.error.URLError, ValueError) as exc:
+        print(f"nasdaq100_current.csv is kept as it is: {exc}.")
     print(f"Written to {FOLDER}. Review 'git diff backend/config/research', then commit it.")
     return 0
 
