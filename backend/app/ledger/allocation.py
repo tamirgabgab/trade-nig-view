@@ -1,4 +1,5 @@
-r"""The real portfolio's allocation, targets and rebalancing plan (XY14, ADR 0194).
+r"""The real portfolio's allocation, targets and rebalancing plan (XY14, ADR 0194), and the
+allocation by day (DH5, ADR 0295).
 
 **Positions** are the real accounts' holdings on the last day, in shekels, as XY13's engine values
 them (``app.ledger.performance``): an account of securities gives each holding at its close (or
@@ -12,6 +13,10 @@ basket), the asset type and the sector (the universe's ``type`` and ``sector``, 
 when missing, answer 20), the currency (a fund's foreign member counts :math:`1 - h` in its
 currency and :math:`h` in the fund's, :math:`h` the hedged share) and the account. Cash is a group
 of its own, except in the currency dimension, where it is in its currency (answer 19).
+
+**By day** (:func:`by_day`), each line is the same line on every day, so the last day's groups are
+the table's. A symbol's type and sector and a fund's basket are today's: the ledger keeps no
+earlier ones.
 
 **The plan** (answers 4 to 8). With the new money :math:`M` and the total :math:`P`, a group's
 target value is :math:`T_g = w_g (P + M)`; a held group with no target line has :math:`w_g = 0`.
@@ -54,6 +59,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Literal, get_args
+
+import numpy as np
 
 from app.display import fmt
 from app.ledger import book, performance
@@ -225,6 +232,62 @@ def fund(
             Position(a.id, None, c, a.basket.cash * value, groups_of(CASH, None, ((c, 1.0),), name))
         )
     return out
+
+
+def by_day(
+    accounts: Sequence[Account],
+    names: Mapping[int, str],
+    txns: Sequence[Txn],
+    days: Sequence[date],
+    price_of: PriceOf,
+    x: FloatArray,
+    classify: Classify,
+    dimension: Dimension,
+) -> dict[str, FloatArray]:
+    """Each group's value in shekels on every one of ``days`` (module docstring)."""
+    out: dict[str, FloatArray] = {}
+
+    def add(groups: Mapping[Dimension, Shares], value: FloatArray) -> None:
+        for name, share in groups[dimension]:
+            out[name] = out.get(name, 0.0) + value * share
+
+    for a in accounts:
+        mine = [t for t in txns if t.account_id == a.id]
+        if a.model or not mine:
+            continue
+        v = performance.values(a, mine, days, price_of, x)
+        name = names[a.id]
+        if performance.by_balances(a, mine):
+            whole = v.ils + v.usd * x
+            for p in fund(a, name, 1.0, 1.0, price_of, classify):
+                add(p.groups, p.value * whole)
+            continue
+        left = {"ILS": v.ils.copy(), "USD": v.usd.copy()}
+        for symbol, h in v.holdings.items():
+            left["ILS"] -= h.ils
+            left["USD"] -= h.usd
+            prices = price_of(symbol)
+            own: Currency = "USD" if h.usd.any() else "ILS"
+            exposure = own if prices is None else prices.currency
+            add(
+                groups_of(symbol, classify(symbol), ((exposure, 1.0),), name),
+                h.ils + h.usd * x,
+            )
+        add(groups_of(CASH, None, (("ILS", 1.0),), name), left["ILS"])
+        add(groups_of(CASH, None, (("USD", 1.0),), name), left["USD"] * x)
+    return out
+
+
+def largest(groups: Mapping[str, FloatArray]) -> list[str]:
+    """The groups ever held, the largest first by their mean weight over the days and the last
+    day's together: one that was large and is gone, and one that is large since yesterday."""
+    if not groups:
+        return []
+    total = np.sum(list(groups.values()), axis=0)
+    base = np.where(np.abs(total) > EMPTY, total, np.inf)
+    size = {name: float((v / base).mean() + v[-1] / base[-1]) for name, v in groups.items()}
+    held = [name for name, v in groups.items() if (np.abs(v) > EMPTY).any()]
+    return sorted(held, key=lambda name: (-size[name], name))
 
 
 @dataclass(frozen=True, slots=True)

@@ -17,6 +17,7 @@ from http import HTTPStatus
 from typing import Annotated, Literal, cast
 from zoneinfo import ZoneInfo
 
+import numpy as np
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -51,6 +52,8 @@ router = APIRouter(prefix="/ledger", tags=["ledger"])
 EXEMPT_KINDS = frozenset({"study_fund", "provident_fund", "investment_provident_fund", "pension"})
 #: Target weights that sum to 100 within this are taken as 100.
 WEIGHT_TOLERANCE = 0.01
+#: The groups the allocation by day shows by themselves (the user's choice, DH5).
+SHOWN_GROUPS = 8
 EXPECTED_DAYS = 365
 
 
@@ -176,12 +179,26 @@ class LedgerPlan(BaseModel):
     warnings: list[str]
 
 
+class LedgerGroupDays(BaseModel):
+    name: str
+    values: list[float] = Field(description="In shekels, by day")
+
+
+class LedgerAllocationDays(BaseModel):
+    days: list[date] = Field(description="Since the first with a value")
+    groups: list[LedgerGroupDays] = Field(
+        description="The largest, by their weight over all the days and on the last"
+    )
+    rest: LedgerGroupDays | None = Field(description="All the others together")
+
+
 class LedgerMonth(BaseModel):
     month: str
     gross: float = Field(description="Dividends")
     withheld: float
     net: float
     interest: float = Field(description="Interest on cash, after the tax withheld from it")
+    interest_withheld: float
 
 
 class LedgerExpected(BaseModel):
@@ -555,6 +572,39 @@ def allocation(store: Store, universe: Symbols, service: Bars, macro: Macro) -> 
         active=next((cast("Dimension", d) for d, t in saved.items() if t.active), None),
         tradable=today.tradable,
         warnings=today.warnings,
+    )
+
+
+@router.get("/allocation/days", response_model=LedgerAllocationDays)
+def allocation_by_day(
+    store: Store,
+    universe: Symbols,
+    service: Bars,
+    macro: Macro,
+    dimension: Annotated[Dimension, Query()] = "holding",
+) -> LedgerAllocationDays:
+    """Each group's value by day in one dimension: the last day's is the allocation's."""
+    today = Today(store, universe, service, macro)
+    m = today.market
+    chosen = perf.accounts_of(today.accounts, None)
+    names, txns, days = today.names, today.txns, today.days
+    groups = alloc.by_day(chosen, names, txns, days, m.price_of, m.x, today.classify, dimension)
+    total = np.sum(list(groups.values()), axis=0) if groups else np.zeros(len(days))
+    held = np.flatnonzero(np.abs(total) > perf.EMPTY)
+    if not len(held):
+        return LedgerAllocationDays(days=[], groups=[], rest=None)
+    first = int(held[0])
+    since = {name: v[first:] for name, v in groups.items()}
+    ranked = alloc.largest(since)
+    # A rest of one group is that group.
+    shown = ranked if len(ranked) <= SHOWN_GROUPS + 1 else ranked[:SHOWN_GROUPS]
+    others = [since[name] for name in ranked[len(shown) :]]
+    return LedgerAllocationDays(
+        days=days[first:],
+        groups=[LedgerGroupDays(name=n, values=since[n].tolist()) for n in shown],
+        rest=None
+        if not others
+        else LedgerGroupDays(name=f"{len(others)} others", values=np.sum(others, axis=0).tolist()),
     )
 
 

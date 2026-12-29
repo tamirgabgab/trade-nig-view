@@ -5558,6 +5558,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/allocation/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Allocation By Day
+         * @description Each group's value by day in one dimension: the last day's is the allocation's.
+         */
+        get: operations["allocation_by_day_api_ledger_allocation_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/targets/{dimension}": {
         parameters: {
             query?: never;
@@ -21620,6 +21640,21 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** LedgerAllocationDays */
+        LedgerAllocationDays: {
+            /**
+             * Days
+             * @description Since the first with a value
+             */
+            days: string[];
+            /**
+             * Groups
+             * @description The largest, by their weight over all the days and on the last
+             */
+            groups: components["schemas"]["LedgerGroupDays"][];
+            /** @description All the others together */
+            rest: components["schemas"]["LedgerGroupDays"] | null;
+        };
         /** LedgerAnchor */
         LedgerAnchor: {
             /** Account Id */
@@ -22973,6 +23008,16 @@ export interface components {
              */
             drift_value: number | null;
         };
+        /** LedgerGroupDays */
+        LedgerGroupDays: {
+            /** Name */
+            name: string;
+            /**
+             * Values
+             * @description In shekels, by day
+             */
+            values: number[];
+        };
         /** LedgerGuardChecked */
         LedgerGuardChecked: {
             /**
@@ -23722,6 +23767,8 @@ export interface components {
              * @description Interest on cash, after the tax withheld from it
              */
             interest: number;
+            /** Interest Withheld */
+            interest_withheld: number;
         };
         /** LedgerMortgageIn */
         LedgerMortgageIn: {
@@ -54325,6 +54372,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerAllocation"];
+                };
+            };
+        };
+    };
+    allocation_by_day_api_ledger_allocation_days_get: {
+        parameters: {
+            query?: {
+                dimension?: "holding" | "asset_type" | "sector" | "currency" | "account";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerAllocationDays"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

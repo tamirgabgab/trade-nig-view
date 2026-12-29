@@ -348,6 +348,14 @@ def test_the_positions_add_up_to_performances_last_day() -> None:
     assert not any(p.tradable for p in fund)
     groups = alloc.group_values(lines, "currency")
     assert groups["USD"] == pytest.approx((500 + 5 * closes[-1] * 10) * 4)  # cash and the share
+    # By day (DH5): the same groups on the last day, and Performance's value on every one.
+    for dimension in alloc.DIMENSIONS:
+        got = alloc.by_day(accounts, NAMES, txns, days, prices.get, x, _kind, dimension)
+        assert np.sum(list(got.values()), axis=0) == pytest.approx(value)
+        last = {name: v[-1] for name, v in got.items()}
+        assert last == pytest.approx(alloc.group_values(lines, dimension) | {
+            name: 0 for name, v in last.items() if v == 0
+        })  # fmt: skip
 
 
 def test_a_dollar_share_bought_in_shekels_is_dollars_in_the_currency_dimension() -> None:
@@ -360,6 +368,22 @@ def test_a_dollar_share_bought_in_shekels_is_dollars_in_the_currency_dimension()
     accounts = [perf.Account(1, "brokerage", "ILS")]
     lines, _ = alloc.positions(accounts, NAMES, txns, days, {"US": us}.get, np.full(3, 4.0), _kind)
     assert alloc.group_values(lines, "currency") == {"USD": pytest.approx(4000)}
+    x = np.full(3, 4.0)
+    got = alloc.by_day(accounts, NAMES, txns, days, {"US": us}.get, x, _kind, "currency")
+    assert got["USD"] == pytest.approx([4000] * 3)
+    assert got["ILS"] == pytest.approx([0] * 3)
+
+
+def test_the_largest_groups_are_the_ones_of_the_past_and_of_today() -> None:
+    groups = {
+        "gone": np.array([90.0, 90.0, 0.0]),
+        "new": np.array([0.0, 0.0, 70.0]),
+        "small": np.array([10.0, 10.0, 30.0]),
+        "never": np.zeros(3),
+    }
+    # new: 0.23 + 0.7; small: 0.17 + 0.3; gone: 0.6 + 0.
+    assert alloc.largest(groups) == ["new", "gone", "small"]
+    assert alloc.largest({}) == []
 
 
 def test_a_held_group_with_no_target_line_has_a_target_of_zero() -> None:

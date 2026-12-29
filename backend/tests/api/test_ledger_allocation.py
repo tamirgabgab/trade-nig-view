@@ -217,8 +217,11 @@ def test_income_and_the_tax_years(client: TestClient) -> None:
         tax=25,
         day="2025-03-02",
     )
+    interest = {"kind": "interest", "currency": "ILS", "amount": 40, "tax": 6}
+    _add(client, a, **interest, day="2025-04-01")
     body = _get(client, "income")
-    assert [(m["month"], m["net"]) for m in body["months"]] == [("2025-03", 75)]
+    assert [(m["month"], m["net"]) for m in body["months"]] == [("2025-03", 75), ("2025-04", 0)]
+    assert [(m["interest"], m["interest_withheld"]) for m in body["months"]] == [(0, 0), (34, 6)]
     y2025 = next(y for y in body["years"] if y["year"] == 2025)
     assert y2025["net"] > 0  # by the law, the CPI's rise comes off the 500
     assert y2025["tax"] == pytest.approx(0.25 * y2025["taxable"])
@@ -529,3 +532,71 @@ def test_a_row_dated_ahead_hides_no_dividend_expected_before_it(
     _add(client, a, kind="deposit", currency="ILS", amount=1000, day=ahead.isoformat())
     _get(client, "income?fetch=false")
     assert asked == [israel_today()]
+
+
+DIMENSIONS = ("holding", "asset_type", "sector", "currency", "account")
+
+
+def test_the_allocation_by_day_ends_with_the_table_and_adds_up_to_performance(
+    e2e_client: TestClient,
+) -> None:
+    """DH5, in every dimension: a split, a sale, a fund with a basket and one without, a symbol
+    with no bars and a transaction typed ahead."""
+    client = e2e_client
+    a = _account(client, currency="USD", name="Broker")
+    _add(client, a, kind="deposit", currency="USD", amount=9000, day="2026-01-05")
+    buy = {"kind": "buy", "currency": "USD", "day": "2026-01-06"}
+    _add(client, a, **buy, symbol="AAPL", units=10, price=200)
+    _add(client, a, **buy, symbol="MSFT", units=5, price=400)
+    _add(client, a, kind="split", currency="USD", symbol="MSFT", ratio=2, day="2026-03-02")
+    sell = {"kind": "sell", "currency": "USD", "day": "2026-05-04"}
+    _add(client, a, **sell, symbol="AAPL", units=10, price=210)
+    _add(client, a, **buy, symbol="NOBARS", units=3, price=50)
+    fund = _account(client, kind="study_fund", name="Study")
+    _add(client, fund, kind="balance", currency="ILS", amount=8000, day="2026-02-01")
+    basket = {
+        "members": [{"symbol": "SPY", "weight": 60}, {"symbol": "AAPL", "weight": 30}],
+        "cash": 10,
+        "hedged": 50,
+    }
+    assert client.put(f"/api/ledger/baskets/{fund}", json=basket).status_code == 204
+    pension = _account(client, kind="pension", name="Cash")
+    _add(client, pension, kind="balance", currency="ILS", amount=3000, day="2026-02-01")
+    ahead = (datetime.now(UTC) + timedelta(days=20)).date().isoformat()
+    _add(client, a, kind="deposit", currency="USD", amount=100, day=ahead)
+
+    table = _get(client, "allocation")["dimensions"]
+    whole = _get(client, "performance?currency=ILS&benchmark=")
+    for dimension in DIMENSIONS:
+        got = _get(client, f"allocation/days?dimension={dimension}")
+        assert got["days"] == whole["days"]
+        assert got["rest"] is None
+        values = {g["name"]: g["values"] for g in got["groups"]}
+        assert [sum(v) for v in zip(*values.values(), strict=True)] == pytest.approx(whole["value"])
+        last = {name: v[-1] for name, v in values.items() if abs(v[-1]) > 1e-6}
+        assert last == pytest.approx({g["name"]: g["value"] for g in table[dimension]})
+    holdings = _get(client, "allocation/days")
+    by = {g["name"]: dict(zip(holdings["days"], g["values"], strict=True))
+          for g in holdings["groups"]}  # fmt: skip
+    # Sold in May, and still a part of the past; what is left of it is the fund's.
+    assert by["AAPL"]["2026-05-03"] > 1.2 * by["AAPL"]["2026-05-04"] > 0
+
+
+def test_eight_groups_by_themselves_and_the_rest_together(e2e_client: TestClient) -> None:
+    accounts = [_account(e2e_client, kind="cash", name=f"A{k}") for k in range(9)]
+    for k, a in enumerate(accounts):
+        _add(e2e_client, a, kind="deposit", currency="ILS", amount=1000 - k, day="2026-01-05")
+    nine = _get(e2e_client, "allocation/days?dimension=account")
+    assert [g["name"] for g in nine["groups"]] == [f"A{k}" for k in range(9)]
+    assert nine["rest"] is None
+    small = _account(e2e_client, kind="cash", name="Small")
+    _add(e2e_client, small, kind="deposit", currency="ILS", amount=5, day="2026-01-06")
+    ten = _get(e2e_client, "allocation/days?dimension=account")
+    assert [g["name"] for g in ten["groups"]] == [f"A{k}" for k in range(8)]
+    assert ten["rest"]["name"] == "2 others"
+    assert ten["rest"]["values"][:2] == [992, 997]
+
+
+def test_an_empty_ledger_has_no_allocation_by_day(client: TestClient) -> None:
+    assert _get(client, "allocation/days") == {"days": [], "groups": [], "rest": None}
+    assert client.get("/api/ledger/allocation/days?dimension=nope").status_code == 422

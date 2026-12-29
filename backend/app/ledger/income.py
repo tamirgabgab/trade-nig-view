@@ -29,12 +29,13 @@ class Month:
     net: float
     #: After the tax withheld from it.
     interest: float = 0.0
+    interest_withheld: float = 0.0
 
 
 def received(txns: Iterable[Txn], rate: Rate) -> tuple[list[Month], int]:
     """The dividends and the interest of ``txns`` by month in shekels, oldest first, and how many
     in dollars had no rate (left out)."""
-    sums: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])
+    sums: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
     missing = 0
     for t in txns:
         if t.kind not in ("dividend", "interest"):
@@ -47,10 +48,11 @@ def received(txns: Iterable[Txn], rate: Rate) -> tuple[list[Month], int]:
         gross, tax = (t.amount or 0.0) * x, t.tax * x
         if t.kind == "interest":
             row[2] += gross - tax
+            row[3] += tax
         else:
             row[0] += gross
             row[1] += tax
-    months = [Month(m, g, w, g - w, i) for m, (g, w, i) in sorted(sums.items())]
+    months = [Month(m, g, w, g - w, i, t) for m, (g, w, i, t) in sorted(sums.items())]
     return months, missing
 
 

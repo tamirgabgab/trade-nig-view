@@ -15164,6 +15164,57 @@
         }
       }
     },
+    "/api/ledger/allocation/days": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Allocation By Day",
+        "description": "Each group's value by day in one dimension: the last day's is the allocation's.",
+        "operationId": "allocation_by_day_api_ledger_allocation_days_get",
+        "parameters": [
+          {
+            "name": "dimension",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "holding",
+                "asset_type",
+                "sector",
+                "currency",
+                "account"
+              ],
+              "type": "string",
+              "default": "holding",
+              "title": "Dimension"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerAllocationDays"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/targets/{dimension}": {
       "put": {
         "tags": [
@@ -50828,6 +50879,45 @@
         ],
         "title": "LedgerAllocation"
       },
+      "LedgerAllocationDays": {
+        "properties": {
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Since the first with a value"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerGroupDays"
+            },
+            "type": "array",
+            "title": "Groups",
+            "description": "The largest, by their weight over all the days and on the last"
+          },
+          "rest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerGroupDays"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "All the others together"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "groups",
+          "rest"
+        ],
+        "title": "LedgerAllocationDays"
+      },
       "LedgerAnchor": {
         "properties": {
           "account_id": {
@@ -53550,6 +53640,28 @@
         ],
         "title": "LedgerGroup"
       },
+      "LedgerGroupDays": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "In shekels, by day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "values"
+        ],
+        "title": "LedgerGroupDays"
+      },
       "LedgerGuardChecked": {
         "properties": {
           "messages": {
@@ -55082,6 +55194,10 @@
             "type": "number",
             "title": "Interest",
             "description": "Interest on cash, after the tax withheld from it"
+          },
+          "interest_withheld": {
+            "type": "number",
+            "title": "Interest Withheld"
           }
         },
         "type": "object",
@@ -55090,7 +55206,8 @@
           "gross",
           "withheld",
           "net",
-          "interest"
+          "interest",
+          "interest_withheld"
         ],
         "title": "LedgerMonth"
       },
