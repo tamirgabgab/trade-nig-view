@@ -280,6 +280,22 @@ export const useSetPrice = () =>
     apiPut(`/ledger/prices/${encodeURIComponent(symbol)}`, price, () => undefined),
   );
 
+/** A file of one symbol's prices (DH3): read beside what the ledger has, then saved as days, whose
+ *  undo is the days as they were. */
+export type PriceFilePreview = Schemas['PriceFilePreview'];
+export type PriceFileIn = Schemas['PriceFileIn'];
+export type LedgerPriceDay = Schemas['LedgerPriceDay'];
+export const previewPrices = (symbol: string, body: PriceFileIn) =>
+  apiPost(
+    `/ledger/price-file/${encodeURIComponent(symbol)}`,
+    body,
+    (b) => checked(b, 'rows', 'price file') as PriceFilePreview,
+  );
+export const useSetPriceDays = () =>
+  useLedgerMutation(({ symbol, days }: { symbol: string; days: LedgerPriceDay[] }) =>
+    apiPut(`/ledger/price-days/${encodeURIComponent(symbol)}`, { days }, () => undefined),
+  );
+
 export const useDeletePrice = () =>
   useLedgerMutation(({ symbol, day }: { symbol: string; day: string }) =>
     apiDelete(`/ledger/prices/${encodeURIComponent(symbol)}?day=${day}`),

@@ -656,7 +656,10 @@ class EventResearch:
                 left.append(LeftOut(symbol=r.info.symbol, reason="holidays are the NYSE's"))
                 continue
             mine = [
-                e for e in events if (e.symbol is None if market else e.symbol == r.info.symbol)
+                e
+                for e in events
+                if (e.symbol is None if market else e.symbol == r.info.symbol)
+                and e.source != "tase"  # the holidays are the NYSE's (above)
             ]
             if not mine:
                 without.append(r.info)

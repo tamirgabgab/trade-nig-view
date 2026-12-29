@@ -1,0 +1,60 @@
+# The United States' main economic releases and the Fed's rate decisions (DH3, ADR 0293): the
+# calendar shows them; nothing else reads them. Times are New York's.
+#
+# Read from the published schedules on 2026-12-29. Refresh once a year, in December:
+#   - every release but the Fed's: "Schedule of Release Dates for Principal Federal Economic
+#     Indicators for 2027" (OMB, published each autumn),
+#     https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf
+#     GDP and PCE were checked against https://www.bea.gov/news/schedule/ics/online-calendar-subscription.ics
+#     BLS (CPI, the jobs report) refuses a program that reads its site: do not go round it.
+#   - the Fed: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm, the second day of
+#     each meeting. The Fed revised 2027 on 2026-11-12; October 26-27 has no rate decision, so it
+#     is not here. Each date is tentative until the meeting before it.
+# A release may move (a government shutdown moved several in 2025 and 2026).
+read_on = "2026-12-29"
+until = "2027-12-31"
+
+[[release]]
+title = "Fed rate decision"
+source = "fed"
+time = "14:00"
+dates = [
+    "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09",
+    "2027-07-28", "2027-09-15", "2027-11-17",
+]
+
+[[release]]
+title = "US CPI"
+source = "bls"
+time = "08:30"
+dates = [
+    "2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13", "2027-05-12", "2027-06-10",
+    "2027-07-14", "2027-08-11", "2027-09-14", "2027-10-14", "2027-11-10", "2027-12-10",
+]
+
+[[release]]
+title = "US jobs report"
+source = "bls"
+time = "08:30"
+dates = [
+    "2027-01-08", "2027-02-05", "2027-03-05", "2027-04-02", "2027-05-07", "2027-06-04",
+    "2027-07-02", "2027-08-06", "2027-09-03", "2027-10-08", "2027-11-05", "2027-12-03",
+]
+
+[[release]]
+title = "US GDP"
+source = "bea"
+time = "08:30"
+dates = [
+    "2027-01-28", "2027-02-25", "2027-03-31", "2027-04-29", "2027-05-27", "2027-06-25",
+    "2027-07-29", "2027-08-25", "2027-09-30", "2027-10-28", "2027-11-24", "2027-12-22",
+]
+
+[[release]]
+title = "US PCE inflation"
+source = "bea"
+time = "08:30"
+dates = [
+    "2027-01-28", "2027-02-25", "2027-03-31", "2027-04-29", "2027-05-27", "2027-06-25",
+    "2027-07-29", "2027-08-25", "2027-09-30", "2027-10-28", "2027-11-24", "2027-12-22",
+]

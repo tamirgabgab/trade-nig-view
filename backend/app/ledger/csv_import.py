@@ -276,7 +276,7 @@ def parse(found: Table, mapping: ColumnMapping, account_id: int) -> list[ParsedR
         raise LedgerError(f"The file has no column {', '.join(unknown)}")
     index: dict[Field_, int] = {f: found.headers.index(h) for f, h in mapping.columns.items()}
     kinds: dict[str, KindValue] = {k.strip().lower(): v for k, v in mapping.kinds.items()}
-    comma = _decimal_comma(found, [i for f, i in index.items() if f in NUMBERS])
+    comma = decimal_comma(found, [i for f, i in index.items() if f in NUMBERS])
     out: list[ParsedRow] = []
     for n, (line, cells) in enumerate(found.body, start=1):
         try:
@@ -288,7 +288,7 @@ def parse(found: Table, mapping: ColumnMapping, account_id: int) -> list[ParsedR
     return out
 
 
-def _decimal_comma(found: Table, columns: list[int]) -> bool:
+def decimal_comma(found: Table, columns: list[int]) -> bool:
     """True when the file's number columns write more decimal commas than decimal points, or as
     many (none: every mark has three digits after it) in a semicolon file (Excel where the decimal
     mark is a comma)."""

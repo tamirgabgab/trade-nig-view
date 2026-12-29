@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import date, timedelta
 from typing import Any
 
@@ -258,3 +259,87 @@ def test_a_transaction_typed_ahead_does_not_lengthen_a_fall(client: TestClient) 
     body = _performance(client, currency="USD", benchmark="")
     assert body["days"][-1] == ahead
     assert (body["falls"], body["below_peak"]) == (before["falls"], before["below_peak"])
+
+
+# A file of prices (DH3)
+
+
+def _file(text: str, **more: object) -> dict[str, object]:
+    return {"content": base64.b64encode(text.encode()).decode(), **more}
+
+
+def test_a_file_of_prices_is_shown_beside_the_ledgers_and_saved_at_once(client: TestClient) -> None:
+    account = _account(client, currency="ILS")
+    _add(
+        client,
+        account,
+        kind="buy",
+        currency="ILS",
+        symbol="FUND",
+        units=10,
+        price=120,
+        day="2026-01-05",
+    )
+    typed = "/api/ledger/prices/FUND"
+    for day, price in (("2026-01-31", 121), ("2026-02-28", 125)):
+        assert client.put(typed, json={"day": day, "price": price}).status_code == 204
+    text = "Date,NAV\n31/01/2026,12100\n28/02/2026,12600\n31/03/2026,12700\nsoon,1\n"
+    path = "/api/ledger/price-file/fund"
+    raw = client.post(path, json=_file(text)).json()
+    assert (raw["day_column"], raw["price_column"], raw["problem"]) == ("Date", "NAV", None)
+    assert raw["times"] == pytest.approx(100, rel=0.02)
+    shown = client.post(path, json=_file(text, agorot=True)).json()
+    assert shown["times"] is None
+    assert [(r["day"], r["price"], r["before"]) for r in shown["rows"]] == [
+        ("2026-01-31", 121, 121),
+        ("2026-02-28", 126, 125),
+        ("2026-03-31", 127, None),
+        (None, None, None),
+    ]
+    assert shown["rows"][3]["error"] == "'soon' is not a date"
+    before = client.get("/api/ledger/prices").json()
+    assert before["FUND"] == [
+        {"day": "2026-01-31", "price": 121},
+        {"day": "2026-02-28", "price": 125},
+    ]  # a preview writes nothing
+
+    days = "/api/ledger/price-days/fund"
+    new = {"days": [{"day": "2026-02-28", "price": 126}, {"day": "2026-03-31", "price": 127}]}
+    assert client.put(days, json=new).status_code == 204
+    assert [p["price"] for p in client.get("/api/ledger/prices").json()["FUND"]] == [121, 126, 127]
+    value = _performance(client, account_id=account)["value"][-1]
+    assert value == pytest.approx(1270)
+    # Its undo: the days as they were.
+    old = {"days": [{"day": "2026-02-28", "price": 125}, {"day": "2026-03-31", "price": None}]}
+    assert client.put(days, json=old).status_code == 204
+    assert client.get("/api/ledger/prices").json() == before
+
+
+def test_a_file_far_from_the_trades_is_told_before_any_price_is_typed(client: TestClient) -> None:
+    account = _account(client, currency="ILS")
+    _add(
+        client,
+        account,
+        kind="buy",
+        currency="ILS",
+        symbol="FUND",
+        units=10,
+        price=120,
+        day="2026-01-05",
+    )
+    body = _file("2026-01-31,12100\n", agorot=False)
+    assert client.post("/api/ledger/price-file/FUND", json=body).json()["times"] > 90
+
+
+def test_a_bad_file_and_a_bad_price_write_nothing(client: TestClient) -> None:
+    path = "/api/ledger/price-file/FUND"
+    assert client.post(path, json={"content": "%%%"}).status_code == 422
+    assert client.post(path, json=_file("")).status_code == 422
+    unknown = client.post(path, json=_file("a,b\nx,y\n")).json()
+    assert unknown["problem"] == "Pick the column of the date and the column of the price"
+    wrong = client.post(path, json=_file("a,b\nx,y\n", day_column="a", price_column="NAV"))
+    assert wrong.json()["problem"] == "The file has no column NAV"
+    for days in ([], [{"day": "2026-01-31", "price": 0}], [{"day": "2026-01-31", "price": -1}]):
+        put = client.put("/api/ledger/price-days/FUND", json={"days": days})
+        assert put.status_code == 422
+    assert client.get("/api/ledger/prices").json() == {}

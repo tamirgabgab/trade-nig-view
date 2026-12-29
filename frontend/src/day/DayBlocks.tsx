@@ -148,7 +148,7 @@ function Events({ data }: { data: Day }) {
         <ul className={today.rows}>
           {data.calendar.map((e) => (
             <Row
-              key={`${e.kind}-${e.symbol ?? ''}-${e.title}`}
+              key={`${e.kind}-${e.symbol ?? e.source}-${e.title}`}
               title="Open on the chart at this day"
               go={() => {
                 openOnChart(e.symbol, e.date);

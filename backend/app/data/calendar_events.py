@@ -2,8 +2,8 @@
 
 **Kinds and sources.**
 
-- ``holiday`` and ``early_close``: the NYSE's (``trading_calendar.nyse_days_off``, no network),
-  within the calendar's known days only.
+- ``holiday`` and ``early_close``: the NYSE's and Tel Aviv's (``trading_calendar.nyse_days_off``
+  and ``tase_days_off``, no network), within the calendars' known days only; ``source`` says whose.
 - ``earnings``: the user's date of a symbol's next report (DT8, ``app.data.earnings``) and Yahoo's
   calendar (``YahooProvider.fetch_earnings``: unofficial, may move; "estimated" when Yahoo gives a
   window). The user's date wins over Yahoo's for the same symbol and calendar quarter.
@@ -14,6 +14,9 @@
   A symbol Alpaca does not cover has none: nothing is guessed.
 - ``boi_rate``: the Bank of Israel's interest-rate decisions (``config/boi_rate_decisions.toml``,
   from the Bank's published schedule; refreshed by hand once a year).
+- ``us_macro``: the Fed's rate decisions, the CPI, the jobs report, GDP and PCE inflation
+  (``config/us_macro_events.toml``, from the published schedules; refreshed by hand once a year,
+  DH3, ADR 0293): a date and a time, no forecast and no result.
 - ``tax_date``: 31 January and 31 July, the Ordinance's (:func:`tax_dates`).
 
 An event without a known date is left out. **Answered from the cache**: the downloaded events
@@ -44,7 +47,7 @@ from app.data.earnings import EarningsDate, When, stored
 from app.data.providers.alpaca import serves
 from app.data.providers.alpaca_stream import alpaca_symbol
 from app.data.providers.yahoo import Report
-from app.data.trading_calendar import nyse_days_off
+from app.data.trading_calendar import days_off_until, nyse_days_off, tase_days_off
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
@@ -54,13 +57,15 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 EventKind = Literal[
-    "holiday", "early_close", "earnings", "dividend", "split", "boi_rate", "tax_date"
+    "holiday", "early_close", "earnings", "dividend", "split", "boi_rate", "us_macro", "tax_date"
 ]
-EventSource = Literal["nyse", "user", "yahoo", "alpaca", "boi", "law"]
+EventSource = Literal["nyse", "tase", "user", "yahoo", "alpaca", "boi", "fed", "bls", "bea", "law"]
 KINDS: tuple[EventKind, ...] = get_args(EventKind)
-MARKET_KINDS = frozenset({"holiday", "early_close", "boi_rate", "tax_date"})
+MARKET_KINDS = frozenset({"holiday", "early_close", "boi_rate", "us_macro", "tax_date"})
 
-BOI_FILE = Path(__file__).resolve().parents[2] / "config" / "boi_rate_decisions.toml"
+CONFIG = Path(__file__).resolve().parents[2] / "config"
+BOI_FILE = CONFIG / "boi_rate_decisions.toml"
+MACRO_FILE = CONFIG / "us_macro_events.toml"
 AHEAD = timedelta(days=400)
 """Asked of Alpaca past today: the dividends and splits already declared."""
 RETRY_S = 3600.0
@@ -78,15 +83,25 @@ class CalendarEvent:
     amount: float | None = None  # a dividend's, per share of its day
     pay_date: date | None = None  # a dividend's
     ratio: float | None = None  # a split's new / old shares
-    time: str | None = None  # 'HH:MM' local: an early close's, a BoI decision's publication
+    time: str | None = None  # 'HH:MM' local: an early close's, a decision's or a release's
     when: When | None = None  # an earnings report's time of day
     estimated: bool = False  # Yahoo calls the date an estimate
+    read_on: date | None = None  # the day a published schedule was read
+
+
+@dataclass(frozen=True, slots=True)
+class Schedule:
+    """The events of a published schedule kept in a file, and the last day it covers."""
+
+    events: tuple[CalendarEvent, ...] = ()
+    until: date | None = None
 
 
 def to_json(event: CalendarEvent) -> dict[str, Any]:
     out: dict[str, Any] = {k: getattr(event, k) for k in CalendarEvent.__slots__}
     out["day"] = event.day.isoformat()
     out["pay_date"] = None if event.pay_date is None else event.pay_date.isoformat()
+    del out["read_on"]  # a file's, never stored
     return out
 
 
@@ -107,19 +122,44 @@ def from_json(doc: Mapping[str, Any]) -> CalendarEvent:
     )
 
 
-def boi_decisions(path: Path) -> list[CalendarEvent]:
-    """The Bank of Israel's decision days of ``path``; ValueError unless every date is a real
-    one and they are sorted without duplicates."""
-    with path.open("rb") as f:
-        doc = tomllib.load(f)
+def _dates(path: Path, doc: Mapping[str, Any]) -> list[date]:
+    """The ``dates`` of ``doc``; ValueError unless every one is real and they are sorted, each
+    once."""
     days = [date.fromisoformat(str(d)) for d in doc["dates"]]
     if any(b <= a for a, b in itertools.pairwise(days)):
         raise ValueError(f"{path.name}: the dates must be sorted, each once")
-    at = str(doc.get("time", "16:00"))
-    return [
-        CalendarEvent(d, "boi_rate", "boi", None, "Bank of Israel rate decision", time=at)
-        for d in days
+    return days
+
+
+def boi_decisions(path: Path) -> Schedule:
+    """The Bank of Israel's decision days of ``path`` (ValueError: ``_dates``)."""
+    doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    at, read = str(doc.get("time", "16:00")), doc.get("read_on")
+    read_on = None if read is None else date.fromisoformat(str(read))
+    title = "Bank of Israel rate decision"
+    days = _dates(path, doc)
+    return Schedule(
+        tuple(
+            CalendarEvent(d, "boi_rate", "boi", None, title, time=at, read_on=read_on) for d in days
+        ),
+        days[-1] if days else None,
+    )
+
+
+def macro_events(path: Path) -> Schedule:
+    """The United States' releases of ``path`` (ValueError: ``_dates``, or one past ``until``)."""
+    doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    until, read_on = (date.fromisoformat(str(doc[k])) for k in ("until", "read_on"))
+    out = [
+        CalendarEvent(
+            d, "us_macro", r["source"], None, str(r["title"]), time=str(r["time"]), read_on=read_on
+        )
+        for r in doc["release"]
+        for d in _dates(path, r)
     ]
+    if any(e.day > until for e in out):
+        raise ValueError(f"{path.name}: a date after {until}")
+    return Schedule(tuple(out), until)
 
 
 def tax_dates(start: date, end: date) -> list[CalendarEvent]:
@@ -200,11 +240,23 @@ class CalendarStore:
         self,
         cache: EventCache,
         earnings: DocumentStore,
-        boi: Sequence[CalendarEvent],
+        boi: Schedule,
+        macro: Schedule,
         *,
         offline: Sequence[CalendarEvent] | None = None,
     ) -> None:
-        self._cache, self._earnings, self._boi, self._offline = cache, earnings, boi, offline
+        self._cache, self._earnings, self._offline = cache, earnings, offline
+        self._boi, self._macro = boi, macro
+
+    def until(self) -> dict[EventKind, date]:
+        """The last day each kind that is known ahead is known for: past it, an empty day says
+        nothing."""
+        last: dict[EventKind, date | None] = {
+            "holiday": days_off_until(),
+            "boi_rate": self._boi.until,
+            "us_macro": self._macro.until,
+        }
+        return {k: d for k, d in last.items() if d is not None}
 
     def events(
         self, start: date, end: date, symbols: Sequence[str], kinds: Iterable[str]
@@ -214,11 +266,13 @@ class CalendarStore:
         wanted = set(kinds)
         out: list[CalendarEvent] = []
         if wanted & {"holiday", "early_close"}:
+            exchanges = (("nyse", nyse_days_off), ("tase", tase_days_off))
             out += [
-                CalendarEvent(d.day, d.kind, "nyse", None, d.name, time=d.close)
-                for d in nyse_days_off(start, end)
+                CalendarEvent(d.day, d.kind, source, None, d.name, time=d.close)
+                for source, days_off in exchanges
+                for d in days_off(start, end)
             ]
-        out += [e for e in self._boi if start <= e.day <= end]
+        out += [*self._boi.events, *self._macro.events]
         out += tax_dates(start, end)
         if wanted - MARKET_KINDS and symbols:
             # A quarter either side: the user's date replaces Yahoo's of its quarter.

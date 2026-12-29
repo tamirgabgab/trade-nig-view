@@ -5,7 +5,8 @@
 * ``tase``: Tel Aviv by its weekdays only (Sunday to Thursday, Monday to Friday from 2026-01-05),
   **without holidays**: the library's XTAE calendar did not build in 4.13.3 (the 2026 change).
   XTAE builds from 4.13.4 and only counts a series' unpriced days (:func:`open_days`, AB4,
-  ADR 0178): ``sessions("tase")`` stays as it was, so nothing that reads it changes.
+  ADR 0178) and names the calendar's days off (:func:`tase_days_off`, DH3, ADR 0293):
+  ``sessions("tase")`` stays as it was, so nothing that reads it changes.
 * ``weekdays``: Monday to Friday, for 24-hour markets (futures, forex) and synthetic symbols.
 * ``always``: every day, for a market that never closes (crypto, E5): a day is a UTC day.
 
@@ -80,12 +81,16 @@ def _nyse_schedule() -> pd.DataFrame:
 
 
 @cache
-def tel_aviv_days() -> IntArray:
-    """XTAE's session days (Tel Aviv's holidays and the 2026 switch to Monday to Friday)."""
+def _tel_aviv() -> Any:  # noqa: ANN401 - exchange_calendars ships no types
     import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
 
-    calendar: Any = xc.get_calendar("XTAE", start=NYSE_FROM.isoformat())
-    stamps: np.ndarray = calendar.sessions.to_numpy()
+    return xc.get_calendar("XTAE", start=NYSE_FROM.isoformat())
+
+
+@cache
+def tel_aviv_days() -> IntArray:
+    """XTAE's session days (Tel Aviv's holidays and the 2026 switch to Monday to Friday)."""
+    stamps: np.ndarray = _tel_aviv().sessions.to_numpy()
     return stamps.astype("datetime64[D]").astype(np.int64)
 
 
@@ -112,7 +117,7 @@ def unpriced_days(open_: IntArray, bar_days: IntArray) -> tuple[int, int]:
 
 @dataclass(frozen=True, slots=True)
 class DayOff:
-    """A weekday the NYSE is closed (``holiday``) or closes early (``early_close``, New York's
+    """A weekday an exchange is closed (``holiday``) or closes early (``early_close``, its local
     ``close`` 'HH:MM')."""
 
     day: date
@@ -155,6 +160,66 @@ def nyse_days_off(start: date, end: date) -> list[DayOff]:
             close = f"{int(h):02d}:{int(m):02d}"
             out.append(DayOff(pd.Timestamp(stamp).date(), "early_close", "Early close", close))
     return sorted(out, key=lambda d: d.day)
+
+
+#: XTAE's names that are not the usual ones here.
+_TASE_NAMES = {
+    "Passover II Eve": "Last day of Passover, eve",
+    "Passover II": "Last day of Passover",
+    "Pentecost Eve": "Shavuot eve",
+    "Pentecost": "Shavuot",
+    "New Year's Eve": "Rosh Hashanah eve",
+    "New Year": "Rosh Hashanah",
+    "New Year II": "Rosh Hashanah",
+    "Market Holiday": "Market closed",
+}
+
+
+@cache
+def _all_tase_days_off() -> tuple[DayOff, ...]:
+    """Every one XTAE knows. A day it closes early closes before most of its year's days of that
+    weekday: a Friday's session is always shorter, and is no half day. An unplanned closure (an
+    election day) is not known."""
+    calendar = _tel_aviv()
+    open_ = tel_aviv_days()
+    first, last, switch = int(open_[0]), int(open_[-1]), _day(TASE_MONDAY_TO_FRIDAY)
+    weekdays = np.concatenate(
+        [
+            _weekmask_days(first, switch, (7, 1, 2, 3, 4)),
+            _weekmask_days(switch, last + 1, (1, 2, 3, 4, 5)),
+        ]
+    )
+    names: pd.Series = calendar.regular_holidays.holidays(
+        date.fromordinal(first + _EPOCH).isoformat(),
+        date.fromordinal(last + _EPOCH).isoformat(),
+        return_name=True,
+    )
+    named = {d.date(): str(v) for d, v in zip(pd.DatetimeIndex(names.index), names, strict=True)}
+    out: list[DayOff] = []
+    for n in weekdays[~np.isin(weekdays, open_)]:
+        day = date.fromordinal(int(n) + _EPOCH)
+        name = named.get(day, "Market closed")
+        out.append(DayOff(day, "holiday", _TASE_NAMES.get(name, name)))
+    closes: pd.Series = calendar.schedule["close"].dt.tz_convert(TIMEZONES["tase"])
+    at = closes.dt.strftime("%H:%M")
+    index = pd.DatetimeIndex(closes.index)
+    usual = at.groupby([index.year, index.day_of_week]).transform(lambda x: x.mode()[0])
+    for stamp, close in at[at < usual].items():
+        out.append(
+            DayOff(pd.Timestamp(str(stamp)).date(), "early_close", "Early close", str(close))
+        )
+    return tuple(sorted(out, key=lambda d: d.day))
+
+
+def tase_days_off(start: date, end: date) -> list[DayOff]:
+    """Tel Aviv's holidays and early closes in ``start..end`` (inclusive), oldest first."""
+    return [d for d in _all_tase_days_off() if start <= d.day <= end]
+
+
+def days_off_until() -> date:
+    """The last day the days off of both exchanges are known for (about a year ahead)."""
+    last = min(sessions("nyse")[2], int(tel_aviv_days()[-1]))
+    return date.fromordinal(last + _EPOCH)
 
 
 @cache

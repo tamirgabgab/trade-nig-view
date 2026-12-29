@@ -1,4 +1,9 @@
-import type { CalendarEvent, EventKind } from '../api/calendar.ts';
+import {
+  EVENT_KINDS,
+  type CalendarEvent,
+  type CalendarResponse,
+  type EventKind,
+} from '../api/calendar.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 
@@ -10,6 +15,7 @@ export const KIND_NAMES: Record<EventKind, string> = {
   early_close: 'Half days',
   holiday: 'Holidays',
   boi_rate: 'BoI decisions',
+  us_macro: 'US macro',
   tax_date: 'Tax dates',
 };
 
@@ -29,10 +35,12 @@ export function splitText(ratio: number): string {
 export function eventText(e: CalendarEvent): string {
   const who = e.symbol ?? '';
   switch (e.kind) {
-    case 'holiday':
-      return e.title === 'Market closed' ? 'Market closed' : `Market closed: ${e.title}`;
+    case 'holiday': {
+      const closed = e.source === 'tase' ? 'Tel Aviv closed' : 'Market closed';
+      return e.title === 'Market closed' ? closed : `${closed}: ${e.title}`;
+    }
     case 'early_close':
-      return `Early close at ${e.time ?? '—'}`;
+      return `${e.source === 'tase' ? 'Tel Aviv, early' : 'Early'} close at ${e.time ?? '—'}`;
     case 'earnings':
       return `${who} earnings${WHEN[e.when ?? ''] ?? ''}`;
     case 'dividend': {
@@ -44,6 +52,8 @@ export function eventText(e: CalendarEvent): string {
       return `${who} ${e.title.toLowerCase()} ${e.ratio == null ? '' : splitText(e.ratio)}`.trim();
     case 'boi_rate':
       return `Bank of Israel rate decision, ${e.time ?? '16:00'}`;
+    case 'us_macro':
+      return `${e.title}, ${e.time ?? '—'} NY`;
     case 'tax_date':
       return e.title;
   }
@@ -51,9 +61,19 @@ export function eventText(e: CalendarEvent): string {
 
 /** Where an event comes from, as each event says it. */
 export function sourceText(e: CalendarEvent): string {
+  // A published schedule may move after it was read.
+  const read = e.read_on == null ? '' : `, read ${formatDay(e.read_on)}`;
   switch (e.source) {
     case 'nyse':
       return 'NYSE calendar';
+    case 'tase':
+      return 'Tel Aviv calendar';
+    case 'fed':
+      return `Fed${read}, may move`;
+    case 'bls':
+      return `BLS${read}, may move`;
+    case 'bea':
+      return `BEA${read}, may move`;
     case 'user':
       return 'Your date';
     case 'yahoo':
@@ -100,4 +120,15 @@ export function monthWeeks(month: string): string[][] {
     weeks.push(week);
   } while (iso(day).slice(0, 7) === month);
   return weeks;
+}
+
+/** What the calendar does not know of the days up to `last`: the kinds whose dates end before it. */
+export function unknownAfter(until: CalendarResponse['until'], last: string): string | null {
+  const short = EVENT_KINDS.flatMap((kind) => {
+    const day = until[kind];
+    return day !== undefined && day < last
+      ? [`${KIND_NAMES[kind]}: known up to ${formatDay(day)}`]
+      : [];
+  });
+  return short.length === 0 ? null : `${short.join('; ')}. An empty day after it says nothing.`;
 }

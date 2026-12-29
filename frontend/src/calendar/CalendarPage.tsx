@@ -31,6 +31,7 @@ import {
   monthWeeks,
   shiftMonth,
   sourceText,
+  unknownAfter,
 } from './events.ts';
 
 type Mode = 'month' | 'agenda';
@@ -61,6 +62,9 @@ function DayLink({ day, today, text }: { day: string; today: string; text: strin
   );
 }
 
+/** Two of a kind share a day: both exchanges' holidays, GDP and PCE (DH3). */
+const eventKey = (e: CalendarEvent) => `${e.kind} ${e.symbol ?? e.source} ${e.title} ${e.date}`;
+
 function EventButton({ event }: { event: CalendarEvent }) {
   const text = eventText(event);
   const source = sourceText(event);
@@ -82,8 +86,8 @@ function EventButton({ event }: { event: CalendarEvent }) {
 }
 
 /**
- * The calendar (LP1, ADR 0150): a month grid or an agenda of the market's days off, the Bank of
- * Israel's decisions and the watchlists' earnings, dividends and splits, each with its source;
+ * The calendar (LP1, ADR 0150): a month grid or an agenda of the exchanges' days off, the Bank of
+ * Israel's decisions, the main US releases (DH3) and the watchlists' earnings, dividends and splits, each with its source;
  * today marked. Filters by kind and by watchlist. A click opens the event's symbol on the chart
  * at its day; a click on a day up to today opens its page (WV6). Information, not advice.
  */
@@ -119,6 +123,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
   }, [events]);
   const inMonth = events.filter((e) => e.date.startsWith(month));
   const pending = query.data?.pending ?? [];
+  const unknown = unknownAfter(query.data?.until ?? {}, `${month}-31`);
 
   const actions = (
     <>
@@ -251,6 +256,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
             : they fill in by themselves.
           </p>
         )}
+        {unknown !== null && <p className={planner.note}>{unknown}</p>}
         {mode === 'month' ? (
           <table className={styles.grid} aria-label={`${monthName(month)} events`}>
             <thead>
@@ -280,7 +286,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
                         />
                       </span>
                       {(byDay.get(day) ?? []).map((e) => (
-                        <EventButton key={`${e.kind} ${e.symbol ?? ''} ${e.date}`} event={e} />
+                        <EventButton key={eventKey(e)} event={e} />
                       ))}
                     </td>
                   ))}
@@ -304,7 +310,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
                   {day === today ? ' · Today' : ''}
                 </h3>
                 {(byDay.get(day) ?? []).map((e) => (
-                  <EventButton key={`${e.kind} ${e.symbol ?? ''}`} event={e} />
+                  <EventButton key={eventKey(e)} event={e} />
                 ))}
               </li>
             ))}

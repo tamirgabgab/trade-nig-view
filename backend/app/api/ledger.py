@@ -660,9 +660,10 @@ def holdings(
 # Imports
 
 
-def _content(body: LedgerImportIn) -> bytes:
+def file_bytes(content: str) -> bytes:
+    """An uploaded file's bytes from their base64."""
     try:
-        return base64.b64decode(body.content, validate=True)
+        return base64.b64decode(content, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise LedgerRefusedError("The file's content is not base64") from exc
 
@@ -715,7 +716,7 @@ def _read(
     """The preview of an import, and the transactions it would save."""
     _account(store, body.account_id)
     try:
-        found = table(_content(body), body.mapping.header_line)
+        found = table(file_bytes(body.content), body.mapping.header_line)
     except LedgerError as exc:
         raise _refused(exc) from exc
     problem = None

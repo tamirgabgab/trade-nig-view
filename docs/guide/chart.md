@@ -1270,7 +1270,13 @@ The rail's **Open calendar** (or `Ctrl+K` › **Open calendar**, `Alt+Shift+6`, 
 page of dated events: what the market does, and what the watchlists' symbols do. Information, not advice.
 
 - **What is on it**, each event with its source:
-  - **Holidays** and **Half days** (an early close and its time) of the NYSE, from its calendar, about a year ahead;
+  - **Holidays** and **Half days** (an early close and its time) of the NYSE and of Tel Aviv, each from its calendar,
+    about a year ahead. Tel Aviv's are marked **Tel Aviv closed**. A Friday there is always shorter, so it is no half
+    day. A closure that was not planned, an election day say, is not known ahead;
+  - **US macro:** the Fed's rate decisions, the CPI, the jobs report, GDP and PCE inflation, at New York's time (**NY**).
+    The dates come from the published schedules of the Fed, the Bureau of Labor Statistics (**BLS**) and the Bureau of
+    Economic Analysis (**BEA**), read on the day each event names. They may move; ChartLab does not ask again until its
+    file is renewed, once a year. There is no forecast and no result;
   - **BoI decisions:** the Bank of Israel's interest-rate decisions, published at 16:00, from the Bank's schedule;
   - **Tax dates:** 31 January and 31 July, when a half-year's sales with no Israeli tax withheld are reported ([the tax
     papers](learn:guide-portfolio#papers-for-the-tax-return)). They are the same for everyone: the calendar does not say
@@ -1282,7 +1288,9 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 - **Previous month**, **Next month** and **This month** move the month; **Month** and **Agenda** show it as a grid
   or a list of its days. Today is marked.
 - **Watchlist:** **Every watchlist** (the symbols of all of them) or one list; the kind boxes (**Earnings**,
-  **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**, **Tax dates**) show or hide each kind.
+  **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**, **US macro**, **Tax dates**) show or hide each kind. With one list, an
+  exchange's days off show only when the list has a symbol it trades.
+- A month past what is known says so: **known up to** a day, for the holidays, the BoI's decisions and the US releases.
 - **Export .ics** downloads the events the calendar shows (the same watchlist and kinds) from today to **Export
   ahead** (**3 months**, **6 months**, **1 year** at first, or **2 years**; kept for the next time), as an `.ics`
   file that Google Calendar, Outlook or the phone's calendar can import; an event without a time is a whole day,

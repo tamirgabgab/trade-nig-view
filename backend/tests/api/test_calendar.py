@@ -126,3 +126,33 @@ def test_the_half_years_tax_dates_are_the_same_for_everyone(client: TestClient) 
     params = {"start": "2027-01-01", "end": "2027-01-31", "symbols": ""}
     kinds = [e["kind"] for e in client.get("/api/calendar", params=params).json()["events"]]
     assert "tax_date" in kinds
+
+
+def test_both_exchanges_days_off_and_the_releases_of_a_month(client: TestClient) -> None:
+    """DH3: a kind may come twice on a day; the days off follow the symbols' exchange."""
+    found = _get(client, start="2027-01-25", end="2027-04-30")
+    rows = _rows(found)
+    assert ("2027-03-23", "holiday", None, "tase") in rows  # Purim
+    assert ("2027-03-26", "holiday", None, "nyse") in rows  # Good Friday
+    january = [e for e in found["events"] if e["date"] == "2027-01-28" and e["symbol"] is None]
+    assert [(e["title"], e["time"], e["source"], e["read_on"]) for e in january] == [
+        ("US GDP", "08:30", "bea", "2026-12-29"),
+        ("US PCE inflation", "08:30", "bea", "2026-12-29"),
+    ]
+    assert found["until"]["us_macro"] == "2027-12-31"
+    assert set(found["until"]) == {"holiday", "boi_rate", "us_macro"}
+    only = _get(client, start="2027-01-25", end="2027-04-30", kinds="us_macro")
+    assert {e["kind"] for e in only["events"]} == {"us_macro"}
+    assert set(only["until"]) == {"us_macro"}
+
+
+def test_tel_avivs_and_the_releases_in_the_ics_file(client: TestClient) -> None:
+    params = {"start": "2027-01-25", "end": "2027-10-20"}
+    lines = client.get("/api/calendar.ics", params=params).text.replace("\r\n ", "").split("\r\n")
+    ids = [x for x in lines if x.startswith("UID:")]
+    assert len(ids) == len(set(ids))  # GDP and PCE share a day
+    assert "SUMMARY:Tel Aviv: Purim" in lines
+    assert "DTSTART:20270127T190000Z" in lines  # the Fed at 14:00 in winter New York
+    assert "DTSTART:20270728T180000Z" in lines  # and in summer
+    assert "DTSTART:20271018T111500Z" in lines  # Tel Aviv's early close at 14:15
+    assert "UID:20270326-holiday-market@chartlab" in lines  # as it was before

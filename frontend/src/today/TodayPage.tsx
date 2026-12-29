@@ -229,7 +229,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
       open: ['Open calendar', page('calendar')],
       rows: day.calendar.map((e) => (
         <Row
-          key={`${e.date}-${e.kind}-${e.symbol ?? ''}-${e.title}`}
+          key={`${e.date}-${e.kind}-${e.symbol ?? e.source}-${e.title}`}
           title={
             e.symbol === null ? 'Open this day in the calendar' : `Open ${symbolName(e.symbol)}`
           }

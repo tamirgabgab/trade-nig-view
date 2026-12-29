@@ -181,9 +181,11 @@ from app.data.cache.news_cache import NewsCache
 from app.data.cache.spread_cache import SpreadCache
 from app.data.calendar_events import (
     BOI_FILE,
+    MACRO_FILE,
     CalendarRefresher,
     CalendarStore,
     boi_decisions,
+    macro_events,
     offline_events,
 )
 from app.data.corporate_actions import CorporateActions
@@ -327,6 +329,7 @@ def build_calendar(
         cache,
         earnings,
         boi_decisions(BOI_FILE),
+        macro_events(MACRO_FILE),
         offline=offline_events(fixtures) if settings.offline else None,
     )
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)

@@ -12829,7 +12829,7 @@
           "calendar"
         ],
         "summary": "Get Calendar",
-        "description": "Every event from ``start`` to ``end`` (inclusive): the market's days off and the Bank of\nIsrael's decisions, and the symbols' dividends, splits and earnings. The NYSE's days off are\nleft out when ``symbols`` names none it trades (a TASE stock's or a coin's chart).",
+        "description": "Every event from ``start`` to ``end`` (inclusive): the exchanges' days off, the Bank of\nIsrael's decisions and the United States' releases, and the symbols' dividends, splits and\nearnings. An exchange's days off are left out when ``symbols`` names none it trades.",
         "operationId": "get_calendar_api_calendar_get",
         "parameters": [
           {
@@ -12887,6 +12887,7 @@
                       "dividend",
                       "split",
                       "boi_rate",
+                      "us_macro",
                       "tax_date"
                     ],
                     "type": "string"
@@ -12990,6 +12991,7 @@
                       "dividend",
                       "split",
                       "boi_rate",
+                      "us_macro",
                       "tax_date"
                     ],
                     "type": "string"
@@ -14870,6 +14872,109 @@
             }
           }
         ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/price-file/{symbol}": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Preview Prices",
+        "description": "The prices a file holds for one symbol, beside those the ledger has. Nothing is written.",
+        "operationId": "preview_prices_api_ledger_price_file__symbol__post",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceFileIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceFilePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/price-days/{symbol}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Set Price Days",
+        "description": "Many days' prices of a symbol at once, each replacing that day's: a file's, or what was\nthere before it (its undo).",
+        "operationId": "set_price_days_api_ledger_price_days__symbol__put",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerPriceDays"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -26904,6 +27009,7 @@
               "dividend",
               "split",
               "boi_rate",
+              "us_macro",
               "tax_date"
             ],
             "title": "Kind"
@@ -26928,10 +27034,14 @@
             "type": "string",
             "enum": [
               "nyse",
+              "tase",
               "user",
               "yahoo",
               "alpaca",
               "boi",
+              "fed",
+              "bls",
+              "bea",
               "law"
             ],
             "title": "Source"
@@ -26982,7 +27092,7 @@
               }
             ],
             "title": "Time",
-            "description": "'HH:MM' local: an early close's, a BoI decision's publication"
+            "description": "'HH:MM' local to its source: an early close's, a decision's or a release's"
           },
           "when": {
             "anyOf": [
@@ -27011,6 +27121,18 @@
             "type": "boolean",
             "title": "Unofficial",
             "description": "Yahoo's: unofficial, may move"
+          },
+          "read_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read On",
+            "description": "The day its published schedule was read (it may have moved)"
           }
         },
         "type": "object",
@@ -27041,12 +27163,33 @@
             "type": "array",
             "title": "Pending",
             "description": "Symbols whose dividends, splits or earnings were not read today: asked now"
+          },
+          "until": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "holiday",
+                "early_close",
+                "earnings",
+                "dividend",
+                "split",
+                "boi_rate",
+                "us_macro",
+                "tax_date"
+              ]
+            },
+            "type": "object",
+            "title": "Until",
+            "description": "The last day a kind known ahead is known for: none after it says nothing"
           }
         },
         "type": "object",
         "required": [
           "events",
-          "pending"
+          "pending",
+          "until"
         ],
         "title": "CalendarResponse"
       },
@@ -55246,6 +55389,54 @@
         ],
         "title": "LedgerPrice"
       },
+      "LedgerPriceDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "None: no price of that day any more"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "price"
+        ],
+        "title": "LedgerPriceDay"
+      },
+      "LedgerPriceDays": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPriceDay"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "LedgerPriceDays"
+      },
       "LedgerProposedAwards": {
         "properties": {
           "awards": {
@@ -71227,6 +71418,204 @@
         ],
         "title": "PreviewRequest",
         "description": "A parametric symbol's statistics, its seed and its length (no name needed)."
+      },
+      "PriceFileIn": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 3000000,
+            "title": "Content",
+            "description": "The file's bytes, base64"
+          },
+          "day_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Column",
+            "description": "None: guessed"
+          },
+          "price_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Column",
+            "description": "None: guessed"
+          },
+          "day_first": {
+            "type": "boolean",
+            "title": "Day First",
+            "description": "False: month first (mm/dd/yyyy)",
+            "default": true
+          },
+          "agorot": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agorot",
+            "description": "A shekel holding's file is in agorot; None: not said yet"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "PriceFileIn"
+      },
+      "PriceFilePreview": {
+        "properties": {
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          },
+          "day_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Column"
+          },
+          "price_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Column"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why no row can be read"
+          },
+          "times": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Times",
+            "description": "How many times the prices or the trades already known the file's are, when that looks like another unit"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PriceFileRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headers",
+          "day_column",
+          "price_column",
+          "problem",
+          "times",
+          "rows"
+        ],
+        "title": "PriceFilePreview"
+      },
+      "PriceFileRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "description": "The row's line in the file"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "In the holding's currency; None: skipped"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "The price the ledger has of that day"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why the row is skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "day",
+          "price",
+          "before",
+          "error"
+        ],
+        "title": "PriceFileRow"
       },
       "PriceRule": {
         "properties": {

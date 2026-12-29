@@ -764,6 +764,18 @@ class LedgerStore:
                 (symbol, day.isoformat(), price),
             )
 
+    def set_prices(self, symbol: str, prices: Mapping[date, float | None]) -> None:
+        """Each day's price at once, or none of them (None: that day has none any more)."""
+        rows = [(symbol, d.isoformat(), p) for d, p in prices.items()]
+        with self._lock, self._conn:
+            self._conn.executemany(
+                "DELETE FROM ledger_prices WHERE symbol = ? AND day = ?", [r[:2] for r in rows]
+            )
+            self._conn.executemany(
+                "INSERT INTO ledger_prices (symbol, day, price) VALUES (?, ?, ?)",
+                [r for r in rows if r[2] is not None],
+            )
+
     def delete_price(self, symbol: str, day: date) -> bool:
         with self._lock, self._conn:
             gone = self._conn.execute(

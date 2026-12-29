@@ -47,17 +47,24 @@ class CalendarEventOut(BaseModel):
     pay_date: str | None = Field(default=None, description="A dividend's, where Alpaca gives it")
     ratio: float | None = Field(default=None, description="A split's new / old shares")
     time: str | None = Field(
-        default=None, description="'HH:MM' local: an early close's, a BoI decision's publication"
+        default=None,
+        description="'HH:MM' local to its source: an early close's, a decision's or a release's",
     )
     when: When | None = Field(default=None, description="An earnings report's time of day")
     estimated: bool = Field(default=False, description="Yahoo calls the date an estimate")
     unofficial: bool = Field(description="Yahoo's: unofficial, may move")
+    read_on: str | None = Field(
+        default=None, description="The day its published schedule was read (it may have moved)"
+    )
 
 
 class CalendarResponse(BaseModel):
     events: list[CalendarEventOut] = Field(description="Oldest first")
     pending: list[str] = Field(
         description="Symbols whose dividends, splits or earnings were not read today: asked now"
+    )
+    until: dict[EventKind, str] = Field(
+        description="The last day a kind known ahead is known for: none after it says nothing"
     )
 
 
@@ -83,9 +90,9 @@ def get_calendar(
     ] = None,
     kinds: Annotated[list[EventKind] | None, Query(description="Omitted: every kind")] = None,
 ) -> CalendarResponse:
-    """Every event from ``start`` to ``end`` (inclusive): the market's days off and the Bank of
-    Israel's decisions, and the symbols' dividends, splits and earnings. The NYSE's days off are
-    left out when ``symbols`` names none it trades (a TASE stock's or a coin's chart)."""
+    """Every event from ``start`` to ``end`` (inclusive): the exchanges' days off, the Bank of
+    Israel's decisions and the United States' releases, and the symbols' dividends, splits and
+    earnings. An exchange's days off are left out when ``symbols`` names none it trades."""
     if not FIRST <= start <= end <= LAST:
         raise InvalidWindowError(f"The window must lie in {FIRST}..{LAST}, its start first")
     if symbols is None:
@@ -97,9 +104,10 @@ def get_calendar(
     if refresher is not None and symbols is not None:  # a chart's symbol in no watchlist
         refresher.ask(infos)
     wanted = set(kinds or KINDS)
-    if symbols is not None and not any(calendar_for(i) == "nyse" for i in infos):
-        wanted -= {"holiday", "early_close"}  # the NYSE's days off: only beside its symbols
     found = store.events(start, end, [i.symbol for i in infos], wanted)
+    if symbols is not None:  # an exchange's days off: only beside its symbols
+        others = {"nyse", "tase"} - {calendar_for(i) for i in infos}
+        found = [e for e in found if e.source not in others]
     return CalendarResponse(
         events=[
             CalendarEventOut(
@@ -115,9 +123,11 @@ def get_calendar(
                 when=e.when,
                 estimated=e.estimated,
                 unofficial=e.source == "yahoo",
+                read_on=None if e.read_on is None else e.read_on.isoformat(),
             )
             for e in found
         ],
+        until={k: d.isoformat() for k, d in store.until().items() if k in wanted},
         pending=[] if refresher is None else refresher.pending(infos),
     )
 
@@ -140,7 +150,7 @@ def _note(e: CalendarEventOut, currency: str) -> str:
         *([] if e.ratio is None else [_split(e.ratio)]),
         *([] if e.when not in _WHEN else [_WHEN[e.when]]),
         *(["an estimate"] if e.estimated else []),
-        f"source: {e.source}",
+        f"source: {e.source}" + ("" if e.read_on is None else f", read {e.read_on}"),
     ]
     return ", ".join(parts)
 
@@ -172,9 +182,10 @@ def get_calendar_ics(
     for e in found.events:
         info = None if e.symbol is None else universe.resolve(e.symbol)
         title = e.title if info is None else f"{info.display} {e.title.lower()}"
+        title = f"Tel Aviv: {title}" if e.source == "tase" else title
         currency = "" if info is None else info.currency
         events.append(IcsEvent(date.fromisoformat(e.date), e.kind, e.symbol, title, e.time,
-                               _note(e, currency)))  # fmt: skip
+                               _note(e, currency), e.source))  # fmt: skip
     return Response(
         to_ics(events, datetime.now(UTC), live.get().dates.ics_event_min),
         media_type="text/calendar; charset=utf-8",

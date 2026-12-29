@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CalendarEvent } from '../api/calendar.ts';
-import { eventText, monthWeeks, shiftMonth, sourceText, splitText, monthsAhead } from './events.ts';
+import {
+  eventText,
+  monthWeeks,
+  shiftMonth,
+  sourceText,
+  splitText,
+  monthsAhead,
+  unknownAfter,
+} from './events.ts';
 
 const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
   date: '2026-11-10',
@@ -82,5 +90,42 @@ describe('monthsAhead', () => {
     expect(monthsAhead('2028-02-29', 12)).toBe('2029-02-28');
     expect(monthsAhead('2026-01-31', 12)).toBe('2027-01-28');
     expect(monthsAhead('2026-11-30', 3)).toBe('2027-02-28');
+  });
+});
+
+describe('the days off of both exchanges and the US releases (DH3)', () => {
+  const market = { symbol: null, title: 'Purim' };
+  it('says whose day off it is', () => {
+    expect(eventText(event({ ...market, kind: 'holiday', source: 'tase' }))).toBe(
+      'Tel Aviv closed: Purim',
+    );
+    expect(
+      eventText(event({ ...market, kind: 'holiday', source: 'tase', title: 'Market closed' })),
+    ).toBe('Tel Aviv closed');
+    expect(eventText(event({ kind: 'early_close', source: 'tase', time: '14:15' }))).toBe(
+      'Tel Aviv, early close at 14:15',
+    );
+    expect(eventText(event({ kind: 'early_close', source: 'nyse', time: '13:00' }))).toBe(
+      'Early close at 13:00',
+    );
+  });
+  it('gives a release its New York time, its source and the day it was read', () => {
+    const cpi = event({
+      kind: 'us_macro',
+      source: 'bls',
+      symbol: null,
+      title: 'US CPI',
+      time: '08:30',
+      read_on: '2026-12-29',
+    });
+    expect(eventText(cpi)).toBe('US CPI, 08:30 NY');
+    expect(sourceText(cpi)).toBe('BLS, read 29/12/2026, may move');
+  });
+  it('says what is not known of the days shown', () => {
+    const until = { us_macro: '2027-12-31', boi_rate: '2028-04-03' };
+    expect(unknownAfter(until, '2027-12-31')).toBeNull();
+    expect(unknownAfter(until, '2028-01-31')).toBe(
+      'US macro: known up to 31/12/2027. An empty day after it says nothing.',
+    );
   });
 });

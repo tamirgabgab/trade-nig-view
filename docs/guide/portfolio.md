@@ -489,6 +489,16 @@ A holding marked **No bars** has a **Prices** button. **Add price** keeps a **Da
 carried to the next, and the trash button removes one. With no price the holding counts at its cost, and the
 Performance tab says so.
 
+**From a CSV file…** takes many at once, a fund's history from its manager's site say:
+
+- Pick the file. **Date column** and **Price column** are guessed from the headers (Hebrew too; a file with no headers
+  works), and can be changed. Untick **Day first (dd/mm/yyyy)** for a file that writes the month first.
+- For a shekel holding say what **The file's prices are in**: **Shekels** or **Agorot**. There is no default, as a wrong
+  one is a hundred times off; a line warns when the prices are far from those already known.
+- The table shows each row: **New**, **Changes** (beside the price **Now**), **The same**, or **Skipped** and why. The
+  skipped and the changed come first.
+- **Save** writes them all at once, and **Undo** puts back what was there. **Back** saves nothing.
+
 ## Fees and tax
 
 **Fees & tax** (with an account picked in **Account**) sets what a planned trade of the account pays and whether its

@@ -19,12 +19,13 @@ from app.data.cache.event_cache import EventCache
 from app.data.earnings import EarningsDate
 from app.data.providers.yahoo import Report, YahooProvider, earnings_from_yahoo
 from app.data.ratelimit import TokenBucket
-from app.data.trading_calendar import nyse_days_off, sessions
+from app.data.trading_calendar import days_off_until, nyse_days_off, sessions, tase_days_off
 from app.errors import ChartLabError
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
 BOI_FILE = REPO_ROOT / "backend" / "config" / "boi_rate_decisions.toml"
+MACRO_FILE = REPO_ROOT / "backend" / "config" / "us_macro_events.toml"
 
 
 def stock(symbol: str = "AAPL", kind: str = "stock", exchange: str = "NASDAQ") -> SymbolInfo:
@@ -74,7 +75,8 @@ def test_an_unnamed_closure_is_still_a_holiday() -> None:
 
 
 def test_the_boi_file_parses_sorted_and_without_duplicates() -> None:
-    events = ce.boi_decisions(BOI_FILE)
+    found = ce.boi_decisions(BOI_FILE)
+    events = found.events
     days = [e.day for e in events]
     assert days == sorted(days)
     assert len(set(days)) == len(days)
@@ -82,6 +84,8 @@ def test_the_boi_file_parses_sorted_and_without_duplicates() -> None:
     assert {e.source for e in events} == {"boi"}
     assert date(2026, 11, 23) in days  # the decision of the press release of that day
     assert date(2027, 1, 4) in days
+    assert found.until == days[-1]
+    assert {e.read_on for e in events} == {date(2026, 12, 12)}
 
 
 def test_the_boi_file_names_its_source() -> None:
@@ -104,6 +108,92 @@ def test_a_bad_boi_file_fails(tmp_path: Path, body: str) -> None:
     path.write_text(f'source = "https://www.boi.org.il/x"\nread_on = "2026-12-12"\n{body}\n')
     with pytest.raises(ValueError, match=r"sorted|Invalid|day is out of range"):
         ce.boi_decisions(path)
+
+
+# ------------------------------------------------------------------ Tel Aviv's days off (DH3)
+
+#: The Bank of Israel's "Markets Department business days for 2027": Israel's bank and public
+#: holidays that fall on Tel Aviv's trading days (Monday to Friday).
+BANK_2027 = {
+    date(2027, 3, 23): "Purim",
+    date(2027, 4, 22): "Passover",
+    date(2027, 4, 28): "Last day of Passover",
+    date(2027, 5, 12): "Independence Day",
+    date(2027, 6, 11): "Shavuot",
+    date(2027, 8, 12): "Tisha B'Av",
+    date(2027, 10, 11): "Yom Kippur",
+}
+
+
+def test_tel_aviv_is_closed_on_every_bank_holiday_of_2027() -> None:
+    closed = {
+        d.day: d.name
+        for d in tase_days_off(date(2027, 1, 1), date(2027, 12, 31))
+        if d.kind == "holiday"
+    }
+    assert BANK_2027.items() <= closed.items()
+    # The rest are eves, Memorial Day and the Friday between the high holidays.
+    assert len(closed) == 15
+
+
+def test_a_friday_is_no_half_day_and_the_week_changed_in_2026() -> None:
+    year = tase_days_off(date(2026, 1, 5), date(2026, 12, 31))
+    early = [d for d in year if d.kind == "early_close"]
+    assert [(d.day, d.close) for d in early] == [
+        (date(2026, 4, 6), "14:15"),
+        *((date(2026, 9, n), "14:15") for n in (28, 29, 30)),
+        (date(2026, 10, 1), "14:15"),
+    ]
+    # Before 2026-01-05 Sunday was a trading day and Friday was not.
+    before = {d.day.isoweekday() for d in tase_days_off(date(2015, 1, 1), date(2025, 12, 31))}
+    assert 7 in before
+    assert not before & {5, 6}
+
+
+def test_past_the_known_days_nothing_is_made_up() -> None:
+    last = days_off_until()
+    after = date.fromordinal(last.toordinal() + 40)
+    assert tase_days_off(after, date(after.year + 2, 12, 31)) == []
+
+
+# ------------------------------------------------------------------ the US releases (DH3)
+
+
+def test_the_macro_file_has_five_releases_on_weekdays_at_new_yorks_times() -> None:
+    found = ce.macro_events(MACRO_FILE)
+    by_title: dict[str, list[ce.CalendarEvent]] = {}
+    for e in found.events:
+        by_title.setdefault(e.title, []).append(e)
+    counts = {t: len(v) for t, v in by_title.items()}
+    monthly = dict.fromkeys(("US CPI", "US jobs report", "US GDP", "US PCE inflation"), 12)
+    assert counts == {"Fed rate decision": 7, **monthly}
+    assert all(e.day.isoweekday() <= 5 for e in found.events)
+    assert not {d.day for d in nyse_days_off(date(2027, 1, 1), date(2027, 12, 31))} & {
+        e.day for e in found.events if e.source != "bls"
+    }
+    assert {e.time for e in found.events if e.source == "fed"} == {"14:00"}
+    assert {e.time for e in found.events if e.source != "fed"} == {"08:30"}
+    # The Fed's meeting of 26-27 October 2027 decides no rate (its release of 2026-11-12).
+    assert date(2027, 10, 27) not in {e.day for e in found.events if e.source == "fed"}
+    assert found.until == date(2027, 12, 31)
+
+
+@pytest.mark.parametrize(
+    ("dates", "why"),
+    [
+        ('["2027-02-01", "2027-01-01"]', "sorted"),
+        ('["2028-01-05"]', "after 2027-12-31"),
+        ('["2027-02-30"]', "Invalid|out of range"),
+    ],
+)
+def test_a_bad_macro_file_fails(tmp_path: Path, dates: str, why: str) -> None:
+    path = tmp_path / "macro.toml"
+    path.write_text(
+        'read_on = "2026-12-29"\nuntil = "2027-12-31"\n[[release]]\n'
+        f'title = "US CPI"\nsource = "bls"\ntime = "08:30"\ndates = {dates}\n'
+    )
+    with pytest.raises(ValueError, match=why):
+        ce.macro_events(path)
 
 
 # ------------------------------------------------------------------ Alpaca's dividends and splits
@@ -277,6 +367,7 @@ def _store(tmp_path: Path, *, offline: list[ce.CalendarEvent] | None = None) -> 
         EventCache(tmp_path / "bars.db"),
         earnings,
         ce.boi_decisions(BOI_FILE),
+        ce.macro_events(MACRO_FILE),
         offline=offline,
     )
 

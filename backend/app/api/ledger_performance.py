@@ -23,14 +23,21 @@ from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_bar_service, get_macro_service, get_universe
-from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbol_info
+from app.api.ledger import (
+    LedgerNotFoundError,
+    LedgerRefusedError,
+    Store,
+    file_bytes,
+    symbol_info,
+)
 from app.data.bar_service import BarService
 from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
-from app.ledger import falls
+from app.ledger import falls, price_file
 from app.ledger import performance as perf
-from app.ledger.book import TRADES, Currency, Txn
+from app.ledger.book import TRADES, Currency, LedgerError, Txn
+from app.ledger.csv_import import MAX_ROWS
 from app.macro.service import MacroService
 from app.models.bars import ts_to_date
 from app.models.symbols import SymbolInfo
@@ -214,6 +221,111 @@ def set_price(symbol: Symbol, body: LedgerPrice, store: Store) -> Response:
 def delete_price(symbol: Symbol, day: Annotated[date, Query()], store: Store) -> Response:
     if not store.delete_price(symbol.strip().upper(), day):
         raise LedgerNotFoundError(f"No price of {symbol} on {day}")
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+# A file of prices (DH3)
+
+
+class PriceFileIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = Field(description="The file's bytes, base64", max_length=3_000_000)
+    day_column: str | None = Field(default=None, description="None: guessed")
+    price_column: str | None = Field(default=None, description="None: guessed")
+    day_first: bool = Field(default=True, description="False: month first (mm/dd/yyyy)")
+    agorot: bool | None = Field(
+        default=None, description="A shekel holding's file is in agorot; None: not said yet"
+    )
+
+
+class PriceFileRow(BaseModel):
+    line: int = Field(description="The row's line in the file")
+    day: date | None
+    price: float | None = Field(description="In the holding's currency; None: skipped")
+    before: float | None = Field(description="The price the ledger has of that day")
+    error: str | None = Field(description="Why the row is skipped")
+
+
+class PriceFilePreview(BaseModel):
+    headers: list[str]
+    day_column: str | None
+    price_column: str | None
+    problem: str | None = Field(description="Why no row can be read")
+    times: float | None = Field(
+        description="How many times the prices or the trades already known the file's are, when"
+        " that looks like another unit"
+    )
+    rows: list[PriceFileRow]
+
+
+class LedgerPriceDay(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+    price: float | None = Field(gt=0, description="None: no price of that day any more")
+
+
+class LedgerPriceDays(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: list[LedgerPriceDay] = Field(min_length=1, max_length=MAX_ROWS)
+
+
+@router.post("/price-file/{symbol:path}", response_model=PriceFilePreview)
+def preview_prices(symbol: Symbol, body: PriceFileIn, store: Store) -> PriceFilePreview:
+    """The prices a file holds for one symbol, beside those the ledger has. Nothing is written."""
+    key = symbol.strip().upper()
+    typed = store.prices().get(key, [])
+    trades = [t for t in store.transactions() if t.symbol == key and t.kind in TRADES and t.price]
+    try:
+        found = price_file.read(file_bytes(body.content))
+        guessed = price_file.guess(found)
+    except LedgerError as exc:
+        raise LedgerRefusedError(exc.detail) from exc
+    day, price = body.day_column or guessed[0], body.price_column or guessed[1]
+    rows: list[price_file.PriceRow] = []
+    problem = None
+    if day is None or price is None:
+        problem = "Pick the column of the date and the column of the price"
+    else:
+        try:
+            rows = price_file.parse(
+                found,
+                day,
+                price,
+                day_first=body.day_first,
+                agorot=body.agorot is True,
+                today=israel_today(),
+            )
+        except LedgerError as exc:
+            problem = exc.detail
+    before = dict(typed)
+    known = typed or [(t.day, t.price) for t in trades if t.price is not None]
+    return PriceFilePreview(
+        headers=found.headers,
+        day_column=day,
+        price_column=price,
+        problem=problem,
+        times=price_file.far(rows, known),
+        rows=[
+            PriceFileRow(
+                line=r.line,
+                day=r.day,
+                price=r.price,
+                before=None if r.day is None else before.get(r.day),
+                error=r.error,
+            )
+            for r in rows
+        ],
+    )
+
+
+@router.put("/price-days/{symbol:path}", status_code=HTTPStatus.NO_CONTENT)
+def set_price_days(symbol: Symbol, body: LedgerPriceDays, store: Store) -> Response:
+    """Many days' prices of a symbol at once, each replacing that day's: a file's, or what was
+    there before it (its undo)."""
+    store.set_prices(symbol.strip().upper(), {d.day: d.price for d in body.days})
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 

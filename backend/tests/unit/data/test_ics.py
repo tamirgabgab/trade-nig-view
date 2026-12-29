@@ -52,10 +52,18 @@ def test_an_all_day_event_ends_the_next_day_and_a_uid_is_its_day_kind_and_symbol
 
 def test_a_timed_event_is_written_in_utc_on_either_side_of_daylight_saving() -> None:
     events = [
-        IcsEvent(date(2026, 11, 27), "early_close", None, "Early close", "13:00"),  # NY, EST
-        IcsEvent(date(2026, 7, 2), "early_close", None, "Early close", "13:00"),  # NY, EDT
-        IcsEvent(date(2026, 11, 23), "boi_rate", None, "BoI rate decision", "16:00"),  # IST
-        IcsEvent(date(2026, 7, 6), "boi_rate", None, "BoI rate decision", "16:00"),  # IDT
+        IcsEvent(
+            date(2026, 11, 27), "early_close", None, "Early close", "13:00", source="nyse"
+        ),  # NY, EST
+        IcsEvent(
+            date(2026, 7, 2), "early_close", None, "Early close", "13:00", source="nyse"
+        ),  # NY, EDT
+        IcsEvent(
+            date(2026, 11, 23), "boi_rate", None, "BoI rate decision", "16:00", source="boi"
+        ),  # IST
+        IcsEvent(
+            date(2026, 7, 6), "boi_rate", None, "BoI rate decision", "16:00", source="boi"
+        ),  # IDT
     ]
     lines = _unfold(to_ics(events, STAMP))
     starts = [line for line in lines if line.startswith("DTSTART")]

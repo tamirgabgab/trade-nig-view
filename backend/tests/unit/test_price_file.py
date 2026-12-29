@@ -1,0 +1,96 @@
+"""DH3 (ADR 0293): the prices of a holding with no bars, from a file."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from app.ledger import price_file
+from app.ledger.book import LedgerError
+
+TODAY = date(2026, 12, 29)
+
+
+def rows(
+    text: str | bytes, *, day_first: bool = True, agorot: bool = False
+) -> list[price_file.PriceRow]:
+    found = price_file.read(text if isinstance(text, bytes) else text.encode())
+    day, price = price_file.guess(found)
+    assert day is not None
+    assert price is not None
+    return price_file.parse(found, day, price, day_first=day_first, agorot=agorot, today=TODAY)
+
+
+def test_a_hebrew_file_of_a_bank_in_agorot() -> None:
+    text = "שם קרן;תאריך;שער קניה\nקרן כספית;30/11/2026;12.345,5\nקרן כספית;31/10/2026;12.301,2\n"  # noqa: RUF001
+    got = rows(text.encode("cp1255"), agorot=True)
+    assert [(r.line, r.day, r.price) for r in got] == [
+        (2, date(2026, 11, 30), 123.455),
+        (3, date(2026, 10, 31), 123.012),
+    ]
+
+
+def test_a_file_with_no_header_keeps_its_first_price() -> None:
+    got = rows("2026-11-30,101.5\n2026-10-30,100\n")
+    assert [(r.line, r.day, r.price) for r in got] == [
+        (1, date(2026, 11, 30), 101.5),
+        (2, date(2026, 10, 30), 100.0),
+    ]
+    (only,) = rows("30/11/2026,101.5\n")
+    assert (only.line, only.price) == (1, 101.5)
+
+
+def test_each_row_that_is_no_price_says_why() -> None:
+    got = rows(
+        "Date,Close\n30/11/2026,101\nsoon,5\n01/11/2026,abc\n02/11/2026,\n03/11/2026,0\n"
+        "04/11/2026,-7\n30/12/2026,102\n30/11/2026,101\n30/11/2026,99\n31/02/2026,8\n"
+    )
+    assert [r.error for r in got] == [
+        None,
+        "'soon' is not a date",
+        "'abc' is not a number",
+        "no price above 0",
+        "no price above 0",
+        "no price above 0",
+        "a day that has not come yet",
+        "the day is in the file twice",
+        "the day is in the file with two prices",
+        "'31/02/2026' is not a date",
+    ]
+    assert [r.price for r in got] == [101.0, *[None] * 9]
+
+
+def test_month_first_is_asked_for_and_not_guessed() -> None:
+    text = "Date,Price\n11/30/2026,10\n10/05/2026,9\n"
+    assert [r.error is None for r in rows(text)] == [False, True]
+    assert [r.day for r in rows(text, day_first=False)] == [date(2026, 11, 30), date(2026, 10, 5)]
+
+
+def test_the_columns_are_found_by_name_or_by_their_cells() -> None:
+    def columns(text: str) -> tuple[str | None, str | None]:
+        return price_file.guess(price_file.read(text.encode()))
+
+    assert columns("Open,Trade date,Close price\n1,2026-01-02,3\n") == ("Trade date", "Close price")
+    assert columns("a,b\n2026-01-02,3\n") == ("a", "b")
+    assert columns("a,b\nx,y\n") == (None, None)
+
+
+def test_a_column_that_is_not_there_and_an_empty_file_are_refused() -> None:
+    found = price_file.read(b"Date,Close\n2026-01-02,3\n")
+    with pytest.raises(LedgerError, match="no column NAV"):
+        price_file.parse(found, "Date", "NAV", day_first=True, agorot=False, today=TODAY)
+    with pytest.raises(LedgerError, match="empty"):
+        price_file.read(b"")
+
+
+@pytest.mark.parametrize(
+    ("price", "times"), [("12000", 100.0), ("1.2", 0.01), ("130", None), ("2400", None)]
+)
+def test_another_unit_is_told_by_the_known_price_nearest_in_time(
+    price: str, times: float | None
+) -> None:
+    known = [(date(2020, 1, 1), 1.0), (date(2026, 11, 1), 120.0)]
+    got = price_file.far(rows(f"Date,Close\n2026-11-30,{price}\n"), known)
+    assert got == (None if times is None else pytest.approx(times))
+    assert price_file.far(rows(f"Date,Close\n2026-11-30,{price}\n"), []) is None

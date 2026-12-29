@@ -4722,9 +4722,9 @@ export interface paths {
         };
         /**
          * Get Calendar
-         * @description Every event from ``start`` to ``end`` (inclusive): the market's days off and the Bank of
-         *     Israel's decisions, and the symbols' dividends, splits and earnings. The NYSE's days off are
-         *     left out when ``symbols`` names none it trades (a TASE stock's or a coin's chart).
+         * @description Every event from ``start`` to ``end`` (inclusive): the exchanges' days off, the Bank of
+         *     Israel's decisions and the United States' releases, and the symbols' dividends, splits and
+         *     earnings. An exchange's days off are left out when ``symbols`` names none it trades.
          */
         get: operations["get_calendar_api_calendar_get"];
         put?: never;
@@ -5432,6 +5432,47 @@ export interface paths {
         post?: never;
         /** Delete Price */
         delete: operations["delete_price_api_ledger_prices__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/price-file/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Prices
+         * @description The prices a file holds for one symbol, beside those the ledger has. Nothing is written.
+         */
+        post: operations["preview_prices_api_ledger_price_file__symbol__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/price-days/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Price Days
+         * @description Many days' prices of a symbol at once, each replacing that day's: a file's, or what was
+         *     there before it (its undo).
+         */
+        put: operations["set_price_days_api_ledger_price_days__symbol__put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -10547,7 +10588,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "tax_date";
+            kind: "holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "us_macro" | "tax_date";
             /**
              * Symbol
              * @description Null: the market's (a holiday, a BoI decision)
@@ -10559,7 +10600,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "nyse" | "user" | "yahoo" | "alpaca" | "boi" | "law";
+            source: "nyse" | "tase" | "user" | "yahoo" | "alpaca" | "boi" | "fed" | "bls" | "bea" | "law";
             /**
              * Amount
              * @description A dividend's, per share of its day
@@ -10577,7 +10618,7 @@ export interface components {
             ratio?: number | null;
             /**
              * Time
-             * @description 'HH:MM' local: an early close's, a BoI decision's publication
+             * @description 'HH:MM' local to its source: an early close's, a decision's or a release's
              */
             time?: string | null;
             /**
@@ -10596,6 +10637,11 @@ export interface components {
              * @description Yahoo's: unofficial, may move
              */
             unofficial: boolean;
+            /**
+             * Read On
+             * @description The day its published schedule was read (it may have moved)
+             */
+            read_on?: string | null;
         };
         /** CalendarResponse */
         CalendarResponse: {
@@ -10609,6 +10655,13 @@ export interface components {
              * @description Symbols whose dividends, splits or earnings were not read today: asked now
              */
             pending: string[];
+            /**
+             * Until
+             * @description The last day a kind known ahead is known for: none after it says nothing
+             */
+            until: {
+                [key: string]: string;
+            };
         };
         /** Calibration */
         Calibration: {
@@ -23805,6 +23858,24 @@ export interface components {
              */
             price: number;
         };
+        /** LedgerPriceDay */
+        LedgerPriceDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Price
+             * @description None: no price of that day any more
+             */
+            price: number | null;
+        };
+        /** LedgerPriceDays */
+        LedgerPriceDays: {
+            /** Days */
+            days: components["schemas"]["LedgerPriceDay"][];
+        };
         /** LedgerProposedAwards */
         LedgerProposedAwards: {
             /** Awards */
@@ -31079,6 +31150,81 @@ export interface components {
              * @default 2500
              */
             bars: number;
+        };
+        /** PriceFileIn */
+        PriceFileIn: {
+            /**
+             * Content
+             * @description The file's bytes, base64
+             */
+            content: string;
+            /**
+             * Day Column
+             * @description None: guessed
+             */
+            day_column?: string | null;
+            /**
+             * Price Column
+             * @description None: guessed
+             */
+            price_column?: string | null;
+            /**
+             * Day First
+             * @description False: month first (mm/dd/yyyy)
+             * @default true
+             */
+            day_first: boolean;
+            /**
+             * Agorot
+             * @description A shekel holding's file is in agorot; None: not said yet
+             */
+            agorot?: boolean | null;
+        };
+        /** PriceFilePreview */
+        PriceFilePreview: {
+            /** Headers */
+            headers: string[];
+            /** Day Column */
+            day_column: string | null;
+            /** Price Column */
+            price_column: string | null;
+            /**
+             * Problem
+             * @description Why no row can be read
+             */
+            problem: string | null;
+            /**
+             * Times
+             * @description How many times the prices or the trades already known the file's are, when that looks like another unit
+             */
+            times: number | null;
+            /** Rows */
+            rows: components["schemas"]["PriceFileRow"][];
+        };
+        /** PriceFileRow */
+        PriceFileRow: {
+            /**
+             * Line
+             * @description The row's line in the file
+             */
+            line: number;
+            /** Day */
+            day: string | null;
+            /**
+             * Price
+             * @description In the holding's currency; None: skipped
+             */
+            price: number | null;
+            /**
+             * Before
+             * @description The price the ledger has of that day
+             */
+            before: number | null;
+            /**
+             * Error
+             * @description Why the row is skipped
+             */
+            error: string | null;
         };
         /** PriceRule */
         PriceRule: {
@@ -52080,7 +52226,7 @@ export interface operations {
                 /** @description Comma-separated; omitted: every watchlist's */
                 symbols?: string | null;
                 /** @description Omitted: every kind */
-                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "tax_date")[] | null;
+                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "us_macro" | "tax_date")[] | null;
             };
             header?: never;
             path?: never;
@@ -52116,7 +52262,7 @@ export interface operations {
                 /** @description Comma-separated; omitted: every watchlist's */
                 symbols?: string | null;
                 /** @description Omitted: every kind */
-                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "tax_date")[] | null;
+                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "us_macro" | "tax_date")[] | null;
             };
             header?: never;
             path?: never;
@@ -53569,6 +53715,74 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_prices_api_ledger_price_file__symbol__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceFileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceFilePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_price_days_api_ledger_price_days__symbol__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerPriceDays"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

@@ -231,3 +231,86 @@ test('a page opened first brings no chart, and asks for it when it needs it (DH2
     },
   );
 });
+
+test('Tel Aviv’s days off, the US releases, and prices from a file (DH3)', async ({ page }) => {
+  await page.goto('/#/calendar');
+  const calendar = page.getByRole('region', { name: 'Calendar', exact: true });
+  // March 2027, from whatever month it is.
+  const step = new Date() < new Date('2027-03-01') ? 'Next month' : 'Previous month';
+  const march = calendar.getByText('Mar 2027', { exact: true });
+
+  await demoStep(
+    page,
+    '2341',
+    'Calendar, March 2027: Tel Aviv’s Purim beside New York’s Good Friday, and the US releases with their time and source',
+    async () => {
+      while (!(await march.isVisible())) await calendar.getByRole('button', { name: step }).click();
+      const day = (n: string) =>
+        calendar.getByRole('cell').filter({ has: page.getByText(n, { exact: true }) });
+      await expect(day('23')).toContainText('Tel Aviv closed: Purim');
+      await expect(day('26')).toContainText('Market closed: Good Friday');
+      await expect(day('17')).toContainText('Fed rate decision, 14:00 NY');
+      await expect(day('10').first()).toContainText('US CPI, 08:30 NY');
+      await expect(
+        calendar.getByRole('button', { name: /^US jobs report.*BLS, read/ }).first(),
+      ).toBeVisible();
+    },
+  );
+
+  await demoStep(page, '2342', 'One filter, US macro, hides the five releases', async () => {
+    await calendar.getByRole('checkbox', { name: 'US macro' }).uncheck();
+    await expect(calendar.getByText('US CPI', { exact: false })).toHaveCount(0);
+    await expect(calendar.getByText('Tel Aviv closed: Purim')).toBeVisible();
+    await calendar.getByRole('checkbox', { name: 'US macro' }).check();
+  });
+
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Bank', currency: 'ILS', kind: 'brokerage' },
+  });
+  const { id } = (await made.json()) as { id: number };
+  const bought = await page.request.post('/api/ledger/transactions', {
+    data: {
+      account_id: id,
+      kind: 'buy',
+      currency: 'ILS',
+      symbol: 'MYFUND',
+      units: 100,
+      price: 120,
+      day: '2026-01-05',
+    },
+  });
+  expect(bought.ok(), await bought.text()).toBe(true);
+
+  await demoStep(
+    page,
+    '2343',
+    'Portfolio: a fund with no bars takes its prices from a file in agorot, after a look at each, and Undo takes them back',
+    async () => {
+      await page.goto('/#/portfolio');
+      await reload(page);
+      const region = portfolio(page);
+      await region.getByRole('button', { name: 'Prices of MYFUND' }).first().click();
+      const dialog = page.getByRole('dialog', { name: 'Prices of MYFUND' });
+      await dialog.getByRole('button', { name: 'From a CSV file…' }).click();
+      await dialog.getByLabel(/^CSV file/).setInputFiles({
+        name: 'fund.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(
+          'תאריך,שער\n31/10/2026,"12,840.5"\n30/11/2026,"13,012.0"\n31/11/2026,1\n',
+        ),
+      });
+      await expect(dialog.getByRole('status')).toContainText('Is the file in agorot?');
+      await expect(dialog).toContainText('2 new, 0 that replace a price of the same day');
+      await expect(dialog).toContainText("Skipped: '31/11/2026' is not a date");
+      const save = dialog.getByRole('button', { name: 'Save 2 prices' });
+      await expect(save).toBeDisabled();
+      await dialog.getByRole('radio', { name: 'Agorot' }).check();
+      await expect(dialog.getByRole('cell', { name: /^₪130\.12/ })).toBeVisible();
+      await save.click();
+      const kept = dialog.getByRole('table', { name: 'Prices of MYFUND' });
+      await expect(kept.getByRole('row')).toHaveCount(3);
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(kept).toHaveCount(0);
+    },
+  );
+});

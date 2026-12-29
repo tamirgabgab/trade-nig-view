@@ -22,7 +22,15 @@ from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 #: The zone of an event's local ``time``, by kind (the others have none).
-ZONES = {"early_close": ZoneInfo("America/New_York"), "boi_rate": ZoneInfo("Asia/Jerusalem")}
+_NEW_YORK, _ISRAEL = ZoneInfo("America/New_York"), ZoneInfo("Asia/Jerusalem")
+ZONES = {
+    "nyse": _NEW_YORK,
+    "fed": _NEW_YORK,
+    "bls": _NEW_YORK,
+    "bea": _NEW_YORK,
+    "tase": _ISRAEL,
+    "boi": _ISRAEL,
+}
 FOLD = 75
 
 
@@ -32,8 +40,9 @@ class IcsEvent:
     kind: str
     symbol: str | None
     title: str
-    time: str | None = None  # 'HH:MM' local to the kind's zone
+    time: str | None = None  # 'HH:MM' local to the source's zone
     note: str | None = None
+    source: str = ""
 
 
 def escape(text: str) -> str:
@@ -68,7 +77,7 @@ def _utc(stamp: datetime) -> str:
 
 
 def _when(event: IcsEvent, minutes: int) -> list[str]:
-    zone = ZONES.get(event.kind)
+    zone = ZONES.get(event.source)
     if event.time is None or zone is None:
         end = event.day + timedelta(days=1)
         return [f"DTSTART;VALUE=DATE:{event.day:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}"]
@@ -87,7 +96,11 @@ def to_ics(events: Iterable[IcsEvent], stamp: datetime, minutes: int = 30) -> st
         "X-WR-CALNAME:ChartLab",
     ]
     for e in events:
-        uid = f"{e.day:%Y%m%d}-{e.kind}-{e.symbol or 'market'}@chartlab"
+        # The market's of DH3 may share a day and a kind; the others keep the id they had, so a
+        # file imported again replaces them.
+        whose = e.symbol or ("tase" if e.source == "tase" else "market")
+        what = f"-{e.title}".replace(" ", "-") if e.kind == "us_macro" else ""
+        uid = f"{e.day:%Y%m%d}-{e.kind}-{whose}{what}@chartlab"
         lines += [
             "BEGIN:VEVENT",
             f"UID:{escape(uid)}",

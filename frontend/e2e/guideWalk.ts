@@ -706,6 +706,16 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('button', { name: 'Prices of NOBARS.TA' }).click();
     await page.getByRole('dialog', { name: 'Prices of NOBARS.TA' }).waitFor();
     await collect('Portfolio: prices of a symbol with no bars');
+    // DH3: many from a file.
+    const prices = page.getByRole('dialog', { name: 'Prices of NOBARS.TA' });
+    await prices.getByRole('button', { name: 'From a CSV file…' }).click();
+    await prices.getByLabel(/^CSV file/).setInputFiles({
+      name: 'prices.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Date,Close\n30/11/2026,10\n'),
+    });
+    await prices.getByRole('table', { name: 'Prices in the file' }).waitFor();
+    await collect('Portfolio: prices from a file');
     await page.keyboard.press('Escape');
     // RM1: a sale tried out, in units and for an amount.
     await region.getByRole('button', { name: 'Holdings columns' }).click();

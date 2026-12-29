@@ -302,6 +302,26 @@ def _second_copies(api: Api) -> str:
     return "the second folder's copies are encrypted, none is left plain"
 
 
+def _tel_aviv_closed(api: Api) -> str:
+    """Tel Aviv traded on none of the days the calendar says it was closed, since its week runs
+    Monday to Friday; and the US releases are known past today."""
+    now = str(datetime.now(UTC).date())
+    asked = f"start=2026-01-05&end={now}&symbols={q(TASE_STOCK)}&kinds=holiday&kinds=us_macro"
+    found = api.get(f"/calendar?{asked}")
+    until = found["until"]["us_macro"]
+    need_data(api, until > now, f"the US releases are known only up to {until}: renew their file")
+    status, got = api.answer("GET", f"/bars?symbol={q(TASE_STOCK)}&interval=1D&limit=50000")
+    traded = {str(b["time"]) for b in got["bars"] if b["volume"] > 0} if status < 400 else set()  # noqa: PLR2004
+    if not traded:
+        raise Skip(f"no daily bars of {TASE_STOCK} here; US releases known up to {until}")
+    closed = {e["date"] for e in found["events"] if e["source"] == "tase"}
+    past = {d for d in closed if d <= max(traded)}
+    need(bool(past), "the calendar has no holiday of Tel Aviv")
+    wrong = sorted(past & traded)
+    need(not wrong, f"{TASE_STOCK} traded on {', '.join(wrong)}, which the calendar has as closed")
+    return f"no trade on {len(past)} holidays of Tel Aviv; US releases known up to {until}"
+
+
 def _risk_card(api: Api) -> str:
     for account in _running(api):
         risk = private(api, f"/accounts/{q(account['id'])}", "a paper account")["risk"]
@@ -2668,6 +2688,7 @@ CHECKS: list[Check] = [
     Check("2329 [DH0]", "the portfolio's deepest falls", _falls),
     Check("2335 [DH1]", "the second folder's backups are encrypted", _second_copies),
     Check("2339 [DH2]", "the portfolio's screens asked again", _asked_again),
+    Check("2344 [DH3]", "Tel Aviv's holidays against its bars", _tel_aviv_closed),
 ]
 
 
