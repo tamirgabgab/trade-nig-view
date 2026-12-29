@@ -60,6 +60,7 @@ to the page.
 | `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas, explaining an Evaluate run in words, and the leaderboard's Claude's families; in Agents, a recommendation's **Explain** and the **Reviews** tab | Those buttons are off; everything else works |
 | `TIINGO_API_KEY` | A fallback source of US stocks' and ETFs' daily bars | Yahoo alone |
 | `BACKUP_DIR` | A second folder for `app.db`'s daily backups, e.g. one OneDrive syncs ([Backups](learn:guide-data#backups)) | The backups stay in `data\backups` only |
+| `BACKUP_PASSWORD` | Encrypts the copies in that folder; `.\scripts\backup-password.ps1` makes it ([Backups](learn:guide-data#backups)) | They are plain files that anyone who reaches the folder can read |
 
 - Alpaca also needs its name in `.env`'s provider list, first: `DATA_PROVIDERS=alpaca,yahoo,tiingo` (the default,
   `yahoo,tiingo`, leaves the keys unused). [The sources](learn:guide-data#the-sources) explains which source serves

@@ -128,12 +128,14 @@ class LiveSettings:
     def backup_policy(self) -> Policy:
         """Settings > Storage's backups, as the backup thread reads them before each pass."""
         s = self.get().storage
+        password = self.env.backup_password
         return Policy(
             hour=s.backup_hour,
             tiers=(s.keep_daily, s.keep_weekly, s.keep_monthly),
             bars_every=BARS_PERIODS[s.bars_every],
             bars_keep=s.bars_keep,
             mirror=self.backup_dir(),
+            password=None if password is None else password.get_secret_value(),
         )
 
     def close(self) -> None:

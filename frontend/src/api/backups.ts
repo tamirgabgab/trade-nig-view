@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { useUiStore } from '../store/uiStore.ts';
@@ -32,6 +32,19 @@ export function useBackUpNow(): () => Promise<Backups> {
       client.setQueryData(KEY, backups);
       return backups;
     });
+}
+
+/** Encrypt the second folder's plain copies (DH1); a refusal is the mutation's error. */
+export function useSealOldCopies() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost('/backups/seal', {}, parse),
+    onSettled: (backups) => {
+      // On a failure some may be done already: asked again.
+      if (backups === undefined) void client.invalidateQueries({ queryKey: KEY });
+      else client.setQueryData(KEY, backups);
+    },
+  });
 }
 
 /** The backend's warning (a failed backup, or none in two days) as a toast when the app opens. */

@@ -319,6 +319,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
+    { name = "cryptography" },
     { name = "exchange-calendars" },
     { name = "fastapi" },
     { name = "httpx2" },
@@ -347,6 +348,7 @@ mcp = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", specifier = ">=2.14.0" },
+    { name = "cryptography", specifier = ">=51.0.1" },
     { name = "exchange-calendars", specifier = ">=4.13.4" },
     { name = "fastapi", specifier = ">=0.165,<1" },
     { name = "httpx2", specifier = ">=2.16" },

@@ -617,7 +617,16 @@ def _good() -> dict[str, Any]:
         "benchmark_growth": [1.0, 1.02],
     }
     answers: dict[str, Any] = {
-        "/backups": (200, {"backups": backups, "warning": None}),
+        "/backups": (
+            200,
+            {
+                "backups": backups,
+                "warning": None,
+                "mirror": f"C:/Users/{SECRET_NAME}",
+                "encrypts": True,
+                "plain": 0,
+            },
+        ),
         "/accounts": (
             200,
             [
@@ -2217,6 +2226,9 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2302 [MX7]", _set(KNOWN, to=_without_the_future(pick="X")), "FAIL", "not in the plan"),
     ("2302 [MX7]", _set(KNOWN, to=_without_the_future(counts=9)), "FAIL", "do not add up"),
     ("2302 [MX7]", _set(LISTS, to=(200, [])), "FAIL", "no list of the S&P 500"),
+    ("2335 [DH1]", _set("/backups", "mirror", to=None), "SKIP", "no second backup folder"),
+    ("2335 [DH1]", _set("/backups", "encrypts", to=False), "SKIP", "no BACKUP_PASSWORD"),
+    ("2335 [DH1]", _set("/backups", "plain", to=3), "FAIL", "3 older copies are not encrypted"),
     ("2329 [DH0]", _set(GROWN, "days", to=[]), "SKIP", "no transactions"),
     ("2329 [DH0]", _set(GROWN, "falls", to=[{"depth": -0.1}]), "FAIL", "is not the growth's"),
     ("2329 [DH0]", _set(GROWN, "below_peak", to=0.0), "FAIL", "the last day's fall"),

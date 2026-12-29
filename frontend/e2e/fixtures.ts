@@ -131,7 +131,16 @@ export async function clearLedger(page: Page): Promise<void> {
   }
 }
 
+/** A test fails on anything the page's Content-Security-Policy blocks (DH1): the browser only
+ *  writes it to the console, and a chart, a formula or a download would be missing in silence. */
+export function failOnBlocked(page: Page): void {
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) throw new Error(message.text().replace(/base64,[^']*/, '…'));
+  });
+}
+
 export async function freshStart(page: Page): Promise<void> {
+  failOnBlocked(page);
   for (const kind of ['layouts', 'watchlists', 'templates', 'screens'] as const) {
     const response = await page.request.get(`/api/${kind}`);
     const docs = ((await response.json()) as Record<string, { name: string; revision: number }[]>)[

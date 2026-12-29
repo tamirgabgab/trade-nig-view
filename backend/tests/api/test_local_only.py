@@ -83,3 +83,21 @@ def test_the_test_settings_read_the_hosts_as_env_writes_them(
 
     monkeypatch.setenv("CHARTLAB_ALLOWED_HOSTS", "localhost,127.0.0.1")
     assert IsolatedSettings().chartlab_allowed_hosts == ["localhost", "127.0.0.1"]
+
+
+def test_every_answer_tells_the_browser_what_a_page_may_do(client: TestClient) -> None:
+    """DH1 (ADR 0291): a JSON answer, a refusal and Swagger's page, the one that names hosts."""
+    refused = client.get("/api/health", headers={"host": "evil.example"})
+    assert refused.status_code == 400
+    for r in (client.get("/api/health"), client.get("/api/none"), refused):
+        policy = r.headers["content-security-policy"]
+        assert "default-src 'self'" in policy
+        assert "frame-ancestors 'none'" in policy
+        assert "unsafe" not in policy.replace("style-src-attr 'unsafe-inline';", "")
+        assert "http" not in policy
+        assert r.headers["x-frame-options"] == "DENY"
+        assert r.headers["x-content-type-options"] == "nosniff"
+        assert r.headers["referrer-policy"] == "no-referrer"
+    docs = client.get("/api/docs").headers["content-security-policy"]
+    assert "cdn.jsdelivr.net" in docs
+    assert "frame-ancestors 'none'" in docs

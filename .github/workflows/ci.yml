@@ -188,6 +188,17 @@ jobs:
           .\scripts\restore.ps1 -From $made[0].Name -Yes
           if ($LASTEXITCODE -ne 0) { throw "restore.ps1 exit $LASTEXITCODE" }
           if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
+          # DH1: with a password the second copy is encrypted, and a new computer (another data
+          # folder) restores it from there.
+          $env:BACKUP_PASSWORD = 'made-up-for-this-run'
+          $env:BACKUP_DIR = Join-Path $env:RUNNER_TEMP 'backup sealed'
+          .\scripts\backup.ps1
+          $sealed = @(Get-ChildItem $env:BACKUP_DIR)
+          if ($sealed.Count -ne 1 -or $sealed[0].Extension -ne '.enc') { throw 'the second copy is not encrypted' }
+          $env:CHARTLAB_DATA_DIR = Join-Path $env:RUNNER_TEMP 'new-computer'
+          .\scripts\restore.ps1 -Folder $env:BACKUP_DIR -From $sealed[0].Name -Yes
+          if ($LASTEXITCODE -ne 0) { throw "restore.ps1 of an encrypted copy: exit $LASTEXITCODE" }
+          if (-not (Test-Path (Join-Path $env:CHARTLAB_DATA_DIR 'app.db'))) { throw 'the encrypted copy was not put back' }
 
       # Rollback (AB3) under PowerShell 5.1, on a throw-away data folder: app.db upgraded by a
       # test-only migration (its backup taken), then put back. The code is pinned at the commit
@@ -472,11 +483,24 @@ jobs:
           path: frontend/playwright-report
           retention-days: 7
 
+  # Known vulnerabilities in the libraries (DH1, ADR 0291): never on a push, which did not make one.
+  libraries:
+    name: Vulnerable libraries (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: python3 scripts/audit_deps.py
+
   # A failed nightly opens an issue, or comments on the open one; a green nightly closes it (M8):
-  # one issue for the Windows E2E, one for the backend's nightly jobs (AB1).
+  # one issue for the Windows E2E, one for the backend's nightly jobs (AB1), one for the libraries (DH1).
   nightly-issue:
     name: Nightly issues
-    needs: [e2e, coverage, hypothesis, perf]
+    needs: [e2e, coverage, hypothesis, perf, libraries]
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     permissions:
@@ -488,6 +512,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           E2E: ${{ needs.e2e.result }}
           BACKEND: ${{ needs.coverage.result }} ${{ needs.hypothesis.result }} ${{ needs.perf.result }}
+          LIBRARIES: ${{ needs.libraries.result }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # report LABEL TITLE RESULTS...: failure if any failed, success if all passed, else silent
@@ -511,3 +536,4 @@ jobs:
           }
           report nightly-e2e "Nightly Windows E2E failed" $E2E
           report nightly-backend "Nightly backend (coverage, Hypothesis, budgets) failed" $BACKEND
+          report nightly-libraries "A library has a known vulnerability" $LIBRARIES

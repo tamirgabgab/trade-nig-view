@@ -23,24 +23,32 @@ kept, the order flow of past sessions).
 - **A second copy** of each ``app.db`` backup goes to ``BACKUP_DIR`` (``.env``; a synced folder,
   e.g. OneDrive), kept the same way. Its failure is reported apart and does not fail the backup.
   ``bars.db`` is not copied there (its size).
+- **Encrypted there** (DH1, ADR 0291) when ``.env`` has ``BACKUP_PASSWORD``: ``<name>.db.enc``
+  (``app.storage.sealed``), opened again and compared before it counts. Without a password the copy
+  is plain, as before; but never beside encrypted ones: a password that is gone stops the second
+  copy and says so. ``seal_plain`` encrypts the plain copies made before, each deleted only once its
+  encrypted one was opened. The copies in ``data/backups`` stay plain, as ``app.db`` beside them is.
 - **Restore** (``restore``, the scripts ``restore.ps1`` / ``restore.sh``, with the backend
   stopped): the backup is checked, the current file and its ``-wal`` / ``-shm`` are moved aside
   (``<kind>-replaced-<stamp>.db``, never deleted), and the backup is copied in; on a failure the
-  current files are put back.
+  current files are put back. ``--folder`` restores from another folder (the second one, on a new
+  computer too); an encrypted copy is opened with ``.env``'s password, or the one typed.
 
 Every connection is closed explicitly (``contextlib.closing``): an open handle makes a rename fail
 on Windows.
 
-CLI: ``python -m app.storage.backup now [--bars] | list | restore [--from NAME] [--yes] |
-rollback [--yes]``.
+CLI: ``python -m app.storage.backup now [--bars] | list | restore [--folder DIR] [--from NAME]
+[--yes] | rollback [--yes] | password [--env FILE]``.
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
+import getpass
 import logging
 import re
+import secrets
 import shutil
 import sqlite3
 import subprocess
@@ -48,12 +56,13 @@ import threading
 import uuid
 from collections.abc import Callable
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
-from app.config import REPO_ROOT, get_settings
+from app.config import REPO_ROOT, Settings, get_settings
+from app.storage import sealed
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +81,12 @@ PART_AGE = timedelta(hours=1)
 POLL_S = 3600.0
 FIRST_S = 60.0  # the first look, after the start's own work
 
-_NAME = re.compile(r"^(app|bars)-(?:v(\d+)-to-v(\d+)-)?(\d{8}T\d{6}Z)\.db$")
+_NAME = re.compile(r"^(app|bars)-(?:v(\d+)-to-v(\d+)-)?(\d{8}T\d{6}Z)\.db(\.enc)?$")
+#: Why nothing is copied beside encrypted copies (DH1).
+NOT_COPIED = (
+    "the copies there are encrypted and .env has no BACKUP_PASSWORD, so nothing is copied there: "
+    "put their password back (scripts/backup-password)"
+)
 _STAMP = "%Y%m%dT%H%M%SZ"
 
 
@@ -89,6 +103,7 @@ class Backup:
     at: datetime  # UTC, from the name
     size: int  # bytes
     upgrade: tuple[int, int] | None = None  # (from, to): taken before an upgrade (AB3)
+    sealed: bool = False  # encrypted (DH1)
 
 
 def backups(folder: Path) -> list[Backup]:
@@ -105,8 +120,14 @@ def backups(folder: Path) -> list[Backup]:
                 at = datetime.strptime(match[4], _STAMP).replace(tzinfo=UTC)
                 kind: Kind = "app" if match[1] == "app" else "bars"
                 upgrade = None if match[2] is None else (int(match[2]), int(match[3]))
-                found.append(Backup(kind, path, at, size, upgrade))
-    return sorted(found, key=lambda b: b.at, reverse=True)
+                found.append(Backup(kind, path, at, size, upgrade, match[5] is not None))
+    # Of one moment the encrypted copy first: it is the one the tiers keep.
+    return sorted(found, key=lambda b: (b.at, b.sealed), reverse=True)
+
+
+def _plain(folder: Path) -> list[Backup]:
+    """``data/backups``' own backups: an encrypted copy put there by hand is not one of them."""
+    return [b for b in backups(folder) if not b.sealed]
 
 
 def check(path: Path) -> None:
@@ -179,6 +200,8 @@ class Policy:
     bars_every: timedelta | None = BARS_EVERY
     bars_keep: int = BARS_KEEP
     mirror: Path | None = None
+    #: What the second copy is encrypted with (``BACKUP_PASSWORD``); None: it is plain.
+    password: str | None = field(default=None, repr=False)
 
 
 def keep(found: list[Backup], kind: Kind, policy: Policy | None = None) -> set[Path]:
@@ -225,15 +248,49 @@ def clear_parts(folder: Path, now: datetime) -> None:
 
 
 def mirror(backup: Backup, folder: Path, policy: Policy | None = None) -> None:
-    """Copy a checked backup to the second folder, under the same name, and prune it there."""
-    folder.mkdir(parents=True, exist_ok=True)
+    """Copy a checked backup to the second folder, under the same name (``.enc`` after it when it is
+    encrypted), and prune it there; ``BackupError`` when it could not be."""
+    password = None if policy is None else policy.password
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        if password is not None:
+            _seal(backup, folder, password)
+        elif any(b.sealed for b in backups(folder)):
+            raise BackupError(NOT_COPIED)
+        else:
+            part = folder / f".{backup.kind}-{uuid.uuid4().hex}.part"
+            try:
+                shutil.copyfile(backup.path, part)
+                part.replace(folder / backup.path.name)
+            finally:
+                part.unlink(missing_ok=True)
+    except (OSError, sealed.SealError) as exc:
+        raise BackupError(str(exc)) from exc
+    prune(folder, backup.kind, policy)
+
+
+def _seal(backup: Backup, folder: Path, password: str) -> None:
+    """``backup`` encrypted into ``folder``, opened again and compared before it has its name."""
     part = folder / f".{backup.kind}-{uuid.uuid4().hex}.part"
     try:
-        shutil.copyfile(backup.path, part)
-        part.replace(folder / backup.path.name)
+        sealed.seal(backup.path, part, password)
+        sealed.verify(part, backup.path, password)
+        part.replace(folder / (backup.path.name + sealed.SUFFIX))
     finally:
         part.unlink(missing_ok=True)
-    prune(folder, backup.kind, policy)
+
+
+def seal_plain(folder: Path, password: str) -> int:
+    """Encrypt the plain copies in the second folder, deleting each only after its encrypted one
+    opened to the same bytes; how many. A failure leaves that copy and the rest as they were."""
+    plain = [b for b in backups(folder) if not b.sealed]
+    for backup in plain:
+        try:
+            _seal(backup, folder, password)
+            backup.path.unlink()
+        except (OSError, sealed.SealError) as exc:
+            raise BackupError(f"{backup.path.name} was not encrypted: {exc}") from exc
+    return len(plain)
 
 
 def summary(path: Path) -> str:
@@ -268,25 +325,36 @@ def _move_aside(target: Path, stamp: str, moved: list[tuple[Path, Path]]) -> Non
             moved.append((src, dst))
 
 
-def restore(backup: Path, data_dir: Path, now: datetime) -> Path | None:
+def restore(
+    backup: Path, data_dir: Path, now: datetime, password: str | None = None
+) -> Path | None:
     """Put ``backup`` in place of its database (module docstring), with the backend stopped;
-    where the current file was moved (None: there was none)."""
+    where the current file was moved (None: there was none). ``password`` opens an encrypted one."""
     match = _NAME.match(backup.name)
     if match is None:
         raise BackupError(f"{backup.name} is not a backup's name (app-... or bars-...)")
-    check(backup)
     target = data_dir / f"{match[1]}.db"
     moved: list[tuple[Path, Path]] = []
     part = data_dir / f".restore-{uuid.uuid4().hex}.part"
     try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        if match[5] is None:
+            check(backup)
+            shutil.copyfile(backup, part)
+        else:
+            if password is None:
+                raise BackupError(f"{backup.name} is encrypted: it needs its password")
+            with part.open("wb") as out:
+                out.writelines(sealed.opened(backup, password))
+            check(part)
         _move_aside(target, now.astimezone(UTC).strftime(_STAMP), moved)
-        shutil.copyfile(backup, part)
         part.replace(target)
-    except OSError as exc:
-        part.unlink(missing_ok=True)
+    except (OSError, sealed.SealError) as exc:
         for src, dst in reversed(moved):
             dst.replace(src)
         raise BackupError(f"restoring {backup.name} failed, nothing changed: {exc}") from exc
+    finally:
+        part.unlink(missing_ok=True)
     return next((dst for src, dst in moved if src == target), None)
 
 
@@ -298,6 +366,8 @@ class Status:
     mirror: Path | None
     found: list[Backup]
     warning: str | None  # the last failure, a stale backup, or the second copy's failure
+    encrypts: bool = False  # the second copy is encrypted (a password is set)
+    plain: int = 0  # the second folder's copies that are not encrypted
 
 
 class BackupService:
@@ -343,7 +413,7 @@ class BackupService:
         """The kinds whose newest backup is older than their period (or that have none); with a
         backup hour, ``app.db`` once a local day from that hour."""
         policy = self._policy()
-        found = backups(self.folder)
+        found = _plain(self.folder)
         out: list[Kind] = []
         for kind in ("app", "bars"):
             newest = next((b.at for b in found if b.kind == kind and b.upgrade is None), None)
@@ -378,13 +448,28 @@ class BackupService:
                 try:
                     mirror(made, policy.mirror, policy)
                     self._errors["mirror"] = None
-                except OSError as exc:
+                except BackupError as exc:
                     self._errors["mirror"] = str(exc)
                     self._failed(f"The second copy, to {policy.mirror}, failed: {exc}")
             return made
 
+    def seal_plain(self) -> int:
+        """Encrypt the second folder's plain copies (the module's ``seal_plain``); how many."""
+        policy = self._policy()
+        if policy.mirror is None:
+            raise BackupError("There is no second backup folder")
+        if policy.password is None:
+            raise BackupError("There is no password yet: run scripts/backup-password first")
+        with self._locks["app"]:  # not while a copy is written there
+            return seal_plain(policy.mirror, policy.password)
+
     def status(self) -> Status:
-        found = backups(self.folder)
+        policy = self._policy()
+        second: list[Backup] = []
+        if policy.mirror is not None:
+            with contextlib.suppress(OSError):  # a drive unplugged: the next copy says so
+                second = backups(policy.mirror)
+        found = _plain(self.folder)
         error = self._errors["app"] or self._errors["bars"]
         newest = next((b.at for b in found if b.kind == "app" and b.upgrade is None), None)
         age = None if newest is None else self._clock() - newest
@@ -395,8 +480,17 @@ class BackupService:
             # Not before the thread's first look (a minute after the start), which backs up.
             warning = f"The last backup of app.db is {age.days} days old"
         elif self._errors["mirror"]:
-            warning = f"The second copy, to {self.mirror_dir}, failed: {self._errors['mirror']}"
-        return Status(self.folder, self.mirror_dir, found, warning)
+            warning = f"The second copy, to {policy.mirror}, failed: {self._errors['mirror']}"
+        elif policy.password is None and any(b.sealed for b in second):
+            warning = f"The second copy, to {policy.mirror}, has stopped: {NOT_COPIED}"
+        return Status(
+            self.folder,
+            policy.mirror,
+            found,
+            warning,
+            encrypts=policy.password is not None,
+            plain=sum(not b.sealed for b in second),
+        )
 
     def _loop(self) -> None:
         for folder in (self.folder, self._policy().mirror):
@@ -430,10 +524,13 @@ def _cli(argv: list[str] | None = None) -> int:
     now_cmd.add_argument("--bars", action="store_true", help="bars.db too")
     sub.add_parser("list", help="list the backups")
     restore_cmd = sub.add_parser("restore", help="put a backup back (the backend stopped)")
+    restore_cmd.add_argument("--folder", type=Path, help="another folder, e.g. the second one")
     restore_cmd.add_argument("--from", dest="name", help="a backup's file name (else a list)")
     restore_cmd.add_argument("--yes", action="store_true", help="do not ask to confirm")
     rollback_cmd = sub.add_parser("rollback", help="put back app.db as before the last upgrade")
     rollback_cmd.add_argument("--yes", action="store_true", help="do not ask to confirm")
+    password_cmd = sub.add_parser("password", help="make the second copy's password, or check it")
+    password_cmd.add_argument("--env", type=Path, default=REPO_ROOT / ".env", help="the .env file")
     args = parser.parse_args(argv)
 
     from app.settings_live import live_settings  # noqa: PLC0415 - it imports this module
@@ -445,8 +542,11 @@ def _cli(argv: list[str] | None = None) -> int:
     service = BackupService(
         settings.chartlab_data_dir, settings.backup_dir, thread=False, policy=lambda: policy
     )
-    found = backups(service.folder)
+    folder: Path = getattr(args, "folder", None) or service.folder
+    found = backups(folder)
     try:
+        if args.command == "password":
+            return _password(args.env, settings, policy.mirror)
         if args.command == "now":
             for kind in ("app", "bars") if args.bars else ("app",):
                 made = service.run(kind)
@@ -458,29 +558,110 @@ def _cli(argv: list[str] | None = None) -> int:
         if args.command == "rollback":
             return rollback(found, args.yes, service.data_dir, REPO_ROOT)
         if not found:
-            print(f"No backups in {service.folder} yet.")
+            print(f"No backups in {folder}.")
             return 0 if args.command == "list" else 1
         for index, backup in enumerate(found, 1):
-            held = f"  ({summary(backup.path)})" if backup.kind == "app" else ""
+            held = "  (encrypted)" if backup.sealed else ""
+            if backup.kind == "app" and not backup.sealed:
+                held = f"  ({summary(backup.path)})"
             if backup.upgrade is not None:
                 held += f"  before the upgrade v{backup.upgrade[0]} to v{backup.upgrade[1]}"
             size = backup.size / 1e6
             print(f"{index:>3}. {_local(backup.at)}  {backup.kind}.db  {size:,.1f} MB{held}")
-        return 0 if args.command == "list" else _restore(found, args.name, args.yes, service)
+        restoring = args.command == "restore"
+        return _restore(found, args.name, args.yes, service, policy.password) if restoring else 0
     except BackupError as exc:
         print(f"Error: {exc}")
         return 1
 
 
-def _restore(found: list[Backup], name: str | None, yes: bool, service: BackupService) -> int:
+def _opens(backup: Backup, password: str) -> bool:
+    try:
+        for _ in sealed.opened(backup.path, password):
+            pass
+    except sealed.SealError as exc:
+        print(f"{exc}.")
+        return False
+    return True
+
+
+def _asked(backup: Backup, set_: str | None, yes: bool) -> str | None:
+    """The password that opens ``backup``: ``.env``'s, else the one typed (None: it did not)."""
+    if set_ is not None and _opens(backup, set_):
+        return set_
+    if yes:
+        print("This copy is encrypted, and .env's BACKUP_PASSWORD does not open it.")
+        return None
+    typed = getpass.getpass("The password of this copy (it is not shown; empty to stop): ").strip()
+    return typed if typed and _opens(backup, typed) else None
+
+
+def _password(env: Path, settings: Settings, second: Path | None) -> int:
+    """Make ``BACKUP_PASSWORD``, write it to ``.env`` and show it once; or check the one there. On a
+    computer whose second folder holds encrypted copies already, theirs is asked for first."""
+    there = [] if second is None else [b for b in backups(second) if b.sealed]
+    if settings.backup_password is not None:
+        print("BACKUP_PASSWORD is set in .env.")
+        if not there:
+            print(
+                "No encrypted copy yet: the next backup makes one, when there is a second folder."
+            )
+            return 0
+        if not _opens(there[0], settings.backup_password.get_secret_value()):
+            return 1
+        print(f"It opens the newest copy, {there[0].path.name}.")
+        return 0
+    password = "-".join("".join(secrets.choice(_LETTERS) for _ in range(5)) for _ in range(6))
+    if there:
+        print(f"{second} holds encrypted copies already.")
+        typed = getpass.getpass("Type their password (empty: make a new one): ").strip()
+        if typed and not _opens(there[0], typed):
+            print("Nothing changed.")
+            return 1
+        password = typed or password
+    _write_password(env, password)
+    print(f"Saved in {env}. The second copies' password is:")
+    print(f"\n    {password}\n")
+    print("Keep it in a password manager now: without it nobody can open the copies, you included.")
+    print("Restart ChartLab, then Settings > Storage > Encrypt the old copies.")
+    return 0
+
+
+#: No letter or digit that reads as another (0 and o, 1 and l and i): 31 of them, 30 in a password.
+_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def _write_password(env: Path, password: str) -> None:
+    """``BACKUP_PASSWORD`` in ``.env``, its other bytes as they are (its line ends too)."""
+    value = password
+    if not re.fullmatch(r"[\w.-]+", password, re.ASCII):  # typed: a space, a quote, a "#"
+        value = "'" + password.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    line = f"BACKUP_PASSWORD={value}".encode()
+    text = env.read_bytes() if env.is_file() else b""
+    changed, n = re.subn(
+        rb"(?m)^[ \t]*BACKUP_PASSWORD[ \t]*=[^\r\n]*", lambda _: line, text, count=1
+    )
+    if n == 0:
+        end = b"\r\n" if b"\r\n" in text else b"\n"
+        changed = text + (b"" if not text or text.endswith(b"\n") else end) + line + end
+    env.write_bytes(changed)
+
+
+def _restore(
+    found: list[Backup], name: str | None, yes: bool, service: BackupService, set_: str | None
+) -> int:
     chosen = _choose(found, name)
     if chosen is None:
+        return 1
+    password = _asked(chosen, set_, yes) if chosen.sealed else None
+    if chosen.sealed and password is None:
+        print("Nothing changed.")
         return 1
     question = f"Replace {chosen.kind}.db with the backup of {_local(chosen.at)}? [y/N] "
     if ("y" if yes else input(question)).strip().lower() not in ("y", "yes"):
         print("Nothing changed.")
         return 1
-    aside = restore(chosen.path, service.data_dir, datetime.now(UTC))
+    aside = restore(chosen.path, service.data_dir, datetime.now(UTC), password)
     print(f"Restored {chosen.kind}.db from {chosen.path.name}.")
     if aside is not None:
         print(f"The file it replaced is kept as {aside}.")

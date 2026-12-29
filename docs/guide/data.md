@@ -104,6 +104,16 @@ after that, so a PC that is off for a week gets its backup the next time the app
   the disk, for example one OneDrive syncs
   (`BACKUP_DIR=C:\Users\you\OneDrive\ChartLab-backups`). Each `app.db` backup is copied there too, kept the same way;
   `bars.db` is not (its size). A failed copy there is reported apart and does not stop the backup.
+- **Encrypted there:** `.\scripts\backup-password.ps1` makes a random password, saves it in `.env` as
+  `BACKUP_PASSWORD` and shows it **once**. Keep it in a password manager: without it nobody can open the copies, you
+  included, and no one can recover it. After a restart of ChartLab each copy in the second folder is encrypted
+  (`app-….db.enc`, AES-256), opened again and compared before it counts. The backups in `data\backups` stay as they
+  are, beside `app.db` itself: against a stolen computer, Windows' BitLocker is the protection.
+  - The copies made before are encrypted by **Encrypt the old copies** in Settings › Storage. OneDrive keeps deleted
+    files in its recycle bin for a while: empty it if they should be gone.
+  - With no password the copies are plain, and Settings › Storage says so. A password that disappears from `.env` stops
+    the second copy, with a warning, so a plain copy never goes beside encrypted ones; the daily backup goes on.
+  - Run the script again to check that the password opens the newest copy (it is not shown again).
 - **Settings › Storage** shows the newest backup of each, how many are kept and where, and **Back up now** (of
   `app.db`); there you can also change when the backups are made, how many are kept and the second folder
   ([Storage](learn:guide-settings#storage)). When the last backup failed, or the newest is two days old or more, the app says so in a toast when it
@@ -113,6 +123,9 @@ after that, so a PC that is off for a week gets its backup the next time the app
   accounts, watchlists and layouts it holds), asks which, and asks to confirm. ChartLab must be closed: it refuses
   while the icon's window is open, and stops the hidden backend (the scheduled task starts it again). The file it
   replaces is never deleted: it becomes `data\app-replaced-<time>.db`, with its `-wal` and `-shm`.
+- **From the second folder**, also on a new computer: `.\scripts\restore.ps1 -Folder "<the folder>"`. An encrypted copy
+  is opened with `.env`'s password, or asks for it. A wrong one changes nothing. On a new computer
+  `.\scripts\backup-password.ps1` asks for the password of the copies that are there and saves it.
 
 ```powershell
 cd $HOME\chartlab
@@ -317,7 +330,8 @@ Alpaca ones read the keys from `.env`, call only Alpaca's market data, and refus
 | Script | What it does | Keys |
 |---|---|---|
 | `.\scripts\backup.ps1` | Backs up `app.db` now (`-Bars`: `bars.db` too), into `data\backups` and `BACKUP_DIR` ([Backups](#backups)) | no |
-| `.\scripts\restore.ps1` | Puts a backup back, with ChartLab closed; the replaced file is kept ([Backups](#backups)) | no |
+| `.\scripts\restore.ps1` | Puts a backup back, with ChartLab closed; the replaced file is kept (`-Folder`: from the second folder) ([Backups](#backups)) | no |
+| `.\scripts\backup-password.ps1` | Makes the password that encrypts the second folder's copies, or checks it ([Backups](#backups)) | no |
 | `.\scripts\rollback.ps1` | Puts `app.db` back as before the last upgrade and pins the code to the version that read it ([Upgrades and rollback](#upgrades-and-rollback)) | no |
 | `.\scripts\collect-intraday.ps1` | Stores what the sources do not keep: daily bars and Yahoo's 1m, 5m and 1h windows of every watchlist symbol (the whole universe if none is saved), before they expire; log in `data\collect-intraday.log` | no |
 | `.\scripts\install-collector.ps1` | Schedules the collector on weekdays at 23:30 (`-At 22:00` for another time, `-Remove` to remove it); a run missed while the PC was off starts when it is on | no |

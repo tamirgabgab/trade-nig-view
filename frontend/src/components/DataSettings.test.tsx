@@ -43,4 +43,46 @@ describe('DataSettings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The last backup failed: x');
     expect(screen.getByText('D:/OneDrive/ChartLab')).toBeInTheDocument();
   });
+
+  it('says when the second folder can be read, and how to encrypt it (DH1)', async () => {
+    stubApi({ '/api/backups': { body: { ...MADE, mirror: 'D:/x', plain: 1 } } });
+    renderWithQuery(<DataSettings />);
+    expect(await screen.findByText(/, not encrypted/)).toBeInTheDocument();
+    expect(screen.getByText(/Anyone who opens the second folder/)).toHaveTextContent(
+      'backup-password.ps1',
+    );
+    expect(screen.queryByRole('button', { name: 'Encrypt the old copies' })).toBeNull();
+  });
+
+  it('encrypts the old copies on a click, and says which one was not (DH1)', async () => {
+    let tries = 0;
+    stubApi({
+      '/api/backups': () =>
+        Promise.resolve(
+          Response.json({ ...MADE, mirror: 'D:/x', encrypts: true, plain: tries === 0 ? 3 : 1 }),
+        ),
+      '/api/backups/seal': () => {
+        tries += 1;
+        return Promise.resolve(
+          tries === 1
+            ? Response.json(
+                { title: 'x', status: 409, detail: 'app-1.db was not encrypted', code: 'c' },
+                { status: 409 },
+              )
+            : Response.json({ ...MADE, mirror: 'D:/x', encrypts: true, plain: 0 }),
+        );
+      },
+    });
+    renderWithQuery(<DataSettings />);
+    expect(await screen.findByText(/^3 older copies/)).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Encrypt the old copies' });
+    await userEvent.click(button);
+    expect(await screen.findByRole('alert')).toHaveTextContent('app-1.db was not encrypted');
+    expect(await screen.findByText(/^An older copy/)).toBeInTheDocument();
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(screen.queryByText(/older cop/)).toBeNull();
+    });
+    expect(screen.getByText(/, encrypted/)).toBeInTheDocument();
+  });
 });

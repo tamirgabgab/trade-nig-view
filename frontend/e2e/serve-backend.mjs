@@ -82,6 +82,7 @@ const child = spawn(
       RANKING_THREAD: '0', // and the ranking's (QB8), 90 seconds after the start
       GUARD_THREAD: '0', // the portfolio's daily check (RM4) only by Check now: no message meanwhile
       BACKUP_DIR: '',
+      BACKUP_PASSWORD: 'made-up-for-the-tests', // DH1: a second folder a test sets is encrypted
     },
   },
 );

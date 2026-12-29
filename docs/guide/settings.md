@@ -873,7 +873,10 @@ field below applies at once.
 - **Back bars.db up:** **Weekly** at first, **Daily**, **Monthly** or **Never**; **Keep bars.db backups** (2).
 - **Second backup folder:** where each `app.db` backup is copied too, best on another disk or a folder OneDrive
   syncs. It must be a full path, outside the data folder, and writable: one that is not is refused with the reason
-  and the folder saved before stays. Empty: `BACKUP_DIR` from `.env`.
+  and the folder saved before stays. Empty: `BACKUP_DIR` from `.env`. Beside it, whether the copies there are
+  **encrypted**; `.\scripts\backup-password.ps1` sets the password ([Backups](learn:guide-data#backups)).
+- **Encrypt the old copies:** shown when a password is set and the second folder still has copies made before it. Each
+  one is deleted only after its encrypted copy was opened and compared; one that fails stays, and the reason is shown.
 - **Memory a request may use** (2 GB): a run that would need more is refused before it starts.
 - **Bars a strategy run reads** (250,000): a new backtest, research run, sweep, walk-forward, Ideas or setup
   history reads its newest bars up to this and records the number; a saved run keeps its own.
@@ -886,8 +889,8 @@ field below applies at once.
 ![Settings › Keys & privacy](img/settings-privacy.png)
 
 - **Keys:** each key ChartLab can use (**Alpaca market data**, **Anthropic (Claude)**, **Tiingo**, **Telegram
-  bot**), what it is for, and **Set** or **Not set** with the command that sets it (`.\scripts\alpaca-keys.ps1`
-  for Alpaca, `.\scripts\telegram-setup.ps1` for the bot's token and chat id; the others are a line in `.env`). A key lives only in `.env` on this computer: no screen, export, diagnostics or log shows it.
+  bot**, **Backup password**), what it is for, and **Set** or **Not set** with the command that sets it (`.\scripts\alpaca-keys.ps1`
+  for Alpaca, `.\scripts\telegram-setup.ps1` for the bot's token and chat id, `.\scripts\backup-password.ps1` for the backups; the others are a line in `.env`). A key lives only in `.env` on this computer: no screen, export, diagnostics or log shows it.
   [Market data](#market-data) shows the same state beside each provider.
 - **What leaves the machine:** each place the backend sends something, its host, what is sent and when, and the
   key it uses: Yahoo Finance, Alpaca's market data and stream, Tiingo, the Bank of Israel, Anthropic and Telegram

@@ -18,7 +18,7 @@ from app.macro import boi
 from app.models.settings import AppSettings, Claude
 from app.notify import telegram
 
-KeyId = Literal["alpaca", "anthropic", "tiingo", "telegram"]
+KeyId = Literal["alpaca", "anthropic", "tiingo", "telegram", "backup"]
 
 
 @dataclass(frozen=True)
@@ -54,6 +54,13 @@ KEYS: tuple[Key, ...] = (
         (telegram.ENV_TOKEN, telegram.ENV_CHAT),
         r".\scripts\telegram-setup.ps1",
         "Alerts to your phone (Settings > Notifications)",
+    ),
+    Key(
+        "backup",
+        "Backup password",
+        ("BACKUP_PASSWORD",),
+        r".\scripts\backup-password.ps1",
+        "Encrypts the backups copied to the second folder (Settings > Storage)",
     ),
 )
 

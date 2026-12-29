@@ -328,7 +328,7 @@ def finish(opened: Opened, policy: Policy) -> None:
     if policy.mirror is not None:
         try:
             mirror(opened.backup, policy.mirror, policy)
-        except OSError:
+        except BackupError:
             logger.warning("The second copy of %s failed", opened.backup.path.name, exc_info=True)
 
 

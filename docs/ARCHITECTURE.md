@@ -823,6 +823,13 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   `127.0.0.1`, `::1`) is a 400 (DNS rebinding); a POST/PUT/DELETE whose `Origin` is not the app's own page (an allowed
   host on a port of `CHARTLAB_CORS_ORIGINS`, or the backend's own `/api/docs`) is a 403 (CSRF). Requests without an
   `Origin` (scripts, tests) pass.
+- **What a page may do** (DH1, ADR 0291): every answer carries a Content-Security-Policy (the page runs and loads only what
+  this server gives and speaks to it alone; `style` attributes, `data:` and `blob:` pictures and fonts are allowed), no
+  framing by another site, no guessed types and no referrer. `/api/docs` has a policy of its own for Swagger's host. An E2E
+  test fails on anything the policy blocks (`failOnBlocked`).
+- **The second folder's backups** are encrypted with `BACKUP_PASSWORD` (`storage/sealed.py`: scrypt, AES-256-GCM). A test
+  fails on a key, an `.env` or a real database in git (`test_no_secrets.py`), and the nightly run opens an issue on a known
+  vulnerability (`scripts/audit_deps.py`).
 - **Bounded inputs** (ADR 0056): every number in a JSON body must be finite and within ±1e15 (`LARGEST`); requests with
   a large memory footprint (simulations, sweeps) are estimated and refused above 2 GB (`MEMORY`); calendar-building
   dates stop at 2200-12-31. Time is not capped.

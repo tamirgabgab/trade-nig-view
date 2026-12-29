@@ -30,6 +30,8 @@ export const BACKUPS = {
   folder: 'data/backups',
   mirror: null,
   backups: [],
+  encrypts: false,
+  plain: 0,
   warning: null,
 };
 

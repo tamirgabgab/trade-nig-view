@@ -1273,7 +1273,8 @@ prototype outside the repo; the models, the efforts and the questions before MX1
 Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal of a wide review of the interface, in ten rounds.
 - [x] DH0 — Quick fixes in the portfolio: its deepest falls, the carried prices in one line, a plan with no trade that says why, the Apartment tab's
   name (2026-12-29, ADR 0290)
-- [ ] DH1 — Security: an encrypted backup and its restore, protective headers, scans of keys and libraries in CI
+- [x] DH1 — Security: the second folder's backups encrypted and restored from there, a Content-Security-Policy, scans for keys in git and for
+  vulnerable libraries (2026-12-29, ADR 0291)
 - [ ] DH2 — Speed: the portfolio's numbers kept until something changes, pages that do not load the chart under them
 - [ ] DH3 — Data: Tel Aviv's holidays, macro events of the US, prices from a CSV
 - [ ] DH4 — The whole net worth: loans and other assets, and what it is made of over time

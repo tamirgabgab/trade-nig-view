@@ -19,6 +19,8 @@ dependencies = [
     "yfinance==1.8.0",
     "exchange-calendars>=4.13.4",
     "anthropic>=2.14.0",
+    # The second copies' encryption (DH1, ADR 0291); mcp brings it too. Loaded on use only.
+    "cryptography>=51.0.1",
 ]
 
 [dependency-groups]

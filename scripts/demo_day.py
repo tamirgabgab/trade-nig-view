@@ -286,6 +286,20 @@ def _backups(api: Api) -> str:
     )
 
 
+def _second_copies(api: Api) -> str:
+    """The second folder's copies are encrypted, none left as it was (a folder's name is not said)."""
+    found = api.get("/backups")
+    if found["mirror"] is None:
+        raise Skip("no second backup folder: Settings > Storage")
+    if not found["encrypts"]:
+        raise Skip("no BACKUP_PASSWORD yet: run scripts/backup-password, then restart ChartLab")
+    need(
+        found["plain"] == 0,
+        f"{found['plain']} older copies are not encrypted: Settings > Storage, Encrypt the old copies",
+    )
+    return "the second folder's copies are encrypted, none is left plain"
+
+
 def _risk_card(api: Api) -> str:
     for account in _running(api):
         risk = private(api, f"/accounts/{q(account['id'])}", "a paper account")["risk"]
@@ -2625,6 +2639,7 @@ CHECKS: list[Check] = [
     Check("2302 [MX7]", "ways that do not know the future, and lists", _hindsight_known),
     Check("2311 [MX9]", "the surtax, and a study fund first", _hindsight_fund),
     Check("2329 [DH0]", "the portfolio's deepest falls", _falls),
+    Check("2335 [DH1]", "the second folder's backups are encrypted", _second_copies),
 ]
 
 

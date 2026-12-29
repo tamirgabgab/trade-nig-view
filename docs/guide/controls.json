@@ -2441,6 +2441,7 @@
     "(any page, after Alt+W) › Explain mode › Turn off": "guide-portfolio#where-a-number-comes-from",
     "(any page, after Alt+W) › a number that has an explanation": "guide-portfolio#where-a-number-comes-from",
     "Settings › Appearance › Theme › Terminal mode": "guide-settings#appearance",
+    "Settings › Storage › Backups › Encrypt the old copies (while there are any)": "guide-settings#storage",
     "Settings › Appearance › Gain and loss colors › My colors › Gains / Losses / Reset colors": "guide-settings#appearance",
     "(over a page, while the server does not answer) › Retry": "guide-troubleshooting#the-server-does-not-answer",
     "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",

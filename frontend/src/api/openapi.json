@@ -12378,6 +12378,28 @@
         }
       }
     },
+    "/api/backups/seal": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Seal Old Copies",
+        "description": "Encrypt the second folder's plain copies (DH1): each is deleted only once its encrypted one\nwas opened again; a 409 says which one was not, and leaves it as it was.",
+        "operationId": "seal_old_copies_api_backups_seal_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recommendations/{profile}": {
       "get": {
         "tags": [
@@ -24436,6 +24458,16 @@
               }
             ],
             "title": "Warning"
+          },
+          "encrypts": {
+            "type": "boolean",
+            "title": "Encrypts",
+            "description": "BACKUP_PASSWORD is set: the second copies are encrypted"
+          },
+          "plain": {
+            "type": "integer",
+            "title": "Plain",
+            "description": "The second folder's copies that are not encrypted"
           }
         },
         "type": "object",
@@ -24443,7 +24475,9 @@
           "folder",
           "mirror",
           "backups",
-          "warning"
+          "warning",
+          "encrypts",
+          "plain"
         ],
         "title": "BackupsOut"
       },
@@ -32810,7 +32844,8 @@
                   "alpaca",
                   "anthropic",
                   "tiingo",
-                  "telegram"
+                  "telegram",
+                  "backup"
                 ]
               },
               {
@@ -47068,7 +47103,8 @@
               "alpaca",
               "anthropic",
               "tiingo",
-              "telegram"
+              "telegram",
+              "backup"
             ],
             "title": "Id"
           },

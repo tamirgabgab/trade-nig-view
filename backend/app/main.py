@@ -461,6 +461,36 @@ async def _numbers_in_range(request: Request, call_next: Next) -> Response:
     return await call_next(request)
 
 
+#: What a page may do (DH1, ADR 0291): run and load only what this server gives, and speak to it
+#: alone, so text that found its way into a page (a CSV, a headline) runs nothing and sends nothing
+#: out. Pictures are drawn in the page too (a PNG export, a background), and a formula's small fonts
+#: are inside the style sheet: ``data:`` and ``blob:``, which reach no other host. A formula places
+#: its letters by ``style`` attributes; those are allowed, a style sheet or a script in it is not.
+_PAGE_POLICY = (
+    "default-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; "
+    "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+    "frame-ancestors 'none'"
+)
+#: Swagger's page (``/api/docs``) is an inline script and its library from one host.
+_DOCS_POLICY = (
+    "default-src 'self'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "img-src data: https://fastapi.tiangolo.com; frame-ancestors 'none'"
+)
+
+
+async def _guarded(request: Request, call_next: Next) -> Response:
+    """The browser's protections on every answer (DH1): the policy above, no page of another site
+    around this one, no guessed types, and no address given to a site a link opens."""
+    response = await call_next(request)
+    docs = request.url.path == f"{API_PREFIX}/docs"
+    response.headers["Content-Security-Policy"] = _DOCS_POLICY if docs else _PAGE_POLICY
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 async def _local_only(request: Request, call_next: Next) -> Response:
     """Answer this machine only (ADR 0056): another Host name is a page whose DNS name was pointed
     at 127.0.0.1 (rebinding); a change with another Origin is another site's page (CSRF: a POST
@@ -605,7 +635,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.allowed_hosts = settings.chartlab_allowed_hosts
     app.state.ports = {urlsplit(o).port for o in settings.chartlab_cors_origins}
     app.middleware("http")(_numbers_in_range)
-    app.middleware("http")(_local_only)  # added last: runs first
+    app.middleware("http")(_local_only)
+    app.middleware("http")(_guarded)  # added last: runs first, so a refusal has them too
     register_error_handlers(app)
 
     app_db = settings.chartlab_data_dir / "app.db"

@@ -1,6 +1,7 @@
 # Phase DH — What the review of 2026-12-28 found missing (plan)
 
-- Status: **DH0 done** (2026-12-29, ADR [0290](adr/0290-falls-warnings-and-a-plan-that-says-why.md)). The rest is planned.
+- Status: **DH0 done** (2026-12-29, ADR [0290](adr/0290-falls-warnings-and-a-plan-that-says-why.md)). **DH1 done**
+  (2026-12-29, ADR [0291](adr/0291-an-encrypted-second-copy-and-a-page-that-speaks-to-its-server-alone.md)). The rest is planned.
 - Asked for by the user on 2026-12-28: a wide review of the interface with proposals in several fields (look, speed, charts, data, security).
   On 2026-12-29 the user took **all** of them.
 - The review: 22 screens on the E2E data with a sample ledger at 1440 × 900, the time and the requests of each, the answer times with 400
@@ -32,7 +33,6 @@
 | DH9 | The close: a review of the phase, the numbers above measured again, the guide, one demo | M | all | Opus 5.6 | high |
 
 ## Questions to ask before each round
-- **DH1:** where the backup's password is kept; a lost one means a copy nobody can open.
 - **DH3:** the official source of the macro events (not checked yet whether one can be read).
 - **DH4:** the kinds of assets and loans, and whether a loan is a schedule or a balance typed.
 - **After DH0, a round of its own if wanted:** by currency, should a plan convert the cash an account already has, and buy with it? It changes
@@ -43,6 +43,14 @@
 - **The table of falls:** five, as in a backtest, with a column of the benchmark on the same days.
 - **What folds:** only the prices carried from an earlier day. Every other warning stays in sight. It is closed again on the next visit.
 - **Near its targets:** within the distance the user set in Settings › Portfolio (**A group farther from its target than**, 5% at first).
+
+## DH1 — the user's answers (2026-12-29)
+- **The password:** in `.env`, made by a script that shows it once.
+- **Without one:** the copies go on plain, and Settings › Storage says so. One that disappears while encrypted copies are there stops the second
+  copy and warns.
+- **The old copies:** encrypted on a click, each deleted only after its encrypted one was opened.
+- **A vulnerable library:** an issue at night, never a red push. The app's own at any severity, the tools from high.
+- Told to the user before the round: GitHub already scans the repository for keys, so ours is a small test beside it.
 
 ## Left out
 - **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.

@@ -4566,6 +4566,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backups/seal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seal Old Copies
+         * @description Encrypt the second folder's plain copies (DH1): each is deleted only once its encrypted one
+         *     was opened again; a 409 says which one was not, and leaves it as it was.
+         */
+        post: operations["seal_old_copies_api_backups_seal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recommendations/{profile}": {
         parameters: {
             query?: never;
@@ -9476,6 +9497,16 @@ export interface components {
             backups: components["schemas"]["BackupOut"][];
             /** Warning */
             warning: string | null;
+            /**
+             * Encrypts
+             * @description BACKUP_PASSWORD is set: the second copies are encrypted
+             */
+            encrypts: boolean;
+            /**
+             * Plain
+             * @description The second folder's copies that are not encrypted
+             */
+            plain: number;
         };
         /** BalanceIn */
         BalanceIn: {
@@ -13326,7 +13357,7 @@ export interface components {
             /** When */
             when: string;
             /** Key */
-            key: ("alpaca" | "anthropic" | "tiingo" | "telegram") | null;
+            key: ("alpaca" | "anthropic" | "tiingo" | "telegram" | "backup") | null;
         };
         /** DiagnosticsOut */
         DiagnosticsOut: {
@@ -19963,7 +19994,7 @@ export interface components {
              * Id
              * @enum {string}
              */
-            id: "alpaca" | "anthropic" | "tiingo" | "telegram";
+            id: "alpaca" | "anthropic" | "tiingo" | "telegram" | "backup";
             /** Name */
             name: string;
             /** Set */
@@ -51716,6 +51747,26 @@ export interface operations {
         };
     };
     back_up_now_api_backups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    seal_old_copies_api_backups_seal_post: {
         parameters: {
             query?: never;
             header?: never;

@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     # and a second folder for app.db's backups (a synced one, e.g. OneDrive; empty: none).
     backup_thread: bool = True
     backup_dir: Path | None = None
+    # DH1 (ADR 0291): what the copies in that folder are encrypted with (empty: they are plain).
+    backup_password: SecretStr | None = None
     notify_thread: bool = True  # NT1: the thread that sends the outbox (tests step it)
     relations_thread: bool = True  # QB5: the relationships lab's daily run (tests start it)
     ranking_thread: bool = True  # QB8: the ranking's nightly run (tests start it)
@@ -81,6 +83,7 @@ class Settings(BaseSettings):
         "telegram_bot_token",
         "telegram_chat_id",
         "backup_dir",
+        "backup_password",
         "chartlab_ui_dir",
         mode="before",
     )

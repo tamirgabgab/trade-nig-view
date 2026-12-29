@@ -1,3 +1,7 @@
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
@@ -109,4 +113,71 @@ test('the portfolio’s falls, its warnings, the apartment’s name and a plan w
       ).toBeVisible();
     },
   );
+});
+
+test('the second folder’s backups, encrypted (DH1)', async ({ page }) => {
+  const second = mkdtempSync(join(tmpdir(), 'chartlab-second-'));
+  try {
+    // A copy from before there was a password, as the second folder of an older version holds.
+    const made = (await (await page.request.post('/api/backups')).json()) as {
+      folder: string;
+      backups: { kind: string; name: string }[];
+    };
+    const old = made.backups.find((b) => b.kind === 'app')?.name ?? '';
+    copyFileSync(join(made.folder, old), join(second, old));
+
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByRole('tab', { name: 'Storage' }).click();
+    const backups = settings.getByRole('group', { name: 'Backups' });
+
+    await demoStep(
+      page,
+      '2331',
+      'Settings › Storage: the second folder says that its copies are encrypted, and that an older one is not',
+      async () => {
+        const folder = settings.getByLabel('Second backup folder');
+        await folder.fill(second);
+        await folder.press('Enter');
+        await settings.getByRole('button', { name: 'Back up now' }).click();
+        await expect(backups).toContainText(', encrypted');
+        await expect(backups).toContainText('An older copy in the second folder is not encrypted.');
+      },
+    );
+
+    await demoStep(
+      page,
+      '2332',
+      'Encrypt the old copies: each is deleted only once its encrypted one was opened',
+      async () => {
+        await settings.getByRole('button', { name: 'Encrypt the old copies' }).click();
+        await expect(backups).not.toContainText('older copy');
+        const files = readdirSync(second);
+        expect(files).toContain(`${old}.enc`);
+        expect(files.every((name) => name.endsWith('.enc'))).toBe(true);
+        for (const name of files) {
+          expect(readFileSync(join(second, name)).includes('SQLite format')).toBe(false);
+        }
+      },
+    );
+
+    await demoStep(
+      page,
+      '2333',
+      'Settings › Keys & privacy: the backup password is set, and is not shown',
+      async () => {
+        await settings.getByRole('tab', { name: 'Keys & privacy' }).click();
+        await expect(settings.getByText('Backup password')).toBeVisible();
+        await expect(settings).not.toContainText('made-up-for-the-tests');
+      },
+    );
+  } finally {
+    const { settings, revision } = (await (await page.request.get('/api/settings')).json()) as {
+      settings: { storage: { backup_dir: string | null } };
+      revision: number;
+    };
+    settings.storage.backup_dir = null;
+    await page.request.put('/api/settings', { data: { settings, revision } });
+    rmSync(second, { recursive: true, force: true });
+  }
 });
