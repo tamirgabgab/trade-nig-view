@@ -40,11 +40,12 @@ test('Keys & privacy shows the keys and where what goes; the log level saves and
 }) => {
   const dialog = await section(page, 'Keys & privacy');
   const keys = dialog.getByRole('list', { name: 'Keys' }).getByRole('listitem');
-  // The end-to-end backend has no key.
-  await expect(keys).toHaveCount(4);
+  // The end-to-end backend has no key, only a password for the second folder's backups (DH1).
+  await expect(keys).toHaveCount(5);
   await expect(keys.nth(0)).toContainText(/Alpaca market data.*Not set.*alpaca-keys\.ps1/);
   await expect(keys.nth(1)).toContainText('Add ANTHROPIC_API_KEY to .env');
   await expect(keys.nth(3)).toContainText(/Telegram bot.*Not set.*telegram-setup\.ps1/); // NT1
+  await expect(keys.nth(4)).toContainText(/Backup passwordSet.*In \.env as BACKUP_PASSWORD/);
   const out = dialog.getByRole('list', { name: 'What leaves the machine' });
   for (const host of [
     'data.alpaca.markets',

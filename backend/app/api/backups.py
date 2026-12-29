@@ -38,6 +38,7 @@ class BackupsOut(BaseModel):
     warning: str | None
     encrypts: bool = Field(description="BACKUP_PASSWORD is set: the second copies are encrypted")
     plain: int = Field(description="The second folder's copies that are not encrypted")
+    sealed: int = Field(description="And those that are")
 
 
 class SealBackupsError(ChartLabError):
@@ -59,6 +60,7 @@ def _out(service: BackupService) -> BackupsOut:
         warning=status.warning,
         encrypts=status.encrypts,
         plain=status.plain,
+        sealed=status.sealed,
     )
 
 

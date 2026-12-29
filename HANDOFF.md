@@ -1406,7 +1406,7 @@
 צעדים 2325 עד 2328 נמצאים בסרטון של DH (‏`.\scripts\demo-videos.ps1 DH`), ושם הם גם נבדקים; 2329 (הירידות על הנתונים שלך) הוא חלק מיום הדמו.
 2330. **[ידני]** ‏[DH0] ‏Portfolio על התיק האמיתי, לשוניות Performance ו-Allocation: לשפוט אם השורה של המחירים הישנים ברורה, ואם מה שנשאר גלוי מעליה באמת חשוב.
 צעדים 2331 עד 2333 (העותקים המוצפנים ב-Settings) בסרטון של DH; ‏2335 (שהעותקים בתיקייה השנייה מוצפנים) הוא חלק מיום הדמו.
-2334. **[ידני]** ‏[DH1] להריץ את `backup-password.ps1`, לשמור את הסיסמה במנהל סיסמאות, להפעיל מחדש את ChartLab, ואז Settings › Storage › **Encrypt the old copies**:
+2334. **[ידני]** ‏[DH1] לוודא שב-Settings › Storage יש **Second backup folder**, להריץ את `backup-password.ps1`, לשמור את הסיסמה במנהל סיסמאות, להפעיל מחדש את ChartLab, ואז Settings › Storage › **Encrypt the old copies**:
    ```powershell
    cd $HOME\chartlab
    .\scripts\backup-password.ps1

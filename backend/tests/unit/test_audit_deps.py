@@ -73,6 +73,18 @@ def test_a_tool_counts_from_high_or_when_nobody_rated_it(audit: ModuleType) -> N
     assert audit.python(PIP, False, _rated("critical"))[0].counts
 
 
+def test_a_record_without_a_severity_is_rated_by_its_github_alias(audit: ModuleType) -> None:
+    found = {"id": "PYSEC-1", "aliases": ["CVE-1", "GHSA-1"]}
+    report = {"dependencies": [{"name": "tool", "version": "1", "vulns": [found]}]}
+    [one] = audit.python(report, False, {"GHSA-1": "moderate"}.get)
+    assert (one.severity, one.counts) == ("moderate", False)
+
+
+def test_a_library_of_another_system_is_checked_too(audit: ModuleType) -> None:
+    listed = "# made by uv\nmcp==2.3.0\npywin32==311 ; sys_platform == 'win32'\n"
+    assert audit.every_system(listed) == "# made by uv\nmcp==2.3.0\npywin32==311\n"
+
+
 def test_npm_tells_the_pages_own_from_the_tools(audit: ModuleType) -> None:
     every = _npm(page="low", tool="low", builder="high")
     every["vulnerabilities"]["through"] = {"severity": "moderate", "via": ["tool"]}

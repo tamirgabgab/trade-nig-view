@@ -205,7 +205,7 @@ def test_the_tiers_hold_over_encrypted_and_plain_copies_together(tmp_path: Path)
     for d in range(10, 0, -1):
         policy = Policy(tiers=(3, 0, 0), password=PASSWORD if d < 5 else None)
         bk.mirror(_taken(tmp_path, NOW - timedelta(days=d)), second, policy)
-    found = bk.backups(second)
+    found = bk.backups(second, encrypted=True)
     assert [(b.at, b.sealed) for b in found] == [(NOW - timedelta(days=d), True) for d in (1, 2, 3)]
 
 
@@ -238,6 +238,27 @@ def test_an_encrypted_copy_in_the_backups_folder_is_not_the_days_backup(tmp_path
     assert service.status().found == []
 
 
+def test_an_encrypted_twin_in_the_backups_folder_pushes_no_backup_out(tmp_path: Path) -> None:
+    made = _taken(tmp_path)
+    twin = made.path.with_name(f"{made.path.name}.enc")
+    sealed.seal(made.path, twin, PASSWORD)
+    BackupService(tmp_path / "data", None, thread=False, clock=lambda: NOW + timedelta(days=1)).run(
+        "app"
+    )
+    assert made.path.is_file()
+    assert twin.is_file()
+
+
+def test_a_share_is_read_and_a_copy_that_is_not_is_still_listed(tmp_path: Path) -> None:
+    read_only, held = bk._read_only, bk._held  # pyright: ignore[reportPrivateUsage]
+    assert read_only("//nas/a b/app.db") == "file:////nas/a%20b/app.db?mode=ro"
+    assert read_only("C:/x#1/app.db") == "file:///C:/x%231/app.db?mode=ro"
+    assert read_only("/x/app.db") == "file:///x/app.db?mode=ro"
+    (tmp_path / "app-20261229T120000Z.db").write_bytes(b"not a database" * 99)
+    [found] = bk.backups(tmp_path)
+    assert "not read" in held(found)
+
+
 # ------------------------------------------------------------------ the scripts' side
 
 
@@ -248,6 +269,7 @@ def scripts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("BACKUP_DIR", str(tmp_path / "second"))
     monkeypatch.setenv("BACKUP_PASSWORD", "")
     _db(tmp_path / "data" / "app.db")
+    (tmp_path / "second").mkdir()
     get_settings.cache_clear()
     return tmp_path
 
@@ -355,3 +377,45 @@ def test_restore_from_the_second_folder_asks_for_a_password_that_env_does_not_ha
     _set(monkeypatch, PASSWORD)
     assert _cli(*here, "--yes") == 0  # .env's own: not asked
     assert "(encrypted)" in capsys.readouterr().out
+
+
+def test_no_password_is_made_while_the_second_folder_is_not_known_or_not_there(
+    scripts: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its copies may have a password already: a second one would take the first one's place."""
+    env = scripts / ".env"
+    (scripts / "second").rmdir()
+    assert _cli("password", "--env", str(env)) == 1
+    assert "is not there" in capsys.readouterr().out
+    monkeypatch.setenv("BACKUP_DIR", "")
+    get_settings.cache_clear()
+    assert _cli("password", "--env", str(env)) == 1
+    assert "no second backup folder yet" in capsys.readouterr().out
+    assert not env.exists()
+
+
+def test_the_scripts_make_no_empty_database_on_a_new_computer(
+    scripts: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The next start would back it up as an old file, over a real copy in the second folder."""
+    made = _taken(scripts)
+    bk.mirror(made, scripts / "second", Policy(password=PASSWORD))
+    monkeypatch.setenv("CHARTLAB_DATA_DIR", str(scripts / "new"))
+    _set(monkeypatch, PASSWORD)
+    assert _cli("password", "--env", str(scripts / ".env")) == 0
+    assert not (scripts / "new" / "app.db").exists()
+    here = ("restore", "--folder", str(scripts / "second"), "--from", f"{made.path.name}.enc")
+    assert _cli(*here, "--yes") == 0
+    assert [p.name for p in (scripts / "new").iterdir()] == ["app.db"]
+
+
+def test_a_password_that_env_would_read_back_as_another_is_not_saved(
+    scripts: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env, password = scripts / ".env", "pa${HOME}ss-and-more"
+    env.write_bytes(b"LOG_LEVEL=INFO\r\n")
+    bk.mirror(_taken(scripts), scripts / "second", Policy(password=password))
+    _typed(monkeypatch, password)
+    assert _cli("password", "--env", str(env)) == 1
+    assert "cannot hold this password" in capsys.readouterr().out
+    assert env.read_bytes() == b"LOG_LEVEL=INFO\r\n"

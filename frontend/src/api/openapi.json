@@ -24468,6 +24468,11 @@
             "type": "integer",
             "title": "Plain",
             "description": "The second folder's copies that are not encrypted"
+          },
+          "sealed": {
+            "type": "integer",
+            "title": "Sealed",
+            "description": "And those that are"
           }
         },
         "type": "object",
@@ -24477,7 +24482,8 @@
           "backups",
           "warning",
           "encrypts",
-          "plain"
+          "plain",
+          "sealed"
         ],
         "title": "BackupsOut"
       },

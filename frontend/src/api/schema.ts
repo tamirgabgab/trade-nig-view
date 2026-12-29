@@ -9507,6 +9507,11 @@ export interface components {
              * @description The second folder's copies that are not encrypted
              */
             plain: number;
+            /**
+             * Sealed
+             * @description And those that are
+             */
+            sealed: number;
         };
         /** BalanceIn */
         BalanceIn: {

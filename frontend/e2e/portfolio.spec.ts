@@ -373,4 +373,6 @@ test('a list of sales longer than the screen is whole on paper (RM3)', async ({ 
   };
   // A frame that scrolls would end the sheet above the table's last row.
   expect(await bottom(sales)).toBeLessThanOrEqual(await bottom(sheet));
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  expect(pdf).toMatch(/MediaBox \[0 0 84\d(\.\d+)? 59\d(\.\d+)?\]/); // A4 on its side
 });

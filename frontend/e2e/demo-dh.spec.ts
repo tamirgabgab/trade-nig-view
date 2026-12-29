@@ -123,8 +123,10 @@ test('the second folder’s backups, encrypted (DH1)', async ({ page }) => {
       folder: string;
       backups: { kind: string; name: string }[];
     };
-    const old = made.backups.find((b) => b.kind === 'app')?.name ?? '';
-    copyFileSync(join(made.folder, old), join(second, old));
+    const today = made.backups.find((b) => b.kind === 'app')?.name ?? '';
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const old = today.replace(/\d{8}/, yesterday.replaceAll('-', ''));
+    copyFileSync(join(made.folder, today), join(second, old));
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const settings = page.getByRole('dialog', { name: 'Settings' });

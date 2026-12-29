@@ -203,9 +203,9 @@ export async function snapshotOverBackground(
   return page.evaluate(
     async ({ plain, under, shot }) => {
       const pixels = async (png: string) => {
-        const bitmap = await createImageBitmap(
-          await (await fetch(`data:image/png;base64,${png}`)).blob(),
-        );
+        // Not `fetch` of a data: address: the page may only speak to its server (DH1).
+        const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
         const context = canvas.getContext('2d');
         if (context === null) throw new Error('no 2d context');

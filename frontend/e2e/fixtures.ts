@@ -135,7 +135,8 @@ export async function clearLedger(page: Page): Promise<void> {
  *  writes it to the console, and a chart, a formula or a download would be missing in silence. */
 export function failOnBlocked(page: Page): void {
   page.on('console', (message) => {
-    if (message.text().includes('Content Security Policy')) throw new Error(message.text().replace(/base64,[^']*/, '…'));
+    if (message.text().includes('Content Security Policy'))
+      throw new Error(message.text().replace(/base64,[^']*/, '…'));
   });
 }
 

@@ -54,6 +54,15 @@ describe('DataSettings', () => {
     expect(screen.queryByRole('button', { name: 'Encrypt the old copies' })).toBeNull();
   });
 
+  it('does not call encrypted copies readable when the password is gone (DH1)', async () => {
+    const warning = 'The second copy, to D:/x, has stopped: the copies there are encrypted';
+    stubApi({ '/api/backups': { body: { ...MADE, mirror: 'D:/x', sealed: 4, warning } } });
+    renderWithQuery(<DataSettings />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('has stopped');
+    expect(screen.getByText(/, encrypted/)).toBeInTheDocument();
+    expect(screen.queryByText(/Anyone who opens/)).toBeNull();
+  });
+
   it('encrypts the old copies on a click, and says which one was not (DH1)', async () => {
     let tries = 0;
     stubApi({

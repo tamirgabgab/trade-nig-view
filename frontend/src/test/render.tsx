@@ -32,6 +32,7 @@ export const BACKUPS = {
   backups: [],
   encrypts: false,
   plain: 0,
+  sealed: 0,
   warning: null,
 };
 

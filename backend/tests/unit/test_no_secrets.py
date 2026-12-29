@@ -12,19 +12,24 @@ import subprocess
 
 from app.config import REPO_ROOT
 
+#: Keys, by their shapes; the last is the one ``scripts/backup-password`` makes.
 KEYS = re.compile(
     r"\b(?:PK|AK)[A-Z0-9]{18}\b"  # Alpaca, paper and live
     r"|\bsk-ant-[A-Za-z0-9_-]{16,}"
     r"|\b\d{8,10}:[A-Za-z0-9_-]{35}\b"  # a Telegram bot
     r"|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|(?<![\w-])(?:[a-hjkmnp-z2-9]{5}-){5}[a-hjkmnp-z2-9]{5}(?![\w-])"
 )
 #: A value after one of ``.env``'s secret names, where only an empty one belongs.
 SET = re.compile(
-    r"^\s*(?:export\s+)?((?:ALPACA|TIINGO|TWELVEDATA|MASSIVE|STOOQ|ANTHROPIC)_API\w*|"
-    r"TELEGRAM_BOT_TOKEN|TELEGRAM_CHAT_ID|BACKUP_PASSWORD)[ \t]*=[ \t]*[^\s#'\"]{8,}",
+    r"^\s*(?:export\s+|\$env:)?((?:ALPACA|TIINGO|TWELVEDATA|MASSIVE|STOOQ|ANTHROPIC)_API\w*|"
+    r"TELEGRAM_BOT_TOKEN|TELEGRAM_CHAT_ID|BACKUP_PASSWORD)[ \t]*=[ \t]*"
+    r"(?:['\"](?!made-up)[^'\"]{8,}|(?!made-up)[^\s#'\"]{8,})",
     re.MULTILINE,
 )
+#: Where a line of ``.env`` may be pasted (a made-up one says so).
+TEXTS = (".env", ".example", ".md", ".mjs", ".ps1", ".sh", ".yml")
 FAKES = {
     "sk-ant-test-chat-0123456789",
     "sk-ant-test-0123456789-secret",
@@ -59,10 +64,13 @@ def test_the_patterns_find_what_they_are_for() -> None:
         "1234567890:" + "a" * 35,
         "ghp_" + "a" * 36,
         "-----BEGIN PRIVATE" + " KEY-----",
+        "-".join(["ab2de"] * 6),
     ]
     for key in made_up:
         assert _found(f'key = "{key}"') == [key]
     assert SET.search("BACKUP_PASSWORD" + "=abcde-fghjk-mnpqr")
+    assert SET.search("$env:BACKUP_PASSWORD" + " = 'some words of mine'")
+    assert not SET.search("$env:BACKUP_PASSWORD" + " = 'made-up-for-this-run'")
     assert not SET.search("BACKUP_PASSWORD=\nBACKUP_DIR=C:\\somewhere\\long")
 
 
@@ -73,9 +81,7 @@ def test_no_key_is_in_a_tracked_file() -> None:
         if not path.is_file():  # deleted, not committed yet
             continue
         text = path.read_bytes().decode("latin-1")
-        if _found(text) or (
-            name.endswith((".env", ".example", ".ps1", ".sh")) and SET.search(text)
-        ):
+        if _found(text) or (name.endswith(TEXTS) and SET.search(text)):
             wrong.append(name)  # its name only: the report of a failure is public too
     assert wrong == []
 

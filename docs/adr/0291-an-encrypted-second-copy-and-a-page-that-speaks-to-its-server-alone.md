@@ -37,3 +37,12 @@ The browser reports a blocked thing only to its console, so a missing chart woul
 ## Not done
 - `app.db` itself is not encrypted.
 - Swagger's page depends on another host, as before.
+
+## The review
+Fourteen findings, all fixed, each held by a test. The ones that would have hurt:
+- **On a new computer** the password's script made a second password when the second folder was not known, and reading the settings made an empty `app.db`, whose "upgrade" backup pushed a real copy out of the second
+  folder. The script now asks for the folder first, and nothing reads settings from an `app.db` that is not there.
+- **An encrypted copy put in `data/backups` by hand** pushed the plain backup of its moment out. Only the second folder's functions count encrypted files.
+- **A typed password with `${...}`** was read back from `.env` as another. It is read back after writing, and refused.
+- **The policy dropped the paper's size** of the printed report and the tax papers, a `<style>` in the page. The sheets are named pages of the style sheet now, and the PDF's size is tested.
+- **The nightly check** skipped libraries that only Windows installs, and counted a moderate advisory without a rating as serious.

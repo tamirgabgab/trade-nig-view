@@ -12,6 +12,7 @@ versions only. Standard library only.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,9 +41,15 @@ class Finding:
 
 
 def python(report: dict[str, Any], app: bool, rated: Callable[[str], str | None]) -> list[Finding]:
-    """What ``pip-audit --format json`` found; the app's need no severity."""
+    """What ``pip-audit --format json`` found; the app's need no severity. PyPI's own records rarely
+    have one, so the same advisory's GitHub record is asked too."""
+
+    def severity(found: dict[str, Any]) -> str | None:
+        names = [found["id"], *(a for a in found.get("aliases", []) if a.startswith("GHSA-"))]
+        return next((s for n in names if (s := rated(n)) is not None), None)
+
     return [
-        Finding(f"{d['name']} {d['version']}", v["id"], None if app else rated(v["id"]), app)
+        Finding(f"{d['name']} {d['version']}", v["id"], None if app else severity(v), app)
         for d in report["dependencies"]
         for v in d.get("vulns", [])
     ]
@@ -70,8 +77,9 @@ def rated_by_osv(name: str) -> str | None:
 
 def _json(command: list[str], folder: Path) -> dict[str, Any]:
     """The JSON a tool wrote; both tools exit 1 when they found something."""
+    program = shutil.which(command[0]) or command[0]  # npm is npm.cmd on Windows
     done = subprocess.run(  # noqa: S603 - fixed commands
-        command, cwd=ROOT / folder, capture_output=True, text=True, check=False
+        [program, *command[1:]], cwd=ROOT / folder, capture_output=True, text=True, check=False
     )
     try:
         report = json.loads(done.stdout)
@@ -82,13 +90,20 @@ def _json(command: list[str], folder: Path) -> dict[str, Any]:
     return report
 
 
+def every_system(requirements: str) -> str:
+    """The list without its conditions (``; sys_platform == 'win32'``): pip-audit skips a line that
+    is not for the computer it runs on, and the nightly's is not the user's."""
+    return "".join(f"{line.split(';')[0].strip()}\n" for line in requirements.splitlines())
+
+
 def _pip_audit(groups: list[str]) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as folder:
         listed = Path(folder) / "requirements.txt"
-        export = ["uv", "export", "--quiet", "--no-emit-project", "--output-file", str(listed)]
-        subprocess.run(  # noqa: S603 - fixed commands
-            [*export, *groups], cwd=ROOT / "backend", check=True, stdout=subprocess.DEVNULL
+        export = ["uv", "export", "--quiet", "--no-emit-project", "--no-hashes", "--no-annotate"]
+        done = subprocess.run(  # noqa: S603 - fixed commands
+            [*export, *groups], cwd=ROOT / "backend", check=True, capture_output=True, text=True
         )
+        listed.write_text(every_system(done.stdout), encoding="utf-8")
         audit = ["uvx", PIP_AUDIT, "--requirement", str(listed), "--no-deps", "--disable-pip"]
         return _json([*audit, "--format", "json"], Path("backend"))
 

@@ -44,8 +44,6 @@ export function PrintSheet({
       data-theme="light"
       aria-label={label}
     >
-      {/* The paper's size only while the sheet is up. */}
-      <style>{`@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 12mm; }`}</style>
       {children}
     </article>,
     document.body,

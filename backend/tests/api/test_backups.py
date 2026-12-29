@@ -46,6 +46,6 @@ def test_the_plain_second_copies_are_encrypted_on_a_click(
     assert "backup-password" in client.post("/api/backups/seal").json()["detail"]
     policy[0] = Policy(mirror=second, password="not-a-real-one")  # noqa: S106
     done = client.post("/api/backups/seal").json()
-    assert (done["encrypts"], done["plain"]) == (True, 0)
+    assert (done["encrypts"], done["plain"], done["sealed"]) == (True, 0, 1)
     assert [p.suffix for p in second.iterdir()] == [".enc"]
     assert "not-a-real-one" not in client.get("/api/backups").text

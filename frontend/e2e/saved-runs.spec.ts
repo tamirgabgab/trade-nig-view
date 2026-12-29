@@ -86,6 +86,7 @@ test('XY2 and XY3: every run saved, kept, reopened, two compared, one printed on
   const background = await report.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(background).toBe('rgb(255, 255, 255)');
   const pdf = await page.pdf({ preferCSSPageSize: true, path: 'test-results/report.pdf' });
+  expect(pdf.toString('latin1')).toMatch(/MediaBox \[0 0 59\d(\.\d+)? 84\d(\.\d+)?\]/); // A4 upright
   const pages = pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? [];
   expect(pages.length).toBeGreaterThan(0);
   expect(pages.length).toBeLessThanOrEqual(2);

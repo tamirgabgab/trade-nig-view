@@ -2,6 +2,7 @@
 .SYNOPSIS
     Make the password that encrypts the backups copied to the second folder (DH1), or check it.
 .DESCRIPTION
+    The second folder is set first (Settings > Storage, or BACKUP_DIR in .env).
     First run: makes a random password, saves it in .env as BACKUP_PASSWORD and shows it once in this
     window, for you to keep in a password manager. On a new computer whose second folder holds
     encrypted copies already, it asks for their password first. Run again: it checks that the

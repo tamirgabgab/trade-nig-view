@@ -35,6 +35,9 @@ export function DataSettings() {
     );
   }
   const count = data.backups.length;
+  // Without a password the next copy is plain, unless encrypted ones are there: then it stops, and
+  // the warning below says so.
+  const readable = data.plain > 0 || (!data.encrypts && data.sealed === 0);
   return (
     <fieldset className={styles.group}>
       <legend className={panel.label}>Backups</legend>
@@ -53,7 +56,8 @@ export function DataSettings() {
             'none (Second backup folder below)'
           ) : (
             <>
-              <code>{data.mirror}</code>, {data.encrypts ? 'encrypted' : 'not encrypted'}
+              <code>{data.mirror}</code>,{' '}
+              {data.encrypts || !readable ? 'encrypted' : 'not encrypted'}
             </>
           )}
         </dd>
@@ -63,7 +67,7 @@ export function DataSettings() {
           {data.warning ?? failed}
         </p>
       )}
-      {data.mirror !== null && !data.encrypts && (
+      {data.mirror !== null && !data.encrypts && readable && (
         <p className={styles.warning}>
           Anyone who opens the second folder can read the copies there: your holdings, trades and
           notes. Run <code>.\scripts\backup-password.ps1</code> to encrypt them.

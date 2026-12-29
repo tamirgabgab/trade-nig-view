@@ -1,7 +1,19 @@
 /* XY3: a backtest's report on A4 paper. On screen it is drawn off the page at the paper's text
    width (so its charts measure the width they print at); in print it is all the page shows. Its
-   colours are the light theme's (data-theme on the root), on white. */
+   colours are the light theme's (data-theme on the root), on white. The paper is a named page, so it
+   is only the sheet's: a style in the page itself is refused (DH1). */
+@page sheet {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@page sheet-wide {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
 .report {
+  page: sheet;
   position: fixed;
   top: 0;
   left: -10000px;
@@ -16,6 +28,7 @@
 }
 
 .wide {
+  page: sheet-wide;
   width: 273mm;
 }
 

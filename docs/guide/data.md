@@ -104,7 +104,7 @@ after that, so a PC that is off for a week gets its backup the next time the app
   the disk, for example one OneDrive syncs
   (`BACKUP_DIR=C:\Users\you\OneDrive\ChartLab-backups`). Each `app.db` backup is copied there too, kept the same way;
   `bars.db` is not (its size). A failed copy there is reported apart and does not stop the backup.
-- **Encrypted there:** `.\scripts\backup-password.ps1` makes a random password, saves it in `.env` as
+- **Encrypted there:** with the second folder set, `.\scripts\backup-password.ps1` makes a random password, saves it in `.env` as
   `BACKUP_PASSWORD` and shows it **once**. Keep it in a password manager: without it nobody can open the copies, you
   included, and no one can recover it. After a restart of ChartLab each copy in the second folder is encrypted
   (`app-….db.enc`, AES-256), opened again and compared before it counts. The backups in `data\backups` stay as they
@@ -125,7 +125,8 @@ after that, so a PC that is off for a week gets its backup the next time the app
   replaces is never deleted: it becomes `data\app-replaced-<time>.db`, with its `-wal` and `-shm`.
 - **From the second folder**, also on a new computer: `.\scripts\restore.ps1 -Folder "<the folder>"`. An encrypted copy
   is opened with `.env`'s password, or asks for it. A wrong one changes nothing. On a new computer
-  `.\scripts\backup-password.ps1` asks for the password of the copies that are there and saves it.
+  put the folder in `.env` as `BACKUP_DIR` first; `.\scripts\backup-password.ps1` then asks for the password of the
+  copies that are there and saves it.
 
 ```powershell
 cd $HOME\chartlab
