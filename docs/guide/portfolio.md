@@ -870,6 +870,8 @@ less its mortgage, and what else you own and owe.
   the year before, today, and the change. A higher net worth is not a return: an asset you added or a debt you repaid
   moves it too. [Performance](#performance) has the returns.
 
+  ![What the net worth is made of](img/portfolio-net-worth-parts.png)
+
 ### Other assets and loans
 
 **Add an asset** keeps something you own outside the accounts: a **Name**, a **Kind** (real estate, a vehicle, money you
@@ -878,6 +880,7 @@ the older ones stay, for the chart. The table says when each was last typed.
 
 - **Change a year between values (%)** moves the value between two you type: −12 for a car that loses 12% a year. At 0,
   the value stays until the next one.
+- An asset in dollars follows the Bank of Israel's rate. With no rate to read it is not counted, and a line says so.
 - It is counted from the first day you typed. Type **0** on the day you sold it. If the money went into an account here,
   add it there as a deposit; if you bought it with money of an account, add the withdrawal.
 - With the Planner's apartment chosen, do not add the same apartment here: both are counted, and a line says so.
@@ -893,8 +896,10 @@ the older ones stay, for the chart. The table says when each was last typed.
   the day you repaid it all.
 - A loan of several tracks is a loan for each. If you know only what is left, type today as the day it was taken, that
   amount, and the months left.
-- **Mortgage balance from the bank…** does the same for the mortgage of the Planner's apartment. It belongs to the choice
-  in **Apartment**: a scenario saved by another name does not have it. [Stress](#stress) uses it too.
+- **Mortgage balance from the bank…** does the same for the mortgage of the Planner's apartment. It belongs to
+  that mortgage alone, by the choice in **Apartment**, its first day and its amount: with another one the balance is not
+  used, and a line says so. In a mortgage of several tracks a typed balance is shared between them as they were, so after
+  repaying one of them early it is rough: type the balance again now and then. [Stress](#stress) uses it too.
 
 The interest since the last payment is not in the balance. Claude does not read the assets or the loans.
 

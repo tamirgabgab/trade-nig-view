@@ -76,7 +76,8 @@ def published(series: str) -> dict[str, float]:
 
 
 def at(got: dict[str, Any], group: str, day: str) -> float:
-    return parts(got)[group][got["days"].index(day)]
+    days: list[str] = got["days"]
+    return parts(got)[group][days.index(day)]
 
 
 def test_nothing_typed_is_the_accounts_alone(client: TestClient) -> None:
@@ -185,7 +186,9 @@ def test_the_apartment_and_the_banks_balance_of_its_mortgage(client: TestClient)
     point = [p for p in planner["path"] if p["date"] <= "2026-11-20"][-1]
     assert got["apartment"]["after_sale"] == pytest.approx(point["net_worth"])
 
-    typed = {"apartment": "Mine", "balances": [{"day": "2026-11-10", "amount": 500_000}]}
+    mine = {"apartment": "Mine", "day": "2026-01-01", "amount": 600_000}
+    assert (got["apartment"]["bought"], got["apartment"]["loan"]) == (mine["day"], mine["amount"])
+    typed = mine | {"balances": [{"day": "2026-11-10", "amount": 500_000}]}
     assert client.put("/api/ledger/mortgage", json=typed).status_code == 204
     after = read(client, apartment="Mine", home=HOME)
     assert (after["apartment"]["balance"], after["apartment"]["computed"]) == (500_000, computed)
@@ -195,6 +198,9 @@ def test_the_apartment_and_the_banks_balance_of_its_mortgage(client: TestClient)
     assert after["mortgage"] == typed["balances"]
     # It is that apartment's alone.
     assert read(client, apartment="Other", home=HOME)["apartment"]["balance"] == computed
+    early = mine | {"balances": [{"day": "2025-12-31", "amount": 1}]}
+    refused = client.put("/api/ledger/mortgage", json=early)
+    assert (refused.status_code, "before the loan" in refused.text) == (422, True)
     none = client.put("/api/ledger/mortgage", json=typed | {"balances": []})
     assert none.status_code == 204
     assert read(client, apartment="Mine", home=HOME)["mortgage"] == []
@@ -210,6 +216,54 @@ REFUSED: list[tuple[str, dict[str, Any], str]] = [
     ("loans", LOAN | {"balances": [{"day": "2025-10-31", "amount": 1}]}, "before the loan"),
     ("loans", LOAN | {"day": "1990-01-01", "rate_kind": "prime"}, "starts on"),
 ]
+
+
+def test_the_banks_balances_are_of_one_mortgage_and_not_of_whatever_takes_its_choice(
+    client: TestClient,
+) -> None:
+    """The Apartment tab is one choice whatever it holds, and a scenario may be saved over."""
+    typed = {"apartment": "home:", "day": "2026-01-01", "amount": 600_000}
+    typed |= {"balances": [{"day": "2026-11-10", "amount": 500_000}]}
+    assert client.put("/api/ledger/mortgage", json=typed).status_code == 204
+    another = read(client, apartment="home:", home=HOME | {"price": 1_300_000})
+    assert another["apartment"]["balance"] == another["apartment"]["computed"] > 850_000
+    assert another["mortgage"] == []
+    assert any("another mortgage" in w for w in another["warnings"])
+    back = read(client, apartment="home:", home=HOME)
+    assert (back["apartment"]["balance"], back["warnings"]) == (500_000, [])
+
+
+def test_a_transaction_typed_ahead_does_not_move_the_rest_ahead(client: TestClient) -> None:
+    cash(client, "2025-12-01")
+    send(client, "assets", CAR | {"pace_pct": -12})
+    send(client, "loans", LOAN)
+    now = read(client, apartment="Mine", home=HOME)
+    row = {"account_id": 1, "currency": "ILS", "kind": "deposit", "day": "2027-02-20"}
+    assert client.post("/api/ledger/transactions", json=row | {"amount": 7}).status_code == 201
+    ahead = read(client, apartment="Mine", home=HOME)
+    assert ahead["days"][-1] == "2027-02-20"
+    for part in ("assets", "loans", "apartment"):
+        assert ahead[part] == now[part]
+    last = {g: v[-1] for g, v in parts(now).items()}
+    assert {g: v[-1] for g, v in parts(ahead).items()} == last | {"portfolio": 5007.0}
+
+
+def test_a_dollar_asset_with_no_rate_is_said_and_the_rest_is_there(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cash(client)
+    gold = {"name": "Gold", "currency": "USD", "kind": "valuables"}
+    send(client, "assets", CAR | gold)
+    send(client, "assets", CAR)
+
+    def no_rate(_: object) -> None:
+        raise DataUnavailableError("nothing kept")
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", no_rate)
+    got = read(client)
+    assert [(a["name"], a["now"]) for a in got["assets"]] == [("Car", 80_000), ("Gold", None)]
+    assert set(parts(got)) == {"portfolio", "vehicle"}
+    assert "Gold is not counted: no Bank of Israel dollar rate" in got["warnings"]
 
 
 @pytest.mark.parametrize(("path", "body", "says"), REFUSED)

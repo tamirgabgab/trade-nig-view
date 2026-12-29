@@ -5,10 +5,10 @@ is negative): :math:`v_t = v_s (1 + g)^{(t - s) / 365.25}` from the day :math:`s
 value. Before its first value it is not there; a value of 0 is the day it was sold.
 
 **A loan**'s balance :math:`b_t` is its schedule's (``app.planner.mortgage``), a step at each
-monthly payment. A balance :math:`B` typed from the bank on day :math:`s` replaces it, and the schedule goes
-on from it: with the same rates and the same months left, every payment and balance is proportional
-to the balance, so from then on the balance is :math:`b_t\\,B / b_s`. A balance typed after the
-schedule's end stands until the next one.
+monthly payment. A balance :math:`B` typed from the bank on day :math:`s` replaces it, and the
+schedule goes on from it: with the same rates and the same months left, every payment and balance
+is proportional to the balance, so from then on the balance is :math:`b_t\\,B / b_s`. A balance
+typed after the schedule's end stands until the next one.
 """
 
 from __future__ import annotations

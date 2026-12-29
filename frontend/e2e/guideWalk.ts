@@ -644,6 +644,12 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
   await collect('Portfolio: empty');
   // RM2: with a year with a gain and a holding at a loss, for the year-end list's line.
   await seedYearEnd(page, await seedLedger(page));
+  // DH4: outside the accounts, for Net worth.
+  await page.request.post('/api/ledger/assets', {
+    data: { name: 'Car', kind: 'vehicle', values: [{ day: '2026-01-05', amount: 80_000 }] },
+  });
+  const loan = { name: 'Bank loan', day: '2026-01-05', amount: 50_000, months: 36 };
+  await page.request.post('/api/ledger/loans', { data: { ...loan, rate_pct: 6 } });
   await seedPapers(page);
   await page.request.put(`/api/ledger/advances/${String(taxYear() - 1)}/1`, {
     data: { paid: 100 },
@@ -793,13 +799,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await papers.getByRole('button', { name: 'Mark as reported', exact: true }).waitFor();
     await collect('Portfolio: tax papers');
     await region.getByRole('tab', { name: 'Net worth' }).click();
-    // DH4: an asset, a loan and the bank's balance of the Planner's mortgage.
-    await page.request.post('/api/ledger/assets', {
-      data: { name: 'Car', kind: 'vehicle', values: [{ day: '2026-01-05', amount: 80_000 }] },
-    });
-    const loan = { name: 'Bank loan', day: '2026-01-05', amount: 50_000, months: 36 };
-    await page.request.post('/api/ledger/loans', { data: { ...loan, rate_pct: 6 } });
-    await page.reload();
+    // DH4: an asset, a loan (typed before the walk) and the bank's balance of the mortgage.
     await region
       .getByRole('combobox', { name: 'Apartment' })
       .selectOption('The Planner’s Apartment tab');

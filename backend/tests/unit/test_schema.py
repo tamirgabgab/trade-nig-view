@@ -993,7 +993,7 @@ def test_dh4_version_20_gains_the_assets_and_the_loans(tmp_path: Path) -> None:
     assert rows <= set(_dump(path)[1])
     store = LedgerStore(path)
     try:
-        assert (store.assets(), store.loans(), store.mortgage_balances("Mine")) == ([], [], ())
+        assert (store.assets(), store.loans(), store.mortgage_balances("Mine")) == ([], [], {})
         steps = ((date(2026, 1, 1), 10.5), (date(2026, 2, 1), 9.0))
         car = Asset(0, "Car", "vehicle", "ILS", -0.12, steps)
         track = Track(
@@ -1009,10 +1009,13 @@ def test_dh4_version_20_gains_the_assets_and_the_loans(tmp_path: Path) -> None:
         assert not store.save_worth(replace(loan, id=2))
         assert store.delete_worth("ledger_loans", 1)
         assert not store.delete_worth("ledger_loans", 1)
-        store.save_mortgage_balances("Mine", steps)
-        store.save_mortgage_balances("Mine", steps[:1])
-        assert store.mortgage_balances("Mine") == steps[:1]
-        store.save_mortgage_balances("Mine", ())
-        assert store.mortgage_balances("Mine") == ()
+        one, two = (date(2025, 1, 1), 6e5), (date(2025, 1, 1), 9e5)
+        store.save_mortgage_balances("Mine", one, steps)
+        store.save_mortgage_balances("Mine", one, steps[:1])
+        store.save_mortgage_balances("Mine", two, steps)
+        assert store.mortgage_balances("Mine") == {one: steps[:1], two: steps}
+        store.save_mortgage_balances("Mine", two, ())
+        assert store.mortgage_balances("Mine") == {one: steps[:1]}
+        assert store.mortgage_balances("Other") == {}
     finally:
         store.close()

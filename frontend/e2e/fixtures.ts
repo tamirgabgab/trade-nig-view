@@ -130,7 +130,6 @@ export async function clearLedger(page: Page): Promise<void> {
   };
   for (const { id } of worth.assets) await page.request.delete(`/api/ledger/assets/${String(id)}`);
   for (const { id } of worth.loans) await page.request.delete(`/api/ledger/loans/${String(id)}`);
-  await page.request.put('/api/ledger/mortgage', { data: { apartment: 'home:', balances: [] } });
   // RM3: the half-years marked as reported.
   for (const year of [taxYear() - 1, taxYear()]) {
     for (const half of [1, 2]) {

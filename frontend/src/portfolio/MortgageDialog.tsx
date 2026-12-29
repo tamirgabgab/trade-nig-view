@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 
-import { useSaveMortgage, type LedgerNetWorth } from '../api/ledger.ts';
+import { useSaveMortgage, type LedgerDayAmount, type LedgerNetWorth } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
+import { formatDay } from '../components/calendar.ts';
 import confirm from '../components/ConfirmDialog.module.css';
+import { format } from '../components/formatNumber.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { AmountRows } from './AmountRows.tsx';
 import { Failed } from './Failed.tsx';
@@ -15,19 +17,21 @@ import { amountsOf, rowsOf, rowsProblem } from './worthView.ts';
 export function MortgageDialog({
   apartment,
   name,
-  worth,
+  mortgage,
+  balances,
   onClose,
 }: {
   /** Net worth's choice, which the balances belong to, and what it is called. */
   apartment: string;
   name: string;
-  worth: LedgerNetWorth;
+  mortgage: NonNullable<LedgerNetWorth['apartment']>;
+  balances: readonly LedgerDayAmount[];
   onClose: () => void;
 }) {
-  const [rows, setRows] = useState(rowsOf(worth.mortgage));
+  const [rows, setRows] = useState(rowsOf(balances));
   const save = useSaveMortgage();
   const cancel = useRef<HTMLButtonElement>(null);
-  const problem = rowsProblem(rows);
+  const problem = rowsProblem(rows, mortgage.bought);
   return (
     <ModalShell
       title={`Mortgage balance: ${name}`}
@@ -40,14 +44,23 @@ export function MortgageDialog({
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          save.mutate({ apartment, balances: amountsOf(rows) }, { onSuccess: onClose });
+          const { bought: day, loan: amount } = mortgage;
+          const body = { apartment, day, amount, balances: amountsOf(rows) };
+          save.mutate(body, { onSuccess: onClose });
         }}
       >
         <p className={`${styles.note} ${styles.wide}`}>
-          The Planner computes {money(worth.apartment?.computed, 'ILS')} for today. A balance from
-          the bank takes its place from that day, and the payments go on from it. It belongs to this
-          choice of an apartment alone.
+          The Planner computes {money(mortgage.computed, 'ILS')} for today. A balance from the bank
+          takes its place from that day, and the payments go on from it. It belongs to this mortgage
+          alone, of {money(mortgage.loan, 'ILS')} from {formatDay(mortgage.bought)}.
         </p>
+        {mortgage.tracks > 1 && (
+          <p className={`${styles.note} ${styles.wide}`}>
+            This mortgage has {format(mortgage.tracks, 'count')} tracks, and a typed balance is
+            shared between them as they were. After repaying one of them early this is rough: type
+            the balance again now and then.
+          </p>
+        )}
         <AmountRows
           label="Balances from the bank"
           what="Balance (₪)"

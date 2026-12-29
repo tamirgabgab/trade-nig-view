@@ -626,6 +626,20 @@ test('the portfolio and a CSV import', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);
   const ledger = await seedLedger(page);
+  // DH4: outside the accounts, for Net worth's picture.
+  for (const data of [
+    {
+      name: 'Car',
+      kind: 'vehicle',
+      pace_pct: -12,
+      values: [{ day: '2025-06-01', amount: 90_000 }],
+    },
+    { name: 'Gold', kind: 'valuables', values: [{ day: '2025-06-01', amount: 25_000 }] },
+  ]) {
+    await page.request.post('/api/ledger/assets', { data });
+  }
+  const loan = { name: 'Bank loan', day: '2025-06-01', amount: 60_000, months: 48, rate_pct: 6 };
+  await page.request.post('/api/ledger/loans', { data: loan });
   try {
     await openTab(page, 'Portfolio');
     const region = page.getByRole('region', { name: 'Portfolio', exact: true });
@@ -706,6 +720,9 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Net worth today' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-net-worth'));
+    await region
+      .getByRole('region', { name: 'Net worth chart' })
+      .screenshot(shot('portfolio-net-worth-parts'));
     // RM2: a year with a gain, and a holding at a loss.
     await seedYearEnd(page, ledger);
     await page.reload();

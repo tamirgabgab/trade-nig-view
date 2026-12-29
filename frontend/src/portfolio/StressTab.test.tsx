@@ -109,7 +109,15 @@ const WORTH = {
     { group: 'mortgage', values: [-6e5] },
     { group: 'loans', values: [-200] },
   ],
-  apartment: { value: 1e6, balance: 6e5, computed: 6e5, after_sale: 3.7e5 },
+  apartment: {
+    bought: '2026-01-15',
+    loan: 6.1e5,
+    tracks: 1,
+    value: 1e6,
+    balance: 6e5,
+    computed: 6e5,
+    after_sale: 3.7e5,
+  },
   mortgage: [],
   assets: [],
   loans: [],
@@ -122,7 +130,7 @@ const LOSS = '&loss=20&loss_unit=percent&over=year';
 let fail = false;
 
 /** The routes, with the queries asked and the writes sent. */
-function stub(data = DATA, awards: unknown[] = []) {
+function stub(data = DATA, awards: unknown[] = [], worth: LedgerNetWorth = WORTH) {
   const asked: string[] = [];
   const sent: [string, string, unknown][] = [];
   const write = (url: URL, init?: RequestInit) => {
@@ -141,7 +149,7 @@ function stub(data = DATA, awards: unknown[] = []) {
     '/api/ledger/stand-ins/NEW': write,
     '/api/planner/scenarios': { body: { scenarios: [] } },
     '/api/planner/tax-presets': { body: TAX_PRESETS },
-    '/api/ledger/net-worth': { body: WORTH },
+    '/api/ledger/net-worth': { body: worth },
   });
   return { asked, sent };
 }
@@ -251,6 +259,27 @@ test('net worth after each: the apartment moves by the typed percent alone', asy
   await user.type(change, '-10');
   expect(after.getByRole('row', { name: /^US 2007-09/ })).toHaveTextContent('₪300,440.00');
   expect(after.getByRole('row', { name: /^Today/ })).toHaveTextContent('₪400,800.00');
+});
+
+test('with no asset or loan there is no column of them, whatever the amounts add up to', async () => {
+  const user = userEvent.setup();
+  const odd = [19_523.16, 2_687_832.76, -1_097_946.28];
+  const parts = WORTH.parts.slice(0, 3).map((p, i) => ({ ...p, values: [odd[i] ?? 0] }));
+  // What is left after taking the three off their sum is not 0.
+  expect(
+    odd.reduce(
+      (a, b) => a - b,
+      odd.reduce((a, b) => a + b, 0),
+    ),
+  ).not.toBe(0);
+  stub(DATA, [], { ...WORTH, parts });
+  renderWithQuery(<StressTab />);
+  await user.selectOptions(
+    await screen.findByRole('combobox', { name: 'Apartment' }),
+    'The Planner’s Apartment tab',
+  );
+  await screen.findByRole('table', { name: 'Net worth after' });
+  expect(screen.queryByRole('columnheader', { name: 'Other assets less loans' })).toBeNull();
 });
 
 test('a portfolio with no security says so', async () => {

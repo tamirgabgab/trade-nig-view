@@ -50944,6 +50944,21 @@
       },
       "LedgerApartment": {
         "properties": {
+          "bought": {
+            "type": "string",
+            "format": "date",
+            "title": "Bought"
+          },
+          "loan": {
+            "type": "number",
+            "title": "Loan",
+            "description": "What was borrowed"
+          },
+          "tracks": {
+            "type": "integer",
+            "title": "Tracks",
+            "description": "Of its mortgage"
+          },
           "value": {
             "type": "number",
             "title": "Value"
@@ -50965,13 +50980,16 @@
         },
         "type": "object",
         "required": [
+          "bought",
+          "loan",
+          "tracks",
           "value",
           "balance",
           "computed",
           "after_sale"
         ],
         "title": "LedgerApartment",
-        "description": "On the last day."
+        "description": "Today."
       },
       "LedgerAsset": {
         "properties": {
@@ -51024,9 +51042,16 @@
             "title": "Id"
           },
           "now": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Now",
-            "description": "In shekels"
+            "description": "In shekels; null: no dollar rate, and not counted"
           },
           "now_own": {
             "type": "number",
@@ -55078,6 +55103,19 @@
             "title": "Apartment",
             "description": "As in Net worth's choice"
           },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The mortgage's first, as Net worth gave it"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "What was borrowed, as Net worth gave it"
+          },
           "balances": {
             "items": {
               "$ref": "#/components/schemas/LedgerDayAmount"
@@ -55091,6 +55129,8 @@
         "type": "object",
         "required": [
           "apartment",
+          "day",
+          "amount",
           "balances"
         ],
         "title": "LedgerMortgageIn"

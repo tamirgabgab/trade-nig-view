@@ -21685,9 +21685,24 @@ export interface components {
         };
         /**
          * LedgerApartment
-         * @description On the last day.
+         * @description Today.
          */
         LedgerApartment: {
+            /**
+             * Bought
+             * Format: date
+             */
+            bought: string;
+            /**
+             * Loan
+             * @description What was borrowed
+             */
+            loan: number;
+            /**
+             * Tracks
+             * @description Of its mortgage
+             */
+            tracks: number;
             /** Value */
             value: number;
             /** Balance */
@@ -21733,9 +21748,9 @@ export interface components {
             id: number;
             /**
              * Now
-             * @description In shekels
+             * @description In shekels; null: no dollar rate, and not counted
              */
-            now: number;
+            now: number | null;
             /**
              * Now Own
              * @description In its currency
@@ -23715,6 +23730,17 @@ export interface components {
              * @description As in Net worth's choice
              */
             apartment: string;
+            /**
+             * Day
+             * Format: date
+             * @description The mortgage's first, as Net worth gave it
+             */
+            day: string;
+            /**
+             * Amount
+             * @description What was borrowed, as Net worth gave it
+             */
+            amount: number;
             /** Balances */
             balances: components["schemas"]["LedgerDayAmount"][];
         };

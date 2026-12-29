@@ -29,7 +29,15 @@ const HOUSED: LedgerNetWorth = {
     { group: 'apartment', values: [0, 1e6, 1e6] },
     { group: 'mortgage', values: [0, -6e5, -6e5] },
   ],
-  apartment: { value: 1e6, balance: 6e5, computed: 6e5, after_sale: 3.7e5 },
+  apartment: {
+    bought: '2026-01-15',
+    loan: 6.1e5,
+    tracks: 3,
+    value: 1e6,
+    balance: 6e5,
+    computed: 6e5,
+    after_sale: 3.7e5,
+  },
 };
 const CAR: LedgerAsset = {
   id: 4,
@@ -98,6 +106,7 @@ function stub(
   sold = IF_SOLD,
   employer = NO_SHARES,
   worth = WORTH,
+  housed: () => Response | Promise<Response> = () => jsonResponse(HOUSED),
 ) {
   const asked: LedgerNetWorthIn[] = [];
   const sent: [string, string, unknown][] = [];
@@ -110,7 +119,8 @@ function stub(
     '/api/ledger/net-worth': (_url, init) => {
       const body = JSON.parse(init?.body as string) as LedgerNetWorthIn;
       asked.push(body);
-      return Promise.resolve(jsonResponse(body.home == null ? worth : HOUSED));
+      const answer = body.home == null ? jsonResponse(worth) : housed();
+      return Promise.resolve(answer);
     },
     '/api/ledger/if-sold': { body: sold },
     '/api/ledger/employer': { body: employer },
@@ -287,6 +297,8 @@ test('a loan takes its terms, and a balance from the bank not before its day (DH
   expect(dialog.queryByRole('spinbutton', { name: /Rate set again/ })).toBeNull();
   await user.selectOptions(dialog.getByRole('combobox', { name: 'Rate' }), 'Variable');
   expect(dialog.getByRole('spinbutton', { name: /Rate set again/ })).toHaveValue(5);
+  // Emptied and then off the screen, it is not why the loan is refused.
+  await user.clear(dialog.getByRole('spinbutton', { name: /Rate set again/ }));
   await user.selectOptions(dialog.getByRole('combobox', { name: 'Rate' }), 'Prime');
   const rate = dialog.getByRole('spinbutton', { name: /^Above prime/ });
   await user.clear(rate);
@@ -328,16 +340,79 @@ test('the bank’s balance of the mortgage is saved for the apartment chosen (DH
   expect(dialog.getByText(/The Planner computes ₪600,000.00/)).toBeVisible();
   await user.click(dialog.getByRole('button', { name: 'Add a day' }));
   await user.type(dialog.getByRole('spinbutton', { name: 'Balance (₪), row 1' }), '555000');
+  expect(dialog.getByText(/has 3 tracks/)).toBeVisible();
+  const day = dialog.getByRole('textbox', { name: 'Day of row 1' });
+  const typed = (text: string) => user.clear(day).then(() => user.type(day, text));
+  await typed('14/01/2026{Enter}');
+  expect(dialog.getByRole('button', { name: 'Save balances' })).toHaveAccessibleDescription(
+    '14/01/2026 is before the loan was taken',
+  );
+  await typed('15/01/2026{Enter}');
   await user.click(dialog.getByRole('button', { name: 'Save balances' }));
   await waitFor(() => {
     expect(sent).toEqual([
       [
         'PUT',
         '/api/ledger/mortgage',
-        { apartment: 'Mine', balances: [{ day: localToday(), amount: 555_000 }] },
+        {
+          apartment: 'Mine',
+          day: '2026-01-15',
+          amount: 610_000,
+          balances: [{ day: '2026-01-15', amount: 555_000 }],
+        },
       ],
     ]);
   });
+});
+
+test('one apartment’s numbers are never under another’s name (DH4)', async () => {
+  const user = userEvent.setup();
+  let release: () => void = () => undefined;
+  stub([{ name: 'Mine', revision: 1 }], IF_SOLD, NO_SHARES, WORTH, () => {
+    if (asks++ === 0) return jsonResponse(HOUSED);
+    return new Promise<Response>((resolve) => {
+      release = () => {
+        resolve(jsonResponse(HOUSED));
+      };
+    });
+  });
+  let asks = 0;
+  renderWithQuery(<NetWorthTab />);
+  await screen.findByRole('button', { name: /^Mortgage balance from the bank/ });
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Apartment' }),
+    'The Planner’s Apartment tab',
+  );
+  expect(screen.queryByRole('button', { name: /^Mortgage balance from the bank/ })).toBeNull();
+  expect(screen.queryByRole('table', { name: 'Net worth today' })).toBeNull();
+  await waitFor(() => {
+    expect(asks).toBe(2);
+  });
+  release();
+  await screen.findByRole('button', { name: /^Mortgage balance from the bank/ });
+});
+
+test('an apartment that cannot be computed is said, and the rest is there (DH4)', async () => {
+  const { asked } = stub(undefined, IF_SOLD, NO_SHARES, TYPED, () =>
+    jsonResponse({ detail: 'The index covers 1994 to 2026' }, 422),
+  );
+  renderWithQuery(<NetWorthTab />);
+  expect(await screen.findByText('The index covers 1994 to 2026')).toBeInTheDocument();
+  expect(today().getByRole('row', { name: /^Net worth/ })).toHaveTextContent('−₪31,790.00');
+  expect(screen.getByRole('button', { name: 'Edit Car' })).toBeEnabled();
+  expect(screen.queryByText('This scenario has no apartment.')).toBeNull();
+  expect(asked.map((a) => a.home == null)).toEqual([false, true]);
+});
+
+test('an asset with no dollar rate has no value, and does not take the rest with it (DH4)', async () => {
+  const gold = { ...CAR, id: 5, name: 'Gold', currency: 'USD' as const, now: null };
+  stub([], IF_SOLD, NO_SHARES, { ...TYPED, assets: [CAR, gold] });
+  renderWithQuery(<NetWorthTab />);
+  const rows = within(await screen.findByRole('table', { name: 'Other assets' }));
+  expect(rows.getByRole('row', { name: /^Gold/ })).toHaveTextContent('Vehicles—$50,000.00');
+  expect(await today().findByRole('row', { name: /^If all were sold/ })).toHaveTextContent(
+    '−₪31,850.00',
+  );
 });
 
 test('what the losses would save is said, never added (RM1)', async () => {

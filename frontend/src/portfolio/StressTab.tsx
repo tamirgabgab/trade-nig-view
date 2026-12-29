@@ -21,7 +21,7 @@ import { ReverseStress } from './ReverseStress.tsx';
 import { LOSS, lossOf } from './riskView.ts';
 import { StandInDialog } from './StandInDialog.tsx';
 import { useNetWorth } from './useNetWorth.ts';
-import { totalOn, valueOn } from './worthView.ts';
+import { ASSET_KINDS, valueOn } from './worthView.ts';
 import { useEmployer } from './useEmployer.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
@@ -327,12 +327,9 @@ function WithApartment({ data }: { data: LedgerStress }) {
   const now = worth?.apartment;
   // What is typed in Net worth, less its loans: no scenario moves it.
   const rest =
-    worth == null
+    worth === undefined
       ? 0
-      : totalOn(worth, -1) -
-        valueOn(worth, 'portfolio', -1) -
-        valueOn(worth, 'apartment', -1) -
-        valueOn(worth, 'mortgage', -1);
+      : [...ASSET_KINDS, 'loans' as const].reduce((sum, g) => sum + valueOn(worth, g, -1), 0);
   const rows = [
     ...[...data.episodes, ...(data.period ? [data.period] : [])].map(
       (e) => [e.name, e.played] as const,

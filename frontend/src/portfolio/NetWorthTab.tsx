@@ -127,7 +127,9 @@ export function NetWorthTab() {
   const sold = useLedgerIfSold(useTaxKey());
   const employer = useEmployer();
   const shares = employer.data?.awards.length ? employer.data : undefined;
-  const owned = worth?.assets.length ? worth.assets.reduce((s, a) => s + a.now, 0) : undefined;
+  const owned = worth?.assets.length
+    ? worth.assets.reduce((s, a) => s + (a.now ?? 0), 0)
+    : undefined;
   const owed = worth?.loans.length ? valueOn(worth, 'loans', -1) : undefined;
   const after =
     sold.data && soldFact(sold.data.after_tax, home?.after_sale, shares?.after_tax, owned, owed);
@@ -139,7 +141,7 @@ export function NetWorthTab() {
     <div aria-label="Net worth">
       <div className={styles.bar}>
         <ApartmentSelect choice={choice} onChange={setChoice} scenarios={scenarios} />
-        {home !== undefined && (
+        {home !== undefined && home.loan > 0 && (
           <Button
             onClick={() => {
               setMortgage(true);
@@ -311,12 +313,13 @@ export function NetWorthTab() {
         </>
       )}
       {mortgage &&
-        worth !== undefined &&
+        home !== undefined &&
         createPortal(
           <MortgageDialog
             apartment={choice}
             name={choice === HOME_TAB ? 'the Planner’s Apartment tab' : choice}
-            worth={worth}
+            mortgage={home}
+            balances={worth?.mortgage ?? []}
             onClose={() => {
               setMortgage(false);
             }}

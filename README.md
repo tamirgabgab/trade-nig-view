@@ -379,6 +379,9 @@ user's machine.
   symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
   opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
   off in Settings › General.
+- **The whole net worth** (DH4, ADR 0294): beside the accounts and the Planner's apartment, what else you own (a car, gold, money you lent) and owe. A loan's
+  balance is computed month by month, and a balance typed from the bank corrects it, the mortgage's too. A chart shows what the net worth is made of by day, and a
+  table what changed since the year began.
 - **A calendar of both exchanges** (DH3, ADR 0293): Tel Aviv's holidays and half days beside New York's, and the dates of the Fed's decisions,
   the CPI, the jobs report, GDP and PCE inflation, from their published schedules. A month past what is known says so.
 - **A holding's prices from a CSV** (DH3, ADR 0293), a fund's history say: what is new, what changes and what is skipped, before anything is saved, and

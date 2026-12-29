@@ -2,7 +2,9 @@
 
 - Status: **DH0 done** (2026-12-29, ADR [0290](adr/0290-falls-warnings-and-a-plan-that-says-why.md)). **DH1 done**
   (2026-12-29, ADR [0291](adr/0291-an-encrypted-second-copy-and-a-page-that-speaks-to-its-server-alone.md)). **DH2 done** (2026-12-29, ADR
-  [0292](adr/0292-kept-results-one-step-reads-and-a-chart-that-waits.md)). The rest is planned.
+  [0292](adr/0292-kept-results-one-step-reads-and-a-chart-that-waits.md)). **DH3 done** (2026-12-29, ADR
+  [0293](adr/0293-tel-avivs-days-off-the-us-releases-and-prices-from-a-file.md)). **DH4 done** (2026-12-29, ADR
+  [0294](adr/0294-the-whole-net-worth.md)). The rest is planned.
 - Asked for by the user on 2026-12-28: a wide review of the interface with proposals in several fields (look, speed, charts, data, security).
   On 2026-12-29 the user took **all** of them.
 - The review: 22 screens on the E2E data with a sample ledger at 1440 × 900, the time and the requests of each, the answer times with 400
@@ -34,7 +36,6 @@
 | DH9 | The close: a review of the phase, the numbers above measured again, the guide, one demo | M | all | Opus 5.6 | high |
 
 ## Questions to ask before each round
-- **DH4:** the kinds of assets and loans, and whether a loan is a schedule or a balance typed.
 - **After DH0, a round of its own if wanted:** by currency, should a plan convert the cash an account already has, and buy with it? It changes
   numbers.
 
@@ -68,6 +69,12 @@
 - **Shekels or agorot:** said for each file, with no default.
 - Told to the user before the round: every date of 2027 is published already. The Bureau of Labor Statistics refuses automated reading, so its dates come from
   the government's one schedule of all the indicators.
+
+## DH4 — the user's answers (2026-12-29)
+- **The kinds of assets:** a short list: real estate, a vehicle, money lent, gold and valuables, other.
+- **A loan:** a schedule that a balance typed from the bank corrects.
+- **An asset between two typed values:** a yearly pace if one is typed (a car's −12%), else the last value.
+- **The apartment and its mortgage:** the Planner's, with the bank's balance typed beside it.
 
 ## Left out
 - **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.

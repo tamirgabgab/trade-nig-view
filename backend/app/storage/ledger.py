@@ -244,8 +244,9 @@ SCHEMA_V19 = (
 )
 #: DH4 (ADR 0294), schema version 21: what is owned and owed outside the accounts
 #: (``app.ledger.worth``), its typed values and balances as JSON [day, amount] rows; and the bank's
-#: balances of the mortgage of an apartment of the Planner, by the choice in Net worth. No Claude
-#: tool reads them.
+#: balances of the mortgage of an apartment of the Planner, by the choice in Net worth and the
+#: mortgage's own day and amount, as another apartment may take the choice. No Claude tool reads
+#: them.
 SCHEMA_V21 = (
     """CREATE TABLE IF NOT EXISTS ledger_assets (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -269,8 +270,11 @@ SCHEMA_V21 = (
     balances     TEXT NOT NULL
 )""",
     """CREATE TABLE IF NOT EXISTS ledger_mortgages (
-    apartment TEXT PRIMARY KEY,
-    balances  TEXT NOT NULL
+    apartment TEXT NOT NULL,
+    day       TEXT NOT NULL,
+    amount    REAL NOT NULL,
+    balances  TEXT NOT NULL,
+    PRIMARY KEY (apartment, day, amount)
 )""",
 )
 _COLUMNS = (
@@ -1252,19 +1256,27 @@ class LedgerStore:
             gone = self._conn.execute(f"DELETE FROM {table} WHERE id = ?", (item_id,))  # noqa: S608
         return gone.rowcount > 0
 
-    def mortgage_balances(self, apartment: str) -> tuple[Step, ...]:
-        """The bank's, typed for one of the Planner's apartments."""
+    def mortgage_balances(self, apartment: str) -> dict[Step, tuple[Step, ...]]:
+        """The bank's, typed for one of the Planner's apartments, by the mortgage's first day and
+        amount."""
         with self._lock:
-            row = self._conn.execute(
-                "SELECT balances FROM ledger_mortgages WHERE apartment = ?", (apartment,)
-            ).fetchone()
-        return () if row is None else _read_steps(row[0])
+            rows = self._conn.execute(
+                "SELECT day, amount, balances FROM ledger_mortgages WHERE apartment = ?",
+                (apartment,),
+            ).fetchall()
+        return {(date.fromisoformat(d), a): _read_steps(b) for d, a, b in rows}
 
-    def save_mortgage_balances(self, apartment: str, balances: Sequence[Step]) -> None:
+    def save_mortgage_balances(
+        self, apartment: str, mortgage: Step, balances: Sequence[Step]
+    ) -> None:
+        key = (apartment, mortgage[0].isoformat(), mortgage[1])
         with self._lock, self._conn:
-            self._conn.execute("DELETE FROM ledger_mortgages WHERE apartment = ?", (apartment,))
+            self._conn.execute(
+                "DELETE FROM ledger_mortgages WHERE apartment = ? AND day = ? AND amount = ?", key
+            )
             if balances:
                 self._conn.execute(
-                    "INSERT INTO ledger_mortgages (apartment, balances) VALUES (?, ?)",
-                    (apartment, _steps(balances)),
+                    "INSERT INTO ledger_mortgages (apartment, day, amount, balances) "
+                    "VALUES (?, ?, ?, ?)",
+                    (*key, _steps(balances)),
                 )

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { readNetWorth } from '../api/ledger.ts';
@@ -48,15 +48,26 @@ export function useNetWorth() {
         : scenarios.data?.find((s) => s.name === choice)?.revision,
     ],
     queryFn: async () => {
-      const home = choice === NO_APARTMENT ? null : await homeRequest(choice);
+      let problem: unknown = null;
+      try {
+        const home = choice === NO_APARTMENT ? null : await homeRequest(choice);
+        if (home !== null) {
+          const worth = await readNetWorth({ apartment: choice, home });
+          return { worth, bare: false, problem };
+        }
+      } catch (e) {
+        problem = e; // an apartment that cannot be computed leaves the rest
+      }
       return {
-        worth: await readNetWorth({ apartment: choice, home }),
-        bare: choice !== NO_APARTMENT && home === null,
+        worth: await readNetWorth({ apartment: choice, home: null }),
+        bare: choice !== NO_APARTMENT && problem === null,
+        problem,
       };
     },
     // Not without the apartment first and then with it.
     enabled: picked !== null || !scenarios.isPending,
-    placeholderData: keepPreviousData,
+    // The same choice's while its inputs change, never another apartment's under this one's name.
+    placeholderData: (kept, query) => (query?.queryKey[2] === choice ? kept : undefined),
   });
   return {
     choice,
@@ -64,6 +75,6 @@ export function useNetWorth() {
     scenarios: scenarios.data ?? [],
     worth: read.data?.worth,
     bare: read.data?.bare === true,
-    error: read.error,
+    error: read.error ?? (read.data?.problem as Error | null | undefined) ?? null,
   };
 }

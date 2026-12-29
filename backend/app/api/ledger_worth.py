@@ -71,7 +71,7 @@ class LedgerAssetIn(BaseModel):
 
 class LedgerAsset(LedgerAssetIn):
     id: int
-    now: float = Field(description="In shekels")
+    now: float | None = Field(description="In shekels; null: no dollar rate, and not counted")
     now_own: float = Field(description="In its currency")
 
 
@@ -108,6 +108,8 @@ class LedgerMortgageIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     apartment: str = Field(min_length=1, max_length=200, description="As in Net worth's choice")
+    day: date = Field(ge=FIRST, description="The mortgage's first, as Net worth gave it")
+    amount: float = Field(gt=0, le=1e12, description="What was borrowed, as Net worth gave it")
     balances: Amounts
 
 
@@ -119,8 +121,11 @@ class LedgerNetWorthIn(BaseModel):
 
 
 class LedgerApartment(BaseModel):
-    """On the last day."""
+    """Today."""
 
+    bought: date
+    loan: float = Field(description="What was borrowed")
+    tracks: int = Field(description="Of its mortgage")
     value: float
     balance: float
     computed: float = Field(description="The balance without the bank's")
@@ -239,8 +244,14 @@ def delete_loan(loan_id: int, store: Store) -> Response:
 @router.put("/mortgage", status_code=HTTPStatus.NO_CONTENT)
 def save_mortgage(body: LedgerMortgageIn, store: Store) -> Response:
     """The bank's balances of the mortgage of an apartment of the Planner (none: its own)."""
-    store.save_mortgage_balances(body.apartment, _steps(body.balances))
+    balances = _steps(body.balances, body.day)
+    store.save_mortgage_balances(body.apartment, (body.day, body.amount), balances)
     return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def _mortgage(home: HomeResponse) -> worth.Step:
+    """What tells its mortgage from another's: the first day and what was borrowed."""
+    return home.path[0].date, round(home.path[0].balance, 2)
 
 
 def _apartment(
@@ -248,6 +259,7 @@ def _apartment(
 ) -> tuple[FloatArray, FloatArray, LedgerApartment | None]:
     """An apartment's value and its mortgage's balance by day (none before its purchase, held at
     its last month after its end), and the last day's."""
+    bought, loan = _mortgage(home)
     schedule = [(p.date, p.balance) for p in home.path]
     value = worth.on_days([(p.date, p.value) for p in home.path], days)
     owed = worth.on_days(worth.repaid(schedule, typed), days)
@@ -260,14 +272,23 @@ def _apartment(
     return (
         value,
         owed,
-        LedgerApartment(value=last.value, balance=balance, computed=last.balance, after_sale=after),
+        LedgerApartment(
+            bought=bought,
+            loan=loan,
+            tracks=len(home.tracks),
+            value=last.value,
+            balance=balance,
+            computed=last.balance,
+            after_sale=after,
+        ),
     )
 
 
 def _loans(
     store: LedgerStore, macro: MacroService, days: Sequence[date]
 ) -> tuple[list[LedgerLoan], FloatArray, list[str]]:
-    """Each loan on the last day, what they all owe by day, and those that cannot be computed."""
+    """Each loan on the last of ``days``, what they all owe by day, and why one cannot be
+    computed."""
     out: list[LedgerLoan] = []
     owed = np.zeros(len(days))
     warnings: list[str] = []
@@ -336,23 +357,35 @@ def net_worth(
         (perf.values(a, txns, days, m.price_of, m.x) for a in accounts), len(days)
     )
     need_dollar(m, txns, parts, "ILS")
-    if not m.known and any(a.currency == "USD" for a in assets):
-        raise LedgerRefusedError("No Bank of Israel dollar rate: the value in shekels needs it")
     value, flow = perf.in_view(parts, m.x, "ILS")
     first = perf.first_index(value, flow)
     if first is None:  # no account of value: from the first of the rest
         first = max((min([today, *starts]) - days[0]).days, 0)
     by_group: dict[Group, FloatArray] = {"portfolio": value}
-    apartment, typed = None, store.mortgage_balances(body.apartment)
+    # A transaction may be typed ahead: the rest stays there as it is today.
+    seen = [min(d, today) for d in days]
+    warnings = list(m.warnings)
+    apartment, typed = None, ()
     if home is not None and body.home is not None:
+        saved = store.mortgage_balances(body.apartment)
+        typed = saved.get(_mortgage(home), ())
+        if saved and not typed:
+            warnings.append(
+                "The bank's balances typed for this choice are of another mortgage (another day or "
+                "amount), and are not used"
+            )
         fee = body.home.sale.early_repayment_pct / 100
-        flat, owed, apartment = _apartment(home, fee, typed, days)
+        flat, owed, apartment = _apartment(home, fee, typed, seen)
         by_group |= {"apartment": flat, "mortgage": -owed}
     rows: list[LedgerAsset] = []
     for a in assets:
-        own = worth.on_days(a.values, days, a.pace)
+        own = worth.on_days(a.values, seen, a.pace)
         ils = own * m.x if a.currency == "USD" else own
-        by_group[a.kind] = by_group.get(a.kind, np.zeros(len(days))) + ils
+        counted = m.known or a.currency == "ILS"
+        if counted:
+            by_group[a.kind] = by_group.get(a.kind, np.zeros(len(days))) + ils
+        else:
+            warnings.append(f"{a.name} is not counted: no Bank of Israel dollar rate")
         rows.append(
             LedgerAsset(
                 id=a.id,
@@ -361,11 +394,11 @@ def net_worth(
                 currency=a.currency,
                 pace_pct=round(a.pace * 100, 6),
                 values=_amounts(a.values),
-                now=float(ils[-1]),
+                now=float(ils[-1]) if counted else None,
                 now_own=float(own[-1]),
             )
         )
-    loans, owed, uncounted = _loans(store, macro, days)
+    loans, owed, uncounted = _loans(store, macro, seen)
     by_group["loans"] = -owed
     return LedgerNetWorth(
         days=days[first:],
@@ -378,5 +411,5 @@ def net_worth(
         mortgage=_amounts(typed),
         assets=rows,
         loans=loans,
-        warnings=[*m.warnings, *uncounted],
+        warnings=[*warnings, *uncounted],
     )

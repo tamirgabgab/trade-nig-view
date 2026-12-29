@@ -62,7 +62,8 @@ export function LoanDialog({ loan, onClose }: { loan: LedgerLoan | null; onClose
             rate_kind: kind,
             rate_pct: Number(rate),
             linked,
-            reset_years: Number(reset),
+            // Not on screen for the other rates, so never why a loan is refused.
+            reset_years: kind === 'variable' ? Number(reset) : 5,
             repayment,
             balances: amountsOf(rows),
           };

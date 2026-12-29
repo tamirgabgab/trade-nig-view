@@ -364,6 +364,8 @@ def ledger(client: TestClient) -> None:
             "/api/ledger/mortgage",
             json={
                 "apartment": "Synthetic",
+                "day": "2026-01-05",
+                "amount": 610000,
                 "balances": [{"day": "2026-06-10", "amount": 600000}],
             },
         ),
