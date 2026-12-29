@@ -662,6 +662,7 @@ export const INDEX: readonly Entry[] = [
 /** What the document keeps that no section shows: the user's own lists and where work stopped. */
 export const NOT_SETTINGS: readonly string[] = [
   'general.today_seen',
+  'general.today', // Today's cards: its own Customize
   'general.planner_seen',
   'dates.ics_months', // the calendar export's own choice
   'day_trading.scan.side', // the side the Scan tab opens on

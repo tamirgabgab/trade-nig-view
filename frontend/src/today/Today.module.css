@@ -16,6 +16,11 @@
   margin: 0;
 }
 
+/* The portfolio is tall: the cards beside it use its whole height (DH6). */
+.tall {
+  grid-row: span 2;
+}
+
 .since {
   color: var(--color-text-muted);
   font-size: var(--text-small);
@@ -163,4 +168,71 @@
 .session {
   flex: 1;
   min-width: 0;
+}
+
+/* The cards of what is (DH6). */
+.total {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--text-page);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+  margin: var(--space-2) 0;
+  padding: 0 var(--space-2);
+}
+
+.nothing,
+.note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.goal {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.goalName {
+  flex-basis: 100%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.odds {
+  font-weight: 600;
+}
+
+.customize {
+  width: min(26rem, 100%);
+}
+
+.choices {
+  padding: 0 var(--space-4) var(--space-4);
+  overflow-y: auto;
+}
+
+.choices label {
+  margin-bottom: 0;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-3);
 }

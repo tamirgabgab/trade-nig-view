@@ -11,7 +11,7 @@ import { Skeleton } from '../components/Skeleton.tsx';
 import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import planner from '../planner/Planner.module.css';
 import { DayByDay } from './DayByDay.tsx';
-import { CURRENCIES, gainMoney, money } from './ledgerView.ts';
+import { CURRENCIES, DEFAULT_BENCHMARK, gainMoney, growthLines, money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Falls } from './Falls.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -19,7 +19,6 @@ import styles from './Portfolio.module.css';
 
 type Chart = 'value' | 'growth';
 const CHART_HEIGHT = 280;
-const DEFAULT_BENCHMARK = '^SP500TR';
 /** Benchmarks without their dividends, said beside the returns. */
 const PRICE_ONLY = new Set(['^TA125.TA', 'TA35.TA']);
 
@@ -48,15 +47,6 @@ export function PerformanceTab({
   const commit = () => {
     setBenchmark(typed.trim().toUpperCase());
   };
-  const growth = data?.growth.map((g) => g * 100) ?? [];
-  const bench = data?.benchmark_growth ?? [];
-  // A benchmark listed after the start: flat at 100 until its first close.
-  const benchFrom = bench.findIndex((b) => b !== null);
-  const benchLine = bench.map((b) => (b ?? 1) * 100);
-  const benchName =
-    benchFrom > 0
-      ? `${data?.benchmark ?? 'Benchmark'} (from ${data?.days[benchFrom] ?? ''})`
-      : (data?.benchmark ?? 'Benchmark');
 
   return (
     <div aria-label="Performance">
@@ -131,14 +121,13 @@ export function PerformanceTab({
             ) : (
               <EquityChart
                 time={data.days}
-                equity={growth}
-                held={benchFrom >= 0 ? benchLine : growth}
+                {...growthLines(data)}
                 split={null}
                 capital={100}
                 height={CHART_HEIGHT}
                 zone={zone}
                 label="Portfolio (time-weighted)"
-                heldLabel={benchFrom >= 0 ? benchName : 'No benchmark'}
+                unit="number"
                 subject="portfolio"
               />
             )}

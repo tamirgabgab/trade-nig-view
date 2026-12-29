@@ -6,6 +6,7 @@ Information, not advice."""
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, cast
@@ -22,6 +23,7 @@ from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError
+from app.models.symbols import SymbolInfo
 from app.settings_live import LiveSettings
 from app.storage.documents import DocumentStore
 
@@ -110,11 +112,23 @@ def get_calendar(
     infos = list({i.symbol: i for s in names if (i := universe.resolve(s)) is not None}.values())
     if refresher is not None and symbols is not None:  # a chart's symbol in no watchlist
         refresher.ask(infos)
-    wanted = set(kinds or KINDS)
-    found = store.events(start, end, [i.symbol for i in infos], wanted)
+    answer = read_calendar(store, refresher, infos, start, end, kinds or KINDS)
     if symbols is not None:  # an exchange's days off: only beside its symbols
         others = {"nyse", "tase"} - {calendar_for(i) for i in infos}
-        found = [e for e in found if e.source not in others]
+        answer.events = [e for e in answer.events if e.source not in others]
+    return answer
+
+
+def read_calendar(
+    store: CalendarStore,
+    refresher: CalendarRefresher | None,
+    infos: Sequence[SymbolInfo],
+    start: date,
+    end: date,
+    kinds: Iterable[EventKind] = KINDS,
+) -> CalendarResponse:
+    """The market's events and those of ``infos`` from ``start`` to ``end`` (inclusive)."""
+    wanted = set(kinds)
     return CalendarResponse(
         events=[
             CalendarEventOut(
@@ -132,7 +146,7 @@ def get_calendar(
                 unofficial=e.source == "yahoo",
                 read_on=None if e.read_on is None else e.read_on.isoformat(),
             )
-            for e in found
+            for e in store.events(start, end, [i.symbol for i in infos], wanted)
         ],
         known={
             k: CalendarKnown(start=first.isoformat(), end=last.isoformat())

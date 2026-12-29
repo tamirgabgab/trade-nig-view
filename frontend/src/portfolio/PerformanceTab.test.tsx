@@ -132,7 +132,7 @@ describe('The Performance tab (XY13)', () => {
     await screen.findByRole('table', { name: 'Returns by period' });
     await user.click(screen.getByRole('radio', { name: 'Growth' }));
     expect(
-      screen.getByRole('img', { name: /SPXTR \(from 2026-01-02\) at 110\.00/ }),
+      screen.getByRole('img', { name: /SPXTR \(from 02\/01\/2026\) at 110\.00/ }),
     ).toBeInTheDocument();
   });
 

@@ -21,6 +21,8 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     assert settings["tools"].pop("last_style") == {}
     assert settings["notifications"].pop("inbox_days") == default.notifications.inbox_days  # UT4
     assert settings["general"].pop("today_seen") is None  # UT5
+    today = default.general.today.model_dump(mode="json")
+    assert settings["general"].pop("today") == today  # DH6
     assert settings["general"].pop("planner_seen") == []  # UT7
     assert settings.pop("portfolio") == default.portfolio.model_dump(mode="json")  # XY14, XY15
     assert settings["privacy"].pop("portfolio_tools") is False  # XY16

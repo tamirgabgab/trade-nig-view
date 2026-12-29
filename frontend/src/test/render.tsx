@@ -121,6 +121,7 @@ export const emptyToday = () => ({
   accounts: [],
   journal: [],
   calendar: [],
+  upcoming: { events: [], pending: [], known: {}, start: '2026-12-12', end: '2026-12-26' },
   proposals: [],
   problems: [],
   movers: [],

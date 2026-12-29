@@ -63,6 +63,7 @@ export function EquityChart({
   drawdown: showDd = true,
   title = 'Equity',
   subject = 'strategy',
+  unit = 'money',
 }: {
   time: readonly (string | number)[];
   equity: readonly number[];
@@ -87,6 +88,8 @@ export function EquityChart({
   subject?: string;
   /** Its short name: the PNG's title and file, and its buttons' names. */
   title?: string;
+  /** 'number': an index (a growth from 100), which Hide amounts leaves as it is. */
+  unit?: 'money' | 'number';
 }) {
   const [ref, width] = useChartWidth();
   const textScale = useSettingsStore((s) => s.textScale);
@@ -137,7 +140,7 @@ export function EquityChart({
     const [lo, hi] = logOk ? [low / 1.05, high * 1.05] : extent([low, high], 0.04);
     const ddLow = Math.min(lowest(cut(dd)), lowest(cut(ddHeld)), -0.01);
     const ticks = (logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map(
-      (t) => [t, format(t, 'money')] as const,
+      (t) => [t, format(t, unit)] as const,
     );
     const ddTicks = showDd
       ? niceTicks(ddLow, 0, 3).map((t) => [t, formatFraction(t)] as const)
@@ -203,8 +206,8 @@ export function EquityChart({
   const summary =
     n === 0
       ? 'No bars'
-      : `Equity from ${date(0)} to ${date(last)}: ${label === 'Strategy' ? 'the strategy' : label} ended at ${format(equity[last] ?? 0, 'money')}, ` +
-        `${heldLabel === 'Buy & hold' ? 'buy-and-hold' : heldLabel} at ${format(held[last] ?? 0, 'money')}` +
+      : `Equity from ${date(0)} to ${date(last)}: ${label === 'Strategy' ? 'the strategy' : label} ended at ${format(equity[last] ?? 0, unit)}, ` +
+        `${heldLabel === 'Buy & hold' ? 'buy-and-hold' : heldLabel} at ${format(held[last] ?? 0, unit)}` +
         (showDd
           ? `; deepest drawdown ${formatFraction(lowest(dd))} against ${formatFraction(lowest(ddHeld))}`
           : '');
@@ -227,15 +230,15 @@ export function EquityChart({
         n > 0 && (
           <>
             {date(read)} · <span className={styles.strategyKey}>{label}</span>{' '}
-            {format(equity[read] ?? 0, 'money')}
+            {format(equity[read] ?? 0, unit)}
             {showDd && ` (${formatFraction(dd[read] ?? 0)})`} ·{' '}
-            <span className={styles.heldKey}>{heldLabel}</span> {format(held[read] ?? 0, 'money')}
+            <span className={styles.heldKey}>{heldLabel}</span> {format(held[read] ?? 0, unit)}
             {showDd && ` (${formatFraction(ddHeld[read] ?? 0)})`}
             {shown && (
               <>
                 {' '}
-                · <span className={styles.bandKey}>Band</span>{' '}
-                {format(shown.p5[read] ?? 0, 'money')}–{format(shown.p95[read] ?? 0, 'money')}
+                · <span className={styles.bandKey}>Band</span> {format(shown.p5[read] ?? 0, unit)}–
+                {format(shown.p95[read] ?? 0, unit)}
               </>
             )}
           </>

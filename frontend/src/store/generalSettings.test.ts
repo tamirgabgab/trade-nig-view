@@ -1,4 +1,4 @@
-import { GENERAL_DEFAULTS, sanitizeGeneral, startPlace } from './generalSettings.ts';
+import { GENERAL_DEFAULTS, sanitizeGeneral, startPlace, TODAY_CARDS } from './generalSettings.ts';
 
 describe('Settings › General (DEF3)', () => {
   it('keeps well-formed values and puts today’s defaults in place of the rest', () => {
@@ -18,6 +18,23 @@ describe('Settings › General (DEF3)', () => {
       quickLook: false,
       strip: { show: false, symbols: [] },
       todaySeen: 1_797_000_000,
+      today: {
+        order: [
+          'goals',
+          'movers',
+          'portfolio',
+          'upcoming',
+          'fired',
+          'accounts',
+          'journal',
+          'calendar',
+          'proposals',
+          'problems',
+        ],
+        hidden: ['journal'],
+        chart: 'growth',
+        span: 'All',
+      },
       plannerSeen: ['market', 'withdraw'],
     };
     expect(sanitizeGeneral(kept)).toEqual(kept);
@@ -36,6 +53,7 @@ describe('Settings › General (DEF3)', () => {
         quickLook: 'no',
         strip: { show: 1, symbols: 'SPY' },
         todaySeen: -1,
+        today: { order: 'movers', hidden: [1, 'nope'], chart: 'bars', span: '5Y' },
         plannerSeen: ['nope', 3],
       }),
     ).toEqual(GENERAL_DEFAULTS);
@@ -43,6 +61,12 @@ describe('Settings › General (DEF3)', () => {
     expect(
       sanitizeGeneral({ rail: { pinned: ['risk', 'indicators', 'news', 'risk'] } }).rail,
     ).toEqual({ names: false, pinned: ['risk', 'news'] });
+    // Today's cards (DH6): each once in its order, and one the document does not name goes last.
+    const { order } = sanitizeGeneral({
+      today: { order: ['movers', 'x', 'movers', 'goals'] },
+    }).today;
+    expect(order.slice(0, 4)).toEqual(['movers', 'goals', 'portfolio', 'upcoming']);
+    expect([...order].sort()).toEqual([...TODAY_CARDS].sort());
     // The strip (QW6): each symbol once, four at most.
     expect(
       sanitizeGeneral({ strip: { symbols: ['A', 'A', 7, '', 'B', 'C', 'D', 'E'] } }).strip,

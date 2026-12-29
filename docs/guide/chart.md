@@ -1144,9 +1144,29 @@ The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [le
 
 ![Today](img/today.png)
 
-The rail's **Open today** (or `Ctrl+K` › **Open today**, the address `#/today`) opens one page of what changed in
-your own things since the last look, each block with its count, its rows and the page that holds the rest. A row
-opens where its item lives. Information, not advice.
+The rail's **Open today** (or `Ctrl+K` › **Open today**, the address `#/today`) opens one page of what you have, what is
+ahead, and what changed in your own things since the last look, in cards with their rows and the page that holds the
+rest. A row opens where its item lives. Information, not advice.
+
+What is, always shown:
+
+- **Portfolio:** the value in shekels, then on every day you hold something the last session in one line with its day: the
+  portfolio's change in shekels and percent, and the holding that moved it most (by shekels; a click opens the
+  **Holdings** tab). Under it a chart: **Value** (at first), the value against the money put in, or **Growth**, the
+  time-weighted growth beside the S&P 500 with its dividends, both 100 on the first day shown; over **1M**, **1Y** or
+  **All**. They are [the Performance tab's](learn:guide-portfolio#value-and-returns) own numbers, and the choice is kept.
+  Then the ledger's transactions added since the last look, and the holdings that moved most (**Open portfolio**). A file
+  you imported is one line, **Imported 84 transactions**, with its name and account; a click on it opens its
+  transactions. Claude reads the ledger only with Settings › Keys & privacy's switch on.
+- **Coming up:** the next 14 days of what you hold (earnings, dividends' ex dates and splits; a Model portfolio holds
+  nothing) and of the market: the days off and the half days of New York and Tel Aviv, the Bank of Israel's decisions,
+  the main US releases and the tax dates. The nearest 8, and a line says how many more there are (**Open the calendar
+  page**), which dates are still being read, and which kinds are not known for all of these days.
+- **Goals:** each [dated goal](learn:guide-portfolio#goals) in one row: its odds by history, as the Goals tab has them, what
+  serves it of its amount, and the months left; one with no odds says why (**Open goals**). They come after the rest of
+  the page.
+
+What is new since the last look:
 
 - **What fired:** the alerts, watchers and follow-ups that fired (a row opens its chart; **Open alerts**), and the real
   portfolio's rules that were crossed (a row opens the Portfolio).
@@ -1154,17 +1174,17 @@ opens where its item lives. Information, not advice.
   at that row; **Open accounts**).
 - **Journal:** the Trade plan decisions that closed, with their outcome and R (a row opens the decision; **Open the
   journal**).
-- **Calendar:** today's and tomorrow's events of the watchlists and the market (a symbol's opens its chart, a
-  market's the calendar; **Open calendar**).
+- **Calendar:** today's and tomorrow's events of the watchlists that **Coming up** does not show already (a symbol's opens
+  its chart, a market's the calendar; **Open calendar**).
 - **Proposals:** the agent's proposals waiting for an answer, **New** since the last look (**Open proposals**).
 - **Data problems:** a symbol's failed backfill or corporate actions, and a failed backup (a row opens the chart's
   Data quality, a backup Settings › Storage; **Open data quality**).
 - **Movers:** the watchlists' symbols that moved most from the previous close, up to 8, each with its company's name
   and a line of its last 20 closes (a row opens its chart).
-- **Portfolio:** first, on every day you hold something, the last session in one line with its day: the portfolio's change
-  in shekels and percent, and the holding that moved it most (by shekels; a click opens the **Holdings** tab). Then the
-  ledger's transactions added since the last look, and the holdings that moved most (**Open portfolio**). A file you
-  imported is one line, **Imported 84 transactions**, with its name and account; a click on it opens its transactions. Claude reads the ledger only with Settings › Keys & privacy's switch on.
+**Customize** picks the cards and their order: a tick shows a card, the arrows beside it move it up or down, and **Reset
+the cards** puts them back as they were at first. Each change is kept at once in the settings, so every window has it. A
+hidden card silences nothing: the alerts still reach you, and while **Data problems** is hidden one line above the cards
+says how many there are. **Mark all as seen** below is only about what is new.
 
 In December one more line stands above the blocks when a sale by the 31st would lower this year's tax: how many holdings
 and how many days are left, with no amount. It opens [the year-end list](learn:guide-portfolio#the-year-end-list).
@@ -1180,8 +1200,8 @@ edit the thesis or pick a later day.
 
 **Last session** opens [the page of the last day](#a-day) New York traded. **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. The
-blocks with something new come first, in the order above; the rest are folded into one line after them, **Nothing new
-in:** and their names, each opening that block's page. A day with nothing new anywhere says that once. The page reads again every minute.
+cards of what is new that have nothing new are folded into one line after the rest, **Nothing new in:** and their names,
+each opening that card's page. The page reads again every minute.
 Today can be the page the app opens on: [Settings › General](learn:guide-settings#general) › **Start-up view**.
 
 ## A day

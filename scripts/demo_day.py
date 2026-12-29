@@ -1056,6 +1056,30 @@ def _allocation_days(api: Api) -> str:
     return f"{len(table)} dimensions: every day is Performance's value, the last one the table's"
 
 
+def _today_home(api: Api) -> str:
+    """Today's cards say what the pages say: the market's next two weeks are the calendar's, and the
+    chart ends at the value above it."""
+    ahead = private(api, "/today", "Today")["upcoming"]
+    start, end = ahead["start"], ahead["end"]
+    days = [e["date"] for e in ahead["events"]]
+    need(days == sorted(days) and all(start <= d <= end for d in days), "a day is out of place")
+
+    def market(events: list[dict[str, Any]]) -> list[tuple[str, str]]:
+        return [(e["date"], e["source"]) for e in events if e["symbol"] is None]
+
+    page = api.get(f"/calendar?start={start}&end={end}")["events"]
+    need(market(ahead["events"]) == market(page), "the market's days are not the calendar's")
+    now = private(api, "/ledger/overview", "The portfolio's value")
+    if not now["accounts"]:
+        raise Skip("the ledger has no account; the market's two weeks are the calendar's")
+    whole = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    if whole["days"]:
+        need(
+            abs(whole["value"][-1] - now["total"]["value"]) <= 1, "the chart ends at another value"
+        )
+    return "the market's two weeks are the calendar's, and the chart ends at the portfolio's value"
+
+
 def _tax_years(api: Api) -> str:
     view = private(api, "/ledger/income", "Income & tax")
     if not view["securities"]:
@@ -2739,6 +2763,7 @@ CHECKS: list[Check] = [
     Check("2344 [DH3]", "Tel Aviv's holidays against its bars", _tel_aviv_closed),
     Check("2351 [DH4]", "Net worth's parts against the accounts and the lists", _net_worth),
     Check("2357 [DH5]", "The allocation by day against its table", _allocation_days),
+    Check("2362 [DH6]", "Today's cards against the pages they come from", _today_home),
 ]
 
 

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime
+from collections.abc import Sequence
+from datetime import date, datetime
 from typing import cast
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.models.symbols import SymbolInfo
 from app.storage.decisions import Decisions
 from app.storage.inbox import Inbox, NewMessage
 from app.tools import catalog
@@ -161,6 +164,61 @@ def test_the_watchlists_movers_and_the_calendar_on_the_e2e_data(e2e_client: Test
     assert isinstance(got["calendar"], list)
 
 
+def test_what_is_ahead_is_the_holdings_and_the_markets_not_the_watchlists(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DH6: the next two weeks; a Model portfolio holds nothing."""
+
+    class Day(date):
+        @classmethod
+        def today(cls) -> date:
+            return date(2026, 11, 9)
+
+    monkeypatch.setattr("app.api.today.date", Day)
+    typed = {"currency": "USD", "kind": "buy", "units": 1, "price": 100, "day": "2026-01-06"}
+    for name, kind, symbol in (("Bank", "brokerage", "AAA"), ("Idea", "model", "BBB")):
+        account = {"name": name, "currency": "USD", "kind": kind}
+        made = client.post("/api/ledger/accounts", json=account).json()["id"]
+        row = {**typed, "account_id": made, "symbol": symbol}
+        assert client.post("/api/ledger/transactions", json=row).status_code < 300
+    got = client.get("/api/today").json()["upcoming"]
+    assert (got["start"], got["end"]) == ("2026-11-09", "2026-11-23")
+    days = [e["date"] for e in got["events"]]
+    assert days == sorted(days)
+    assert all("2026-11-09" <= d <= "2026-11-23" for d in days)
+    own = [(e["symbol"], e["kind"], e["date"]) for e in got["events"] if e["symbol"] is not None]
+    assert own == [("AAA", "dividend", "2026-11-10")]
+    # The market's: the same as the calendar page's, whatever is held.
+    asked = {"start": "2026-11-09", "end": "2026-11-23"}
+    page = client.get("/api/calendar", params=asked).json()
+    assert [e for e in got["events"] if e["symbol"] is None] == [
+        e for e in page["events"] if e["symbol"] is None
+    ]
+    assert got["known"] == page["known"]
+
+
+def test_the_held_symbols_dates_are_asked_of_the_background(client: TestClient) -> None:
+    asked: list[str] = []
+
+    class Refresher:
+        def ask(self, infos: Sequence[SymbolInfo]) -> None:
+            asked.extend(i.symbol for i in infos)
+
+        def pending(self, infos: Sequence[SymbolInfo]) -> list[str]:
+            return [i.symbol for i in infos]
+
+        def stop(self) -> None: ...
+
+    _state(client).calendar_refresher = Refresher()  # type: ignore[attr-defined]
+    account = {"name": "Bank", "currency": "USD", "kind": "brokerage"}
+    made = client.post("/api/ledger/accounts", json=account).json()["id"]
+    row = {"account_id": made, "currency": "USD", "kind": "buy", "symbol": "AAA", "units": 1,
+           "price": 100, "day": "2026-01-06"}  # fmt: skip
+    client.post("/api/ledger/transactions", json=row)
+    assert client.get("/api/today").json()["upcoming"]["pending"] == ["AAA"]
+    assert asked == ["AAA"]
+
+
 def test_no_claude_tool_reads_today_it_carries_the_ledger() -> None:
     """CLAUDE.md §10 (ADR 0190): the ledger reaches no Claude tool, and Today carries it."""
     assert not any("today" in str(entry) for entry in catalog.ALLOWED)
@@ -178,3 +236,11 @@ def test_a_failed_download_is_a_problem_while_data_quality_shows_it(client: Test
     errors = {"AAA": {"series": "1m", "text": "HTTP 503"}}
     queue._mutate(lambda d: d.update(errors=errors))  # pyright: ignore[reportPrivateUsage]
     assert client.get("/api/today").json()["problems"] == []
+
+
+def test_a_card_named_twice_never_refuses_the_settings() -> None:
+    from app.models.settings import General  # noqa: PLC0415
+
+    got = General.model_validate({"today": {"order": ["goals", "movers", "goals"]}}).today
+    assert got.order == ["goals", "movers"]
+    assert (got.hidden, got.chart, got.span) == ([], "value", "1Y")

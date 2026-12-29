@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab, reload } from './fixtures.ts';
-import { seedIncome, seedLedger } from './ledgerSeed.ts';
+import { seedEmployer, seedIncome, seedLedger } from './ledgerSeed.ts';
 
 /** Phase DH's demo (docs/DH_PLAN.md) on the E2E data. `scripts/demo-videos DH` records it. */
 
@@ -482,6 +482,94 @@ test('the allocation over time and the income by month (DH5)', async ({ page }) 
       );
       await chart.getByRole('radio', { name: 'Year' }).click();
       await expect(chart.locator('[data-bar="2025"] rect')).toHaveCount(2);
+    },
+  );
+});
+
+test('Today as a home page: the portfolio, what is ahead and the goals, in your order (DH6)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await seedLedger(page);
+  await seedEmployer(page);
+  await reload(page);
+  await page.goto('/#/portfolio');
+  const headline = portfolio(page).getByRole('region', { name: 'Portfolio value' });
+  const value = (await headline.locator('dd').first().innerText()).split('\n')[0]?.trim() ?? '';
+  expect(value).toMatch(/^₪[\d,]+\.\d\d$/);
+  await portfolio(page).getByRole('tab', { name: 'Goals', exact: true }).click();
+  const odds = await portfolio(page)
+    .getByRole('table', { name: /^Odds of / })
+    .getByRole('row', { name: /^By history/ })
+    .getByRole('cell')
+    .nth(1)
+    .innerText();
+  await page.goto('/#/today');
+  const today = page.getByRole('region', { name: 'Today', exact: true });
+  const cards = today.getByRole('group');
+
+  await demoStep(
+    page,
+    '2359',
+    'Today opens with what you have: the portfolio’s value and chart, what is ahead, and each goal’s odds',
+    async () => {
+      const card = cards.filter({ has: page.getByRole('radio', { name: 'Growth' }) });
+      await expect(card).toContainText(value);
+      await expect(
+        card.getByRole('img', { name: /Value \(ILS\) ended at .* Put in at/ }),
+      ).toBeVisible();
+      await card.getByRole('radio', { name: 'Growth' }).click();
+      await card.getByRole('radio', { name: 'All' }).click();
+      await expect(card.getByRole('img', { name: /Portfolio ended at/ })).toBeVisible();
+      await expect(today.getByRole('group', { name: /^Coming up/ })).toBeVisible();
+      await expect(today.getByRole('group', { name: 'Goals' })).toContainText(odds);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2360',
+    'Customize: Goals moves to the top, Movers goes; a second window and F5 have the same',
+    async () => {
+      await today.getByRole('button', { name: 'Customize' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Customize Today' });
+      await dialog.getByRole('button', { name: 'Move Goals up' }).click();
+      await dialog.getByRole('button', { name: 'Move Goals up' }).click();
+      await dialog.getByRole('checkbox', { name: 'Movers' }).uncheck();
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(cards.first()).toHaveAccessibleName('Goals');
+      await expect(today.getByRole('group', { name: /^Movers/ })).toHaveCount(0);
+      await expect(today).not.toContainText('Movers');
+      await page.reload();
+      const other = await page.context().newPage();
+      await other.goto('/#/today');
+      for (const window of [other, page]) {
+        const there = window.getByRole('region', { name: 'Today', exact: true });
+        await expect(there.getByRole('group').first()).toHaveAccessibleName('Goals');
+        await expect(there.getByRole('group', { name: /^Movers/ })).toHaveCount(0);
+        // The chart's choice too.
+        await expect(there.getByRole('radio', { name: 'Growth' })).toBeChecked();
+      }
+      await other.close();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2361',
+    'Hide amounts: the new cards hide their shekels and keep the odds and the growth; Reset puts the cards back',
+    async () => {
+      await page.getByRole('button', { name: 'Hide amounts' }).click();
+      await expect(today).not.toContainText('₪');
+      await expect(today.getByRole('group', { name: 'Goals' })).toContainText(odds);
+      await expect(today.getByRole('img', { name: /Portfolio ended at \d/ })).toBeVisible();
+      await page.getByRole('button', { name: 'Hide amounts' }).click();
+      await today.getByRole('button', { name: 'Customize' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Customize Today' });
+      await dialog.getByRole('button', { name: 'Reset the cards' }).click();
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(cards.first()).toHaveAccessibleName(/^Portfolio/);
+      await expect(today.getByRole('group', { name: /^Movers/ })).toBeVisible();
     },
   );
 });

@@ -1,16 +1,11 @@
 import { ChevronRight, Sunrise } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
-import {
-  useLedgerAdvanceDue,
-  useLedgerOverview,
-  useLedgerReviews,
-  type LedgerOverview,
-} from '../api/ledger.ts';
+import { useLedgerAdvanceDue, useLedgerReviews } from '../api/ledger.ts';
 import { useSymbols } from '../api/market.ts';
-import { POLL_MS, useToday, type Today } from '../api/today.ts';
+import { useToday, type Today } from '../api/today.ts';
 import { Button } from '../components/Button.tsx';
-import { eventText } from '../calendar/events.ts';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
@@ -26,24 +21,23 @@ import { Sparkline } from '../components/Sparkline.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
-import { DayCell } from '../portfolio/DayCell.tsx';
-import { dayFacts } from '../portfolio/holdingRows.tsx';
 import { halfText } from '../portfolio/ledgerView.ts';
 import { useBankChecksLeft } from '../portfolio/bankList.ts';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
+import type { TodayCard } from '../store/generalSettings.ts';
+import { CARD_TITLES, useTodayLayout } from './cards.ts';
+import { CustomizeDialog } from './CustomizeDialog.tsx';
 import { fillName } from './fillName.ts';
+import { ComingUp, EventRows, GoalsNow, PortfolioNow } from './HomeCards.tsx';
+import { nearest, notIn } from './upcoming.ts';
+import { openChart } from './openChart.ts';
 import { Row } from './Row.tsx';
 import styles from './Today.module.css';
 
 const ui = useUiStore.getState;
-
-function chart(symbol: string): void {
-  useChartStore.getState().setSymbol(symbol);
-  ui().setView('chart');
-}
 
 const SIGN: Record<string, string> = { USD: '$', ILS: '₪' };
 const money = (value: number | null, currency: string, signed = true) =>
@@ -51,30 +45,34 @@ const money = (value: number | null, currency: string, signed = true) =>
 const pct = (value: number | null) => format(value, 'percent', { signed: true });
 
 interface BlockProps {
-  title: string;
   count: number;
   open: [label: string, go: () => void];
-  /** Shown first, and the block with it, with nothing new too. */
-  lead?: ReactNode;
-  rows: ReactNode;
+  /** What is, first in the card, which then shows with nothing new too (DH6). */
+  now?: ReactNode;
+  rows?: ReactNode;
 }
 
-/** One block with something new: its title and count, its rows, and the page that holds the rest. */
-function Block({ title, count, open, lead, rows }: BlockProps) {
+/** One card: its title and count, what is and what is new, and the page that holds the rest. */
+function Block({
+  title,
+  count,
+  open,
+  now,
+  rows,
+  tall,
+}: BlockProps & { title: string; tall: boolean }) {
   return (
     <Card
       title={count === 0 ? title : `${title} · ${format(count, 'count')}`}
-      className={styles.block}
+      className={`${styles.block} ${tall ? styles.tall : ''}`}
       actions={
         <Button variant="ghost" size="sm" onClick={open[1]}>
           {open[0]}
         </Button>
       }
     >
-      <ul className={styles.rows}>
-        {lead}
-        {rows}
-      </ul>
+      {now}
+      {count > 0 && rows !== undefined && <ul className={styles.rows}>{rows}</ul>}
     </Card>
   );
 }
@@ -89,6 +87,18 @@ const side = (tab: SidebarTab) => () => {
   ui().openSidebar(tab);
 };
 
+type Problem = Today['problems'][number];
+const problemText = (p: Problem) =>
+  datesIn(p.symbol === null ? p.text : `${symbolName(p.symbol)}: ${p.text}`);
+function openProblem(p: Problem): void {
+  if (p.kind === 'backup') {
+    ui().openSettingsSection('storage');
+    return;
+  }
+  if (p.symbol !== null) useChartStore.getState().setSymbol(p.symbol);
+  side('quality')();
+}
+
 /** A transaction the ledger got since. */
 function TransactionRow({ t }: { t: Today['portfolio']['added'][number] }) {
   return (
@@ -102,46 +112,31 @@ function TransactionRow({ t }: { t: Today['portfolio']['added'][number] }) {
   );
 }
 
-/** The portfolio's last session in one line (QW5): its change, as the page's headline has it, and
- *  the holding that moved it most, by shekels. Null: nothing held had a session. */
-function sessionLine({ total, holdings }: LedgerOverview): ReactNode {
-  if (total.closes_to === null) return null;
-  const real = holdings.filter((h) => h.weight_pct !== null); // a Model's is in no total
-  const moved = [...new Set(real.map((h) => h.symbol))].map((symbol) => ({
-    symbol,
-    ...dayFacts(
-      `Day’s change of ${symbol}`,
-      real.filter((h) => h.symbol === symbol),
-    ),
-  }));
-  const [most] = moved.sort((a, b) => Math.abs(b.of.value) - Math.abs(a.of.value));
-  return (
-    <Row
-      title="Open the portfolio"
-      go={() => {
-        ui().openPage('portfolio', 'holdings');
-      }}
-    >
-      <span className={styles.session}>
-        {formatDay(total.closes_to)}:{' '}
-        <DayCell day={total.day} of={{ number: 'day' }} percent={{ number: 'day_pct' }} />
-        {most !== undefined && most.of.value !== 0 && (
-          <>
-            , {most.symbol} moved it most:{' '}
-            <DayCell day={most.day} of={most.of} percent={most.percent} />
-          </>
-        )}
-      </span>
-    </Row>
-  );
-}
-
-function Blocks({ day, session }: { day: Today; session: ReactNode }) {
-  const { portfolio } = day;
+function Blocks({ day, order }: { day: Today; order: readonly TodayCard[] }) {
+  const { portfolio, upcoming } = day;
+  const calendar = order.includes('upcoming')
+    ? notIn(day.calendar, nearest(upcoming))
+    : day.calendar;
   const symbols = useSymbols().data;
-  const blocks: BlockProps[] = [
-    {
-      title: 'What fired',
+  const blocks: Record<TodayCard, BlockProps> = {
+    upcoming: {
+      count: upcoming.events.length,
+      open: ['Open the calendar page', page('calendar')],
+      now: <ComingUp of={upcoming} />,
+    },
+
+    goals: {
+      count: 0,
+      open: [
+        'Open goals',
+        () => {
+          ui().openPage('portfolio', 'goals');
+        },
+      ],
+      now: <GoalsNow />,
+    },
+
+    fired: {
       count: day.fired.length,
       open: ['Open alerts', side('alerts')],
       rows: day.fired.map((m) => (
@@ -158,8 +153,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
       )),
     },
 
-    {
-      title: 'Paper accounts',
+    accounts: {
       count: day.accounts.length,
       open: [
         'Open accounts',
@@ -198,8 +192,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
       )),
     },
 
-    {
-      title: 'Journal',
+    journal: {
       count: day.journal.length,
       open: ['Open the journal', side('tradeplan')],
       rows: day.journal.map((d) => (
@@ -224,29 +217,13 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
       )),
     },
 
-    {
-      title: 'Calendar',
-      count: day.calendar.length,
+    calendar: {
+      count: calendar.length,
       open: ['Open calendar', page('calendar')],
-      rows: day.calendar.map((e) => (
-        <Row
-          key={`${e.date}-${e.kind}-${e.symbol ?? e.source}-${e.title}`}
-          title={
-            e.symbol === null ? 'Open this day in the calendar' : `Open ${symbolName(e.symbol)}`
-          }
-          go={() => {
-            if (e.symbol === null) ui().openRow({ place: 'calendar', id: e.date.slice(0, 7) });
-            else chart(e.symbol);
-          }}
-        >
-          <span className={styles.main}>{eventText(e)}</span>
-          <span className={styles.muted}>{formatDay(e.date)}</span>
-        </Row>
-      )),
+      rows: <EventRows events={calendar} />,
     },
 
-    {
-      title: 'Proposals',
+    proposals: {
       count: day.proposals.length,
       open: [
         'Open proposals',
@@ -268,8 +245,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
       )),
     },
 
-    {
-      title: 'Data problems',
+    problems: {
       count: day.problems.length,
       open: ['Open data quality', side('quality')],
       rows: day.problems.map((p, i) => (
@@ -277,24 +253,16 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
           key={`${p.kind}-${p.symbol ?? ''}-${String(i)}`}
           title={p.kind === 'backup' ? 'Open Settings › Storage' : 'Open the data quality panel'}
           go={() => {
-            if (p.kind === 'backup') {
-              ui().openSettingsSection('storage');
-              return;
-            }
-            if (p.symbol !== null) useChartStore.getState().setSymbol(p.symbol);
-            side('quality')();
+            openProblem(p);
           }}
         >
-          <span className={styles.main}>
-            {datesIn(p.symbol === null ? p.text : `${symbolName(p.symbol)}: ${p.text}`)}
-          </span>
+          <span className={styles.main}>{problemText(p)}</span>
           {p.created !== null && <EventTime time={p.created} />}
         </Row>
       )),
     },
 
-    {
-      title: 'Movers',
+    movers: {
       count: day.movers.length,
       open: ['Open the chart', page('chart')],
       rows: day.movers.map((m) => {
@@ -305,7 +273,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
             title={`Open ${symbolName(m.symbol)} on the chart`}
             symbol={m.symbol}
             go={() => {
-              chart(m.symbol);
+              openChart(m.symbol);
             }}
           >
             <span>{symbolName(m.symbol)}</span>
@@ -320,11 +288,10 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
       }),
     },
 
-    {
-      title: 'Portfolio',
+    portfolio: {
       count: portfolio.added.length + portfolio.imported.length + portfolio.holdings.length,
       open: ['Open portfolio', page('portfolio')],
-      lead: session,
+      now: <PortfolioNow />,
       rows: (
         <>
           {portfolio.added.map((t) => (
@@ -370,30 +337,52 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
         </>
       ),
     },
-  ];
-  const shows = (b: BlockProps) => b.count > 0 || b.lead != null;
-  const quiet = blocks.filter((b) => !shows(b));
+  };
+  const shows = (id: TodayCard) => blocks[id].count > 0 || blocks[id].now !== undefined;
+  const quiet = order.filter((id) => !shows(id));
   return (
     <>
       <div className={styles.grid}>
-        {blocks.filter(shows).map((b) => (
-          <Block key={b.title} {...b} />
+        {order.filter(shows).map((id) => (
+          <Block key={id} title={CARD_TITLES[id]} tall={id === 'portfolio'} {...blocks[id]} />
         ))}
       </div>
       {quiet.length > 0 && (
         <p className={styles.quiet}>
           Nothing new in:{' '}
-          {quiet.map((b, k) => (
-            <Fragment key={b.title}>
+          {quiet.map((id, k) => (
+            <Fragment key={id}>
               {k > 0 && ', '}
-              <button type="button" className={styles.link} title={b.open[0]} onClick={b.open[1]}>
-                {b.title}
+              <button
+                type="button"
+                className={styles.link}
+                title={blocks[id].open[0]}
+                onClick={blocks[id].open[1]}
+              >
+                {CARD_TITLES[id]}
               </button>
             </Fragment>
           ))}
         </p>
       )}
     </>
+  );
+}
+
+/** With the Data problems card hidden, one line still says there are any (DH6). */
+function ProblemsLine({ problems }: { problems: Today['problems'] }) {
+  const [first] = problems;
+  if (first === undefined) return null;
+  return (
+    <button
+      type="button"
+      className={`${styles.row} ${styles.yearEnd} ${styles.urgent}`}
+      onClick={() => {
+        openProblem(first);
+      }}
+    >
+      {plural(problems.length, 'data problem')}: {problemText(first)}
+    </button>
   );
 }
 
@@ -463,22 +452,10 @@ function ThesesDue() {
   );
 }
 
-const empty = (d: Today) =>
-  d.fired.length +
-    d.accounts.length +
-    d.journal.length +
-    d.calendar.length +
-    d.proposals.length +
-    d.problems.length +
-    d.movers.length +
-    d.portfolio.added.length +
-    d.portfolio.imported.length +
-    d.portfolio.holdings.length ===
-  0;
-
 /**
- * Today (UT5, ADR 0192): what changed in the user's own things since the last look, in one page
- * of blocks that each open where the item lives. The boundary moves only on Mark all as seen
+ * Today (UT5, ADR 0192): what is (the portfolio, what is ahead, the goals) and what changed in the
+ * user's own things since the last look, in cards that each open where the item lives and that
+ * Customize hides and orders (DH6, ADR 0296). The boundary moves only on Mark all as seen
  * (Settings' `general.todaySeen`, synced); with none yet, a day back. Information, not advice.
  */
 export function TodayPage({ className }: { className: string | undefined }) {
@@ -486,8 +463,12 @@ export function TodayPage({ className }: { className: string | undefined }) {
   const setSettings = useSettingsStore((s) => s.set);
   const query = useToday(general.todaySeen);
   const day = query.data;
-  const overview = useLedgerOverview(POLL_MS);
-  const session = overview.data === undefined ? null : sessionLine(overview.data);
+  const [{ order, hidden }] = useTodayLayout();
+  const [customize, setCustomize] = useState(false);
+  const shown = order.filter((card) => !hidden.includes(card));
+  const openCustomize = () => {
+    setCustomize(true);
+  };
 
   const actions = (
     <>
@@ -515,6 +496,9 @@ export function TodayPage({ className }: { className: string | undefined }) {
       >
         Mark all as seen
       </Button>
+      <Button title="Choose the cards and their order" onClick={openCustomize}>
+        Customize
+      </Button>
     </>
   );
 
@@ -526,19 +510,33 @@ export function TodayPage({ className }: { className: string | undefined }) {
           <AdvanceDue />
           <ThesesDue />
           <YearEnd />
+          {day !== undefined && hidden.includes('problems') && (
+            <ProblemsLine problems={day.problems} />
+          )}
           {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
           {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}
           {day !== undefined &&
-            (empty(day) && session === null ? (
-              <EmptyState icon={<Sunrise size={32} />}>
-                Nothing changed in your alerts, accounts, journal, calendar, data or portfolio since
-                the last look.
+            (shown.length === 0 ? (
+              <EmptyState
+                icon={<Sunrise size={32} />}
+                action={{ label: 'Choose the cards', onClick: openCustomize }}
+              >
+                Every card is hidden.
               </EmptyState>
             ) : (
-              <Blocks day={day} session={session} />
+              <Blocks day={day} order={shown} />
             ))}
         </div>
       </PageBackdrop>
+      {customize &&
+        createPortal(
+          <CustomizeDialog
+            onClose={() => {
+              setCustomize(false);
+            }}
+          />,
+          document.body,
+        )}
     </section>
   );
 }

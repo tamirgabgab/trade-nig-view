@@ -79,6 +79,7 @@ export function documentOf(
       quick_look: g.quickLook,
       strip: g.strip,
       today_seen: g.todaySeen,
+      today: g.today,
       planner_seen: g.plannerSeen,
     },
     appearance: {
@@ -246,6 +247,7 @@ export function setDocument(doc: AppSettings): void {
         quickLook: g.quick_look,
         strip: g.strip,
         todaySeen: g.today_seen ?? null,
+        today: g.today,
         plannerSeen: g.planner_seen ?? [],
       },
       numbers: {

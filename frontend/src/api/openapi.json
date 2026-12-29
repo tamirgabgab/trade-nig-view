@@ -42754,6 +42754,9 @@
             ],
             "title": "Today Seen"
           },
+          "today": {
+            "$ref": "#/components/schemas/TodayLayout"
+          },
           "planner_seen": {
             "items": {
               "type": "string",
@@ -92736,6 +92739,71 @@
         "title": "TimeWindow",
         "description": "Bars whose start falls on one of these weekdays (ISO, Monday 1), months or hours (the\nexchange's time, intraday only); an empty list allows any."
       },
+      "TodayLayout": {
+        "properties": {
+          "order": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "portfolio",
+                "upcoming",
+                "goals",
+                "fired",
+                "accounts",
+                "journal",
+                "calendar",
+                "proposals",
+                "problems",
+                "movers"
+              ]
+            },
+            "type": "array",
+            "title": "Order"
+          },
+          "hidden": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "portfolio",
+                "upcoming",
+                "goals",
+                "fired",
+                "accounts",
+                "journal",
+                "calendar",
+                "proposals",
+                "problems",
+                "movers"
+              ]
+            },
+            "type": "array",
+            "title": "Hidden"
+          },
+          "chart": {
+            "type": "string",
+            "enum": [
+              "value",
+              "growth"
+            ],
+            "title": "Chart",
+            "default": "value"
+          },
+          "span": {
+            "type": "string",
+            "enum": [
+              "1M",
+              "1Y",
+              "All"
+            ],
+            "title": "Span",
+            "default": "1Y"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TodayLayout",
+        "description": "Today as a home page (DH6, ADR 0296): its cards' order, those not shown, and what the\nportfolio's small chart draws."
+      },
       "TodayOut": {
         "properties": {
           "appreciation": {
@@ -92802,6 +92870,10 @@
             "title": "Calendar",
             "description": "Today's and tomorrow's"
           },
+          "upcoming": {
+            "$ref": "#/components/schemas/Upcoming",
+            "description": "The market's and the real holdings' next 14 days, today's first"
+          },
           "proposals": {
             "items": {
               "$ref": "#/components/schemas/WaitingProposal"
@@ -92837,6 +92909,7 @@
           "accounts",
           "journal",
           "calendar",
+          "upcoming",
           "proposals",
           "problems",
           "movers",
@@ -95072,6 +95145,66 @@
         ],
         "title": "TwinStatsOut",
         "description": "Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %."
+      },
+      "Upcoming": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "Oldest first"
+          },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending",
+            "description": "Symbols whose dividends, splits or earnings were not read today: asked now"
+          },
+          "known": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CalendarKnown"
+            },
+            "propertyNames": {
+              "enum": [
+                "holiday",
+                "early_close",
+                "earnings",
+                "dividend",
+                "split",
+                "boi_rate",
+                "us_macro",
+                "tax_date"
+              ]
+            },
+            "type": "object",
+            "title": "Known",
+            "description": "Of the kinds that come from a calendar or a published schedule"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Inclusive"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "pending",
+          "known",
+          "start",
+          "end"
+        ],
+        "title": "Upcoming"
       },
       "Usage": {
         "properties": {

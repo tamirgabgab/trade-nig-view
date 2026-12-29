@@ -10,6 +10,7 @@ import type {
   LedgerGoalIn,
   LedgerHolding,
   LedgerKind,
+  LedgerPerformance,
   LedgerPreview,
   LedgerStandIn,
   LedgerStressHolding,
@@ -21,6 +22,29 @@ import type {
 import { formatDay } from '../components/calendar.ts';
 import type { CsvTable } from '../components/csv.ts';
 import { format, plural } from '../components/formatNumber.ts';
+
+/** What the performance is drawn against before another is typed. */
+export const DEFAULT_BENCHMARK = '^SP500TR';
+
+/** The growth and the benchmark's from the day `from` on, 100 on it (Performance, and Today's
+ *  chart). A benchmark listed after it is flat at 100 until its first close. */
+export function growthLines(
+  { days, growth, benchmark, benchmark_growth }: LedgerPerformance,
+  from = 0,
+): { equity: number[]; held: number[]; heldLabel: string } {
+  // From the first day both are as computed (1 there), so the page and the card agree.
+  const base = from === 0 ? 1 : (growth[from] ?? 1) || 1;
+  const equity = growth.slice(from).map((g) => (g / base) * 100);
+  const bench = benchmark_growth.slice(from);
+  const first = bench.findIndex((b) => b !== null);
+  if (first === -1) return { equity, held: equity, heldLabel: 'No benchmark' };
+  const start = from === 0 ? 1 : (bench[first] ?? 1);
+  return {
+    equity,
+    held: bench.map((b) => (b === null ? 100 : (b / start) * 100)),
+    heldLabel: `${benchmark ?? 'Benchmark'}${first > 0 ? ` (from ${formatDay(days[from + first] ?? '')})` : ''}`,
+  };
+}
 
 /** What Decisions compares with before another is typed. */
 export const DEFAULT_INDEX = 'SPY';

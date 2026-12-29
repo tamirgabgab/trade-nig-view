@@ -138,8 +138,8 @@ test('the portfolio’s last session opens its card, with nothing new too (QW5)'
     '/api/today': { body: emptyToday() },
     '/api/ledger/overview': {
       body: {
-        total: { closes_to: '2026-12-23', day: change(-250, 50_000) },
-        accounts: {},
+        total: { value: 49_750, closes_to: '2026-12-23', day: change(-250, 50_000) },
+        accounts: { 1: {}, 2: {}, 3: {} },
         holdings: [
           held('AAPL', 1, -100, 10),
           held('MSFT', 1, -120, 10),
@@ -151,11 +151,11 @@ test('the portfolio’s last session opens its card, with nothing new too (QW5)'
   });
   renderWithQuery(<TodayPage className={undefined} />);
   const card = await screen.findByRole('group', { name: 'Portfolio' });
-  const line = within(card).getByRole('button', { name: /moved it most/ });
+  const line = await within(card).findByRole('button', { name: /moved it most/ });
   expect(line).toHaveTextContent(
     '23/12/2026: −₪250.00 (−0.50%), AAPL moved it most: −₪180.00 (−9.00%)',
   );
-  expect(screen.queryByText(/^Nothing changed/)).toBeNull();
+  expect(within(card).getByText('₪49,750.00')).toBeInTheDocument();
   await userEvent.click(line);
   expect(useUiStore.getState().view).toBe('portfolio');
 });
@@ -295,10 +295,201 @@ test('a release says its time, as in the calendar (DH3)', async () => {
   expect(await screen.findByText('US CPI, 08:30 NY')).toBeInTheDocument();
 });
 
-test('an empty day says so', async () => {
-  stubApi({});
+test('an empty day keeps the cards of what is, each with where to start, and folds the rest', async () => {
+  stubApi({
+    '/api/ledger/overview': { body: { total: { value: 0 }, accounts: {}, holdings: [] } },
+    '/api/ledger/goals': { body: { goals: [] } },
+  });
   renderWithQuery(<TodayPage className={undefined} />);
-  expect(await screen.findByText(/Nothing changed in your alerts/)).toBeInTheDocument();
+  expect(await screen.findByText(/^Nothing new in:/)).toHaveTextContent(
+    'Nothing new in: What fired, Paper accounts, Journal, Calendar, Proposals, Data problems, Movers',
+  );
+  expect(screen.getByText(/^Nothing until 26\/12\/2026/)).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a goal' }));
+  expect(useUiStore.getState()).toMatchObject({
+    view: 'portfolio',
+    pageTabs: { portfolio: 'goals' },
+  });
+  useUiStore.getState().setView('today');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add an account' }));
+  expect(useUiStore.getState().view).toBe('portfolio');
+});
+
+describe('Today as a home page (DH6)', () => {
+  const layout = () => useSettingsStore.getState().general.today;
+
+  test('Customize hides, shows and orders the cards, and Reset puts them back', async () => {
+    renderWithQuery(<TodayPage className={undefined} />);
+    await screen.findByRole('group', { name: 'What fired · 1' });
+    await userEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    const dialog = screen.getByRole('dialog', { name: 'Customize Today' });
+    const box = (name: string) => within(dialog).getByRole('checkbox', { name });
+    expect(within(dialog).getAllByRole('checkbox')).toHaveLength(10);
+    expect(within(dialog).getByRole('button', { name: 'Move Portfolio up' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Move Movers down' })).toBeDisabled();
+
+    // The keys do it all: the ticked box, then the arrows' buttons.
+    box('Goals').focus();
+    await userEvent.keyboard(' ');
+    expect(layout().hidden).toEqual(['goals']);
+    const up = within(dialog).getByRole('button', { name: 'Move What fired up' });
+    up.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(up).toHaveFocus(); // its row moved, and the next press moves it again
+    await userEvent.keyboard('{Enter}{Enter}');
+    expect(layout().order.slice(0, 4)).toEqual(['fired', 'portfolio', 'upcoming', 'goals']);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    const cards = screen.getAllByRole('group');
+    const names = [
+      'What fired · 1',
+      'Portfolio · 1',
+      'Coming up',
+      'Paper accounts · 1',
+      'Movers · 1',
+    ];
+    expect(cards).toHaveLength(names.length);
+    names.forEach((name, k) => {
+      expect(cards[k]).toHaveAccessibleName(name);
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset the cards' }));
+    expect(layout()).toEqual(useSettingsStore.getInitialState().general.today);
+  });
+
+  test('with every card hidden it says so, and a data problem still has its line', async () => {
+    const { general, set } = useSettingsStore.getState();
+    set({ general: { ...general, today: { ...general.today, hidden: [...general.today.order] } } });
+    const problems = [
+      { kind: 'backup', symbol: null, text: 'The backup failed', created: 1_797_050_000 },
+      { kind: 'backfill', symbol: 'AAPL', text: '1D: HTTP 503', created: null },
+    ];
+    stubApi({ '/api/today': { body: { ...DAY, problems } } });
+    renderWithQuery(<TodayPage className={undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose the cards' }));
+    expect(screen.getByRole('dialog', { name: 'Customize Today' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('group')).toEqual([]);
+    expect(
+      screen.getByRole('button', { name: '2 data problems: The backup failed' }),
+    ).toBeInTheDocument();
+    // The card back: its rows say it, and the line goes.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Data problems' }));
+    expect(screen.getByRole('group', { name: 'Data problems · 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^2 data problems/ })).toBeNull();
+  });
+
+  test('Coming up lists the nearest, how many more there are and what is not read or known', async () => {
+    const day = (n: number) => `2026-12-${String(12 + n)}`;
+    const event = (n: number, symbol: string | null = null) => ({
+      date: day(n),
+      kind: symbol === null ? 'us_macro' : 'earnings',
+      title: `Release ${String(n)}`,
+      time: '08:30',
+      source: symbol === null ? 'bls' : 'yahoo',
+      symbol,
+      when: null,
+    });
+    const events = [event(0), event(1, 'AAPL'), ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => event(n))];
+    stubApi({
+      '/api/today': {
+        body: {
+          ...emptyToday(),
+          calendar: [event(0), event(1, 'TSLA')],
+          upcoming: {
+            events,
+            pending: ['BTC-USD'],
+            known: { us_macro: { start: '2026-12-01', end: '2026-12-20' } },
+            start: day(0),
+            end: day(14),
+          },
+        },
+      },
+    });
+    renderWithQuery(<TodayPage className={undefined} />);
+    const card = await screen.findByRole('group', { name: 'Coming up · 10' });
+    expect(within(card).getAllByRole('listitem')).toHaveLength(8);
+    expect(card).toHaveTextContent('2 more until 26/12/2026.');
+    expect(card).toHaveTextContent('Still reading the dates of BTC-USD.');
+    expect(card).toHaveTextContent('US macro: known from 01/12/2026 to 20/12/2026');
+    // An event is on the page once: the Calendar card keeps the watchlists' other ones.
+    const calendar = screen.getByRole('group', { name: 'Calendar · 1' });
+    expect(calendar).toHaveTextContent('TSLA earnings');
+    await userEvent.click(within(card).getByRole('button', { name: /AAPL earnings/ }));
+    expect(useChartStore.getState().symbol).toBe('AAPL');
+  });
+
+  test('a goal says its odds by history, or why there are none', async () => {
+    const goal = (over: object) => ({
+      name: 'House',
+      day: '2030-06-01',
+      amount: 1_200_000,
+      value: 300_000,
+      outlook: { months: 41, history: { reached: 0.72 } },
+      reason: null,
+      ...over,
+    });
+    stubApi({
+      '/api/today': { body: emptyToday() },
+      '/api/ledger/goals': {
+        body: {
+          goals: [
+            goal({ id: 1 }),
+            goal({ id: 2, name: 'Car', outlook: { months: 0, history: { reached: 1 } } }),
+            goal({ id: 3, name: 'Trip', outlook: null, reason: 'Its day passed on 2026-01-01' }),
+          ],
+        },
+      },
+    });
+    renderWithQuery(<TodayPage className={undefined} />);
+    const house = await screen.findByRole('button', { name: /^House/ });
+    expect(house).toHaveTextContent(
+      'House₪300,000.00 of ₪1,200,000.00by 01/06/2030, 41 months left72.00%',
+    );
+    expect(screen.getByRole('button', { name: /^Car/ })).toHaveTextContent('under a month left');
+    const trip = screen.getByRole('button', { name: /^Trip/ });
+    expect(trip).toHaveTextContent('Not computed: Its day passed on 01/01/2026');
+    expect(trip).not.toHaveTextContent('%');
+  });
+
+  test('the portfolio’s chart: value first, growth beside the benchmark, and the choice is kept', async () => {
+    // 1 December and 1 November are before the year and the month back from 11 December.
+    const days = ['2025-12-01', '2025-12-15', '2026-11-01', '2026-11-25', '2026-12-11'];
+    stubApi({
+      '/api/today': { body: emptyToday() },
+      '/api/ledger/overview': {
+        body: { total: { value: 1500, closes_to: null }, accounts: { 1: {} }, holdings: [] },
+      },
+      '/api/ledger/performance': {
+        body: {
+          days,
+          value: [1000, 1100, 1150, 1200, 1500],
+          invested: [1000, 1000, 1000, 1000, 1000],
+          growth: [1, 1.1, 1.15, 1.2, 1.5],
+          benchmark: 'S&P 500 TR',
+          benchmark_growth: [1, 1.05, 1.1, 1.25, 1.3],
+        },
+      },
+    });
+    renderWithQuery(<TodayPage className={undefined} />);
+    const card = await screen.findByRole('group', { name: 'Portfolio' });
+    // The last year by default, in shekels, against what was put in.
+    const chart = () => within(card).getByRole('img');
+    await within(card).findByRole('img');
+    expect(chart()).toHaveAccessibleName(
+      'Equity from 15/12/2025 to 11/12/2026: Value (ILS) ended at 1,500.00, Put in at 1,000.00',
+    );
+    await userEvent.click(within(card).getByRole('radio', { name: 'Growth' }));
+    await userEvent.click(within(card).getByRole('radio', { name: '1M' }));
+    // From 100 on the first day shown; all of it is the Performance tab's own.
+    expect(chart()).toHaveAccessibleName(
+      'Equity from 25/11/2026 to 11/12/2026: Portfolio ended at 125.00, S&P 500 TR at 104.00',
+    );
+    await userEvent.click(within(card).getByRole('radio', { name: 'All' }));
+    expect(chart()).toHaveAccessibleName(
+      'Equity from 01/12/2025 to 11/12/2026: Portfolio ended at 150.00, S&P 500 TR at 130.00',
+    );
+    expect(layout()).toMatchObject({ chart: 'growth', span: 'All' });
+  });
 });
 
 test('a slow read shows the skeleton, not a blank page', async () => {

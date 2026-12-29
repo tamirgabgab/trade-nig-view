@@ -809,10 +809,24 @@ def _good() -> dict[str, Any]:
             200,
             {
                 "events": [
-                    {"date": "2026-04-22", "source": "tase"},
-                    {"date": "2026-07-03", "source": "nyse"},
+                    {"date": "2026-04-22", "source": "tase", "symbol": None},
+                    {"date": "2026-07-03", "source": "nyse", "symbol": None},
                 ],
                 "known": {"us_macro": {"start": "2027-01-01", "end": "2999-12-31"}},
+            },
+        ),
+        "/today": (
+            200,
+            {
+                "upcoming": {
+                    "start": "2026-04-20",
+                    "end": "2026-07-04",
+                    "events": [
+                        {"date": "2026-04-22", "source": "tase", "symbol": None},
+                        {"date": "2026-05-01", "source": "yahoo", "symbol": SECRET_SYMBOL},
+                        {"date": "2026-07-03", "source": "nyse", "symbol": None},
+                    ],
+                }
             },
         ),
         LUMI_BARS: (
@@ -2302,6 +2316,10 @@ CASES: list[tuple[str, Change, str, str]] = [
         "only up to",
     ),
     ("2344 [DH3]", _set(LUMI_BARS, to=(404, {})), "SKIP", "no daily bars of LUMI.TA"),
+    ("2362 [DH6]", _set(OVERVIEW, "accounts", to={}), "SKIP", "the ledger has no account"),
+    ("2362 [DH6]", _set("/today", "upcoming", "end", to="2026-06-01"), "FAIL", "out of place"),
+    ("2362 [DH6]", _set("/calendar", "events", to=[]), "FAIL", "are not the calendar's"),
+    ("2362 [DH6]", _set(GROWN, "value", to=[1.0]), "FAIL", "ends at another value"),
     ("2357 [DH5]", _set(GROWN, "days", to=[]), "SKIP", "no transactions"),
     ("2357 [DH5]", _set(BY_DAY, "days", to=[]), "FAIL", "not Performance's days"),
     ("2357 [DH5]", _set(BY_DAY, "rest", to=None), "FAIL", "does not add up"),

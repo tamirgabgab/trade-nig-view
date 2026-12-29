@@ -67,6 +67,31 @@ export interface Rail {
   pinned: RailItem[];
 }
 
+/** Today's cards (DH6, ADR 0296), in their first order: what is, then what is new. */
+export const TODAY_CARDS = [
+  'portfolio',
+  'upcoming',
+  'goals',
+  'fired',
+  'accounts',
+  'journal',
+  'calendar',
+  'proposals',
+  'problems',
+  'movers',
+] as const;
+export type TodayCard = (typeof TODAY_CARDS)[number];
+export const TODAY_SPANS = ['1M', '1Y', 'All'] as const;
+
+/** Today as a home page: its cards' order, those not shown, and the portfolio's small chart. */
+interface TodayLayout {
+  order: TodayCard[];
+  hidden: TodayCard[];
+  /** The value in shekels, or the growth beside the benchmark's. */
+  chart: 'value' | 'growth';
+  span: (typeof TODAY_SPANS)[number];
+}
+
 /** The most symbols the market strip holds (QW6), as the backend's `STRIP_MAX`. */
 export const STRIP_MAX = 4;
 
@@ -97,6 +122,7 @@ export interface GeneralSettings {
   strip: MarketStrip;
   /** The last "Mark all as seen" on Today (UT5, UTC s); null: never (Today looks a day back). */
   todaySeen: number | null;
+  today: TodayLayout;
   /** The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them. */
   plannerSeen: PageTab<'planner'>[];
 }
@@ -130,6 +156,7 @@ export const GENERAL_DEFAULTS: GeneralSettings = {
   quickLook: true,
   strip: { show: true, symbols: ['^GSPC', 'BTC-USD', 'ILS=X'] },
   todaySeen: null,
+  today: { order: [...TODAY_CARDS], hidden: [], chart: 'value', span: '1Y' },
   plannerSeen: [],
 };
 
@@ -201,6 +228,7 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
     quickLook: flag(r['quickLook'], D.quickLook),
     strip: sanitizeStrip(r['strip']),
     todaySeen: typeof seen === 'number' && seen >= 0 ? seen : null,
+    today: sanitizeToday(r['today']),
     plannerSeen: Array.isArray(r['plannerSeen'])
       ? PAGE_TABS.planner
           .map(([tab]) => tab)
@@ -222,6 +250,24 @@ function sanitizeStrip(raw: unknown): MarketStrip {
           ),
         ].slice(0, STRIP_MAX)
       : D.symbols,
+  };
+}
+
+/** The ids of `all` that `raw` names, once each, in its order. */
+const picked = <T extends string>(all: readonly T[], raw: unknown): T[] =>
+  Array.isArray(raw)
+    ? [...new Set(raw as unknown[])].filter((v): v is T => all.includes(v as T))
+    : [];
+
+function sanitizeToday(raw: unknown): TodayLayout {
+  const r = isRecord(raw) ? raw : {};
+  const D = GENERAL_DEFAULTS.today;
+  return {
+    // A card the document does not name yet goes last.
+    order: [...new Set([...picked(TODAY_CARDS, r['order']), ...TODAY_CARDS])],
+    hidden: picked(TODAY_CARDS, r['hidden']),
+    chart: oneOf(['value', 'growth'] as const, r['chart'], D.chart),
+    span: oneOf(TODAY_SPANS, r['span'], D.span),
   };
 }
 

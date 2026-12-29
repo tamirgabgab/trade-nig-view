@@ -291,9 +291,41 @@ def _pinned_once(items: list[RailItem]) -> list[RailItem]:
     return items
 
 
-def _once(tabs: list[PlannerTab]) -> list[PlannerTab]:
-    """Each tab once, in order: a duplicate from a client never refuses the whole document."""
+def _once[T](tabs: list[T]) -> list[T]:
+    """Each once, in order: a duplicate from a client never refuses the whole document."""
     return list(dict.fromkeys(tabs))
+
+
+#: Today's cards (DH6), in their first order: what is, then what is new.
+TodayCard = Literal[
+    "portfolio",
+    "upcoming",
+    "goals",
+    "fired",
+    "accounts",
+    "journal",
+    "calendar",
+    "proposals",
+    "problems",
+    "movers",
+]
+
+
+class TodayLayout(BaseModel):
+    """Today as a home page (DH6, ADR 0296): its cards' order, those not shown, and what the
+    portfolio's small chart draws."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    order: Annotated[list[TodayCard], AfterValidator(_once)] = Field(
+        default_factory=lambda: list(get_args(TodayCard))
+    )
+    hidden: Annotated[list[TodayCard], AfterValidator(_once)] = Field(
+        default_factory=list[TodayCard]
+    )
+    #: The value in shekels, or the growth beside the benchmark's.
+    chart: Literal["value", "growth"] = "value"
+    span: Literal["1M", "1Y", "All"] = "1Y"
 
 
 class Rail(BaseModel):
@@ -363,6 +395,8 @@ class General(BaseModel):
     restore_session: bool = True
     #: The last "Mark all as seen" on Today (UT5, ADR 0192; UTC s); null: never, a day back.
     today_seen: float | None = Field(default=None, ge=0)
+    #: Today's cards: their order, those hidden and the chart (DH6).
+    today: TodayLayout = Field(default_factory=TodayLayout)
     #: The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them.
     planner_seen: Annotated[list[PlannerTab], AfterValidator(_once)] = Field(
         default_factory=list[PlannerTab]

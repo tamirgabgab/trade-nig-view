@@ -17985,6 +17985,7 @@ export interface components {
             restore_session: boolean;
             /** Today Seen */
             today_seen?: number | null;
+            today?: components["schemas"]["TodayLayout"];
             /** Planner Seen */
             planner_seen?: ("market" | "hindsight" | "home" | "compare" | "withdraw" | "equity" | "track")[];
             /**
@@ -40703,6 +40704,29 @@ export interface components {
             /** Hours */
             hours?: number[];
         };
+        /**
+         * TodayLayout
+         * @description Today as a home page (DH6, ADR 0296): its cards' order, those not shown, and what the
+         *     portfolio's small chart draws.
+         */
+        TodayLayout: {
+            /** Order */
+            order?: ("portfolio" | "upcoming" | "goals" | "fired" | "accounts" | "journal" | "calendar" | "proposals" | "problems" | "movers")[];
+            /** Hidden */
+            hidden?: ("portfolio" | "upcoming" | "goals" | "fired" | "accounts" | "journal" | "calendar" | "proposals" | "problems" | "movers")[];
+            /**
+             * Chart
+             * @default value
+             * @enum {string}
+             */
+            chart: "value" | "growth";
+            /**
+             * Span
+             * @default 1Y
+             * @enum {string}
+             */
+            span: "1M" | "1Y" | "All";
+        };
         /** TodayOut */
         TodayOut: {
             /** Appreciation */
@@ -40742,6 +40766,8 @@ export interface components {
              * @description Today's and tomorrow's
              */
             calendar: components["schemas"]["CalendarEventOut"][];
+            /** @description The market's and the real holdings' next 14 days, today's first */
+            upcoming: components["schemas"]["Upcoming"];
             /**
              * Proposals
              * @description Every proposal that waits
@@ -41705,6 +41731,37 @@ export interface components {
             excess_kurtosis: number | null;
             /** Autocorrelation */
             autocorrelation: number;
+        };
+        /** Upcoming */
+        Upcoming: {
+            /**
+             * Events
+             * @description Oldest first
+             */
+            events: components["schemas"]["CalendarEventOut"][];
+            /**
+             * Pending
+             * @description Symbols whose dividends, splits or earnings were not read today: asked now
+             */
+            pending: string[];
+            /**
+             * Known
+             * @description Of the kinds that come from a calendar or a published schedule
+             */
+            known: {
+                [key: string]: components["schemas"]["CalendarKnown"];
+            };
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Inclusive
+             */
+            end: string;
         };
         /** Usage */
         Usage: {

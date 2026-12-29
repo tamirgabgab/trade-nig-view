@@ -2,10 +2,12 @@
 
 One read that gathers what other pages already hold: what fired (the notification centre's
 alerts, watchers and follow-ups), the paper accounts, the journal's decisions that closed,
-today's and tomorrow's calendar of the watchlists, NT7's proposals that wait, data problems,
+today's and tomorrow's calendar of the watchlists, the next two weeks of what is held and of the
+market (DH6, ADR 0296), NT7's proposals that wait, data problems,
 the watchlists' movers and the real portfolio's new transactions and its holdings' day. It
 computes nothing new and writes nothing: the page sends ``since`` (Settings' ``today_seen``)
-and marks what is newer. Read from the caches: nothing downloads here.
+and marks what is newer. Read from the caches: nothing downloads here (a held symbol's dates not
+read today are asked of the calendar's background refresh).
 
 Not a Claude tool: it carries the ledger, which no tool reads (ADR 0190).
 """
@@ -29,7 +31,13 @@ from app.api.accounts import (
 )
 from app.api.agent import PROPOSAL
 from app.api.agents import Desk, clock, get_desk
-from app.api.calendar import CalendarEventOut, get_calendar
+from app.api.calendar import (
+    CalendarEventOut,
+    CalendarResponse,
+    get_calendar,
+    get_calendar_refresher,
+    read_calendar,
+)
 from app.api.deps import (
     get_backfill,
     get_bar_service,
@@ -59,6 +67,8 @@ router = APIRouter(tags=["today"])
 DAY = 86_400.0
 #: The movers shown: the largest moves of the watchlists' symbols, and of the holdings.
 MOVERS = 8
+#: How far Coming up looks (DH6).
+AHEAD_DAYS = 14
 #: An opened import shows so many of its rows; the portfolio has them all.
 IMPORT_SHOWN = 100
 FIRED_KINDS: frozenset[Kind] = frozenset({"alert", "watcher", "follow_up", "portfolio"})
@@ -157,6 +167,11 @@ class PortfolioDay(BaseModel):
     holdings: list[HoldingMove] = Field(description="The largest moves first")
 
 
+class Upcoming(CalendarResponse):
+    start: date
+    end: date = Field(description="Inclusive")
+
+
 class TodayResponse(BaseModel):
     since: float = Field(description="The boundary used (UTC s): `since`, or a day ago")
     now: float
@@ -167,6 +182,9 @@ class TodayResponse(BaseModel):
     accounts: list[AccountDay]
     journal: list[ClosedDecision] = Field(description="Outcomes the journal learnt after `since`")
     calendar: list[CalendarEventOut] = Field(description="Today's and tomorrow's")
+    upcoming: Upcoming = Field(
+        description=f"The market's and the real holdings' next {AHEAD_DAYS} days, today's first"
+    )
     proposals: list[WaitingProposal] = Field(description="Every proposal that waits")
     problems: list[Problem]
     movers: list[Mover]
@@ -354,6 +372,13 @@ def get_today(
     ids = _accounts(desk)
     series = _series(macro) if ids else None
     today = date.today()
+    ahead = today + timedelta(days=AHEAD_DAYS)
+    models = {a.id for a in ledger.accounts() if a.kind == "model"}  # theoretical: not held
+    mine = {h.symbol for h in played.holdings.values() if h.account_id not in models}
+    infos = [i for s in sorted(mine) if (i := universe.resolve(s)) is not None]
+    refresher = get_calendar_refresher(request)
+    if refresher is not None:
+        refresher.ask(infos)
     return TodayResponse(
         since=boundary,
         now=now,
@@ -364,6 +389,11 @@ def get_today(
         calendar=get_calendar(
             state.calendar, None, universe, watchlists, today, today + timedelta(days=1)
         ).events,
+        upcoming=Upcoming(
+            start=today,
+            end=ahead,
+            **read_calendar(state.calendar, refresher, infos, today, ahead).model_dump(),
+        ),
         proposals=_proposals(state.agent_runs, boundary),
         problems=_problems(queue, [m for m in messages if m.kind == "backup"]),
         movers=movers[:MOVERS],
