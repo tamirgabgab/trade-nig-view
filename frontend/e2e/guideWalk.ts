@@ -597,7 +597,6 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await openTab(page, 'Schematic');
     await page.locator('#side-panel [data-block]').first().waitFor();
     await collect('Schematic: a watcher');
-    await openTab(page, 'Strategy'); // its Leaderboard lists the model that walkAgents saves
   } finally {
     // The e2e backend is shared: the specs after the walk see no watcher.
     await page.request.delete(`/api/alerts/${made.id}`);
@@ -966,6 +965,14 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
       .getByText(/^The newest /)
       .waitFor({ timeout: 120_000 });
     await collect('Agents: a board');
+    // The Strategy tab's Leaderboard lists that model too. The walk reloaded on a page since it was
+    // on the chart, which is not mounted under one until it is visited (DH2).
+    const views = page.getByRole('navigation', { name: 'Views' });
+    await views.getByRole('button', { name: 'Chart' }).click();
+    await openTab(page, 'Strategy');
+    await page.locator('#side-panel').getByText(name).first().waitFor();
+    await collect('Strategy: a saved model in the Leaderboard');
+    await views.getByRole('button', { name: 'Agents' }).click();
     await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
     await view.getByLabel('As of', { exact: true }).press('Enter');
     await view.getByText('as of 30/06/2005').waitFor({ timeout: 60_000 });
