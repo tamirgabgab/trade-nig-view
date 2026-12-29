@@ -16,9 +16,10 @@ The user chose (2026-12-29): the results in memory only; nothing computed ahead 
 chart loads it at that moment.
 
 ## Decisions
-- **A series is one row** (`BarCache.read`): SQLite joins the bars into one text in C, with no GIL, and numpy parses it. 17 digits give every double back exactly; a property test
-  checks it on random doubles, subnormals and infinities included. It costs 17 ms instead of 12 when nothing else runs. A lock around the old read was tried: it mended the reads beside each
-  other, not the one beside a computation.
+- **A series is one row** (`BarCache.read`): SQLite joins the bars into one text in C, with no GIL, and numpy reads it. Every number goes as two integers, its whole part and the rest
+  times 2^62, and the same query checks that they give the number back exactly; a series with one that they do not (under 0.001 with more bits than fit) is read row by row, as before. It
+  costs about 15 ms instead of 12 when nothing else runs. The first version wrote decimals of 17 digits: exact with the SQLite of one machine, and a last bit off on the
+  Windows runner, found by the property test on random doubles. A lock around the old read was tried too: it mended the reads beside each other, not the one beside a computation.
 - **A result is kept under a digest of its whole input** (`app/ledger/kept.py`): the transactions, the closes, the rates, the days. No event has to remember to drop it, which is
   how a stale number gets on a screen. An input that changed is another key. Two functions are kept: an account's daily values, and one walk of the VaR. The answers themselves are not,
   as they read more than their inputs show.

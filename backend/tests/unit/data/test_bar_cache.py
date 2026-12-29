@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from app.data.cache import bar_cache
@@ -256,8 +256,10 @@ def test_a_clear_that_fails_halfway_leaves_every_bar_where_it_was(
         st.tuples(*[st.floats(allow_nan=False)] * 6), min_size=1, max_size=20
     )  # subnormals, both zeros and the infinities too
 )
+@example([(1.617774080624025e-229,) * 6])  # as SQLite's decimals gave it back on Windows: a bit off
+@example([(23.49, 0.001, 98765.4321, 1 / 3 + 1, 412.07 / 7, 1.23456789e15)])
 def test_a_read_gives_every_double_back(rows: list[tuple[float, ...]]) -> None:
-    """The series travels as text (DH2): not one bit of a number may change."""
+    """The series travels as integers (DH2): not one bit of a number may change."""
     columns = np.array(rows, dtype=np.float64).T
     frame = BarFrame(np.arange(len(rows), dtype=np.int64) * 86_400 - 10**9, *columns)
     with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
@@ -268,6 +270,22 @@ def test_a_read_gives_every_double_back(rows: list[tuple[float, ...]]) -> None:
         want = getattr(frame, name)
         assert getattr(got, name).tolist() == want.tolist()
         assert getattr(newest, name).tolist() == want[-3:].tolist()
+
+
+def test_only_numbers_that_integers_cannot_hold_are_read_row_by_row(tmp_path: Path) -> None:
+    cache = BarCache(tmp_path / "bars.db")
+
+    def exact(*prices: float) -> bool:
+        a = np.array(prices)
+        frame = BarFrame(np.arange(len(a), dtype=np.int64) * 86_400, a, a, a, a, a, a * 1e6)
+        cache.store("AAA", "1D", frame, **SPAN, source="x", replace_all=True)
+        asked = {"symbol": "AAA", "interval": "1D", "scale": 2.0**62}
+        sql = bar_cache._SERIES.format(rows=bar_cache._ROWS)  # pyright: ignore[reportPrivateUsage]
+        with closing(sqlite3.connect(tmp_path / "bars.db")) as conn:
+            return bool(conn.execute(sql, asked).fetchone()[1])
+
+    assert exact(0.0, 0.0101, 23.49 * 0.98765, 98_765.4321, 1 / 3)
+    assert not exact(23.49, 1.1e-9)
 
 
 def test_a_read_beside_a_computation_does_not_wait_for_it_at_every_row(tmp_path: Path) -> None:

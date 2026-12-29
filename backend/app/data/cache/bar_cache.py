@@ -68,8 +68,28 @@ _CLEAR = (
     "DELETE FROM cleared_coverage WHERE (symbol, interval) IN (SELECT symbol, interval FROM kept)",
 )
 
-#: A bar as text: 17 digits give every double back exactly (SQLite 3.43 and later).
-_ROW = "%d" + ",%!.17g" * 6
+_ROWS = (
+    "SELECT ts, open, high, low, close, adj_close, volume FROM bars"
+    " WHERE symbol = :symbol AND interval = :interval ORDER BY ts"
+)
+#: Every number is read as two integers: its whole part, and the rest times 2^62 (``:scale``).
+_COLUMNS = ("open", "high", "low", "close", "adj_close", "volume")
+_SCALE = 2.0**62
+_WHOLE = [f"CAST({c} AS INTEGER)" for c in _COLUMNS]
+_REST = [
+    f"CAST(({c} - {whole}) * :scale AS INTEGER)" for c, whole in zip(_COLUMNS, _WHOLE, strict=True)
+]
+_NUMBERS = ", ".join(f"{w}, {r}" for w, r in zip(_WHOLE, _REST, strict=True))
+_EXACT = " AND ".join(
+    f"{c} = {w} + {r} / :scale" for c, w, r in zip(_COLUMNS, _WHOLE, _REST, strict=True)
+)
+_INTEGERS = 1 + 2 * len(_COLUMNS)
+#: A series (``{rows}``) as one text of 16 hexadecimal digits an integer, and whether every number
+#: comes back exactly. Not as decimals: some versions of SQLite lose the last bit of some doubles.
+_SERIES = (
+    f"SELECT group_concat(printf('{'%016x' * _INTEGERS}', ts, {_NUMBERS}), ''), min({_EXACT})"  # noqa: S608
+    " FROM (SELECT * FROM ({rows}) ORDER BY ts)"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,26 +175,19 @@ class BarCache:
         One row holds the whole series (DH2, ADR 0292): ``sqlite3`` gives the GIL up at every row
         and waits for it again, so 6,600 rows took 12 ms alone, seconds beside three other reads
         and half a minute beside a computation."""
-        newest = "" if tail is None else " DESC LIMIT ?"
+        rows = _ROWS if tail is None else f"{_ROWS} DESC LIMIT :tail"
+        asked = {"symbol": symbol, "interval": interval, "tail": tail, "scale": _SCALE}
         with self._connect() as conn:
-            text: str | None = conn.execute(
-                f"SELECT group_concat(printf('{_ROW}', ts, open, high, low, close, adj_close,"  # noqa: S608
-                " volume)) FROM (SELECT * FROM (SELECT * FROM bars WHERE symbol = ? AND"
-                f" interval = ? ORDER BY ts{newest}) ORDER BY ts)",
-                (symbol, interval, *(() if tail is None else (tail,))),
-            ).fetchone()[0]
-        if text is None:
-            return BarFrame.empty()
-        data = np.array(text.split(","), dtype=np.float64).reshape(-1, 7)
-        return BarFrame(
-            time=data[:, 0].astype(np.int64),
-            open=data[:, 1].copy(),
-            high=data[:, 2].copy(),
-            low=data[:, 3].copy(),
-            close=data[:, 4].copy(),
-            adj_close=data[:, 5].copy(),
-            volume=data[:, 6].copy(),
-        )
+            packed, exact = conn.execute(_SERIES.format(rows=rows), asked).fetchone()
+            if packed is None:
+                return BarFrame.empty()
+            if not exact:  # a number under 0.001 with more bits than fit, say: row by row
+                each = conn.execute(f"SELECT * FROM ({rows}) ORDER BY ts", asked).fetchall()  # noqa: S608
+                data = np.array(each, dtype=np.float64)
+                return BarFrame(data[:, 0].astype(np.int64), *data[:, 1:].T.copy())
+        parts = np.frombuffer(bytes.fromhex(packed), dtype=">i8").reshape(-1, _INTEGERS)
+        values = parts[:, 1::2] + parts[:, 2::2] / _SCALE
+        return BarFrame(parts[:, 0].astype(np.int64), *values.T.copy())
 
     def store(
         self,
