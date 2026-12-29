@@ -20,7 +20,8 @@ import styles from './Portfolio.module.css';
 import { ReverseStress } from './ReverseStress.tsx';
 import { LOSS, lossOf } from './riskView.ts';
 import { StandInDialog } from './StandInDialog.tsx';
-import { useApartment } from './useApartment.ts';
+import { useNetWorth } from './useNetWorth.ts';
+import { totalOn, valueOn } from './worthView.ts';
 import { useEmployer } from './useEmployer.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
@@ -320,11 +321,18 @@ function ShockResult({ data, shock }: { data: LedgerStress; shock: Shock }) {
 
 /** Net worth after each scenario, with an apartment that stays or moves by a typed percent. */
 function WithApartment({ data }: { data: LedgerStress }) {
-  const { choice, setChoice, scenarios, home, path } = useApartment();
+  const { choice, setChoice, scenarios, worth, bare, error } = useNetWorth();
   const [text, setText] = useState('0');
   const change = text.trim() === '' ? 0 : Number(text) / 100;
-  const today = localToday();
-  const now = path.filter((p) => p.date <= today).at(-1);
+  const now = worth?.apartment;
+  // What is typed in Net worth, less its loans: no scenario moves it.
+  const rest =
+    worth == null
+      ? 0
+      : totalOn(worth, -1) -
+        valueOn(worth, 'portfolio', -1) -
+        valueOn(worth, 'apartment', -1) -
+        valueOn(worth, 'mortgage', -1);
   const rows = [
     ...[...data.episodes, ...(data.period ? [data.period] : [])].map(
       (e) => [e.name, e.played] as const,
@@ -354,14 +362,21 @@ function WithApartment({ data }: { data: LedgerStress }) {
           />
         </label>
       </div>
-      <Failed error={home.error} />
-      {home.data === null && <p className={styles.warning}>This scenario has no apartment.</p>}
-      {now !== undefined && (
+      <Failed error={error} />
+      {bare && <p className={styles.warning}>This scenario has no apartment.</p>}
+      {now != null && (
         <table className={planner.table} aria-label="Net worth after">
           <thead>
             <tr>
               <th scope="col">After</th>
-              {['Portfolio', 'Apartment', 'Mortgage balance', 'Net worth', 'Change'].map((h) => (
+              {[
+                'Portfolio',
+                'Apartment',
+                'Mortgage balance',
+                ...(rest === 0 ? [] : ['Other assets less loans']),
+                'Net worth',
+                'Change',
+              ].map((h) => (
                 <th key={h} scope="col" className={styles.num}>
                   {h}
                 </th>
@@ -373,14 +388,15 @@ function WithApartment({ data }: { data: LedgerStress }) {
               if (s === null) return null;
               const portfolio = data.total + s.change * s.covered;
               const flat = now.value * (k === 0 ? 1 : 1 + change);
-              const before = data.total + now.value - now.balance;
-              const after = portfolio + flat - now.balance;
+              const before = data.total + now.value - now.balance + rest;
+              const after = portfolio + flat - now.balance + rest;
               return (
                 <tr key={name}>
                   <th scope="row">{name}</th>
                   <td className={styles.num}>{ils(portfolio)}</td>
                   <td className={styles.num}>{ils(flat)}</td>
                   <td className={styles.num}>{ils(-now.balance)}</td>
+                  {rest !== 0 && <td className={styles.num}>{ils(rest)}</td>}
                   <td className={styles.num}>{ils(after)}</td>
                   <td className={styles.num}>
                     {k === 0 ? '—' : formatFraction(before > 0 ? after / before - 1 : null)}

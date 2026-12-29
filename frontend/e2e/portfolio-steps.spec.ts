@@ -473,14 +473,14 @@ test('the Planner starts from the portfolio and runs; Net worth beside the Apart
   await market.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(market.getByText('Net value').first()).toBeVisible({ timeout: 30_000 });
 
-  // 1546: the Apartment tab's home as it stands, and the two lines.
+  // 1546: the Apartment tab's home as it stands, and the parts.
   await page.goto('/#/planner/home');
   const home = page.getByRole('tabpanel', { name: 'Apartment' });
   const price = number(await home.getByLabel('Price ₪').inputValue());
   await page.goto('/#/portfolio/net-worth');
   const region = portfolio(page);
   const chart = region.getByRole('region', { name: 'Net worth chart' });
-  await expect(chart.getByRole('img', { name: /Net worth \(ILS\)/ })).toBeVisible();
+  await expect(chart.getByRole('img', { name: /^Net worth by its parts/ })).toBeVisible();
   await expect(chart.getByText('Portfolio').first()).toBeVisible();
   await region
     .getByRole('combobox', { name: 'Apartment' })

@@ -1,7 +1,7 @@
 import styles from './Portfolio.module.css';
-import { HOME_TAB, NO_APARTMENT } from './useApartment.ts';
+import { HOME_TAB, NO_APARTMENT } from './useNetWorth.ts';
 
-/** Which apartment goes beside the real portfolio (`useApartment`). */
+/** Which apartment goes beside the real portfolio (`useNetWorth`). */
 export function ApartmentSelect({
   choice,
   onChange,

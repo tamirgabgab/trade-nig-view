@@ -123,6 +123,14 @@ export async function clearLedger(page: Page): Promise<void> {
     goals: { id: number }[];
   };
   for (const { id } of goals) await page.request.delete(`/api/ledger/goals/${String(id)}`);
+  // DH4: what is typed in Net worth.
+  const worth = (await (await page.request.post('/api/ledger/net-worth', { data: {} })).json()) as {
+    assets: { id: number }[];
+    loans: { id: number }[];
+  };
+  for (const { id } of worth.assets) await page.request.delete(`/api/ledger/assets/${String(id)}`);
+  for (const { id } of worth.loans) await page.request.delete(`/api/ledger/loans/${String(id)}`);
+  await page.request.put('/api/ledger/mortgage', { data: { apartment: 'home:', balances: [] } });
   // RM3: the half-years marked as reported.
   for (const year of [taxYear() - 1, taxYear()]) {
     for (const half of [1, 2]) {

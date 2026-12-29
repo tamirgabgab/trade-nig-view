@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { runHome, taxPresets } from '../api/planner.ts';
+import { readNetWorth } from '../api/ledger.ts';
+import { taxPresets } from '../api/planner.ts';
 import { fetchScenario, fetchScenarios } from '../api/scenarios.ts';
 import { parseScenarioState } from '../planner/scenarioState.ts';
 import { resolveTaxes, toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
@@ -27,16 +28,16 @@ async function homeRequest(choice: string) {
   return taxes && toHomeRequest(state.home[slot], state.market[slot].inflation, taxes);
 }
 
-/** The apartment beside the real portfolio (XY16's Net worth, RM5's Stress): the choice and the
- *  Planner's simulation of it, its value and its mortgage's balance by month. */
-export function useApartment() {
+/** The net worth by its parts (DH4), with the apartment chosen as the Planner simulates it (XY16's
+ *  Net worth, RM5's Stress). `bare`: the choice is a scenario with no apartment. */
+export function useNetWorth() {
   const [picked, setChoice] = useState<string | null>(null);
   const scenarios = useQuery({ queryKey: ['planner', 'scenarios'], queryFn: fetchScenarios });
   // At first the newest saved scenario's apartment, none without one.
   const choice = picked ?? scenarios.data?.[0]?.name ?? NO_APARTMENT;
   const homeForm = usePlannerHomeStore((s) => s.home);
   const inflation = usePlannerStore((s) => s.form.inflation);
-  const home = useQuery({
+  const read = useQuery({
     // What the run reads: the Apartment tab's inputs, or the scenario's revision.
     queryKey: [
       'ledger',
@@ -47,16 +48,22 @@ export function useApartment() {
         : scenarios.data?.find((s) => s.name === choice)?.revision,
     ],
     queryFn: async () => {
-      const request = await homeRequest(choice);
-      return request === null ? null : runHome(request);
+      const home = choice === NO_APARTMENT ? null : await homeRequest(choice);
+      return {
+        worth: await readNetWorth({ apartment: choice, home }),
+        bare: choice !== NO_APARTMENT && home === null,
+      };
     },
-    enabled: choice !== NO_APARTMENT,
+    // Not without the apartment first and then with it.
+    enabled: picked !== null || !scenarios.isPending,
+    placeholderData: keepPreviousData,
   });
   return {
     choice,
     setChoice,
     scenarios: scenarios.data ?? [],
-    home,
-    path: choice === NO_APARTMENT ? [] : (home.data?.path ?? []),
+    worth: read.data?.worth,
+    bare: read.data?.bare === true,
+    error: read.error,
   };
 }

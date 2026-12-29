@@ -164,6 +164,15 @@ def test_a_loan_over_has_no_payment_and_a_repaid_one_owes_nothing(client: TestCl
     assert parts(got)["loans"][0] == -200_000
 
 
+def test_the_parts_are_what_is_owned_then_what_is_owed(client: TestClient) -> None:
+    cash(client, "2025-12-01")
+    send(client, "loans", LOAN)
+    send(client, "assets", CAR)
+    send(client, "assets", CAR | {"name": "A flat", "kind": "real_estate"})
+    groups = [p["group"] for p in read(client, apartment="Mine", home=HOME)["parts"]]
+    assert groups == ["portfolio", "apartment", "real_estate", "vehicle", "mortgage", "loans"]
+
+
 def test_the_apartment_and_the_banks_balance_of_its_mortgage(client: TestClient) -> None:
     cash(client, "2025-12-01")
     got = read(client, apartment="Mine", home=HOME)

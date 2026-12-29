@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { LedgerStress } from '../api/ledger.ts';
-import { HOME_RESULT, TAX_PRESETS } from '../test/plannerHomeBody.ts';
+import type { LedgerNetWorth, LedgerStress } from '../api/ledger.ts';
+import { TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { StressTab } from './StressTab.tsx';
 
@@ -101,6 +101,21 @@ const DATA = {
   warnings: [],
 } as unknown as LedgerStress;
 
+const WORTH = {
+  days: ['2026-01-16'],
+  parts: [
+    { group: 'portfolio', values: [1000] },
+    { group: 'apartment', values: [1e6] },
+    { group: 'mortgage', values: [-6e5] },
+    { group: 'loans', values: [-200] },
+  ],
+  apartment: { value: 1e6, balance: 6e5, computed: 6e5, after_sale: 3.7e5 },
+  mortgage: [],
+  assets: [],
+  loans: [],
+  warnings: [],
+} satisfies LedgerNetWorth;
+
 /** What every request asks to reverse at first (RM6). */
 const LOSS = '&loss=20&loss_unit=percent&over=year';
 
@@ -126,7 +141,7 @@ function stub(data = DATA, awards: unknown[] = []) {
     '/api/ledger/stand-ins/NEW': write,
     '/api/planner/scenarios': { body: { scenarios: [] } },
     '/api/planner/tax-presets': { body: TAX_PRESETS },
-    '/api/planner/home': { body: HOME_RESULT },
+    '/api/ledger/net-worth': { body: WORTH },
   });
   return { asked, sent };
 }
@@ -223,18 +238,19 @@ test('net worth after each: the apartment moves by the typed percent alone', asy
     await screen.findByRole('combobox', { name: 'Apartment' }),
     'The Planner’s Apartment tab',
   );
-  // HOME_RESULT: 1,000,000 less 600,000 of mortgage, beside the portfolio's 1,000.
+  // 1,000,000 less 600,000 of mortgage, beside the portfolio's 1,000 and a loan of 200 (DH4).
   await screen.findByRole('table', { name: 'Net worth after' });
   const after = table('Net worth after');
-  expect(after.getByRole('row', { name: /^Today/ })).toHaveTextContent('₪401,000.00');
+  expect(after.getByRole('row', { name: /^Today/ })).toHaveTextContent('₪400,800.00');
+  expect(after.getByRole('columnheader', { name: 'Other assets less loans' })).toBeVisible();
   // What the episode could not measure stays at its value: 1,000 − 0.4 × 900.
   expect(after.getByRole('row', { name: /^US 2007-09/ })).toHaveTextContent('₪640.00');
   expect(after.queryByRole('row', { name: /^US 1973-74/ })).toBeNull();
   const change = screen.getByRole('spinbutton', { name: 'Apartment’s change' });
   await user.clear(change);
   await user.type(change, '-10');
-  expect(after.getByRole('row', { name: /^US 2007-09/ })).toHaveTextContent('₪300,640.00');
-  expect(after.getByRole('row', { name: /^Today/ })).toHaveTextContent('₪401,000.00');
+  expect(after.getByRole('row', { name: /^US 2007-09/ })).toHaveTextContent('₪300,440.00');
+  expect(after.getByRole('row', { name: /^Today/ })).toHaveTextContent('₪400,800.00');
 });
 
 test('a portfolio with no security says so', async () => {

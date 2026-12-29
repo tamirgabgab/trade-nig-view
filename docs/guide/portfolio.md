@@ -846,8 +846,8 @@ the official form: ChartLab files, sends and pays nothing, and never asks for yo
 
 ## Net worth
 
-The **Net worth** tab: every real account's value in shekels by day (a Model portfolio is never in it), and with an
-apartment the apartment's value less the mortgage's balance.
+The **Net worth** tab: every real account's value in shekels by day (a Model portfolio is never in it), an apartment
+less its mortgage, and what else you own and owe.
 
 ![The Net worth tab](img/portfolio-net-worth.png)
 
@@ -855,15 +855,48 @@ apartment the apartment's value less the mortgage's balance.
   first the newest saved one). Its value and the mortgage's balance are the Planner's simulation of that apartment
   ([Apartment](learn:guide-planner#apartment)): nothing before its purchase, and held at its last month after its
   sale day.
-- **Net worth today:** the portfolio, the apartment, the mortgage's balance and their sum; the chart draws the net
-  worth beside the portfolio alone.
+- **Net worth today:** the portfolio, the apartment, the mortgage's balance, the [other assets and the
+  loans](#other-assets-and-loans), and their sum.
 - **If all were sold today:** the net worth less the portfolio's tax and fees and, with an apartment, its betterment
   tax, selling costs and early-repayment fee (from the Planner's scenario). The portfolio's tax is of selling
   everything together, on top of the year's sales; when losses would save tax, a note says how much and it is not
-  added. A fund and a holding with no price stay at their whole value, and are listed.
+  added. A fund and a holding with no price stay at their whole value, and are listed. So do the other assets: no tax or
+  cost of selling them is counted.
 - **Employer's shares, vested** are in the net worth of today, and their tax in **If all were sold today**. Those **not
   vested yet** have a line of their own and are not counted. The chart is without them: the days you sold some are not
   recorded.
+- **What it is made of:** each part by day, one on the other: what you own above 0, what you owe below it, and the net
+  worth as a line. It begins with the first day of your accounts. The table under it has each part on the last day of
+  the year before, today, and the change. A higher net worth is not a return: an asset you added or a debt you repaid
+  moves it too. [Performance](#performance) has the returns.
+
+### Other assets and loans
+
+**Add an asset** keeps something you own outside the accounts: a **Name**, a **Kind** (real estate, a vehicle, money you
+lent, gold and valuables, or other), a **Currency**, and what it was worth on a day. **Add a day** adds a newer value;
+the older ones stay, for the chart. The table says when each was last typed.
+
+- **Change a year between values (%)** moves the value between two you type: −12 for a car that loses 12% a year. At 0,
+  the value stays until the next one.
+- It is counted from the first day you typed. Type **0** on the day you sold it. If the money went into an account here,
+  add it there as a deposit; if you bought it with money of an account, add the withdrawal.
+- With the Planner's apartment chosen, do not add the same apartment here: both are counted, and a line says so.
+
+**Add a loan** computes what is left to pay, month by month: its **Amount (₪)**, the day it was **Taken on**, its
+**Months**, its **Rate** and its **Repayment** (as in the Planner's [Apartment](learn:guide-planner#apartment)).
+
+- **Rate:** **Fixed**; **Prime**, by how much it is above prime (−0.5 is below it); or **Variable**, set again every few
+  years by the Bank of Israel's rate. **The balance follows the CPI** is a linked loan. After the last published rate or
+  index, the last one is kept.
+- **Balances from the bank:** the balance on a day takes the place of the computed one, and the payments go on from it
+  over the months left. Type one after repaying part of it early, or once a year to stay close to the bank. Type **0** on
+  the day you repaid it all.
+- A loan of several tracks is a loan for each. If you know only what is left, type today as the day it was taken, that
+  amount, and the months left.
+- **Mortgage balance from the bank…** does the same for the mortgage of the Planner's apartment. It belongs to the choice
+  in **Apartment**: a scenario saved by another name does not have it. [Stress](#stress) uses it too.
+
+The interest since the last payment is not in the balance. Claude does not read the assets or the loans.
 
 ## Goals
 

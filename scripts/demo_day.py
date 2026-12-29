@@ -1008,6 +1008,30 @@ def _falls(api: Api) -> str:
     return f"{len(falls)} falls, the deepest the growth's own; the last day against its peak"
 
 
+def _net_worth(api: Api) -> str:
+    """Net worth's portfolio is Performance's on every day, and its other parts are the assets and
+    the loans of its lists."""
+    status, worth = api.answer("POST", "/ledger/net-worth", {})
+    need(status < 400, f"Net worth: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    parts = {p["group"]: p["values"] for p in worth["parts"]}
+    if not parts:
+        raise Skip("no account, asset or loan has a value yet")
+    view = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    if view["days"]:
+        same = worth["days"] == view["days"] and all(
+            math.isclose(a, b, rel_tol=TOLERANCE, abs_tol=TOLERANCE)
+            for a, b in zip(parts["portfolio"], view["value"], strict=True)
+        )
+        need(same, "the portfolio's part is not Performance's value")
+    owned = sum(v[-1] for g, v in parts.items() if g not in ("portfolio", "loans"))
+    listed = sum(a["now"] for a in worth["assets"])
+    need(math.isclose(owned, listed, abs_tol=1), "the assets' parts are not the assets")
+    owed = parts.get("loans", [0.0])[-1]
+    left = sum(n["now"] or 0.0 for n in worth["loans"])
+    need(math.isclose(-owed, left, abs_tol=1), "the loans' part is not the loans")
+    return "the portfolio's part is Performance's, and the assets and the loans add up to theirs"
+
+
 def _tax_years(api: Api) -> str:
     view = private(api, "/ledger/income", "Income & tax")
     if not view["securities"]:
@@ -2689,6 +2713,7 @@ CHECKS: list[Check] = [
     Check("2335 [DH1]", "the second folder's backups are encrypted", _second_copies),
     Check("2339 [DH2]", "the portfolio's screens asked again", _asked_again),
     Check("2344 [DH3]", "Tel Aviv's holidays against its bars", _tel_aviv_closed),
+    Check("2351 [DH4]", "Net worth's parts against the accounts and the lists", _net_worth),
 ]
 
 

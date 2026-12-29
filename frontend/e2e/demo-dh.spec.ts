@@ -314,3 +314,109 @@ test('Tel Aviv’s days off, the US releases, and prices from a file (DH3)', asy
     },
   );
 });
+
+test('the whole net worth: assets, loans and what it is made of (DH4)', async ({ page }) => {
+  await seedLedger(page);
+  await page.goto('/#/portfolio/net-worth');
+  await reload(page);
+  const region = portfolio(page);
+  const today = region.getByRole('table', { name: 'Net worth today' });
+  const amount = async (name: RegExp) =>
+    Number(
+      (await today.getByRole('row', { name }).getByRole('cell').innerText())
+        .replace('−', '-')
+        .replace(/[₪,]/g, ''),
+    );
+  const before = await amount(/^Net worth/);
+  const dialog = page.getByRole('dialog');
+
+  await demoStep(
+    page,
+    '2346',
+    'Net worth: a car worth ₪80,000 at the start of the year that loses 12% a year',
+    async () => {
+      await region.getByRole('button', { name: 'Add an asset' }).click();
+      await dialog.getByRole('textbox', { name: 'Name' }).fill('Car');
+      await dialog.getByRole('combobox', { name: 'Kind' }).selectOption('Vehicles');
+      await dialog.getByRole('spinbutton', { name: /^Change a year/ }).fill('-12');
+      await dialog.getByRole('textbox', { name: 'Day of row 1' }).fill('01/01/2026');
+      await dialog.getByRole('spinbutton', { name: 'Value (₪), row 1' }).fill('80000');
+      await dialog.getByRole('button', { name: 'Save asset' }).click();
+      await expect(dialog).toHaveCount(0);
+      const car = await amount(/^Vehicles/);
+      expect(car).toBeGreaterThan(50_000);
+      expect(car).toBeLessThan(80_000);
+      expect(await amount(/^Net worth/)).toBeCloseTo(before + car, 0);
+    },
+  );
+
+  const loans = region.getByRole('table', { name: 'Loans' });
+  await demoStep(
+    page,
+    '2347',
+    'A loan of ₪100,000 for 5 years at 6%: its balance comes down each month, and the net worth has it',
+    async () => {
+      await region.getByRole('button', { name: 'Add a loan' }).click();
+      await dialog.getByRole('textbox', { name: 'Name' }).fill('Bank loan');
+      await dialog.getByRole('textbox', { name: 'Taken on', exact: true }).fill('01/01/2026');
+      await dialog.getByRole('spinbutton', { name: 'Amount (₪)' }).fill('100000');
+      await dialog.getByRole('spinbutton', { name: 'Months' }).fill('60');
+      await dialog.getByRole('spinbutton', { name: 'Rate a year (%)' }).fill('6');
+      await dialog.getByRole('button', { name: 'Save loan' }).click();
+      await expect(loans.getByRole('row', { name: /^Bank loan/ })).toContainText('₪1,933.28');
+      expect(await amount(/^Loans/)).toBeGreaterThan(-100_000);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2348',
+    'The bank says ₪70,000 today: it takes the place of the computed balance, and the payment follows it',
+    async () => {
+      await region.getByRole('button', { name: 'Edit Bank loan' }).click();
+      await dialog.getByRole('button', { name: 'Add a day' }).click();
+      await dialog.getByRole('spinbutton', { name: 'Balance (₪), row 1' }).fill('70000');
+      await dialog.getByRole('button', { name: 'Save loan' }).click();
+      await expect(loans.getByRole('row', { name: /^Bank loan/ })).toContainText('₪70,000.00');
+      expect(await amount(/^Loans/)).toBe(-70_000);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2349',
+    'What it is made of: each part by day, what is owed under the line of 0, and the change since the year began',
+    async () => {
+      const chart = region.getByRole('region', { name: 'Net worth chart' });
+      await chart.scrollIntoViewIfNeeded();
+      const picture = chart.getByRole('img', { name: /^Net worth by its parts/ });
+      await picture.hover();
+      await expect(chart).toContainText(/Net worth −?₪[\d,.]+ · Portfolio/);
+      const parts = chart.getByRole('table', { name: 'Net worth by its parts' });
+      await expect(parts.getByRole('row', { name: /^Loans/ })).toContainText('−₪70,000.00');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2350',
+    'The Planner’s apartment with the mortgage’s balance from the bank, here and in Stress',
+    async () => {
+      const choice = 'The Planner’s Apartment tab';
+      await region.getByRole('combobox', { name: 'Apartment' }).selectOption(choice);
+      await region.getByRole('button', { name: /^Mortgage balance from the bank/ }).click();
+      await dialog.getByRole('button', { name: 'Add a day' }).click();
+      await dialog.getByRole('spinbutton', { name: 'Balance (₪), row 1' }).fill('123456');
+      await dialog.getByRole('button', { name: 'Save balances' }).click();
+      await expect(today.getByRole('row', { name: /^Mortgage/ })).toContainText('−₪123,456.00');
+      await region.getByRole('tab', { name: 'Stress' }).click();
+      await region.getByRole('combobox', { name: 'Apartment' }).selectOption(choice);
+      const after = region.getByRole('table', { name: 'Net worth after' });
+      await after.scrollIntoViewIfNeeded();
+      await expect(after.getByRole('row', { name: /^Today/ })).toContainText('−₪123,456.00');
+      await expect(
+        after.getByRole('columnheader', { name: 'Other assets less loans' }),
+      ).toBeVisible();
+    },
+  );
+});

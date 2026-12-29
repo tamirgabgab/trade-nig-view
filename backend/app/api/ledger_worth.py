@@ -128,6 +128,8 @@ class LedgerApartment(BaseModel):
 
 
 Group = Literal["portfolio", "apartment", "mortgage", "loans"] | worth.AssetKind
+#: What is owned, then what is owed.
+GROUPS: tuple[Group, ...] = ("portfolio", "apartment", *worth.ASSET_KINDS, "mortgage", "loans")
 
 
 class LedgerWorthPart(BaseModel):
@@ -369,8 +371,8 @@ def net_worth(
         days=days[first:],
         parts=[
             LedgerWorthPart(group=g, values=v[first:].tolist())
-            for g, v in by_group.items()
-            if v[first:].any()
+            for g in GROUPS
+            if (v := by_group.get(g)) is not None and v[first:].any()
         ],
         apartment=apartment,
         mortgage=_amounts(typed),

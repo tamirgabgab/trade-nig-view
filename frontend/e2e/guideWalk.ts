@@ -793,8 +793,33 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await papers.getByRole('button', { name: 'Mark as reported', exact: true }).waitFor();
     await collect('Portfolio: tax papers');
     await region.getByRole('tab', { name: 'Net worth' }).click();
-    await region.getByRole('table', { name: 'Net worth today' }).waitFor();
+    // DH4: an asset, a loan and the bank's balance of the Planner's mortgage.
+    await page.request.post('/api/ledger/assets', {
+      data: { name: 'Car', kind: 'vehicle', values: [{ day: '2026-01-05', amount: 80_000 }] },
+    });
+    const loan = { name: 'Bank loan', day: '2026-01-05', amount: 50_000, months: 36 };
+    await page.request.post('/api/ledger/loans', { data: { ...loan, rate_pct: 6 } });
+    await page.reload();
+    await region
+      .getByRole('combobox', { name: 'Apartment' })
+      .selectOption('The Planner’s Apartment tab');
+    await region.getByRole('button', { name: 'Edit Car' }).waitFor();
+    await region.getByRole('button', { name: /^Mortgage balance/ }).waitFor();
     await collect('Portfolio: net worth');
+    await region.getByRole('button', { name: 'Edit Car' }).click();
+    await page.getByRole('dialog', { name: 'Edit Car' }).waitFor();
+    await collect('Portfolio: an asset');
+    await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: 'Edit Bank loan' }).click();
+    const terms = page.getByRole('dialog', { name: 'Edit Bank loan' });
+    await terms.getByRole('combobox', { name: 'Rate' }).selectOption('Variable');
+    await terms.getByRole('button', { name: 'Add a day' }).click();
+    await collect('Portfolio: a loan');
+    await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: /^Mortgage balance/ }).click();
+    await page.getByRole('dialog', { name: /^Mortgage balance/ }).waitFor();
+    await collect('Portfolio: a mortgage balance');
+    await page.keyboard.press('Escape');
     await region.getByRole('tab', { name: 'Holdings' }).click();
     await region
       .getByRole('combobox', { name: 'Account' })

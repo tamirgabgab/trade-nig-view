@@ -850,3 +850,45 @@ export const useSaveGoal = () =>
 
 export const useDeleteGoal = () =>
   useLedgerMutation((id: number) => apiDelete(`/ledger/goals/${String(id)}`));
+
+// DH4: the net worth, and what is owned and owed outside the accounts.
+
+export type LedgerNetWorth = Schemas['LedgerNetWorth'];
+export type LedgerNetWorthIn = Schemas['LedgerNetWorthIn'];
+export type LedgerAsset = Schemas['LedgerAsset'];
+export type LedgerAssetIn = Schemas['LedgerAssetIn'];
+export type LedgerLoan = Schemas['LedgerLoan'];
+export type LedgerLoanIn = Schemas['LedgerLoanIn'];
+export type LedgerDayAmount = Schemas['LedgerDayAmount'];
+
+/** Every part of the net worth by day; `body` names the Planner's apartment and its request. */
+export const readNetWorth = (body: LedgerNetWorthIn) =>
+  apiPost('/ledger/net-worth', body, (b) => checked(b, 'parts', 'net worth') as LedgerNetWorth);
+
+/** Adds an asset, or saves it in place of the one of `id`. */
+export const useSaveAsset = () =>
+  useLedgerMutation(({ id, asset }: { id: number | null; asset: LedgerAssetIn }) =>
+    id === null
+      ? apiPost('/ledger/assets', asset, () => undefined)
+      : apiPut(`/ledger/assets/${String(id)}`, asset, () => undefined),
+  );
+
+export const useDeleteAsset = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/assets/${String(id)}`));
+
+/** Adds a loan, or saves it in place of the one of `id`. */
+export const useSaveLoan = () =>
+  useLedgerMutation(({ id, loan }: { id: number | null; loan: LedgerLoanIn }) =>
+    id === null
+      ? apiPost('/ledger/loans', loan, () => undefined)
+      : apiPut(`/ledger/loans/${String(id)}`, loan, () => undefined),
+  );
+
+export const useDeleteLoan = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/loans/${String(id)}`));
+
+/** The bank's balances of the mortgage of one of the Planner's apartments. */
+export const useSaveMortgage = () =>
+  useLedgerMutation((body: Schemas['LedgerMortgageIn']) =>
+    apiPut('/ledger/mortgage', body, () => undefined),
+  );
