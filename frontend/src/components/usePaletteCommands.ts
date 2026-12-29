@@ -158,7 +158,9 @@ export function usePaletteCommands(): Command[] {
       hint: range,
       keywords: 'range zoom',
       run: () => {
-        act().selectRange(range);
+        withChart(() => {
+          act().selectRange(range); // after the view the layout was left on
+        });
       },
     });
   }
@@ -518,7 +520,9 @@ export function usePaletteCommands(): Command[] {
         hint: template.problems.length > 0 ? "can't apply" : undefined,
         keywords: template.items.map((i) => i.id).join(' '),
         run: () => {
-          applyTemplate(template, mode, specs);
+          withChart(() => {
+            applyTemplate(template, mode, specs); // with its panes' heights
+          });
         },
       });
     }

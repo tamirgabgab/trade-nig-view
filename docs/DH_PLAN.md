@@ -1,7 +1,8 @@
 # Phase DH — What the review of 2026-12-28 found missing (plan)
 
 - Status: **DH0 done** (2026-12-29, ADR [0290](adr/0290-falls-warnings-and-a-plan-that-says-why.md)). **DH1 done**
-  (2026-12-29, ADR [0291](adr/0291-an-encrypted-second-copy-and-a-page-that-speaks-to-its-server-alone.md)). The rest is planned.
+  (2026-12-29, ADR [0291](adr/0291-an-encrypted-second-copy-and-a-page-that-speaks-to-its-server-alone.md)). **DH2 done** (2026-12-29, ADR
+  [0292](adr/0292-kept-results-one-step-reads-and-a-chart-that-waits.md)). The rest is planned.
 - Asked for by the user on 2026-12-28: a wide review of the interface with proposals in several fields (look, speed, charts, data, security).
   On 2026-12-29 the user took **all** of them.
 - The review: 22 screens on the E2E data with a sample ledger at 1440 × 900, the time and the requests of each, the answer times with 400
@@ -51,6 +52,14 @@
 - **The old copies:** encrypted on a click, each deleted only after its encrypted one was opened.
 - **A vulnerable library:** an issue at night, never a red push. The app's own at any severity, the tools from high.
 - Told to the user before the round: GitHub already scans the repository for keys, so ours is a small test beside it.
+
+## DH2 — the user's answers (2026-12-29)
+- **Where results are kept:** in memory only. A copy on the disk would spare one computation after a start, and be a second copy of the ledger.
+- **Computed ahead at the start:** no.
+- **The target:** a screen of the portfolio asked again within 0.1 s, and no bars asked for by a page that shows no chart. Met, but for Decisions (0.13 s).
+- **Reading bars:** mended at the source, for the whole app, not for Today alone.
+- **An action on a page that needs the chart's bars:** the chart loads at that moment.
+- Told to the user before the round: Today was slow in reading bars, not in the ledger, as the table above had it.
 
 ## Left out
 - **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.

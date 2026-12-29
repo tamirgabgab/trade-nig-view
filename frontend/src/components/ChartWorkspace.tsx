@@ -33,22 +33,19 @@ interface ChartWorkspaceProps {
   loaded: boolean;
 }
 
-/** The drawings edited are the active chart's symbol's. */
-function DrawingsSync() {
-  useDrawingsSync(useChartStore((s) => s.symbol));
-  return null;
-}
-
 /** The chart region (G9, ADR 0085): one to four charts in a grid, the active one framed. */
 export function ChartWorkspace({ className, loaded }: ChartWorkspaceProps) {
   const grid = useWorkspaceStore((s) => s.grid);
   const columns = useGridSplit('columns');
   const rows = useGridSplit('rows');
-  // The active chart's: its indicators are the ones learnt.
+  // The active chart's: its drawings are the ones edited (the chat's from a page too), its
+  // indicators the ones learnt.
+  const symbol = useChartStore((s) => s.symbol);
   const views = useChartDataStore((s) => s.data?.views ?? NO_VIEWS);
   const learn = usePresence(useUiStore((s) => s.learnFor));
   const covered = useUiStore((s) => s.view !== 'chart');
   const finding = useFindStore((s) => s.open);
+  useDrawingsSync(symbol);
   useGlobalHotkey(
     (event) => chartKey(event) >= 0,
     (event) => {
@@ -71,7 +68,6 @@ export function ChartWorkspace({ className, loaded }: ChartWorkspaceProps) {
           } as CSSProperties
         }
       >
-        {loaded && <DrawingsSync />}
         {loaded &&
           Array.from({ length: GRID_CHARTS[grid] }, (_, slot) => (
             <ChartArea key={slot} slot={slot} />

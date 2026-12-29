@@ -21,6 +21,15 @@ export interface LayoutStoreState {
   pending: Partial<Record<number, PendingView>>;
 }
 
+/** The bars a pending view shows, unless the chart moved on to others. */
+export const pendingRange = (
+  pending: PendingView,
+  chart: Pick<PendingView, 'symbol' | 'interval'>,
+): PendingView['visibleRange'] =>
+  pending.symbol === chart.symbol && pending.interval === chart.interval
+    ? pending.visibleRange
+    : null;
+
 /** Forget a chart's pending view (applied, or its chart changed). */
 export function clearPending(slot: number): void {
   useLayoutStore.setState((s) => ({

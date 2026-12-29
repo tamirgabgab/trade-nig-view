@@ -10,7 +10,7 @@ import { ApiError } from '../api/client.ts';
 import { useChartStore, type ChartSettings } from './chartStore.ts';
 import { useHistoryStore } from './historyStore.ts';
 import { useIndicatorStore } from './indicatorStore.ts';
-import { useLayoutStore } from './layoutStore.ts';
+import { pendingRange, useLayoutStore } from './layoutStore.ts';
 import { useReplayStore } from './replayStore.ts';
 import { useUiStore } from './uiStore.ts';
 import {
@@ -52,7 +52,8 @@ export function registerStretcher(
 }
 
 /** The active chart's pane heights, by indicator uid (a template saves them, LP6). */
-export const activeStretches = () => view(useWorkspaceStore.getState().active).stretches;
+export const activeStretches = () =>
+  view(useWorkspaceStore.getState().active, useChartStore.getState()).stretches;
 
 /** Size these panes of the active chart, now or when they are created (a template applied). */
 export function setActiveStretches(stretches: Record<string, number>): void {
@@ -62,10 +63,10 @@ export function setActiveStretches(stretches: Record<string, number>): void {
 }
 
 /** A chart's view to save: one just opened (or hidden) keeps its own until its bars are in. */
-function view(slot: number): View {
+function view(slot: number, chart: Pick<ChartSettings, 'symbol' | 'interval'>): View {
   const pending = useLayoutStore.getState().pending[slot];
   if (pending !== undefined) {
-    return { stretches: pending.stretches, visibleRange: pending.visibleRange };
+    return { stretches: pending.stretches, visibleRange: pendingRange(pending, chart) };
   }
   return captures.get(slot)?.() ?? NO_VIEW;
 }
@@ -111,7 +112,7 @@ export function currentLayout(): LayoutState {
     charts: openCharts().map((c, slot) => ({
       ...saved(c.chart),
       indicators: c.instances,
-      ...view(slot),
+      ...view(slot, c.chart),
     })),
   };
 }

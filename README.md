@@ -169,6 +169,8 @@ user's machine.
 - `app.db` carries a schema version: a new version that changes it backs it up first and upgrades it all at once (or
   not at all), an `app.db` newer than the code is refused, and `.\scripts\rollback.ps1` puts back the file from
   before the last upgrade with the code that read it. Settings › About shows the commit and the version.
+- **Quick to open** (DH2, ADR 0292): the portfolio's numbers are kept in memory until something they are computed from changes, and a page
+  opened first does not load the chart under it.
 - **One process, one window** (OP1, ADR 0207; FL1, ADR 0245): the desktop icon opens ChartLab in a window of its own
   (Edge, Chrome or Brave; a tab in another browser) and starts one backend that serves the built page on
   http://localhost:5173 beside the API on 8000, building the page again first when an update changed it (a failed

@@ -62,7 +62,7 @@ import { useChartLoad } from '../store/chartLoad.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
-import { clearPending, useLayoutStore } from '../store/layoutStore.ts';
+import { clearPending, pendingRange, useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
@@ -750,18 +750,15 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // A layout just opened: once its bars are in, restore its pane sizes and visible bars.
   const pendingView = useLayoutStore((s) => s.pending[slot]);
   useEffect(() => {
-    // The chart moved on (another symbol or interval, a fallback): that view no longer applies.
-    if (pendingView === undefined) return;
-    if (pendingView.symbol !== symbol || pendingView.interval !== interval) clearPending(slot);
-  }, [pendingView, symbol, interval, slot]);
-  useEffect(() => {
     const engine = engineRef.current;
     if (pendingView === undefined || engine === null || data === undefined || history.isLoading) {
       return;
     }
-    if (data.symbol !== pendingView.symbol || data.interval !== pendingView.interval) return;
+    if (data.symbol !== symbol || data.interval !== interval) return;
     engine.setPaneStretches(pendingView.stretches);
-    const range = pendingView.visibleRange;
+    // The chart moved on (another symbol or interval, a fallback; from a page too, before the chart
+    // was ever mounted, DH2): the heights are its indicators', the bars are no longer the ones.
+    const range = pendingRange(pendingView, { symbol, interval });
     if (range !== null && times.length > 0) {
       // With Time sync the active chart leads: bars that came since move each market's by its own.
       const shown = (active ? null : sharedRange(slot)) ?? restoreRange(times, range, look);
@@ -769,7 +766,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       shareRange(slot, shown);
     }
     clearPending(slot);
-  }, [pendingView, data, history.isLoading, times, slot, look, active]);
+  }, [pendingView, data, symbol, interval, history.isLoading, times, slot, look, active]);
 
   // Gap zones of the loaded bars (Structure menu), shared with the Gaps panel.
   const structure = useStructureStore();
@@ -1303,8 +1300,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // this symbol's bars are in. A day before the loaded history leaves the pick to the user.
   const startDay = picking && replay.symbol === symbol ? replay.startDay : null;
   const loaded = !history.isLoading && data?.symbol === symbol && data.interval === interval;
-  // What a page's dialog or command waits for (DH2), once the bars were published above.
-  const settled = active && (loaded || history.isError);
+  // What a page's dialog or command waits for (DH2): the bars, published above, and the
+  // indicators on them (the CSV has both).
+  const computing = indicators.views.some((v) => v.instance.visible && v.isFetching);
+  const settled = active && ((loaded && !computing) || history.isError);
   useEffect(() => {
     if (settled) useChartLoad.setState({ ready: true });
   }, [settled]);

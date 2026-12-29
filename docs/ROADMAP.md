@@ -1275,7 +1275,8 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
   name (2026-12-29, ADR 0290)
 - [x] DH1 — Security: the second folder's backups encrypted and restored from there, a Content-Security-Policy, scans for keys in git and for
   vulnerable libraries (2026-12-29, ADR 0291)
-- [ ] DH2 — Speed: the portfolio's numbers kept until something changes, pages that do not load the chart under them
+- [x] DH2 — Speed: the portfolio's numbers kept until something changes, bars read in one step, pages that do not load the chart under them
+  (2026-12-29, ADR 0292)
 - [ ] DH3 — Data: Tel Aviv's holidays, macro events of the US, prices from a CSV
 - [ ] DH4 — The whole net worth: loans and other assets, and what it is made of over time
 - [ ] DH5 — The portfolio's charts: the allocation over time, dividends by month
