@@ -117,6 +117,7 @@ export const useLedgerSplits = (enabled: boolean) =>
 /** The reads that price and tax every holding, or walk years of days. */
 const HEAVY = [
   'overview',
+  'allocation days',
   'if-sold',
   'employer',
   'goals',
@@ -320,6 +321,16 @@ export const useLedgerAllocation = () =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'allocation'],
     queryFn: get('/allocation', (b) => checked(b, 'dimensions', 'allocation') as LedgerAllocation),
+  });
+
+/** Each group's value by day in one dimension (DH5). */
+export const useLedgerAllocationDays = (dimension: LedgerDimension) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'allocation days', dimension],
+    queryFn: get(
+      `/allocation/days?dimension=${dimension}`,
+      (b) => checked(b, 'groups', 'allocation over time') as Schemas['LedgerAllocationDays'],
+    ),
   });
 
 /** A read of what the backend computes with the saved settings: `settings` (the ones it reads)

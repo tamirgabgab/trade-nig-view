@@ -19,6 +19,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import planner from '../planner/Planner.module.css';
+import { AllocationOverTime } from './AllocationOverTime.tsx';
 import { ExposureTable } from './ExposureTable.tsx';
 import { money, unitPrice, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
@@ -152,6 +153,7 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
           </table>
         </section>
       )}
+      {rows.length > 0 && <AllocationOverTime dimension={dimension} label={label} />}
       <ExposureTable />
       {data !== undefined && data.total > 0 && (
         <PlanSection

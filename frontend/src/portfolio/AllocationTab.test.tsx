@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { localToday } from '../components/lessonsView.ts';
 import { LOSS_MODES } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -112,6 +113,106 @@ test('the allocation shows each group against its target, by the active dimensio
   expect(await screen.findByRole('table', { name: 'Allocation by asset type' })).toHaveTextContent(
     'Stocks',
   );
+});
+
+test('the allocation over time: each group’s share of the day, or its shekels (DH5)', async () => {
+  const user = userEvent.setup();
+  const asked: string[] = [];
+  stubApi({
+    '/api/ledger/allocation': { body: ALLOCATION },
+    '/api/ledger/allocation/days': (url) => {
+      asked.push(url.search);
+      return Promise.resolve(
+        jsonResponse({
+          days: ['2025-12-30', '2025-12-31', '2026-06-01'],
+          groups: [
+            { name: 'AAA', values: [0, 6000, 7000] },
+            { name: 'Cash', values: [0, 3000, 2000] },
+          ],
+          rest: { name: '4 others', values: [0, 1000, 1000] },
+        }),
+      );
+    },
+    '/api/ledger/employer': { body: { awards: [], exposure: [], warnings: [] } },
+  });
+  renderWithQuery(<AllocationTab accounts={[BROKER]} />);
+  const over = within(await screen.findByRole('region', { name: 'Allocation over time' }));
+  const table = await over.findByRole('table', {
+    name: 'Since the year began, by holding',
+  });
+  const cells = (name: RegExp) =>
+    within(within(table).getByRole('row', { name }))
+      .getAllByRole('cell')
+      .map((c) => c.textContent);
+  expect(within(table).getByRole('columnheader', { name: '31/12/2025' })).toBeInTheDocument();
+  expect(cells(/^AAA/)).toEqual(['60.00%', '70.00%', '+10.00']);
+  expect(cells(/^4 others/)).toEqual(['10.00%', '10.00%', '0.00']);
+  expect(over.getByRole('img', { name: /in percent: AAA, Cash, 4 others/ })).toBeInTheDocument();
+  expect(
+    over.getByText(/^01\/06\/2026 · AAA 70.00% · Cash 20.00% · 4 others 10.00%$/),
+  ).toBeVisible();
+
+  await user.click(over.getByRole('radio', { name: 'Shekels' }));
+  expect(cells(/^AAA/)).toEqual(['₪6,000.00', '₪7,000.00', '+₪1,000.00']);
+  expect(over.getByText(/are today’s on every day/)).toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: 'Asset type' }));
+  await screen.findByRole('table', { name: 'Since the year began, by asset type' });
+  expect(asked).toEqual(['?dimension=holding', '?dimension=asset_type']);
+});
+
+test('the income by month and by year: the tax on it, and ahead what was announced (DH5)', async () => {
+  const user = userEvent.setup();
+  const month = localToday().slice(0, 7);
+  stubApi({
+    '/api/ledger/income': {
+      body: {
+        ...empty,
+        months: [
+          {
+            month: '2025-03',
+            gross: 100,
+            withheld: 25,
+            net: 75,
+            interest: 0,
+            interest_withheld: 0,
+          },
+          { month: '2025-09', gross: 50, withheld: 0, net: 50, interest: 34, interest_withheld: 6 },
+        ],
+        expected: [
+          {
+            day: `${month}-28`,
+            pay_date: null,
+            symbol: 'AAA',
+            per_share: 1,
+            units: 10,
+            amount: 10,
+            currency: 'ILS',
+            amount_ils: 10,
+          },
+        ],
+      },
+    },
+  });
+  renderWithQuery(<IncomeTab />);
+  const chart = await screen.findByRole('region', { name: 'Income over time' });
+  const bars = (when: string) =>
+    [...chart.querySelectorAll(`[data-bar="${when}"] rect`)].map((r) =>
+      r.getAttribute('data-kind'),
+    );
+  expect(bars('2025-03')).toEqual(['net', 'withheld']);
+  expect(bars('2025-04')).toEqual([]);
+  expect(bars(month)).toEqual(['announced']);
+  // The last month with something in it, until the pointer is on another.
+  expect(chart).toHaveTextContent(
+    '09/2025 · Received ₪84.00 (dividends ₪50.00, interest ₪34.00) · Tax withheld ₪6.00',
+  );
+  expect(chart).toHaveTextContent('Announced, before tax');
+  await user.click(within(chart).getByRole('radio', { name: 'Year' }));
+  expect(bars('2025')).toEqual(['net', 'withheld']);
+  expect(chart).toHaveTextContent('2025 · Received ₪159.00');
+  expect(within(chart).getByRole('img')).toHaveAccessibleName(/by year, 2025 to/);
+  const years = within(screen.getByRole('table', { name: 'Dividends by year' }));
+  expect(years.getByRole('columnheader', { name: 'Tax withheld from it' })).toBeInTheDocument();
 });
 
 test('the targets dialog saves only a total of 100%', async () => {
@@ -299,9 +400,23 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
     '/api/ledger/income': {
       body: {
         months: [
-          { month: '2025-03', gross: 100, withheld: 25, net: 75, interest: 0 },
-          { month: '2025-09', gross: 50, withheld: 0, net: 50, interest: 7.5 },
-          { month: '2025-10', gross: 0, withheld: 0, net: 0, interest: 2 },
+          {
+            month: '2025-03',
+            gross: 100,
+            withheld: 25,
+            net: 75,
+            interest: 0,
+            interest_withheld: 0,
+          },
+          {
+            month: '2025-09',
+            gross: 50,
+            withheld: 0,
+            net: 50,
+            interest: 7.5,
+            interest_withheld: 0,
+          },
+          { month: '2025-10', gross: 0, withheld: 0, net: 0, interest: 2, interest_withheld: 0 },
         ],
         expected: [
           {

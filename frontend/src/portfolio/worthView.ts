@@ -7,6 +7,7 @@ import type {
   LedgerNetWorth,
 } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
+import type { StackPart } from './stack.ts';
 
 export type WorthGroup = LedgerNetWorth['parts'][number]['group'];
 
@@ -22,7 +23,6 @@ export const GROUPS: Record<WorthGroup, { name: string; colour: number }> = {
   mortgage: { name: 'Mortgage', colour: 6 },
   loans: { name: 'Loans', colour: 8 },
 };
-export const inkOf = (group: WorthGroup) => `var(--color-series-${String(GROUPS[group].colour)})`;
 
 /** One typed kind of asset. */
 export const ASSET_KINDS = ['real_estate', 'vehicle', 'lent', 'valuables', 'other'] as const;
@@ -35,32 +35,14 @@ export const valueOn = (worth: LedgerNetWorth, group: WorthGroup, i: number) =>
 export const totalOn = (worth: LedgerNetWorth, i: number) =>
   worth.parts.reduce((sum, p) => sum + (p.values.at(i) ?? 0), 0);
 
-/** Each part's band by day, one on the other: what is owned up from 0, what is owed down from it. */
-export function bandsOf(parts: LedgerNetWorth['parts'], days: number) {
-  const up = Array<number>(days).fill(0);
-  const down = Array<number>(days).fill(0);
-  return parts.map(({ group, values }) => {
-    const from = Array<number>(days);
-    const to = Array<number>(days);
-    values.forEach((v, i) => {
-      // A debt repaid stays on its side, at nothing.
-      const side = v < 0 || group === 'mortgage' || group === 'loans' ? down : up;
-      from[i] = side[i] ?? 0;
-      to[i] = (side[i] ?? 0) + v;
-      side[i] = to[i];
-    });
-    return { group, from, to };
-  });
-}
-
-/** The last day of the year before the last day's, or the first day there is. */
-export function yearStart(days: readonly string[]): number {
-  const year = (days.at(-1) ?? '').slice(0, 4);
-  return Math.max(
-    days.findLastIndex((d) => d < `${year}-01-01`),
-    0,
-  );
-}
+/** The parts for the chart, what is owed on its own side of 0. */
+export const partsOf = (worth: LedgerNetWorth): StackPart[] =>
+  worth.parts.map(({ group, values }) => ({
+    name: GROUPS[group].name,
+    ink: `var(--color-series-${String(GROUPS[group].colour)})`,
+    values,
+    owed: group === 'mortgage' || group === 'loans',
+  }));
 
 /** An asset as it is saved, to put it back after a delete. */
 export const assetIn = ({

@@ -77,6 +77,7 @@ TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
 DECISIONS = "/ledger/decisions"
 WORTH = "/ledger/net-worth"
+BY_DAY = "/ledger/allocation/days?dimension=holding"
 GROWN = "/ledger/performance?benchmark="
 A_DAY = "/ledger/day?day=2026-01-06"
 DAY_PAGE = "/day?day=2026-01-06"
@@ -892,7 +893,21 @@ def _good() -> dict[str, Any]:
                 "holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "tax": 500.0}],
             },
         ),
-        "/ledger/allocation": (200, {"total": SECRET_AMOUNT}),
+        "/ledger/allocation": (
+            200,
+            {
+                "total": SECRET_AMOUNT,
+                "dimensions": {"holding": [{"name": SECRET_SYMBOL, "value": SECRET_AMOUNT - 5.0}]},
+            },
+        ),
+        BY_DAY: (
+            200,
+            {
+                "days": ["2026-01-06"],
+                "groups": [{"name": SECRET_SYMBOL, "values": [SECRET_AMOUNT - 5.0]}],
+                "rest": {"name": "2 others", "values": [5.0]},
+            },
+        ),
         "/ledger/holdings": (
             200,
             {
@@ -2287,6 +2302,10 @@ CASES: list[tuple[str, Change, str, str]] = [
         "only up to",
     ),
     ("2344 [DH3]", _set(LUMI_BARS, to=(404, {})), "SKIP", "no daily bars of LUMI.TA"),
+    ("2357 [DH5]", _set(GROWN, "days", to=[]), "SKIP", "no transactions"),
+    ("2357 [DH5]", _set(BY_DAY, "days", to=[]), "FAIL", "not Performance's days"),
+    ("2357 [DH5]", _set(BY_DAY, "rest", to=None), "FAIL", "does not add up"),
+    ("2357 [DH5]", _set("/ledger/allocation", "dimensions", "holding", to=[]), "FAIL", "table's"),
     ("2351 [DH4]", _set(WORTH, "parts", to=[]), "SKIP", "has a value yet"),
     ("2351 [DH4]", _set(WORTH, "parts", 0, "values", to=[1.0]), "FAIL", "not Performance's value"),
     ("2351 [DH4]", _set(WORTH, "assets", to=[]), "FAIL", "are not the assets"),

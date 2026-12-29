@@ -18,6 +18,7 @@ import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
+import { IncomeChart } from './IncomeChart.tsx';
 import { COUNTRIES, money, nearSale, unitPrice, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -35,12 +36,19 @@ function byYear(months: LedgerIncome['months']) {
   const years = new Map<string, Sums>();
   for (const m of months) {
     const y = m.month.slice(0, 4);
-    const row = years.get(y) ?? { gross: 0, withheld: 0, net: 0, interest: 0 };
+    const row = years.get(y) ?? {
+      gross: 0,
+      withheld: 0,
+      net: 0,
+      interest: 0,
+      interest_withheld: 0,
+    };
     years.set(y, {
       gross: row.gross + m.gross,
       withheld: row.withheld + m.withheld,
       net: row.net + m.net,
       interest: row.interest + m.interest,
+      interest_withheld: row.interest_withheld + m.interest_withheld,
     });
   }
   return [...years.entries()].sort((a, b) => b[0].localeCompare(a[0]));
@@ -57,7 +65,14 @@ function Received({
   rows: readonly (readonly [string, Sums])[];
 }) {
   const interest = rows.some(([, r]) => r.interest !== 0);
-  const columns = ['Gross', 'Tax withheld', 'Net', ...(interest ? ['Interest, net'] : [])];
+  const taxed = rows.some(([, r]) => r.interest_withheld !== 0);
+  const columns = [
+    'Gross',
+    'Tax withheld',
+    'Net',
+    ...(interest ? ['Interest, net'] : []),
+    ...(taxed ? ['Tax withheld from it'] : []),
+  ];
   return (
     <table className={planner.table} aria-label={label}>
       <thead>
@@ -78,6 +93,7 @@ function Received({
             <td className={styles.num}>{ils(r.withheld)}</td>
             <td className={styles.num}>{ils(r.net)}</td>
             {interest && <td className={styles.num}>{ils(r.interest)}</td>}
+            {taxed && <td className={styles.num}>{ils(r.interest_withheld)}</td>}
           </tr>
         ))}
       </tbody>
@@ -102,6 +118,7 @@ export function IncomeTab() {
       <Warnings of={data?.warnings} />
       {data !== undefined && (
         <>
+          <IncomeChart income={data} />
           <section className={styles.section} aria-label="Dividends received">
             <h2 className={styles.heading}>Dividends received</h2>
             {data.months.length === 0 ? (

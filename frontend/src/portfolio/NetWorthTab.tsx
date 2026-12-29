@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { Fact } from '../api/explain.ts';
@@ -17,12 +17,13 @@ import { OtherAssets } from './OtherAssets.tsx';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
+import { SinceYearStart } from './SinceYearStart.tsx';
+import { StackChart } from './StackChart.tsx';
 import { TakenOff } from './TakenOff.tsx';
 import { useEmployer } from './useEmployer.ts';
 import { HOME_TAB, NO_APARTMENT, useNetWorth } from './useNetWorth.ts';
 import { useTaxKey } from './useTaxKey.ts';
-import { WorthChart } from './WorthChart.tsx';
-import { ASSET_KINDS, GROUPS, totalOn, valueOn, yearStart } from './worthView.ts';
+import { ASSET_KINDS, GROUPS, partsOf, totalOn, valueOn } from './worthView.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
 
@@ -72,44 +73,29 @@ const noTax = (tax: number): Fact => ({
   ],
 });
 
-/** What each part was at the year's start and is now (DH4). */
-function SinceYearStart({ worth }: { worth: LedgerNetWorth }) {
-  const start = yearStart(worth.days);
-  const rows = [
-    ...worth.parts.map((p) => ({
-      name: GROUPS[p.group].name,
-      then: valueOn(worth, p.group, start),
-      now: valueOn(worth, p.group, -1),
-    })),
-    { name: 'Net worth', then: totalOn(worth, start), now: totalOn(worth, -1) },
-  ];
+/** What it is made of by day, and what each part was at the year's start and is now (DH4). */
+function MadeOf({ worth }: { worth: LedgerNetWorth }) {
+  const { days } = worth;
+  const parts = useMemo(() => partsOf(worth), [worth]);
+  const total = useMemo(() => worth.days.map((_, i) => totalOn(worth, i)), [worth]);
   return (
-    <table className={`${planner.table} ${styles.pairs}`} aria-label="Net worth by its parts">
-      <thead>
-        <tr>
-          <th scope="col">Part</th>
-          <th scope="col" className={styles.num}>
-            {formatDay(worth.days[start] ?? '')}
-          </th>
-          <th scope="col" className={styles.num}>
-            {formatDay(worth.days.at(-1) ?? '')}
-          </th>
-          <th scope="col" className={styles.num}>
-            Change
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ name, then, now }, i) => (
-          <tr key={name} className={i === rows.length - 1 ? styles.total : undefined}>
-            <th scope="row">{name}</th>
-            <td className={styles.num}>{ils(then)}</td>
-            <td className={styles.num}>{ils(now)}</td>
-            <td className={styles.num}>{gainMoney(now - then, 'ILS')}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      <StackChart
+        title="What the net worth is made of"
+        label={`Net worth by its parts: ${ils(total.at(-1))} on ${formatDay(days.at(-1) ?? '')}`}
+        days={days}
+        parts={parts}
+        line={{ name: 'Net worth', values: total }}
+        text={ils}
+      />
+      <SinceYearStart
+        label="Net worth by its parts"
+        days={days}
+        rows={[...parts, { name: 'Net worth', values: total, total: true }]}
+        text={ils}
+        change={{ name: 'Change', text: (v) => gainMoney(v, 'ILS') }}
+      />
+    </>
   );
 }
 
@@ -300,8 +286,7 @@ export function NetWorthTab() {
                   Without the employer’s shares: the days you sold some are not recorded.
                 </p>
               )}
-              <WorthChart worth={worth} />
-              <SinceYearStart worth={worth} />
+              <MadeOf worth={worth} />
             </section>
           )}
         </>

@@ -528,6 +528,21 @@ draws it, with a mark at the target: a bar short of its mark is under its target
   its currency by the share the fund does not hedge.
 - The asset type and the sector come from the universe; a symbol with none is **Unclassified**.
 
+### Allocation over time
+
+Under the table, the same **By** on every day since your first transaction: **Percent** shows each group's share of the day,
+**Shekels** its value. The last day is the table's.
+
+![The allocation over time](img/portfolio-allocation-days.png)
+
+- The eight largest groups have a colour each, by their weight over all the days and today. The others are one area,
+  named by how many they are.
+- The table under it has each group on the last day of the year before, today, and the change: in percent, in points of
+  the whole. A price that rises moves a weight as a buy does.
+- A security's type and sector, and a fund's basket, are today's on every day: ChartLab keeps no earlier ones. Your
+  targets are not drawn for the same reason.
+- Drag across the chart to zoom, as in [every chart of the pages](learn:guide-chart#charts-on-the-pages).
+
 ### Exposure to your employer
 
 With [shares from your employer](#shares-from-your-employer), a table under the allocation shows how much of everything
@@ -710,8 +725,10 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 
 ![The Income & tax tab](img/portfolio-income.png)
 
+- **Income over time**: a chart of what came in, [below](#income-over-time).
 - **Dividends received**: gross, the tax withheld and the net, in shekels at each day's rate, by year (and **By
-  month**). Interest on cash, when the ledger has any, is in a column of its own (**Interest, net**).
+  month**). Interest on cash, when the ledger has any, is in a column of its own (**Interest, net**), and the tax
+  withheld from it beside it.
 - **Dividends expected**: only what the calendar knows, each announced dividend times today's units. The calendar's
   dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
 - **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
@@ -750,6 +767,18 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 
 - **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
   **Remove** takes it out.
+
+### Income over time
+
+The chart at the top of the tab has a bar for each **Month** or **Year**: what you received from dividends and from interest on
+cash together, and on top of it the tax that was withheld. A month with nothing has no bar.
+
+![Income over time](img/portfolio-income-months.png)
+
+- **Average month of the last 12**: dividends come once a quarter for the most part, so one month says little. The line is
+  the mean of 12 whole months, from the twelfth on, and stops before the month that is not over.
+- **Announced, before tax**: only dividends the calendar knows of, on the day they are paid (or on the ex date, when that day is
+  not known), times today's units. Nothing is guessed, and a Tel Aviv dividend is there only once you typed it.
 
 ## What it costs
 

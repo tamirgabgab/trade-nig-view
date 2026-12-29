@@ -303,8 +303,8 @@
   gap: var(--space-2);
 }
 
-/* DH4: the net worth by its parts, across the page. */
-.section > .worthChart {
+/* DH4 and DH5: what something is made of over time, across the page. */
+.section > .wideChart {
   max-width: none;
   margin-bottom: var(--space-3);
 }
@@ -318,12 +318,12 @@
 }
 
 /* A line of the page between two parts. */
-.worthBand {
+.band {
   stroke: var(--color-bg);
   stroke-width: 1;
 }
 
-.worthNet {
+.overLine {
   fill: none;
   stroke: var(--color-text-strong);
   stroke-width: 2;
@@ -347,10 +347,26 @@
   vertical-align: -1px;
 }
 
-.key .netKey {
+.key .lineKey {
   height: 2px;
   background: var(--color-text-strong);
   vertical-align: middle;
+}
+
+/* DH5: what was announced and is not here yet. */
+.ahead {
+  stroke: var(--color-series-1);
+}
+
+.hatch {
+  stroke: var(--color-series-1);
+  stroke-width: 3;
+}
+
+.key .aheadKey {
+  background: repeating-linear-gradient(45deg, var(--color-series-1) 0 2px, transparent 2px 4px);
+  outline: 1px solid var(--color-series-1);
+  outline-offset: -1px;
 }
 
 /* A typed amount: its day, the amount and its button on one line. */

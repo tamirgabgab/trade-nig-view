@@ -1,18 +1,18 @@
-import type { LedgerNetWorth } from '../api/ledger.ts';
-import { bandsOf, rowsProblem, yearStart } from './worthView.ts';
+import { bandsOf, yearStart } from './stack.ts';
+import { rowsProblem } from './worthView.ts';
 
 it('stacks what is owned up from 0 and what is owed down from it', () => {
-  const parts: LedgerNetWorth['parts'] = [
-    { group: 'portfolio', values: [10, -5] }, // an overdraft on the second day
-    { group: 'vehicle', values: [20, 20] },
-    { group: 'mortgage', values: [-7, -7] },
-    { group: 'loans', values: [-1, 0] },
+  const parts = [
+    { values: [10, -5] }, // an overdraft on the second day
+    { values: [20, 20] },
+    { values: [-7, -7], owed: true },
+    { values: [-1, 0], owed: true }, // repaid: it stays on its side, at nothing
   ];
   expect(bandsOf(parts, 2)).toEqual([
-    { group: 'portfolio', from: [0, 0], to: [10, -5] },
-    { group: 'vehicle', from: [10, 0], to: [30, 20] },
-    { group: 'mortgage', from: [0, -5], to: [-7, -12] },
-    { group: 'loans', from: [-7, -12], to: [-8, -12] },
+    { from: [0, 0], to: [10, -5] },
+    { from: [10, 0], to: [30, 20] },
+    { from: [0, -5], to: [-7, -12] },
+    { from: [-7, -12], to: [-8, -12] },
   ]);
 });
 

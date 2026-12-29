@@ -26,6 +26,7 @@ import {
   seedSales,
   seedYearEnd,
   taxYear,
+  seedIncome,
 } from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
 import { lineOf, watchMachine } from './machines.ts';
@@ -620,6 +621,25 @@ test('the chat proposes a paper agent’s variant', async ({ page }) => {
   await panel
     .getByRole('region', { name: /Claude's proposal/ })
     .screenshot(shot('chat-agent-variant'));
+});
+
+test('the portfolio’s charts over time (DH5)', async ({ page }) => {
+  await freshStart(page);
+  await seedIncome(page, await seedLedger(page));
+  try {
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await page.goto('/#/portfolio/allocation');
+    await page.reload();
+    const over = region.getByRole('region', { name: 'Allocation over time' });
+    await over.getByRole('table').waitFor();
+    await over.screenshot(shot('portfolio-allocation-days'));
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const income = region.getByRole('region', { name: 'Income over time' });
+    await income.getByRole('img').waitFor();
+    await income.screenshot(shot('portfolio-income-months'));
+  } finally {
+    await clearLedger(page);
+  }
 });
 
 test('the portfolio and a CSV import', async ({ page }) => {

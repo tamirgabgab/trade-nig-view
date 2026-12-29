@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab, reload } from './fixtures.ts';
-import { seedLedger } from './ledgerSeed.ts';
+import { seedIncome, seedLedger } from './ledgerSeed.ts';
 
 /** Phase DH's demo (docs/DH_PLAN.md) on the E2E data. `scripts/demo-videos DH` records it. */
 
@@ -417,6 +417,71 @@ test('the whole net worth: assets, loans and what it is made of (DH4)', async ({
       await expect(
         after.getByRole('columnheader', { name: 'Other assets less loans' }),
       ).toBeVisible();
+    },
+  );
+});
+
+test('the allocation over time and the income by month (DH5)', async ({ page }) => {
+  const account_id = await seedLedger(page);
+  await seedIncome(page, account_id);
+  await page.goto('/#/portfolio/allocation');
+  await reload(page);
+  const region = portfolio(page);
+  const over = region.getByRole('region', { name: 'Allocation over time' });
+
+  await demoStep(
+    page,
+    '2354',
+    'Allocation over time: each holding’s share of every day, and what changed since the year began; then the same in shekels',
+    async () => {
+      const table = over.getByRole('table', { name: /^Since the year began/ });
+      await expect(table.getByRole('row', { name: /^SPY/ })).toContainText('%');
+      await over.scrollIntoViewIfNeeded();
+      await over.getByRole('img').hover();
+      await expect(over).toContainText(/\d+\/\d+\/\d+ · .*SPY [\d.]+%/);
+      // The last day is the table's above.
+      const today = region.getByRole('table', { name: 'Allocation by holding', exact: true });
+      const weight = await today
+        .getByRole('row', { name: /^SPY/ })
+        .getByRole('cell')
+        .nth(1)
+        .innerText();
+      await expect(table.getByRole('row', { name: /^SPY/ }).getByRole('cell').nth(1)).toHaveText(
+        weight,
+      );
+      await over.getByRole('radio', { name: 'Shekels' }).click();
+      await expect(table.getByRole('row', { name: /^SPY/ })).toContainText('₪');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2355',
+    'By currency, the chart follows the table: how much of the money was in dollars',
+    async () => {
+      await region.getByRole('radio', { name: 'Currency' }).click();
+      await over.getByRole('radio', { name: 'Percent' }).click();
+      const table = over.getByRole('table', { name: 'Since the year began, by currency' });
+      await expect(table.getByRole('row', { name: /^USD/ })).toContainText('%');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2356',
+    'Income & tax: the dividends and the interest by month, the tax withheld on top, the average month as a line; then by year',
+    async () => {
+      await region.getByRole('tab', { name: 'Income & tax' }).click();
+      const chart = region.getByRole('region', { name: 'Income over time' });
+      await expect(chart.locator('[data-bar="2026-06"] rect')).toHaveCount(2);
+      await expect(chart).toContainText('Average month of the last 12');
+      await chart.scrollIntoViewIfNeeded();
+      await chart.locator('[data-bar="2026-06"] rect').first().hover();
+      await expect(chart).toContainText(
+        /06\/2026 · Received ₪[\d,.]+ \(dividends .* interest ₪76.50\)/,
+      );
+      await chart.getByRole('radio', { name: 'Year' }).click();
+      await expect(chart.locator('[data-bar="2025"] rect')).toHaveCount(2);
     },
   );
 });

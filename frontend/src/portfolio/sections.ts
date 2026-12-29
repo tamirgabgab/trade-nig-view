@@ -20,6 +20,7 @@ export const PORTFOLIO_SECTIONS: readonly (readonly [PageTab<'portfolio'>, strin
   ['decisions', 'Skill or luck', 'alpha t statistic evidence'],
   ['decisions', 'Gains and losses sold', 'disposition effect sales readily'],
   ['decisions', 'After each sale', 'past sales price since'],
+  ['allocation', 'Allocation over time', 'weights history drift chart'],
   ['allocation', 'Rebalancing plan', 'rebalance targets new money orders'],
   ['allocation', 'Exposure to your employer', 'concentration salary'],
   ['risk', 'Rules', 'warning rules concentration limits'],
@@ -33,6 +34,7 @@ export const PORTFOLIO_SECTIONS: readonly (readonly [PageTab<'portfolio'>, strin
   ['stress', 'Stand-ins', 'young holding proxy'],
   ['stress', 'A shock', 'month spy drop'],
   ['stress', 'Losing an amount', 'reverse stress would lose this much'],
+  ['income', 'Income over time', 'dividends interest by month chart'],
   ['income', 'Dividends received', 'income yield'],
   ['income', 'Dividends expected', 'income yield next 12 months'],
   ['income', 'Tax by year', 'capital gains tax years surtax'],
@@ -41,4 +43,6 @@ export const PORTFOLIO_SECTIONS: readonly (readonly [PageTab<'portfolio'>, strin
   ['income', "Funds' yearly fees", 'expense ratio ter etf management fee'],
   ['income', 'What it costs', 'commissions fees costs spread'],
   ['income', 'Securities and their issuers', 'issuer isin country'],
+  ['worth', 'Other assets', 'car vehicle gold real estate money lent'],
+  ['worth', 'Loans', 'debt bank balance mortgage'],
 ];

@@ -1032,6 +1032,30 @@ def _net_worth(api: Api) -> str:
     return "the portfolio's part is Performance's, and the assets and the loans add up to theirs"
 
 
+def _allocation_days(api: Api) -> str:
+    """In every dimension the allocation's last day is its table, and each day adds up to
+    Performance's value."""
+    table = private(api, "/ledger/allocation", "Allocation")["dimensions"]
+    whole = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    if not whole["days"]:
+        raise Skip("the ledger has no transactions: nothing to allocate")
+    for dimension, rows in table.items():
+        got = private(api, f"/ledger/allocation/days?dimension={dimension}", "Allocation over time")
+        groups = [*got["groups"], *([got["rest"]] if got["rest"] else [])]
+        need(got["days"] == whole["days"], f"by {dimension}: not Performance's days")
+        sums = [sum(day) for day in zip(*(g["values"] for g in groups), strict=True)]
+        need(
+            all(abs(a - b) <= 1 for a, b in zip(sums, whole["value"], strict=True)),
+            f"by {dimension}: a day does not add up to Performance's value",
+        )
+        now = {r["name"]: r["value"] for r in rows}
+        need(
+            all(abs(g["values"][-1] - now.get(g["name"], 0.0)) <= 1 for g in got["groups"]),
+            f"by {dimension}: the last day is not the table's",
+        )
+    return f"{len(table)} dimensions: every day is Performance's value, the last one the table's"
+
+
 def _tax_years(api: Api) -> str:
     view = private(api, "/ledger/income", "Income & tax")
     if not view["securities"]:
@@ -2714,6 +2738,7 @@ CHECKS: list[Check] = [
     Check("2339 [DH2]", "the portfolio's screens asked again", _asked_again),
     Check("2344 [DH3]", "Tel Aviv's holidays against its bars", _tel_aviv_closed),
     Check("2351 [DH4]", "Net worth's parts against the accounts and the lists", _net_worth),
+    Check("2357 [DH5]", "The allocation by day against its table", _allocation_days),
 ]
 
 

@@ -266,3 +266,27 @@ export async function seedEmployer(page: Page): Promise<void> {
     if (!saved.ok()) throw new Error(await saved.text());
   }
 }
+
+/** Two holdings bought months apart, two years of dividends and an interest (DH5). */
+export async function seedIncome(page: Page, account_id: number): Promise<void> {
+  const usd = { account_id, currency: 'USD' };
+  for (const row of [
+    { ...usd, kind: 'deposit', amount: 20_000, day: '2025-03-03' },
+    { ...usd, kind: 'buy', symbol: 'SPY', units: 60, price: 120, day: '2025-03-04' },
+    { ...usd, kind: 'buy', symbol: 'MSFT', units: 30, price: 200, day: '2025-09-02' },
+    ...['2025', '2026'].flatMap((year) =>
+      ['03-14', '06-13', '09-12'].map((day) => ({
+        ...usd,
+        kind: 'dividend',
+        symbol: 'SPY',
+        amount: 80,
+        tax: 20,
+        day: `${year}-${day}`,
+      })),
+    ),
+    { account_id, currency: 'ILS', kind: 'interest', amount: 90, tax: 13.5, day: '2026-06-30' },
+  ]) {
+    const made = await page.request.post('/api/ledger/transactions', { data: row });
+    if (!made.ok()) throw new Error(await made.text());
+  }
+}
