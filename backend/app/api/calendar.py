@@ -58,13 +58,20 @@ class CalendarEventOut(BaseModel):
     )
 
 
+class CalendarKnown(BaseModel):
+    """The days a kind of event is known for: outside them an empty day says nothing."""
+
+    start: str
+    end: str
+
+
 class CalendarResponse(BaseModel):
     events: list[CalendarEventOut] = Field(description="Oldest first")
     pending: list[str] = Field(
         description="Symbols whose dividends, splits or earnings were not read today: asked now"
     )
-    until: dict[EventKind, str] = Field(
-        description="The last day a kind known ahead is known for: none after it says nothing"
+    known: dict[EventKind, CalendarKnown] = Field(
+        description="Of the kinds that come from a calendar or a published schedule"
     )
 
 
@@ -127,7 +134,11 @@ def get_calendar(
             )
             for e in found
         ],
-        until={k: d.isoformat() for k, d in store.until().items() if k in wanted},
+        known={
+            k: CalendarKnown(start=first.isoformat(), end=last.isoformat())
+            for k, (first, last) in store.known().items()
+            if k in wanted
+        },
         pending=[] if refresher is None else refresher.pending(infos),
     )
 

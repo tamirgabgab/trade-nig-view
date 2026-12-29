@@ -114,6 +114,7 @@ const DAY: Day = {
     },
   ],
   calendar: [],
+  calendar_known: { us_macro: { start: '2027-01-01', end: '2027-12-31' } },
   headlines: [
     {
       id: 5,
@@ -236,6 +237,7 @@ test('the portfolio first, then each part in its place, what came later folded l
 
   const events = await card('Events and headlines');
   expect(events).toHaveTextContent('Not downloaded for this day: VOO.');
+  expect(events).toHaveTextContent('US macro: known from 01/01/2027 to 31/12/2027.');
   expect(within(events).getByRole('link', { name: 'Apple does a thing' })).toHaveAttribute(
     'rel',
     'noopener noreferrer',

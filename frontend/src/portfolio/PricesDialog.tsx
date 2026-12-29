@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   useDeletePrice,
@@ -45,6 +45,10 @@ export function PricesDialog({
   const back = () => {
     setFromFile(false);
   };
+  // Back from the file its button is gone, and with it the focus the dialog's Esc and Tab need.
+  useEffect(() => {
+    if (!fromFile) first.current?.focus();
+  }, [fromFile]);
 
   return (
     <ModalShell

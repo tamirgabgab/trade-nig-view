@@ -203,12 +203,17 @@ def _all_tase_days_off() -> tuple[DayOff, ...]:
     closes: pd.Series = calendar.schedule["close"].dt.tz_convert(TIMEZONES["tase"])
     at = closes.dt.strftime("%H:%M")
     index = pd.DatetimeIndex(closes.index)
-    usual = at.groupby([index.year, index.day_of_week]).transform(lambda x: x.mode()[0])
+    # The usual close of a weekday in a year is its commonest.
+    usual = at.groupby([index.year, index.day_of_week]).transform(_commonest)
     for stamp, close in at[at < usual].items():
         out.append(
             DayOff(pd.Timestamp(str(stamp)).date(), "early_close", "Early close", str(close))
         )
     return tuple(sorted(out, key=lambda d: d.day))
+
+
+def _commonest(values: pd.Series) -> str:
+    return str(values.mode().iloc[0])
 
 
 def tase_days_off(start: date, end: date) -> list[DayOff]:

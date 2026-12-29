@@ -810,7 +810,7 @@ def _good() -> dict[str, Any]:
                     {"date": "2026-04-22", "source": "tase"},
                     {"date": "2026-07-03", "source": "nyse"},
                 ],
-                "until": {"us_macro": "2999-12-31"},
+                "known": {"us_macro": {"start": "2027-01-01", "end": "2999-12-31"}},
             },
         ),
         LUMI_BARS: (
@@ -2266,7 +2266,12 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2335 [DH1]", _set("/backups", "plain", to=3), "FAIL", "3 older copies are not encrypted"),
     ("2344 [DH3]", _set(LUMI_BARS, "bars", 1, "volume", to=5), "FAIL", "traded on 2026-04-22"),
     ("2344 [DH3]", _set("/calendar", "events", to=[]), "FAIL", "no holiday of Tel Aviv"),
-    ("2344 [DH3]", _set("/calendar", "until", "us_macro", to="2026-01-01"), "FAIL", "only up to"),
+    (
+        "2344 [DH3]",
+        _set("/calendar", "known", "us_macro", "end", to="2026-01-01"),
+        "FAIL",
+        "only up to",
+    ),
     ("2344 [DH3]", _set(LUMI_BARS, to=(404, {})), "SKIP", "no daily bars of LUMI.TA"),
     ("2339 [DH2]", _set(OVERVIEW, "accounts", to={}), "SKIP", "the ledger has no account"),
     ("2339 [DH2]", _set(VAR, to=_restless()), "FAIL", "another answer each time"),

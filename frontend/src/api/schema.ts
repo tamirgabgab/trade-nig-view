@@ -10643,6 +10643,16 @@ export interface components {
              */
             read_on?: string | null;
         };
+        /**
+         * CalendarKnown
+         * @description The days a kind of event is known for: outside them an empty day says nothing.
+         */
+        CalendarKnown: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+        };
         /** CalendarResponse */
         CalendarResponse: {
             /**
@@ -10656,11 +10666,11 @@ export interface components {
              */
             pending: string[];
             /**
-             * Until
-             * @description The last day a kind known ahead is known for: none after it says nothing
+             * Known
+             * @description Of the kinds that come from a calendar or a published schedule
              */
-            until: {
-                [key: string]: string;
+            known: {
+                [key: string]: components["schemas"]["CalendarKnown"];
             };
         };
         /** Calibration */
@@ -12724,6 +12734,13 @@ export interface components {
             accounts: components["schemas"]["DayAccount"][];
             /** Calendar */
             calendar: components["schemas"]["CalendarEventOut"][];
+            /**
+             * Calendar Known
+             * @description As the calendar's: a day outside a kind's says nothing of it
+             */
+            calendar_known: {
+                [key: string]: components["schemas"]["CalendarKnown"];
+            };
             /**
              * Headlines
              * @description Of what was held and of the movers, the newest first

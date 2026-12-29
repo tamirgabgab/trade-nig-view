@@ -28,10 +28,11 @@ import {
   eventText,
   KIND_NAMES,
   monthsAhead,
+  monthEnd,
   monthWeeks,
   shiftMonth,
   sourceText,
-  unknownAfter,
+  unknownDays,
 } from './events.ts';
 
 type Mode = 'month' | 'agenda';
@@ -123,7 +124,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
   }, [events]);
   const inMonth = events.filter((e) => e.date.startsWith(month));
   const pending = query.data?.pending ?? [];
-  const unknown = unknownAfter(query.data?.until ?? {}, `${month}-31`);
+  const unknown = unknownDays(query.data?.known ?? {}, `${month}-01`, monthEnd(month), kinds);
 
   const actions = (
     <>

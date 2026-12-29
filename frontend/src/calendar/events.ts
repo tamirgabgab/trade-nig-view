@@ -97,6 +97,10 @@ export function shiftMonth(month: string, by: number): string {
   return iso(new Date(Date.UTC(y, m - 1 + by, 1))).slice(0, 7);
 }
 
+/** The last day of `month` ('YYYY-MM'). */
+export const monthEnd = (month: string) =>
+  iso(new Date(Date.parse(`${shiftMonth(month, 1)}-01`) - 86_400_000));
+
 /** The day `months` after `day` ('YYYY-MM-DD'): the 28th at most, so no month is short of it. */
 export function monthsAhead(day: string, months: number): string {
   return `${shiftMonth(day.slice(0, 7), months)}-${String(Math.min(Number(day.slice(8)), 28)).padStart(2, '0')}`;
@@ -122,13 +126,19 @@ export function monthWeeks(month: string): string[][] {
   return weeks;
 }
 
-/** What the calendar does not know of the days up to `last`: the kinds whose dates end before it. */
-export function unknownAfter(until: CalendarResponse['until'], last: string): string | null {
+/** What the calendar does not know of the days `first` to `last`: the kinds whose dates begin after
+ *  or end before some of them. */
+export function unknownDays(
+  known: CalendarResponse['known'],
+  first: string,
+  last: string,
+  kinds: ReadonlySet<EventKind> = new Set(EVENT_KINDS),
+): string | null {
   const short = EVENT_KINDS.flatMap((kind) => {
-    const day = until[kind];
-    return day !== undefined && day < last
-      ? [`${KIND_NAMES[kind]}: known up to ${formatDay(day)}`]
+    const days = known[kind];
+    return days !== undefined && kinds.has(kind) && (first < days.start || last > days.end)
+      ? [`${KIND_NAMES[kind]}: known from ${formatDay(days.start)} to ${formatDay(days.end)}`]
       : [];
   });
-  return short.length === 0 ? null : `${short.join('; ')}. An empty day after it says nothing.`;
+  return short.length === 0 ? null : `${short.join('; ')}. A day outside says nothing of them.`;
 }

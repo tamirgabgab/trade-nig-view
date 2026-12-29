@@ -47,7 +47,13 @@ from app.data.earnings import EarningsDate, When, stored
 from app.data.providers.alpaca import serves
 from app.data.providers.alpaca_stream import alpaca_symbol
 from app.data.providers.yahoo import Report
-from app.data.trading_calendar import days_off_until, nyse_days_off, tase_days_off
+from app.data.trading_calendar import (
+    NYSE_FROM,
+    DayOff,
+    days_off_until,
+    nyse_days_off,
+    tase_days_off,
+)
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
@@ -91,10 +97,12 @@ class CalendarEvent:
 
 @dataclass(frozen=True, slots=True)
 class Schedule:
-    """The events of a published schedule kept in a file, and the last day it covers."""
+    """The events of a published schedule kept in a file, and the days it covers (a file with no
+    event covers none)."""
 
-    events: tuple[CalendarEvent, ...] = ()
-    until: date | None = None
+    events: tuple[CalendarEvent, ...]
+    first: date
+    until: date
 
 
 def to_json(event: CalendarEvent) -> dict[str, Any]:
@@ -142,14 +150,15 @@ def boi_decisions(path: Path) -> Schedule:
         tuple(
             CalendarEvent(d, "boi_rate", "boi", None, title, time=at, read_on=read_on) for d in days
         ),
-        days[-1] if days else None,
+        date(days[0].year, 1, 1),
+        days[-1],
     )
 
 
 def macro_events(path: Path) -> Schedule:
-    """The United States' releases of ``path`` (ValueError: ``_dates``, or one past ``until``)."""
+    """The United States' releases of ``path`` (ValueError: ``_dates``, or one outside its days)."""
     doc = tomllib.loads(path.read_text(encoding="utf-8"))
-    until, read_on = (date.fromisoformat(str(doc[k])) for k in ("until", "read_on"))
+    first, until, read_on = (date.fromisoformat(str(doc[k])) for k in ("from", "until", "read_on"))
     out = [
         CalendarEvent(
             d, "us_macro", r["source"], None, str(r["title"]), time=str(r["time"]), read_on=read_on
@@ -157,9 +166,9 @@ def macro_events(path: Path) -> Schedule:
         for r in doc["release"]
         for d in _dates(path, r)
     ]
-    if any(e.day > until for e in out):
-        raise ValueError(f"{path.name}: a date after {until}")
-    return Schedule(tuple(out), until)
+    if any(not first <= e.day <= until for e in out):
+        raise ValueError(f"{path.name}: a date outside {first} to {until}")
+    return Schedule(tuple(out), first, until)
 
 
 def tax_dates(start: date, end: date) -> list[CalendarEvent]:
@@ -248,15 +257,14 @@ class CalendarStore:
         self._cache, self._earnings, self._offline = cache, earnings, offline
         self._boi, self._macro = boi, macro
 
-    def until(self) -> dict[EventKind, date]:
-        """The last day each kind that is known ahead is known for: past it, an empty day says
-        nothing."""
-        last: dict[EventKind, date | None] = {
-            "holiday": days_off_until(),
-            "boi_rate": self._boi.until,
-            "us_macro": self._macro.until,
+    def known(self) -> dict[EventKind, tuple[date, date]]:
+        """The first and the last day each kind that comes from a calendar or a schedule is known
+        for: outside them an empty day says nothing."""
+        return {
+            "holiday": (NYSE_FROM, days_off_until()),
+            "boi_rate": (self._boi.first, self._boi.until),
+            "us_macro": (self._macro.first, self._macro.until),
         }
-        return {k: d for k, d in last.items() if d is not None}
 
     def events(
         self, start: date, end: date, symbols: Sequence[str], kinds: Iterable[str]
@@ -266,11 +274,14 @@ class CalendarStore:
         wanted = set(kinds)
         out: list[CalendarEvent] = []
         if wanted & {"holiday", "early_close"}:
-            exchanges = (("nyse", nyse_days_off), ("tase", tase_days_off))
+            closed: dict[EventSource, list[DayOff]] = {
+                "nyse": nyse_days_off(start, end),
+                "tase": tase_days_off(start, end),
+            }
             out += [
                 CalendarEvent(d.day, d.kind, source, None, d.name, time=d.close)
-                for source, days_off in exchanges
-                for d in days_off(start, end)
+                for source, days in closed.items()
+                for d in days
             ]
         out += [*self._boi.events, *self._macro.events]
         out += tax_dates(start, end)

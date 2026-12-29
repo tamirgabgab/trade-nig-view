@@ -8,17 +8,27 @@ user says it for each file, and :func:`far` finds a unit that does not fit what 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from statistics import median
 
 from app.ledger.book import LedgerError
-from app.ledger.csv_import import Table, day_of, decimal_comma, number, table
+from app.ledger.csv_import import (
+    MAX_ROWS,
+    Table,
+    day_of,
+    decimal_comma,
+    number,
+    rows_of,
+    table,
+)
 
 #: A file's prices this many times those known, or more, are in another unit (agorot are 100).
 FAR = 30.0
 _DAY_WORDS = ("date", "day", "תאריך")
 _PRICE_WORDS = ("close", "price", "nav", "שער", "מחיר")
+#: A column of these is not the day's price, whatever else its name says.
+_NOT_PRICE = ("change", "%", "prev", "שינוי", "קודם", "אחוז")
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,24 +60,33 @@ def _is_number(text: str) -> bool:
 
 
 def read(content: bytes) -> Table:
-    """The file's table. One that starts with its first price has no header: its columns are named
-    by their place. Raises LedgerError."""
-    found = table(content)
-    first = found.headers
+    """The file's table. One that starts with a price has no header: its columns are named by
+    their place. Raises LedgerError."""
+    rows, encoding, delimiter = rows_of(content)
+    body = [(n, r) for n, r in enumerate(rows, start=1) if any(c.strip() for c in r)]
+    first = body[0][1] if body else []
     if not (any(map(_is_day, first)) and any(map(_is_number, first))):
-        return found
-    # ``csv_import`` took the first row for the header; its line is the one before the body's.
+        return table(content)
+    if len(body) > MAX_ROWS:
+        raise LedgerError(f"The file has more than {MAX_ROWS} rows")
     names = [f"Column {n}" for n in range(1, len(first) + 1)]
-    line = found.body[0][0] - 1 if found.body else 1
-    return replace(found, headers=names, body=[(line, first), *found.body])
+    return Table(encoding, delimiter, names, body)
 
 
 def guess(found: Table) -> tuple[str | None, str | None]:
-    """The headers of the day and of the price: by their words, else by the first row's cells."""
+    """The headers of the day and of the price: by their words (the word alone before one within
+    others), else by the first row's cells."""
 
     def named(words: Sequence[str], but: str | None = None) -> str | None:
-        headers = [h for h in found.headers if h != but]
-        return next((h for w in words for h in headers if w in h.lower()), None)
+        headers = {h: h.lower() for h in found.headers if h != but}
+        alone = (h for w in words for h, low in headers.items() if low == w)
+        within = (
+            h
+            for w in words
+            for h, low in headers.items()
+            if w in low and not any(x in low for x in _NOT_PRICE)
+        )
+        return next(alone, None) or next(within, None)
 
     cells = dict(zip(found.headers, found.body[0][1], strict=False)) if found.body else {}
     day = named(_DAY_WORDS) or next((h for h, c in cells.items() if _is_day(c)), None)
@@ -86,7 +105,10 @@ def parse(
     if missing:
         raise LedgerError(f"The file has no column {', '.join(missing)}")
     at_day, at_price = found.headers.index(day), found.headers.index(price)
-    comma = decimal_comma(found, [at_price])
+    # With no comma at all in the column its dots are decimal: 101.123 is a fund's price.
+    comma = decimal_comma(found, [at_price]) and any(
+        "," in r[at_price] for _, r in found.body if at_price < len(r)
+    )
     seen: dict[date, float] = {}
     out: list[PriceRow] = []
     for line, cells in found.body:

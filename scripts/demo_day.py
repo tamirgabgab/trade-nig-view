@@ -308,7 +308,7 @@ def _tel_aviv_closed(api: Api) -> str:
     now = str(datetime.now(UTC).date())
     asked = f"start=2026-01-05&end={now}&symbols={q(TASE_STOCK)}&kinds=holiday&kinds=us_macro"
     found = api.get(f"/calendar?{asked}")
-    until = found["until"]["us_macro"]
+    until = found["known"]["us_macro"]["end"]
     need_data(api, until > now, f"the US releases are known only up to {until}: renew their file")
     status, got = api.answer("GET", f"/bars?symbol={q(TASE_STOCK)}&interval=1D&limit=50000")
     traded = {str(b["time"]) for b in got["bars"] if b["volume"] > 0} if status < 400 else set()  # noqa: PLR2004

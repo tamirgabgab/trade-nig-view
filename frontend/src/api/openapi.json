@@ -27146,6 +27146,25 @@
         ],
         "title": "CalendarEventOut"
       },
+      "CalendarKnown": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "CalendarKnown",
+        "description": "The days a kind of event is known for: outside them an empty day says nothing."
+      },
       "CalendarResponse": {
         "properties": {
           "events": {
@@ -27164,9 +27183,9 @@
             "title": "Pending",
             "description": "Symbols whose dividends, splits or earnings were not read today: asked now"
           },
-          "until": {
+          "known": {
             "additionalProperties": {
-              "type": "string"
+              "$ref": "#/components/schemas/CalendarKnown"
             },
             "propertyNames": {
               "enum": [
@@ -27181,15 +27200,15 @@
               ]
             },
             "type": "object",
-            "title": "Until",
-            "description": "The last day a kind known ahead is known for: none after it says nothing"
+            "title": "Known",
+            "description": "Of the kinds that come from a calendar or a published schedule"
           }
         },
         "type": "object",
         "required": [
           "events",
           "pending",
-          "until"
+          "known"
         ],
         "title": "CalendarResponse"
       },
@@ -31467,6 +31486,26 @@
             "type": "array",
             "title": "Calendar"
           },
+          "calendar_known": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CalendarKnown"
+            },
+            "propertyNames": {
+              "enum": [
+                "holiday",
+                "early_close",
+                "earnings",
+                "dividend",
+                "split",
+                "boi_rate",
+                "us_macro",
+                "tax_date"
+              ]
+            },
+            "type": "object",
+            "title": "Calendar Known",
+            "description": "As the calendar's: a day outside a kind's says nothing of it"
+          },
           "headlines": {
             "items": {
               "$ref": "#/components/schemas/DayHeadline"
@@ -31501,6 +31540,7 @@
           "later",
           "accounts",
           "calendar",
+          "calendar_known",
           "headlines",
           "no_headlines"
         ],

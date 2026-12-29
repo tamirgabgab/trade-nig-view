@@ -66,6 +66,8 @@ REQUIRED: tuple[Field_, ...] = ("day", "kind")
 MAX_BYTES = 2_000_000
 MAX_ROWS = 5000
 DELIMITERS = ",;\t|"
+#: How an .xlsx (a zip) and an .xls begin.
+_EXCEL = (b"PK\x03\x04", b"\xd0\xcf\x11\xe0")
 MINUS = "\u2212"
 #: A date's parts, a year written in full, and a two-digit year below this is 20xx.
 DATE_PARTS, FULL_YEAR, PIVOT = 3, 4, 70
@@ -235,16 +237,29 @@ def _header_index(rows: list[list[str]], line: int | None) -> int:
     return next((i for i, n in enumerate(words) if n == most), 0)
 
 
+def rows_of(content: bytes) -> tuple[list[list[str]], str, str]:
+    """The file's rows, its encoding and its delimiter. Raises LedgerError for a file it cannot
+    read at all."""
+    if len(content) > MAX_BYTES:
+        raise LedgerError(f"The file is larger than {MAX_BYTES // 1_000_000} MB")
+    if content.startswith(_EXCEL):
+        raise LedgerError("This is an Excel file: save it as CSV first")
+    try:
+        text, encoding = decode(content)
+        delimiter = delimiter_of(text)
+        # newline=None: an old Mac's lines end with a carriage return alone.
+        rows = list(csv.reader(io.StringIO(text, newline=None), delimiter=delimiter))
+    except (csv.Error, UnicodeDecodeError) as exc:
+        raise LedgerError("This is not a CSV file: save it as CSV first") from exc
+    if not rows:
+        raise LedgerError("The file is empty")
+    return rows, encoding, delimiter
+
+
 def table(content: bytes, header_line: int | None = None) -> Table:
     """The file's headers and its non-empty data rows with their line numbers. Raises
     LedgerError for a file it cannot read at all."""
-    if len(content) > MAX_BYTES:
-        raise LedgerError(f"The file is larger than {MAX_BYTES // 1_000_000} MB")
-    text, encoding = decode(content)
-    delimiter = delimiter_of(text)
-    rows = list(csv.reader(io.StringIO(text), delimiter=delimiter))
-    if not rows:
-        raise LedgerError("The file is empty")
+    rows, encoding, delimiter = rows_of(content)
     at = _header_index(rows, header_line)
     if at >= len(rows):
         raise LedgerError(f"The file has no line {at + 1}")

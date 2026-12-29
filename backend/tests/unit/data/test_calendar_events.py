@@ -182,14 +182,15 @@ def test_the_macro_file_has_five_releases_on_weekdays_at_new_yorks_times() -> No
     ("dates", "why"),
     [
         ('["2027-02-01", "2027-01-01"]', "sorted"),
-        ('["2028-01-05"]', "after 2027-12-31"),
+        ('["2028-01-05"]', "outside 2027-01-01 to 2027-12-31"),
+        ('["2026-12-31"]', "outside"),
         ('["2027-02-30"]', "Invalid|out of range"),
     ],
 )
 def test_a_bad_macro_file_fails(tmp_path: Path, dates: str, why: str) -> None:
     path = tmp_path / "macro.toml"
     path.write_text(
-        'read_on = "2026-12-29"\nuntil = "2027-12-31"\n[[release]]\n'
+        'read_on = "2026-12-29"\nfrom = "2027-01-01"\nuntil = "2027-12-31"\n[[release]]\n'
         f'title = "US CPI"\nsource = "bls"\ntime = "08:30"\ndates = {dates}\n'
     )
     with pytest.raises(ValueError, match=why):

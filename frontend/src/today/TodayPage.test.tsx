@@ -281,6 +281,20 @@ describe('the year-end line (RM2)', () => {
   });
 });
 
+test('a release says its time, as in the calendar (DH3)', async () => {
+  const release = {
+    date: '2027-01-13',
+    kind: 'us_macro',
+    title: 'US CPI',
+    time: '08:30',
+    source: 'bls',
+    symbol: null,
+  };
+  stubApi({ '/api/today': { body: { ...DAY, calendar: [release] } } });
+  renderWithQuery(<TodayPage className={undefined} />);
+  expect(await screen.findByText('US CPI, 08:30 NY')).toBeInTheDocument();
+});
+
 test('an empty day says so', async () => {
   stubApi({});
   renderWithQuery(<TodayPage className={undefined} />);

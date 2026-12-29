@@ -16,7 +16,7 @@ import { openOnChart } from '../components/openOnChart.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
-import { eventText } from '../calendar/events.ts';
+import { eventText, unknownDays } from '../calendar/events.ts';
 import { KIND_LABELS, money, unitsText } from '../portfolio/ledgerView.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Row } from '../today/Row.tsx';
@@ -140,6 +140,7 @@ function Did({ data, transactions, failed }: { data: Day } & Transactions) {
 
 function Events({ data }: { data: Day }) {
   const session = data.markets.some((m) => m.name === 'New York' && m.open);
+  const unknown = unknownDays(data.calendar_known, data.day, data.day);
   return (
     <>
       {data.calendar.length === 0 ? (
@@ -159,6 +160,7 @@ function Events({ data }: { data: Day }) {
           ))}
         </ul>
       )}
+      {unknown !== null && <p className={styles.note}>{unknown}</p>}
       {data.headlines.length > 0 && (
         <>
           <h3 className={styles.sub}>Headlines</h3>

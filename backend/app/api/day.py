@@ -33,7 +33,13 @@ from app.api.accounts import (
     _taken,  # pyright: ignore[reportPrivateUsage]
 )
 from app.api.agents import Desk, get_desk
-from app.api.calendar import FIRST, CalendarEventOut, InvalidWindowError, get_calendar
+from app.api.calendar import (
+    FIRST,
+    CalendarEventOut,
+    CalendarKnown,
+    InvalidWindowError,
+    get_calendar,
+)
 from app.api.deps import (
     get_backfill,
     get_bar_service,
@@ -58,6 +64,7 @@ from app.api.today import FIRED_KINDS, MOVERS, AccountFill, ClosedDecision
 from app.api.watchlists import list_watchlists
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
+from app.data.calendar_events import EventKind
 from app.data.news_service import NewsService
 from app.data.providers.alpaca import serves
 from app.data.trading_calendar import nyse_hours, sessions, tel_aviv_days
@@ -147,6 +154,9 @@ class DayResponse(BaseModel):
     later: list[LaterDecision]
     accounts: list[DayAccount] = Field(description="The paper accounts that traded")
     calendar: list[CalendarEventOut]
+    calendar_known: dict[EventKind, CalendarKnown] = Field(
+        description="As the calendar's: a day outside a kind's says nothing of it"
+    )
     headlines: list[DayHeadline] = Field(
         description="Of what was held and of the movers, the newest first"
     )
@@ -389,6 +399,7 @@ def get_day(
         _number(today),
         [*exchanges.values(), np.array(sorted(own), dtype=np.int64)],
     )
+    dated = get_calendar(request.app.state.calendar, None, universe, watchlists, day, day)
     return DayResponse(
         day=day,
         previous=None if previous is None or previous < FIRST else previous,
@@ -411,9 +422,8 @@ def get_day(
         closed=closed,
         later=later,
         accounts=_traded(desk, day, on),
-        calendar=get_calendar(
-            request.app.state.calendar, None, universe, watchlists, day, day
-        ).events,
+        calendar=dated.events,
+        calendar_known=dated.known,
         headlines=headlines,
         no_headlines=no_headlines,
     )

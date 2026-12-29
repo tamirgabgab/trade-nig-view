@@ -12,6 +12,7 @@
 #     is not here. Each date is tentative until the meeting before it.
 # A release may move (a government shutdown moved several in 2025 and 2026).
 read_on = "2026-12-29"
+from = "2027-01-01"
 until = "2027-12-31"
 
 [[release]]

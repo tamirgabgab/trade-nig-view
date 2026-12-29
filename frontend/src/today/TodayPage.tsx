@@ -10,6 +10,7 @@ import {
 import { useSymbols } from '../api/market.ts';
 import { POLL_MS, useToday, type Today } from '../api/today.ts';
 import { Button } from '../components/Button.tsx';
+import { eventText } from '../calendar/events.ts';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
@@ -238,7 +239,7 @@ function Blocks({ day, session }: { day: Today; session: ReactNode }) {
             else chart(e.symbol);
           }}
         >
-          <span className={styles.main}>{e.title}</span>
+          <span className={styles.main}>{eventText(e)}</span>
           <span className={styles.muted}>{formatDay(e.date)}</span>
         </Row>
       )),

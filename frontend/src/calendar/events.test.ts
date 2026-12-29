@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { CalendarEvent } from '../api/calendar.ts';
 import {
   eventText,
+  monthEnd,
   monthWeeks,
   shiftMonth,
   sourceText,
   splitText,
   monthsAhead,
-  unknownAfter,
+  unknownDays,
 } from './events.ts';
 
 const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
@@ -121,11 +122,24 @@ describe('the days off of both exchanges and the US releases (DH3)', () => {
     expect(eventText(cpi)).toBe('US CPI, 08:30 NY');
     expect(sourceText(cpi)).toBe('BLS, read 29/12/2026, may move');
   });
-  it('says what is not known of the days shown', () => {
-    const until = { us_macro: '2027-12-31', boi_rate: '2028-04-03' };
-    expect(unknownAfter(until, '2027-12-31')).toBeNull();
-    expect(unknownAfter(until, '2028-01-31')).toBe(
-      'US macro: known up to 31/12/2027. An empty day after it says nothing.',
-    );
+  it('says what is not known of the days shown, of the kinds shown', () => {
+    const known = {
+      us_macro: { start: '2027-01-01', end: '2027-12-31' },
+      boi_rate: { start: '2026-01-01', end: '2028-04-03' },
+    };
+    const said =
+      'US macro: known from 01/01/2027 to 31/12/2027. A day outside says nothing of them.';
+    expect(unknownDays(known, '2027-01-01', monthEnd('2027-01'))).toBeNull();
+    expect(unknownDays(known, '2027-12-01', monthEnd('2027-12'))).toBeNull();
+    expect(unknownDays(known, '2028-01-01', '2028-01-31')).toBe(said);
+    expect(unknownDays(known, '2026-12-01', '2026-12-31')).toBe(said);
+    expect(unknownDays(known, '2026-12-01', '2026-12-31', new Set(['boi_rate']))).toBeNull();
+  });
+  it('ends a month on its last day', () => {
+    expect(['2027-02', '2028-02', '2027-12'].map(monthEnd)).toEqual([
+      '2027-02-28',
+      '2028-02-29',
+      '2027-12-31',
+    ]);
   });
 });

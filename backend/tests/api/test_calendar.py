@@ -139,11 +139,11 @@ def test_both_exchanges_days_off_and_the_releases_of_a_month(client: TestClient)
         ("US GDP", "08:30", "bea", "2026-12-29"),
         ("US PCE inflation", "08:30", "bea", "2026-12-29"),
     ]
-    assert found["until"]["us_macro"] == "2027-12-31"
-    assert set(found["until"]) == {"holiday", "boi_rate", "us_macro"}
+    assert found["known"]["us_macro"] == {"start": "2027-01-01", "end": "2027-12-31"}
+    assert set(found["known"]) == {"holiday", "boi_rate", "us_macro"}
     only = _get(client, start="2027-01-25", end="2027-04-30", kinds="us_macro")
     assert {e["kind"] for e in only["events"]} == {"us_macro"}
-    assert set(only["until"]) == {"us_macro"}
+    assert set(only["known"]) == {"us_macro"}
 
 
 def test_tel_avivs_and_the_releases_in_the_ics_file(client: TestClient) -> None:

@@ -218,6 +218,12 @@ def test_the_arrows_skip_an_empty_day_and_stop_at_a_note_or_a_transaction(
     ]
 
 
+def test_a_day_has_its_release_and_says_where_the_dates_begin(client: TestClient) -> None:
+    got = _ok(client, "/api/day", day="2026-12-10")
+    assert got["calendar_known"]["us_macro"] == {"start": "2027-01-01", "end": "2027-12-31"}
+    assert "us_macro" not in {e["kind"] for e in got["calendar"]}
+
+
 def test_only_a_bar_of_the_day_moves_and_the_largest_come_first(e2e_client: TestClient) -> None:
     got = _ok(e2e_client, "/api/day", day="2026-11-19")
     moves = [abs(m["change_pct"]) for m in got["movers"]]

@@ -92,7 +92,8 @@ describe('PriceFile', () => {
         },
       ]);
     });
-    await screen.findByRole('button', { name: 'Add price' }); // back on the list
+    // Back on the list, with the focus in the dialog (its Esc and Tab need it).
+    expect(await screen.findByLabelText(/^Price \(/)).toHaveFocus();
     const { toast } = useUiStore.getState();
     expect(toast?.message).toBe('2 prices of FUND saved');
     act(() => {
