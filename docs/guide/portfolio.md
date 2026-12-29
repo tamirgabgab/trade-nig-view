@@ -491,7 +491,7 @@ Performance tab says so.
 
 **From a CSV file…** takes many at once, a fund's history from its manager's site say:
 
-- Pick the file. **Date column** and **Price column** are guessed from the headers (Hebrew too; a file with no headers
+- Pick the file (an Excel file has to be saved as CSV first). **Date column** and **Price column** are guessed from the headers (Hebrew too; a file with no headers
   works), and can be changed. Untick **Day first (dd/mm/yyyy)** for a file that writes the month first.
 - For a shekel holding say what **The file's prices are in**: **Shekels** or **Agorot**. There is no default, as a wrong
   one is a hundred times off; a line warns when the prices are far from those already known.

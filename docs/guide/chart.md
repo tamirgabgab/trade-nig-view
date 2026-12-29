@@ -1290,7 +1290,8 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 - **Watchlist:** **Every watchlist** (the symbols of all of them) or one list; the kind boxes (**Earnings**,
   **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**, **US macro**, **Tax dates**) show or hide each kind. With one list, an
   exchange's days off show only when the list has a symbol it trades.
-- A month past what is known says so: **known up to** a day, for the holidays, the BoI's decisions and the US releases.
+- A month outside what is known says so, **known from** a day **to** a day, for the holidays, the BoI's decisions and the US releases (from
+  January 2027). A day's page says the same.
 - **Export .ics** downloads the events the calendar shows (the same watchlist and kinds) from today to **Export
   ahead** (**3 months**, **6 months**, **1 year** at first, or **2 years**; kept for the next time), as an `.ics`
   file that Google Calendar, Outlook or the phone's calendar can import; an event without a time is a whole day,

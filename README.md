@@ -379,6 +379,10 @@ user's machine.
   symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
   opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
   off in Settings › General.
+- **A calendar of both exchanges** (DH3, ADR 0293): Tel Aviv's holidays and half days beside New York's, and the dates of the Fed's decisions,
+  the CPI, the jobs report, GDP and PCE inflation, from their published schedules. A month past what is known says so.
+- **A holding's prices from a CSV** (DH3, ADR 0293), a fund's history say: what is new, what changes and what is skipped, before anything is saved, and
+  Undo after.
 - **The portfolio's deepest falls** (DH0, ADR 0290): how far it is from its peak, and its five deepest falls beside the
   benchmark on the same days, of the time-weighted growth.
 - **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the

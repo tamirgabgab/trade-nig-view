@@ -34,7 +34,6 @@
 | DH9 | The close: a review of the phase, the numbers above measured again, the guide, one demo | M | all | Opus 5.6 | high |
 
 ## Questions to ask before each round
-- **DH3:** the official source of the macro events (not checked yet whether one can be read).
 - **DH4:** the kinds of assets and loans, and whether a loan is a schedule or a balance typed.
 - **After DH0, a round of its own if wanted:** by currency, should a plan convert the cash an account already has, and buy with it? It changes
   numbers.
@@ -60,6 +59,15 @@
 - **Reading bars:** mended at the source, for the whole app, not for Today alone.
 - **An action on a page that needs the chart's bars:** the chart loads at that moment.
 - Told to the user before the round: Today was slow in reading bars, not in the ledger, as the table above had it.
+
+## DH3 — the user's answers (2026-12-29)
+- **The macro events:** five of the US (the Fed, CPI, jobs, GDP, PCE), dates only, in a file renewed once a year, as the Bank of Israel's. One filter for
+  all of them. On the calendar, Today and the day page, not on the chart.
+- **Tel Aviv's days off:** by New York's rule, always on the calendar page, and on a chart only when its symbol trades there.
+- **A price of a day that has one:** the file's replaces it, after it was seen in the preview.
+- **Shekels or agorot:** said for each file, with no default.
+- Told to the user before the round: every date of 2027 is published already. The Bureau of Labor Statistics refuses automated reading, so its dates come from
+  the government's one schedule of all the indicators.
 
 ## Left out
 - **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.
