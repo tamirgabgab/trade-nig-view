@@ -150,6 +150,7 @@ from app.api import ledger_sale as ledger_sale_api
 from app.api import ledger_sales as ledger_sales_api
 from app.api import ledger_stress as ledger_stress_api
 from app.api import ledger_var as ledger_var_api
+from app.api import ledger_worth as ledger_worth_api
 from app.api import ledger_year_end as ledger_year_end_api
 from app.api import (
     odds as odds_api,
@@ -1123,6 +1124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_stress_api.router,
         ledger_var_api.router,
         ledger_year_end_api.router,
+        ledger_worth_api.router,
         alerts.router,
         board.router,
         expressions.router,

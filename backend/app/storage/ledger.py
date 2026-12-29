@@ -12,8 +12,9 @@ version 10 :data:`SCHEMA_V10` (RM0's securities), version 12 :data:`SCHEMA_V12` 
 withholding and reported half-years), version 13 :data:`SCHEMA_V13` (RM4's US brokers and guard),
 version 14 :data:`SCHEMA_V14` (RM5's stand-ins), version 15 :data:`SCHEMA_V15` (RM8's fees of
 the funds), version 17 :data:`SCHEMA_V17` (RM9's theses, rules and answers), version 18
-:data:`SCHEMA_V18` (RM10's awards and goals) and version 19 :data:`SCHEMA_V19` (UI2's rows of an
-import as their file gave them, once edited).
+:data:`SCHEMA_V18` (RM10's awards and goals), version 19 :data:`SCHEMA_V19` (UI2's rows of an
+import as their file gave them, once edited) and version 21 :data:`SCHEMA_V21` (DH4's assets, loans
+and mortgage balances).
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ from app.data.issuers import Country, Issuer, IssuerKind
 from app.ledger.book import Currency, Kind, Txn, same
 from app.ledger.employer import Award
 from app.ledger.goals import Goal
+from app.ledger.worth import Asset, Loan, Step
+from app.planner.mortgage import RateKind, Repayment, Track
 from app.storage.documents import connect
 
 SCHEMA = (
@@ -239,12 +242,45 @@ SCHEMA_V19 = (
     imported TEXT NOT NULL
 )""",
 )
+#: DH4 (ADR 0294), schema version 21: what is owned and owed outside the accounts
+#: (``app.ledger.worth``), its typed values and balances as JSON [day, amount] rows; and the bank's
+#: balances of the mortgage of an apartment of the Planner, by the choice in Net worth. No Claude
+#: tool reads them.
+SCHEMA_V21 = (
+    """CREATE TABLE IF NOT EXISTS ledger_assets (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    name     TEXT NOT NULL,
+    kind     TEXT NOT NULL,
+    currency TEXT NOT NULL,
+    pace     REAL NOT NULL,
+    amounts  TEXT NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_loans (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    name         TEXT NOT NULL,
+    day          TEXT NOT NULL,
+    amount       REAL NOT NULL,
+    months       INTEGER NOT NULL,
+    rate_kind    TEXT NOT NULL,
+    rate         REAL NOT NULL,
+    linked       INTEGER NOT NULL,
+    reset_months INTEGER NOT NULL,
+    repayment    TEXT NOT NULL,
+    balances     TEXT NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_mortgages (
+    apartment TEXT PRIMARY KEY,
+    balances  TEXT NOT NULL
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id, "
     "(SELECT imported FROM ledger_edits WHERE txn_id = ledger_transactions.id)"
 )
 _GOAL = "name, day, amount, linked, deposit, accounts, employer"
+_ASSET = "name, kind, currency, pace, amounts"
+_LOAN = "name, day, amount, months, rate_kind, rate, linked, reset_months, repayment, balances"
 _AWARD = "kind, symbol, day, units, price, vest_years, cliff_months, vest_every, sold, saved"
 #: Sees every transaction as a change would leave them; raises to refuse the change.
 Check = Callable[[list[Txn]], None]
@@ -391,6 +427,24 @@ def _goal(g: Goal) -> tuple[Any, ...]:
     return (g.name, g.day.isoformat(), g.amount, g.linked, g.deposit, accounts, g.employer)
 
 
+def _steps(steps: Sequence[Step]) -> str:
+    return json.dumps([[d.isoformat(), a] for d, a in steps])
+
+
+def _read_steps(text: str) -> tuple[Step, ...]:
+    return tuple((date.fromisoformat(d), float(a)) for d, a in json.loads(text))
+
+
+def _asset(a: Asset) -> tuple[Any, ...]:
+    return (a.name, a.kind, a.currency, a.pace, _steps(a.values))
+
+
+def _loan(n: Loan) -> tuple[Any, ...]:
+    t = n.track
+    rate = (t.kind.value, t.rate, t.linked, t.reset_months, t.repayment.value)
+    return (n.name, n.day.isoformat(), t.amount, t.months, *rate, _steps(n.balances))
+
+
 def _award(a: Award) -> tuple[Any, ...]:
     return (
         a.kind,
@@ -426,6 +480,7 @@ class LedgerStore:
                 *SCHEMA_V17,
                 *SCHEMA_V18,
                 *SCHEMA_V19,
+                *SCHEMA_V21,
             ):
                 self._conn.execute(statement)
 
@@ -1139,3 +1194,77 @@ class LedgerStore:
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_goals WHERE id = ?", (goal_id,))
         return gone.rowcount > 0
+
+    # Assets, loans and the mortgage's balances (DH4)
+
+    def assets(self) -> list[Asset]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT id, {_ASSET} FROM ledger_assets ORDER BY name COLLATE NOCASE, id"  # noqa: S608
+            ).fetchall()
+        return [Asset(*r[:-1], values=_read_steps(r[-1])) for r in rows]
+
+    def loans(self) -> list[Loan]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT id, {_LOAN} FROM ledger_loans ORDER BY name COLLATE NOCASE, id"  # noqa: S608
+            ).fetchall()
+        return [
+            Loan(
+                r[0],
+                r[1],
+                date.fromisoformat(r[2]),
+                Track(
+                    r[3],
+                    r[4],
+                    RateKind(r[5]),
+                    r[6],
+                    bool(r[7]),
+                    r[8],
+                    Repayment(r[9]),
+                ),
+                _read_steps(r[10]),
+            )
+            for r in rows
+        ]
+
+    def save_worth(self, item: Asset | Loan) -> bool:
+        """An asset or a loan in place of the one of its id (0: a new one); False when there is
+        none."""
+        table, names, row = (
+            ("ledger_assets", _ASSET, _asset(item))
+            if isinstance(item, Asset)
+            else ("ledger_loans", _LOAN, _loan(item))
+        )
+        marks = ", ".join("?" * len(row))
+        with self._lock, self._conn:
+            if item.id == 0:
+                self._conn.execute(f"INSERT INTO {table} ({names}) VALUES ({marks})", row)  # noqa: S608
+                return True
+            done = self._conn.execute(
+                f"UPDATE {table} SET ({names}) = ({marks}) WHERE id = ?",  # noqa: S608
+                (*row, item.id),
+            )
+        return done.rowcount > 0
+
+    def delete_worth(self, table: Literal["ledger_assets", "ledger_loans"], item_id: int) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(f"DELETE FROM {table} WHERE id = ?", (item_id,))  # noqa: S608
+        return gone.rowcount > 0
+
+    def mortgage_balances(self, apartment: str) -> tuple[Step, ...]:
+        """The bank's, typed for one of the Planner's apartments."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT balances FROM ledger_mortgages WHERE apartment = ?", (apartment,)
+            ).fetchone()
+        return () if row is None else _read_steps(row[0])
+
+    def save_mortgage_balances(self, apartment: str, balances: Sequence[Step]) -> None:
+        with self._lock, self._conn:
+            self._conn.execute("DELETE FROM ledger_mortgages WHERE apartment = ?", (apartment,))
+            if balances:
+                self._conn.execute(
+                    "INSERT INTO ledger_mortgages (apartment, balances) VALUES (?, ?)",
+                    (apartment, _steps(balances)),
+                )

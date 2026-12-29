@@ -340,6 +340,33 @@ def ledger(client: TestClient) -> None:
             "/api/ledger/goals",
             json={"name": "Synthetic", "day": "2040-01-01", "amount": 1000, "accounts": [1]},
         ),
+        client.post(  # DH4
+            "/api/ledger/assets",
+            json={
+                "name": "Synthetic car",
+                "kind": "vehicle",
+                "pace_pct": -12,
+                "values": [{"day": "2026-01-05", "amount": 80000}],
+            },
+        ),
+        client.post(
+            "/api/ledger/loans",
+            json={
+                "name": "Synthetic loan",
+                "day": "2026-01-05",
+                "amount": 100000,
+                "months": 60,
+                "rate_pct": 6,
+                "balances": [{"day": "2026-06-10", "amount": 92000}],
+            },
+        ),
+        client.put(
+            "/api/ledger/mortgage",
+            json={
+                "apartment": "Synthetic",
+                "balances": [{"day": "2026-06-10", "amount": 600000}],
+            },
+        ),
     ):
         if not response.is_success:
             raise SystemExit(response.text)

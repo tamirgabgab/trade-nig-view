@@ -965,3 +965,54 @@ def test_rm10_version_17_gains_the_awards_and_the_goals(tmp_path: Path) -> None:
         assert (store.goals()[0].accounts, store.goals()[0].deposit) == ((), 0)
     finally:
         store.close()
+
+
+def test_dh4_version_20_gains_the_assets_and_the_loans(tmp_path: Path) -> None:
+    """DH4's migration on the committed version 20 file: backed up, the three tables added as the
+    ledger makes them for a new file, every row of version 20 kept, and each written after."""
+    from app.ledger.worth import Asset, Loan  # noqa: PLC0415
+    from app.planner.mortgage import RateKind, Repayment, Track  # noqa: PLC0415
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v20.db").read_bytes())
+    assert file_version(path) == 20
+    tables = ("ledger_assets", "ledger_loans", "ledger_mortgages")
+    assert [_sql(path, t) for t in tables] == [None] * 3
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:20], commit="c0ffee", now=_now)
+    assert opened.version == 21
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v20-to-v21-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert [_sql(path, t) for t in tables] == [_sql(fresh, t) for t in tables]
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        assert (store.assets(), store.loans(), store.mortgage_balances("Mine")) == ([], [], ())
+        steps = ((date(2026, 1, 1), 10.5), (date(2026, 2, 1), 9.0))
+        car = Asset(0, "Car", "vehicle", "ILS", -0.12, steps)
+        track = Track(
+            1000.0, 60, RateKind.VARIABLE, 0.05, True, 12, Repayment.EQUAL_PRINCIPAL
+        )  # every field, none its default
+        loan = Loan(0, "Loan", date(2025, 1, 1), track, steps)
+        assert store.save_worth(car)
+        assert store.save_worth(loan)
+        assert store.assets() == [replace(car, id=1)]
+        assert store.loans() == [replace(loan, id=1)]
+        assert store.save_worth(replace(car, id=1, name="Van", values=()))
+        assert store.assets()[0].name == "Van"
+        assert not store.save_worth(replace(loan, id=2))
+        assert store.delete_worth("ledger_loans", 1)
+        assert not store.delete_worth("ledger_loans", 1)
+        store.save_mortgage_balances("Mine", steps)
+        store.save_mortgage_balances("Mine", steps[:1])
+        assert store.mortgage_balances("Mine") == steps[:1]
+        store.save_mortgage_balances("Mine", ())
+        assert store.mortgage_balances("Mine") == ()
+    finally:
+        store.close()

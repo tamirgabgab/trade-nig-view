@@ -17423,6 +17423,307 @@
         }
       }
     },
+    "/api/ledger/assets": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Add Asset",
+        "operationId": "add_asset_api_ledger_assets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerAssetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/assets/{asset_id}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Asset",
+        "operationId": "save_asset_api_ledger_assets__asset_id__put",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerAssetIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Asset",
+        "operationId": "delete_asset_api_ledger_assets__asset_id__delete",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/loans": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Add Loan",
+        "operationId": "add_loan_api_ledger_loans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerLoanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/loans/{loan_id}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Loan",
+        "operationId": "save_loan_api_ledger_loans__loan_id__put",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Loan Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerLoanIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Loan",
+        "operationId": "delete_loan_api_ledger_loans__loan_id__delete",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Loan Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/mortgage": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Mortgage",
+        "description": "The bank's balances of the mortgage of an apartment of the Planner (none: its own).",
+        "operationId": "save_mortgage_api_ledger_mortgage_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerMortgageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/net-worth": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Net Worth",
+        "description": "What each part of the net worth is by day, in shekels. Nothing is written.",
+        "operationId": "net_worth_api_ledger_net_worth_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerNetWorthIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerNetWorth"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/alerts": {
       "get": {
         "tags": [
@@ -50641,6 +50942,166 @@
         "title": "LedgerAnswerIn",
         "description": "What is sent is saved; the other stays."
       },
+      "LedgerApartment": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "computed": {
+            "type": "number",
+            "title": "Computed",
+            "description": "The balance without the bank's"
+          },
+          "after_sale": {
+            "type": "number",
+            "title": "After Sale",
+            "description": "If sold: less the balance, the tax and the costs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "balance",
+          "computed",
+          "after_sale"
+        ],
+        "title": "LedgerApartment",
+        "description": "On the last day."
+      },
+      "LedgerAsset": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "real_estate",
+              "vehicle",
+              "lent",
+              "valuables",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency",
+            "default": "ILS"
+          },
+          "pace_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -100.0,
+            "title": "Pace Pct",
+            "description": "Its yearly change between two typed values",
+            "default": 0.0
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerDayAmount"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Values",
+            "description": "In its currency; 0: sold that day"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "now": {
+            "type": "number",
+            "title": "Now",
+            "description": "In shekels"
+          },
+          "now_own": {
+            "type": "number",
+            "title": "Now Own",
+            "description": "In its currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "values",
+          "id",
+          "now",
+          "now_own"
+        ],
+        "title": "LedgerAsset"
+      },
+      "LedgerAssetIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "real_estate",
+              "vehicle",
+              "lent",
+              "valuables",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency",
+            "default": "ILS"
+          },
+          "pace_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -100.0,
+            "title": "Pace Pct",
+            "description": "Its yearly change between two typed values",
+            "default": 0.0
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerDayAmount"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Values",
+            "description": "In its currency; 0: sold that day"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "values"
+        ],
+        "title": "LedgerAssetIn"
+      },
       "LedgerAward": {
         "properties": {
           "kind": {
@@ -51839,6 +52300,28 @@
           "transactions"
         ],
         "title": "LedgerDay"
+      },
+      "LedgerDayAmount": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "amount"
+        ],
+        "title": "LedgerDayAmount"
       },
       "LedgerDayChange": {
         "properties": {
@@ -54223,6 +54706,220 @@
         ],
         "title": "LedgerIssue"
       },
+      "LedgerLoan": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The day it was taken"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "months": {
+            "type": "integer",
+            "maximum": 480.0,
+            "minimum": 1.0,
+            "title": "Months"
+          },
+          "rate_kind": {
+            "$ref": "#/components/schemas/RateKind",
+            "default": "fixed"
+          },
+          "rate_pct": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": -5.0,
+            "title": "Rate Pct",
+            "description": "Yearly: the rate, the first period's, or the spread on prime"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked",
+            "description": "The balance follows the CPI",
+            "default": false
+          },
+          "reset_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Reset Years",
+            "description": "Of a variable rate",
+            "default": 5
+          },
+          "repayment": {
+            "type": "string",
+            "enum": [
+              "spitzer",
+              "equal_principal",
+              "balloon"
+            ],
+            "title": "Repayment",
+            "default": "spitzer"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerDayAmount"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Balances",
+            "description": "The bank's; 0: repaid"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now",
+            "description": "The balance; null: it cannot be computed"
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment",
+            "description": "The next one; null: none is left"
+          },
+          "rate_now_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Now Pct"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "day",
+          "amount",
+          "months",
+          "rate_pct",
+          "id",
+          "now",
+          "payment",
+          "rate_now_pct",
+          "ends"
+        ],
+        "title": "LedgerLoan"
+      },
+      "LedgerLoanIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The day it was taken"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "months": {
+            "type": "integer",
+            "maximum": 480.0,
+            "minimum": 1.0,
+            "title": "Months"
+          },
+          "rate_kind": {
+            "$ref": "#/components/schemas/RateKind",
+            "default": "fixed"
+          },
+          "rate_pct": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": -5.0,
+            "title": "Rate Pct",
+            "description": "Yearly: the rate, the first period's, or the spread on prime"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked",
+            "description": "The balance follows the CPI",
+            "default": false
+          },
+          "reset_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Reset Years",
+            "description": "Of a variable rate",
+            "default": 5
+          },
+          "repayment": {
+            "type": "string",
+            "enum": [
+              "spitzer",
+              "equal_principal",
+              "balloon"
+            ],
+            "title": "Repayment",
+            "default": "spitzer"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerDayAmount"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Balances",
+            "description": "The bank's; 0: repaid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "day",
+          "amount",
+          "months",
+          "rate_pct"
+        ],
+        "title": "LedgerLoanIn",
+        "description": "In shekels."
+      },
       "LedgerLosingLots": {
         "properties": {
           "units": {
@@ -54372,6 +55069,32 @@
         ],
         "title": "LedgerMonth"
       },
+      "LedgerMortgageIn": {
+        "properties": {
+          "apartment": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Apartment",
+            "description": "As in Net worth's choice"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerDayAmount"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Balances"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "apartment",
+          "balances"
+        ],
+        "title": "LedgerMortgageIn"
+      },
       "LedgerMove": {
         "properties": {
           "spy": {
@@ -54391,6 +55114,102 @@
           "dollar"
         ],
         "title": "LedgerMove"
+      },
+      "LedgerNetWorth": {
+        "properties": {
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Since the accounts' first, or the first of the rest"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerWorthPart"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Those with a value on some day"
+          },
+          "apartment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerApartment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mortgage": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerDayAmount"
+            },
+            "type": "array",
+            "title": "Mortgage",
+            "description": "The bank's balances of its mortgage"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerAsset"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "loans": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerLoan"
+            },
+            "type": "array",
+            "title": "Loans"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "parts",
+          "apartment",
+          "mortgage",
+          "assets",
+          "loans",
+          "warnings"
+        ],
+        "title": "LedgerNetWorth"
+      },
+      "LedgerNetWorthIn": {
+        "properties": {
+          "apartment": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Apartment",
+            "description": "Net worth's choice; '': none",
+            "default": ""
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Planner's request of it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LedgerNetWorthIn"
       },
       "LedgerOverview": {
         "properties": {
@@ -58655,6 +59474,48 @@
         ],
         "title": "LedgerWay",
         "description": "From the money put in to the value, by cause, in the view's currency (WV5): ``start`` and\nthe steps up to ``tax`` add up to ``value``."
+      },
+      "LedgerWorthPart": {
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "portfolio",
+                  "apartment",
+                  "mortgage",
+                  "loans"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "real_estate",
+                  "vehicle",
+                  "lent",
+                  "valuables",
+                  "other"
+                ]
+              }
+            ],
+            "title": "Group"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "In shekels, by day; what is owed is below 0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "values"
+        ],
+        "title": "LedgerWorthPart"
       },
       "LedgerYearEnd": {
         "properties": {

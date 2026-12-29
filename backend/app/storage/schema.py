@@ -55,6 +55,7 @@ from app.storage.ledger import SCHEMA_V15 as LEDGER_SCHEMA_V15
 from app.storage.ledger import SCHEMA_V17 as LEDGER_SCHEMA_V17
 from app.storage.ledger import SCHEMA_V18 as LEDGER_SCHEMA_V18
 from app.storage.ledger import SCHEMA_V19 as LEDGER_SCHEMA_V19
+from app.storage.ledger import SCHEMA_V21 as LEDGER_SCHEMA_V21
 from app.storage.marks import SCHEMA_V20 as MARKS_SCHEMA
 
 logger = logging.getLogger(__name__)
@@ -181,6 +182,13 @@ def _v20_marks(conn: sqlite3.Connection) -> None:
     conn.execute(MARKS_SCHEMA)
 
 
+def _v21_ledger_worth(conn: sqlite3.Connection) -> None:
+    """DH4 (ADR 0294): the assets and the loans outside the accounts, and the bank's balances of
+    a mortgage (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V21:
+        conn.execute(statement)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -201,6 +209,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v18_ledger_awards,
     _v19_ledger_edits,
     _v20_marks,
+    _v21_ledger_worth,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

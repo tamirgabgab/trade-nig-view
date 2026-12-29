@@ -6385,6 +6385,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Asset */
+        post: operations["add_asset_api_ledger_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Asset */
+        put: operations["save_asset_api_ledger_assets__asset_id__put"];
+        post?: never;
+        /** Delete Asset */
+        delete: operations["delete_asset_api_ledger_assets__asset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Loan */
+        post: operations["add_loan_api_ledger_loans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/loans/{loan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Loan */
+        put: operations["save_loan_api_ledger_loans__loan_id__put"];
+        post?: never;
+        /** Delete Loan */
+        delete: operations["delete_loan_api_ledger_loans__loan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/mortgage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Mortgage
+         * @description The bank's balances of the mortgage of an apartment of the Planner (none: its own).
+         */
+        put: operations["save_mortgage_api_ledger_mortgage_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/net-worth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Net Worth
+         * @description What each part of the net worth is by day, in shekels. Nothing is written.
+         */
+        post: operations["net_worth_api_ledger_net_worth_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -21573,6 +21683,92 @@ export interface components {
              */
             as_written?: boolean | null;
         };
+        /**
+         * LedgerApartment
+         * @description On the last day.
+         */
+        LedgerApartment: {
+            /** Value */
+            value: number;
+            /** Balance */
+            balance: number;
+            /**
+             * Computed
+             * @description The balance without the bank's
+             */
+            computed: number;
+            /**
+             * After Sale
+             * @description If sold: less the balance, the tax and the costs
+             */
+            after_sale: number;
+        };
+        /** LedgerAsset */
+        LedgerAsset: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "real_estate" | "vehicle" | "lent" | "valuables" | "other";
+            /**
+             * Currency
+             * @default ILS
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Pace Pct
+             * @description Its yearly change between two typed values
+             * @default 0
+             */
+            pace_pct: number;
+            /**
+             * Values
+             * @description In its currency; 0: sold that day
+             */
+            values: components["schemas"]["LedgerDayAmount"][];
+            /** Id */
+            id: number;
+            /**
+             * Now
+             * @description In shekels
+             */
+            now: number;
+            /**
+             * Now Own
+             * @description In its currency
+             */
+            now_own: number;
+        };
+        /** LedgerAssetIn */
+        LedgerAssetIn: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "real_estate" | "vehicle" | "lent" | "valuables" | "other";
+            /**
+             * Currency
+             * @default ILS
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Pace Pct
+             * @description Its yearly change between two typed values
+             * @default 0
+             */
+            pace_pct: number;
+            /**
+             * Values
+             * @description In its currency; 0: sold that day
+             */
+            values: components["schemas"]["LedgerDayAmount"][];
+        };
         /** LedgerAward */
         LedgerAward: {
             /**
@@ -22185,6 +22381,16 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /** LedgerDayAmount */
+        LedgerDayAmount: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number;
         };
         /**
          * LedgerDayChange
@@ -23304,6 +23510,118 @@ export interface components {
             /** Ratio */
             ratio: number | null;
         };
+        /** LedgerLoan */
+        LedgerLoan: {
+            /** Name */
+            name: string;
+            /**
+             * Day
+             * Format: date
+             * @description The day it was taken
+             */
+            day: string;
+            /** Amount */
+            amount: number;
+            /** Months */
+            months: number;
+            /** @default fixed */
+            rate_kind: components["schemas"]["RateKind"];
+            /**
+             * Rate Pct
+             * @description Yearly: the rate, the first period's, or the spread on prime
+             */
+            rate_pct: number;
+            /**
+             * Linked
+             * @description The balance follows the CPI
+             * @default false
+             */
+            linked: boolean;
+            /**
+             * Reset Years
+             * @description Of a variable rate
+             * @default 5
+             */
+            reset_years: number;
+            /**
+             * Repayment
+             * @default spitzer
+             * @enum {string}
+             */
+            repayment: "spitzer" | "equal_principal" | "balloon";
+            /**
+             * Balances
+             * @description The bank's; 0: repaid
+             */
+            balances?: components["schemas"]["LedgerDayAmount"][];
+            /** Id */
+            id: number;
+            /**
+             * Now
+             * @description The balance; null: it cannot be computed
+             */
+            now: number | null;
+            /**
+             * Payment
+             * @description The next one; null: none is left
+             */
+            payment: number | null;
+            /** Rate Now Pct */
+            rate_now_pct: number | null;
+            /**
+             * Ends
+             * Format: date
+             */
+            ends: string;
+        };
+        /**
+         * LedgerLoanIn
+         * @description In shekels.
+         */
+        LedgerLoanIn: {
+            /** Name */
+            name: string;
+            /**
+             * Day
+             * Format: date
+             * @description The day it was taken
+             */
+            day: string;
+            /** Amount */
+            amount: number;
+            /** Months */
+            months: number;
+            /** @default fixed */
+            rate_kind: components["schemas"]["RateKind"];
+            /**
+             * Rate Pct
+             * @description Yearly: the rate, the first period's, or the spread on prime
+             */
+            rate_pct: number;
+            /**
+             * Linked
+             * @description The balance follows the CPI
+             * @default false
+             */
+            linked: boolean;
+            /**
+             * Reset Years
+             * @description Of a variable rate
+             * @default 5
+             */
+            reset_years: number;
+            /**
+             * Repayment
+             * @default spitzer
+             * @enum {string}
+             */
+            repayment: "spitzer" | "equal_principal" | "balloon";
+            /**
+             * Balances
+             * @description The bank's; 0: repaid
+             */
+            balances?: components["schemas"]["LedgerDayAmount"][];
+        };
         /**
          * LedgerLosingLots
          * @description The lots at a loss of a holding that also has others, sold alone.
@@ -23390,6 +23708,16 @@ export interface components {
              */
             interest: number;
         };
+        /** LedgerMortgageIn */
+        LedgerMortgageIn: {
+            /**
+             * Apartment
+             * @description As in Net worth's choice
+             */
+            apartment: string;
+            /** Balances */
+            balances: components["schemas"]["LedgerDayAmount"][];
+        };
         /** LedgerMove */
         LedgerMove: {
             /**
@@ -23402,6 +23730,42 @@ export interface components {
              * @description In shekels
              */
             dollar: number;
+        };
+        /** LedgerNetWorth */
+        LedgerNetWorth: {
+            /**
+             * Days
+             * @description Since the accounts' first, or the first of the rest
+             */
+            days: string[];
+            /**
+             * Parts
+             * @description Those with a value on some day
+             */
+            parts: components["schemas"]["LedgerWorthPart"][];
+            apartment: components["schemas"]["LedgerApartment"] | null;
+            /**
+             * Mortgage
+             * @description The bank's balances of its mortgage
+             */
+            mortgage: components["schemas"]["LedgerDayAmount"][];
+            /** Assets */
+            assets: components["schemas"]["LedgerAsset"][];
+            /** Loans */
+            loans: components["schemas"]["LedgerLoan"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerNetWorthIn */
+        LedgerNetWorthIn: {
+            /**
+             * Apartment
+             * @description Net worth's choice; '': none
+             * @default
+             */
+            apartment: string;
+            /** @description The Planner's request of it */
+            home?: components["schemas"]["HomeRequest"] | null;
         };
         /** LedgerOverview */
         LedgerOverview: {
@@ -25333,6 +25697,16 @@ export interface components {
              * @description That sale's commissions, below 0
              */
             sale_fees?: number | null;
+        };
+        /** LedgerWorthPart */
+        LedgerWorthPart: {
+            /** Group */
+            group: ("portfolio" | "apartment" | "mortgage" | "loans") | ("real_estate" | "vehicle" | "lent" | "valuables" | "other");
+            /**
+             * Values
+             * @description In shekels, by day; what is owed is below 0
+             */
+            values: number[];
         };
         /** LedgerYearEnd */
         LedgerYearEnd: {
@@ -55372,6 +55746,256 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerYearEnd"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_asset_api_ledger_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerAssetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_asset_api_ledger_assets__asset_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerAssetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_asset_api_ledger_assets__asset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_loan_api_ledger_loans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerLoanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_loan_api_ledger_loans__loan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                loan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerLoanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_loan_api_ledger_loans__loan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                loan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_mortgage_api_ledger_mortgage_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerMortgageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    net_worth_api_ledger_net_worth_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerNetWorthIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerNetWorth"];
                 };
             };
             /** @description Validation Error */
