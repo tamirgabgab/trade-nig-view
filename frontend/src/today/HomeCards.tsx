@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import type { CalendarEvent } from '../api/calendar.ts';
 import {
@@ -14,6 +14,7 @@ import { eventText, monthsAhead, unknownDays } from '../calendar/events.ts';
 import { Button } from '../components/Button.tsx';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
+import { localToday } from '../components/lessonsView.ts';
 import { format, formatFraction, inColor, plural } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
@@ -31,7 +32,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { useTodayLayout } from './cards.ts';
 import { openChart } from './openChart.ts';
 import { Row } from './Row.tsx';
-import { eventKey, nearest, SHOWN } from './upcoming.ts';
+import { eventKey } from './upcoming.ts';
 import styles from './Today.module.css';
 
 const ui = useUiStore.getState;
@@ -100,12 +101,18 @@ function ValueChart() {
       <Failed error={error} />
     );
   }
-  const last = data.days.at(-1);
+  // A transaction typed ahead takes the days past today: they have not come.
+  const today = localToday();
+  const past = data.days.filter((d) => d <= today);
+  const last = past.at(-1);
   if (last === undefined) return null;
-  const from =
-    span === 'All' ? 0 : data.days.findIndex((d) => d >= monthsAhead(last, -MONTHS[span]));
-  const days = data.days.slice(from);
-  const invested = data.invested.slice(from);
+  const from = span === 'All' ? 0 : past.findIndex((d) => d >= monthsAhead(last, -MONTHS[span]));
+  const upTo = {
+    ...data,
+    days: past,
+    growth: data.growth.slice(0, past.length),
+    benchmark_growth: data.benchmark_growth.slice(0, past.length),
+  };
   return (
     <>
       <div className={styles.controls}>
@@ -135,15 +142,15 @@ function ValueChart() {
       </div>
       <EquityChart
         key={`${chart} ${span}`}
-        time={days}
+        time={past.slice(from)}
         {...(chart === 'value'
           ? {
-              equity: data.value.slice(from),
-              held: invested,
+              equity: data.value.slice(from, past.length),
+              held: data.invested.slice(from, past.length),
               heldLabel: 'Put in',
               label: 'Value (ILS)',
             }
-          : { ...growthLines(data, from), label: 'Portfolio', unit: 'number' })}
+          : { ...growthLines(upTo, from), label: 'Portfolio', unit: 'number' })}
         split={null}
         capital={100}
         height={150}
@@ -205,24 +212,41 @@ export function EventRows({ events }: { events: readonly CalendarEvent[] }) {
   ));
 }
 
-/** What is ahead of the holdings and the market: the nearest events, how many more, and what is
- *  not known of these days. */
+/** Coming up lists the nearest, and the rest on a click. */
+const SHOWN = 8;
+
+/** What is ahead of the holdings and the market: the nearest events, the rest, and what is not
+ *  known of these days. */
 export function ComingUp({ of }: { of: Today['upcoming'] }) {
-  const { events, pending, known, start, end } = of;
+  const { events, pending, not_covered, known, start, end } = of;
+  const [all, setAll] = useState(false);
   const more = events.length - SHOWN;
   const unknown = unknownDays(known, start, end);
   return (
     <>
       <ul className={styles.rows}>
-        <EventRows events={nearest(of)} />
+        <EventRows events={all ? events : events.slice(0, SHOWN)} />
       </ul>
       {events.length === 0 && (
         <p className={styles.nothing}>Nothing until {formatDay(end)} for what you hold.</p>
       )}
       {more > 0 && (
         <p className={styles.note}>
-          {format(more, 'count')} more until {formatDay(end)}.
+          <button
+            type="button"
+            className={styles.link}
+            aria-expanded={all}
+            onClick={() => {
+              setAll(!all);
+            }}
+          >
+            {all ? 'Show the nearest only' : `Show ${format(more, 'count')} more`}
+          </button>{' '}
+          until {formatDay(end)}
         </p>
+      )}
+      {not_covered.length > 0 && (
+        <p className={styles.note}>No dates are read for {not_covered.join(', ')}.</p>
       )}
       {pending.length > 0 && (
         <p className={styles.note}>
@@ -264,10 +288,14 @@ function GoalRow({ goal }: { goal: LedgerGoal }) {
   );
 }
 
+/** The odds are drawn anew at each read: less often than the rest of the page. */
+const GOALS_MS = 10 * POLL_MS;
+
 /** Each dated goal in one row: its odds by history, what serves it and the time left. */
 export function GoalsNow() {
   const { goal_odds_pct, goal_real_pct } = useSettingsStore((s) => s.portfolio);
-  const { data, error } = useLedgerGoals([...useEmployerKey(), goal_odds_pct, goal_real_pct]);
+  const settings = [...useEmployerKey(), goal_odds_pct, goal_real_pct];
+  const { data, error } = useLedgerGoals(settings, GOALS_MS);
   if (data === undefined) {
     return error === null ? <Skeleton label="Reading the goals…" /> : <Failed error={error} />;
   }

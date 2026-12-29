@@ -1160,11 +1160,13 @@ What is, always shown:
   transactions. Claude reads the ledger only with Settings › Keys & privacy's switch on.
 - **Coming up:** the next 14 days of what you hold (earnings, dividends' ex dates and splits; a Model portfolio holds
   nothing) and of the market: the days off and the half days of New York and Tel Aviv, the Bank of Israel's decisions,
-  the main US releases and the tax dates. The nearest 8, and a line says how many more there are (**Open the calendar
-  page**), which dates are still being read, and which kinds are not known for all of these days.
+  the main US releases and the tax dates. The nearest 8, and **Show 2 more** opens the rest. Lines under them say
+  which dates are still being read, which holdings have no dates to read (a pension fund), and which kinds are not known
+  for all of these days. A Tel Aviv security's dividends have no source here. **Open the calendar page** opens
+  [the month](#the-calendar), which has the watchlists' symbols.
 - **Goals:** each [dated goal](learn:guide-portfolio#goals) in one row: its odds by history, as the Goals tab has them, what
   serves it of its amount, and the months left; one with no odds says why (**Open goals**). They come after the rest of
-  the page.
+  the page and are read again every 10 minutes.
 
 What is new since the last look:
 
@@ -1201,7 +1203,7 @@ edit the thesis or pick a later day.
 **Last session** opens [the page of the last day](#a-day) New York traded. **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. The
 cards of what is new that have nothing new are folded into one line after the rest, **Nothing new in:** and their names,
-each opening that card's page. The page reads again every minute.
+each opening that card's page. The rest of the page reads again every minute.
 Today can be the page the app opens on: [Settings › General](learn:guide-settings#general) › **Start-up view**.
 
 ## A day

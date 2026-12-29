@@ -1073,10 +1073,11 @@ def _today_home(api: Api) -> str:
     if not now["accounts"]:
         raise Skip("the ledger has no account; the market's two weeks are the calendar's")
     whole = private(api, "/ledger/performance?benchmark=", "The Performance tab")
-    if whole["days"]:
-        need(
-            abs(whole["value"][-1] - now["total"]["value"]) <= 1, "the chart ends at another value"
-        )
+    # A transaction typed ahead takes the days past today; the chart stops at today.
+    today = str(datetime.now().astimezone().date())
+    past = [v for d, v in zip(whole["days"], whole["value"], strict=True) if d <= today]
+    if past:
+        need(abs(past[-1] - now["total"]["value"]) <= 1, "the chart ends at another value")
     return "the market's two weeks are the calendar's, and the chart ends at the portfolio's value"
 
 

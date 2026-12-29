@@ -1,8 +1,6 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
-
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { IconButton } from './IconButton.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
+import { MoveButtons } from './MoveButtons.tsx';
 import { movePinned, RAIL_ENTRIES, RAIL_GROUPS, railOrder } from './railItems.ts';
 import styles from './SettingsDialog.module.css';
 
@@ -65,24 +63,14 @@ export function RailSettings() {
                     {e.title}
                   </label>
                   {mates.length > 1 && at !== -1 && (
-                    <>
-                      <IconButton
-                        label={`Move ${e.title} up`}
-                        icon={<ChevronUp size={16} />}
-                        disabled={at === 0}
-                        onClick={() => {
-                          setRail({ pinned: movePinned(rail.pinned, e.id, -1) });
-                        }}
-                      />
-                      <IconButton
-                        label={`Move ${e.title} down`}
-                        icon={<ChevronDown size={16} />}
-                        disabled={at === mates.length - 1}
-                        onClick={() => {
-                          setRail({ pinned: movePinned(rail.pinned, e.id, 1) });
-                        }}
-                      />
-                    </>
+                    <MoveButtons
+                      name={e.title}
+                      at={at}
+                      count={mates.length}
+                      onMove={(by) => {
+                        setRail({ pinned: movePinned(rail.pinned, e.id, by) });
+                      }}
+                    />
                   )}
                 </div>
               );

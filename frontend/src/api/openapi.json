@@ -95194,6 +95194,14 @@
             "format": "date",
             "title": "End",
             "description": "Inclusive"
+          },
+          "not_covered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Covered",
+            "description": "Held, and no symbol ChartLab can read"
           }
         },
         "type": "object",
@@ -95202,7 +95210,8 @@
           "pending",
           "known",
           "start",
-          "end"
+          "end",
+          "not_covered"
         ],
         "title": "Upcoming"
       },

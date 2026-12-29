@@ -1,21 +1,15 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
-
 import { Button } from '../components/Button.tsx';
-import { IconButton } from '../components/IconButton.tsx';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
+import { MoveButtons } from '../components/MoveButtons.tsx';
 import settings from '../components/SettingsDialog.module.css';
-import { GENERAL_DEFAULTS, type TodayCard } from '../store/generalSettings.ts';
+import { GENERAL_DEFAULTS } from '../store/generalSettings.ts';
 import { CARD_TITLES, useTodayLayout } from './cards.ts';
 import styles from './Today.module.css';
 
 /** Which of Today's cards show, and in what order (DH6). Each change is kept at once. */
 export function CustomizeDialog({ onClose }: { onClose: () => void }) {
   const [{ order, hidden }, change] = useTodayLayout();
-  const move = (card: TodayCard, by: -1 | 1) => {
-    const at = order.indexOf(card);
-    change({ order: order.toSpliced(at, 1).toSpliced(at + by, 0, card) });
-  };
   return (
     <ModalShell
       title="Customize Today"
@@ -46,20 +40,12 @@ export function CustomizeDialog({ onClose }: { onClose: () => void }) {
                 />
                 {title}
               </label>
-              <IconButton
-                label={`Move ${title} up`}
-                icon={<ChevronUp size={16} />}
-                disabled={at === 0}
-                onClick={() => {
-                  move(card, -1);
-                }}
-              />
-              <IconButton
-                label={`Move ${title} down`}
-                icon={<ChevronDown size={16} />}
-                disabled={at === order.length - 1}
-                onClick={() => {
-                  move(card, 1);
+              <MoveButtons
+                name={title}
+                at={at}
+                count={order.length}
+                onMove={(by) => {
+                  change({ order: order.toSpliced(at, 1).toSpliced(at + by, 0, card) });
                 }}
               />
             </div>

@@ -379,6 +379,8 @@ user's machine.
   symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
   opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
   off in Settings › General.
+- **Today as a home page** (DH6, ADR 0296): the portfolio's value with a small chart, the next 14 days of what you hold and of the market, and each goal's odds, above what
+  is new since the last look. You pick which cards it shows and in what order.
 - **The portfolio over time** (DH5, ADR 0295): each holding's share of every day, by holding, asset type, sector, currency or account; and the dividends and the
   interest by month or year, with the tax withheld, the average month of the last 12, and what was announced and not paid yet.
 - **The whole net worth** (DH4, ADR 0294): beside the accounts and the Planner's apartment, what else you own (a car, gold, money you lent) and owe. A loan's

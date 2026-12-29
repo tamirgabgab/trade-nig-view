@@ -5,7 +5,8 @@
   [0292](adr/0292-kept-results-one-step-reads-and-a-chart-that-waits.md)). **DH3 done** (2026-12-29, ADR
   [0293](adr/0293-tel-avivs-days-off-the-us-releases-and-prices-from-a-file.md)). **DH4 done** (2026-12-29, ADR
   [0294](adr/0294-the-whole-net-worth.md)). **DH5 done** (2026-12-30, ADR
-  [0295](adr/0295-the-allocation-and-the-income-over-time.md)). The rest is planned.
+  [0295](adr/0295-the-allocation-and-the-income-over-time.md)). **DH6 done** (2026-12-30, ADR
+  [0296](adr/0296-today-as-a-home-page.md)). The rest is planned.
 - Asked for by the user on 2026-12-28: a wide review of the interface with proposals in several fields (look, speed, charts, data, security).
   On 2026-12-29 the user took **all** of them.
 - The review: 22 screens on the E2E data with a sample ledger at 1440 × 900, the time and the requests of each, the answer times with 400
@@ -82,6 +83,12 @@
 - **Many holdings:** the eight largest, and the rest together.
 - **The income's bars:** received against the tax withheld, not by holding.
 - **Interest on cash:** always with the dividends.
+
+## DH6 — the user's answers (2026-12-30)
+- **The page at start-up:** the chart, as before.
+- **The portfolio's chart:** the value in shekels, or the growth beside an index; shekels at first.
+- **Coming up:** what is held and the market, not every watchlist.
+- **The first order:** what is, then what is new.
 
 ## Left out
 - **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.

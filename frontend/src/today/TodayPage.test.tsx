@@ -325,8 +325,12 @@ describe('Today as a home page (DH6)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Customize Today' });
     const box = (name: string) => within(dialog).getByRole('checkbox', { name });
     expect(within(dialog).getAllByRole('checkbox')).toHaveLength(10);
-    expect(within(dialog).getByRole('button', { name: 'Move Portfolio up' })).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: 'Move Movers down' })).toBeDisabled();
+    for (const end of ['Move Portfolio up', 'Move Movers down']) {
+      expect(within(dialog).getByRole('button', { name: end })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    }
 
     // The keys do it all: the ticked box, then the arrows' buttons.
     box('Goals').focus();
@@ -338,7 +342,12 @@ describe('Today as a home page (DH6)', () => {
     expect(up).toHaveFocus(); // its row moved, and the next press moves it again
     await userEvent.keyboard('{Enter}{Enter}');
     expect(layout().order.slice(0, 4)).toEqual(['fired', 'portfolio', 'upcoming', 'goals']);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    // At the top the arrow keeps the focus, so Esc still reaches the dialog.
+    await userEvent.keyboard('{Enter}');
+    expect(up).toHaveFocus();
+    expect(layout().order[0]).toBe('fired');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
     const cards = screen.getAllByRole('group');
     const names = [
       'What fired · 1',
@@ -398,6 +407,7 @@ describe('Today as a home page (DH6)', () => {
           upcoming: {
             events,
             pending: ['BTC-USD'],
+            not_covered: ['HFUND'],
             known: { us_macro: { start: '2026-12-01', end: '2026-12-20' } },
             start: day(0),
             end: day(14),
@@ -408,14 +418,38 @@ describe('Today as a home page (DH6)', () => {
     renderWithQuery(<TodayPage className={undefined} />);
     const card = await screen.findByRole('group', { name: 'Coming up · 10' });
     expect(within(card).getAllByRole('listitem')).toHaveLength(8);
-    expect(card).toHaveTextContent('2 more until 26/12/2026.');
+    const rest = within(card).getByRole('button', { name: 'Show 2 more' });
+    expect(card).toHaveTextContent('Show 2 more until 26/12/2026');
+    expect(card).toHaveTextContent('No dates are read for HFUND.');
     expect(card).toHaveTextContent('Still reading the dates of BTC-USD.');
     expect(card).toHaveTextContent('US macro: known from 01/12/2026 to 20/12/2026');
     // An event is on the page once: the Calendar card keeps the watchlists' other ones.
     const calendar = screen.getByRole('group', { name: 'Calendar · 1' });
     expect(calendar).toHaveTextContent('TSLA earnings');
+    await userEvent.click(rest);
+    expect(within(card).getAllByRole('listitem')).toHaveLength(10);
     await userEvent.click(within(card).getByRole('button', { name: /AAPL earnings/ }));
     expect(useChartStore.getState().symbol).toBe('AAPL');
+  });
+
+  test('the goals are read again on a page left open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    let reads = 0;
+    stubApi({
+      '/api/today': { body: emptyToday() },
+      '/api/ledger/goals': () => {
+        reads += 1;
+        return Promise.resolve(Response.json({ goals: [] }));
+      },
+    });
+    renderWithQuery(<TodayPage className={undefined} />);
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(reads).toBe(1);
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+    expect(reads).toBe(2);
   });
 
   test('a goal says its odds by history, or why there are none', async () => {
@@ -453,7 +487,19 @@ describe('Today as a home page (DH6)', () => {
 
   test('the portfolio’s chart: value first, growth beside the benchmark, and the choice is kept', async () => {
     // 1 December and 1 November are before the year and the month back from 11 December.
-    const days = ['2025-12-01', '2025-12-15', '2026-11-01', '2026-11-25', '2026-12-11'];
+    // A deposit typed ahead takes the days to February: they have not come.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T12:00:00') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const days = [
+      '2025-12-01',
+      '2025-12-15',
+      '2026-11-01',
+      '2026-11-25',
+      '2026-12-11',
+      '2027-02-28',
+    ];
     stubApi({
       '/api/today': { body: emptyToday() },
       '/api/ledger/overview': {
@@ -462,11 +508,11 @@ describe('Today as a home page (DH6)', () => {
       '/api/ledger/performance': {
         body: {
           days,
-          value: [1000, 1100, 1150, 1200, 1500],
-          invested: [1000, 1000, 1000, 1000, 1000],
-          growth: [1, 1.1, 1.15, 1.2, 1.5],
+          value: [1000, 1100, 1150, 1200, 1500, 9500],
+          invested: [1000, 1000, 1000, 1000, 1000, 9000],
+          growth: [1, 1.1, 1.15, 1.2, 1.5, 1.5],
           benchmark: 'S&P 500 TR',
-          benchmark_growth: [1, 1.05, 1.1, 1.25, 1.3],
+          benchmark_growth: [1, 1.05, 1.1, 1.25, 1.3, 1.3],
         },
       },
     });

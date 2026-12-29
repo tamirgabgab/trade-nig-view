@@ -532,6 +532,8 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     .getByRole('group', { name: /^Movers · / })
     .waitFor();
   await collect('Today');
+  // Which cards it shows, and their order (DH6).
+  await visit('Today: customize', () => button('Customize').click());
   // The open page's chip and its menu of the five pages (ER4).
   await visit('Today: pages', () => button('Page: Today').click());
 

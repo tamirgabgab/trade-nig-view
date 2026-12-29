@@ -32,7 +32,7 @@ import { CARD_TITLES, useTodayLayout } from './cards.ts';
 import { CustomizeDialog } from './CustomizeDialog.tsx';
 import { fillName } from './fillName.ts';
 import { ComingUp, EventRows, GoalsNow, PortfolioNow } from './HomeCards.tsx';
-import { nearest, notIn } from './upcoming.ts';
+import { notIn } from './upcoming.ts';
 import { openChart } from './openChart.ts';
 import { Row } from './Row.tsx';
 import styles from './Today.module.css';
@@ -114,9 +114,7 @@ function TransactionRow({ t }: { t: Today['portfolio']['added'][number] }) {
 
 function Blocks({ day, order }: { day: Today; order: readonly TodayCard[] }) {
   const { portfolio, upcoming } = day;
-  const calendar = order.includes('upcoming')
-    ? notIn(day.calendar, nearest(upcoming))
-    : day.calendar;
+  const calendar = order.includes('upcoming') ? notIn(day.calendar, upcoming.events) : day.calendar;
   const symbols = useSymbols().data;
   const blocks: Record<TodayCard, BlockProps> = {
     upcoming: {

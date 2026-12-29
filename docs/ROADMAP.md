@@ -1280,7 +1280,7 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
 - [x] DH3 — Data: Tel Aviv's holidays, macro events of the US, prices from a CSV (ADR 0293)
 - [x] DH4 — The whole net worth: loans and other assets, and what it is made of over time (ADR 0294)
 - [x] DH5 — The portfolio's charts: the allocation over time, dividends by month (ADR 0295)
-- [ ] DH6 — Today as a home page
+- [x] DH6 — Today as a home page: the portfolio's chart, what is ahead and the goals, in cards the user picks and orders (ADR 0296)
 - [ ] DH7 — A second window that follows the first
 - [ ] DH8 — A status page, and a monthly report of the portfolio
 - [ ] DH9 — The close

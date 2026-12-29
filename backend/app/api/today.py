@@ -47,7 +47,11 @@ from app.api.deps import (
 )
 from app.api.inbox import get_inbox
 from app.api.journal import get_decisions
-from app.api.ledger import _no_rate, get_ledger  # pyright: ignore[reportPrivateUsage]
+from app.api.ledger import (
+    _no_rate,  # pyright: ignore[reportPrivateUsage]
+    get_ledger,
+    symbol_info,
+)
 from app.api.watchlists import list_watchlists
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService, Quote
@@ -170,6 +174,7 @@ class PortfolioDay(BaseModel):
 class Upcoming(CalendarResponse):
     start: date
     end: date = Field(description="Inclusive")
+    not_covered: list[str] = Field(description="Held, and no symbol ChartLab can read")
 
 
 class TodayResponse(BaseModel):
@@ -375,7 +380,8 @@ def get_today(
     ahead = today + timedelta(days=AHEAD_DAYS)
     models = {a.id for a in ledger.accounts() if a.kind == "model"}  # theoretical: not held
     mine = {h.symbol for h in played.holdings.values() if h.account_id not in models}
-    infos = [i for s in sorted(mine) if (i := universe.resolve(s)) is not None]
+    read = {s: symbol_info(universe, s) for s in sorted(mine)}
+    infos = [i for i in read.values() if i is not None]
     refresher = get_calendar_refresher(request)
     if refresher is not None:
         refresher.ask(infos)
@@ -392,6 +398,7 @@ def get_today(
         upcoming=Upcoming(
             start=today,
             end=ahead,
+            not_covered=[s for s, i in read.items() if i is None],
             **read_calendar(state.calendar, refresher, infos, today, ahead).model_dump(),
         ),
         proposals=_proposals(state.agent_runs, boundary),

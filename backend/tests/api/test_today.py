@@ -215,8 +215,14 @@ def test_the_held_symbols_dates_are_asked_of_the_background(client: TestClient) 
     row = {"account_id": made, "currency": "USD", "kind": "buy", "symbol": "AAA", "units": 1,
            "price": 100, "day": "2026-01-06"}  # fmt: skip
     client.post("/api/ledger/transactions", json=row)
-    assert client.get("/api/today").json()["upcoming"]["pending"] == ["AAA"]
-    assert asked == ["AAA"]
+    # A US ticker the universe does not have is read too; a name nothing reads is said.
+    for symbol in ("ZZZT", "My fund"):
+        typed = client.post("/api/ledger/transactions", json={**row, "symbol": symbol})
+        assert typed.status_code == 201, typed.text
+    got = client.get("/api/today").json()["upcoming"]
+    assert got["pending"] == ["AAA", "ZZZT"]
+    assert asked == ["AAA", "ZZZT"]
+    assert got["not_covered"] == ["MY FUND"]
 
 
 def test_no_claude_tool_reads_today_it_carries_the_ledger() -> None:

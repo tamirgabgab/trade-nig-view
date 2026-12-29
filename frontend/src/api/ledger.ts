@@ -831,8 +831,9 @@ export type LedgerGoals = Schemas['LedgerGoals'];
 export type LedgerGoal = Schemas['LedgerGoal'];
 export type LedgerGoalIn = Schemas['LedgerGoalIn'];
 
-export const useLedgerGoals = (settings: unknown) =>
+export const useLedgerGoals = (settings: unknown, every: number | false = false) =>
   useQuery({
+    refetchInterval: every,
     queryKey: [...LEDGER_KEY, 'goals', settings],
     queryFn: withSettings('/goals', (b) => checked(b, 'goals', 'goals') as LedgerGoals),
     placeholderData: keepPreviousData,

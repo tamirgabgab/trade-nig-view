@@ -41762,6 +41762,11 @@ export interface components {
              * @description Inclusive
              */
             end: string;
+            /**
+             * Not Covered
+             * @description Held, and no symbol ChartLab can read
+             */
+            not_covered: string[];
         };
         /** Usage */
         Usage: {

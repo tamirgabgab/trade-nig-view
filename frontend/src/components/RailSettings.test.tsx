@@ -22,7 +22,10 @@ describe('Settings › General › Side panel tabs (UT2)', () => {
         .getAllByRole('checkbox')
         .map((c) => c.closest('label')?.textContent),
     ).toEqual(['Watchlist', 'Data window', 'Alerts', 'Object tree', 'Scan', 'Desk']);
-    expect(screen.getByRole('button', { name: 'Move Watchlist up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Watchlist up' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await user.click(screen.getByRole('button', { name: 'Move Alerts up' }));
     expect(pinned().slice(0, 3)).toEqual(['watchlist', 'alerts', 'data']);
     await user.click(within(market).getByRole('checkbox', { name: 'Scan' }));
