@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import itertools
 import subprocess
 import sys
 from collections.abc import Callable, Iterator, Mapping
@@ -283,6 +284,13 @@ def test_a_slow_answer_fails_its_check_only() -> None:
     [line] = demo_day.run([check], demo_day.Api(send))
 
     assert line.startswith("FAIL  1 [A1]  health: ChartLab did not answer in time")
+
+
+def test_a_screen_asked_again_that_takes_long_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(demo_day, "AGAIN_S", -1.0)
+    line = _line("2339 [DH2]", _good())
+    assert line.startswith("FAIL"), line
+    assert "s when it is asked again" in line
 
 
 def test_a_fund_nav_that_stays_put_a_day_is_not_carried() -> None:
@@ -1450,6 +1458,12 @@ def _plane() -> dict[str, Any]:
     }
 
 
+def _restless() -> Callable[[Any], tuple[int, Any]]:
+    """An answer that is another one each time."""
+    times = itertools.count()
+    return lambda _: (200, {"was": next(times)})
+
+
 def _set(key: str, *path: str | int, to: Any) -> Change:
     """Set one field of ``key``'s answer (``path`` into its JSON; none replaces the answer)."""
 
@@ -2229,6 +2243,8 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2335 [DH1]", _set("/backups", "mirror", to=None), "SKIP", "no second backup folder"),
     ("2335 [DH1]", _set("/backups", "encrypts", to=False), "SKIP", "no BACKUP_PASSWORD"),
     ("2335 [DH1]", _set("/backups", "plain", to=3), "FAIL", "3 older copies are not encrypted"),
+    ("2339 [DH2]", _set(OVERVIEW, "accounts", to={}), "SKIP", "the ledger has no account"),
+    ("2339 [DH2]", _set(VAR, to=_restless()), "FAIL", "another answer each time"),
     ("2329 [DH0]", _set(GROWN, "days", to=[]), "SKIP", "no transactions"),
     ("2329 [DH0]", _set(GROWN, "falls", to=[{"depth": -0.1}]), "FAIL", "is not the growth's"),
     ("2329 [DH0]", _set(GROWN, "below_peak", to=0.0), "FAIL", "the last day's fall"),

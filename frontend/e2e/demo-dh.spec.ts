@@ -183,3 +183,51 @@ test('the second folder’s backups, encrypted (DH1)', async ({ page }) => {
     rmSync(second, { recursive: true, force: true });
   }
 });
+
+test('a page opened first brings no chart, and asks for it when it needs it (DH2)', async ({
+  page,
+}) => {
+  const bars: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/api/bars')) bars.push(r.url());
+  });
+  const charts = page.locator('#chart-main canvas');
+  await page.goto('about:blank');
+  bars.length = 0;
+
+  await demoStep(
+    page,
+    '2337',
+    'The calendar opened first loads no chart under it; the chart comes with its first visit and stays',
+    async () => {
+      await page.goto('/#/calendar');
+      await expect(page.getByRole('region', { name: 'Calendar', exact: true })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      expect(bars).toEqual([]);
+      await expect(charts).toHaveCount(0);
+      await page.keyboard.press('Alt+Shift+1');
+      await expect(page.getByLabel('Price legend')).toContainText(/\d\.\d\d/);
+      const once = bars.length;
+      await page.goBack();
+      await page.goForward();
+      await expect(charts.first()).toBeVisible();
+      expect(bars).toHaveLength(once);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2338',
+    'On a page, Create alert… still knows the chart’s last price: the chart loads for it',
+    async () => {
+      await page.goto('about:blank');
+      await page.goto('/#/calendar');
+      await expect(page.getByRole('region', { name: 'Calendar', exact: true })).toBeVisible();
+      await page.keyboard.press('Control+k');
+      await page.keyboard.type('Create alert');
+      await page.getByRole('option', { name: 'Create alert…' }).click();
+      const level = page.getByRole('dialog', { name: /Create alert/ }).getByRole('spinbutton');
+      await expect(level.first()).toHaveValue(/^\d+\.\d\d$/);
+    },
+  );
+});

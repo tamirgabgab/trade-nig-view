@@ -29,20 +29,26 @@ const chartKey = (event: KeyboardEvent) => CHART_KEYS.findIndex((match) => match
 
 interface ChartWorkspaceProps {
   className?: string | undefined;
+  /** The charts are mounted: visited once, or something on a page needs their bars (DH2). */
+  loaded: boolean;
+}
+
+/** The drawings edited are the active chart's symbol's. */
+function DrawingsSync() {
+  useDrawingsSync(useChartStore((s) => s.symbol));
+  return null;
 }
 
 /** The chart region (G9, ADR 0085): one to four charts in a grid, the active one framed. */
-export function ChartWorkspace({ className }: ChartWorkspaceProps) {
+export function ChartWorkspace({ className, loaded }: ChartWorkspaceProps) {
   const grid = useWorkspaceStore((s) => s.grid);
   const columns = useGridSplit('columns');
   const rows = useGridSplit('rows');
-  // The active chart's: its drawings are the ones edited, its indicators the ones learnt.
-  const symbol = useChartStore((s) => s.symbol);
+  // The active chart's: its indicators are the ones learnt.
   const views = useChartDataStore((s) => s.data?.views ?? NO_VIEWS);
   const learn = usePresence(useUiStore((s) => s.learnFor));
   const covered = useUiStore((s) => s.view !== 'chart');
   const finding = useFindStore((s) => s.open);
-  useDrawingsSync(symbol);
   useGlobalHotkey(
     (event) => chartKey(event) >= 0,
     (event) => {
@@ -65,9 +71,11 @@ export function ChartWorkspace({ className }: ChartWorkspaceProps) {
           } as CSSProperties
         }
       >
-        {Array.from({ length: GRID_CHARTS[grid] }, (_, slot) => (
-          <ChartArea key={slot} slot={slot} />
-        ))}
+        {loaded && <DrawingsSync />}
+        {loaded &&
+          Array.from({ length: GRID_CHARTS[grid] }, (_, slot) => (
+            <ChartArea key={slot} slot={slot} />
+          ))}
         {(grid === '1x2' || grid === '2x2') && <GridSplitter split="columns" />}
         {(grid === '2x1' || grid === '2x2') && <GridSplitter split="rows" />}
       </div>

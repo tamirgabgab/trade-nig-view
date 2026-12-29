@@ -5,6 +5,7 @@ import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { useShallow } from 'zustand/react/shallow';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { withChart } from '../store/chartLoad.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { toggleDemo } from '../store/demoStore.ts';
 import { toggleExplainMode, useExplainStore } from '../store/explainStore.ts';
@@ -286,8 +287,10 @@ export function usePaletteCommands(): Command[] {
       label: 'Download CSV: bars',
       keywords: 'export csv excel bars ohlc indicators values spreadsheet',
       run: () => {
-        const why = downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
-        if (why !== null) ui().showToast(why);
+        withChart(() => {
+          const why = downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
+          if (why !== null) ui().showToast(why);
+        });
       },
     },
     {
@@ -308,7 +311,7 @@ export function usePaletteCommands(): Command[] {
       keywords: 'cursor measure compare two bars difference delta markers data window',
       run: () => {
         ui().setView('chart');
-        placeCursors();
+        withChart(placeCursors);
       },
     },
     {

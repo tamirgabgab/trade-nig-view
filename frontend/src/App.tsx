@@ -53,6 +53,7 @@ import { WindowTitle } from './components/WindowTitle.tsx';
 import { ExplainLayer } from './explain/ExplainLayer.tsx';
 import { startAtStartPlace } from './store/startPlace.ts';
 import { startBacktestFollow } from './store/backtestFollow.ts';
+import { useChartLoad } from './store/chartLoad.ts';
 import { useChartStore } from './store/chartStore.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
@@ -195,6 +196,9 @@ export function App() {
   // The pages visited so far: each stays mounted from its first visit (UX5).
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));
   if (!visited.has(view)) setVisited(new Set([...visited, view]));
+  // The chart too, and with it its panels: not under a page opened first, until one needs it (DH2).
+  const chartWanted = useChartLoad((s) => s.wanted);
+  const charted = visited.has('chart') || chartWanted;
   const open = useStrategyStore((s) => s.resultsOpen);
   const asked = useStrategyStore((s) =>
     [s.run, s.sweep, s.walk, s.luck, s.watchlistRun, s.screen].some((x) => x !== null),
@@ -300,14 +304,16 @@ export function App() {
       <div className={styles.contents} inert={view !== 'chart'}>
         <DrawingToolbar className={styles.left} />
       </div>
-      <ChartWorkspace className={styles.chart} />
-      <div className={styles.contents} inert={view !== 'chart'}>
-        <BacktestPanel className={styles.results} />
-        {equitySweep && <EquitySweepPanel className={styles.results} />}
-        <RightSidebar className={styles.right} />
-        <BottomBar className={styles.bottom} />
-      </div>
-      {/* Over the chart, which stays mounted (its state and data survive the visit). A page stays
+      <ChartWorkspace className={styles.chart} loaded={charted} />
+      {charted && (
+        <div className={styles.contents} inert={view !== 'chart'}>
+          <BacktestPanel className={styles.results} />
+          {equitySweep && <EquitySweepPanel className={styles.results} />}
+          <RightSidebar className={styles.right} />
+          <BottomBar className={styles.bottom} />
+        </div>
+      )}
+      {/* Over the chart, which stays mounted once visited (its state and data survive the visit). A page stays
           mounted too once visited (UX5): hidden, it keeps its tab, profile and results, and its
           effects (polling) stop until it is shown again. */}
       {PAGES.map(([id, what, Page]) =>

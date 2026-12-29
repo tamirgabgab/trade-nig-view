@@ -1,7 +1,24 @@
+import { parseRoute } from '../routes.ts';
 import { startPlace } from './generalSettings.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import { fromServerNow } from './settingsSync.ts';
 import { useUiStore } from './uiStore.ts';
+
+/**
+ * The place asked for, before the first render: it is the first thing drawn, and the chart does not
+ * load under a page opened first (DH2). `startAtStartPlace` and the router then follow it.
+ */
+export function openAtStart(): void {
+  const ui = useUiStore.getState();
+  if (window.location.hash === '') {
+    useUiStore.setState(startPlace(useSettingsStore.getState().general, ui.last));
+    return;
+  }
+  const route = parseRoute(window.location.hash);
+  if (route === null) return;
+  if (route.tab !== null) ui.setPageTab(route.view, route.tab);
+  ui.setView(route.view);
+}
 
 /**
  * Open on Settings › General's start view and tabs (DEF3) when the address names no place (an

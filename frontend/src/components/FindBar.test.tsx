@@ -70,7 +70,7 @@ function stub(times: () => unknown = () => TIMES, alerts: unknown[] = [WATCHER])
 
 /** The chart with the find bar open. */
 async function find(watcher = false) {
-  ({ client } = renderWithQuery(<ChartWorkspace />));
+  ({ client } = renderWithQuery(<ChartWorkspace loaded />));
   await waitFor(() => {
     expect(liveEngine().calls.at(-1)?.bars).toHaveLength(12);
   });

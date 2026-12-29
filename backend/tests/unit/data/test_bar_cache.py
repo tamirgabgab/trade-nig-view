@@ -1,18 +1,25 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
+import time
 from contextlib import closing
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
+import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from app.data.cache import bar_cache
 from app.data.cache.bar_cache import BarCache
 from app.models.bars import BarFrame, date_to_ts
 from tests.unit.data.factories import bars
 
+SPAN: Any = {"covered_start_ts": 0, "covered_end_ts": 1, "fetched_at": 1.0}
 DAYS = [date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7)]
 
 
@@ -242,3 +249,47 @@ def test_a_clear_that_fails_halfway_leaves_every_bar_where_it_was(
     assert len(cache.read("AAA", "1D")) == 3
     assert cache.coverage("AAA", "1D") is not None
     assert not cache.can_undo()
+
+
+@given(
+    st.lists(
+        st.tuples(*[st.floats(allow_nan=False)] * 6), min_size=1, max_size=20
+    )  # subnormals, both zeros and the infinities too
+)
+def test_a_read_gives_every_double_back(rows: list[tuple[float, ...]]) -> None:
+    """The series travels as text (DH2): not one bit of a number may change."""
+    columns = np.array(rows, dtype=np.float64).T
+    frame = BarFrame(np.arange(len(rows), dtype=np.int64) * 86_400 - 10**9, *columns)
+    with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        cache = BarCache(Path(folder) / "bars.db")
+        cache.store("AAA", "1D", frame, **SPAN, source="x")
+        got, newest = cache.read("AAA", "1D"), cache.read("AAA", "1D", tail=3)
+    for name in ("time", "open", "high", "low", "close", "adj_close", "volume"):
+        want = getattr(frame, name)
+        assert getattr(got, name).tolist() == want.tolist()
+        assert getattr(newest, name).tolist() == want[-3:].tolist()
+
+
+def test_a_read_beside_a_computation_does_not_wait_for_it_at_every_row(tmp_path: Path) -> None:
+    """``sqlite3`` hands the GIL over at each row: 6,600 of them took half a minute beside a busy
+    thread, which holds it 5 ms at a time (DH2)."""
+    cache, n = BarCache(tmp_path / "bars.db"), 6600
+    a = np.linspace(1.0, 2.0, n)
+    frame = BarFrame(np.arange(n, dtype=np.int64) * 86_400, a, a, a, a, a, a)
+    cache.store("AAA", "1D", frame, **SPAN, source="x")
+    done = threading.Event()
+
+    def busy() -> None:
+        while not done.is_set():
+            pass
+
+    thread = threading.Thread(target=busy)
+    thread.start()
+    try:
+        began = time.perf_counter()
+        assert len(cache.read("AAA", "1D")) == n
+        took = time.perf_counter() - began
+    finally:
+        done.set()
+        thread.join()
+    assert took < 5.0  # 0.05 s here; 27 s a row at a time

@@ -58,6 +58,7 @@ import {
 import { DEFAULT_SYMBOL, useChartStore, type ChartSettings } from '../store/chartStore.ts';
 import { useIndicatorStore, type IndicatorInstance } from '../store/indicatorStore.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartLoad } from '../store/chartLoad.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useFindStore } from '../store/findStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
@@ -1302,6 +1303,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // this symbol's bars are in. A day before the loaded history leaves the pick to the user.
   const startDay = picking && replay.symbol === symbol ? replay.startDay : null;
   const loaded = !history.isLoading && data?.symbol === symbol && data.interval === interval;
+  // What a page's dialog or command waits for (DH2), once the bars were published above.
+  const settled = active && (loaded || history.isError);
+  useEffect(() => {
+    if (settled) useChartLoad.setState({ ready: true });
+  }, [settled]);
   useEffect(() => {
     if (startDay === null || !loaded) return;
     const bar = allBars.findLast((b) => localDate(b.time, timeZone) <= startDay);

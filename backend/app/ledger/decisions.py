@@ -402,8 +402,11 @@ def same_money(
 def _units(txns: Sequence[Txn], days: Sequence[date]) -> dict[str, FloatArray]:
     """The units of each symbol an account held at the end of each day."""
     out: dict[str, FloatArray] = {}
+    moved = {(t.day, t.symbol) for t in txns}
     for day, state in book.replay(txns, lambda _: None):
         for (_, symbol), h in state.holdings.items():
+            if (day, symbol) not in moved:
+                continue
             row = out.setdefault(symbol, np.zeros(len(days)))
             row[(day - days[0]).days :] = h.units
     return out

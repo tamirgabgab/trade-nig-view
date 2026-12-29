@@ -60,6 +60,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from functools import wraps
 from typing import Literal
 
 import numpy as np
@@ -67,6 +68,7 @@ from numpy.typing import NDArray
 
 from app.ledger import book
 from app.ledger.book import TRADES, Currency, Txn
+from app.ledger.kept import Kept
 from app.planner.xirr import DAYS_PER_YEAR, xirr
 
 FloatArray = NDArray[np.float64]
@@ -355,6 +357,42 @@ def holding_value(
     return h.units * price.value
 
 
+Valued = Callable[[Account, Sequence[Txn], Sequence[date], PriceOf, FloatArray], Values]
+#: The daily values of ten years of thirty holdings are 3.6 MB; the most here are a year's.
+_KEPT = Kept[Values](64)
+
+
+def _kept(by: Valued) -> Valued:
+    """``by``, whose result is kept until something it is computed from changes, and is shared:
+    its arrays cannot be written (DH2)."""
+
+    @wraps(by)
+    def values_of(
+        account: Account,
+        txns: Sequence[Txn],
+        days: Sequence[date],
+        price_of: PriceOf,
+        x: FloatArray,
+    ) -> Values:
+        symbols = {t.symbol for t in txns if t.symbol is not None and t.kind in TRADES}
+        if account.basket is not None:
+            symbols |= {s for s, _ in account.basket.members}
+        prices = [(s, price_of(s)) for s in sorted(symbols)]
+        ordinals = np.array([d.toordinal() for d in days])
+
+        def make() -> Values:
+            v = by(account, txns, days, price_of, x)
+            for part in (v, *v.holdings.values()):
+                for a in (part.ils, part.usd, part.flow_ils, part.flow_usd):
+                    a.flags.writeable = False
+            return v
+
+        return _KEPT.get((by.__name__, account, list(txns), ordinals, prices, x), make)
+
+    return values_of
+
+
+@_kept
 def securities(
     account: Account,
     txns: Sequence[Txn],
@@ -461,6 +499,7 @@ def _basket_return(
     return r
 
 
+@_kept
 def balances(
     account: Account,
     txns: Sequence[Txn],

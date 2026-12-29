@@ -52,6 +52,7 @@ from app.ledger import allocation as alloc
 from app.ledger import performance as perf
 from app.ledger import risk, stress
 from app.ledger.book import Currency, Txn
+from app.ledger.kept import Kept
 from app.ledger.performance import EMPTY, FloatArray, PriceOf, Prices
 
 IntArray = NDArray[np.int64]
@@ -380,8 +381,20 @@ def tested_by(
     )
 
 
+#: A page's are six: three horizons of today's holdings, and of the portfolio as it was.
+_KEPT = Kept[Walked | None](24)
+
+
 def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int) -> Walked | None:
-    """The walk from the close ``begin`` on; None: no period could be tested."""
+    """The walk from the close ``begin`` on; None: no period could be tested. Kept until something
+    it is computed from changes (DH2)."""
+    return _KEPT.get(
+        (p, held, ahead, m, real, begin),
+        lambda: _walk(p, held, ahead, m, real=real, begin=begin),
+    )
+
+
+def _walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int) -> Walked | None:
     w = Walk(p, held, ahead, m, real=real)
     rng, n, tail = np.random.default_rng(0), len(p.grid), 1 - m.level
     z = NormalDist().inv_cdf(m.level)

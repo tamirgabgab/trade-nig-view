@@ -55,6 +55,8 @@ SECTORS = 11
 COVERAGE_SLACK = 0.05
 TOLERANCE = 1e-9
 AGORA = 0.01
+#: A screen of the portfolio asked again: its first answer took more with a few symbols (DH2).
+AGAIN_S = 2.0
 #: DEF6's commit (ADR 0131): a research saved before it has no "computed with" line.
 DEF6 = "2026-12-07T10:13:05Z"
 TASE_STOCK = "LUMI.TA"
@@ -1219,6 +1221,31 @@ def _tested_var(api: Api) -> str:
         f"{len(got['was'])} on the portfolio as it was; "
         f"{'; '.join(verdicts) or 'no VaR failed by its count'}; the reverse stress loses its 20%"
     )
+
+
+def _asked_again(api: Api) -> str:
+    """The portfolio's slowest screens answer the same when they are asked again, and soon."""
+    slowest = 0.0
+    for path, what in (
+        ("/ledger/overview", "The Holdings tab"),
+        ("/ledger/decisions", "The Decisions tab"),
+        ("/ledger/var", "The VaR on the past"),
+    ):
+        before = private(api, path, what)
+        if path == "/ledger/overview" and not before["accounts"]:
+            raise Skip("the ledger has no account: nothing is computed")
+        for _ in range(3):  # bars refreshed in between make another answer, rightly
+            started = time.monotonic()
+            again = private(api, path, what)
+            took = time.monotonic() - started
+            if again == before:
+                break
+            before = again
+        else:
+            raise Fail(f"{what}: another answer each time it is asked")
+        need(took < AGAIN_S, f"{what}: {took:.1f} s when it is asked again")
+        slowest = max(slowest, took)
+    return f"three screens asked again say the same, the slowest in {slowest:.2f} s"
 
 
 def _decisions(api: Api) -> str:
@@ -2640,6 +2667,7 @@ CHECKS: list[Check] = [
     Check("2311 [MX9]", "the surtax, and a study fund first", _hindsight_fund),
     Check("2329 [DH0]", "the portfolio's deepest falls", _falls),
     Check("2335 [DH1]", "the second folder's backups are encrypted", _second_copies),
+    Check("2339 [DH2]", "the portfolio's screens asked again", _asked_again),
 ]
 
 

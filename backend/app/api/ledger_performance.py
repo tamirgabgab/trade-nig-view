@@ -315,7 +315,10 @@ def market(
     fx: FxSeries | None = None
     try:
         fx = official_usd_ils(macro)
-        x, known = perf.rates(days, lambda d: rate_on(fx, day_number(d)))
+        # Every day's at once: one at a time they were half of a screen's kept answer (DH2).
+        each = fx.on(np.array([day_number(d) for d in days])).tolist()
+        rated = {d: r for d, r in zip(days, each, strict=True) if math.isfinite(r)}
+        x, known = perf.rates(days, rated.get)
     except DataUnavailableError as exc:
         x, known = np.ones(len(days)), False
         warnings.append(f"No Bank of Israel dollar rate ({exc.detail})")

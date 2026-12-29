@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import type { Bar } from '../api/bars.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartLoad } from '../store/chartLoad.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { PeriodDialog } from './PeriodDialog.tsx';
@@ -24,6 +25,7 @@ const open = (
   useChartDataStore.setState({
     data: { bars, decimals: 2, hasVolume: true, views: [], gaps: [], zone, cursors },
   });
+  useChartLoad.setState({ ready: true });
   render(<PeriodDialog />);
   act(() => {
     useUiStore.getState().openModal('period');
@@ -45,9 +47,26 @@ beforeEach(() => {
 });
 afterEach(() => {
   useChartDataStore.setState(useChartDataStore.getInitialState());
+  useChartLoad.setState(useChartLoad.getInitialState());
 });
 
 describe('PeriodDialog', () => {
+  it('asks a chart not loaded yet for its bars, and starts from them (DH2)', () => {
+    render(<PeriodDialog />);
+    expect(useChartLoad.getState().wanted).toBe(false);
+    act(() => {
+      useUiStore.getState().openModal('period');
+    });
+    expect(useChartLoad.getState().wanted).toBe(true);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the chart…');
+    act(() => {
+      const data = { bars: ['2023-01-03', '2026-11-20'].map(bar), decimals: 2, hasVolume: true };
+      useChartDataStore.setState({ data: { ...data, views: [], gaps: [] } });
+      useChartLoad.setState({ ready: true });
+    });
+    expect(screen.getByRole('combobox', { name: 'Period' })).toHaveDisplayValue('2025');
+  });
+
   it('draws the year before from 1 January, or another year of the chart', () => {
     open();
     const years = [...screen.getByRole('combobox', { name: 'Period' }).children];

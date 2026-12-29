@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { isIntraday } from '../api/bars.ts';
 import { inReach, MAX_PERIODS, type Period } from '../chart/barsByTime.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartReady } from '../store/chartLoad.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
@@ -38,8 +39,22 @@ const lastMonth = (day: string): Period => {
 export function PeriodDialog() {
   const open = useUiStore((s) => s.modal === 'period');
   const { shown, attrs, key } = usePresence(open ? true : null);
-  return shown === null ? null : <PeriodForm key={key} attrs={attrs} />;
+  // The form starts from the chart's bars: a page opened first has not loaded them (DH2).
+  const ready = useChartReady(open);
+  if (shown === null) return null;
+  if (ready) return <PeriodForm key={key} attrs={attrs} />;
+  return (
+    <ModalShell title="An earlier period" attrs={attrs} onClose={closePeriod}>
+      <p className={styles.form} role="status" data-late="">
+        Loading the chart…
+      </p>
+    </ModalShell>
+  );
 }
+
+const closePeriod = () => {
+  useUiStore.getState().closeModal('period');
+};
 
 function PeriodForm({ attrs }: { attrs: OverlayAttrs }) {
   const symbol = useChartStore((s) => s.symbol);
@@ -70,9 +85,6 @@ function PeriodForm({ attrs }: { attrs: OverlayAttrs }) {
   const { start, end, over } = period;
   const day = (time: Period['start']) => localDate(time, zone);
 
-  const close = () => {
-    useUiStore.getState().closeModal('period');
-  };
   const pick = (choice: string) => {
     setPicked(choice);
     setError(null);
@@ -89,7 +101,7 @@ function PeriodForm({ attrs }: { attrs: OverlayAttrs }) {
     <ModalShell
       title={`An earlier period over ${symbolName(symbol)}`}
       attrs={attrs}
-      onClose={close}
+      onClose={closePeriod}
       guide="guide-chart#an-earlier-period-over-the-chart"
       className={confirm.confirm}
     >
@@ -106,7 +118,7 @@ function PeriodForm({ attrs }: { attrs: OverlayAttrs }) {
             setError(`${String(MAX_PERIODS)} earlier periods at most: remove one first.`);
           } else {
             useChartStore.getState().addPeriod(period);
-            close();
+            closePeriod();
           }
         }}
       >
@@ -167,7 +179,7 @@ function PeriodForm({ attrs }: { attrs: OverlayAttrs }) {
             'Its first bar is drawn on the first bar from that day on, its second on the next. With no last day it ends where it is drawn from.'}
         </p>
         <div className={confirm.actions}>
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={closePeriod}>Cancel</Button>
           <Button type="submit" variant="primary">
             Draw the period
           </Button>
