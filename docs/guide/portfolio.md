@@ -729,7 +729,8 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 - **Dividends received**: gross, the tax withheld and the net, in shekels at each day's rate, by year (and **By
   month**). Interest on cash, when the ledger has any, is in a column of its own (**Interest, net**), and the tax
   withheld from it beside it.
-- **Dividends expected**: only what the calendar knows, each announced dividend times today's units. The calendar's
+- **Dividends expected**: only what the calendar knows, each announced dividend that was not paid yet, times
+  today's units, or, once its ex date has passed, the units you held before it. The calendar's
   dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
 - **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
   accounts (by the law, a shekel holding's cost indexed by the CPI, the last one published before each day, and a
@@ -778,7 +779,8 @@ cash together, and on top of it the tax that was withheld. A month with nothing 
 - **Average month of the last 12**: dividends come once a quarter for the most part, so one month says little. The line is
   the mean of 12 whole months, from the twelfth on, and stops before the month that is not over.
 - **Announced, before tax**: only dividends the calendar knows of, on the day they are paid (or on the ex date, when that day is
-  not known), times today's units. Nothing is guessed, and a Tel Aviv dividend is there only once you typed it.
+  not known), until it is paid or is in the ledger. Nothing is guessed, and a Tel Aviv dividend is there only once you typed it.
+  One you typed ahead counts from its own day.
 
 ## What it costs
 

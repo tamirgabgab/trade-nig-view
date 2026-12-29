@@ -24,7 +24,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.calendar import get_calendar_refresher, get_calendar_store
 from app.api.deps import get_bar_service, get_macro_service, get_universe
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbol_info
-from app.api.ledger_performance import Market, days_of, engine_accounts, israel_today, market
+from app.api.ledger_performance import (
+    Market,
+    days_of,
+    engine_accounts,
+    israel_today,
+    market,
+    need_dollar,
+)
 from app.data.bar_service import BarService
 from app.data.calendar_events import CalendarRefresher, CalendarStore
 from app.data.issuers import Issuer
@@ -55,6 +62,8 @@ WEIGHT_TOLERANCE = 0.01
 #: The groups the allocation by day shows by themselves (the user's choice, DH5).
 SHOWN_GROUPS = 8
 EXPECTED_DAYS = 365
+#: A dividend is paid within these days of its ex date.
+PAID_WITHIN = 120
 
 
 def get_app_settings(request: Request) -> AppSettings:
@@ -588,6 +597,8 @@ def allocation_by_day(
     m = today.market
     chosen = perf.accounts_of(today.accounts, None)
     names, txns, days = today.names, today.txns, today.days
+    values = (perf.values(a, txns, days, m.price_of, m.x) for a in chosen)
+    need_dollar(m, txns, perf.together(values, len(days)), "ILS")
     groups = alloc.by_day(chosen, names, txns, days, m.price_of, m.x, today.classify, dimension)
     total = np.sum(list(groups.values()), axis=0) if groups else np.zeros(len(days))
     held = np.flatnonzero(np.abs(total) > perf.EMPTY)
@@ -730,7 +741,9 @@ def portfolio_income(
     (estimated: a summary to read, not a filing)."""
     today = Today(store, universe, service, macro)
     ix, warnings = indexes(macro, today.market, settings.portfolio.tax_base)
-    months, missing = income.received(today.txns, today.market.rate)
+    # A dividend typed ahead was not received yet.
+    came = [t for t in today.txns if t.day <= today.day]
+    months, missing = income.received(came, today.market.rate)
     if missing:
         warnings.append(f"{missing} dollar dividends or interest with no rate are left out")
     ground = taxed(today, store, settings, ix)
@@ -785,28 +798,44 @@ def portfolio_income(
 def _expected(
     today: Today, calendar: CalendarStore, refresher: CalendarRefresher | None
 ) -> tuple[list[income.Expected], list[str]]:
-    """The announced dividends of the symbols held directly today, and the held symbols the
-    calendar does not cover."""
+    """The announced dividends of the symbols held directly that were not paid yet, and the symbols
+    held today the calendar does not cover."""
     units: dict[str, float] = defaultdict(float)
     for p in today.lines:
         if p.symbol is not None and p.units > 0:  # a holding with no price today too
             units[p.symbol] += p.units
-    infos = {s: i for s in units if (i := symbol_info(today.universe, s)) is not None}
-    covered = sorted(s for s, i in infos.items() if serves(i))
+    traded = {t.symbol for t in today.txns if t.symbol is not None and t.kind in book.TRADES}
+    infos = {s: i for s in traded if (i := symbol_info(today.universe, s)) is not None}
+    known = sorted(s for s, i in infos.items() if serves(i))
+    covered = [s for s in known if s in units]
     if refresher is not None:
         refresher.ask([infos[s] for s in covered])
-    start = today.day
-    found = calendar.events(start, start + timedelta(days=EXPECTED_DAYS), covered, ["dividend"])
+    now = today.day
+
+    def due(symbol: str, ex: date, paid: date | None) -> float:
+        """The units the dividend is on; 0: none, or it is in the ledger already."""
+        if ex >= now:
+            return units.get(symbol, 0.0)
+        mine = [t for t in today.txns if t.symbol == symbol]
+        came = any(t.kind == "dividend" and ex <= t.day <= now for t in mine)
+        if paid is None or paid < now or came:
+            return 0.0
+        before = book.run([t for t in mine if t.day < ex], today.market.rate)
+        return sum(h.units for h in before.holdings.values())
+
+    found = calendar.events(
+        now - timedelta(days=PAID_WITHIN), now + timedelta(days=EXPECTED_DAYS), known, ["dividend"]
+    )
     announced = [
-        income.Announced(e.symbol, e.day, e.pay_date, e.amount)
+        income.Announced(e.symbol, e.day, e.pay_date, e.amount, due(e.symbol, e.day, e.pay_date))
         for e in found
         if e.symbol is not None and e.amount is not None
     ]
     currency: dict[str, Currency] = {
         s: ("ILS" if i.currency == "ILS" else "USD") for s, i in infos.items()
     }
-    expected = income.expected(announced, units, currency, today.rate)
-    return expected, sorted(s for s in units if s not in covered)
+    expected = income.expected(announced, currency, today.rate)
+    return expected, sorted(s for s in units if s not in known)
 
 
 @router.get("/start", response_model=LedgerStart)

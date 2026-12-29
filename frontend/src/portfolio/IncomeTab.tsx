@@ -178,8 +178,9 @@ export function IncomeTab() {
               </table>
             )}
             <p className={styles.note}>
-              Only what the calendar knows: announced dividends (Alpaca&apos;s) times today&apos;s
-              units, nothing guessed.
+              Only what the calendar knows: announced dividends (Alpaca&apos;s) that were not paid
+              yet, times today&apos;s units, or those you held before an ex date that has passed.
+              Nothing is guessed.
               {data.not_covered.length > 0 &&
                 ` Not covered (no calendar dividends): ${data.not_covered.join(', ')}.`}
             </p>

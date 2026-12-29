@@ -17,9 +17,12 @@ it('stacks what is owned up from 0 and what is owed down from it', () => {
 });
 
 it('takes the last day of the year before, or the first there is', () => {
-  expect(yearStart(['2025-12-30', '2025-12-31', '2026-01-01', '2026-02-01'])).toBe(1);
-  expect(yearStart(['2026-01-05', '2026-02-01'])).toBe(0);
-  expect(yearStart([])).toBe(0);
+  const days = ['2025-12-30', '2025-12-31', '2026-01-01', '2026-02-01'];
+  expect(yearStart(days, '2026-02-01')).toBe(1);
+  expect(yearStart(['2026-01-05', '2026-02-01'], '2026-02-01')).toBe(0);
+  expect(yearStart([], '2026-02-01')).toBe(0);
+  // A deposit typed for the next year does not make this one the year before.
+  expect(yearStart([...days, '2026-12-31', '2027-01-05'], '2026-12-29')).toBe(1);
 });
 
 it('says why typed amounts cannot be saved', () => {

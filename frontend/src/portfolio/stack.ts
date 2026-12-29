@@ -24,9 +24,11 @@ export function bandsOf(parts: readonly Pick<StackPart, 'values' | 'owed'>[], da
   });
 }
 
-/** The last day of the year before the last day's, or the first day there is. */
-export function yearStart(days: readonly string[]): number {
-  const year = (days.at(-1) ?? '').slice(0, 4);
+/** The last day of the year before this one, or the first day there is. The last of `days` may be
+ *  after `today`: a transaction may be typed ahead. */
+export function yearStart(days: readonly string[], today: string): number {
+  const last = days.at(-1) ?? '';
+  const year = (last < today ? last : today).slice(0, 4);
   return Math.max(
     days.findLastIndex((d) => d < `${year}-01-01`),
     0,

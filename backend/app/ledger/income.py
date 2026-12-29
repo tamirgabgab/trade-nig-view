@@ -5,10 +5,11 @@ dividends expected.
 withheld and the net, in shekels at the day's Bank of Israel rate, summed by month, and beside them
 the interest received, after its own tax.
 
-**Expected** (the user's answer 16): only what the calendar knows, each announced dividend from
-today on (its ex date and amount per share, ``app.data.calendar_events``) times the units held
-today across the real accounts. The calendar's dividends are Alpaca's corporate actions, so a
-symbol Alpaca does not cover (a Tel Aviv one) has none: it is listed as not covered, never as 0.
+**Expected** (the user's answer 16): only what the calendar knows, each announced dividend that was
+not paid yet (its ex date and amount per share, ``app.data.calendar_events``) times the units held
+across the real accounts: today's, or once the ex date has passed those held before it (DH5). The
+calendar's dividends are Alpaca's corporate actions, so a symbol Alpaca does not cover (a Tel Aviv
+one) has none: it is listed as not covered, never as 0.
 """
 
 from __future__ import annotations
@@ -58,7 +59,7 @@ def received(txns: Iterable[Txn], rate: Rate) -> tuple[list[Month], int]:
 
 @dataclass(frozen=True, slots=True)
 class Expected:
-    """An announced dividend on the units held today (in the symbol's currency and in shekels)."""
+    """An announced dividend on its units (in the symbol's currency and in shekels)."""
 
     day: date
     pay_date: date | None
@@ -72,35 +73,32 @@ class Expected:
 
 @dataclass(frozen=True, slots=True)
 class Announced:
-    """A calendar dividend: its ex date, pay date and amount per share."""
+    """A calendar dividend: its ex date, pay date and amount per share, and the units it is on."""
 
     symbol: str
     day: date
     pay_date: date | None
     per_share: float
+    units: float
 
 
 def expected(
-    announced: Sequence[Announced],
-    units: Mapping[str, float],
-    currency: Mapping[str, Currency],
-    rate: float,
+    announced: Sequence[Announced], currency: Mapping[str, Currency], rate: float
 ) -> list[Expected]:
-    """Each announced dividend of a held symbol times its units (module docstring)."""
+    """Each announced dividend times its units (module docstring)."""
     out: list[Expected] = []
     for a in announced:
-        held = units.get(a.symbol, 0.0)
-        if held <= 0:
+        if a.units <= 0:
             continue
         c = currency.get(a.symbol, "USD")
-        amount = held * a.per_share
+        amount = a.units * a.per_share
         out.append(
             Expected(
                 a.day,
                 a.pay_date,
                 a.symbol,
                 a.per_share,
-                held,
+                a.units,
                 amount,
                 c,
                 amount * rate if c == "USD" else amount,

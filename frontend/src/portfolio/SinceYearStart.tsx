@@ -1,4 +1,5 @@
 import { formatDay } from '../components/calendar.ts';
+import { localToday } from '../components/lessonsView.ts';
 import planner from '../planner/Planner.module.css';
 import styles from './Portfolio.module.css';
 import { yearStart } from './stack.ts';
@@ -19,7 +20,7 @@ export function SinceYearStart({
   /** The change's heading and its text. */
   change: { name: string; text: (value: number) => string };
 }) {
-  const start = yearStart(days);
+  const start = yearStart(days, localToday());
   return (
     <table className={`${planner.table} ${styles.pairs}`} aria-label={label}>
       <thead>

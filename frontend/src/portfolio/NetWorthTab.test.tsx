@@ -222,7 +222,7 @@ test('the assets and the loans are in the net worth, and in what is left of it (
   expect(cells(/^Net worth/)).toEqual(['−₪31,500.00', '−₪31,790.00', '−₪290.00']);
   // One band a part, and the last day read out.
   const chart = screen.getByRole('region', { name: 'Net worth chart' });
-  expect(chart.querySelectorAll('[data-part]')).toHaveLength(3);
+  expect(chart.querySelectorAll('[data-filled]')).toHaveLength(3);
   expect(chart).toHaveTextContent('16/01/2026 · Net worth −₪31,790.00 · Portfolio ₪1,210.00');
 });
 

@@ -58,7 +58,8 @@ export function standalone(svg: SVGSVGElement): SVGSVGElement {
   return copy;
 }
 
-/** The legend of the chart: each `data-series` once, in its drawn colour (stroke, else fill). */
+/** The legend of the chart: each `data-series` once, in its drawn colour (stroke, else fill; an area
+ *  with `data-filled` has an edge of the page's colour, so its fill). */
 export function legendOf(svg: SVGSVGElement): LegendKey[] {
   const keys = new Map<string, LegendKey>();
   for (const element of svg.querySelectorAll('[data-series]')) {
@@ -66,7 +67,8 @@ export function legendOf(svg: SVGSVGElement): LegendKey[] {
     if (name === '' || keys.has(name)) continue;
     const style = getComputedStyle(element);
     const stroke = style.getPropertyValue('stroke');
-    const colour = stroke !== '' && stroke !== 'none' ? stroke : style.getPropertyValue('fill');
+    const edged = stroke !== '' && stroke !== 'none' && !element.hasAttribute('data-filled');
+    const colour = edged ? stroke : style.getPropertyValue('fill');
     keys.set(name, { name, colour, dash: style.getPropertyValue('stroke-dasharray') });
   }
   return [...keys.values()];

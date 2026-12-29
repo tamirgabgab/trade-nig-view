@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.ledger_allocation import israel_today
+from app.api.ledger_allocation import PAID_WITHIN, israel_today
+from app.data.calendar_events import CalendarEvent
 from app.errors import DataUnavailableError
 from app.models.symbols import SymbolInfo
 
@@ -531,7 +532,66 @@ def test_a_row_dated_ahead_hides_no_dividend_expected_before_it(
     ahead = israel_today() + timedelta(days=4)
     _add(client, a, kind="deposit", currency="ILS", amount=1000, day=ahead.isoformat())
     _get(client, "income?fetch=false")
-    assert asked == [israel_today()]
+    # From the ones that may still be unpaid (DH5), counted from today.
+    assert asked == [israel_today() - timedelta(days=PAID_WITHIN)]
+
+
+def test_an_announced_dividend_is_expected_until_it_is_paid_or_in_the_ledger(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DH5: the days between the ex date and the payment, on the units held before the first."""
+    now = israel_today()
+
+    def day(n: int) -> date:
+        return now + timedelta(days=n)
+
+    def events(*_: object) -> list[CalendarEvent]:
+        return [
+            CalendarEvent(day(ex), "dividend", "alpaca", "AAA", "", amount=1.0, pay_date=paid)
+            for ex, paid in [
+                (-40, day(1)),  # before the buy
+                (-20, day(-1)),  # paid, and never typed
+                (-10, day(5)),
+                (-9, None),  # no day of payment, and its ex date has passed
+                (3, day(9)),
+            ]
+        ]
+
+    monkeypatch.setattr("app.data.calendar_events.CalendarStore.events", events)
+    a = _account(client)
+    trade = {"currency": "USD", "symbol": "AAA", "price": 100}
+    _add(client, a, kind="deposit", currency="USD", amount=5000, day=day(-31).isoformat())
+    _add(client, a, kind="buy", units=10, day=day(-30).isoformat(), **trade)
+    _add(client, a, kind="sell", units=4, day=day(-10).isoformat(), **trade)
+
+    def expected() -> list[tuple[str, float]]:
+        return [(e["day"], e["units"]) for e in _get(client, "income?fetch=false")["expected"]]
+
+    coming = (day(3).isoformat(), 6)
+    assert expected() == [(day(-10).isoformat(), 10), coming]
+    dividend = {"kind": "dividend", "currency": "USD", "symbol": "AAA", "amount": 10}
+    # Typed ahead, it was not received yet, and it does not hide the announced one.
+    _add(client, a, **dividend, day=day(5).isoformat())
+    assert expected() == [(day(-10).isoformat(), 10), coming]
+    assert _get(client, "income?fetch=false")["months"] == []
+    _add(client, a, **dividend, day=day(-1).isoformat())
+    assert expected() == [coming]
+    assert len(_get(client, "income?fetch=false")["months"]) == 1
+
+
+def test_the_allocation_by_day_is_refused_with_no_dollar_rate(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dollar is not a shekel: as Performance (ADR 0274)."""
+    _brokerage(client)
+
+    def no_rate(_: object) -> None:
+        raise DataUnavailableError("nothing kept")
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", no_rate)
+    for path in ("performance?benchmark=", "allocation/days"):
+        got = client.get(f"/api/ledger/{path}")
+        assert (got.status_code, "No Bank of Israel dollar rate" in got.text) == (422, True)
 
 
 DIMENSIONS = ("holding", "asset_type", "sector", "currency", "account")

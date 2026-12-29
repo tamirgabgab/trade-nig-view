@@ -185,9 +185,9 @@ export function IncomeChart({ income }: { income: LedgerIncome }) {
             <g key={b.when} data-bar={b.when}>
               {(
                 [
-                  ['net', b.net, NET],
-                  ['withheld', b.withheld, TAX],
-                  ['announced', b.announced, `url(#${hatch})`],
+                  ['Received', b.net, NET],
+                  ['Tax withheld', b.withheld, TAX],
+                  ['Announced, before tax', b.announced, `url(#${hatch})`],
                 ] as const
               ).map(([kind, value, fill]) => {
                 if (value <= 0) return null;
@@ -196,8 +196,9 @@ export function IncomeChart({ income }: { income: LedgerIncome }) {
                 return (
                   <rect
                     key={kind}
-                    data-kind={kind}
-                    className={kind === 'announced' ? styles.ahead : styles.band}
+                    data-series={kind}
+                    data-filled={fill.startsWith('url') ? undefined : ''}
+                    className={fill.startsWith('url') ? styles.ahead : styles.band}
                     style={{ fill }}
                     x={middle(i) - wide / 2}
                     width={wide}
@@ -209,12 +210,12 @@ export function IncomeChart({ income }: { income: LedgerIncome }) {
             </g>
           );
         })}
-        {line !== '' && <path className={styles.overLine} d={line} />}
+        {line !== '' && <path className={styles.overLine} data-series={AVERAGE} d={line} />}
       </ChartFrame>
       <p className={styles.note}>
         In shekels at each day’s rate, with the interest on cash.
         {ahead &&
-          ' Ahead, only dividends the calendar knows of, times today’s units: nothing is guessed.'}
+          ' Ahead, only dividends the calendar knows of, times your units: nothing is guessed.'}
       </p>
     </section>
   );

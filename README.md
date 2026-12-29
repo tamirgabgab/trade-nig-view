@@ -379,6 +379,8 @@ user's machine.
   symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
   opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
   off in Settings › General.
+- **The portfolio over time** (DH5, ADR 0295): each holding's share of every day, by holding, asset type, sector, currency or account; and the dividends and the
+  interest by month or year, with the tax withheld, the average month of the last 12, and what was announced and not paid yet.
 - **The whole net worth** (DH4, ADR 0294): beside the accounts and the Planner's apartment, what else you own (a car, gold, money you lent) and owe. A loan's
   balance is computed month by month, and a balance typed from the bank corrects it, the mortgage's too. A chart shows what the net worth is made of by day, and a
   table what changed since the year began.

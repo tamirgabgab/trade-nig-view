@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { legendOf } from '../components/pageChart/chartPng.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { LOSS_MODES } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -152,6 +153,10 @@ test('the allocation over time: each group’s share of the day, or its shekels 
     over.getByText(/^01\/06\/2026 · AAA 70.00% · Cash 20.00% · 4 others 10.00%$/),
   ).toBeVisible();
 
+  // The PNG names each area, in its own colour.
+  const drawn = legendOf(over.getByRole('img') as unknown as SVGSVGElement);
+  expect(drawn.map((k) => k.name)).toEqual(['AAA', 'Cash', '4 others']);
+
   await user.click(over.getByRole('radio', { name: 'Shekels' }));
   expect(cells(/^AAA/)).toEqual(['₪6,000.00', '₪7,000.00', '+₪1,000.00']);
   expect(over.getByText(/are today’s on every day/)).toBeInTheDocument();
@@ -197,18 +202,18 @@ test('the income by month and by year: the tax on it, and ahead what was announc
   const chart = await screen.findByRole('region', { name: 'Income over time' });
   const bars = (when: string) =>
     [...chart.querySelectorAll(`[data-bar="${when}"] rect`)].map((r) =>
-      r.getAttribute('data-kind'),
+      r.getAttribute('data-series'),
     );
-  expect(bars('2025-03')).toEqual(['net', 'withheld']);
+  expect(bars('2025-03')).toEqual(['Received', 'Tax withheld']);
   expect(bars('2025-04')).toEqual([]);
-  expect(bars(month)).toEqual(['announced']);
+  expect(bars(month)).toEqual(['Announced, before tax']);
   // The last month with something in it, until the pointer is on another.
   expect(chart).toHaveTextContent(
     '09/2025 · Received ₪84.00 (dividends ₪50.00, interest ₪34.00) · Tax withheld ₪6.00',
   );
   expect(chart).toHaveTextContent('Announced, before tax');
   await user.click(within(chart).getByRole('radio', { name: 'Year' }));
-  expect(bars('2025')).toEqual(['net', 'withheld']);
+  expect(bars('2025')).toEqual(['Received', 'Tax withheld']);
   expect(chart).toHaveTextContent('2025 · Received ₪159.00');
   expect(within(chart).getByRole('img')).toHaveAccessibleName(/by year, 2025 to/);
   const years = within(screen.getByRole('table', { name: 'Dividends by year' }));

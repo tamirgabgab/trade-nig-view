@@ -151,6 +151,13 @@ describe('the page chart kit (UT6)', () => {
   it("builds the PNG's legend from the series, and its SVG without the pointer's marks", () => {
     const { svg } = chart();
     expect(legendOf(svg).map((k) => k.name)).toEqual(['AAPL', 'SPY']);
+    // An area with an edge of the page's colour is named by its fill (DH5).
+    const area = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    area.innerHTML =
+      '<path data-series="Cash" data-filled style="fill: rgb(1, 2, 3); stroke: rgb(9, 9, 9)" />';
+    document.body.append(area);
+    expect(legendOf(area)).toMatchObject([{ name: 'Cash', colour: 'rgb(1, 2, 3)' }]);
+    area.remove();
     fireEvent.pointerMove(svg, { clientX: 300 });
     const copy = standalone(svg);
     expect(copy.querySelector('[data-png="skip"]')).toBeNull();

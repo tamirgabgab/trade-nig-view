@@ -4,7 +4,8 @@
   (2026-12-29, ADR [0291](adr/0291-an-encrypted-second-copy-and-a-page-that-speaks-to-its-server-alone.md)). **DH2 done** (2026-12-29, ADR
   [0292](adr/0292-kept-results-one-step-reads-and-a-chart-that-waits.md)). **DH3 done** (2026-12-29, ADR
   [0293](adr/0293-tel-avivs-days-off-the-us-releases-and-prices-from-a-file.md)). **DH4 done** (2026-12-29, ADR
-  [0294](adr/0294-the-whole-net-worth.md)). The rest is planned.
+  [0294](adr/0294-the-whole-net-worth.md)). **DH5 done** (2026-12-30, ADR
+  [0295](adr/0295-the-allocation-and-the-income-over-time.md)). The rest is planned.
 - Asked for by the user on 2026-12-28: a wide review of the interface with proposals in several fields (look, speed, charts, data, security).
   On 2026-12-29 the user took **all** of them.
 - The review: 22 screens on the E2E data with a sample ledger at 1440 × 900, the time and the requests of each, the answer times with 400
@@ -75,6 +76,12 @@
 - **A loan:** a schedule that a balance typed from the bank corrects.
 - **An asset between two typed values:** a yearly pace if one is typed (a car's −12%), else the last value.
 - **The apartment and its mortgage:** the Planner's, with the bank's balance typed beside it.
+
+## DH5 — the user's answers (2026-12-30)
+- **The allocation opens in** percent; shekels in a click.
+- **Many holdings:** the eight largest, and the rest together.
+- **The income's bars:** received against the tax withheld, not by holding.
+- **Interest on cash:** always with the dividends.
 
 ## Left out
 - **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.

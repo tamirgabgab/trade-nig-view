@@ -419,10 +419,10 @@ def test_dividends_received_are_summed_by_month_in_shekels() -> None:
 
 def test_an_expected_dividend_is_its_amount_a_share_times_the_units_held() -> None:
     announced = [
-        income.Announced("US", date(2026, 7, 1), date(2026, 7, 15), 0.5),
-        income.Announced("GONE", date(2026, 7, 2), None, 1.0),
+        income.Announced("US", date(2026, 7, 1), date(2026, 7, 15), 0.5, 40),
+        income.Announced("GONE", date(2026, 7, 2), None, 1.0, 0),
     ]
-    (e,) = income.expected(announced, {"US": 40}, {"US": "USD"}, 3.7)
+    (e,) = income.expected(announced, {"US": "USD"}, 3.7)
     assert (e.symbol, e.units, e.amount, e.amount_ils) == ("US", 40, 20, pytest.approx(74))
     assert e.day == date(2026, 7, 1)
 

@@ -135,14 +135,19 @@ export function StackChart({
       {bands.map((band, k) => (
         <path
           key={parts[k]?.name}
-          data-part={parts[k]?.name}
+          data-series={parts[k]?.name}
+          data-filled
           className={styles.band}
           style={{ fill: parts[k]?.ink }}
           d={`M${[...points(band.to), ...points(band.from).reverse()].join('L')}Z`}
         />
       ))}
       {over !== undefined && (
-        <path className={styles.overLine} d={`M${points(over.values).join('L')}`} />
+        <path
+          className={styles.overLine}
+          data-series={over.name}
+          d={`M${points(over.values).join('L')}`}
+        />
       )}
     </ChartFrame>
   );
