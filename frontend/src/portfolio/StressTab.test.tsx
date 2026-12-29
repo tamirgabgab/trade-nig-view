@@ -221,7 +221,7 @@ test('net worth after each: the apartment moves by the typed percent alone', asy
   renderWithQuery(<StressTab />);
   await user.selectOptions(
     await screen.findByRole('combobox', { name: 'Apartment' }),
-    'The Planner’s Home tab',
+    'The Planner’s Apartment tab',
   );
   // HOME_RESULT: 1,000,000 less 600,000 of mortgage, beside the portfolio's 1,000.
   await screen.findByRole('table', { name: 'Net worth after' });

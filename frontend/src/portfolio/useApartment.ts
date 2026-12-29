@@ -7,7 +7,7 @@ import { parseScenarioState } from '../planner/scenarioState.ts';
 import { resolveTaxes, toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 
-/** No apartment, the Planner's Home tab as it stands, or a saved scenario by its name. */
+/** No apartment, the Planner's Apartment tab as it stands, or a saved scenario by its name. */
 export const NO_APARTMENT = '';
 export const HOME_TAB = 'home:';
 
@@ -37,7 +37,7 @@ export function useApartment() {
   const homeForm = usePlannerHomeStore((s) => s.home);
   const inflation = usePlannerStore((s) => s.form.inflation);
   const home = useQuery({
-    // What the run reads: the Home tab's inputs, or the scenario's revision.
+    // What the run reads: the Apartment tab's inputs, or the scenario's revision.
     queryKey: [
       'ledger',
       'net-worth',

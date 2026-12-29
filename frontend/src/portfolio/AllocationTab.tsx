@@ -17,10 +17,12 @@ import { datesIn } from '../components/calendar.ts';
 import { amountMark, formatFraction } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import planner from '../planner/Planner.module.css';
 import { ExposureTable } from './ExposureTable.tsx';
 import { money, unitPrice, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
+import { noTrade } from './noTrade.ts';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { removeWithUndo } from './removeWithUndo.ts';
@@ -254,7 +256,9 @@ function PlanSection({
         with its capital-gains tax on its first-in lots. Money never moves between accounts.
       </p>
       <Failed error={plan.error} />
-      {plan.data !== undefined && <PlanResult plan={plan.data} named={named} />}
+      {plan.data !== undefined && (
+        <PlanResult plan={plan.data} asked={plan.variables} named={named} />
+      )}
     </section>
   );
 }
@@ -329,13 +333,22 @@ function TradeHead({ reason = false }: { reason?: boolean }) {
   );
 }
 
-function PlanResult({ plan, named }: { plan: LedgerPlan; named: ReadonlyMap<number, string> }) {
+function PlanResult({
+  plan,
+  asked,
+  named,
+}: {
+  plan: LedgerPlan;
+  asked: LedgerPlanIn;
+  named: ReadonlyMap<number, string>;
+}) {
+  const within = useSettingsStore((s) => s.portfolio.warn_drift_pct);
   const before = new Map(plan.before.map((g) => [g.name, g]));
   return (
     <>
       <Warnings of={plan.warnings} />
       {plan.trades.length === 0 ? (
-        <p className={styles.note}>No trade: the portfolio is as near its targets as it gets.</p>
+        <p className={styles.note}>{noTrade(plan, asked, within)}</p>
       ) : (
         <table className={planner.table} aria-label="Planned trades">
           <TradeHead />

@@ -21,7 +21,7 @@ export function ApartmentSelect({
         }}
       >
         <option value={NO_APARTMENT}>None</option>
-        <option value={HOME_TAB}>The Planner’s Home tab</option>
+        <option value={HOME_TAB}>The Planner’s Apartment tab</option>
         {scenarios.map((s) => (
           <option key={s.name} value={s.name}>
             Scenario: {s.name}

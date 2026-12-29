@@ -32,6 +32,19 @@ const PERFORMANCE = {
       dollar: 60,
     },
   ],
+  falls: [
+    {
+      start: '2026-01-01',
+      trough: '2026-01-02',
+      recovery: null,
+      depth: -0.125,
+      benchmark: -0.04,
+      days_down: 1,
+      days_to_recover: null,
+      days: 2,
+    },
+  ],
+  below_peak: -0.03,
   anchors: [
     {
       account_id: 3,
@@ -82,6 +95,16 @@ afterEach(() => {
 });
 
 describe('The Performance tab (XY13)', () => {
+  it('says how far it is from its peak and lists the falls beside the benchmark (DH0)', async () => {
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    const falls = await screen.findByRole('region', { name: 'Deepest falls' });
+    expect(within(falls).getByLabelText('Below the peak')).toHaveTextContent(
+      'Now −3.00% from its peak. The deepest fall was −12.50%, from 01/01/2026 to 02/01/2026.',
+    );
+    const row = within(falls).getAllByRole('row')[1];
+    expect(row).toHaveTextContent('01/01/202602/01/2026not yet−12.50%−4.00%1not yet2');
+  });
+
   it('shows the returns, the split in shekels, the balances and the warnings through format', async () => {
     renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
     const table = await screen.findByRole('table', { name: 'Returns by period' });

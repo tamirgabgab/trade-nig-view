@@ -304,7 +304,7 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
         {sale.price_day !== null && ` (the close of ${formatDay(sale.price_day)})`}{' '}
         <Badge tone="warning">Estimated</Badge>
       </p>
-      <Warnings of={sale.warnings} />
+      <Warnings of={sale.warnings} open />
       <WhatStays sale={sale} />
       <details>
         <summary className={styles.note}>

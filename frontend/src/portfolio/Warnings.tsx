@@ -1,11 +1,43 @@
-import { datesIn } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
+import { plural } from '../components/formatNumber.ts';
 import styles from './Portfolio.module.css';
 
-/** What the backend warns of, each once, its dates by Settings › Dates & time (QW4). */
-export function Warnings({ of }: { of: readonly string[] | undefined }) {
-  return [...new Set(of)].map((w) => (
+const CARRIED = /: price carried from (\d{4}-\d{2}-\d{2})$/;
+
+/**
+ * What the backend warns of, each once, its dates by Settings › Dates & time (QW4). Prices carried
+ * from an earlier day come a line a holding: two or more are one line that opens (DH0), already
+ * `open` where a decision is made. Every other warning says that a number is off, and stays shown.
+ */
+export function Warnings({
+  of,
+  open = false,
+}: {
+  of: readonly string[] | undefined;
+  open?: boolean;
+}) {
+  const all = [...new Set(of)];
+  const old = all.filter((w) => CARRIED.test(w));
+  const fold = old.length > 1;
+  const days = new Set(old.map((w) => CARRIED.exec(w)?.[1] ?? ''));
+  const [day = ''] = days;
+  const line = (w: string) => (
     <p key={w} className={styles.warning}>
       {datesIn(w)}
     </p>
-  ));
+  );
+  return (
+    <>
+      {all.filter((w) => !fold || !CARRIED.test(w)).map(line)}
+      {fold && (
+        <details open={open}>
+          <summary className={styles.fold} data-warn="">
+            {plural(old.length, 'price')} carried from{' '}
+            {days.size === 1 ? formatDay(day) : 'an earlier day'}
+          </summary>
+          {old.map(line)}
+        </details>
+      )}
+    </>
+  );
 }

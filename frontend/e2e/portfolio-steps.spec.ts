@@ -480,7 +480,9 @@ test('the Planner starts from the portfolio and runs; Net worth beside the Apart
   const chart = region.getByRole('region', { name: 'Net worth chart' });
   await expect(chart.getByRole('img', { name: /Net worth \(ILS\)/ })).toBeVisible();
   await expect(chart.getByText('Portfolio').first()).toBeVisible();
-  await region.getByRole('combobox', { name: 'Apartment' }).selectOption('The Planner’s Home tab');
+  await region
+    .getByRole('combobox', { name: 'Apartment' })
+    .selectOption('The Planner’s Apartment tab');
   const rows = region.getByRole('table', { name: 'Net worth today' }).getByRole('row');
   await expect(rows.filter({ hasText: 'Mortgage balance' })).toBeVisible();
   expect(price).toBeGreaterThan(0);

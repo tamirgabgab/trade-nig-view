@@ -318,7 +318,11 @@ a worked example: [The real portfolio's returns](learn:portfolio-returns).
   any symbol and press Enter). A price index such as TA125 has no dividends in it, and the tab says so.
 - The value: each holding's units times its close (dividends come in as cash), plus the cash. A holding with no bar
   yet counts at its cost until its first bar; a close more than a week old is carried. Both are listed above the
-  chart. A split missing from the ledger makes the days before it wrong: **Check splits** on the Holdings tab.
+  chart; two carried prices or more are one line, which a click opens (so on every tab of the Portfolio). A split missing from the ledger makes the days before it wrong: **Check splits** on the Holdings tab.
+- **Deepest falls**: how far the portfolio is now from its peak, and its five deepest falls, the deepest first: the
+  day of the peak, the lowest day, the day it was back at the peak (or "not yet"), the depth, and the days down, back
+  and in all. They are falls of **Growth**, so money you took out is not a fall. The column of the **Benchmark** is what
+  it did from the same peak's day to the same lowest day: whether you fell with the market or alone.
 - **Day by day**: a year of squares, a column a week, each coloured by that day's time-weighted return, so a deposit
   or a withdrawal colours nothing. Green is up and red is down, full at 2%. Hover a square for its day, its percent and
   its amount; click it, or type a date in **Open a day**, for [the page of that day](learn:guide-chart#a-day) and what
@@ -548,6 +552,10 @@ is a list to read: nothing is sent anywhere.
   for the year's tax and buys nothing, and a warning says how much.
 - A trade below the smallest trade, or whose fee is too large a share of it, is listed under **Trades left out** (both
   in Settings › Portfolio). A target that nothing tradable can fill is said under the table.
+- A plan with no trade says why. When every group is within the distance of Settings › Portfolio (**A group farther from
+  its target than**), it says so; otherwise it names the group farthest from its target and what stands in the way: no
+  money to spend, nothing to buy, less than a whole unit, or trades left out. By **Currency** the plan buys with new
+  money and with sales only: it does not convert the cash an account already has.
 - The cost line adds the fees and the tax. The last table shows each group's weight now, after the plan and its target.
 
 ## Risk
@@ -833,7 +841,7 @@ apartment the apartment's value less the mortgage's balance.
 
 ![The Net worth tab](img/portfolio-net-worth.png)
 
-- **Apartment:** **None**, **The Planner's Home tab** as it stands, or a **Scenario:** you saved in the Planner (at
+- **Apartment:** **None**, **The Planner's Apartment tab** as it stands, or a **Scenario:** you saved in the Planner (at
   first the newest saved one). Its value and the mortgage's balance are the Planner's simulation of that apartment
   ([Apartment](learn:guide-planner#apartment)): nothing before its purchase, and held at its last month after its
   sale day.

@@ -13,6 +13,7 @@ import planner from '../planner/Planner.module.css';
 import { DayByDay } from './DayByDay.tsx';
 import { CURRENCIES, gainMoney, money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
+import { Falls } from './Falls.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 
@@ -25,8 +26,7 @@ const PRICE_ONLY = new Set(['^TA125.TA', 'TA35.TA']);
 /**
  * The value and returns of an account, or of every real one (XY13, ADR 0191): the daily value
  * against the money put in, or the time-weighted growth against a benchmark; each day by its
- * return (WV5); each period's
- * time- and money-weighted returns; in shekels, what the prices and the dollar's move made; and
+ * return (WV5); the deepest falls from a peak (DH0); each period's time- and money-weighted returns; in shekels, what the prices and the dollar's move made; and
  * each balance against the value just before it.
  */
 export function PerformanceTab({
@@ -143,6 +143,7 @@ export function PerformanceTab({
               />
             )}
           </section>
+          <Falls data={data} />
           <DayByDay data={data} currency={currency} />
           <section className={styles.section} aria-label="Returns">
             <h2 className={styles.heading}>Returns</h2>

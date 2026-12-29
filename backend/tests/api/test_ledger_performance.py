@@ -223,3 +223,24 @@ def test_a_symbol_with_a_slash_can_be_priced_and_stood_for(client: TestClient, p
     day = {"day": "2026-01-05"} if path == "prices" else {}
     client.delete(f"/api/ledger/{path}/BRK%2FB", params=day)
     assert "BRK/B" not in client.get(f"/api/ledger/{path}").json()
+
+
+def test_the_falls_leave_a_withdrawal_out(client: TestClient) -> None:
+    """DH0: half the money taken out is no fall; the deepest one is the growth's own."""
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="USD", amount=2020, day="2026-01-26")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101, day="2026-01-26")
+    before = _performance(client, currency="USD", benchmark="")
+    _add(client, a, kind="withdrawal", currency="USD", amount=1010, day="2026-02-25")
+    body = _performance(client, currency="USD", benchmark="^IDX")
+    assert body["value"][-1] == pytest.approx(before["value"][-1] - 1010)
+    assert body["falls"] == [
+        {**f, "benchmark": g["benchmark"], "days": g["days"]}
+        for f, g in zip(before["falls"], body["falls"], strict=True)
+    ]
+    peak, deepest = 1.0, 0.0
+    for g in body["growth"]:
+        peak = max(peak, g)
+        deepest = min(deepest, g / peak - 1)
+    assert min((f["depth"] for f in body["falls"]), default=0.0) == pytest.approx(deepest, abs=1e-9)
+    assert body["below_peak"] == pytest.approx(body["growth"][-1] / peak - 1, abs=1e-9)

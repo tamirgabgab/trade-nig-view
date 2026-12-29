@@ -953,6 +953,25 @@ def _ledger_returns(api: Api) -> str:
     )
 
 
+def _falls(api: Api) -> str:
+    """The portfolio's falls are its growth's own, walked again here."""
+    view = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    if not view["days"]:
+        raise Skip("the ledger has no transactions: nothing to measure")
+    peak, deepest = 1.0, 0.0
+    for g in view["growth"]:
+        peak = max(peak, g)
+        deepest = min(deepest, g / peak - 1.0)
+    falls = view["falls"]
+    said = falls[0]["depth"] if falls else 0.0
+    need(math.isclose(said, deepest, abs_tol=TOLERANCE), "the deepest fall is not the growth's")
+    now = view["growth"][-1] / peak - 1.0
+    need(math.isclose(view["below_peak"], now, abs_tol=TOLERANCE), "the last day's fall is not")
+    order = [f["depth"] for f in falls]
+    need(order == sorted(order) and len(order) <= 5, "not the five deepest, deepest first")  # noqa: PLR2004 - the table's rows
+    return f"{len(falls)} falls, the deepest the growth's own; the last day against its peak"
+
+
 def _tax_years(api: Api) -> str:
     view = private(api, "/ledger/income", "Income & tax")
     if not view["securities"]:
@@ -2576,6 +2595,7 @@ CHECKS: list[Check] = [
     Check("1975 [RM11]", "Form 1324: the year's income from abroad", _form_1324),
     Check("1976 [RM11]", "the way to a goal ends at its odds", _goal_way),
     Check("2028 [QW4]", "the Portfolio's headline against its tabs", _headline),
+    Check("2329 [DH0]", "the portfolio's deepest falls", _falls),
     Check("2037 [QW5]", "the Holdings map: its squares make the whole", _squares),
     Check("2069 [QW6]", "the market strip: a price and a change for each symbol", _strip),
     Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),

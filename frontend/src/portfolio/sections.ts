@@ -8,6 +8,7 @@ export const PORTFOLIO_SECTIONS: readonly (readonly [PageTab<'portfolio'>, strin
   ['holdings', 'Cash and balances', 'reported balance deposit'],
   ['holdings', 'Transactions', 'ledger buy sell trades rows'],
   ['holdings', 'Imports', 'broker csv file undo'],
+  ['performance', 'Deepest falls', 'drawdown underwater peak trough recovery'],
   ['performance', 'Day by day', 'calendar heatmap daily best worst month'],
   ['performance', 'Returns', 'twr irr xirr period benchmark'],
   ['performance', 'Balances', 'reported value difference'],

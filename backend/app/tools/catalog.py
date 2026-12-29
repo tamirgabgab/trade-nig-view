@@ -460,6 +460,8 @@ PORTFOLIO: dict[str, Tool] = {
                 "answer.invested",
                 "answer.growth",
                 "answer.benchmark_growth",
+                "answer.falls",
+                "answer.below_peak",
             ),
         ),
         Tool(

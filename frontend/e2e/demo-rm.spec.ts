@@ -728,7 +728,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
       async () => {
         await region
           .getByRole('combobox', { name: 'Apartment' })
-          .selectOption({ label: 'The Planner’s Home tab' });
+          .selectOption({ label: 'The Planner’s Apartment tab' });
         const after = region.getByRole('table', { name: 'Net worth after' });
         await expect(after.getByRole('row', { name: /^Today/ })).toContainText('₪');
         await region.getByRole('spinbutton', { name: 'Apartment’s change' }).fill('-10');

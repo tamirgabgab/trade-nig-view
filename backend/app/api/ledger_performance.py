@@ -26,6 +26,7 @@ from app.data.bar_service import BarService
 from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
+from app.ledger import falls
 from app.ledger import performance as perf
 from app.ledger.book import TRADES, Currency, Txn
 from app.macro.service import MacroService
@@ -94,6 +95,17 @@ class LedgerPeriod(BaseModel):
     dollar: float | None = Field(description="What the dollar's move made, in shekels")
 
 
+class LedgerFall(BaseModel):
+    start: date = Field(description="The last day at the peak")
+    trough: date
+    recovery: date | None = Field(description="The first day back at the peak; None: not yet")
+    depth: float = Field(description="Below 0, of the time-weighted growth")
+    days_down: int = Field(description="Calendar days, as the two below")
+    days_to_recover: int | None
+    days: int = Field(description="To the recovery, or to the last day")
+    benchmark: float | None = Field(description="Its return from `start` to `trough`")
+
+
 class LedgerAnchor(BaseModel):
     account_id: int
     day: date
@@ -113,6 +125,8 @@ class LedgerPerformance(BaseModel):
     growth: list[float] = Field(description="1 grown by the time-weighted return")
     benchmark_growth: list[float | None] = Field(description="1 at the start; None: no bar yet")
     periods: list[LedgerPeriod]
+    falls: list[LedgerFall] = Field(description="The five deepest from a peak, deepest first")
+    below_peak: float = Field(description="The last day against the peak: 0 or below")
     anchors: list[LedgerAnchor]
     warnings: list[str]
 
@@ -372,6 +386,8 @@ def performance(
         growth=[],
         benchmark_growth=[],
         periods=[],
+        falls=[],
+        below_peak=0.0,
         anchors=[],
         warnings=[],
     )
@@ -398,6 +414,9 @@ def performance(
     # 1 on the benchmark's first close since the start (a benchmark listed later starts there).
     known = np.array([]) if bench is None else np.flatnonzero(np.isfinite(bench[first:]))
     base = bench[first + int(known[0])] if bench is not None and len(known) else np.nan
+    fallen, below = falls.falls(
+        days[first:], growth[first:], None if bench is None else bench[first:]
+    )
     return LedgerPerformance(
         currency=currency,
         benchmark=bench_name,
@@ -412,6 +431,8 @@ def performance(
             LedgerPeriod(**asdict(p))
             for p in perf.periods(days, parts, x, currency, bench, israel_today())
         ],
+        falls=[LedgerFall(**asdict(f)) for f in fallen],
+        below_peak=below,
         anchors=[LedgerAnchor(**asdict(a), gap=_gap(a)) for a in parts.anchors],
         warnings=[*warnings, *dict.fromkeys(parts.warnings)],
     )

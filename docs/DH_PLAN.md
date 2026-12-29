@@ -1,0 +1,48 @@
+# Phase DH — What the review of 2026-12-28 found missing (plan)
+
+- Status: **DH0 done** (2026-12-29, ADR [0290](adr/0290-falls-warnings-and-a-plan-that-says-why.md)). The rest is planned.
+- Asked for by the user on 2026-12-28: a wide review of the interface with proposals in several fields (look, speed, charts, data, security).
+  On 2026-12-29 the user took **all** of them.
+- The review: 22 screens on the E2E data with a sample ledger at 1440 × 900, the time and the requests of each, the answer times with 400
+  transactions, the server's headers, and the earlier plans (what exists or was turned down for good was not proposed again).
+- **Safety, unchanged** (CLAUDE.md §10): paper only, no broker, no credential, the ledger stays out of every Claude tool until its switch.
+
+## What was measured
+| What | Number |
+|---|---|
+| A page's first paint | 0.14 to 0.20 s: the size of the code is not a problem |
+| Requests of every page, Calendar too | at least 27, about 740 KB, 547 KB of them the bars of the chart under it |
+| `/ledger/var` with 400 transactions, each time it is asked | 2.2 to 2.5 s |
+| `/today` with the same | about 1.2 s |
+| The other pages of the ledger | 0.3 to 0.9 s each, computed again every time |
+
+## Rounds
+
+| Round | What | Size | Needs | Model | Effort |
+|---|---|---|---|---|---|
+| DH0 | Quick fixes: the portfolio's falls, its warnings in one line, the name of the Apartment tab, a plan with no trade that says why | S | — | Sonnet 5.6 | medium |
+| DH1 | Security: an encrypted backup and its restore; protective headers (CSP, no framing); scans of keys and libraries in CI | M | — | Opus 5.6 | high |
+| DH2 | Speed: the ledger's numbers kept until something changes; pages that do not load the chart under them | M | — | Opus 5.6 | high |
+| DH3 | Data: Tel Aviv's holidays in the calendar, macro events of the US, prices from a CSV | M | — | Sonnet 5.6 | high |
+| DH4 | The whole net worth: loans and other assets, and what it is made of over time (`app.db` changes) | L | — | Opus 5.6 | high |
+| DH5 | Charts: the allocation over time, dividends by month | M | DH2 | Sonnet 5.6 | high |
+| DH6 | Today as a home page: the portfolio's chart, the near events and the goals, in cards the user picks and orders | M | DH2, DH3 | Sonnet 5.6 | high |
+| DH7 | A second window whose chart follows the first one's symbol | M | DH2 | Opus 5.6 | high |
+| DH8 | A status page of the background services; a monthly report of the portfolio to print | M | DH4, DH5 | Sonnet 5.6 | high |
+| DH9 | The close: a review of the phase, the numbers above measured again, the guide, one demo | M | all | Opus 5.6 | high |
+
+## Questions to ask before each round
+- **DH1:** where the backup's password is kept; a lost one means a copy nobody can open.
+- **DH3:** the official source of the macro events (not checked yet whether one can be read).
+- **DH4:** the kinds of assets and loans, and whether a loan is a schedule or a balance typed.
+- **After DH0, a round of its own if wanted:** by currency, should a plan convert the cash an account already has, and buy with it? It changes
+  numbers.
+
+## DH0 — the user's answers (2026-12-29)
+- **Cash already in an account, by currency:** only the message is fixed; the rule stays.
+- **The table of falls:** five, as in a backtest, with a column of the benchmark on the same days.
+- **What folds:** only the prices carried from an earlier day. Every other warning stays in sight. It is closed again on the next visit.
+- **Near its targets:** within the distance the user set in Settings › Portfolio (**A group farther from its target than**, 5% at first).
+
+## Left out
+- **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.

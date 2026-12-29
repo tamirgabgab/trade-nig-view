@@ -1247,7 +1247,7 @@ offered were approved in two steps, CR1 and CR2, then CR3 and CR4.
 - [x] CR4 — The law's caps in Withdraw, lot by lot, in both engines, both phases and Track, with the numbers before and
   after; the day a capital was bought links its cost from then (2026-12-27, ADR 0278)
 
-### Phase MX — Hindsight: what the best decisions would have earned (planned 2026-12-27; in progress)
+### Phase MX — Hindsight: what the best decisions would have earned (2026-12-27 to 2026-12-28; done, approved by the user)
 Asked for by the user on 2026-12-27 ([MX_PLAN.md](MX_PLAN.md)): the most money a group of stocks could have left, net of tax and inflation,
 under the constraints typed, how often one may decide among them. History only: a ceiling, never a forecast. The algorithm was checked in a
 prototype outside the repo; the models, the efforts and the questions before MX1 are in the plan.
@@ -1268,3 +1268,17 @@ prototype outside the repo; the models, the efforts and the questions before MX1
 - [x] A whole index in one choice: today's S&P 500 or Nasdaq-100 added at once to Hindsight, up to 600 stocks (2026-12-28, ADR 0287; in place of MX7b and MX8, which the user dropped)
 - [x] MX9 — The surtax in the replay, off until ticked, and the same deposits in a study fund first, on a click (2026-12-28, ADR 0288)
 - [x] MX10 — The close: the learn page with an example to solve by hand, the guide, a review of the whole phase, one demo of eight steps (2026-12-28, ADR 0289; no Claude skill, the user's choice)
+
+### Phase DH — What the review of 2026-12-28 found missing (planned 2026-12-29; in progress)
+Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal of a wide review of the interface, in ten rounds.
+- [x] DH0 — Quick fixes in the portfolio: its deepest falls, the carried prices in one line, a plan with no trade that says why, the Apartment tab's
+  name (2026-12-29, ADR 0290)
+- [ ] DH1 — Security: an encrypted backup and its restore, protective headers, scans of keys and libraries in CI
+- [ ] DH2 — Speed: the portfolio's numbers kept until something changes, pages that do not load the chart under them
+- [ ] DH3 — Data: Tel Aviv's holidays, macro events of the US, prices from a CSV
+- [ ] DH4 — The whole net worth: loans and other assets, and what it is made of over time
+- [ ] DH5 — The portfolio's charts: the allocation over time, dividends by month
+- [ ] DH6 — Today as a home page
+- [ ] DH7 — A second window that follows the first
+- [ ] DH8 — A status page, and a monthly report of the portfolio
+- [ ] DH9 — The close

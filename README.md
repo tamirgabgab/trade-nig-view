@@ -376,6 +376,8 @@ user's machine.
   symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
   opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
   off in Settings › General.
+- **The portfolio's deepest falls** (DH0, ADR 0290): how far it is from its peak, and its five deepest falls beside the
+  benchmark on the same days, of the time-weighted growth.
 - **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the
   value each day of an account or of every real one, in shekels or dollars, against the money put in or as growth
   against a benchmark (S&P 500 Total Return by default); the time-weighted and money-weighted returns since the

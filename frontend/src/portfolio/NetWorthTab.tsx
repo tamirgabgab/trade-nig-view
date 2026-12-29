@@ -60,7 +60,7 @@ const noTax = (tax: number): Fact => ({
 /**
  * Net worth (XY16, answer 8): every real account's value in shekels, and with an apartment
  * picked, its value less the mortgage's balance as the Planner simulates it (a Planner
- * scenario's, or the Home tab's as it stands); the employer's vested shares (RM10); and what
+ * scenario's, or the Apartment tab's as it stands); the employer's vested shares (RM10); and what
  * stays if all were sold today (RM1).
  */
 export function NetWorthTab() {

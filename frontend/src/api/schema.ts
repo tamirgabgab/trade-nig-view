@@ -22349,6 +22349,47 @@ export interface components {
              */
             cells: (components["schemas"]["LedgerExposureCell"] | null)[];
         };
+        /** LedgerFall */
+        LedgerFall: {
+            /**
+             * Start
+             * Format: date
+             * @description The last day at the peak
+             */
+            start: string;
+            /**
+             * Trough
+             * Format: date
+             */
+            trough: string;
+            /**
+             * Recovery
+             * @description The first day back at the peak; None: not yet
+             */
+            recovery: string | null;
+            /**
+             * Depth
+             * @description Below 0, of the time-weighted growth
+             */
+            depth: number;
+            /**
+             * Days Down
+             * @description Calendar days, as the two below
+             */
+            days_down: number;
+            /** Days To Recover */
+            days_to_recover: number | null;
+            /**
+             * Days
+             * @description To the recovery, or to the last day
+             */
+            days: number;
+            /**
+             * Benchmark
+             * @description Its return from `start` to `trough`
+             */
+            benchmark: number | null;
+        };
         /** LedgerFund */
         LedgerFund: {
             /** Symbol */
@@ -23475,6 +23516,16 @@ export interface components {
             benchmark_growth: (number | null)[];
             /** Periods */
             periods: components["schemas"]["LedgerPeriod"][];
+            /**
+             * Falls
+             * @description The five deepest from a peak, deepest first
+             */
+            falls: components["schemas"]["LedgerFall"][];
+            /**
+             * Below Peak
+             * @description The last day against the peak: 0 or below
+             */
+            below_peak: number;
             /** Anchors */
             anchors: components["schemas"]["LedgerAnchor"][];
             /** Warnings */
