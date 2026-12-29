@@ -47,6 +47,15 @@ def test_a_loss_on_the_first_day_falls_from_the_money_put_in() -> None:
     assert below == pytest.approx(-0.15)
 
 
+def test_the_first_days_fall_is_beside_the_benchmarks_of_that_day() -> None:
+    """From the money put in: the benchmark from its close before the first day, 1.00 to 1.05."""
+    growth, bench = np.array([0.9, 0.95, 1.0]), np.array([1.05, 1.06, 1.1])
+    (fall,), _ = falls(_days(3), growth, bench, before=1.0)
+    assert fall.benchmark == pytest.approx(0.05)
+    (unknown,), _ = falls(_days(3), growth, bench)
+    assert unknown.benchmark is None
+
+
 def test_a_benchmark_with_no_price_at_the_peak_has_no_return() -> None:
     bench = np.array([np.nan, 1.0, 1.0])
     (fall,), _ = falls(_days(3), np.array([1.0, 0.9, 1.0]), bench)

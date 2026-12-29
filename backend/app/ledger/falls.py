@@ -6,7 +6,8 @@ day at the peak, through the first lowest one, to the first day back at it), rea
 day. A weekend repeats its Friday, so a peak is dated by the last weekday that had it.
 
 Beside each fall, what the benchmark did from the same peak's day to the same trough's:
-:math:`B_{trough} / B_{peak} - 1`.
+:math:`B_{trough} / B_{peak} - 1`. A fall from the first day is measured from the
+money put in, before that day's move, so the benchmark's is from the day before.
 """
 
 from __future__ import annotations
@@ -42,9 +43,13 @@ class Fall:
 
 
 def falls(
-    days: Sequence[date], growth: FloatArray, bench: FloatArray | None
+    days: Sequence[date],
+    growth: FloatArray,
+    bench: FloatArray | None,
+    before: float = math.nan,
 ) -> tuple[list[Fall], float]:
-    """The deepest falls, deepest first, and how far below its peak the last day is (0: at it)."""
+    """The deepest falls, deepest first, and how far below its peak the last day is (0: at it);
+    ``before`` is the benchmark on the day before the first (NaN: not known)."""
     if not len(days):
         return [], 0.0
     grown = np.round(growth, _PLACES)
@@ -55,7 +60,9 @@ def falls(
         while a > 0 and days[a].weekday() >= 5 and grown[a - 1] == grown[a]:  # noqa: PLR2004
             a -= 1
         c = None if p.recovery is None else p.recovery - 1
-        moved = math.nan if bench is None else float(bench[b] / bench[a] - 1.0)
+        moved = math.nan
+        if bench is not None:
+            moved = float(bench[b] / (before if p.start == 0 else bench[a]) - 1.0)
         out.append(
             Fall(
                 start=days[a],

@@ -8,6 +8,8 @@ Personal, as the ledger (CLAUDE.md §10): Claude reads them only with XY16's swi
 
 from __future__ import annotations
 
+import math
+from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
@@ -126,7 +128,7 @@ class LedgerPerformance(BaseModel):
     benchmark_growth: list[float | None] = Field(description="1 at the start; None: no bar yet")
     periods: list[LedgerPeriod]
     falls: list[LedgerFall] = Field(description="The five deepest from a peak, deepest first")
-    below_peak: float = Field(description="The last day against the peak: 0 or below")
+    below_peak: float = Field(description="Today against the peak: 0 or below")
     anchors: list[LedgerAnchor]
     warnings: list[str]
 
@@ -414,8 +416,13 @@ def performance(
     # 1 on the benchmark's first close since the start (a benchmark listed later starts there).
     known = np.array([]) if bench is None else np.flatnonzero(np.isfinite(bench[first:]))
     base = bench[first + int(known[0])] if bench is not None and len(known) else np.nan
+    # Up to today, as Day by day: a transaction may be typed ahead.
+    end = max(first, bisect_right(days, israel_today()))
     fallen, below = falls.falls(
-        days[first:], growth[first:], None if bench is None else bench[first:]
+        days[first:end],
+        growth[first:end],
+        None if bench is None else bench[first:end],
+        math.nan if bench is None or first == 0 else float(bench[first - 1]),
     )
     return LedgerPerformance(
         currency=currency,

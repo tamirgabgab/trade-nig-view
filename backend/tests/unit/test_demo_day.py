@@ -74,6 +74,7 @@ TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
 DECISIONS = "/ledger/decisions"
+GROWN = "/ledger/performance?benchmark="
 A_DAY = "/ledger/day?day=2026-01-06"
 DAY_PAGE = "/day?day=2026-01-06"
 SYMBOL_PAGE = "/symbol-page?symbol=CHARTED"
@@ -1205,7 +1206,7 @@ def _good() -> dict[str, Any]:
         KNOWN: _without_the_future(),
         FUND: _fund(),
         LISTS: (200, [{"name": "S&P 500", "members": [{"symbol": "AAPL"}]}]),
-        "/ledger/performance?benchmark=": (
+        GROWN: (
             200,
             {
                 "days": ["2026-01-06"],
@@ -1214,6 +1215,9 @@ def _good() -> dict[str, Any]:
                 "periods": [{"name": "Since start", "profit": SECRET_AMOUNT - 100.0}],
                 "value": [SECRET_AMOUNT],
                 "invested": [100.0],
+                "growth": [1.0, 0.8, 0.9],
+                "falls": [{"depth": -0.2}],
+                "below_peak": -0.1,
             },
         ),
         A_DAY: (
@@ -2213,6 +2217,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2302 [MX7]", _set(KNOWN, to=_without_the_future(pick="X")), "FAIL", "not in the plan"),
     ("2302 [MX7]", _set(KNOWN, to=_without_the_future(counts=9)), "FAIL", "do not add up"),
     ("2302 [MX7]", _set(LISTS, to=(200, [])), "FAIL", "no list of the S&P 500"),
+    ("2329 [DH0]", _set(GROWN, "days", to=[]), "SKIP", "no transactions"),
+    ("2329 [DH0]", _set(GROWN, "falls", to=[{"depth": -0.1}]), "FAIL", "is not the growth's"),
+    ("2329 [DH0]", _set(GROWN, "below_peak", to=0.0), "FAIL", "the last day's fall"),
+    ("2329 [DH0]", _set(GROWN, "falls", to=[{"depth": -0.2}] * 6), "FAIL", "five deepest"),
     ("2311 [MX9]", _set(HINDSIGHT, to=_best(surcharge=-0.1)), "FAIL", "more with the surtax"),
     ("2311 [MX9]", _set(FUND, to=_fund(account=1.4)), "FAIL", "is not the run"),
     ("2311 [MX9]", _set(FUND, to=_fund(both=1.7)), "FAIL", "do not add up"),

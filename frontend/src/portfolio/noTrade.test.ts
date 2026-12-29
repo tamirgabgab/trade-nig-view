@@ -52,14 +52,36 @@ describe('why a plan has no trade (DH0)', () => {
 
   it.each([
     ['no cash to spend', plan(far), ask(), 'no cash is above its target. Type new money'],
-    ['less than a unit', plan(far), ask({ new_money: 10 }), 'less than a whole unit'],
-    ['sales of less than a unit', plan(far), ask({ mode: 'with_sales' }), 'less than a whole unit'],
-    ['by account', plan(far), ask({ dimension: 'account' }), 'does not move between accounts'],
+    ['new money that stays cash', plan(far), ask({ new_money: 10 }), 'with the new money in it'],
+    [
+      'cash of less than a unit',
+      plan([group('Cash', 0.2, 0.1), group('AAA', 0.2, 0.9), group('BBB', 0.6, 0)]),
+      ask({ new_money: 10 }),
+      'the cash above its target does not buy a whole unit',
+    ],
+    [
+      'a fund above its target',
+      plan(far),
+      ask({ mode: 'with_sales' }),
+      'can be sold in whole units',
+    ],
+    [
+      'by account, with money for another one',
+      plan(far),
+      ask({ dimension: 'account', new_money: 50_000 }),
+      'only the account it goes into',
+    ],
+    [
+      'by currency, less than a unit',
+      plan(far),
+      ask({ dimension: 'currency', new_money: 10 }),
+      'The new money does not buy a whole unit',
+    ],
     [
       'nothing to buy',
       plan(far, { unfilled: [{ group: 'AAA', missing: 300 }] }),
       ask({ new_money: 100 }),
-      'nothing that trades can be bought',
+      'nothing that trades can be bought for AAA.',
     ],
     [
       'trades left out',

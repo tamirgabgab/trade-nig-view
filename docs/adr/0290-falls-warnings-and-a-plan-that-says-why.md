@@ -29,3 +29,7 @@ warning says that a number on the screen is off (a holding at its cost, no dolla
 **Near** is the distance of the user's own rule (`warn_drift_pct`). Past it, the message names the group farthest from its target and the first of these that holds: trades
 left out, nothing to buy, no money (by currency: that cash an account already has is not converted), less than a whole unit. The rule of the plan itself is as it
 was: whether existing cash should be converted, and buy, is left to a round of its own.
+
+## The review
+Five findings, all fixed, each held by a test that fails without the fix: the demo day's new check out of its order and with no canned answer; a message that said "nothing can be bought" of the group that has too much; "less than a whole unit" where
+that was not the reason (new money that stays cash, a fund that does not trade, another account's money); the benchmark's move of the first day left out of a fall that starts on it; and a transaction typed ahead that lengthened a fall into days that have not come.

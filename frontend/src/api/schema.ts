@@ -23523,7 +23523,7 @@ export interface components {
             falls: components["schemas"]["LedgerFall"][];
             /**
              * Below Peak
-             * @description The last day against the peak: 0 or below
+             * @description Today against the peak: 0 or below
              */
             below_peak: number;
             /** Anchors */

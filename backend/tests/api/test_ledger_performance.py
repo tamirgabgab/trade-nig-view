@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -244,3 +245,16 @@ def test_the_falls_leave_a_withdrawal_out(client: TestClient) -> None:
         deepest = min(deepest, g / peak - 1)
     assert min((f["depth"] for f in body["falls"]), default=0.0) == pytest.approx(deepest, abs=1e-9)
     assert body["below_peak"] == pytest.approx(body["growth"][-1] / peak - 1, abs=1e-9)
+
+
+def test_a_transaction_typed_ahead_does_not_lengthen_a_fall(client: TestClient) -> None:
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="USD", amount=1010, day="2026-01-26")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=5, price=202, day="2026-01-26")
+    before = _performance(client, currency="USD", benchmark="")
+    assert before["falls"][0]["recovery"] is None
+    ahead = (date.fromisoformat(before["days"][-1]) + timedelta(days=30)).isoformat()
+    _add(client, a, kind="deposit", currency="USD", amount=10, day=ahead)
+    body = _performance(client, currency="USD", benchmark="")
+    assert body["days"][-1] == ahead
+    assert (body["falls"], body["below_peak"]) == (before["falls"], before["below_peak"])

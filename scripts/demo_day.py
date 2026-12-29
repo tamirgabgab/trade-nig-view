@@ -2595,7 +2595,6 @@ CHECKS: list[Check] = [
     Check("1975 [RM11]", "Form 1324: the year's income from abroad", _form_1324),
     Check("1976 [RM11]", "the way to a goal ends at its odds", _goal_way),
     Check("2028 [QW4]", "the Portfolio's headline against its tabs", _headline),
-    Check("2329 [DH0]", "the portfolio's deepest falls", _falls),
     Check("2037 [QW5]", "the Holdings map: its squares make the whole", _squares),
     Check("2069 [QW6]", "the market strip: a price and a change for each symbol", _strip),
     Check("2080 [WV1]", "Find on the chart against the RSI's own line", _find),
@@ -2625,6 +2624,7 @@ CHECKS: list[Check] = [
     Check("2294 [MX6]", "the same plan over other periods, and better days", _hindsight_periods),
     Check("2302 [MX7]", "ways that do not know the future, and lists", _hindsight_known),
     Check("2311 [MX9]", "the surtax, and a study fund first", _hindsight_fund),
+    Check("2329 [DH0]", "the portfolio's deepest falls", _falls),
 ]
 
 
