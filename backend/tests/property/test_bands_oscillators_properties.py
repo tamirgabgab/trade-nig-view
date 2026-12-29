@@ -207,5 +207,20 @@ def test_forecast_no_lookahead_and_bounds(data: st.DataObject, frame: BarFrame, 
     known = ~np.isnan(p)
     assert (np.isnan(e) == ~known).all()
     assert ((p[known] >= 0) & (p[known] <= 100)).all()
-    assert (e[known & (p == 100)] > 0).all()  # every scenario up: the mean is up
+    # Every scenario up: the mean is up, or 0 where its scale is 0 (the test below).
+    assert (e[known & (p == 100)] >= 0).all()
     assert (e[known & (p == 0)] <= 0).all()
+
+
+def test_forecast_expects_nothing_where_its_scale_is_too_small_for_a_float() -> None:
+    """The nightly search's case (2026-12-27): a bar with no range after 83 even ones takes the
+    scale, an exponential, under the smallest float: every scenario is up, by 0."""
+    bar = np.arange(120, dtype=np.int64)
+    close = 100.5 + 0.5 * bar.astype(np.float64)
+    high = close + 1.0
+    high[83] = close[83]
+    volume = np.ones(120, dtype=np.float64)
+    frame = BarFrame(bar * 3600, close, high, close, close, close, volume, session=bar)
+    out = CATALOG["forecast"].run(frame, {"horizon": 3, "refit": "day", "window": 80})
+    assert (out["p_up"][83], out["expected"][83]) == (100.0, 0.0)
+    assert (out["expected"][87:] > 0).all()

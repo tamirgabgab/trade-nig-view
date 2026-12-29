@@ -418,7 +418,9 @@ test('an account’s holdings as a watchlist, and its trades in the Object tree'
   await expect(held('Holdings: Brokerage', 'AAPL')).toContainText(/\d+\.\d{2}/);
   await openTab(page, 'Scan');
   const scanned = page.getByRole('region', { name: 'Scan results' });
-  await expect(scanned.getByRole('table').getByRole('button', { name: 'AAPL' })).toBeVisible();
+  await expect(
+    scanned.getByRole('table').getByRole('button', { name: 'AAPL', exact: true }),
+  ).toBeVisible();
   await expect(scanned.getByRole('row')).toHaveCount(2); // the header and the one US stock held
   await expect(scanned).toContainText('Left out: TEVA.TA (not a US stock or ETF)');
   await openTab(page, 'Watchlist');
