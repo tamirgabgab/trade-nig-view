@@ -868,7 +868,7 @@ less its mortgage, and what else you own and owe.
 - **What it is made of:** each part by day, one on the other: what you own above 0, what you owe below it, and the net
   worth as a line. It begins with the first day of your accounts. The table under it has each part on the last day of
   the year before, today, and the change. A higher net worth is not a return: an asset you added or a debt you repaid
-  moves it too. [Performance](#performance) has the returns.
+  moves it too. [Performance](#value-and-returns) has the returns.
 
   ![What the net worth is made of](img/portfolio-net-worth-parts.png)
 
