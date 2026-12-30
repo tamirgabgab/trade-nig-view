@@ -518,7 +518,7 @@ class Monitor:
         for s in services:
             if s.state in ("working", "off"):
                 self._well.setdefault(s.id, now)
-            else:
+            elif s.state in FAULTS:
                 self._well.pop(s.id, None)
         # A restarted service "works" until its first turn fails: only what lasts ends a fault.
         told: set[ServiceId] = {i for i in self._told if now - self._well.get(i, now) < HOLD_S}

@@ -103,7 +103,8 @@ after that, so a PC that is off for a week gets its backup the next time the app
 - A second copy: set **Second backup folder** in Settings › Storage, or `BACKUP_DIR` in `.env`, to a folder off
   the disk, for example one OneDrive syncs
   (`BACKUP_DIR=C:\Users\you\OneDrive\ChartLab-backups`). Each `app.db` backup is copied there too, kept the same way;
-  `bars.db` is not (its size). A failed copy there is reported apart and does not stop the backup.
+  `bars.db` is not (its size). A failed copy there is reported apart, does not stop
+  the backup and is tried again every hour; a folder just chosen gets the newest backup within the hour.
 - **Encrypted there:** with the second folder set, `.\scripts\backup-password.ps1` makes a random password, saves it in `.env` as
   `BACKUP_PASSWORD` and shows it **once**. Keep it in a password manager: without it nobody can open the copies, you
   included, and no one can recover it. After a restart of ChartLab each copy in the second folder is encrypted

@@ -412,7 +412,10 @@ export function equitySnapshot(): () => void {
 // actions: a followed value is not an edit, and leaves the dollar source as it is).
 useEquityStore.setState((s) => followed(s, settingsNow()));
 useSettingsStore.subscribe((now, before) => {
-  if (now.equity !== before.equity) useEquityStore.setState((s) => followed(s, now.equity));
+  if (JSON.stringify(now.equity) === JSON.stringify(before.equity)) return;
+  // Another window may have typed a plan since: this one's older copy is not written over it.
+  void useEquityStore.persist.rehydrate();
+  useEquityStore.setState((s) => followed(s, now.equity));
 });
 
 /** The badge of `symbol`: "ESPP", "RSU", "ESPP·RSU", or null when it is neither. */

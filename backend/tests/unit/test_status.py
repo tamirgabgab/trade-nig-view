@@ -419,6 +419,21 @@ def test_restarts_do_not_repeat_a_fault_of_a_service_that_starts_as_working(benc
     assert [m.title for m in bench.said] == ["Portfolio rules: not working"]
 
 
+def test_a_service_that_mostly_waits_is_told_of_again_after_it_worked(bench: Bench) -> None:
+    def live(state: str, detail: str = "") -> None:
+        bench.p.prices.health = lambda: Status(cast("Any", state), detail, ("AAPL",))
+
+    live("connecting", "timed out")
+    bench.pass_time(2 * HOLD_S)
+    live("live")
+    bench.pass_time(120)
+    bench.p.prices.health = lambda: None  # nothing on screen has a price
+    bench.pass_time(HOLD_S)
+    live("connecting", "timed out")
+    bench.pass_time(2 * HOLD_S)
+    assert [m.title for m in bench.said] == ["Live prices: not working"] * 2
+
+
 def test_a_failed_backup_writes_its_own_message_and_an_old_one_is_told_here(bench: Bench) -> None:
     now = bench.p.backups.now
     now.warning = "The last backup failed: disk full"

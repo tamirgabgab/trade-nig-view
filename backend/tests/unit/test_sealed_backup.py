@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from app.config import get_settings
+from app.settings_live import LiveSettings
 from app.storage import backup as bk
 from app.storage import sealed
 from app.storage.backup import Backup, BackupError, BackupService, Policy
@@ -173,16 +174,20 @@ def test_a_second_copy_that_failed_is_still_said_after_a_restart(tmp_path: Path)
     second.write_text("")  # else the copy would make the folder again
     service.run("app")
     assert "failed" in (service.status().warning or "")
-    assert "the folder cannot be read" in (started().status().warning or "")
-    second.unlink()
-    (tmp_path / "unplugged").rename(second)
-    assert "its newest copy is of" in (started().status().warning or "")
+    again = started()
+    assert again.status().copied is False  # nothing says that it is there, before the first look
+    again.catch_up()
+    assert "failed" in (again.status().warning or "")
     # No second folder any more: nothing of it is left to put right.
     mirror[0] = None
-    assert (service.status().warning, started().status().warning) == (None, None)
+    assert (again.status().warning, service.status().warning) == (None, None)
+    # The drive is back: copied at the next look, not at the next backup.
     mirror[0] = second
-    service.run("app")
-    assert (service.status().warning, started().status().warning) == (None, None)
+    second.unlink()
+    (tmp_path / "unplugged").rename(second)
+    again.catch_up()
+    assert (again.status().warning, again.status().copied) == (None, True)
+    assert len(bk.backups(second)) == 2
 
 
 def test_a_failed_bars_copy_is_forgotten_once_none_is_asked_for(tmp_path: Path) -> None:
@@ -203,7 +208,7 @@ def test_a_failed_bars_copy_is_forgotten_once_none_is_asked_for(tmp_path: Path) 
 
 
 def test_a_damaged_app_db_can_be_restored_over(
-    scripts: Path, capsys: pytest.CaptureFixture[str]
+    scripts: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     made = _taken(scripts)
     app = scripts / "data" / "app.db"
@@ -211,6 +216,21 @@ def test_a_damaged_app_db_can_be_restored_over(
     assert _cli("restore", "--from", made.path.name, "--yes") == 0
     assert _rows(app) == 3
     assert "app.db cannot be read" in capsys.readouterr().out
+    # It opens, and its settings do not read: closed all the same, or Windows would not rename it.
+    closed = list[bool]()
+    real = LiveSettings.close
+
+    def close(live: LiveSettings) -> None:
+        closed.append(True)
+        real(live)
+
+    def torn(_: LiveSettings) -> Policy:
+        raise sqlite3.DatabaseError("database disk image is malformed")
+
+    monkeypatch.setattr(LiveSettings, "close", close)
+    monkeypatch.setattr(LiveSettings, "backup_policy", torn)
+    assert _cli("restore", "--from", made.path.name, "--yes") == 0
+    assert closed == [True]
 
 
 def test_a_copy_that_does_not_open_again_is_no_copy(

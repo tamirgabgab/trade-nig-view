@@ -24,7 +24,7 @@ ChartLab works behind its pages: it downloads history, checks alerts, runs the p
   portfolio's rules are checked after each New York close. The hours the computer slept are not counted.
 - One symbol that cannot be read is not a fault of the service: its row only counts it. Three in a row with none read
   between them is, unless the providers answered and had nothing of them (a delisted stock).
-- **Backups** also needs attention when the second folder cannot be read, or its newest copy is older than the one here.
+- **Backups** needs attention when the copy to the second folder failed too. It is tried again every hour.
 - The dot in the top bar turns amber, with the number of services that need attention. When a fault has lasted 15
   minutes, one message about it goes to the [notification centre](learn:guide-chart#the-notification-centre), under
   **Background service**; another only after the service worked again for as long. It is not sent to Telegram.

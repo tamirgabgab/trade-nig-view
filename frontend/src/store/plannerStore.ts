@@ -1342,5 +1342,8 @@ export const usePlannerStore = create<PlannerState>()(
 // Settings › Planner moves the fields that follow it, from the first render on.
 usePlannerStore.setState((s) => followed(s, settingsNow()));
 useSettingsStore.subscribe((now, before) => {
-  if (now.planner !== before.planner) usePlannerStore.setState((s) => followed(s, now.planner));
+  if (JSON.stringify(now.planner) === JSON.stringify(before.planner)) return;
+  // Another window may have typed a plan since: this one's older copy is not written over it.
+  void usePlannerStore.persist.rehydrate();
+  usePlannerStore.setState((s) => followed(s, now.planner));
 });

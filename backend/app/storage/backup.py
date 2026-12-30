@@ -388,7 +388,7 @@ class Status:
     plain: int = 0  # the second folder's copies that are not encrypted
     sealed: int = 0  # and those that are
     stale: bool = False  # the warning is that the newest backup is old, not that one failed
-    copied: bool = False  # the second folder has a copy of app.db
+    copied: bool = False  # the second folder has the newest copy of app.db
 
 
 class BackupService:
@@ -467,13 +467,38 @@ class BackupService:
             self._errors[kind] = None
             prune(self.folder, kind, policy)
             if kind == "app" and policy.mirror is not None:
-                try:
-                    mirror(made, policy.mirror, policy)
-                    self._mirror_error = None
-                except BackupError as exc:
-                    self._mirror_error = (policy.mirror, str(exc))
-                    self._failed(f"The second copy, to {policy.mirror}, failed: {exc}")
+                error = self._copy(made, policy.mirror, policy)
+                if error is not None:
+                    self._failed(f"The second copy, to {policy.mirror}, failed: {error}")
             return made
+
+    def _copy(self, made: Backup, folder: Path, policy: Policy) -> str | None:
+        """``made`` in the second folder, or why not (kept for ``status``)."""
+        try:
+            mirror(made, folder, policy)
+        except BackupError as exc:
+            self._mirror_error = (folder, str(exc))
+            return str(exc)
+        self._mirror_error = None
+        return None
+
+    def catch_up(self) -> None:
+        """Copy the newest ``app.db`` backup to the second folder when it is not there: a copy that
+        failed, forgotten by a restart or tried again in an hour, or a folder just chosen. A failure
+        is in the status, and writes no message: the backup's own did."""
+        policy = self._policy()
+        if policy.mirror is None:
+            return
+        with self._locks["app"]:
+            newest = _newest(backups(self.folder))
+            if newest is None:
+                return
+            with contextlib.suppress(OSError):  # it cannot be read: the copy below says why
+                there = _newest(backups(policy.mirror, encrypted=True))
+                if there is not None and there.at >= newest.at:
+                    self._mirror_error = None
+                    return
+            self._copy(newest, policy.mirror, policy)
 
     def seal_plain(self) -> int:
         """Encrypt the second folder's plain copies (the module's ``seal_plain``); how many."""
@@ -487,34 +512,25 @@ class BackupService:
 
     def status(self) -> Status:
         policy = self._policy()
-        copying = self._locks["app"].locked()  # the second folder is behind for that moment
-        found = backups(self.folder)
         second: list[Backup] = []
-        behind: str | None = None  # why the second folder has not the newest copy
         if policy.mirror is not None:
-            try:
+            with contextlib.suppress(OSError):  # a drive unplugged: the next copy says so
                 second = backups(policy.mirror, encrypted=True)
-                there = policy.mirror.is_dir()
-            except OSError:  # a drive unplugged
-                there = False
-            if found:  # none yet: nothing is missing there
-                behind = _behind(found, second) if there else "the folder cannot be read"
-            if self._mirror_error is not None and self._mirror_error[0] == policy.mirror:
-                behind = self._mirror_error[1]
+        found = backups(self.folder)
+        newest, copied = _newest(found), _newest(second)
         # A copy of bars.db that is asked for no more has nothing to put right.
         error = self._errors["app"] or (self._errors["bars"] if policy.bars_every else None)
-        newest = next((b.at for b in found if b.kind == "app" and b.upgrade is None), None)
-        age = None if newest is None else self._clock() - newest
+        age = None if newest is None else self._clock() - newest.at
         warning, stale = None, False  # none before the first backup: a new install, or the tests
         if error:
             warning = f"The last backup failed: {error}"
         elif age is not None and age >= STALE and (self._thread is None or self._looked.is_set()):
             # Not before the thread's first look (a minute after the start), which backs up.
             warning, stale = f"The last backup of app.db is {age.days} days old", True
+        elif self._mirror_error is not None and self._mirror_error[0] == policy.mirror:
+            warning = f"The second copy, to {policy.mirror}, failed: {self._mirror_error[1]}"
         elif policy.password is None and any(b.sealed for b in second):
             warning = f"The second copy, to {policy.mirror}, has stopped: {NOT_COPIED}"
-        elif behind is not None and not copying:
-            warning = f"The second copy, to {policy.mirror}, failed: {behind}"
         return Status(
             self.folder,
             policy.mirror,
@@ -524,7 +540,7 @@ class BackupService:
             plain=sum(not b.sealed for b in second),
             sealed=sum(b.sealed for b in second),
             stale=stale,
-            copied=any(b.kind == "app" for b in second),
+            copied=newest is not None and copied is not None and copied.at >= newest.at,
         )
 
     def last_and_next(self) -> tuple[datetime | None, datetime]:
@@ -553,21 +569,15 @@ class BackupService:
                         self.run(kind)
                     except BackupError:  # in the status, too
                         logger.exception("The backup of %s.db failed", kind)
+                self.catch_up()
             except Exception:  # the thread lives on: it tries again in an hour
                 logger.exception("The backups' pass failed")
             self._looked.set()
 
 
-def _behind(found: list[Backup], second: list[Backup]) -> str | None:
-    """Whether the second folder's copies stop before the newest here, read from the files: a
-    restart forgets why a copy failed. None with no copy there yet (a folder just chosen)."""
-    here, there = (
-        next((b.at for b in some if b.kind == "app" and b.upgrade is None), None)
-        for some in (found, second)
-    )
-    if here is None or there is None or there >= here:
-        return None
-    return f"its newest copy is of {_local(there)}, and the newest here of {_local(here)}"
+def _newest(found: list[Backup]) -> Backup | None:
+    """The newest daily copy of ``app.db`` in ``found``."""
+    return next((b for b in found if b.kind == "app" and b.upgrade is None), None)
 
 
 # ---------------------------------------------------------------------- the scripts' side
@@ -601,9 +611,9 @@ def _cli(argv: list[str] | None = None) -> int:
     # start would take it for an old file, back it up and push a real copy out of the second folder.
     if (settings.chartlab_data_dir / "app.db").is_file():
         try:
-            live = live_settings(settings)
-            policy = live.backup_policy()
-            live.close()  # a restore renames app.db, which Windows refuses while it is open
+            # Closed whatever happens: a restore renames app.db, which Windows refuses while open.
+            with closing(live_settings(settings)) as live:
+                policy = live.backup_policy()
         except sqlite3.DatabaseError as exc:  # what a restore is for: .env's folder and password
             print(f"app.db cannot be read ({exc}): its settings are not used.")
     service = BackupService(
