@@ -1,0 +1,148 @@
+# Phase MG — Repay the mortgage early, or invest (plan)
+
+- Status: **planned** (2026-12-30). No code yet. Five rounds, MG1 to MG5, one at a time; the questions of each are asked before it.
+- Asked for by the user on 2026-12-30, as one of four directions: early repayment, refinancing and a shorter term against leaving the money
+  invested; linked and unlinked tracks, a variable rate, the fees, the rate a point up or down, and the return at which investing wins, with a proof.
+- **In theory.** The user has no mortgage now. So the phase starts from an example loan that is typed, and a real loan is one more way
+  to start, not a condition. It answers "what would be right", also before a mortgage is taken.
+- **Safety, unchanged** (CLAUDE.md §10): it computes and shows. It is not financial advice, and the screen says so. What it reads of the portfolio stays
+  out of every Claude tool.
+
+Contents: [what exists](#what-exists-and-what-is-missing) · [the answer in one line](#the-answer-in-one-line-and-its-proof) · [the fee](#the-fee-by-the-law) ·
+[refinancing](#refinancing-what-the-fee-leaves) · [rounds](#rounds) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · [left out](#left-out)
+
+## What exists, and what is missing
+
+| Needed | Today | Missing |
+|---|---|---|
+| The table of a track: fixed, prime, variable, linked or not; four ways to repay | `app/planner/mortgage.py` (`Track`, `amortize`) | A payment in the middle of it, with a shorter term or a lower payment after it |
+| A mortgage of several tracks | `combine`, up to three in the Apartment tab | Which track to repay first |
+| The fee | One typed percent of the balance, at the apartment's sale (`HomePlan.early_repayment`) | The fee the law allows, computed from the rates and the time left |
+| An account with fees and the law's tax | `app/planner/market.py`, `capital_gains.py` | — |
+| The tax of selling what is held now | `app/ledger/sale.py` (`Simulate sale`) | Its place in this comparison |
+| Refinancing | `Refinance` in `app/planner/constant.py`: one shift of the rate at a typed cost, inside **At constant rates** | On its own, with the law's fee |
+| The mix's past, and simulated worlds | `study.py` (every start), `paths.py` | Against a loan instead of a second plan |
+| Today's portfolio on the past | `app/ledger/tail.py`, `stress.py` (since 2000, with stand-ins) | Monthly growth, to set beside the breakeven |
+| A loan's balance from the bank | Net worth › loans (DH4) | A button that starts from it |
+| Average rates of new mortgages | Two series of the Bank of Israel: fixed, unlinked and linked | The rates the fee is computed with, by the time left |
+
+## The answer in one line, and its proof
+**Investing beats repaying exactly when the account's yearly return, after its costs, is above the loan's effective rate.** Fees of repaying lower that bar; tax
+on the account raises it.
+
+Let $r$ be the loan's monthly rate, $B$ its balance and $a_1, \dots, a_n$ the payments left, so $\sum_k a_k (1+r)^{-k} = B$. Repay $P \le B$ now, at a
+fee $c$. Whatever is chosen after it, a shorter term or lower payments, the loan that is left is worth $B - P$ at the rate $r$. So the payments saved, $s_k \ge 0$, satisfy
+
+$$\sum_k s_k (1+r)^{-k} = P .$$
+
+Both options take the same money out of the household every month: one leaves $P + c$ in an account that grows by $g$ a month; the other puts $s_k$ into the same account
+as it is saved. At the end,
+
+$$D(g) = (1+g)^n\,\big[P + c - S(g)\big], \qquad S(g) = \sum_k s_k (1+g)^{-k}.$$
+
+$S$ falls strictly as $g$ rises, and $S(r) = P$. Therefore:
+1. **With no fee, $D(g) = 0$ exactly at $g = r$**, and investing is ahead exactly above it. The size of $P$, the time left and the choice between a shorter term and a lower
+   payment do not matter.
+2. **A fee $c > 0$ lowers the bar:** the only root $g^\ast$ solves $S(g^\ast) = P + c$, and $g^\ast < r$.
+3. **A tax at the end raises it.** With a rate $\tau$ on the nominal gain and $c = 0$, $D = 0$ becomes
+   $(1+g)^n\,[P - S(g)] = \frac{\tau}{1-\tau}\big(\sum_k s_k - P\big)$. The right side is the interest saved, above 0. The left side is not above 0 up to $r$, and rises
+   from 0 without a bound after it. So there is one root, and it is above $r$.
+4. **A linked track** is the same in real terms: its payments divided by the index are those of an unlinked one, so the bar is a **real** return of $r$.
+5. **A rate that moves** (prime, variable) has no single $r$: the bar is the constant $g$ that solves $D(g) = 0$ on the path of the rate assumed. It is shown with that path, never
+   without it.
+
+**An example** (computed for this plan, to be repeated by the engine's tests): a fixed, unlinked rate of 4.80% with 20 years left.
+
+| The case | Yearly return needed |
+|---|---|
+| No tax, no fee: the effective rate, $(1 + 0.048/12)^{12} - 1$ | 4.91% |
+| 25% on the nominal gain | 5.71% |
+| 25% on the real gain, prices rising 2% a year | 5.53% |
+| The same, and a fee of 3% of what is repaid | 5.06% |
+
+**Money that is already invested** has a bar of its own. Taking $P$ out pays the tax of its gain now instead of at the end, so repaying costs more than $P$ and the bar is lower. It
+is computed by the engine that sells real lots, not by a formula of its own.
+
+**What the bar is not.** Repaying earns the loan's rate for certain. A portfolio's return is not certain, so "history was above the bar on most starts" is not "investing is better". The
+screen puts both beside each other: the bar, how often it was passed, and how far below it the bad starts ended.
+
+## The fee by the law
+The source is the Banking Order (Early Repayment of a Housing Loan), 2002, as amended, read on 2026-12-30 in
+[Wikisource's text](https://he.wikisource.org/wiki/%D7%A6%D7%95_%D7%94%D7%91%D7%A0%D7%A7%D7%90%D7%95%D7%AA_(%D7%A4%D7%99%D7%A8%D7%A2%D7%95%D7%9F_%D7%9E%D7%95%D7%A7%D7%93%D7%9D_%D7%A9%D7%9C_%D7%94%D7%9C%D7%95%D7%95%D7%90%D7%94_%D7%9C%D7%93%D7%99%D7%95%D7%A8)),
+whose last mark of an amendment is of 2014. The official text was not read.
+
+| Part | What it allows | Section |
+|---|---|---|
+| Operational | Up to ₪60, once | 3(1) |
+| No notice | 0.1% of what is repaid, with less than 10 days' notice; not when the same bank lends again for it | 3(2) |
+| Discounting, by the average rate at the repayment | When that rate $A$ is below the loan's $R$: at most $\mathrm{PV}_A - \mathrm{PV}_R$ of the payments left | 3(3), schedule 2 |
+| Discounting, by the average rate at the grant | When that rate $C_0$ was below the loan's: at most $\mathrm{PV}_A - \mathrm{PV}_{C_0}$ | 3(4) |
+| Which of the two | The lower one, where both apply | 3(5) |
+| A linked loan repaid on the 1st to the 15th | Half the average monthly rise of the index over 12 months, of what is repaid | 5 |
+| A rate that changes | None of the discounting when it changes once a year or more often; else only to its next change; on the day it changes, the operational part alone | 4 |
+| The reduction, of the discounting alone | 20% from three years after the grant, 30% from five | 8(b) |
+
+- **Prime** is not named in the order. It changes more often than once a year or on days not known ahead, so it pays no discounting (section 4(2)).
+- **To settle in MG1, before any code:** amendments after 2014; the way the supervisor sets for discounting (section 9(a)), which the order does not say; and where the average
+  rates by the time left are published. The Bank of Israel's site could not be read from the cloud session on 2026-12-30. Until they are read, the average rate is a typed field
+  whose first value is the newest one of the series ChartLab has, and the screen says so.
+- The fee is an estimate of the most the law allows. The bank's own statement decides.
+
+## Refinancing: what the fee leaves
+When the average rate $A$ has fallen below the loan's $R$, the fee before its reduction is $F = \mathrm{PV}_A(\text{payments left}) - B$. Refinance the balance $B$ for the time left at a new
+rate $q$, with a reduction $d$ of the fee. At the average rate, the gain is
+
+$$\underbrace{\mathrm{PV}_A(\text{old}) - \mathrm{PV}_A(\text{new})}_{\text{saved}} - (1-d)F = d\,F + \big(B - \mathrm{PV}_A(\text{new at } q)\big).$$
+
+The last bracket is 0 at $q = A$ and above 0 only for $q < A$. **So a fall of the rates alone gives a refinancing only the reduction, $d F$;** the rest has to come from a rate better than the
+average, or from a fee that is lower by section 3(4). It also says when waiting pays: at three and at five years from the grant. This is what MG4 shows, and its test is the identity above.
+
+## Rounds
+
+| Round | What | Size | Needs |
+|---|---|---|---|
+| MG1 | **The fee and the bar.** `app/planner/prepay.py`: a repayment in the middle of a track, shorter or lower; the fee by the law, each part apart; the breakeven return, without and with tax. No screen | M | — |
+| MG2 | **The Mortgage tab** of the Planner: the loan (an example that is typed, the Apartment tab's, or a loan of Net worth), the amount, the date; three options side by side (repay and shorten, repay and lower, invest); the bar and its parts; money that is new or taken from the portfolio with its tax | L | MG1 |
+| MG3 | **Against history.** The option's mix, or today's portfolio since 2000, on every start: how often it passed the bar, and how far below it the worst tenth ended; the Bank of Israel's rate a point up and down; which track to repay first | M | MG2 |
+| MG4 | **Refinancing:** a new rate, a new term, the fee paid in cash or added to the loan; from which rate it pays, and what waiting for the next reduction is worth | M | MG2 |
+| MG5 | **The close:** a learn page with an example solved by hand, a review of the phase, the guide, one demo | M | all |
+
+**What each round leaves:** an ADR; the formulas and their proof in the docstring; numbered demo steps, automated in `e2e/demo-mg.spec.ts` with its video; checks of the demo day where real data is read
+(MG2 and MG3: the portfolio's tax and its mix); at most five steps for the eye; the guide.
+
+### How it is tested
+- **By hand:** the example above, and a loan of three payments worked out on paper.
+- **A scalar model** of every schedule after a repayment, month by month, against the engine (`rtol=1e-9`).
+- **Properties, on random loans:**
+  - the payments saved are worth $P$ at the loan's rate, shorter or lower;
+  - with no tax and no fee the bar is the effective rate, whatever the amount and the term;
+  - a larger fee lowers the bar, a larger tax raises it, and at the bar the two options end equal;
+  - repaying 0 changes nothing, and repaying all of it ends the loan;
+  - a linked track's bar in real terms is the unlinked one's;
+  - the fee is never below 0, and is 0 for prime and for a loan below the average rate;
+  - refinancing at the average rate gains exactly $dF$.
+- **Edges:** a rate of 0, one payment left, a grace period, a balloon, a repayment on the day the rate changes, a track that ended, a return below 0, amounts above the balance.
+- **Against what exists:** a repayment of 0 gives `amortize`'s table bit for bit.
+
+## The risk to numbers that exist
+**None should move.** `mortgage.py`, the Apartment tab's typed fee, **At constant rates** and Net worth stay as they are; the new engine calls them. If a review finds that an existing number is wrong, it is mended
+apart, with the value before and after on the same inputs.
+
+## Questions before the rounds
+Asked in Hebrew before each round, with a recommendation:
+
+| Round | Question | Recommendation |
+|---|---|---|
+| MG1 | The Bank of Israel's site is closed to the cloud session: open it, or paste the pages? | Open `boi.org.il` for the session |
+| MG1 | The average rate of the fee: typed, or from the series? | From the series at first, always editable |
+| MG2 | A tab of its own, or a part of Apartment? | Its own: it is asked without buying an apartment |
+| MG2 | The example loan to open with | ₪1,000,000 left, 20 years, half fixed and unlinked, half prime |
+| MG3 | The portfolio's own past return, or today's mix over a long past? | Both, the long one first: the own past is short |
+| MG4 | The fee: paid in cash, or added to the new loan? | A choice, cash at first |
+
+## Left out
+- **Choosing a mortgage's mix, and the Bank of Israel's limits on it** (the share that is prime, the payment against the income): another question, for before the loan.
+- **Loans of the state** (`הלוואה מוכוונת`), which have no fee, and the reductions of a supplementary loan (section 8(a)).
+- **Insurance** of the mortgage, and what a bank gives for keeping an account.
+- **Offers of banks:** none is read; the rate of a refinancing is typed.
+- **The other directions of 2026-12-30:** a tax page for the whole year (TX) and life scenarios in the Planner (LS) are phases of their own, planned later. A family view (FM) is not made now: one person uses ChartLab.

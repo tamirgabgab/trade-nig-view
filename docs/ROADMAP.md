@@ -1269,7 +1269,7 @@ prototype outside the repo; the models, the efforts and the questions before MX1
 - [x] MX9 — The surtax in the replay, off until ticked, and the same deposits in a study fund first, on a click (2026-12-28, ADR 0288)
 - [x] MX10 — The close: the learn page with an example to solve by hand, the guide, a review of the whole phase, one demo of eight steps (2026-12-28, ADR 0289; no Claude skill, the user's choice)
 
-### Phase DH — What the review of 2026-12-28 found missing (planned 2026-12-29; in progress)
+### Phase DH — What the review of 2026-12-28 found missing (built 2026-12-30; waits for the user's demo)
 Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal of a wide review of the interface, in ten rounds.
 - [x] DH0 — Quick fixes in the portfolio: its deepest falls, the carried prices in one line, a plan with no trade that says why, the Apartment tab's
   name (2026-12-29, ADR 0290)
@@ -1284,3 +1284,11 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
 - [x] DH7 — A second window whose chart follows the first one's symbol, in its own look (ADR 0297)
 - [x] DH8 — A status page of the background services, and a monthly report of the portfolio to print (ADR 0298)
 - [x] DH9 — The close: the rounds read together, the numbers measured again, windows that keep up with each other (ADR 0299, `docs/DH_REVIEW.md`)
+
+### Phase MG — Repay the mortgage early, or invest (planned 2026-12-30)
+Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there is no real mortgage behind it. Five rounds; no existing number moves.
+- [ ] MG1 — The early-repayment fee by the law, and the return at which investing equals repaying, proved
+- [ ] MG2 — The Planner's Mortgage tab: repay (a shorter term or a lower payment) or invest, with new money or money of the portfolio
+- [ ] MG3 — The breakeven against history: a mix, or today's portfolio, on every start; the rate a point up and down
+- [ ] MG4 — Refinancing: what the fee leaves of a lower rate, and from which rate it pays
+- [ ] MG5 — The close: a learn page with an example to solve by hand, a review, the guide, one demo
