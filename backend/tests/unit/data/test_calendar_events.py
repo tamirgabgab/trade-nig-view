@@ -545,7 +545,7 @@ def test_the_one_stock_among_funds_that_fails_is_no_fault(tmp_path: Path) -> Non
     def none(info: SymbolInfo) -> list[Report]:
         raise RuntimeError(f"No earnings of {info.symbol}")
 
-    fakes.earnings = none  # pyright: ignore[reportAttributeAccessIssue]
+    fakes.earnings = none
     refresher = _refresher(tmp_path, fakes, [stock(), *funds])
     refresher.refresh()
     assert (refresher.failing, refresher.pulse.error) == (1, None)

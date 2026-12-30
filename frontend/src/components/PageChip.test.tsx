@@ -30,6 +30,7 @@ describe('PageChip (ER4)', () => {
       'Watch board',
       'Portfolio',
       'Wall',
+      'Status',
     ]);
     expect(screen.getByRole('menuitemradio', { name: 'Watch board' })).toHaveAttribute(
       'aria-checked',

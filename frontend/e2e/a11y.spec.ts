@@ -194,6 +194,20 @@ test('the wall of charts, with one picked (WV4)', async ({ page }) => {
   await expectAccessible(page, 'the wall');
 });
 
+test('the Status page and the monthly report’s window (DH8)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open the status of the background services' }).click();
+  await expect(page.getByRole('group', { name: 'When asked for' })).toBeVisible();
+  await expectAccessible(page, 'the status');
+  await seedLedger(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'Page: Status' }).click();
+  await page.getByRole('menuitemradio', { name: 'Portfolio' }).click();
+  await page.getByRole('button', { name: 'Monthly report' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Monthly report' });
+  await expect(dialog.getByRole('button', { name: 'Print', exact: true })).toBeEnabled();
+  await expectAccessible(page, 'the monthly report');
+});
+
 // FL1 (ADR 0245): the pages of the rail with the parts this round changed.
 test('Today, a rule row, a term’s definition, the changed settings and the holdings', async ({
   page,

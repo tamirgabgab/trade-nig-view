@@ -99,6 +99,7 @@ describe('RightSidebar', () => {
       'Watch board',
       'Portfolio',
       'Wall',
+      'Status',
     ]);
     await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Desk' }));
     expect(useUiStore.getState().sidebarTab).toBe('desk');

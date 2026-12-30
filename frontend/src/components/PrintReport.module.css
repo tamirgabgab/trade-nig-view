@@ -84,7 +84,8 @@
    (portfolio/reportRows.ts), so a long name ends in dots. */
 .report table.long {
   width: 100%;
-  font-size: 11px; /* whatever the app's text size: the rows are counted */
+  --text-caption: 11px; /* whatever the app's text size: the rows are counted */
+  font-size: var(--text-caption);
   break-inside: auto;
 }
 

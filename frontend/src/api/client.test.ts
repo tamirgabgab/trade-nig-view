@@ -11,6 +11,7 @@ describe('apiGet', () => {
     stubFetchJson(200, { status: 'ok', version: '1.2.3', offline: false, providers: [] });
 
     await expect(apiGet('/health', parseHealth)).resolves.toEqual({
+      attention: 0,
       status: 'ok',
       version: '1.2.3',
       offline: false,
