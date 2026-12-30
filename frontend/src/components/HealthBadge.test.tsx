@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
+import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery, stubFetchJson } from '../test/render.tsx';
 import { HealthBadge } from './HealthBadge.tsx';
 
@@ -25,6 +26,19 @@ describe('HealthBadge', () => {
       'data-state',
       'ok',
     );
+  });
+
+  it('counts the services that need attention and opens the Status page (DH8)', async () => {
+    stubFetchJson(200, { status: 'ok', version: '0.1.0', offline: false, attention: 2 });
+    renderWithQuery(<HealthBadge />);
+
+    const dot = await screen.findByRole('button', {
+      name: '2 background services need attention: open the status',
+    });
+    expect(dot).toHaveTextContent('2');
+    expect(screen.getByRole('status', { name: 'API' })).toHaveAttribute('data-state', 'attention');
+    fireEvent.click(dot);
+    expect(useUiStore.getState().view).toBe('status');
   });
 
   it('shows down when the backend is unreachable', async () => {

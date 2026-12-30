@@ -282,6 +282,7 @@ RailItem = Literal[
     "plane",
     "schematic",
     "wall",
+    "status",
 ]
 
 

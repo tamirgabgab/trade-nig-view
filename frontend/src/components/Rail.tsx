@@ -56,8 +56,7 @@ export function Rail({ open, narrow }: RailProps) {
   const activate = (e: RailEntry, toBelow = false) => {
     const ui = useUiStore.getState();
     if (e.id === 'learn') ui.openModal('learnIndex');
-    else if (e.group === 'Pages')
-      ui.setView(e.id as 'calendar' | 'screener' | 'board' | 'portfolio' | 'today' | 'wall');
+    else if (e.group === 'Pages') ui.setView(e.id as Exclude<typeof e.id, typeof tab | 'learn'>);
     else ui.showSidebar(e.id as typeof tab, narrow, toBelow);
   };
   const label = (e: RailEntry) =>

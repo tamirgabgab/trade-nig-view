@@ -88,6 +88,7 @@ const VIEW_SLUG: Record<View, string> = {
   wall: 'wall',
   day: 'day',
   symbol: 'symbol',
+  status: 'status',
 };
 /** A view's name on screen: the window's title, the start-up view, the palette (FL1, ADR 0245). */
 export const VIEW_NAME: Record<View, string> = {
@@ -104,6 +105,7 @@ export const VIEW_NAME: Record<View, string> = {
   wall: 'Wall',
   day: 'Day',
   symbol: 'Symbol',
+  status: 'Status',
 };
 
 const slug = (name: string) => name.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-');

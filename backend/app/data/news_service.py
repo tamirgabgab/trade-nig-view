@@ -30,6 +30,7 @@ from app.data.news import NEWS_START, Headline, counts, ends
 from app.data.providers.alpaca import serves
 from app.models.bars import BarFrame, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
+from app.pulse import Pulse
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +164,7 @@ class NewsPoller:
         self._service, self._symbols = service, list(symbols)
         self._every_s = every_s  # Settings > Market data's news (DEF5), read before each wait
         self._stop = threading.Event()
+        self.pulse = Pulse()
         self._thread = threading.Thread(target=self._run, name="news-poll", daemon=True)
 
     def start(self) -> None:
@@ -173,11 +175,15 @@ class NewsPoller:
         self._thread.join(timeout=5.0)
 
     def _run(self) -> None:
+        self.pulse.begin()
         while not self._stop.wait(self._every_s()):
             try:
                 self._service.poll(self._symbols)
-            except Exception:  # a failed poll is retried at the next one
+            except Exception as exc:  # a failed poll is retried at the next one
                 logger.warning("The news poll failed", exc_info=True)
+                self.pulse.end(exc)
+            else:
+                self.pulse.end()
 
 
 def _window(span: tuple[int, int] | None, now: int) -> tuple[int, int] | None:

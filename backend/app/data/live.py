@@ -234,6 +234,14 @@ class LiveFeed:
 
     # ------------------------------------------------------------------ shared state
 
+    def health(self) -> Status | None:
+        """The stream's status; None while no page or alert watches a symbol."""
+        with self._lock:
+            streamed, polled = self._split()
+            if not streamed:
+                return None
+            return replace(self._status, streamed=tuple(streamed), polled=tuple(polled))
+
     def polled(self) -> list[str]:
         """The watched symbols past the stream's cap (read from the snapshots instead)."""
         with self._lock:
@@ -446,6 +454,10 @@ class LiveFeeds:
 
     def minutes(self, symbol: str) -> list[Minute]:
         return (self._coins if self._is_coin(symbol) else self._stocks).minutes(symbol)
+
+    def health(self) -> Status | None:
+        watched = [s for s in (self._stocks.health(), self._coins.health()) if s is not None]
+        return _worst(watched) if watched else None
 
     def polled(self) -> list[str]:
         return self._stocks.polled() + self._coins.polled()

@@ -10,6 +10,7 @@ import {
   CircuitBoard,
   Database,
   FlaskConical,
+  HeartPulse,
   LayoutGrid,
   List,
   ListFilter,
@@ -216,9 +217,16 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
     group: 'Pages',
     tooltip: 'Open the wall: every symbol of a list as a small chart',
   },
+  {
+    id: 'status',
+    title: 'Status',
+    icon: HeartPulse,
+    group: 'Pages',
+    tooltip: 'Open the status: what works in the background, and what needs attention',
+  },
 ];
 
-/** The rail's pages (Today, Calendar, Screener, Watch board, Portfolio, Wall). */
+/** The rail's pages (Today, Calendar, Screener, Watch board, Portfolio, Wall, Status). */
 export const RAIL_PAGES = RAIL_ENTRIES.filter((e) => e.group === 'Pages');
 
 /** The pinned entries in the rail's order: by group, and inside a group as pinned. */

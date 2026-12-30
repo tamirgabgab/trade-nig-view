@@ -50,6 +50,7 @@ from app.ledger.employer import Award, splits_since
 from app.ledger.performance import SPLIT_DAYS, STALE_DAYS, Account, PriceOf, by_balances
 from app.ledger.securities import Security
 from app.models.settings import GuardRule
+from app.pulse import Pulse
 
 logger = logging.getLogger(__name__)
 
@@ -359,6 +360,7 @@ class GuardService:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self.pulse = Pulse(clock)
         if thread:
             self._thread = threading.Thread(target=self._loop, name="guard", daemon=True)
             self._thread.start()
@@ -410,9 +412,13 @@ class GuardService:
 
     def _loop(self) -> None:
         wait = FIRST_S
+        self.pulse.begin()
         while not self._stop.wait(wait):
             wait = POLL_S
             try:
                 self.step()
-            except Exception:
+            except Exception as exc:
                 logger.exception("The portfolio's daily check failed")
+                self.pulse.end(exc)
+            else:
+                self.pulse.end()

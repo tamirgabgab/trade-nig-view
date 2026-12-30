@@ -412,6 +412,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-status',
+      group: 'View',
+      label: 'Open status',
+      keywords: 'background services health errors telegram backups news alerts late working',
+      run: () => {
+        ui().setView('status');
+      },
+    },
+    {
       id: 'go-portfolio',
       group: 'View',
       label: 'Open portfolio',

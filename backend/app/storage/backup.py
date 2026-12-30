@@ -387,6 +387,7 @@ class Status:
     encrypts: bool = False  # the second copy is encrypted (a password is set)
     plain: int = 0  # the second folder's copies that are not encrypted
     sealed: int = 0  # and those that are
+    stale: bool = False  # the warning is that the newest backup is old, not that one failed
 
 
 class BackupService:
@@ -492,12 +493,12 @@ class BackupService:
         error = self._errors["app"] or self._errors["bars"]
         newest = next((b.at for b in found if b.kind == "app" and b.upgrade is None), None)
         age = None if newest is None else self._clock() - newest
-        warning = None  # none before the first backup: a new install, or the tests
+        warning, stale = None, False  # none before the first backup: a new install, or the tests
         if error:
             warning = f"The last backup failed: {error}"
         elif age is not None and age >= STALE and (self._thread is None or self._looked.is_set()):
             # Not before the thread's first look (a minute after the start), which backs up.
-            warning = f"The last backup of app.db is {age.days} days old"
+            warning, stale = f"The last backup of app.db is {age.days} days old", True
         elif self._errors["mirror"]:
             warning = f"The second copy, to {policy.mirror}, failed: {self._errors['mirror']}"
         elif policy.password is None and any(b.sealed for b in second):
@@ -510,7 +511,21 @@ class BackupService:
             encrypts=policy.password is not None,
             plain=sum(not b.sealed for b in second),
             sealed=sum(b.sealed for b in second),
+            stale=stale,
         )
+
+    def last_and_next(self) -> tuple[datetime | None, datetime]:
+        """When ``app.db`` was last backed up (None: never), and when it is due next."""
+        now, hour = self._clock(), self._policy().hour
+        found = (b.at for b in backups(self.folder) if b.kind == "app" and b.upgrade is None)
+        last = next(found, None)
+        if hour is None:
+            return last, now if last is None else max(now, last + APP_EVERY)
+        local = now.astimezone()
+        due = local.replace(hour=hour, minute=0, second=0, microsecond=0)
+        if last is not None and last.astimezone().date() == local.date() and local >= due:
+            due += APP_EVERY
+        return last, max(local, due)
 
     def _loop(self) -> None:
         for folder in (self.folder, self._policy().mirror):

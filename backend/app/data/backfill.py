@@ -164,6 +164,8 @@ class Status:
     done_days: int
     total_days: int
     free_bytes: int
+    streak: int  # the jobs that failed one after the other, up to now
+    last_error: str | None  # the last of them
     rows: list[Row]
 
 
@@ -293,6 +295,7 @@ class BackfillQueue:
         self._fails: dict[Job, int] = {}
         self._retry_at: dict[Job, float] = {}
         self._streak = 0
+        self._last_error: str | None = None
         self._current: Job | None = None
         self._blocked = False
         self._not_before = 0.0  # no job before this time: the wait after a failure
@@ -522,6 +525,8 @@ class BackfillQueue:
             total_days=total_days,
             free_bytes=shutil.disk_usage(self._file_lock.path.parent).free,
             rows=rows,
+            streak=self._streak,
+            last_error=self._last_error,
         )
 
     def actions_summary(self) -> list[ActionsSummary]:
@@ -641,6 +646,7 @@ class BackfillQueue:
         fails = self._fails[job] = self._fails.get(job, 0) + 1
         self._retry_at[job] = now + min(JOB_WAIT_MAX_S, JOB_WAIT_S * 2 ** (fails - 1))
         self._streak += 1
+        self._last_error = error
         wait = min(WAIT_MAX_S, WAIT_S * 2 ** (self._streak - 1))
         self._not_before = now + wait / 2 + self._rng.uniform(0.0, wait / 2)
         return self._not_before - now

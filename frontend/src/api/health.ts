@@ -2,7 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 
 import { apiGet, ApiError, fieldsOf, isRecord, type Schemas } from './client.ts';
 
-export type Health = Pick<Schemas['HealthResponse'], 'status' | 'version' | 'offline'>;
+export type Health = Pick<
+  Schemas['HealthResponse'],
+  'status' | 'version' | 'offline' | 'attention'
+>;
 
 export function parseHealth(body: unknown): Health {
   if (isRecord(body)) {
@@ -10,7 +13,13 @@ export function parseHealth(body: unknown): Health {
     const version = field('version');
     const offline = field('offline');
     if (field('status') === 'ok' && typeof version === 'string' && typeof offline === 'boolean') {
-      return { status: 'ok', version, offline };
+      const attention = field('attention');
+      return {
+        status: 'ok',
+        version,
+        offline,
+        attention: typeof attention === 'number' ? attention : 0,
+      };
     }
   }
   throw new Error('Unexpected /api/health response');

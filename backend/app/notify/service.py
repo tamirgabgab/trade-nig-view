@@ -53,6 +53,7 @@ from app.display import fmt
 from app.errors import ChartLabError
 from app.models.settings import AppSettings, Channels, Dates, Notifications
 from app.notify.telegram import MAX_TEXT, Telegram, TelegramError
+from app.pulse import Pulse
 from app.storage.documents import connect
 
 logger = logging.getLogger(__name__)
@@ -349,6 +350,7 @@ class Notifier:
         self._error: str | None = outbox.meta("last_error")
         self._wake, self._stop = threading.Event(), threading.Event()
         self._thread: threading.Thread | None = None
+        self.pulse = Pulse()
 
     # ------------------------------------------------------------ the alerts' side
 
@@ -449,13 +451,17 @@ class Notifier:
             self._client.close()
 
     def _run(self) -> None:
+        self.pulse.begin()
         try:
             while not self._stop.is_set():
                 try:
                     busy = self.step()
-                except Exception:  # the thread outlives anything (a locked app.db, a bug)
+                except Exception as exc:  # the thread outlives anything (a locked app.db, a bug)
                     logger.exception("Sending the notifications failed")
                     busy = False
+                    self.pulse.end(exc)
+                else:
+                    self.pulse.end()
                 self._wake.wait(0.2 if busy else 5.0)
                 self._wake.clear()
         finally:

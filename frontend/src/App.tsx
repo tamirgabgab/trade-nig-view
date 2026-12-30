@@ -111,6 +111,9 @@ const DayPage = lazy(() => import('./day/DayPage.tsx').then((m) => ({ default: m
 const SymbolPage = lazy(() =>
   import('./symbol/SymbolPage.tsx').then((m) => ({ default: m.SymbolPage })),
 );
+const StatusPage = lazy(() =>
+  import('./status/StatusPage.tsx').then((m) => ({ default: m.StatusPage })),
+);
 const AgentsPage = lazy(() =>
   import('./agents/AgentsPage.tsx').then((m) => ({ default: m.AgentsPage })),
 );
@@ -159,6 +162,7 @@ const PAGES: [View, string, PageComponent][] = [
   ['wall', 'wall', WallPage],
   ['day', 'day', DayPage],
   ['symbol', 'symbol', SymbolPage],
+  ['status', 'status', StatusPage],
 ];
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest

@@ -362,6 +362,11 @@ class SpreadProfiles:
             queued = any(q.symbol == symbol for q in self._queue)
             return running, queued, self._errors.get(symbol)
 
+    def busy(self) -> tuple[str | None, int]:
+        """(the symbol whose table is filled now, how many wait)."""
+        with self._lock:
+            return None if self._current is None else self._current.symbol, len(self._queue)
+
     def progress(self, info: SymbolInfo) -> tuple[int, int]:
         return progress(self._cache, info, self._clock())
 

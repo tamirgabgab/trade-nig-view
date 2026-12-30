@@ -59,6 +59,7 @@ from app.errors import ChartLabError
 from app.models.agents import POLL_S
 from app.models.bars import ENDED, Interval
 from app.models.settings import Agents
+from app.pulse import Pulse, words
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 from .accounts import (
@@ -184,6 +185,8 @@ class AgentService:
         self._reconciled: dict[str, int] = {}  # each account: nothing due up to here
         self._waiting: dict[str, int] = {}  # each trend account: the close it was noted to wait at
         self._thread: threading.Thread | None = None
+        self.pulse = Pulse()
+        self.stuck: dict[str, str] = {}  # each account the last step could not run, and why
         if thread:
             self._thread = threading.Thread(target=self._loop, name="agents", daemon=True)
             self._thread.start()
@@ -233,12 +236,17 @@ class AgentService:
             return POLL_S
 
     def _loop(self) -> None:
+        self.pulse.begin()
         while not self._stop.wait(self._poll_s()):
+            error: str | None = None
             for work in (self.step, self.reconcile_due):
                 try:
                     work()
-                except Exception:
+                except Exception as exc:
                     logger.exception("The accounts' %s failed", work.__name__)
+                    error = error or words(exc)
+            stuck = "; ".join(f"{name}: {why}" for name, why in self.stuck.items())
+            self.pulse.end(error or stuck or None)
 
     def _live(self) -> list[tuple[str, str, AgentDefinition, list[JournalRow], list[ProfileId]]]:
         """(id, name, definition, journal, each strategy's profile) of each account not retired,
@@ -270,15 +278,18 @@ class AgentService:
         self, now: datetime, notes: list[Note]
     ) -> tuple[int, dict[str, list[JournalRow]]]:
         ran, behind = 0, dict[str, list[JournalRow]]()
+        stuck: dict[str, str] = {}
         for account in self._live():
             try:
                 done = self._advance(*account, now, notes)
             except (ChartLabError, ValueError) as e:
                 if not isinstance(e, JournalChangedError):  # Update now ran it meanwhile
                     logger.warning("Account %s did not run: %s", account[1], e)
+                    stuck[account[1]] = words(e)
                 continue
-            except Exception:  # its own: the accounts after it run
+            except Exception as e:  # its own: the accounts after it run
                 logger.exception("Account %s did not run", account[1])
+                stuck[account[1]] = words(e)
                 continue
             if done is None:
                 continue
@@ -295,6 +306,7 @@ class AgentService:
                 for r in done.appended
                 if r.kind == "kill" or r.action == "stop"
             ]
+        self.stuck = stuck
         return ran, behind
 
     def _advance(

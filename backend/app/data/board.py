@@ -36,6 +36,7 @@ from app.models.bars import Interval
 from app.models.layouts import omit_null
 from app.models.machines import MachineStands
 from app.models.symbols import SymbolInfo
+from app.pulse import Pulse
 from app.storage.documents import connect
 
 logger = logging.getLogger(__name__)
@@ -207,6 +208,7 @@ class BoardService:
         self._listeners: dict[int, Callable[[], None]] = {}
         self._next = 0
         self._thread: threading.Thread | None = None
+        self.pulse = Pulse()
         self._stop = threading.Event()
         for row in store.load():
             self._seq += 1
@@ -300,6 +302,11 @@ class BoardService:
             with self._lock:
                 del self._listeners[sub]
 
+    def watched(self) -> bool:
+        """Whether a page reads the board now."""
+        with self._lock:
+            return bool(self._listeners)
+
     def stop(self) -> None:
         self._stop.set()
         thread = self._thread
@@ -356,6 +363,7 @@ class BoardService:
     def _run(self) -> None:
         """Read the live prices every ``board_price_s`` while anyone is subscribed."""
         stack, watched, seen = ExitStack(), (), 0
+        self.pulse.begin()
         try:
             while not self._stop.is_set():
                 with self._lock:
@@ -364,8 +372,11 @@ class BoardService:
                         return
                 try:
                     seen, watched = self._round(stack, watched, seen)
-                except Exception:  # the thread outlives anything
+                except Exception as exc:  # the thread outlives anything
                     logger.exception("Reading the board's prices failed")
+                    self.pulse.end(exc)
+                else:
+                    self.pulse.end()
                 self._stop.wait(max(1.0, self._price_s()))
         finally:
             stack.close()

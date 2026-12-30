@@ -35,6 +35,7 @@ import math
 import threading
 import time
 import tomllib
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
@@ -55,6 +56,7 @@ from app.data.trading_calendar import (
     tase_days_off,
 )
 from app.models.symbols import SymbolInfo
+from app.pulse import Pulse
 from app.storage.documents import DocumentStore
 
 if TYPE_CHECKING:
@@ -342,6 +344,9 @@ class CalendarRefresher:
         self._failed: dict[tuple[str, Source], float] = {}
         self._wake = threading.Event()
         self._stop = threading.Event()
+        self.pulse = Pulse()
+        self.failing = 0  # the symbols with a source that failed and waits for its retry
+        self._error: Exception | None = None  # the last one's
         self._thread = threading.Thread(target=self._run, name="calendar-refresh", daemon=True)
 
     def _sources(self, info: SymbolInfo) -> list[Source]:
@@ -389,12 +394,19 @@ class CalendarRefresher:
                 try:
                     with self._background():
                         self._read(info, source, today)
-                except Exception:  # a provider's failure: asked again later
+                except Exception as exc:  # a provider's failure: asked again later
+                    self._error = exc
                     logger.warning("Calendar: %s of %s failed", source, info.symbol, exc_info=True)
                     self._failed[(info.symbol, source)] = self._clock()
                 else:
                     self._failed.pop((info.symbol, source), None)
                     self._cache.mark(info.symbol, source, today)
+        # A few symbols' failures are their own; most of a source's are its own or the network's.
+        asked_of = [(i.symbol, source) for i in seen.values() for source in self._sources(i)]
+        failed = [pair for pair in asked_of if pair in self._failed]
+        self.failing = len({symbol for symbol, _ in failed})
+        every, bad = (Counter(source for _, source in pairs) for pairs in (asked_of, failed))
+        self.pulse.end(self._error if any(2 * bad[s] > every[s] for s in bad) else None)
 
     def _read(self, info: SymbolInfo, source: Source, today: date) -> None:
         if source == "alpaca":
@@ -418,10 +430,12 @@ class CalendarRefresher:
         self._thread.join(timeout=5.0)
 
     def _run(self) -> None:
+        self.pulse.begin()
         while not self._stop.is_set():
             try:
                 self.refresh()
-            except Exception:  # a pass that failed is retried at the next one
+            except Exception as exc:  # a pass that failed is retried at the next one
                 logger.warning("The calendar refresh failed", exc_info=True)
+                self.pulse.end(exc)
             self._wake.wait(POLL_S)
             self._wake.clear()

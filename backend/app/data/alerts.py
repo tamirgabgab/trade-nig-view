@@ -149,6 +149,7 @@ from app.models.machines import MachineStands, StateMachine
 from app.models.screens import ScreenFilters, ScreenIndicator
 from app.models.settings import HHMM, AlertKind, AlertSettings, CheckSettings, Notifications
 from app.models.symbols import SymbolInfo
+from app.pulse import Pulse
 from app.storage.documents import DocumentStore
 
 logger = logging.getLogger(__name__)
@@ -888,6 +889,7 @@ class AlertService:
             self._alerts[alert.id] = alert
         self._wake, self._stop = threading.Event(), threading.Event()
         self._thread: threading.Thread | None = None
+        self.pulse = Pulse()
         self._subscription = ExitStack()
         self._watched: tuple[str, ...] = ()
         self._indicators_at = self._polled_at = 0.0
@@ -1284,11 +1286,15 @@ class AlertService:
             return AlertSettings()
 
     def _run(self) -> None:
+        self.pulse.begin()
         while not self._stop.is_set():
             try:
                 self._check()
-            except Exception:  # the thread outlives anything (a bug, a locked app.db)
+            except Exception as exc:  # the thread outlives anything (a bug, a locked app.db)
                 logger.exception("Checking the alerts failed")
+                self.pulse.end(exc)
+            else:
+                self.pulse.end()
             self._wake.wait(turn_s(self._knobs()))
             self._wake.clear()
             self._stop.wait(GAP_S)

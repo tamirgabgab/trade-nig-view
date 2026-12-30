@@ -21,7 +21,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import SecretStr
 
-from app import __version__, display, ui
+from app import __version__, display, status, ui
 from app.agent.journal import Journal
 from app.agent.meta_filter import Filters
 from app.agent.reconcile import AlpacaTape
@@ -530,7 +530,8 @@ def _own_page(request: Request, origin: str) -> bool:
 def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
-    app.state.relations.stop()  # first: its thread starts planner jobs
+    app.state.status.stop()  # first: its thread reads every service below
+    app.state.relations.stop()  # its thread starts planner jobs
     app.state.research_agent.stop()  # and this one
     app.state.ranking.stop()  # and this one
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
@@ -1017,6 +1018,50 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         notifier=notifier,
         market=agent_research.market_bars(app.state.bar_service, universe),
         thread=settings.research_agent_thread,
+    )
+
+    def runs() -> list[str]:
+        """The long runs going on, by name."""
+        names = {
+            "relations": "Relations",
+            "ranking": "Ranking",
+            "agent": "Research agent",
+            "events": "Events",
+            "screen": "Screener",
+            "machine": "State machine",
+        }
+        going = [
+            names.get(kind, "Planner")
+            for kind, job in list(app.state.planner_jobs.last.items())
+            if job.ended is None
+        ]
+        board = app.state.leaderboard_jobs.running()
+        return [*dict.fromkeys(going), *([] if board is None else ["Strategy boards"])]
+
+    # DH8 (ADR 0298): the background services' state, for the Status page and the dot.
+    parts = status.Parts(
+        settings=live_settings,
+        offline=settings.offline,
+        history=app.state.backfill,
+        news=app.state.news_poll,
+        calendar=app.state.calendar_refresher,
+        halts=app.state.halt_feed,
+        alerts=app.state.alerts,
+        telegram=notifier,
+        accounts=app.state.agent_service,
+        guard=app.state.guard,
+        backups=app.state.backups,
+        prices=live_feed,
+        board=app.state.board,
+        spreads=app.state.spread_profiles,
+        runs=runs,
+    )
+    app.state.status = status.Monitor(
+        parts,
+        settings.chartlab_data_dir / "status.json",
+        lambda messages: inbox_feed.keep(inbox, messages),
+        secrets=lambda: app.state.secrets,
+        thread=settings.status_thread,
     )
 
     for router in (

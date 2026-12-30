@@ -24,6 +24,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description Every background service now (DH8): its state, when it last worked and does next, and what
+         *     to do while it does not.
+         */
+        get: operations["status_api_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/symbols": {
         parameters: {
             query?: never;
@@ -18407,6 +18428,11 @@ export interface components {
             offline: boolean;
             /** Providers */
             providers: components["schemas"]["ProviderStatus"][];
+            /**
+             * Attention
+             * @description Background services that are late or failed, at the last look (DH8)
+             */
+            attention: number;
         };
         /** HeldOut */
         HeldOut: {
@@ -27415,7 +27441,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "alert" | "watcher" | "follow_up" | "account" | "portfolio" | "backup" | "app";
+            kind: "alert" | "watcher" | "follow_up" | "account" | "portfolio" | "backup" | "service" | "app";
             /** Title */
             title: string;
             /**
@@ -32558,7 +32584,7 @@ export interface components {
              */
             names: boolean;
             /** Pinned */
-            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane" | "schematic" | "wall")[];
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane" | "schematic" | "wall" | "status")[];
         };
         /** RankingOut */
         RankingOut: {
@@ -36495,6 +36521,79 @@ export interface components {
              * @description Of those open days, the ones with no bar: no price is carried or made up
              */
             unpriced_days: number | null;
+        };
+        /**
+         * ServiceOut
+         * @description One background service, now.
+         */
+        ServiceOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "history" | "news" | "calendar" | "halts" | "alerts" | "telegram" | "accounts" | "guard" | "backups" | "prices" | "board" | "spreads" | "runs";
+            /** Name */
+            name: string;
+            /**
+             * About
+             * @description What it does
+             */
+            about: string;
+            /**
+             * Always
+             * @description It runs all the time; else only while something asks
+             */
+            always: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "working" | "waiting" | "off" | "late" | "failed";
+            /**
+             * Detail
+             * @description What it does now, or why it is off
+             */
+            detail: string;
+            /**
+             * Last
+             * @description When it last worked (UTC epoch seconds)
+             */
+            last: number | null;
+            /**
+             * Next
+             * @description When it does next, if it has a time
+             */
+            next: number | null;
+            /**
+             * Error
+             * @description The last failure's own words
+             */
+            error: string | null;
+            /**
+             * Help
+             * @description What to do, while it is late or failed
+             */
+            help: string | null;
+            /**
+             * Since
+             * @description Since when it is late or failed, as far as seen
+             */
+            since: number | null;
+        };
+        /** ServicesOut */
+        ServicesOut: {
+            /**
+             * Checked
+             * @description UTC epoch seconds
+             */
+            checked: number;
+            /**
+             * Attention
+             * @description How many services are late or failed
+             */
+            attention: number;
+            /** Services */
+            services: components["schemas"]["ServiceOut"][];
         };
         /** Session */
         Session: {
@@ -44211,6 +44310,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    status_api_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicesOut"];
                 };
             };
         };
@@ -53286,7 +53405,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description None: every kind */
-                kind?: ("alert" | "watcher" | "follow_up" | "account" | "portfolio" | "backup" | "app") | null;
+                kind?: ("alert" | "watcher" | "follow_up" | "account" | "portfolio" | "backup" | "service" | "app") | null;
             };
             header?: never;
             path?: never;

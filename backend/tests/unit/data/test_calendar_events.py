@@ -509,6 +509,34 @@ def test_a_failed_source_is_not_marked_done_and_not_retried_at_once(tmp_path: Pa
     assert refresher.pending([stock()]) == []  # waits for its retry: the page stops asking
 
 
+def test_a_few_failed_symbols_are_no_fault_of_the_refresh_and_most_are(tmp_path: Path) -> None:
+    fakes = _Fakes()
+    names = [stock("AAPL"), stock("MSFT"), stock("OLD")]
+    actions = fakes.actions
+
+    def one_gone(info: SymbolInfo, start: date, end: date) -> object:
+        if info.symbol == "OLD":
+            raise RuntimeError("no such symbol")
+        return actions(info, start, end)
+
+    fakes.actions = one_gone  # pyright: ignore[reportAttributeAccessIssue]
+    refresher = _refresher(tmp_path, fakes, names)
+    refresher.refresh()
+    refresher.refresh()  # only the one that failed is left, waiting: still no fault
+    assert (refresher.failing, refresher.pulse.error) == (1, None)
+    fakes.fail = True
+    gone = _refresher(tmp_path / "gone", fakes, names)
+    gone.refresh()
+    assert gone.failing == 3
+    assert gone.pulse.error is not None
+    gone.refresh()  # each waits for its retry: it still does not work
+    assert gone.pulse.error is not None
+    fakes.fail = False
+    gone._failed.clear()  # pyright: ignore[reportPrivateUsage] - an hour later
+    gone.refresh()
+    assert (gone.failing, gone.pulse.error) == (1, None)
+
+
 def test_a_yahoo_date_that_moved_is_replaced_even_once_past(tmp_path: Path) -> None:
     cache = EventCache(tmp_path / "bars.db")
     old = [Report(date(2026, 7, 30), "after_close"), Report(date(2026, 10, 28), "unknown", True)]

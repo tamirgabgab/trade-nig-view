@@ -601,8 +601,10 @@ def test_an_account_that_fails_stops_no_other(
         m.setattr(service_module, "advance", broken(service_module.advance))
         assert service.step().accounts == 1
     assert ran() == [0, 1]
+    assert list(service.stuck.values()) == ["ZeroDivisionError"]  # the Status page names it (DH8)
     clock.now = _at(second + acc.FINAL_S)
     assert service.step().accounts == 2
+    assert service.stuck == {}
     judged: list[str] = []
     band = service_module.band_state
 

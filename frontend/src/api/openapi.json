@@ -27,6 +27,28 @@
         }
       }
     },
+    "/api/status": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Status",
+        "description": "Every background service now (DH8): its state, when it last worked and does next, and what\nto do while it does not.",
+        "operationId": "status_api_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/symbols": {
       "get": {
         "tags": [
@@ -13659,6 +13681,7 @@
                     "account",
                     "portfolio",
                     "backup",
+                    "service",
                     "app"
                   ],
                   "type": "string"
@@ -43629,6 +43652,11 @@
             },
             "type": "array",
             "title": "Providers"
+          },
+          "attention": {
+            "type": "integer",
+            "title": "Attention",
+            "description": "Background services that are late or failed, at the last look (DH8)"
           }
         },
         "type": "object",
@@ -43636,7 +43664,8 @@
           "status",
           "version",
           "offline",
-          "providers"
+          "providers",
+          "attention"
         ],
         "title": "HealthResponse",
         "description": "Response body of ``GET /api/health``."
@@ -63292,6 +63321,7 @@
               "account",
               "portfolio",
               "backup",
+              "service",
               "app"
             ],
             "title": "Kind"
@@ -74402,7 +74432,8 @@
                 "today",
                 "plane",
                 "schematic",
-                "wall"
+                "wall",
+                "status"
               ]
             },
             "type": "array",
@@ -83155,6 +83186,163 @@
           "unpriced_days"
         ],
         "title": "SeriesQuality"
+      },
+      "ServiceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "history",
+              "news",
+              "calendar",
+              "halts",
+              "alerts",
+              "telegram",
+              "accounts",
+              "guard",
+              "backups",
+              "prices",
+              "board",
+              "spreads",
+              "runs"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "about": {
+            "type": "string",
+            "title": "About",
+            "description": "What it does"
+          },
+          "always": {
+            "type": "boolean",
+            "title": "Always",
+            "description": "It runs all the time; else only while something asks"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "working",
+              "waiting",
+              "off",
+              "late",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "What it does now, or why it is off"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "When it last worked (UTC epoch seconds)"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next",
+            "description": "When it does next, if it has a time"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "The last failure's own words"
+          },
+          "help": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help",
+            "description": "What to do, while it is late or failed"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "Since when it is late or failed, as far as seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "about",
+          "always",
+          "state",
+          "detail",
+          "last",
+          "next",
+          "error",
+          "help",
+          "since"
+        ],
+        "title": "ServiceOut",
+        "description": "One background service, now."
+      },
+      "ServicesOut": {
+        "properties": {
+          "checked": {
+            "type": "number",
+            "title": "Checked",
+            "description": "UTC epoch seconds"
+          },
+          "attention": {
+            "type": "integer",
+            "title": "Attention",
+            "description": "How many services are late or failed"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceOut"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked",
+          "attention",
+          "services"
+        ],
+        "title": "ServicesOut"
       },
       "Session": {
         "properties": {
