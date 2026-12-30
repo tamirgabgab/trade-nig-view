@@ -20,7 +20,7 @@ from app.ledger import bought_back as bb
 from app.ledger.bought_back import AGORA
 from app.ledger.sale import Sale, Seller
 from app.ledger.tax import Sold
-from app.ledger.year_end import Saved, days_left, losing_lots, safe_day, saved
+from app.ledger.year_end import Saved, days_left, losing_lots, safe_day, saved, settle_days
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -93,12 +93,21 @@ class LedgerYearEndTogether(BaseModel):
     saving_without: float = Field(description="`saving` if no loss at risk counted")
 
 
+class LedgerYearEndSlow(BaseModel):
+    """The listed symbols of an exchange whose sales take two business days to settle."""
+
+    symbols: list[str]
+    safe_day: date
+    late: bool
+
+
 class LedgerYearEnd(BaseModel):
     as_of: date
     year: int
     days_left: int = Field(description="Until 31 December")
     safe_day: date = Field(description="The last day whose sale also settles inside the year")
     late: bool = Field(description="It is past: a sale today may settle only in January")
+    slow: LedgerYearEndSlow | None = Field(description="Those with an earlier `safe_day`")
     min_saving: float = Field(description="A smaller saving is not a line (Settings > Tax)")
     carries: bool = Field(description="A loss nothing used goes on to later years")
     bought_back: bb.Rule
@@ -254,12 +263,17 @@ def year_end(
         )
     if no_price:
         warnings.append(f"No price, not in the list: {', '.join(no_price)}")
+    slow = sorted({x.symbol for x in (*lines, *nothing) if settle_days(x.symbol, year) > 1})
+    earlier = safe_day(year, 2)
     return LedgerYearEnd(
         as_of=desk.day,
         year=year,
         days_left=days_left(desk.day),
         safe_day=safe_day(year),
         late=desk.day > safe_day(year),
+        slow=LedgerYearEndSlow(symbols=slow, safe_day=earlier, late=desk.day > earlier)
+        if slow
+        else None,
         min_saving=least,
         carries=desk.base.rules.carry,
         bought_back=desk.ground.backs.rule,

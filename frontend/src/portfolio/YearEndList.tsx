@@ -75,8 +75,9 @@ export function YearEndList({ said = [] }: { said?: string[] }) {
 /** How long is left, and the last day that is safe by the settlement too. */
 function Days({ data }: { data: LedgerYearEnd }) {
   const safe = formatDay(data.safe_day);
+  const { slow } = data;
   return (
-    <p className={data.late ? styles.warning : styles.note}>
+    <p className={data.late || slow?.late === true ? styles.warning : styles.note}>
       {data.days_left === 0
         ? 'Today is 31 December.'
         : `${plural(data.days_left, 'day')} to 31 December.`}{' '}
@@ -84,8 +85,14 @@ function Days({ data }: { data: LedgerYearEnd }) {
       {data.late
         ? `After ${safe} it may settle only in January: ask your bank which year it reports it in.`
         : `Until ${safe} it also settles inside the year.`}{' '}
-      That takes one business day, as in New York; no official text was found on which of the two
-      days decides.
+      That takes one business day, as in New York and Tel Aviv
+      {slow !== null &&
+        `, and two in Europe: ${slow.symbols.join(', ')} ${
+          slow.late
+            ? `may settle only in January after ${formatDay(slow.safe_day)}`
+            : `until ${formatDay(slow.safe_day)}`
+        }`}
+      . No official text was found on which of the two days decides.
     </p>
   );
 }

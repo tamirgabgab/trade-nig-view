@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.api.ledger_allocation import israel_today
 from app.errors import DataUnavailableError
-from app.ledger.year_end import days_left, safe_day
+from app.ledger.year_end import days_left, safe_day, settle_days
 from app.planner.data import FxSeries
 
 NOW = datetime.now(UTC)
@@ -130,6 +130,20 @@ def test_each_line_is_the_simulators_sale_of_all_of_it(client: TestClient, accou
     assert got["days_left"] == days_left(TODAY)
     assert got["safe_day"] == str(safe_day(TODAY.year))
     assert got["late"] is _sale(client, account, "WIN")["late"] is (safe_day(TODAY.year) < TODAY)
+
+
+def test_a_holding_of_london_has_an_earlier_last_day_of_its_own(
+    client: TestClient, account: int
+) -> None:
+    assert _list(client)["slow"] is None
+    _hold(client, account, "CSPX.L", 20_000, 80)
+    slow = settle_days("CSPX.L", TODAY.year)
+    day = safe_day(TODAY.year, slow)
+    got = _list(client)
+    expected = {"symbols": ["CSPX.L"], "safe_day": str(day), "late": day < TODAY}
+    assert got["slow"] == (expected if slow > 1 else None)
+    assert got["safe_day"] == str(safe_day(TODAY.year))  # the others' stays
+    assert _sale(client, account, "CSPX.L")["late"] is (day < TODAY)
 
 
 def test_the_joint_saving_is_the_ledgers_own_once_all_are_written(

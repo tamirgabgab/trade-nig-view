@@ -59960,6 +59960,17 @@
             "title": "Late",
             "description": "It is past: a sale today may settle only in January"
           },
+          "slow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerYearEndSlow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Those with an earlier `safe_day`"
+          },
           "min_saving": {
             "type": "number",
             "title": "Min Saving",
@@ -60023,6 +60034,7 @@
           "days_left",
           "safe_day",
           "late",
+          "slow",
           "min_saving",
           "carries",
           "bought_back",
@@ -60161,6 +60173,34 @@
         ],
         "title": "LedgerYearEndNothing",
         "description": "A holding that is down, or has a lot that is, and saves nothing sold whole."
+      },
+      "LedgerYearEndSlow": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "safe_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Safe Day"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols",
+          "safe_day",
+          "late"
+        ],
+        "title": "LedgerYearEndSlow",
+        "description": "The listed symbols of an exchange whose sales take two business days to settle."
       },
       "LedgerYearEndTogether": {
         "properties": {

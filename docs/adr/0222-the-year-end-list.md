@@ -67,6 +67,8 @@ year.
 - A Tel Aviv district ruling on listed securities sold and bought back was reported in December 2026 and was not read:
   nothing here or on screen says what it held.
 - The settlement takes one business day, as in New York; Tel Aviv's holidays are not modelled, and which day decides
-  was not found: ask the bank.
+  was not found: ask the bank. **Corrected on 2026-12-30:** a sale in London, the EU or Switzerland takes two until 11 October
+  2027 ([FCA](https://www.fca.org.uk/markets/about-t1-settlement)), so its last safe day of 2026 is 29 December and not the 30th; the
+  list and the simulator say so by the symbol's exchange. No amount changed.
 - A split between a sale and its repurchase is not adjusted.
 - The ledger has no hours: units bought again on their lot's own day, in its account, are taken as that lot's.

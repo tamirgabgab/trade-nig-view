@@ -25,6 +25,7 @@ const LIST: LedgerYearEnd = {
   days_left: 9,
   safe_day: '2026-12-30',
   late: false,
+  slow: null,
   min_saving: 100,
   carries: true,
   bought_back: 'mark',
@@ -224,4 +225,18 @@ describe('the bank checks (DC1)', () => {
     await screen.findByText(/^No holding would lower/);
     expect(screen.queryByText(/Check with your bank/)).toBeNull();
   });
+});
+
+test('a fund of London has its own last day: its sale takes two business days (until 2027)', async () => {
+  list = { ...LIST, slow: { symbols: ['CSPX.L'], safe_day: '2026-12-29', late: false } };
+  const { unmount } = renderWithQuery(<YearEndList />);
+  const days = await screen.findByText(/^9 days to 31 December/);
+  expect(days).toHaveTextContent('Until 30/12/2026 it also settles inside the year');
+  expect(days).toHaveTextContent('and two in Europe: CSPX.L until 29/12/2026. No official text');
+  unmount();
+  list = { ...LIST, slow: { symbols: ['CSPX.L'], safe_day: '2026-12-29', late: true } };
+  renderWithQuery(<YearEndList />);
+  expect(await screen.findByText(/^9 days to 31 December/)).toHaveTextContent(
+    'CSPX.L may settle only in January after 29/12/2026',
+  );
 });

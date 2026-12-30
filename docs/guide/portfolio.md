@@ -836,7 +836,8 @@ sells and saves nothing.
 - **Which units are sold:** the oldest first (regulation 5 of 2002). When only the newer units hold a loss, a note says
   what they alone would save, and that you would have to prove to the assessing officer that they are the ones sold. The
   note says too how much of their loss was bought again: the units you keep may be the ones that replace them.
-- **The last days:** the year is the trade's day's. A sale after the date shown may settle only in January; no official
+- **The last days:** the year is the trade's day's. A sale after the date shown may settle only in January. It
+  is a day earlier for what trades in Europe (`CSPX.L`), whose sales take two business days to settle until October 2027. No official
   text was found on which of the two days decides, so ask your bank which year it reports.
 - **Check with your bank before this year's last sales** (in December only): the fee, the tax and the day the bank
   reports a sale on 31 December, which only its own screen or its answer settles. A tick is kept for the year and

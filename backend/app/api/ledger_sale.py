@@ -33,7 +33,7 @@ from app.ledger import book
 from app.ledger import bought_back as bb
 from app.ledger.book import Currency
 from app.ledger.sale import Sale, Seller, units_for
-from app.ledger.year_end import safe_day
+from app.ledger.year_end import safe_day, settle_days
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -413,7 +413,7 @@ def try_sale(
         others=others,
         bought_back=desk.ground.backs.rule,
         bought_back_days=desk.ground.backs.days,
-        late=desk.day > safe_day(desk.day.year),
+        late=desk.day > safe_day(desk.day.year, settle_days(symbol, desk.day.year)),
         not_modelled=not_modelled(desk.base),
         warnings=warnings,
     )

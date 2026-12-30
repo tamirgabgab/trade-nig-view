@@ -25932,6 +25932,8 @@ export interface components {
              * @description It is past: a sale today may settle only in January
              */
             late: boolean;
+            /** @description Those with an earlier `safe_day` */
+            slow: components["schemas"]["LedgerYearEndSlow"] | null;
             /**
              * Min Saving
              * @description A smaller saving is not a line (Settings > Tax)
@@ -26025,6 +26027,21 @@ export interface components {
             /** Reason */
             reason: string;
             lots: components["schemas"]["LedgerLosingLots"] | null;
+        };
+        /**
+         * LedgerYearEndSlow
+         * @description The listed symbols of an exchange whose sales take two business days to settle.
+         */
+        LedgerYearEndSlow: {
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Safe Day
+             * Format: date
+             */
+            safe_day: string;
+            /** Late */
+            late: boolean;
         };
         /**
          * LedgerYearEndTogether

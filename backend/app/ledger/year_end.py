@@ -12,8 +12,10 @@ not the oldest, selling them alone needs a proof to the assessing officer of whi
 (regulation 5 of 2002): their saving is said as a note, never in a total.
 
 **The year's last days.** No official text was found on whether the trade's day or the settlement's
-decides a sale's year. The ledger goes by the trade's; the last day that is safe by both is the
-weekday before the year's last one, with a settlement of one business day, New York's.
+decides a sale's year. The ledger goes by the trade's; the last day that is safe by both is
+:math:`n` weekdays before the year's last one, with a settlement of :math:`n` business days: one in
+New York and Tel Aviv, and two in London, the EU and Switzerland for a trade before 2027-10-11, when
+they move to one (the FCA's "About T+1 settlement", read 2026-12-30).
 """
 
 from __future__ import annotations
@@ -29,11 +31,25 @@ from app.ledger.tax import Sold, Taxed
 _SATURDAY = 5
 
 
-def safe_day(year: int) -> date:
-    """The last day whose sale also settles inside ``year`` (module docstring)."""
-    weekdays = (d for n in range(7) if (d := date(year, 12, 31 - n)).weekday() < _SATURDAY)
-    next(weekdays)
-    return next(weekdays)
+#: London, the EU and Switzerland settle in one business day from this trade day, in two before it.
+EUROPE_ONE_DAY = date(2027, 10, 11)
+#: Yahoo's suffixes of their exchanges.
+_EUROPE = frozenset(
+    ["L", "IR", "DE", "PA", "AS", "BR", "LS", "MI", "MC", "VI", "HE", "ST", "CO", "SW"]
+)
+
+
+def settle_days(symbol: str, year: int) -> int:
+    """The business days a sale of ``symbol`` at the end of ``year`` takes to settle."""
+    suffix = symbol.upper().rpartition(".")[2] if "." in symbol else ""
+    return 2 if suffix in _EUROPE and date(year, 12, 31) < EUROPE_ONE_DAY else 1
+
+
+def safe_day(year: int, settle: int = 1) -> date:
+    """The last day whose sale also settles inside ``year``, ``settle`` business days after it
+    (module docstring)."""
+    weekdays = [d for n in range(9) if (d := date(year, 12, 31 - n)).weekday() < _SATURDAY]
+    return weekdays[settle]
 
 
 def days_left(day: date) -> int:
