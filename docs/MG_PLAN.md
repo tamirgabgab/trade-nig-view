@@ -80,6 +80,8 @@ whose last mark of an amendment is of 2014. The official text was not read.
 | Which of the two | The lower one, where both apply | 3(5) |
 | A linked loan repaid on the 1st to the 15th | Half the average monthly rise of the index over 12 months, of what is repaid | 5 |
 | A rate that changes | None of the discounting when it changes once a year or more often; else only to its next change; on the day it changes, the operational part alone | 4 |
+| A part of the loan, and lower payments after it | The formula on that share of the loan | schedule 2, part 3(2) |
+| A part of the loan, and a shorter term after it | The bank chooses: the same share of the whole fee, or the formula on the last payments alone, which are far away and cost more to discount. On the example of ₪100,000 out of ₪500,000 (4.80%, 20 years, an average rate of 4.00%) it is ₪7,092 against ₪14,520 before the reduction | schedule 2, part 3(1) |
 | The reduction, of the discounting alone | 20% from three years after the grant, 30% from five | 8(b) |
 
 - **Prime** is not named in the order. It changes more often than once a year or on days not known ahead, so it pays no discounting (section 4(2)).
@@ -135,14 +137,19 @@ Asked in Hebrew before each round, with a recommendation:
 |---|---|---|
 | MG1 | The Bank of Israel's site is closed to the cloud session: open it, or paste the pages? | Open `boi.org.il` for the session |
 | MG1 | The average rate of the fee: typed, or from the series? | From the series at first, always editable |
+| MG1 | A shorter term: which of the bank's two ways to show? | Both, the dearer one in the answer |
 | MG2 | A tab of its own, or a part of Apartment? | Its own: it is asked without buying an apartment |
 | MG2 | The example loan to open with | ₪1,000,000 left, 20 years, half fixed and unlinked, half prime |
 | MG3 | The portfolio's own past return, or today's mix over a long past? | Both, the long one first: the own past is short |
 | MG4 | The fee: paid in cash, or added to the new loan? | A choice, cash at first |
+
+## Numbers kept for this phase
+ADR 0300 to 0309 and demo steps 2378 to 2449; `app.db` stays at version 21. Phase TX, which may be built at the same time, has its own
+([TX_PLAN.md](TX_PLAN.md#working-beside-phase-mg)).
 
 ## Left out
 - **Choosing a mortgage's mix, and the Bank of Israel's limits on it** (the share that is prime, the payment against the income): another question, for before the loan.
 - **Loans of the state** (`הלוואה מוכוונת`), which have no fee, and the reductions of a supplementary loan (section 8(a)).
 - **Insurance** of the mortgage, and what a bank gives for keeping an account.
 - **Offers of banks:** none is read; the rate of a refinancing is typed.
-- **The other directions of 2026-12-30:** a tax page for the whole year (TX) and life scenarios in the Planner (LS) are phases of their own, planned later. A family view (FM) is not made now: one person uses ChartLab.
+- **The other directions of 2026-12-30:** a tax page for the whole year is Phase TX ([TX_PLAN.md](TX_PLAN.md)), and life scenarios in the Planner (LS) are planned later. A family view (FM) is not made now: one person uses ChartLab.

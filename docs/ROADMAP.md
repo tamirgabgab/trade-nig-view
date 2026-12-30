@@ -1292,3 +1292,10 @@ Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there
 - [ ] MG3 — The breakeven against history: a mix, or today's portfolio, on every start; the rate a point up and down
 - [ ] MG4 — Refinancing: what the fee leaves of a lower rate, and from which rate it pays
 - [ ] MG5 — The close: a learn page with an example to solve by hand, a review, the guide, one demo
+
+### Phase TX — The tax page of the whole year (planned 2026-12-30)
+Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build it in spare time. Four rounds on the engines that exist; no amount moves.
+- [ ] TX1 — The last safe day of each holding by its exchange and its holidays, the trade's day beside the settlement's
+- [ ] TX2 — The year so far, what could still lower its tax, and what 31 December ends
+- [ ] TX3 — Now, or wait: both sides of each day that changes the tax, and how far the price may fall meanwhile
+- [ ] TX4 — The close: a review, a learn page, the guide, one demo
