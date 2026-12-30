@@ -379,6 +379,9 @@ user's machine.
   symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
   opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
   off in Settings › General.
+- **What works in the background** (DH8, ADR 0298): a Status page with each service's state, when it last worked and what to do when it does not; the dot in the top bar opens it and
+  counts the faults.
+- **A month of the portfolio on paper** (DH8): its value, what made it, the holdings and the transactions, the net worth and the goals, printed or saved as a PDF on up to three pages.
 - **A chart on a second screen** (DH7, ADR 0297): a window whose chart follows the main one's symbol, in its own interval and indicators, and its interval and crosshair too when asked. A
   symbol clicked in a page on the second screen opens on the main chart.
 - **Today as a home page** (DH6, ADR 0296): the portfolio's value with a small chart, the next 14 days of what you hold and of the market, and each goal's odds, above what

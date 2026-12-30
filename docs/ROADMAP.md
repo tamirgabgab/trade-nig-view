@@ -1282,5 +1282,5 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
 - [x] DH5 — The portfolio's charts: the allocation over time, dividends by month (ADR 0295)
 - [x] DH6 — Today as a home page: the portfolio's chart, what is ahead and the goals, in cards the user picks and orders (ADR 0296)
 - [x] DH7 — A second window whose chart follows the first one's symbol, in its own look (ADR 0297)
-- [ ] DH8 — A status page, and a monthly report of the portfolio
+- [x] DH8 — A status page of the background services, and a monthly report of the portfolio to print (ADR 0298)
 - [ ] DH9 — The close
