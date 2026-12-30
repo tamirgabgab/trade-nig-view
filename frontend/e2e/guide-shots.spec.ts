@@ -180,15 +180,18 @@ test('the quick look', async ({ page }) => {
 });
 
 test('today', async ({ page }) => {
-  // UT5: the watchlists' movers and the ledger's new rows; the rest is quiet offline.
+  // UT5, DH6: the portfolio, what is ahead and a goal, then what is new.
   await freshStart(page);
   await seedLedger(page);
+  await seedEmployer(page);
   await page.getByRole('button', { name: 'Open today' }).click();
   await page
     .getByRole('group', { name: /^Portfolio · / })
     .getByText('AAPL')
     .first()
     .waitFor();
+  await page.getByRole('group', { name: 'Goals' }).getByText('months left').waitFor();
+  await page.getByRole('img', { name: /Put in at/ }).waitFor();
   await page.mouse.move(0, 0);
   await page.screenshot(shot('today'));
 });

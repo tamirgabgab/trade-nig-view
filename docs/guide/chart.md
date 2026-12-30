@@ -1148,7 +1148,7 @@ The rail's **Open today** (or `Ctrl+K` › **Open today**, the address `#/today`
 ahead, and what changed in your own things since the last look, in cards with their rows and the page that holds the
 rest. A row opens where its item lives. Information, not advice.
 
-What is, always shown:
+What is, always shown (with no portfolio or goal yet, **Add an account** and **Add a goal** open where to start):
 
 - **Portfolio:** the value in shekels, then on every day you hold something the last session in one line with its day: the
   portfolio's change in shekels and percent, and the holding that moved it most (by shekels; a click opens the
@@ -1186,7 +1186,7 @@ What is new since the last look:
 **Customize** picks the cards and their order: a tick shows a card, the arrows beside it move it up or down, and **Reset
 the cards** puts them back as they were at first. Each change is kept at once in the settings, so every window has it. A
 hidden card silences nothing: the alerts still reach you, and while **Data problems** is hidden one line above the cards
-says how many there are. **Mark all as seen** below is only about what is new.
+says how many there are. With every card hidden, **Choose the cards** opens Customize. **Mark all as seen** below is only about what is new.
 
 In December one more line stands above the blocks when a sale by the 31st would lower this year's tax: how many holdings
 and how many days are left, with no amount. It opens [the year-end list](learn:guide-portfolio#the-year-end-list).
