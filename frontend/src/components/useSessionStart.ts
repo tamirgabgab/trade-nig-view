@@ -6,6 +6,7 @@ import { useLayoutStore } from '../store/layoutStore.ts';
 import { markRead } from '../store/layoutSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { windowRole } from '../store/windowRole.ts';
 import { newChart } from '../store/chartDefaults.ts';
 import {
   chartAt,
@@ -32,7 +33,8 @@ export function useSessionStart(): void {
     const settings = useSettingsStore.getState();
     const { restoreSession, startSymbol, startInterval } = settings.general;
     const chart = useChartStore.getState();
-    if (!restoreSession) {
+    // The window that follows (DH7) opens on the main window's symbol, in its own look.
+    if (!restoreSession && windowRole !== 'follow') {
       setGrid('1x1');
       // The default chart (DEF4), when one is saved, on the start-up symbol and interval.
       if (settings.chart.defaultChart !== null) {

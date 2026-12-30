@@ -179,6 +179,19 @@ test('the quick look', async ({ page }) => {
   await page.request.delete('/api/symbol-notes/NVDA');
 });
 
+test('the second window', async ({ page }) => {
+  // DH7: the chart that follows, on its own interval.
+  await freshStart(page);
+  const second = await page.context().newPage();
+  await second.goto('/?window=follow#/chart');
+  await second.getByRole('button', { name: '1 week', exact: true }).click();
+  await second.getByRole('button', { name: 'What follows' }).click();
+  await second.getByRole('menuitemcheckbox', { name: 'Its crosshair too' }).hover();
+  await second.waitForTimeout(600);
+  await second.screenshot(shot('second-window'));
+  await second.close();
+});
+
 test('today', async ({ page }) => {
   // UT5, DH6: the portfolio, what is ahead and a goal, then what is new.
   await freshStart(page);

@@ -18,6 +18,9 @@ import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useShownTheme } from './useShownTheme.ts';
 import { placeCursors } from './useCursors.ts';
+import { openFollower } from './openFollower.ts';
+import { showOnChart } from './showOnChart.ts';
+import { windowAddress, windowRole } from '../store/windowRole.ts';
 import { PAGE_PREFIX, showsTab, useUiStore, VIEW_ORDER } from '../store/uiStore.ts';
 import { formatRoute, VIEW_NAME } from '../routes.ts';
 import type { Command } from './commands.ts';
@@ -470,10 +473,22 @@ export function usePaletteCommands(): Command[] {
       keywords: 'second screen monitor',
       run: () => {
         const tab = ui().pageTabs[view] ?? null;
-        window.open(`/${formatRoute({ view, tab, profile: null })}`, '_blank', 'popup,noopener');
+        const page = windowAddress('page', formatRoute({ view, tab, profile: null }));
+        window.open(page, '_blank', 'popup,noopener');
       },
     })),
   );
+  // The chart on another screen, on the symbol of this one (DH7).
+  if (windowRole !== 'follow')
+    commands.push({
+      id: 'window-follow',
+      group: 'New window',
+      label: 'Open a chart that follows this one in a new window',
+      keywords: 'second screen monitor linked symbol',
+      run: () => {
+        void openFollower();
+      },
+    });
   for (const info of symbols) {
     commands.push({
       id: `symbol-${info.symbol}`,
@@ -482,7 +497,7 @@ export function usePaletteCommands(): Command[] {
       hint: info.exchange,
       keywords: info.symbol,
       run: () => {
-        act().setSymbol(info.symbol);
+        showOnChart(info.symbol);
       },
     });
     commands.push({
@@ -539,7 +554,7 @@ export function usePaletteCommands(): Command[] {
     });
   // Ctrl+K works on every view (UX5): a command on the chart goes to the chart first.
   const onChart = (c: Command) =>
-    ['On the chart', 'Chart', 'Symbols', 'Add indicator', 'Templates'].includes(c.group) ||
+    ['On the chart', 'Chart', 'Add indicator', 'Templates'].includes(c.group) ||
     c.id.startsWith('sidebar-');
   // Before anything is typed (UX5): the views, the learn index and the chart's actions.
   const actions = commands.map((c) => ({

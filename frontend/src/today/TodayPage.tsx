@@ -33,7 +33,7 @@ import { CustomizeDialog } from './CustomizeDialog.tsx';
 import { fillName } from './fillName.ts';
 import { ComingUp, EventRows, GoalsNow, PortfolioNow } from './HomeCards.tsx';
 import { notIn } from './upcoming.ts';
-import { openChart } from './openChart.ts';
+import { showOnChart } from '../components/showOnChart.ts';
 import { Row } from './Row.tsx';
 import styles from './Today.module.css';
 
@@ -271,7 +271,7 @@ function Blocks({ day, order }: { day: Today; order: readonly TodayCard[] }) {
             title={`Open ${symbolName(m.symbol)} on the chart`}
             symbol={m.symbol}
             go={() => {
-              openChart(m.symbol);
+              showOnChart(m.symbol);
             }}
           >
             <span>{symbolName(m.symbol)}</span>

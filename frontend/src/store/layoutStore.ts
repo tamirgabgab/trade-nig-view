@@ -1,12 +1,14 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
 import type { ChartLayout } from '../api/layouts.ts';
+import { chartStorage, windowRole } from './windowRole.ts';
 
 /** A chart's saved view, applied once its bars are in (or kept while it is hidden). */
 export type PendingView = Pick<ChartLayout, 'visibleRange' | 'stretches' | 'symbol' | 'interval'>;
 
-const DEFAULT_LAYOUT = 'Unnamed';
+/** The window that follows opens a layout of its own (DH7). */
+const DEFAULT_LAYOUT = windowRole === 'follow' ? 'Second window' : 'Unnamed';
 
 export type LayoutStatus = 'loading' | 'saved' | 'saving' | 'error';
 
@@ -49,7 +51,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
     {
       name: 'chartlab.layout',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: chartStorage({ first: false }),
       partialize: (s) => ({ name: s.name }),
       merge: (persisted, current) => {
         const name = (persisted as { name?: unknown } | null)?.name;

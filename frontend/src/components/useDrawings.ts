@@ -8,6 +8,7 @@ import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { DrawingManager, TOOL_LABELS } from '../drawings/manager.ts';
 import type { Drawing } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
+import { listen, post } from '../store/windowLink.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { selectModalOpen, useUiStore } from '../store/uiStore.ts';
 import { removeDrawing, setDrawingFlush } from './drawingRemoval.ts';
@@ -121,6 +122,33 @@ export function useDrawingsSync(symbol: string): void {
       pending.current = undefined;
     };
   }, [edits, loaded, save]);
+
+  // Saved in another window (DH7): this one shows them, and its next save builds on them. An edit
+  // not saved yet stays, and its save says that the drawings changed.
+  useEffect(
+    () =>
+      listen((m) => {
+        if (m.kind !== 'drawings') return;
+        const owned = () => useDrawingStore.getState().symbol === m.symbol;
+        if (!owned() && useSeenDrawings.getState()[m.symbol] === undefined) return;
+        fetchDrawings(m.symbol).then(
+          (doc) => {
+            const { revision, selectedId, load, select } = useDrawingStore.getState();
+            if (!owned()) useSeenDrawings.setState({ [doc.symbol]: doc.drawings });
+            else if (
+              doc.revision > revision &&
+              pending.current === undefined &&
+              !inFlight.current
+            ) {
+              load(doc.symbol, doc.revision, doc.drawings);
+              if (doc.drawings.some((d) => d.id === selectedId)) select(selectedId);
+            }
+          },
+          () => undefined, // what is shown stays, and the next save says the drawings changed
+        );
+      }),
+    [],
+  );
 }
 
 /** Each symbol's drawings as last seen in this window. */
@@ -172,6 +200,7 @@ async function saveOnce({ owner, revision, drawings }: Snapshot): Promise<number
     if (useDrawingStore.getState().symbol === doc.symbol) {
       useDrawingStore.getState().saved(doc.revision);
     }
+    post({ kind: 'drawings', symbol: doc.symbol });
     return doc.revision;
   } catch (error: unknown) {
     const ui = useUiStore.getState();

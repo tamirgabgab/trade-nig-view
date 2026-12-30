@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
 import { isInterval, type Interval } from '../api/bars.ts';
 import {
@@ -22,6 +22,7 @@ import { replayedSymbol, useReplayStore } from './replayStore.ts';
 import { PANEL_FIELDS, PANEL_PATHS, withEquity } from './equityFollow.ts';
 import { BACKDROPS, type Backdrop } from './backdrops.ts';
 import { useSettingsStore } from './settingsStore.ts';
+import { chartStorage } from './windowRole.ts';
 
 export const DEFAULT_SYMBOL = 'AAPL';
 export const DEFAULT_INTERVAL: Interval = '1D';
@@ -303,7 +304,7 @@ export const useChartStore = create<ChartState>()(
     {
       name: 'chartlab.chart',
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      storage: chartStorage(),
       partialize: (state): ChartSettings => chartSettings(state),
       // Version 1 stored only symbol + interval; sanitizing fills the new fields with defaults.
       migrate: (persisted) => sanitizePersisted(persisted),

@@ -27,9 +27,11 @@ import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useShownTheme } from './useShownTheme.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { windowRole } from '../store/windowRole.ts';
 import { Brand } from './Brand.tsx';
 import { ChartLayoutMenu } from './ChartLayoutMenu.tsx';
 import { ChartTypeMenu } from './ChartTypeMenu.tsx';
+import { FollowControl } from './FollowControl.tsx';
 import { IconButton } from './IconButton.tsx';
 import { InboxButton } from './InboxButton.tsx';
 import { NARROW_QUERY } from './useMediaQuery.ts';
@@ -79,8 +81,10 @@ export function TopToolbar({ className }: TopToolbarProps) {
   return (
     <header className={[styles.bar, className].join(' ')} role="toolbar" aria-label="App toolbar">
       <Brand />
-      <ViewSwitch />
+      {/* The window that follows is a chart: its control takes the views' room (DH7). */}
+      {(windowRole !== 'follow' || !chart) && <ViewSwitch />}
       <PageChip />
+      {windowRole === 'follow' && <FollowControl />}
       {chart && (
         <>
           <span className={styles.separator} aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
 import {
   chartSettings,
@@ -18,6 +18,7 @@ import { newChart } from './chartDefaults.ts';
 import { useReplayStore } from './replayStore.ts';
 import { useSettingsStore, type Backdrop } from './settingsStore.ts';
 import { useUiStore } from './uiStore.ts';
+import { chartStorage } from './windowRole.ts';
 
 /**
  * Several charts at once (G9, ADR 0085): up to four, each with its own symbol, interval, display
@@ -105,7 +106,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
   persist((): WorkspaceState => sanitizeWorkspace(null), {
     name: 'chartlab.workspace',
     version: 1,
-    storage: createJSONStorage(() => localStorage),
+    storage: chartStorage({ first: false }),
     merge: (persisted, current) => ({ ...current, ...sanitizeWorkspace(persisted) }),
   }),
 );
@@ -146,6 +147,8 @@ export function useChartInstances(slot: number): IndicatorInstance[] {
 
 /** Set while another chart's settings are put in the stores: nothing to copy or sync then. */
 let loading = false;
+/** Another chart or a stored layout is being put in the stores: no symbol was picked. */
+export const chartIsLoading = (): boolean => loading;
 
 /** Put a chart's settings and indicators in the chart and indicator stores (not an undo step). */
 export function loadChart(slot: ChartSlot): void {

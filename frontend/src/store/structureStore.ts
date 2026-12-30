@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
+import { chartStorage } from './windowRole.ts';
 
 /** Gap sizes the Gaps panel offers, in percent of the previous close. */
 export const GAP_MIN_PCTS = [0.5, 1, 2, 3, 5] as const;
@@ -120,7 +121,7 @@ export const useStructureStore = create<StructureState>()(
     {
       name: 'chartlab.structure',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: chartStorage(),
       partialize: (s): Persisted => ({
         gaps: s.gaps,
         gapMinPct: s.gapMinPct,

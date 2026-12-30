@@ -30,7 +30,7 @@ import { TODAY_SPANS } from '../store/generalSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useTodayLayout } from './cards.ts';
-import { openChart } from './openChart.ts';
+import { showOnChart } from '../components/showOnChart.ts';
 import { Row } from './Row.tsx';
 import { eventKey } from './upcoming.ts';
 import styles from './Today.module.css';
@@ -203,7 +203,7 @@ export function EventRows({ events }: { events: readonly CalendarEvent[] }) {
       title={e.symbol === null ? 'Open this day in the calendar' : `Open ${symbolName(e.symbol)}`}
       go={() => {
         if (e.symbol === null) ui().openRow({ place: 'calendar', id: e.date.slice(0, 7) });
-        else openChart(e.symbol);
+        else showOnChart(e.symbol);
       }}
     >
       <span className={styles.main}>{eventText(e)}</span>

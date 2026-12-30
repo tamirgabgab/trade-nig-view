@@ -15,7 +15,6 @@ import { symbolName } from '../components/symbolName.ts';
 import { useRowPicks } from '../components/useRowPicks.ts';
 import planner from '../planner/Planner.module.css';
 import { sortBy } from '../screener/screenValues.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -31,15 +30,13 @@ import { MOST, sourceKey, useWallList } from './useWallList.ts';
 import styles from './Wall.module.css';
 import { WallCard } from './WallCard.tsx';
 import { averageCosts, commonScale } from './wallView.ts';
+import { showOnChart } from '../components/showOnChart.ts';
 
 const SIZES = { small: 'Small', medium: 'Medium', large: 'Large' } as const;
 
 /** The daily chart: what the card shows. */
 function openOnChart(symbol: string) {
-  const chart = useChartStore.getState();
-  chart.setSymbol(symbol);
-  chart.setInterval('1D');
-  useUiStore.getState().setView('chart');
+  showOnChart(symbol, { interval: '1D' });
 }
 
 /** What an empty list says, and where it is filled. */

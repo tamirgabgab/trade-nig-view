@@ -6,7 +6,6 @@ import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import planner from '../planner/Planner.module.css';
 import { PAGE_TABS, usePageTab, type PageTab } from '../routes.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { BreadthTab } from './BreadthTab.tsx';
 import { CorrelationTab } from './CorrelationTab.tsx';
@@ -22,6 +21,7 @@ import { SectorMap } from './SectorMap.tsx';
 import { SectorReturns } from './SectorReturns.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { UniverseTab } from './UniverseTab.tsx';
+import { showOnChart } from '../components/showOnChart.ts';
 
 type Tab = PageTab<'research'>;
 /** Each tab's section of the user guide, for the `?`. */
@@ -67,10 +67,6 @@ export function ResearchPage({ className }: { className: string | undefined }) {
     setRotationKey((k) => k + 1);
     setTab('rotation');
   };
-  const chart = (picked: string) => {
-    useChartStore.getState().setSymbol(picked);
-    useUiStore.getState().setView('chart');
-  };
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Sectors">
       <PageHeader
@@ -107,7 +103,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
           <div className={styles.page}>
             <SectorReturns
               basis={basis}
-              onChart={chart}
+              onChart={showOnChart}
               onStrength={(picked) => {
                 setSymbol(picked);
                 setTab('strength');
@@ -117,7 +113,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         )}
         {tab === 'map' && (
           <div className={styles.page}>
-            <SectorMap basis={basis} onChart={chart} onEtfs={toEtfs} />
+            <SectorMap basis={basis} onChart={showOnChart} onEtfs={toEtfs} />
           </div>
         )}
         {tab === 'strength' && (

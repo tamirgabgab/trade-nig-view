@@ -1,9 +1,8 @@
 import { useLiveQuotes, useSymbols } from '../api/market.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
 import { direction, format, formatPrice, inColor } from './formatNumber.ts';
 import styles from './MarketStrip.module.css';
+import { showOnChart } from './showOnChart.ts';
 
 /**
  * The market strip (QW6, ADR 0257): up to four symbols of the user's choice with their last price
@@ -30,8 +29,7 @@ export function MarketStrip() {
               data-symbol-menu={info.symbol}
               aria-label={`${info.display} ${price} ${change}: ${info.name}. Chart it`}
               onClick={() => {
-                useChartStore.getState().setSymbol(info.symbol);
-                useUiStore.getState().setView('chart');
+                showOnChart(info.symbol);
               }}
             >
               <strong>{info.display}</strong> <span>{price}</span>{' '}

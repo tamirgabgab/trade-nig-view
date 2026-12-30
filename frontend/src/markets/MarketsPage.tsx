@@ -7,7 +7,6 @@ import { PageHeader } from '../components/PageHeader.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
-import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { BreadthCard } from './BreadthCard.tsx';
 import { IndexTiles } from './IndexTiles.tsx';
@@ -17,6 +16,7 @@ import { MarketMap } from './MarketMap.tsx';
 import styles from './Markets.module.css';
 import { Movers } from './Movers.tsx';
 import { NewsCard } from './NewsCard.tsx';
+import { showOnChart } from '../components/showOnChart.ts';
 
 /** The day first, then `/sectors/returns`' periods (G5-6). */
 const DAY = '1D';
@@ -32,10 +32,6 @@ export function MarketsPage({ className }: { className: string | undefined }) {
   const query = useMarketsOverview();
   const [period, setPeriod] = useState(DAY);
   const data = query.data;
-  const chart = (symbol: string) => {
-    useChartStore.getState().setSymbol(symbol);
-    useUiStore.getState().setView('chart');
-  };
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Markets">
       <PageHeader title="Markets" guide="guide-markets#opening-markets" />
@@ -64,25 +60,25 @@ export function MarketsPage({ className }: { className: string | undefined }) {
                   No daily bars could be loaded for {data.failed.map(symbolName).join(', ')}.
                 </p>
               )}
-              <IndexTiles tiles={data.indexes} onChart={chart} />
+              <IndexTiles tiles={data.indexes} onChart={showOnChart} />
               <div className={styles.layout}>
                 <MarketMap
                   groups={data.groups}
                   periods={[DAY, ...data.periods]}
                   period={period}
                   onPeriod={setPeriod}
-                  onChart={chart}
+                  onChart={showOnChart}
                   onResearch={(sector) => {
                     useUiStore.getState().openSector(sector);
                   }}
                 />
                 <div className={styles.column}>
-                  <Movers groups={data.groups} period={period} onChart={chart} />
+                  <Movers groups={data.groups} period={period} onChart={showOnChart} />
                   <BreadthCard markets={data.markets} groups={data.groups} />
                   <NewsCard
                     news={data.news}
                     onNews={(symbol) => {
-                      chart(symbol);
+                      showOnChart(symbol);
                       useUiStore.getState().openSidebar('news');
                     }}
                   />

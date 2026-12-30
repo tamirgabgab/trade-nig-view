@@ -3,6 +3,7 @@ import { useSymbolQuote, useSymbols } from '../api/market.ts';
 import { VIEW_NAME } from '../routes.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { windowRole } from '../store/windowRole.ts';
 import { format, formatPrice } from './formatNumber.ts';
 import { symbolName } from './symbolName.ts';
 import { unreadText } from './unreadText.ts';
@@ -24,5 +25,6 @@ export function WindowTitle() {
     if (quote.changePct !== null) words.push(format(quote.changePct, 'percent', { signed: true }));
   }
   const count = unread > 0 ? `(${unreadText(unread)}) ` : '';
-  return <title>{`${count}${words.join(' ')} · ChartLab`}</title>;
+  const second = windowRole === 'follow' ? ' · Second window' : '';
+  return <title>{`${count}${words.join(' ')}${second} · ChartLab`}</title>;
 }

@@ -1,9 +1,10 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
 import type { Alert } from '../api/alerts.ts';
 import { isRecord, type Schemas } from '../api/client.ts';
 import { NARROW_QUERY, NO_SPLIT_QUERY } from '../components/useMediaQuery.ts';
+import { chartStorage } from './windowRole.ts';
 
 /** How long a newly added indicator is drawn thicker. */
 export const EMPHASIS_MS = 700;
@@ -571,7 +572,7 @@ export const useUiStore = create<UiState>()(
     {
       name: 'chartlab.ui',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: chartStorage({ first: false }),
       partialize: (s) => ({
         sidebarTab: s.sidebarTab,
         sidebarBelow: s.sidebarBelow,

@@ -28,7 +28,6 @@ import { useMenuButton } from '../components/useMenuButton.ts';
 import { useWatchlistEditor } from '../components/useWatchlistEditor.ts';
 import { addSymbol } from '../components/watchlistEdit.ts';
 import planner from '../planner/Planner.module.css';
-import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
 import { openScreen, useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -37,6 +36,7 @@ import { RuleGroups } from './RuleGroups.tsx';
 import { fieldOptions, toFilters, withSavedWrittenOut } from './screenDraft.ts';
 import { ScreenResults } from './ScreenResults.tsx';
 import styles from './Screener.module.css';
+import { showOnChart } from '../components/showOnChart.ts';
 
 const UNIVERSE = '\u0000trading';
 const NEW = '';
@@ -48,10 +48,7 @@ const sourceOf = (key: string): ScreenSource =>
   key === UNIVERSE ? { universe: 'trading' } : { watchlist: key };
 
 function openOnChart(symbol: string) {
-  const chart = useChartStore.getState();
-  chart.setSymbol(symbol);
-  chart.setInterval('1D');
-  useUiStore.getState().setView('chart');
+  showOnChart(symbol, { interval: '1D' });
 }
 
 /**

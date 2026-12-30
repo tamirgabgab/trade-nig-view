@@ -2456,6 +2456,8 @@
     "Demo steps › Copy the report": "guide-getting-started#the-demo-steps"
   },
   "manual": {
+    "(the second window) App toolbar › Follow the main window: Following, Not following, No main window or a symbol that waits": "guide-chart#a-chart-that-follows",
+    "(the second window) App toolbar › What follows › Its interval too, Its crosshair too": "guide-chart#a-chart-that-follows",
     "Planner › Hindsight › Decisions that changed nothing": "guide-planner#hindsight",
     "(any page, after Alt+W) › Explain mode › Turn off": "guide-portfolio#where-a-number-comes-from",
     "(any page, after Alt+W) › a number that has an explanation": "guide-portfolio#where-a-number-comes-from",

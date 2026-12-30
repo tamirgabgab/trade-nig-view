@@ -58,7 +58,34 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   ChartLab`), so the price is seen on the taskbar and in Alt+Tab; on a page, the page's name. Unread notifications
   put their number in front (`(3) …`), as on the bell. It never holds an amount or a holding of yours.
 - **A page on a second screen:** `Ctrl+K`, type **new window** and pick a page (**Open portfolio in a new window**):
-  it opens in a window of its own, to be put on another screen, and the chart stays where it was.
+  it opens in a window of its own, to be put on another screen, and the chart stays where it was. A symbol clicked on
+  that page opens on the main window's chart, and the page stays; with no main window open it opens there, as usual.
+- **A chart on a second screen:** `Ctrl+K`, **Open a chart that follows this one in a new window**
+  ([below](#a-chart-that-follows)).
+
+### A chart that follows
+
+![The second window: its control says that it follows](img/second-window.png)
+
+A second chart window, for another screen, that always shows the main window's symbol: weekly bars there and 5 minutes
+here, say. `Ctrl+K`, type **follows** and press Enter. One can be open at a time.
+
+- **Its look is its own:** interval, chart type, indicators, compared symbols and side panel. It starts as the main
+  window's was, and is kept as the layout **Second window**, so it opens the same next time. The drawings, the alerts and
+  the notes are the symbol's, so both windows show them: a line drawn in one is in the other a moment later.
+- **Following** (at the top left) says that it follows. A click stops it, and another click follows again. Picking a
+  symbol in the second window stops it too: the main window is never changed from there. **Not following** says so.
+- The arrow beside it, **What follows**, has two more: **Its interval too** and **Its crosshair too** (the bar under the
+  main window's crosshair is marked). Both are off at first and kept for the next time. An interval you pick in the
+  second window stays until the main window's changes.
+- While the second window has a bar replay, a drawing being made or a dialog open, the next symbol waits
+  (**NVDA waits**) and comes when it ends.
+- With several charts in the main window, the active one is followed. With several in the second window, the first
+  follows and the others stay.
+- **No main window** says that the main one was closed: the chart stays on its last symbol, and follows again when
+  ChartLab is opened. When ChartLab is open in several windows, the first one opened is the main one.
+
+It works between windows of the same browser on this computer.
 
 ### The market strip
 

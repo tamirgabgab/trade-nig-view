@@ -17,7 +17,6 @@ import { ProfilePicker } from '../components/ProfilePicker.tsx';
 import { symbolName } from '../components/symbolName.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
-import { useChartStore } from '../store/chartStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -32,6 +31,7 @@ import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
 import { EventTime } from '../components/EventTime.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { showOnChart } from '../components/showOnChart.ts';
 
 /** The Strategy tab, where a profile's leaderboard runs and saves its models. */
 function openLeaderboard() {
@@ -140,9 +140,7 @@ export function Recommendations() {
   const liveEvaluation = useEvaluation(live?.id ?? '', null, live?.cursor != null).data;
 
   const chart = (symbol: string) => {
-    useChartStore.getState().setSymbol(symbol);
-    if (board) useChartStore.getState().setInterval(board.interval);
-    useUiStore.getState().setView('chart');
+    showOnChart(symbol, board ? { interval: board.interval } : {});
   };
   const openModel = () => {
     const name = board?.model;

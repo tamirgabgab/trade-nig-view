@@ -573,3 +573,96 @@ test('Today as a home page: the portfolio, what is ahead and the goals, in your 
     },
   );
 });
+
+/** Picks `symbol` in the search of `window`. */
+async function chartSymbol(window: Page, symbol: string): Promise<void> {
+  await window.getByRole('button', { name: /^Symbol search/ }).click();
+  await window.keyboard.type(symbol);
+  await window
+    .getByRole('option', { name: new RegExp(`^${symbol}\\b`) })
+    .first()
+    .click();
+}
+
+/** Runs the first command of Ctrl+K on `text`, which opens another window. */
+async function openWindow(page: Page, text: string): Promise<Page> {
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type(text);
+  const opened = page.context().waitForEvent('page');
+  await page.keyboard.press('Enter');
+  return opened;
+}
+
+test('a chart on another screen follows the main window’s symbol, in its own look (DH7)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  const legend = (window: Page) => window.getByLabel('Price legend');
+  let second: Page = page;
+
+  await demoStep(
+    page,
+    '2364',
+    'Ctrl+K › Open a chart that follows this one: another window, and a symbol picked here comes there too',
+    async () => {
+      second = await openWindow(page, 'follows this one');
+      await expect(legend(second)).toContainText('Apple Inc.');
+      const follow = second.getByRole('button', { name: 'Follow the main window' });
+      await expect(follow).toHaveText(/Following/);
+      await chartSymbol(page, 'NVDA');
+      await expect(legend(page)).toContainText('NVIDIA');
+      await expect(legend(second)).toContainText('NVIDIA');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2365',
+    'Its look is its own: weekly bars there, daily here, and both stay after F5',
+    async () => {
+      await second.getByRole('button', { name: '1 week', exact: true }).click();
+      await expect(legend(second)).toContainText('1W');
+      await expect(legend(page)).toContainText('1D');
+      await second.waitForTimeout(1500); // both windows save their layouts
+      for (const window of [second, page]) await window.reload();
+      await expect(legend(second)).toContainText('NVIDIA');
+      await expect(legend(second)).toContainText('1W');
+      await expect(legend(page)).toContainText('1D');
+      await expect(second.getByRole('button', { name: 'Follow the main window' })).toHaveText(
+        /Following/,
+      );
+    },
+  );
+
+  await demoStep(
+    page,
+    '2366',
+    'A symbol picked in the second window stops it, and the main one stays; a click follows again',
+    async () => {
+      const follow = second.getByRole('button', { name: 'Follow the main window' });
+      await chartSymbol(second, 'MSFT');
+      await expect(follow).toHaveText(/Not following/);
+      await expect(legend(second)).toContainText('Microsoft');
+      await expect(legend(page)).toContainText('NVIDIA');
+      await follow.click();
+      await expect(legend(second)).toContainText('NVIDIA');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2367',
+    'A page on the second screen: a symbol clicked there goes to the main window’s chart, and the page stays',
+    async () => {
+      const markets = await openWindow(page, 'markets in a new window');
+      const region = markets.getByRole('region', { name: 'Markets' });
+      await region.getByRole('button', { name: /^MSFT/ }).first().click();
+      await expect(legend(page)).toContainText('Microsoft');
+      await expect(legend(second)).toContainText('Microsoft');
+      await expect(region).toBeVisible();
+      await expect(markets.getByText('MSFT is on the main window’s chart')).toBeVisible();
+      await markets.close();
+    },
+  );
+  await second.close();
+});

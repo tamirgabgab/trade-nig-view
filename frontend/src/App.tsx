@@ -48,6 +48,7 @@ import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { useMediaQuery } from './components/useMediaQuery.ts';
 import { useReducedMotion } from './components/useReducedMotion.ts';
 import { useDefaultChartCheck } from './components/useDefaultChartCheck.ts';
+import { useWindowLink } from './components/useWindowLink.ts';
 import { useSessionStart } from './components/useSessionStart.ts';
 import { WindowTitle } from './components/WindowTitle.tsx';
 import { ExplainLayer } from './explain/ExplainLayer.tsx';
@@ -73,6 +74,8 @@ import { useStrategyStore } from './store/strategyStore.ts';
 import { useShownTheme, useTerminal } from './components/useShownTheme.ts';
 import { useUiStore, type Modal, type View } from './store/uiStore.ts';
 import { useWatchlistStore } from './store/watchlistStore.ts';
+import { useFollowStore } from './store/followStore.ts';
+import { windowRole } from './store/windowRole.ts';
 import { startWorkspaceSync } from './store/workspaceStore.ts';
 
 // The planner and the research pages load with their first visit, not with the chart.
@@ -258,6 +261,8 @@ export function App() {
   useSessionStart(); // reads the symbols: a new list renders every name again (FL1)
   useDefaultChartCheck();
   useLivePrices();
+  // Before the recent list below: a symbol picked here stops following before it is noted.
+  useWindowLink();
   // Undo/redo records every chart change from here on.
   useEffect(() => recordHistory(), []);
   useEffect(() => startWorkspaceSync(), []);
@@ -271,7 +276,9 @@ export function App() {
   useEffect(
     () =>
       useChartStore.subscribe((s, p) => {
-        if (s.symbol !== p.symbol && s.symbol !== useWatchlistStore.getState().ahead)
+        // Nor one that came from the main window, which notes it itself (DH7).
+        const followed = windowRole === 'follow' && useFollowStore.getState().on;
+        if (s.symbol !== p.symbol && s.symbol !== useWatchlistStore.getState().ahead && !followed)
           useIndicatorPicks.getState().noteOpened(s.symbol);
       }),
     [],

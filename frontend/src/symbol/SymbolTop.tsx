@@ -17,14 +17,13 @@ import { Explained } from '../explain/Explained.tsx';
 import { QuoteChange } from '../explain/QuoteChange.tsx';
 import { useQuoteFacts } from '../explain/useQuoteFacts.ts';
 import { signedPercent } from '../research/format.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
 import { WALL_RANGES, type WallRange } from '../store/wallStore.ts';
 import today from '../today/Today.module.css';
 import { WallDrawing } from '../wall/WallDrawing.tsx';
 import { averageCosts, spanOf } from '../wall/wallView.ts';
 import styles from './Symbol.module.css';
+import { showOnChart } from '../components/showOnChart.ts';
 
 const RANGES = WALL_RANGES.map((value) => ({ value, label: value }));
 
@@ -91,8 +90,7 @@ export function SymbolTop({
             className={styles.chart}
             aria-label={`Open ${display} on the chart`}
             onClick={() => {
-              useChartStore.getState().setSymbol(symbol);
-              useUiStore.getState().setView('chart');
+              showOnChart(symbol);
             }}
           >
             {chart !== undefined && span !== null && (

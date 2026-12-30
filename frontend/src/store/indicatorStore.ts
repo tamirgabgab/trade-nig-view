@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
 import { isHigherInterval, type HigherInterval } from '../api/indicators.ts';
 import type { ParamValue, Params } from '../api/indicators.ts';
+import { chartStorage } from './windowRole.ts';
 
 /** A line output's dash (DEF10); unset, the registry's. */
 export type OutputLineStyle = 'solid' | 'dashed' | 'dotted';
@@ -267,7 +268,7 @@ export const useIndicatorStore = create<IndicatorState>()(
     {
       name: 'chartlab.indicators',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: chartStorage(),
       partialize: (state): Persisted => ({ instances: state.instances, seq: state.seq }),
       migrate: (persisted) => sanitizePersisted(persisted),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),

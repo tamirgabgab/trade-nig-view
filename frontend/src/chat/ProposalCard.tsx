@@ -6,10 +6,8 @@ import { useIndicatorList } from '../api/indicators.ts';
 import { Button } from '../components/Button.tsx';
 import { amountsIn, format } from '../components/formatNumber.ts';
 import { symbolName } from '../components/symbolName.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
 import styles from './ChatPanel.module.css';
 import { AgentCompare } from './AgentCompare.tsx';
 import { markCard, useLiveChat } from './liveChat.ts';
@@ -22,6 +20,7 @@ import {
   type AgentBody,
 } from './proposals.ts';
 import { ResearchRunCard } from './ResearchRunCard.tsx';
+import { showOnChart } from '../components/showOnChart.ts';
 
 const STATE_TEXT = { applied: 'Applied.', dismissed: 'Dismissed.' } as const;
 
@@ -109,8 +108,7 @@ function Card({ proposal: p }: { proposal: ChatProposal }) {
               size="sm"
               variant="primary"
               onClick={() => {
-                useUiStore.getState().setView('chart');
-                useChartStore.getState().setSymbol(symbol);
+                showOnChart(symbol);
               }}
             >
               Open {symbolName(symbol)}

@@ -14,13 +14,12 @@ import { symbolName } from '../components/symbolName.ts';
 import { Term } from '../components/Term.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
-import { useChartDataStore } from '../store/chartDataStore.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
 import { pct, range, rate, stat } from './studyText.ts';
+import { showOnChart } from '../components/showOnChart.ts';
 
 const count = (n: number) => format(n, 'count');
 
@@ -50,13 +49,10 @@ export function EventResults({ result }: { result: StudyResult }) {
   const daily = result.request.interval === '1D';
 
   const open = (symbol: string, time: number) => {
-    const chart = useChartStore.getState();
-    if (chart.symbol !== symbol) chart.setSymbol(symbol);
-    chart.setInterval(result.request.interval);
-    if (daily)
-      useChartDataStore.getState().focusDay(new Date(time * 1000).toISOString().slice(0, 10));
-    else useChartDataStore.getState().focusBar(time);
-    useUiStore.getState().setView('chart');
+    showOnChart(symbol, {
+      interval: result.request.interval,
+      ...(daily ? { day: new Date(time * 1000).toISOString().slice(0, 10) } : { bar: time }),
+    });
   };
   const when = (symbol: string, time: number) =>
     daily

@@ -7,10 +7,9 @@ import { neighbour, squarify, type Tile } from '../components/treemap.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import { diverging, signedPercent } from '../research/format.ts';
 import research from '../research/Research.module.css';
-import { useChartStore } from '../store/chartStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
 import { BASKET_KINDS, dayPercent, gainMoney, holdingId, money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { showOnChart } from '../components/showOnChart.ts';
 
 const GAP = 2;
 
@@ -114,8 +113,7 @@ export function HoldingsMap({
           onPrices(r);
           return;
         }
-        useChartStore.getState().setSymbol(r.chart_symbol);
-        useUiStore.getState().setView('chart');
+        showOnChart(r.chart_symbol);
       },
     })),
     ...rests(held, overview, shown),

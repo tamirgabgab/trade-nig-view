@@ -1,5 +1,4 @@
 import { useSymbolNotes } from '../api/symbolNotes.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { replayedSymbol, useReplayStore } from '../store/replayStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { activateChart, setGrid, shownCharts, useWorkspaceStore } from '../store/workspaceStore.ts';
@@ -8,14 +7,14 @@ import { copyText } from './copyText.ts';
 import { symbolName } from './symbolName.ts';
 import { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { addSymbol } from './watchlistEdit.ts';
+import { chartHere, showOnChart } from './showOnChart.ts';
 
 const AFTER_REPLAY = { disabled: true, hint: 'after the replay' };
 
-/** Chart `symbol`, in the chart at `slot` when one is given. */
-function chart(symbol: string, slot?: number): void {
-  if (slot !== undefined) activateChart(slot);
-  useChartStore.getState().setSymbol(symbol);
-  useUiStore.getState().setView('chart');
+/** Chart `symbol` in this window's chart at `slot`. */
+function chart(symbol: string, slot: number): void {
+  activateChart(slot);
+  chartHere(symbol);
 }
 
 /**
@@ -67,7 +66,7 @@ export function useSymbolItems(): (symbol: string) => MenuItem[] {
       {
         label: 'Open on the chart',
         onSelect: () => {
-          chart(symbol);
+          showOnChart(symbol);
         },
       },
       ...others,

@@ -4,8 +4,10 @@ import {
   barSpan,
   fromTimeRange,
   toTimeRange,
+  type Span,
   type TimeRange,
 } from '../chart/syncTime.ts';
+import { isLeading, post } from '../store/windowLink.ts';
 import { shownCharts, useWorkspaceStore } from '../store/workspaceStore.ts';
 
 /**
@@ -48,6 +50,30 @@ function letGo(slot: number): void {
   for (const [other, member] of members) if (other !== slot) member.follow(null);
 }
 
+/** The time last said to the window that follows (DH7); null: none. */
+let said: Span | null = null;
+
+/** The main window's crosshair is on that bar's time: the window that follows may mark it. */
+function tell(span: Span | null): void {
+  if (!isLeading() || span?.[0] === said?.[0]) return;
+  said = span;
+  post({ kind: 'hover', span });
+}
+
+/** The charts here mark the main window's bar (DH7). */
+let outside = false;
+
+/** Every chart here marks the bar at that time of the main window's crosshair (DH7), unless the
+ *  pointer is on one of them. */
+export function followHover(span: Span | null): void {
+  if (pointer !== null) return;
+  outside = span !== null;
+  for (const member of members.values()) {
+    const { starts, length } = member.clock();
+    member.follow(span === null ? null : barAtSpan(starts, length, span));
+  }
+}
+
 /** Chart `slot` takes part while it is shown; returns the leave function. */
 export function joinChartSync(slot: number, member: SyncMember): () => void {
   members.set(slot, member);
@@ -63,26 +89,31 @@ export function setPointerChart(slot: number | null): void {
   if (slot === pointer) return;
   pointer = slot;
   following = false;
+  outside = false;
   // Every chart starts over: the one entered from its own crosshair, the others from its marks.
   for (const member of members.values()) member.follow(null);
+  tell(null);
 }
 
-/** Of several charts, only the one under the pointer reports its own crosshair: another's own
- *  report is the mark it was given, coming back from the chart a frame late. */
+/** Of several charts, and in a window that marks another's bar, only the one under the pointer
+ *  reports its own crosshair: another's own report is the mark it was given, coming back from the
+ *  chart a frame late. */
 export function ownsCrosshair(slot: number): boolean {
-  return pointer === slot || !several();
+  return pointer === slot || !(several() || outside);
 }
 
 /** Chart `slot`'s crosshair moved to bar `index`: the others mark the bar at that time. */
 export function shareHover(slot: number, index: number | null): void {
   if (slot !== pointer) return;
   const from = members.get(slot)?.clock();
+  const span =
+    index === null || from === undefined ? null : barSpan(from.starts, index, from.length);
+  tell(span);
   // Off the bars, or the sync turned off meanwhile: the others let go.
-  if (index === null || from === undefined || !several() || !sync().crosshair) {
+  if (span === null || !several() || !sync().crosshair) {
     if (following) letGo(slot);
     return;
   }
-  const span = barSpan(from.starts, index, from.length);
   following = true;
   for (const [other, member] of members) {
     if (other === slot) continue;

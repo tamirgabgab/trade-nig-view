@@ -190,8 +190,8 @@ describe('CommandPalette', () => {
     await runFromPalette(user, 'portfolio new window');
     await runFromPalette(user, 'open agents in a new window');
     expect(open.mock.calls).toEqual([
-      ['/#/portfolio/holdings', '_blank', 'popup,noopener'],
-      ['/#/agents/accounts', '_blank', 'popup,noopener'],
+      ['/?window=page#/portfolio/holdings', '_blank', 'popup,noopener'],
+      ['/?window=page#/agents/accounts', '_blank', 'popup,noopener'],
     ]);
     expect(useUiStore.getState().view).toBe('chart');
 
