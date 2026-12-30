@@ -87,6 +87,7 @@ export function MonthReport({
   accounts,
   currency,
   worth,
+  apartment,
   goals,
   onDone,
 }: {
@@ -97,6 +98,8 @@ export function MonthReport({
   accounts: readonly LedgerAccount[];
   currency: LedgerCurrency;
   worth: LedgerNetWorth | undefined;
+  /** Which apartment is in the net worth, or why none is; null: none was asked for. */
+  apartment: string | null;
   goals: LedgerGoals | undefined;
   onDone: () => void;
 }) {
@@ -129,8 +132,10 @@ export function MonthReport({
   const goalRows = has('goals') ? (goals?.goals ?? []) : [];
   const lines = has('holdings') ? data.lines : [];
   const rows = has('transactions') ? data.transactions : [];
-  const warnings = data.warnings.slice(0, WARNINGS).map(datesIn);
-  const unsaid = data.warnings.length - warnings.length;
+  // The net worth's own too: a part it could not count is not in its total.
+  const all = [...new Set([...data.warnings, ...(has('worth') ? (worth?.warnings ?? []) : [])])];
+  const warnings = all.slice(0, WARNINGS).map(datesIn);
+  const unsaid = all.length - warnings.length;
   const shown = fit(
     lines.length,
     rows.length,
@@ -200,6 +205,7 @@ export function MonthReport({
       {worthRows.length > 0 && (
         <section className={paper.flow}>
           <h2>Net worth (₪)</h2>
+          {apartment !== null && <p>{apartment}</p>}
           <Table
             label="Net worth"
             head={['', 'Before the month', data.over ? 'At its end' : 'Today', 'Change']}

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 
 import { readNetWorth } from '../api/ledger.ts';
 import { taxPresets } from '../api/planner.ts';
@@ -7,6 +6,7 @@ import { fetchScenario, fetchScenarios } from '../api/scenarios.ts';
 import { parseScenarioState } from '../planner/scenarioState.ts';
 import { resolveTaxes, toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
+import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 
 /** No apartment, the Planner's Apartment tab as it stands, or a saved scenario by its name. */
 export const NO_APARTMENT = '';
@@ -31,7 +31,7 @@ async function homeRequest(choice: string) {
 /** The net worth by its parts (DH4), with the apartment chosen as the Planner simulates it (XY16's
  *  Net worth, RM5's Stress). `bare`: the choice is a scenario with no apartment. */
 export function useNetWorth() {
-  const [picked, setChoice] = useState<string | null>(null);
+  const picked = usePortfolioScope((s) => s.apartment);
   const scenarios = useQuery({ queryKey: ['planner', 'scenarios'], queryFn: fetchScenarios });
   // At first the newest saved scenario's apartment, none without one.
   const choice = picked ?? scenarios.data?.[0]?.name ?? NO_APARTMENT;
@@ -71,7 +71,9 @@ export function useNetWorth() {
   });
   return {
     choice,
-    setChoice,
+    setChoice: (apartment: string) => {
+      usePortfolioScope.setState({ apartment });
+    },
     scenarios: scenarios.data ?? [],
     worth: read.data?.worth,
     bare: read.data?.bare === true,

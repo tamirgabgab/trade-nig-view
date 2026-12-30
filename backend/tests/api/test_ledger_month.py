@@ -83,6 +83,14 @@ def test_what_the_month_paid_is_in_its_way(rich_client: TestClient) -> None:
     assert way["fees"] == near(-40)
 
 
+def test_the_transactions_are_by_date_however_they_were_typed(rich_client: TestClient) -> None:
+    bank = rich.account(rich_client, "Bank")
+    for day in ("20", "02", "11"):
+        rich.add(rich_client, bank, f"2026-10-{day}", "deposit", amount=100)
+    got = ok(rich_client, "month", month="2026-10")
+    assert [t["day"][-2:] for t in got["transactions"]] == ["02", "11", "20"]
+
+
 def test_an_account_alone_and_a_row_typed_ahead(rich_client: TestClient) -> None:
     ids = rich.write_ledger(rich_client)
     bank = {"month": "2026-11", "account_id": ids["Bank"]}

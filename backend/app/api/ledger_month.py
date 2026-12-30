@@ -37,6 +37,7 @@ from app.api.ledger_performance import (
 )
 from app.ledger import decisions as dec
 from app.ledger import performance as perf
+from app.ledger.book import ordered
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -128,5 +129,5 @@ def month_report(
         LedgerContribution(**asdict(line))
         for line in dec.contributions(parts, balances, txns, days, x, currency, a)
     ]
-    out.transactions = [_out(t, universe) for t in txns if opens <= t.day <= end]
+    out.transactions = [_out(t, universe) for t in ordered(txns) if opens <= t.day <= end]
     return out

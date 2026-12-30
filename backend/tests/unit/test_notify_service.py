@@ -167,10 +167,12 @@ def test_a_revoked_token_holds_the_queue_and_never_shows_the_secret(tmp_path: Pa
     assert TOKEN not in status.model_dump_json()
     assert CHAT not in status.model_dump_json()
     assert status.pending == 1
+    assert w.notifier.refused  # no message can go: a fault on the Status page (DH8)
     w.now += HOLD_S - 1
     assert w.run() == []
     w.now += 2
     assert len(w.run()) == 1
+    assert not w.notifier.refused
 
 
 def test_a_refused_message_fails_and_the_next_goes(tmp_path: Path) -> None:

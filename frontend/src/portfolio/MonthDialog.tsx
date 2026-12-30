@@ -6,6 +6,7 @@ import {
   type LedgerAccount,
   type LedgerTransaction,
 } from '../api/ledger.ts';
+import { errorText } from '../api/client.ts';
 import { Button } from '../components/Button.tsx';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { localToday, monthName } from '../components/lessonsView.ts';
@@ -13,13 +14,24 @@ import { ModalShell } from '../components/ModalShell.tsx';
 import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import { REPORT_PART_IDS, REPORT_PARTS, type ReportPart } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { Failed } from './Failed.tsx';
 import { DEFAULT_BENCHMARK } from './ledgerView.ts';
 import { MonthReport } from './MonthReport.tsx';
 import { monthsOf } from './reportRows.ts';
 import styles from './Portfolio.module.css';
 import { useEmployerKey } from './useEmployer.ts';
-import { useNetWorth } from './useNetWorth.ts';
+import { HOME_TAB, NO_APARTMENT, useNetWorth } from './useNetWorth.ts';
+
+/** What the paper says of the apartment in the net worth. */
+function apartmentText({ choice, bare, error }: ReturnType<typeof useNetWorth>): string | null {
+  if (choice === NO_APARTMENT) return null;
+  const name =
+    choice === HOME_TAB ? 'the Planner’s Apartment tab' : `the Planner’s scenario “${choice}”`;
+  if (error !== null)
+    return `Without the apartment of ${name}, which could not be computed: ${errorText(error)}`;
+  return bare ? null : `With the apartment of ${name}.`;
+}
 
 /** The parts that are of every account together. */
 const WHOLE: readonly ReportPart[] = ['worth', 'goals'];
@@ -113,6 +125,9 @@ export function MonthDialog({
             </label>
           ))}
         </fieldset>
+        {parts.includes('worth') && net.scenarios.length > 0 && (
+          <ApartmentSelect choice={net.choice} onChange={net.setChoice} scenarios={net.scenarios} />
+        )}
         <Failed error={failed} />
         <div className={styles.bar}>
           <Button
@@ -135,6 +150,7 @@ export function MonthDialog({
           accounts={accounts}
           currency={currency}
           worth={net.worth}
+          apartment={apartmentText(net)}
           goals={goals.data}
           onDone={printed}
         />

@@ -10,10 +10,14 @@ export interface PortfolioScope {
   currency: LedgerCurrency;
   /** Null: the newest. */
   year: number | null;
+  /** The apartment beside the portfolio, in Net worth, Stress and the monthly report alike
+   *  (`useNetWorth`); null: the newest saved scenario's. */
+  apartment: string | null;
 }
 
 export const usePortfolioScope = create<PortfolioScope>()(() => ({
   account: null,
   currency: 'ILS',
   year: null,
+  apartment: null,
 }));

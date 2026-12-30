@@ -351,6 +351,7 @@ class Notifier:
         self._wake, self._stop = threading.Event(), threading.Event()
         self._thread: threading.Thread | None = None
         self.pulse = Pulse()
+        self.refused = False  # the last error is the bot's or the chat's: nothing can be sent
 
     # ------------------------------------------------------------ the alerts' side
 
@@ -616,11 +617,13 @@ class Notifier:
         self._outbox.put(**values)
         self._breaker.record_success()
         self._error = None
+        self.refused = False
         return True
 
     def _failed(self, e: TelegramError, ids: list[int], attempts: int, now: float) -> bool:
         message = str(e)
         self._error = message
+        self.refused = e.kind in ("auth", "chat")
         self._outbox.put(last_error=message)
         logger.warning("Telegram: %s", message)
         if e.kind == "bad":
@@ -683,7 +686,9 @@ class Notifier:
             self._client.send("ChartLab test message: Telegram works. Paper only.")
         except TelegramError as e:
             self._error = str(e)
+            self.refused = e.kind in ("auth", "chat")
             self._outbox.put(last_error=self._error)
             raise TelegramRefusedError(str(e)) from None
         self._error = None
+        self.refused = False
         self._outbox.put(last_sent=str(self._clock()), last_error="")

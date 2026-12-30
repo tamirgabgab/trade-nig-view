@@ -9,6 +9,7 @@ import type {
 } from '../api/ledger.ts';
 import { localToday, monthName, shiftMonth } from '../components/lessonsView.ts';
 import { PORTFOLIO_DEFAULTS } from '../store/portfolioSettings.ts';
+import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { MonthDialog } from './MonthDialog.tsx';
@@ -96,6 +97,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   useSettingsStore.setState({ portfolio: PORTFOLIO_DEFAULTS });
+  usePortfolioScope.setState({ apartment: null });
 });
 
 const show = (account: LedgerAccount | null = null) =>
@@ -183,6 +185,31 @@ it('hides the amounts on paper while Hide amounts is on, and keeps the percents'
   expect(text).toContain('+4.50%');
   expect(text).not.toMatch(/1,250|1,000|350\.00/);
   useSettingsStore.getState().set({ privacy });
+});
+
+it('says on paper which apartment is in the net worth, and what is not counted in it', async () => {
+  stubApi({
+    '/api/ledger/month': { body: REPORT },
+    '/api/ledger/goals': { body: GOALS },
+    '/api/ledger/net-worth': { body: { ...WORTH, warnings: ['Boat: no rate, not counted'] } },
+    // Its scenario cannot be read, so the net worth is without it.
+    '/api/planner/scenarios': {
+      body: { scenarios: [{ name: 'Flat', revision: 1, updated_at: '2026-12-01T00:00:00Z' }] },
+    },
+  });
+  show();
+  expect(await screen.findByRole('option', { name: 'Scenario: Flat' })).toBeInTheDocument();
+  await print();
+  const text = document.querySelector('article')?.textContent ?? '';
+  expect(text).toMatch(/Without the apartment of the Planner’s scenario “Flat”, which could not/);
+  expect(text).toContain('Boat: no rate, not counted');
+});
+
+it('has the apartment chosen in Net worth', async () => {
+  usePortfolioScope.setState({ apartment: '' });
+  show();
+  await print();
+  expect(document.querySelector('article')?.textContent).not.toContain('partment');
 });
 
 it('says why a month could not be read, and prints nothing', async () => {

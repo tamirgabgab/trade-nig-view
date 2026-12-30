@@ -86,6 +86,7 @@ from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError, NoDataError, RevisionConflictError
 from app.models.bars import BarFrame, Interval, ts_to_date
 from app.models.symbols import MINUTES_PER_DAY, SymbolInfo
+from app.pulse import Pulse
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 logger = logging.getLogger(__name__)
@@ -164,8 +165,11 @@ class Status:
     done_days: int
     total_days: int
     free_bytes: int
-    streak: int  # the jobs that failed one after the other, up to now
+    failing: int  # the symbols still wanted that failed since a job last worked
+    failing_since: float | None  # when the first of them did
     last_error: str | None  # the last of them
+    current_since: float | None  # when ``current`` started
+    retry_at: float | None  # the wait after a failure ends then; None: no wait
     rows: list[Row]
 
 
@@ -296,6 +300,10 @@ class BackfillQueue:
         self._retry_at: dict[Job, float] = {}
         self._streak = 0
         self._last_error: str | None = None
+        self._failing: set[str] = set()  # the symbols that failed since a job last worked
+        self._failing_since = 0.0
+        self._current_since = 0.0
+        self.pulse = Pulse()
         self._current: Job | None = None
         self._blocked = False
         self._not_before = 0.0  # no job before this time: the wait after a failure
@@ -353,6 +361,7 @@ class BackfillQueue:
             self._fails.clear()
             self._retry_at.clear()
             self._streak = 0
+            self._failing = set()
             self._touch()
 
     def load_research(self) -> None:
@@ -516,6 +525,11 @@ class BackfillQueue:
                     error_series=None if error is None else str(error.get("series", "")),
                 )
             )
+        # A symbol removed or unmarked since is wanted no more, and shows no error above.
+        failing = self._failing & {r.info.symbol for r in rows if r.error is not None}
+        if self._research is not None and state.get("research"):
+            shown = {r.info.symbol for r in rows}
+            failing |= {s for s in self._failing - shown if self._research.member(s) is not None}
         return Status(
             available=self.available,
             running=running,
@@ -525,8 +539,11 @@ class BackfillQueue:
             total_days=total_days,
             free_bytes=shutil.disk_usage(self._file_lock.path.parent).free,
             rows=rows,
-            streak=self._streak,
+            failing=len(failing),
+            failing_since=self._failing_since if failing else None,
             last_error=self._last_error,
+            current_since=None if current is None else self._current_since,
+            retry_at=self._not_before if self._not_before > self._clock() else None,
         )
 
     def actions_summary(self) -> list[ActionsSummary]:
@@ -574,13 +591,17 @@ class BackfillQueue:
             time.sleep(delay)
 
     def _work(self) -> None:
+        self.pulse.begin()
         while True:
             try:
                 delay = self.step()
-            except Exception:  # the thread outlives anything (a full disk, a locked app.db)
+            except Exception as exc:  # the thread outlives anything (a full disk, a locked app.db)
                 logger.exception("The backfill queue's step failed")
+                self.pulse.end(exc)
                 delay = PAUSED_WAIT_S
                 self._not_before = self._clock() + delay
+            else:
+                self.pulse.end()
             with self._wake:
                 if not self._stop and not self._dirty and delay != 0:
                     self._wake.wait(delay)
@@ -621,6 +642,7 @@ class BackfillQueue:
         info = self._info(job.symbol)
         if info is None:  # removed since it was planned
             return 0.0
+        self._current_since = now
         self._current = job
         try:
             error = self._run(job, info)
@@ -635,6 +657,7 @@ class BackfillQueue:
             self._fails.pop(job, None)
             self._retry_at.pop(job, None)
             self._streak = 0
+            self._failing = set()
             self._clear_error(job.symbol, job.series)
             return 0.0
         logger.warning("Backfill of %s %s: %s", job.symbol, job.series, error)
@@ -647,6 +670,9 @@ class BackfillQueue:
         self._retry_at[job] = now + min(JOB_WAIT_MAX_S, JOB_WAIT_S * 2 ** (fails - 1))
         self._streak += 1
         self._last_error = error
+        if not self._failing:
+            self._failing_since = now
+        self._failing = self._failing | {job.symbol}
         wait = min(WAIT_MAX_S, WAIT_S * 2 ** (self._streak - 1))
         self._not_before = now + wait / 2 + self._rng.uniform(0.0, wait / 2)
         return self._not_before - now

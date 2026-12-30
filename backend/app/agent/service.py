@@ -186,7 +186,7 @@ class AgentService:
         self._waiting: dict[str, int] = {}  # each trend account: the close it was noted to wait at
         self._thread: threading.Thread | None = None
         self.pulse = Pulse()
-        self.stuck: dict[str, str] = {}  # each account the last step could not run, and why
+        self.stuck: dict[str, str] = {}  # what the last step could not run, and why
         if thread:
             self._thread = threading.Thread(target=self._loop, name="agents", daemon=True)
             self._thread.start()
@@ -479,6 +479,8 @@ class AgentService:
                 )
             except (ChartLabError, ValueError) as e:
                 logger.warning("The %s board was not made: %s", profile.value, e)
+                if not isinstance(e, TooFewBarsError):  # a new symbol: its bars come
+                    self.stuck[f"The {PROFILES[profile].label} board"] = words(e)
                 continue
             found = self._boards.get(profile.value)
             # A ticket's meta-label line is the API's (AG6): the stored board is as before it.

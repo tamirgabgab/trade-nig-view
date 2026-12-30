@@ -24,8 +24,8 @@ from app.status import (
     Monitor,
     Parts,
     ServiceOut,
-    State,
     ServicesOut,
+    State,
 )
 from app.storage.inbox import NewMessage
 
@@ -49,13 +49,22 @@ class Bench:
         self.now = NOW
         self.said: list[NewMessage] = []
         self.path = tmp_path / "status.json"
-        history = SimpleNamespace(rows=[], streak=0, last_error=None, current=None, blocked=False)
+        history = SimpleNamespace(
+            rows=[],
+            failing=0,
+            failing_since=None,
+            last_error=None,
+            current=None,
+            current_since=None,
+            retry_at=None,
+            blocked=False,
+        )
         telegram = SimpleNamespace(state="ok", last_sent=NOW - 60, last_error=None, pending=0)
         backups = SimpleNamespace(warning=None, stale=False, mirror=None)
         self.p = SimpleNamespace(
             settings=SimpleNamespace(news_poll_s=lambda: 300.0),
             offline=False,
-            history=SimpleNamespace(now=history, status=lambda: history),
+            history=SimpleNamespace(now=history, pulse=pulse(), status=lambda: history),
             news=SimpleNamespace(pulse=pulse()),
             calendar=SimpleNamespace(pulse=pulse(), failing=0),
             halts=SimpleNamespace(status=("live", "")),
@@ -63,7 +72,9 @@ class Bench:
                 pulse=pulse(),
                 snapshot=lambda: SimpleNamespace(alerts=[SimpleNamespace(active=True)]),
             ),
-            telegram=SimpleNamespace(now=telegram, pulse=pulse(), status=lambda: telegram),
+            telegram=SimpleNamespace(
+                now=telegram, pulse=pulse(), refused=False, status=lambda: telegram
+            ),
             accounts=SimpleNamespace(pulse=pulse()),
             guard=SimpleNamespace(
                 pulse=pulse(), state=lambda: SimpleNamespace(checked=date(2026, 12, 29))
@@ -188,18 +199,77 @@ def test_a_failed_turn_says_why_without_a_key(bench: Bench) -> None:
     assert (bench.look("news").state, bench.look("news").error) == ("working", None)
 
 
-def test_the_history_fails_after_jobs_in_a_row_not_for_one_symbol(bench: Bench) -> None:
+def _rows(**states: int) -> list[Any]:
+    return [
+        SimpleNamespace(state=state, error="No data" if state == "error" else None)
+        for state, n in states.items()
+        for _ in range(n)
+    ]
+
+
+def test_the_history_fails_for_symbols_in_a_row_not_for_one(bench: Bench) -> None:
     now = bench.p.history.now
-    now.rows = [SimpleNamespace(error="No data for OLD"), SimpleNamespace(error=None)]
-    now.streak = 2
+    now.rows, now.failing = _rows(error=2, done=9), 2
     row = bench.look("history")
     assert (row.state, row.detail) == (
         "working",
-        "Everything asked for is here; 1 symbol could not be read",
+        "Everything asked for is here; 2 symbols could not be read",
     )
-    now.streak, now.last_error = 3, "Read timed out"
+    now.failing, now.last_error, now.retry_at = 3, "Read timed out", NOW + 60
     row = bench.look("history")
-    assert (row.state, row.error) == ("failed", "Read timed out")
+    assert (row.state, row.error, row.next) == ("failed", "Read timed out", NOW + 60)
+
+
+def test_the_history_says_what_waits_and_what_is_paused(bench: Bench) -> None:
+    now = bench.p.history.now
+    now.rows, now.retry_at = _rows(queued=200, done=3), NOW + 300
+    row = bench.look("history")
+    assert (row.state, row.detail, row.next) == ("waiting", "200 symbols to go", NOW + 300)
+    # One failed and the provider is asked no more: past ten minutes it is a fault.
+    now.failing, now.failing_since = 1, NOW - TURN_S
+    assert bench.look("history").state == "waiting"
+    now.failing_since -= 1
+    assert bench.look("history").state == "failed"
+    now.failing, now.failing_since = 0, None
+    now.rows = _rows(idle=5, done=3)
+    assert bench.look("history").detail == "The daily bars are here; the intraday ones are paused"
+
+
+def test_the_history_that_hangs_or_crashes_is_a_fault(bench: Bench) -> None:
+    now = bench.p.history.now
+    now.current, now.current_since = SimpleNamespace(symbol="AAPL"), NOW - 60
+    assert bench.look("history").state == "working"
+    now.current_since = NOW - LONG_S - 1
+    bench.monitor._awake = NOW - WEEK  # pyright: ignore[reportPrivateUsage]
+    assert (bench.look("history").state, bench.look("history").last) == ("late", NOW - LONG_S - 1)
+    now.current = None
+    bench.p.history.pulse = pulse(NOW, "database is locked")
+    assert (bench.look("history").state, bench.look("history").error) == (
+        "failed",
+        "database is locked",
+    )
+
+
+def test_one_message_telegram_lost_is_no_fault(bench: Bench) -> None:
+    now = bench.p.telegram.now
+    now.state, now.last_error = "error", "Telegram did not answer"
+    row = bench.look("telegram")
+    assert (row.state, row.detail) == (
+        "working",
+        "The last message was lost: Telegram did not answer",
+    )
+    bench.p.telegram.refused = True  # the token or the chat: no message can go
+    assert bench.look("telegram").state == "failed"
+    bench.p.telegram.refused, now.pending = False, 1
+    assert bench.look("telegram").state == "failed"
+
+
+def test_a_fault_from_before_the_sleep_is_not_told_on_waking(bench: Bench) -> None:
+    bench.p.news.pulse = pulse(NOW, "no route")
+    bench.monitor.look()
+    bench.now += 8 * 3600
+    assert bench.look("news").since == bench.now
+    assert bench.said == []
 
 
 def test_the_alerts_wait_while_none_is_active(bench: Bench) -> None:

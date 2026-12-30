@@ -156,6 +156,22 @@ def drain(queue: BackfillQueue, limit: int = 500) -> float | None:
     raise AssertionError("the queue never ran dry")
 
 
+def test_the_status_counts_the_symbols_that_fail_not_their_retries(world: World) -> None:
+    queue = world.queue()
+    fail_twice(world, queue)
+    status = queue.status()
+    assert (status.failing, status.failing_since) == (2, NOW)
+    assert status.last_error == status.rows[1].error
+    world.yahoo.fail = None
+    queue._on_job = None  # pyright: ignore[reportPrivateUsage]
+    queue._service.paused = lambda info, base: False  # pyright: ignore
+    for _ in range(3):
+        world.clock.now += 600
+        queue.step()
+    status = queue.status()
+    assert (status.failing, status.failing_since, status.current_since) == (0, None, None)
+
+
 # ---------------------------------------------------------------- the order
 
 

@@ -537,6 +537,20 @@ def test_a_few_failed_symbols_are_no_fault_of_the_refresh_and_most_are(tmp_path:
     assert (gone.failing, gone.pulse.error) == (1, None)
 
 
+def test_the_one_stock_among_funds_that_fails_is_no_fault(tmp_path: Path) -> None:
+    """Yahoo is asked for the stocks alone: one of one is not the source."""
+    funds = [stock(s, "etf", "NYSE Arca") for s in ("SPY", "QQQ", "IWM")]
+    fakes = _Fakes()
+
+    def none(info: SymbolInfo) -> list[Report]:
+        raise RuntimeError(f"No earnings of {info.symbol}")
+
+    fakes.earnings = none  # pyright: ignore[reportAttributeAccessIssue]
+    refresher = _refresher(tmp_path, fakes, [stock(), *funds])
+    refresher.refresh()
+    assert (refresher.failing, refresher.pulse.error) == (1, None)
+
+
 def test_a_yahoo_date_that_moved_is_replaced_even_once_past(tmp_path: Path) -> None:
     cache = EventCache(tmp_path / "bars.db")
     old = [Report(date(2026, 7, 30), "after_close"), Report(date(2026, 10, 28), "unknown", True)]

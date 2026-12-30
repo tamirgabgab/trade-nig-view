@@ -419,6 +419,20 @@ def test_update_now_is_the_step_and_the_board_is_stored(
     assert stored["board"]["model"] == "Position — v2 · long+short"
 
 
+def test_a_board_that_cannot_be_made_is_named(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*args: Any, **kwargs: Any) -> Any:
+        raise ValueError("The strategy file cannot be read")
+
+    _open(api)
+    service = _service(api, clock)
+    clock.now = _at(_closes(date(2026, 11, 2), date(2026, 11, 2))[0] + acc.FINAL_S)
+    monkeypatch.setattr(service_module, "get_recommendations", broken)
+    assert service.step().boards == 0
+    assert service.stuck == {"The Position board": "The strategy file cannot be read"}
+
+
 def test_shekels_and_late_by_hand() -> None:
     e0, x0, et, xt = 30_000.0, 3.5, 33_000.0, 3.3
     trading, dollar = acc.parts(e0, x0, et, xt)

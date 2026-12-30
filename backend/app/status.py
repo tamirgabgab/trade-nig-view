@@ -19,6 +19,7 @@ import json
 import logging
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
@@ -55,8 +56,8 @@ ASLEEP_S = 300.0
 TURN_S = 600.0
 #: An accounts' step walks models, the calendar's first pass reads every watchlist symbol.
 LONG_S = 2 * 3600.0
-#: The history's jobs that fail one after the other before it is the provider or the network.
-STREAK = 3
+#: The symbols whose history fails one after the other before it is the provider or the network.
+MANY = 3
 
 ServiceId = Literal[
     "history",
@@ -156,19 +157,35 @@ def _stream(state: str, detail: str, now: float, told: str) -> Found:
     return Found("waiting", "Connecting")
 
 
-def _history(p: Parts, now: float, awake: float) -> Found:
-    del awake
+def _history(p: Parts, now: float, awake: float) -> Found:  # noqa: PLR0911 - a state a line
     if p.offline:
         return Found("off", OFFLINE)
-    s = p.history.status()
-    errors = sum(r.error is not None for r in s.rows)
-    beside = f"; {plural(errors, 'symbol')} could not be read" if errors else ""
-    if s.streak >= STREAK:
-        return Found("failed", f"The last {s.streak} downloads failed", error=s.last_error)
+    s, pulse = p.history.status(), p.history.pulse
+    if pulse.error is not None:  # the queue's own: a full disk, a locked app.db
+        return Found("failed", "", pulse.worked, error=pulse.error)
+    states = Counter(r.state for r in s.rows)
+    # A provider that does not answer is asked no more for a while, so the others only wait.
+    held = states["queued"] and s.failing_since is not None and now - s.failing_since > TURN_S
+    if s.failing >= MANY or held:
+        detail = f"{plural(s.failing, 'symbol')} failed, and none was read since"
+        return Found("failed", detail, None, s.retry_at, s.last_error)
+    bad = states["error"]
+    beside = f"; {plural(bad, 'symbol')} could not be read" if bad else ""
     if s.current is not None:
-        return Found("working", f"Downloading {s.current.symbol}{beside}", now)
+        what = f"Downloading {s.current.symbol}{beside}"
+        if now - max(s.current_since or 0.0, awake) > LONG_S:
+            return Found("late", what, s.current_since)
+        return Found("working", what, now)
     if s.blocked:
         return Found("waiting", "Another process downloads (scripts/backfill)")
+    if states["queued"]:
+        return Found(
+            "waiting", f"{plural(states['queued'], 'symbol')} to go{beside}", None, s.retry_at
+        )
+    if states["idle"]:
+        return Found(
+            "working", f"The daily bars are here; the intraday ones are paused{beside}", now
+        )
     return Found("working", f"Everything asked for is here{beside}", now)
 
 
@@ -186,7 +203,10 @@ def _telegram(p: Parts, now: float, awake: float) -> Found:
         waits += ", in the quiet hours"
     turn = beat(p.telegram.pulse, now, awake, TURN_S, waits)
     if turn.state in ("working", "waiting") and s.state == "error":
-        return Found("failed", waits, s.last_sent, error=s.last_error)
+        # One message lost is told, and is no fault: nothing waits, and the next one may go.
+        if s.pending or p.telegram.refused:
+            return Found("failed", waits, s.last_sent, error=s.last_error)
+        return Found(turn.state, f"The last message was lost: {s.last_error}", s.last_sent)
     return Found(turn.state, turn.detail, s.last_sent, error=turn.error)
 
 
@@ -446,6 +466,8 @@ class Monitor:
             now = self._clock()
             if now - self._looked > ASLEEP_S:
                 self._awake = now
+                # Nor did a fault hold while it slept.
+                self._since = dict.fromkeys(self._since, now)
             self._looked = now
             services = [self._one(s, now) for s in SERVICES]
             self.attention = sum(s.state in FAULTS for s in services)
