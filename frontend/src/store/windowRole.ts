@@ -11,7 +11,9 @@ export function roleOf(search: string): WindowRole {
   return role === 'page' || role === 'follow' ? role : 'main';
 }
 
-export const windowRole = roleOf(window.location.search);
+/** The main one outside a browser too: the e2e tests read the stores in Node. */
+export const windowRole: WindowRole =
+  typeof window === 'undefined' ? 'main' : roleOf(window.location.search);
 
 /** The address of a window of that role on `hash`. */
 export const windowAddress = (role: Exclude<WindowRole, 'main'>, hash: string) =>
