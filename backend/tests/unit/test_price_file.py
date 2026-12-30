@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -140,3 +140,16 @@ def test_another_unit_is_told_by_the_known_price_nearest_in_time(
     got = price_file.far(rows(f"Date,Close\n2026-11-30,{price}\n"), known)
     assert got == (None if times is None else pytest.approx(times))
     assert price_file.far(rows(f"Date,Close\n2026-11-30,{price}\n"), []) is None
+
+
+def test_the_nearest_known_price_is_found_among_many_whatever_their_order() -> None:
+    known = [(TODAY - timedelta(days=3 * n), float(n + 1)) for n in range(4000)]
+    file = [price_file.PriceRow(2, TODAY - timedelta(days=3 * n + 1), 100.0 * (n + 1))
+            for n in range(4000)]  # fmt: skip
+    assert price_file.far(file, known) == pytest.approx(100)
+    assert price_file.far([price_file.PriceRow(2, date(1990, 1, 1), 4000.0)], known) is None
+
+
+def test_a_file_that_is_no_table_is_refused_at_once() -> None:
+    with pytest.raises(LedgerError, match="columns"):
+        price_file.read(b"{" + b"1," * 200_000 + b"}\n")

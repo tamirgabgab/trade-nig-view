@@ -312,9 +312,10 @@ def test_without_a_dollar_rate_what_was_told_of_stays(
     def none(_: object) -> None:
         raise DataUnavailableError("The Bank of Israel does not answer")
 
-    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", none)
-    _settings(client, warn_holding_pct=100)  # with a rate, the holding would be back below it
-    assert _check(client) == 0
+    with monkeypatch.context() as patch:
+        patch.setattr("app.api.ledger_performance.official_usd_ils", none)
+        _settings(client, warn_holding_pct=100)  # with a rate, the holding would be back below it
+        assert _check(client) == 0
     assert _rule(client, "holding")["told"] == SESSION.isoformat()
 
 

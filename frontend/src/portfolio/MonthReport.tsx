@@ -87,7 +87,7 @@ export function MonthReport({
   accounts,
   currency,
   worth,
-  apartment,
+  notes,
   goals,
   onDone,
 }: {
@@ -98,8 +98,8 @@ export function MonthReport({
   accounts: readonly LedgerAccount[];
   currency: LedgerCurrency;
   worth: LedgerNetWorth | undefined;
-  /** Which apartment is in the net worth, or why none is; null: none was asked for. */
-  apartment: string | null;
+  /** What is in the net worth and what is not: the apartment, the employer's shares. */
+  notes: readonly string[];
   goals: LedgerGoals | undefined;
   onDone: () => void;
 }) {
@@ -112,20 +112,25 @@ export function MonthReport({
 
   const at = worth === undefined ? -1 : worth.days.findLastIndex((d) => d <= data.end);
   const before = worth === undefined ? -1 : worth.days.findLastIndex((d) => d < data.start);
-  const worthRows =
+  // Before the first day of the portfolio nothing here has a value: only the portfolio had none.
+  const others = worth?.parts.some((p) => p.group !== 'portfolio') === true;
+  const worthRows: (readonly [string, number | null, number])[] =
     has('worth') && worth !== undefined && at >= 0
       ? [
           ...worth.parts
             .filter((p) => (p.values[at] ?? 0) !== 0 || (p.values[before] ?? 0) !== 0)
-            .map((p): [string, number, number] => [
-              GROUPS[p.group].name,
-              before < 0 ? 0 : (p.values[before] ?? 0),
-              p.values[at] ?? 0,
-            ]),
-          ['Net worth', before < 0 ? 0 : totalOn(worth, before), totalOn(worth, at)] satisfies [
-            string,
-            number,
-            number,
+            .map(
+              (p) =>
+                [
+                  GROUPS[p.group].name,
+                  before < 0 ? (p.group === 'portfolio' ? 0 : null) : (p.values[before] ?? 0),
+                  p.values[at] ?? 0,
+                ] as const,
+            ),
+          [
+            'Net worth',
+            before < 0 ? (others ? null : 0) : totalOn(worth, before),
+            totalOn(worth, at),
           ],
         ]
       : [];
@@ -205,7 +210,7 @@ export function MonthReport({
       {worthRows.length > 0 && (
         <section className={paper.flow}>
           <h2>Net worth (₪)</h2>
-          {apartment !== null && <p>{apartment}</p>}
+          {notes.length > 0 && <p>{notes.join(' ')}</p>}
           <Table
             label="Net worth"
             head={['', 'Before the month', data.over ? 'At its end' : 'Today', 'Change']}
@@ -213,7 +218,7 @@ export function MonthReport({
               name,
               money(was, 'ILS'),
               money(now, 'ILS'),
-              gainMoney(now - was, 'ILS'),
+              gainMoney(was === null ? null : now - was, 'ILS'),
             ])}
           />
         </section>

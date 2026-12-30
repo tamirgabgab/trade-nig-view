@@ -125,6 +125,38 @@ def test_a_dollar_with_no_rate_at_all_is_never_a_shekel(
     assert codes() == {422}
 
 
+SHEKELS = (
+    "allocation allocation/days risk var stress income start costs tax-papers sales "
+    "overview if-sold goals performance decisions"
+)
+
+
+def test_every_page_in_shekels_refuses_a_dollar_with_no_rate(
+    rich_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DH9: seven of them counted a dollar as a shekel, with only a warning beside it."""
+
+    def none(_: object) -> None:
+        raise DataUnavailableError("offline")
+
+    monkeypatch.setattr(ledger_performance, "official_usd_ils", none)
+
+    def codes() -> dict[str, int]:
+        return {p: rich_client.get(f"/api/ledger/{p}").status_code for p in SHEKELS.split()}
+
+    bank = account(rich_client, "Bank")
+    add(rich_client, bank, "2026-03-01", "deposit", amount=1000)
+    add(rich_client, bank, "2026-03-02", "buy", symbol="NOBARS", units=2, amount=100)
+    add(rich_client, bank, "2026-04-02", "sell", symbol="NOBARS", units=1, amount=60)
+    assert codes() == dict.fromkeys(SHEKELS.split(), 200)
+    broker = account(rich_client, "Broker")
+    add(rich_client, broker, "2026-03-01", "deposit", amount=1000, currency="USD")
+    buy = {"symbol": "NOBARS2", "units": 2, "currency": "USD"}
+    add(rich_client, broker, "2026-03-02", "buy", **buy, amount=100)
+    add(rich_client, broker, "2026-04-02", "sell", **buy, amount=160)
+    assert codes() == dict.fromkeys(SHEKELS.split(), 422)
+
+
 @pytest.mark.parametrize("currency", ["ILS", "USD"])
 def test_a_period_from_the_start_counts_the_benchmark_as_its_line_does(
     rich_client: TestClient, currency: str

@@ -8,8 +8,9 @@ import type { SidebarTab } from './uiStore.ts';
 
 /**
  * The windows of the app on one browser talk over a BroadcastChannel (DH7, ADR 0297): what the main
- * window's chart shows, the time under its crosshair, a symbol clicked in a page's window, and a
- * symbol whose drawings were saved. Nothing goes through the server; no amount and no holding.
+ * window's chart shows, the time under its crosshair, a symbol clicked in a page's window, a symbol
+ * whose drawings were saved, and that the settings or the ledger changed, which each window then
+ * reads again itself (DH9). No amount and no holding is said.
  *
  * The main window holds a Web Lock for as long as it is open, so the others learn that it closed,
  * however it did. Of several, the first opened is the main one, and the next takes over from it.
@@ -29,7 +30,9 @@ export type Message =
   | { kind: 'main'; symbol: string; interval: Interval }
   | { kind: 'hover'; span: Span | null }
   | { kind: 'chart'; symbol: string; place: ChartPlace }
-  | { kind: 'drawings'; symbol: string };
+  | { kind: 'drawings'; symbol: string }
+  | { kind: 'settings' }
+  | { kind: 'ledger' };
 
 /** What the main window's chart shows; null: none is open. The main window's own is null too. */
 export const useMainWindow = create<{ main: { symbol: string; interval: Interval } | null }>()(

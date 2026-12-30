@@ -22357,9 +22357,9 @@ export interface components {
             commissions: number;
             /**
              * Conversions
-             * @description Their commissions, and against the Bank of Israel's rate (below 0: better than it); null: no rate is known
+             * @description Their commissions, and against the Bank of Israel's rate (below 0: better than it)
              */
-            conversions: number | null;
+            conversions: number;
             /** Account Fees */
             account_fees: number;
             /**

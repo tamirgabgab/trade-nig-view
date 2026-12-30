@@ -235,6 +235,7 @@ def portfolio_risk(
     """VaR and ES of today's positions in shekels, each holding's part, the rules against their
     thresholds, the US assets and the idle cash."""
     today = Today(store, universe, service, macro)
+    today.need_dollar()
     got, us, state = _risk(today, settings), _us_assets(today, store), _state(request)
     limits, values = _limits(settings.portfolio), _numbers(today, store, got, us)
     checks: list[LedgerCheck] = []

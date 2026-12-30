@@ -78,6 +78,7 @@ const WORTH: LedgerNetWorth = {
   warnings: [],
 };
 const GOALS = { goals: [], accounts: [], warnings: [] } as unknown as LedgerGoals;
+const NO_AWARDS = { awards: [], warnings: [] };
 
 const asked: URL[] = [];
 const printer = vi.fn();
@@ -92,6 +93,7 @@ beforeEach(() => {
     },
     '/api/ledger/net-worth': { body: WORTH },
     '/api/ledger/goals': { body: GOALS },
+    '/api/ledger/employer': { body: NO_AWARDS },
   });
 });
 afterEach(() => {
@@ -191,6 +193,7 @@ it('says on paper which apartment is in the net worth, and what is not counted i
   stubApi({
     '/api/ledger/month': { body: REPORT },
     '/api/ledger/goals': { body: GOALS },
+    '/api/ledger/employer': { body: NO_AWARDS },
     '/api/ledger/net-worth': { body: { ...WORTH, warnings: ['Boat: no rate, not counted'] } },
     // Its scenario cannot be read, so the net worth is without it.
     '/api/planner/scenarios': {
@@ -217,8 +220,74 @@ it('says why a month could not be read, and prints nothing', async () => {
     '/api/ledger/month': { status: 422, body: { detail: 'No dollar rate' } },
     '/api/ledger/net-worth': { body: WORTH },
     '/api/ledger/goals': { body: GOALS },
+    '/api/ledger/employer': { body: NO_AWARDS },
   });
   show();
   expect(await screen.findByText(/No dollar rate/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Print' })).toBeDisabled();
+});
+
+const worthRow = (r: number) =>
+  [...(sheet().getByLabelText('Net worth').querySelectorAll('tbody tr')[r]?.children ?? [])].map(
+    (c) => c.textContent,
+  );
+
+it('says that the employer’s vested shares are not in the net worth (DH9)', async () => {
+  stubApi({
+    '/api/ledger/month': { body: REPORT },
+    '/api/ledger/net-worth': { body: WORTH },
+    '/api/ledger/goals': { body: GOALS },
+    '/api/ledger/employer': { body: { ...NO_AWARDS, awards: [{ symbol: 'NVDA' }] } },
+  });
+  show();
+  await print();
+  expect(sheet().getByText(/Without the employer’s vested shares/)).toBeInTheDocument();
+});
+
+it('does not count what was owned before the portfolio’s first month as its change (DH9)', async () => {
+  const parts: LedgerNetWorth['parts'] = [
+    { group: 'portfolio', values: [1250] },
+    { group: 'vehicle', values: [5000] },
+  ];
+  stubApi({
+    '/api/ledger/month': { body: REPORT },
+    '/api/ledger/net-worth': { body: { ...WORTH, days: [`${LAST}-05`], parts } },
+    '/api/ledger/goals': { body: GOALS },
+    '/api/ledger/employer': { body: NO_AWARDS },
+  });
+  show();
+  await print();
+  expect(worthRow(0).slice(1)).toEqual(['₪0.00', '₪1,250.00', '+₪1,250.00']);
+  expect(worthRow(1).slice(1)).toEqual(['—', '₪5,000.00', '—']);
+  expect(worthRow(2).slice(1)).toEqual(['—', '₪6,250.00', '—']);
+});
+
+it('waits for the numbers to be read again after a change of the ledger (DH9)', async () => {
+  let answer: () => void = () => undefined;
+  let reads = 0;
+  stubApi({
+    '/api/ledger/month': () => {
+      reads += 1;
+      if (reads === 1) return jsonResponse(REPORT);
+      return new Promise<Response>((done) => {
+        answer = () => {
+          done(jsonResponse(REPORT));
+        };
+      });
+    },
+    '/api/ledger/net-worth': { body: WORTH },
+    '/api/ledger/goals': { body: GOALS },
+    '/api/ledger/employer': { body: NO_AWARDS },
+  });
+  const { client } = show();
+  expect(await screen.findByRole('button', { name: 'Print' })).toBeEnabled();
+  act(() => {
+    void client.invalidateQueries();
+  });
+  expect(await screen.findByRole('button', { name: 'Reading the month…' })).toBeDisabled();
+  await waitFor(() => {
+    expect(reads).toBe(2);
+  });
+  answer();
+  expect(await screen.findByRole('button', { name: 'Print' })).toBeEnabled();
 });

@@ -474,3 +474,18 @@ def test_a_text_of_its_own_waits_for_the_morning_and_goes_once(tmp_path: Path) -
     for _ in range(3):
         w.notifier.step()
     assert w.fake.texts() == ["ChartLab: a portfolio rule was crossed."]
+
+
+def test_what_waits_for_the_quiet_hours_is_not_stuck(tmp_path: Path) -> None:
+    """DH9: the Status page took an alert of the night for one Telegram did not take."""
+    w = World(tmp_path, "server_error", "send_ok")
+    w.now = T0 + 13.5 * H  # 23:30
+    w.fire("AAPL crossed 200")
+    w.run()
+    assert (w.notifier.stuck, w.notifier.status().state) == (True, "error")
+    w.now = T0 + 15 * H  # 01:00
+    w.run()
+    assert (w.notifier.stuck, w.notifier.status().pending) == (False, 1)
+    w.now = T0 + 21 * H
+    assert len(w.run()) == 1
+    assert (w.notifier.stuck, w.notifier.status().state) == (False, "ok")

@@ -132,19 +132,16 @@ def test_a_basket_with_a_fee_is_known(e2e_client: TestClient) -> None:
     assert all(y["management"] > 0 for y in got["years"])
 
 
-def test_without_the_dollars_rate_no_conversion_is_judged(
+def test_with_no_dollar_rate_at_all_it_is_refused(
     e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def gone(self: MacroService, series: str) -> CachedSeries:
         raise DataUnavailableError(f"no {series}")
 
-    usd, _, _ = held(e2e_client)
-    add(e2e_client, usd, "fx", "2025-03-05", amount=100, to_currency="ILS", to_amount=360)
-    assert read(e2e_client)["years"][-2]["conversions"] is not None
+    held(e2e_client)
     monkeypatch.setattr(MacroService, "get", gone)
-    got = read(e2e_client)
-    assert {y["conversions"] for y in got["years"]} == {None}
-    assert "Conversions are left out: there is no rate to set them against" in got["warnings"]
+    got = e2e_client.get("/api/ledger/costs")
+    assert (got.status_code, "No Bank of Israel dollar rate" in got.text) == (422, True)
 
 
 def test_the_tax_of_interest_is_no_tax_on_sales(e2e_client: TestClient) -> None:

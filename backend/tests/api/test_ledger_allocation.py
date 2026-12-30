@@ -574,9 +574,36 @@ def test_an_announced_dividend_is_expected_until_it_is_paid_or_in_the_ledger(
     _add(client, a, **dividend, day=day(5).isoformat())
     assert expected() == [(day(-10).isoformat(), 10), coming]
     assert _get(client, "income?fetch=false")["months"] == []
+    # A row stands for one announced dividend: the one paid nearest to its day (DH9).
     _add(client, a, **dividend, day=day(-1).isoformat())
+    assert expected() == [(day(-10).isoformat(), 10), coming]
+    _add(client, a, **dividend, day=now.isoformat())
     assert expected() == [coming]
-    assert len(_get(client, "income?fetch=false")["months"]) == 1
+    got = _get(client, "income?fetch=false")
+    assert sum(m["gross"] > 0 for m in got["months"]) == len(got["months"]) > 0
+    assert any(
+        w.startswith("1 payment of dividends or interest typed ahead") for w in got["warnings"]
+    )
+
+
+def test_a_dividend_typed_in_one_account_leaves_the_others_expected(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = israel_today()
+    ex, pay = now - timedelta(days=5), now + timedelta(days=2)
+
+    def events(*_: object) -> list[CalendarEvent]:
+        return [CalendarEvent(ex, "dividend", "alpaca", "AAA", "", amount=1.0, pay_date=pay)]
+
+    monkeypatch.setattr("app.data.calendar_events.CalendarStore.events", events)
+    first, second = _account(client, name="One"), _account(client, name="Two")
+    for account, units in ((first, 10), (second, 3)):
+        day = (now - timedelta(days=30)).isoformat()
+        _add(client, account, kind="opening_lot", currency="USD", symbol="AAA", units=units,
+             amount=100, day=day)  # fmt: skip
+    paid = {"kind": "dividend", "currency": "USD", "symbol": "AAA", "amount": 10}
+    _add(client, first, **paid, day=now.isoformat())
+    assert [e["units"] for e in _get(client, "income?fetch=false")["expected"]] == [3]
 
 
 def test_the_allocation_by_day_is_refused_with_no_dollar_rate(

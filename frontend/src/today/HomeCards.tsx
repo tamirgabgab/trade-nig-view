@@ -159,6 +159,11 @@ function ValueChart() {
         drawdown={false}
         controls={false}
       />
+      {past.length < data.days.length && (
+        <p className={styles.muted}>
+          The value above counts a transaction typed ahead; the chart ends today.
+        </p>
+      )}
     </>
   );
 }

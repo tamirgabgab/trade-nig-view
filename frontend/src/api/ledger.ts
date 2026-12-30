@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
+import { post } from '../store/windowLink.ts';
 import {
   apiDelete,
   apiGet,
@@ -137,6 +138,8 @@ function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>, scope?: { id: strin
     mutationFn: fn,
     ...(scope && { scope }),
     onSettled: settled(() => {
+      post({ kind: 'ledger' });
+      void client.invalidateQueries({ queryKey: ['today'] }); // its rows of the portfolio (DH9)
       for (const heavy of HEAVY) {
         void client.invalidateQueries({ queryKey: [...LEDGER_KEY, heavy] });
       }

@@ -7,6 +7,7 @@ user says it for each file, and :func:`far` finds a unit that does not fit what 
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -145,9 +146,11 @@ def parse(
 def far(rows: Sequence[PriceRow], known: Sequence[tuple[date, float]]) -> float | None:
     """How many times the ``known`` price nearest in time the file's prices are, when that is
     :data:`FAR` or more, or as much under it; None: they fit, or nothing is known."""
+    held = sorted(known)
 
     def nearest(day: date) -> float:
-        return min(known, key=lambda k: abs((k[0] - day).days))[1]
+        at = bisect_left(held, day, key=lambda k: k[0])
+        return min(held[max(at - 1, 0) : at + 1], key=lambda k: abs((k[0] - day).days))[1]
 
     times = [
         r.price / nearest(r.day)

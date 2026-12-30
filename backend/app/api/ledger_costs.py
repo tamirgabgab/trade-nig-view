@@ -41,9 +41,9 @@ class LedgerCostYear(BaseModel):
     start: date = Field(description="Its first day with anything held")
     end: date
     commissions: float
-    conversions: float | None = Field(
+    conversions: float = Field(
         description="Their commissions, and against the Bank of Israel's rate (below 0: better "
-        "than it); null: no rate is known"
+        "than it)"
     )
     account_fees: float
     fund_fees: float = Field(description="Inside the prices of the funds held directly")
@@ -88,6 +88,7 @@ def portfolio_costs(
     today = Today(store, universe, service, macro, israel_today())
     if not today.txns:
         return LedgerCosts()
+    today.need_dollar()
     m, days, txns = today.market, today.days, today.txns
     accounts = perf.accounts_of(today.accounts, None)
     parts = {a.id: perf.values(a, txns, days, m.price_of, m.x) for a in accounts}
@@ -124,28 +125,23 @@ def portfolio_costs(
     fees = {f.symbol: f.fee_pct / 100 for f in funds if f.fee_pct is not None}
     years = costs.by_year(days, m.x, accounts, parts, txns, fees)
     warnings = list(today.warnings)
-    if not m.known and any(t.kind == "fx" for t in txns):
-        warnings.append("Conversions are left out: there is no rate to set them against")
-    out: list[LedgerCostYear] = []
-    for y in reversed(years):
-        if not m.known:
-            y.conversions = 0.0
-        out.append(
-            LedgerCostYear(
-                year=y.start.year,
-                start=y.start,
-                end=y.end,
-                commissions=y.commissions,
-                conversions=y.conversions if m.known else None,
-                account_fees=y.account_fees,
-                fund_fees=y.fund_fees,
-                management=y.management,
-                total=y.total,
-                share_pct=None if y.share is None else 100 * y.share,
-                income_tax=earned[y.start.year],
-                sales_tax=sales.get(y.start.year, 0.0),
-            )
+    out = [
+        LedgerCostYear(
+            year=y.start.year,
+            start=y.start,
+            end=y.end,
+            commissions=y.commissions,
+            conversions=y.conversions,
+            account_fees=y.account_fees,
+            fund_fees=y.fund_fees,
+            management=y.management,
+            total=y.total,
+            share_pct=None if y.share is None else 100 * y.share,
+            income_tax=earned[y.start.year],
+            sales_tax=sales.get(y.start.year, 0.0),
         )
+        for y in reversed(years)
+    ]
     return LedgerCosts(
         years=out,
         funds=funds,

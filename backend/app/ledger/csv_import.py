@@ -65,6 +65,7 @@ KindValue = Kind | Literal["tax_refund"]
 REQUIRED: tuple[Field_, ...] = ("day", "kind")
 MAX_BYTES = 2_000_000
 MAX_ROWS = 5000
+MAX_COLUMNS = 500
 DELIMITERS = ",;\t|"
 #: How an .xlsx (a zip) and an .xls begin.
 _EXCEL = (b"PK\x03\x04", b"\xd0\xcf\x11\xe0")
@@ -253,6 +254,8 @@ def rows_of(content: bytes) -> tuple[list[list[str]], str, str]:
         raise LedgerError("This is not a CSV file: save it as CSV first") from exc
     if not rows:
         raise LedgerError("The file is empty")
+    if max(map(len, rows)) > MAX_COLUMNS:
+        raise LedgerError(f"The file has more than {MAX_COLUMNS} columns: it is not a table")
     return rows, encoding, delimiter
 
 

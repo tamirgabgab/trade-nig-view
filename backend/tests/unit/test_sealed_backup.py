@@ -148,6 +148,71 @@ def test_a_password_that_is_gone_stops_the_second_copy_and_says_so(tmp_path: Pat
     assert "BACKUP_PASSWORD" in (service.status().warning or "")
 
 
+def test_a_second_copy_that_failed_is_still_said_after_a_restart(tmp_path: Path) -> None:
+    """DH9: read from the files, since each hand-over between two backends forgets the error."""
+    _db(tmp_path / "data" / "app.db")
+    second, at = tmp_path / "second", [NOW]
+    second.mkdir()
+    mirror: list[Path | None] = [second]
+
+    def started() -> BackupService:
+        return BackupService(
+            tmp_path / "data",
+            None,
+            thread=False,
+            clock=lambda: at[0],
+            policy=lambda: Policy(mirror=mirror[0]),
+        )
+
+    assert (started().status().warning, started().status().copied) == (None, False)
+    service = started()
+    service.run("app")
+    assert (service.status().warning, service.status().copied) == (None, True)
+    at[0] = NOW + timedelta(days=1)
+    second.rename(tmp_path / "unplugged")
+    second.write_text("")  # else the copy would make the folder again
+    service.run("app")
+    assert "failed" in (service.status().warning or "")
+    assert "the folder cannot be read" in (started().status().warning or "")
+    second.unlink()
+    (tmp_path / "unplugged").rename(second)
+    assert "its newest copy is of" in (started().status().warning or "")
+    # No second folder any more: nothing of it is left to put right.
+    mirror[0] = None
+    assert (service.status().warning, started().status().warning) == (None, None)
+    mirror[0] = second
+    service.run("app")
+    assert (service.status().warning, started().status().warning) == (None, None)
+
+
+def test_a_failed_bars_copy_is_forgotten_once_none_is_asked_for(tmp_path: Path) -> None:
+    _db(tmp_path / "data" / "app.db")
+    every: list[timedelta | None] = [timedelta(days=7)]
+    service = BackupService(
+        tmp_path / "data",
+        None,
+        thread=False,
+        clock=lambda: NOW,
+        policy=lambda: Policy(bars_every=every[0]),
+    )
+    with pytest.raises(BackupError):
+        service.run("bars")  # there is no bars.db
+    assert "The last backup failed" in (service.status().warning or "")
+    every[0] = None
+    assert service.status().warning is None
+
+
+def test_a_damaged_app_db_can_be_restored_over(
+    scripts: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    made = _taken(scripts)
+    app = scripts / "data" / "app.db"
+    app.write_bytes(b"not a database" * 100)
+    assert _cli("restore", "--from", made.path.name, "--yes") == 0
+    assert _rows(app) == 3
+    assert "app.db cannot be read" in capsys.readouterr().out
+
+
 def test_a_copy_that_does_not_open_again_is_no_copy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

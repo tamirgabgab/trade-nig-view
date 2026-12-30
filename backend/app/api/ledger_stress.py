@@ -256,6 +256,7 @@ def portfolio_stress(
     shock of SPY, the dollar or both, the likeliest way to lose ``loss`` over ``over``, and the
     hedge of least variance."""
     today = Today(store, universe, service, macro)
+    today.need_dollar()
     if (start is None) != (end is None):
         raise LedgerRefusedError("A period needs both its days")
     if start is not None and end is not None and not start < end <= today.day:

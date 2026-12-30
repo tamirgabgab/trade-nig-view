@@ -77,9 +77,11 @@ MACRO_FILE = CONFIG / "us_macro_events.toml"
 AHEAD = timedelta(days=400)
 """Asked of Alpaca past today: the dividends and splits already declared."""
 RETRY_S = 3600.0
+"""A source that failed is asked again after this long, not at every pass."""
+SOON_S = 300.0
+"""The first time none answers: the computer woke, or signed in, before its network did."""
 #: The symbols a source fails before it is the source.
 MANY = 3
-"""A source that failed is asked again after this long, not at every pass."""
 POLL_S = 60.0
 
 
@@ -405,13 +407,18 @@ class CalendarRefresher:
                     self._cache.mark(info.symbol, source, today)
         # A few symbols' failures are their own. All of them, or most of a source's from
         # ``MANY`` on, are the source's or the network's.
-        asked_of = [(i.symbol, source) for i in seen.values() for source in self._sources(i)]
+        asked_of: list[tuple[str, Source]] = [
+            (i.symbol, source) for i in seen.values() for source in self._sources(i)
+        ]
         failed = [pair for pair in asked_of if pair in self._failed]
         self.failing = len({symbol for symbol, _ in failed})
         every, bad = (Counter(source for _, source in pairs) for pairs in (asked_of, failed))
         down = len(failed) == len(asked_of) or any(
             n >= MANY and 2 * n > every[source] for source, n in bad.items()
         )
+        if failed and down and self.pulse.error is None:
+            for pair in failed:
+                self._failed[pair] -= RETRY_S - SOON_S
         self.pulse.end(self._error if failed and down else None)
 
     def _read(self, info: SymbolInfo, source: Source, today: date) -> None:

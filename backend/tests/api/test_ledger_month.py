@@ -96,7 +96,13 @@ def test_an_account_alone_and_a_row_typed_ahead(rich_client: TestClient) -> None
     bank = {"month": "2026-11", "account_id": ids["Bank"]}
     before = ok(rich_client, "month", **bank)
     rich.add(rich_client, ids["Bank"], "2026-11-28", "deposit", amount=9_000)
-    assert ok(rich_client, "month", **bank) == before
+    after = ok(rich_client, "month", **bank)
+    # Not counted, and the report says so (DH9): the page's own value counts it.
+    said = (
+        "1 transaction typed ahead of today: counted in the value at the top of the page, not here"
+    )
+    assert after.pop("warnings") == [*before.pop("warnings"), said]
+    assert after == before
     assert before["transactions"] == []
     assert {x["name"] for x in before["lines"] if x["kind"] == "holding"} == {
         "AAPL", "TEVA.TA", "XLF", "PRIV", "LOST", "JPM",

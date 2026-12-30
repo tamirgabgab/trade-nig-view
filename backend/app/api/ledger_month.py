@@ -35,6 +35,7 @@ from app.api.ledger_performance import (
     market,
     need_dollar,
 )
+from app.display import plural
 from app.ledger import decisions as dec
 from app.ledger import performance as perf
 from app.ledger.book import ordered
@@ -129,5 +130,10 @@ def month_report(
         LedgerContribution(**asdict(line))
         for line in dec.contributions(parts, balances, txns, days, x, currency, a)
     ]
+    if not out.over and (ahead := sum(t.day > end for t in txns)):
+        out.warnings.append(
+            f"{plural(ahead, 'transaction')} typed ahead of today: counted in the value at the top "
+            "of the page, not here"
+        )
     out.transactions = [_out(t, universe) for t in ordered(txns) if opens <= t.day <= end]
     return out

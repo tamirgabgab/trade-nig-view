@@ -77,6 +77,8 @@ export function useNetWorth() {
     scenarios: scenarios.data ?? [],
     worth: read.data?.worth,
     bare: read.data?.bare === true,
+    /** What is here is not the last word: it is being read again, or that failed. */
+    stale: read.isFetching || read.isError,
     error: read.error ?? (read.data?.problem as Error | null | undefined) ?? null,
   };
 }

@@ -518,6 +518,7 @@ describe('Today as a home page (DH6)', () => {
     });
     renderWithQuery(<TodayPage className={undefined} />);
     const card = await screen.findByRole('group', { name: 'Portfolio' });
+    expect(await within(card).findByText(/counts a transaction typed ahead/)).toBeInTheDocument();
     // The last year by default, in shekels, against what was put in.
     const chart = () => within(card).getByRole('img');
     await within(card).findByRole('img');

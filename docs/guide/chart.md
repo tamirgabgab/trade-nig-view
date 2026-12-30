@@ -61,7 +61,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   it opens in a window of its own, to be put on another screen, and the chart stays where it was. A symbol clicked on
   that page opens on the main window's chart, and the page stays. While a replay, a drawing or a dialog is on there, the
   symbol waits for its end, and the main window says so. With no main window open it opens in its own window, as usual,
-  and so does what is of that window's chart alone (an agent's trades, a drawing that Claude proposed).
+  and so does what is of that window's chart alone (an agent's trades, a drawing that Claude proposed). The windows a page
+  opens (Alerts, the Journal, Data quality) open over that page. A setting or a transaction changed in one window is in the
+  others a moment later.
 - **A chart on a second screen:** `Ctrl+K`, **Open a chart that follows this one in a new window**
   ([below](#a-chart-that-follows)).
 
@@ -808,7 +810,7 @@ to each one.
 The bell keeps what happened, newest first, for **Keep notifications (days)** (365, Settings › Notifications), in
 `app.db`, whatever the channels say and whether or not the app was open: the **alerts** and **watchers** that fired,
 the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), the
-real portfolio's rules that were crossed (**Portfolio**: a name and a percent, no amount), a **failed backup**, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
+real portfolio's rules that were crossed (**Portfolio**: a name and a percent, no amount), a **failed backup**, a [background service](learn:guide-troubleshooting#the-status-page) that is late or does not work, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
 unread messages, also in front of the window's title; every window shows the same, a few seconds apart.
 
 - **Show:** All, or one kind.
@@ -817,7 +819,7 @@ unread messages, also in front of the window's title; every window shows the sam
   and an older alert is on [the page of its day](#a-day).
 - **A message:** its kind, its symbol, when, its words; a dot while unread. A click marks it read and goes where it
   happened: the symbol's chart (a follow-up: its Alerts tab), Agents, the Portfolio's Risk or Holdings tab, the Settings
-  section of a failed backup, or the view a toast was shown on. Undo itself stays in the toast.
+  section of a failed backup, the Status page, or the view a toast was shown on. Undo itself stays in the toast.
 
 ## Chart settings
 
@@ -1186,7 +1188,7 @@ What is, always shown (with no portfolio or goal yet, **Add an account** and **A
   portfolio's change in shekels and percent, and the holding that moved it most (by shekels; a click opens the
   **Holdings** tab). Under it a chart: **Value** (at first), the value against the money put in, or **Growth**, the
   time-weighted growth beside the S&P 500 with its dividends, both 100 on the first day shown; over **1M**, **1Y** or
-  **All**. They are [the Performance tab's](learn:guide-portfolio#value-and-returns) own numbers, and the choice is kept.
+  **All**. It ends today: a transaction typed ahead is in the value above it, and a line says so. They are [the Performance tab's](learn:guide-portfolio#value-and-returns) own numbers, and the choice is kept.
   Then the ledger's transactions added since the last look, and the holdings that moved most (**Open portfolio**). A file
   you imported is one line, **Imported 84 transactions**, with its name and account; a click on it opens its
   transactions. Claude reads the ledger only with Settings › Keys & privacy's switch on.

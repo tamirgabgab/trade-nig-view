@@ -33,10 +33,11 @@ from app.api.ledger_performance import (
     need_dollar,
 )
 from app.data.bar_service import BarService
-from app.data.calendar_events import CalendarRefresher, CalendarStore
+from app.data.calendar_events import CalendarEvent, CalendarRefresher, CalendarStore
 from app.data.issuers import Issuer
 from app.data.providers.alpaca import serves
 from app.data.universe import Universe
+from app.display import plural
 from app.errors import DataUnavailableError
 from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
@@ -388,6 +389,9 @@ class Today:
             self.warnings += [w for w in warnings if w not in self.warnings]
         self.tradable = sorted(a.id for a in chosen if _trades(a, self.txns))
 
+    def need_dollar(self) -> None:
+        need_dollar(self.market, self.txns, None, "ILS")
+
     def classify(self, symbol: str) -> tuple[str | None, str | None]:
         info = symbol_info(self.universe, symbol)
         return (None, None) if info is None else (info.type, info.sector)
@@ -568,6 +572,7 @@ def save_terms(account_id: int, body: LedgerTermsIn, store: Store) -> Response:
 def allocation(store: Store, universe: Symbols, service: Bars, macro: Macro) -> LedgerAllocation:
     """Today's allocation in every dimension, against each dimension's targets."""
     today = Today(store, universe, service, macro)
+    today.need_dollar()
     saved = store.targets()
     targets = {d: {k: v / 100 for k, v in t.weights.items()} for d, t in saved.items()}
     return LedgerAllocation(
@@ -740,10 +745,16 @@ def portfolio_income(
     """Dividends received by month, the ones the calendar expects, and the tax years
     (estimated: a summary to read, not a filing)."""
     today = Today(store, universe, service, macro)
+    today.need_dollar()
     ix, warnings = indexes(macro, today.market, settings.portfolio.tax_base)
     # A dividend typed ahead was not received yet.
     came = [t for t in today.txns if t.day <= today.day]
     months, missing = income.received(came, today.market.rate)
+    if ahead := sum(t.kind in ("dividend", "interest") for t in today.txns if t.day > today.day):
+        warnings.append(
+            f"{plural(ahead, 'payment')} of dividends or interest typed ahead of today: counted in "
+            "the tax by year, not in what was received"
+        )
     if missing:
         warnings.append(f"{missing} dollar dividends or interest with no rate are left out")
     ground = taxed(today, store, settings, ix)
@@ -812,23 +823,43 @@ def _expected(
         refresher.ask([infos[s] for s in covered])
     now = today.day
 
-    def due(symbol: str, ex: date, paid: date | None) -> float:
-        """The units the dividend is on; 0: none, or it is in the ledger already."""
-        if ex >= now:
-            return units.get(symbol, 0.0)
-        mine = [t for t in today.txns if t.symbol == symbol]
-        came = any(t.kind == "dividend" and ex <= t.day <= now for t in mine)
-        if paid is None or paid < now or came:
-            return 0.0
-        before = book.run([t for t in mine if t.day < ex], today.market.rate)
-        return sum(h.units for h in before.holdings.values())
-
-    found = calendar.events(
-        now - timedelta(days=PAID_WITHIN), now + timedelta(days=EXPECTED_DAYS), known, ["dividend"]
-    )
+    found = [
+        e
+        for e in calendar.events(
+            now - timedelta(days=PAID_WITHIN),
+            now + timedelta(days=EXPECTED_DAYS),
+            known,
+            ["dividend"],
+        )
+        if e.symbol is not None and e.amount is not None
+    ]
+    # Once the ex date has passed: each account's units before it, until a dividend is typed there.
+    left: list[tuple[CalendarEvent, dict[int, float]]] = []
+    for e in found:
+        if e.day < now:
+            mine = [t for t in today.txns if t.symbol == e.symbol and t.day < e.day]
+            held = book.run(mine, today.market.rate).holdings
+            left.append((e, {a: h.units for (a, _), h in held.items() if h.units > 0}))
+    for t in sorted(today.txns, key=lambda t: t.day):
+        if t.kind != "dividend" or t.day > now:
+            continue
+        could = [
+            (e, on)
+            for e, on in left
+            if e.symbol == t.symbol and e.day <= t.day
+            if t.account_id in on
+        ]
+        if could:  # the one paid nearest to its day, and no other
+            _, on = min(could, key=lambda x: abs((x[0].pay_date or x[0].day) - t.day))
+            del on[t.account_id]
     announced = [
-        income.Announced(e.symbol, e.day, e.pay_date, e.amount, due(e.symbol, e.day, e.pay_date))
+        income.Announced(e.symbol, e.day, e.pay_date, e.amount, units.get(e.symbol, 0.0))
         for e in found
+        if e.day >= now and e.symbol is not None and e.amount is not None
+    ] + [
+        income.Announced(e.symbol, e.day, e.pay_date, e.amount, sum(on.values()))
+        for e, on in left
+        if e.pay_date is not None and e.pay_date >= now
         if e.symbol is not None and e.amount is not None
     ]
     currency: dict[str, Currency] = {
@@ -853,6 +884,7 @@ def plan_start(
     the value, out of the mix), and the cost share: the lots' shekel cost and the cash over the
     value, so the plan taxes the real gain. A fund has no lots: its value counts as its cost."""
     today = Today(store, universe, service, macro)
+    today.need_dollar()
     picked = sorted(set(accounts) if accounts else today.tradable)
     lines = [p for p in today.lines if p.account_id in picked]
     lots = book.run(today.txns, today.market.rate).holdings

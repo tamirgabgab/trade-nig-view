@@ -452,9 +452,10 @@ def days_of(txns: Sequence[Txn], today: date | None = None) -> list[date]:
     return perf.calendar(min(days[1:], default=days[0]) - timedelta(days=1), max(days))
 
 
-def need_dollar(m: Market, txns: Sequence[Txn], parts: perf.Values, view: perf.View) -> None:
+def need_dollar(m: Market, txns: Sequence[Txn], parts: perf.Values | None, view: perf.View) -> None:
     """Refused with no Bank of Israel rate at all, unless everything is in shekels: a dollar at one
-    shekel would be nonsense (ADR 0274)."""
+    shekel would be nonsense (ADR 0274). ``parts``: what ``txns`` are worth on the days counted;
+    None: any dollar in them is one."""
     if m.known:
         return
     other = (
@@ -462,7 +463,12 @@ def need_dollar(m: Market, txns: Sequence[Txn], parts: perf.Values, view: perf.V
         for t in txns
         if t.symbol is not None
     )
-    if view == "USD" or parts.usd.any() or parts.flow_usd.any() or any(other):
+    dollars = (
+        any("USD" in (t.currency, t.to_currency) for t in txns)
+        if parts is None
+        else parts.usd.any() or parts.flow_usd.any()
+    )
+    if view == "USD" or dollars or any(other):
         raise LedgerRefusedError("No Bank of Israel dollar rate: the value in shekels needs it")
 
 

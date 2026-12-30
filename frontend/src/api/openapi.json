@@ -52301,16 +52301,9 @@
             "title": "Commissions"
           },
           "conversions": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "number",
             "title": "Conversions",
-            "description": "Their commissions, and against the Bank of Israel's rate (below 0: better than it); null: no rate is known"
+            "description": "Their commissions, and against the Bank of Israel's rate (below 0: better than it)"
           },
           "account_fees": {
             "type": "number",

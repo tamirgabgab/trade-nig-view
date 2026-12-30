@@ -175,6 +175,32 @@ def test_the_status_counts_the_symbols_that_failed_since_one_was_read(world: Wor
     assert (status.failing, status.failing_since, status.current_since) == (0, None, None)
 
 
+def test_symbols_the_providers_have_nothing_of_are_no_fault_of_the_queue(world: World) -> None:
+    """DH9: three delisted symbols made History "not working" with nothing else to download."""
+    queue = world.queue(alpaca=False)
+    world.yahoo.history = BarFrame.empty()
+    for _ in range(3):
+        world.clock.now += queue.step() or 0.0
+    status = queue.status()
+    assert sum(r.error is not None for r in status.rows) >= 2
+    assert (status.failing, status.last_error) == (0, None)
+
+
+@pytest.mark.parametrize(
+    ("error", "own"),
+    [
+        ("no news came", True),
+        ("No 1d data for OLD: yahoo: returned no data", True),
+        ("Serving cached data; refresh failed: No 1d data for OLD: yahoo: returned no data", True),
+        ("No 1d data for OLD: yahoo: returned no data; alpaca: timed out", False),
+        ("No 1d data for OLD: alpaca: paused after repeated failures", False),
+        ("Read timed out", False),
+    ],
+)
+def test_an_error_is_the_symbols_own_when_every_provider_answered(error: str, own: bool) -> None:
+    assert backfill._answered(error) is own  # pyright: ignore[reportPrivateUsage]
+
+
 # ---------------------------------------------------------------- the order
 
 

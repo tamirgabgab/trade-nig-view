@@ -10,7 +10,7 @@ service that is off (a setting, a missing key, OFFLINE) and one that nothing ask
 
 One message a fault: it is written once the fault has held ``HOLD_S`` (a short loss of the network
 is only on the dot), names every fault of that moment, and a service is named again only after it
-worked. Which were told is kept in ``status.json``, so a restart does not tell them again.
+worked as long. Which were told is kept in ``status.json``, so a restart does not tell them again.
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ from app.ledger.guard import GIVE_UP_S, GRACE_S, GuardService
 from app.notify.service import Notifier
 from app.pulse import Pulse, words
 from app.settings_live import LiveSettings
+from app.storage.backup import POLL_S as BACKUP_POLL_S
 from app.storage.backup import BackupService
 from app.storage.inbox import Link, NewMessage
 
@@ -204,7 +205,7 @@ def _telegram(p: Parts, now: float, awake: float) -> Found:
     turn = beat(p.telegram.pulse, now, awake, TURN_S, waits)
     if turn.state in ("working", "waiting") and s.state == "error":
         # One message lost is told, and is no fault: nothing waits, and the next one may go.
-        if s.pending or p.telegram.refused:
+        if p.telegram.refused or (s.pending and p.telegram.stuck):
             return Found("failed", waits, s.last_sent, error=s.last_error)
         return Found(turn.state, f"The last message was lost: {s.last_error}", s.last_sent)
     return Found(turn.state, turn.detail, s.last_sent, error=turn.error)
@@ -236,17 +237,22 @@ def _close_of(day: date) -> int:
 
 
 def _backups(p: Parts, now: float, awake: float) -> Found:
-    del now, awake  # its own clock
     s = p.backups.status()
     last, due = p.backups.last_and_next()
     at = None if last is None else last.timestamp()
+    if s.stale and now - awake <= BACKUP_POLL_S + TURN_S:  # its thread looks once an hour
+        return Found("waiting", "The daily copy is due, and is made within the hour", at)
     if s.stale:
         return Found("late", s.warning or "", at, due.timestamp())
     if s.warning is not None:
         return Found("failed", "", at, due.timestamp(), s.warning)
     if last is None:
         return Found("waiting", "No backup yet", None, due.timestamp())
-    where = "Here and in the second folder" if s.mirror is not None else "In ChartLab's folder"
+    where = "In ChartLab's folder"
+    if s.mirror is not None:
+        where = (
+            "Here and in the second folder" if s.copied else "Here, and next in the second folder"
+        )
     return Found("working", where, at, due.timestamp())
 
 
@@ -446,6 +452,7 @@ class Monitor:
         self._secrets, self._clock = secrets, clock
         self._lock = threading.Lock()
         self._since: dict[ServiceId, float] = {}  # each fault, since when
+        self._well: dict[ServiceId, float] = {}  # each that works or is off, since when
         self._told = self._read_told()
         self._awake = self._looked = clock()
         self.attention = 0  # the last look's, for the dot
@@ -508,7 +515,13 @@ class Monitor:
     # ------------------------------------------------------------------ the messages
 
     def _tell(self, services: Sequence[ServiceOut], now: float) -> None:
-        told = {s.id for s in services if s.id in self._told and s.state not in ("working", "off")}
+        for s in services:
+            if s.state in ("working", "off"):
+                self._well.setdefault(s.id, now)
+            else:
+                self._well.pop(s.id, None)
+        # A restarted service "works" until its first turn fails: only what lasts ends a fault.
+        told: set[ServiceId] = {i for i in self._told if now - self._well.get(i, now) < HOLD_S}
         # A failed backup writes its own message, at once.
         faults = [
             s

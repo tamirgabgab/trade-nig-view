@@ -165,7 +165,7 @@ class Status:
     done_days: int
     total_days: int
     free_bytes: int
-    failing: int  # the symbols still wanted that failed since a job last worked
+    failing: int  # the symbols still wanted that none answered for since a job last worked
     failing_since: float | None  # when the first of them did
     last_error: str | None  # the last of them
     current_since: float | None  # when ``current`` started
@@ -300,7 +300,8 @@ class BackfillQueue:
         self._retry_at: dict[Job, float] = {}
         self._streak = 0
         self._last_error: str | None = None
-        self._failing: set[str] = set()  # the symbols that failed since a job last worked
+        #: The symbols no provider answered for since a job last worked.
+        self._failing: set[str] = set()
         self._failing_since = 0.0
         self._current_since = 0.0
         self.pulse = Pulse()
@@ -669,13 +670,19 @@ class BackfillQueue:
         fails = self._fails[job] = self._fails.get(job, 0) + 1
         self._retry_at[job] = now + min(JOB_WAIT_MAX_S, JOB_WAIT_S * 2 ** (fails - 1))
         self._streak += 1
-        self._last_error = error
-        if not self._failing:
-            self._failing_since = now
-        self._failing = self._failing | {job.symbol}
+        self._note_failing(job.symbol, error, now)
         wait = min(WAIT_MAX_S, WAIT_S * 2 ** (self._streak - 1))
         self._not_before = now + wait / 2 + self._rng.uniform(0.0, wait / 2)
         return self._not_before - now
+
+    def _note_failing(self, symbol: str, error: str, now: float) -> None:
+        """A job of ``symbol`` failed: for the Status page, unless the reason is its own."""
+        if _answered(error):
+            return
+        self._last_error = error
+        if not self._failing:
+            self._failing_since = now
+        self._failing = self._failing | {symbol}
 
     def _next(self, state: Document, now: float) -> tuple[Job | None, float | None]:
         """(the first wanted job that may run now, when the earliest waiting one may). A job
@@ -960,6 +967,13 @@ def _refresh_error(cached: CachedBars) -> str | None:
     if not cached.stale:
         return None
     return cached.warnings[0] if cached.warnings else "the refresh failed"
+
+
+def _answered(error: str) -> bool:
+    """Whether ``error`` is the symbol's own: every provider asked answered, and had nothing of it
+    (a delisted one). ``_run``'s "no news came", or each provider's "returned no data"."""
+    said = error.rsplit("refresh failed: ", 1)[-1]
+    return said.startswith("no ") or all("returned no data" in part for part in said.split("; "))
 
 
 def _records(value: object) -> dict[str, dict[str, Any]]:

@@ -360,6 +360,7 @@ function WithApartment({ data }: { data: LedgerStress }) {
         </label>
       </div>
       <Failed error={error} />
+      {now != null && <Warnings of={worth?.warnings.filter((w) => !data.warnings.includes(w))} />}
       {bare && <p className={styles.warning}>This scenario has no apartment.</p>}
       {now != null && (
         <table className={planner.table} aria-label="Net worth after">

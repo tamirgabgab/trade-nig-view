@@ -31,7 +31,7 @@ from app.api.ledger_allocation import (
     taxed,
 )
 from app.api.ledger_decisions import DEFAULT_INDEX
-from app.api.ledger_performance import days_of, market
+from app.api.ledger_performance import days_of, market, need_dollar
 from app.ledger import after_sale as aft
 from app.ledger.bought_back import Row
 
@@ -182,6 +182,7 @@ def past_sales(
     sales = aft.sales(txns, world)
     if not sales:
         return out
+    need_dollar(m, txns, None, currency)
     out.warnings += m.warnings
     by_account = {s.account_id: [t for t in txns if t.account_id == s.account_id] for s in sales}
 

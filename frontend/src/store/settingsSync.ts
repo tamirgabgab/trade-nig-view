@@ -35,6 +35,7 @@ import { sanitizePortfolio } from './portfolioSettings.ts';
 import { sanitizeQuant } from './quantSettings.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore } from './themeStore.ts';
+import { listen, post } from './windowLink.ts';
 
 /**
  * The settings' home is one document in `app.db` (DEF0, ADR 0119); the stores keep a local copy
@@ -412,6 +413,7 @@ async function save(keepalive = false): Promise<void> {
     }
     try {
       adopt(await saveSettings(revision, overlay(synced, local, paths), keepalive));
+      post({ kind: 'settings' });
       return;
     } catch (error) {
       const folder = local.storage.backup_dir;
@@ -439,6 +441,17 @@ async function save(keepalive = false): Promise<void> {
       fromServer(overlay(latest.settings, local, paths));
     }
   }
+}
+
+/** Another window saved (DH9): its changes come here, under those not saved here yet. */
+async function reread(): Promise<void> {
+  if (revision === null || synced === null) return; // the first read is still to come
+  const latest = await fetchSettings();
+  if (latest.revision === revision) return;
+  const local = currentDocument();
+  const mine = changedPaths(synced, local);
+  adopt(latest);
+  fromServer(overlay(latest.settings, local, mine));
 }
 
 function enqueue(keepalive = false): void {
@@ -525,6 +538,10 @@ export function startSettingsSync(retryMs = [2000, 5000, 10_000, 30_000]): () =>
       }
       schedule();
     }),
+    listen((m) => {
+      // Best effort: a read that fails is mended by the next save's merge.
+      if (m.kind === 'settings') queue = queue.then(reread).catch(() => undefined);
+    }),
     useThemeStore.subscribe(schedule),
     useMyDefaults.subscribe(schedule),
     subscribeTools(schedule),
@@ -589,6 +606,7 @@ export function saveBackupDir(dir: string | null): Promise<void> {
         revision = saved.revision;
         synced = saved.settings;
         keepSavedFolder(dir);
+        post({ kind: 'settings' });
         return;
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 409)) throw error;
@@ -668,6 +686,7 @@ async function importNow(file: unknown): Promise<void> {
     saved = await saveSettings((await fetchSettings()).revision, doc);
   }
   adopt(saved);
+  post({ kind: 'settings' });
   fromServer(saved.settings);
 }
 

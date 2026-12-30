@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 
 import { GuideButton } from './GuideButton.tsx';
 import styles from './ModalShell.module.css';
+import { dialogOpened } from './openDialogs.ts';
 import { useBackCloses } from './useBackCloses.ts';
 import { restoreFocus, type OverlayAttrs } from './usePresence.ts';
 
@@ -44,6 +45,7 @@ export function ModalShell({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   useBackCloses(onClose);
+  useEffect(dialogOpened, []);
 
   useEffect(() => {
     const previous = document.activeElement;

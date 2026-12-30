@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -60,7 +61,7 @@ class Bench:
             blocked=False,
         )
         telegram = SimpleNamespace(state="ok", last_sent=NOW - 60, last_error=None, pending=0)
-        backups = SimpleNamespace(warning=None, stale=False, mirror=None)
+        backups = SimpleNamespace(warning=None, stale=False, mirror=None, copied=False)
         self.p = SimpleNamespace(
             settings=SimpleNamespace(news_poll_s=lambda: 300.0),
             offline=False,
@@ -73,7 +74,7 @@ class Bench:
                 snapshot=lambda: SimpleNamespace(alerts=[SimpleNamespace(active=True)]),
             ),
             telegram=SimpleNamespace(
-                now=telegram, pulse=pulse(), refused=False, status=lambda: telegram
+                now=telegram, pulse=pulse(), refused=False, stuck=False, status=lambda: telegram
             ),
             accounts=SimpleNamespace(pulse=pulse()),
             guard=SimpleNamespace(
@@ -261,6 +262,9 @@ def test_one_message_telegram_lost_is_no_fault(bench: Bench) -> None:
     bench.p.telegram.refused = True  # the token or the chat: no message can go
     assert bench.look("telegram").state == "failed"
     bench.p.telegram.refused, now.pending = False, 1
+    # What waits now did not fail itself: it was not tried, or waits for the quiet hours' end.
+    assert bench.look("telegram").state == "working"
+    bench.p.telegram.stuck = True
     assert bench.look("telegram").state == "failed"
 
 
@@ -293,6 +297,7 @@ def test_the_alerts_wait_while_none_is_active(bench: Bench) -> None:
 def test_telegrams_state_is_the_settings_pages(bench: Bench, state: str, shown: State) -> None:
     now = bench.p.telegram.now
     now.state, now.last_error, now.pending = state, "The bot was blocked", 2
+    bench.p.telegram.stuck = True
     row = bench.look("telegram")
     assert row.state == shown
     assert row.error == ("The bot was blocked" if shown == "failed" else None)
@@ -316,6 +321,9 @@ def test_the_portfolio_rules_are_late_when_a_session_was_not_checked(bench: Benc
 def test_the_backups_are_late_or_failed_as_settings_says(bench: Bench) -> None:
     now = bench.p.backups.now
     now.warning, now.stale = "The last backup of app.db is 3 days old", True
+    # Just awake, or just started: its thread looks once an hour.
+    assert bench.look("backups").state == "waiting"
+    bench.monitor._awake = NOW - WEEK  # pyright: ignore[reportPrivateUsage]
     row = bench.look("backups")
     assert (row.state, row.detail, row.error) == ("late", now.warning, None)
     now.warning, now.stale = "The second copy, to D:\\x, failed: gone", False
@@ -398,13 +406,26 @@ def test_a_restart_does_not_tell_the_same_fault_again(bench: Bench) -> None:
     assert len(bench.said) == 2
 
 
+def test_restarts_do_not_repeat_a_fault_of_a_service_that_starts_as_working(bench: Bench) -> None:
+    """DH9: the guard "waits for the closes" until its first step, and that was taken for well."""
+    bench.p.guard.pulse = pulse(NOW, "database is locked")
+    bench.pass_time(2 * HOLD_S)
+    for _ in range(3):
+        bench.p.guard.pulse = pulse(bench.now)
+        bench.restart()
+        assert bench.look("guard").state == "working"
+        bench.p.guard.pulse = pulse(bench.now, "database is locked")
+        bench.pass_time(2 * HOLD_S)
+    assert [m.title for m in bench.said] == ["Portfolio rules: not working"]
+
+
 def test_a_failed_backup_writes_its_own_message_and_an_old_one_is_told_here(bench: Bench) -> None:
     now = bench.p.backups.now
     now.warning = "The last backup failed: disk full"
     bench.pass_time(2 * HOLD_S)
     assert bench.said == []  # `inbox_feed.backup` said it at once
     now.warning, now.stale = "The last backup of app.db is 2 days old", True
-    bench.pass_time(2 * HOLD_S)
+    bench.pass_time(6 * HOLD_S)
     assert [m.title for m in bench.said] == ["Backups: late"]
 
 
@@ -454,3 +475,21 @@ def test_the_last_and_next_backup_follow_the_backup_hour(tmp_path: Path) -> None
     assert service.last_and_next()[1] == now[0].replace(hour=22)
     policy = Policy(mirror=None, hour=3)
     assert service.last_and_next()[1] == now[0].replace(hour=3) + timedelta(days=1)
+
+
+def test_the_news_wait_follows_a_shorter_interval(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DH9: from an hour to five minutes, the poll does not end the old hour first."""
+    monkeypatch.setattr("app.data.news_service.LOOK_S", 0.01)
+    waits, polled = [3600.0, 3600.0], threading.Event()
+
+    def poll(_: object) -> None:
+        polled.set()
+
+    poller = NewsPoller(
+        cast("Any", SimpleNamespace(poll=poll)),
+        [],
+        lambda: waits.pop() if waits else 0.05,
+    )
+    poller.start()
+    assert polled.wait(5.0)
+    poller.stop()

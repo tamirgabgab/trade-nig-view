@@ -352,6 +352,7 @@ class Notifier:
         self._thread: threading.Thread | None = None
         self.pulse = Pulse()
         self.refused = False  # the last error is the bot's or the chat's: nothing can be sent
+        self.stuck = False  # the last try failed, and its message is tried again
 
     # ------------------------------------------------------------ the alerts' side
 
@@ -518,7 +519,9 @@ class Notifier:
                 self._outbox.mark([head.id], "stale", error="Not sent in time")
                 rows.pop(0)
                 continue
-            if quiet_end(now, n, zone) is not None or now < self._retry_at:
+            quiet = quiet_end(now, n, zone) is not None
+            self.stuck = self.stuck and not quiet  # then it waits for the hours, not for Telegram
+            if quiet or now < self._retry_at:
                 return False
             if not self._breaker.allow():
                 return False
@@ -617,13 +620,14 @@ class Notifier:
         self._outbox.put(**values)
         self._breaker.record_success()
         self._error = None
-        self.refused = False
+        self.refused = self.stuck = False
         return True
 
     def _failed(self, e: TelegramError, ids: list[int], attempts: int, now: float) -> bool:
         message = str(e)
         self._error = message
         self.refused = e.kind in ("auth", "chat")
+        self.stuck = e.kind not in ("bad", "unknown")
         self._outbox.put(last_error=message)
         logger.warning("Telegram: %s", message)
         if e.kind == "bad":
@@ -690,5 +694,5 @@ class Notifier:
             self._outbox.put(last_error=self._error)
             raise TelegramRefusedError(str(e)) from None
         self._error = None
-        self.refused = False
+        self.refused = self.stuck = False
         self._outbox.put(last_sent=str(self._clock()), last_error="")

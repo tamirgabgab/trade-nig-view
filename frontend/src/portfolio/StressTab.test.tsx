@@ -240,12 +240,14 @@ test('a stand-in is changed, and goes back to the suggestion', async () => {
 
 test('net worth after each: the apartment moves by the typed percent alone', async () => {
   const user = userEvent.setup();
-  stub();
+  stub(DATA, [], { ...WORTH, warnings: ['Boat: no rate, not counted'] });
   renderWithQuery(<StressTab />);
   await user.selectOptions(
     await screen.findByRole('combobox', { name: 'Apartment' }),
     'The Planner’s Apartment tab',
   );
+  // What the net worth leaves out is said beside it (DH9).
+  expect(await screen.findByText(/Boat: no rate, not counted/)).toBeVisible();
   // 1,000,000 less 600,000 of mortgage, beside the portfolio's 1,000 and a loan of 200 (DH4).
   await screen.findByRole('table', { name: 'Net worth after' });
   const after = table('Net worth after');

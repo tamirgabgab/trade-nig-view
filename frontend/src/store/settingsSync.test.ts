@@ -181,6 +181,52 @@ describe('settings sync (DEF0)', () => {
     expect(server.puts).toEqual([]);
   });
 
+  it('another window’s save comes here at once, under what is not saved here yet (DH9)', async () => {
+    const said: unknown[] = [];
+    let hear: (message: unknown) => void = () => undefined;
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        set onmessage(on: (event: { data: unknown }) => void) {
+          hear = (data) => {
+            on({ data });
+          };
+        }
+        postMessage = (message: unknown) => said.push(message);
+        close = () => undefined;
+      },
+    );
+    const server = backend(1);
+    stop = startSettingsSync();
+    await whenSettingsLoaded();
+    server.revision = 2;
+    server.settings = { ...withTheme('midnight'), storage: { ...STORAGE_DEFAULTS } };
+    hear({ kind: 'settings' });
+    await waitFor(() => {
+      expect(useThemeStore.getState().theme).toBe('midnight');
+    });
+    // It is no change of this window's: nothing is saved, and nothing is said back.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect([server.puts, said]).toEqual([[], []]);
+    // A change here that waits for its save stays.
+    useSettingsStore.setState({ pnl: 'my_colors' });
+    server.revision = 3;
+    server.settings = withTheme('paper');
+    hear({ kind: 'settings' });
+    await waitFor(() => {
+      expect(server.revision).toBe(4);
+    });
+    expect(server.settings.appearance).toMatchObject({ theme: 'paper', pnl: 'my_colors' });
+    expect(useThemeStore.getState().theme).toBe('paper');
+    await waitFor(() => {
+      expect(said).toEqual([{ kind: 'settings' }]);
+    });
+    await saveBackupDir('D:\\Backups');
+    expect(said).toHaveLength(2);
+    useSettingsStore.setState({ pnl: 'green_red' });
+    vi.unstubAllGlobals();
+  });
+
   it('saves a change, merged with what another window saved meanwhile', async () => {
     const server = backend(1);
     stop = startSettingsSync();

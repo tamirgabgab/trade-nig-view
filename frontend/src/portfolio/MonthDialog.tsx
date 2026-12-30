@@ -20,18 +20,21 @@ import { DEFAULT_BENCHMARK } from './ledgerView.ts';
 import { MonthReport } from './MonthReport.tsx';
 import { monthsOf } from './reportRows.ts';
 import styles from './Portfolio.module.css';
-import { useEmployerKey } from './useEmployer.ts';
+import { useEmployer, useEmployerKey } from './useEmployer.ts';
 import { HOME_TAB, NO_APARTMENT, useNetWorth } from './useNetWorth.ts';
 
 /** What the paper says of the apartment in the net worth. */
-function apartmentText({ choice, bare, error }: ReturnType<typeof useNetWorth>): string | null {
-  if (choice === NO_APARTMENT) return null;
+function apartmentText({ choice, bare, error }: ReturnType<typeof useNetWorth>): string[] {
+  if (choice === NO_APARTMENT) return [];
   const name =
     choice === HOME_TAB ? 'the Planner’s Apartment tab' : `the Planner’s scenario “${choice}”`;
   if (error !== null)
-    return `Without the apartment of ${name}, which could not be computed: ${errorText(error)}`;
-  return bare ? null : `With the apartment of ${name}.`;
+    return [`Without the apartment of ${name}, which could not be computed: ${errorText(error)}.`];
+  return bare ? [] : [`With the apartment of ${name}.`];
 }
+
+/** Kept numbers of before the ledger's last change, or whose new read failed, are not printed (DH9). */
+const stale = (q: { isFetching: boolean; isError: boolean }) => q.isFetching || q.isError;
 
 /** The parts that are of every account together. */
 const WHOLE: readonly ReportPart[] = ['worth', 'goals'];
@@ -58,8 +61,9 @@ export function MonthDialog({
   const [printing, setPrinting] = useState(false);
   const portfolio = useSettingsStore((s) => s.portfolio);
   const currency = usePortfolioScope((s) => s.currency);
-  const { data, error } = useLedgerMonth(month, account?.id ?? null, currency, DEFAULT_BENCHMARK);
+  const report = useLedgerMonth(month, account?.id ?? null, currency, DEFAULT_BENCHMARK);
   const net = useNetWorth();
+  const employer = useEmployer();
   const goals = useLedgerGoals([
     ...useEmployerKey(),
     portfolio.goal_odds_pct,
@@ -67,14 +71,16 @@ export function MonthDialog({
   ]);
   const can = (part: ReportPart) => account === null || !WHOLE.includes(part);
   const parts = portfolio.report_parts.filter(can);
+  const { data } = report;
   const failed =
-    error ??
+    report.error ??
     (parts.includes('worth') ? net.error : null) ??
     (parts.includes('goals') ? goals.error : null);
   const ready =
     data !== undefined &&
-    (!parts.includes('worth') || net.worth !== undefined) &&
-    (!parts.includes('goals') || goals.data !== undefined);
+    !stale(report) &&
+    (!parts.includes('worth') || (net.worth !== undefined && !net.stale && !employer.isFetching)) &&
+    (!parts.includes('goals') || (goals.data !== undefined && !stale(goals)));
   const printed = useCallback(() => {
     setPrinting(false);
   }, [setPrinting]);
@@ -132,13 +138,13 @@ export function MonthDialog({
         <div className={styles.bar}>
           <Button
             variant="primary"
-            // Not while it prints: disabled, it would lose the focus Esc and Tab need after it.
-            disabled={!ready || parts.length === 0}
+            // Never while it prints: disabled, it would lose the focus Esc and Tab need after it.
+            disabled={(!ready && !printing) || parts.length === 0}
             onClick={() => {
               setPrinting(true);
             }}
           >
-            {ready || failed !== null ? 'Print' : 'Reading the month…'}
+            {ready || printing || failed !== null ? 'Print' : 'Reading the month…'}
           </Button>
         </div>
       </div>
@@ -151,7 +157,12 @@ export function MonthDialog({
           accounts={accounts}
           currency={currency}
           worth={net.worth}
-          apartment={apartmentText(net)}
+          notes={[
+            ...apartmentText(net),
+            ...(employer.isError || (employer.data?.awards.length ?? 0) > 0
+              ? ['Without the employer’s vested shares: the days you sold some are not recorded.']
+              : []),
+          ]}
           goals={goals.data}
           onDone={printed}
         />

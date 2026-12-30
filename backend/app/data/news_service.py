@@ -38,6 +38,8 @@ YEAR_S = 366 * 86_400
 #: The first second asked (2015-01-01, UTC).
 FIRST_S = date_to_ts(NEWS_START)
 POLL_S = 300.0
+#: The wait is looked at again this often: Settings may have shortened it.
+LOOK_S = 60.0
 #: A span this far behind now is brought forward by the queue, not by the poll.
 FRESH_S = 6 * 3600
 #: The poll asks again this far back: a headline can come out after its own time.
@@ -176,14 +178,21 @@ class NewsPoller:
 
     def _run(self) -> None:
         self.pulse.begin()
-        while not self._stop.wait(self._every_s()):
+        since = time.monotonic()
+        while not self._stop.is_set():
             try:
+                left = since + self._every_s() - time.monotonic()
+                if left > 0:
+                    self._stop.wait(min(LOOK_S, left))
+                    continue
                 self._service.poll(self._symbols)
             except Exception as exc:  # a failed poll is retried at the next one
                 logger.warning("The news poll failed", exc_info=True)
                 self.pulse.end(exc)
+                self._stop.wait(1.0)  # with settings that cannot be read there is no wait above
             else:
                 self.pulse.end()
+            since = time.monotonic()
 
 
 def _window(span: tuple[int, int] | None, now: int) -> tuple[int, int] | None:

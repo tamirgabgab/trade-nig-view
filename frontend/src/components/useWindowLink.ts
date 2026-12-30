@@ -1,9 +1,10 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { LEDGER_KEY } from '../api/ledger.ts';
 import type { SymbolInfo } from '../api/market.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { leadWindows, watchMain, type ChartPlace } from '../store/windowLink.ts';
+import { leadWindows, listen, watchMain, type ChartPlace } from '../store/windowLink.ts';
 import { windowRole } from '../store/windowRole.ts';
 import { chartBusy, whenBusyMayEnd } from './chartBusy.ts';
 import { FOLLOWER } from './openFollower.ts';
@@ -58,6 +59,16 @@ function lead(client: QueryClient): () => void {
 /** This window's part among the app's windows (DH7): the main one leads, the others watch it. */
 export function useWindowLink(): void {
   const client = useQueryClient();
+  // The ledger changed in another window: what is on this one's screen is read again (DH9).
+  useEffect(
+    () =>
+      listen((m) => {
+        if (m.kind !== 'ledger') return;
+        void client.invalidateQueries({ queryKey: LEDGER_KEY });
+        void client.invalidateQueries({ queryKey: ['today'] });
+      }),
+    [client],
+  );
   useEffect(() => {
     if (windowRole === 'main') return lead(client);
     const stopWatching: (() => void)[] = [];

@@ -730,8 +730,10 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   month**). Interest on cash, when the ledger has any, is in a column of its own (**Interest, net**), and the tax
   withheld from it beside it.
 - **Dividends expected**: only what the calendar knows, each announced dividend that was not paid yet, times
-  today's units, or, once its ex date has passed, the units you held before it. The calendar's
-  dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
+  today's units, or, once its ex date has passed, the units you held before it, account by account, until you type
+  the dividend there: what you type counts as the announced one paid nearest to its day. The calendar's
+  dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered. A payment typed ahead of today
+  is in the tax by year and not in what was received, and a line says so.
 - **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
   accounts (by the law, a shekel holding's cost indexed by the CPI, the last one published before each day, and a
   dollar holding's by the dollar; or nominal),
@@ -981,7 +983,9 @@ PDF: choose **Save as PDF** in the browser's own print window.
     S&P 500 with its dividends, and what made it: prices, the dollar's move, dividends, interest, fees and tax.
   - **Chart of the value:** each day's, against the value before the month with what was put in since.
   - **Net worth:** each part before the month and at its end. **Apartment** chooses which one is in it, as in the
-    [Net worth](#net-worth) tab, and the paper names it.
+    [Net worth](#net-worth) tab, and the paper names it. The employer's vested shares are not in it (the days you sold
+    some are not recorded), and the paper says so. In the portfolio's first month what the other parts were before it is
+    not known, and shows as a dash.
   - **Goals:** each goal and its odds as they stand on the day you print, not at the month's end.
   - **Holdings:** each one's value and weight at the month's end and what it made in it, by price, dollar, dividends
     and commissions; the ones sold in the month too.
@@ -989,6 +993,7 @@ PDF: choose **Save as PDF** in the browser's own print window.
 - The numbers are those of [Performance](#value-and-returns) and [Decisions](#decisions), in the currency chosen there.
   With an account chosen in the Holdings, Performance or Decisions tab, the report is of that account alone, with no net
   worth and no goals.
+- **Print** waits while the numbers are read again after a change of the ledger.
 - What was not known (a holding with no price, a rate that is missing) is written at the end. A report too long for
   three pages leaves out the smallest holdings and the latest transactions, and says how many.
 - While amounts are hidden ([Hide amounts](learn:guide-chart#the-right-end-of-the-toolbar)) they are dots on paper too.

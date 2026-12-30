@@ -320,6 +320,7 @@ def tax_papers(
 ) -> LedgerTaxPapers:
     """The papers of one tax year (estimated: not a filing)."""
     today = Today(store, universe, service, macro)
+    today.need_dollar()
     ix, warnings = indexes(macro, today.market, "law")
     ground = taxed(today, store, settings, ix)
     withholds, saved = today.withholds, store.terms()

@@ -3,6 +3,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { listen, useMainWindow } from '../store/windowLink.ts';
 import { followerStorage, roleOf, windowAddress } from '../store/windowRole.ts';
+import { openOnChart } from './openOnChart.ts';
 import { chartHere, showOnChart } from './showOnChart.ts';
 
 const role = vi.hoisted(() => ({ now: 'main' }));
@@ -47,6 +48,15 @@ test('a page’s own window sends the symbol to the main window and stays', () =
   ]);
   expect(here()).toEqual(['AAPL', 'portfolio']);
   expect(useUiStore.getState().toast?.message).toBe('NVDA sent to the main window’s chart');
+});
+
+test('a market event goes to the main window’s own symbol, not to this one’s (DH9)', () => {
+  useMainWindow.setState({ main: { symbol: 'NVDA', interval: '1D' } });
+  openOnChart(null, '2026-12-11');
+  expect(sent).toEqual([{ kind: 'chart', symbol: 'NVDA', place: { day: '2026-12-11' } }]);
+  role.now = 'main';
+  openOnChart(null, '2026-12-11');
+  expect(here()).toEqual(['AAPL', 'chart']);
 });
 
 test.each([

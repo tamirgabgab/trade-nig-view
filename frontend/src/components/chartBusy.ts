@@ -1,6 +1,7 @@
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { useOpenDialogs } from './openDialogs.ts';
 
 /** A replay, a drawing being made or an open dialog is of the chart's symbol: one that comes from
  *  another window waits (DH7). */
@@ -9,6 +10,7 @@ export function chartBusy(): boolean {
   return (
     modal !== null ||
     ask !== null ||
+    useOpenDialogs.getState().count > 0 ||
     useReplayStore.getState().mode !== 'off' ||
     useDrawingStore.getState().tool !== null
   );
@@ -18,6 +20,7 @@ export function chartBusy(): boolean {
 export function whenBusyMayEnd(check: () => void): () => void {
   const stops = [
     useUiStore.subscribe(check),
+    useOpenDialogs.subscribe(check),
     useReplayStore.subscribe(check),
     useDrawingStore.subscribe(check),
   ];

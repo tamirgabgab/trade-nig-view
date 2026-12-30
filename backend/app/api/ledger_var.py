@@ -113,6 +113,7 @@ def portfolio_var(
     """The VaR and ES of a week and a month, and the three horizons' tested on the past: today's
     holdings, and the portfolio as it was."""
     today = Today(store, universe, service, macro)
+    today.need_dollar()
     q, level = settings.quant, settings.portfolio.var_level_pct / 100
     model = tail.Model(level, q.cov_window, q.cov_estimator, q.ewma_lambda)
     saved, price_of, fx = saved_stand_ins(store), today.market.price_of, today.market.dollar()
