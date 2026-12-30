@@ -32,8 +32,6 @@ import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
 import backtest from '../components/BacktestPanel.module.css';
 import planner from '../planner/Planner.module.css';
-import { useChartStore } from '../store/chartStore.ts';
-import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import {
   blocking,
@@ -56,6 +54,7 @@ import {
 } from './boardView.ts';
 import { MachineStanding } from './MachineStanding.tsx';
 import styles from './WatchBoard.module.css';
+import { showOnChart } from '../components/showOnChart.ts';
 
 const HIDDEN_KEY = 'chartlab.board.hidden';
 
@@ -73,25 +72,16 @@ const holdsText = (met: boolean | null): string =>
   met === null ? 'Undecided' : met ? 'Yes' : 'No';
 
 function openOnChart(row: WatchRow, alert: Alert | undefined) {
-  const chart = useChartStore.getState();
-  chart.setSymbol(row.symbol);
-  chart.setInterval(row.interval);
   const rule = alert?.body.rule;
-  if (rule?.kind === 'watcher') {
-    const store = useIndicatorStore.getState();
-    for (const ind of rule.filters.indicators ?? []) {
-      const params = ind.params ?? {};
-      const interval = isHigherInterval(ind.interval) ? ind.interval : undefined;
-      const on = store.instances.some(
-        (i) =>
-          i.id === ind.id &&
-          i.interval === interval &&
-          JSON.stringify(i.params) === JSON.stringify(params),
-      );
-      if (!on) store.add(ind.id, params, {}, interval);
-    }
-  }
-  useUiStore.getState().setView('chart');
+  const read = rule?.kind === 'watcher' ? (rule.filters.indicators ?? []) : [];
+  showOnChart(row.symbol, {
+    interval: row.interval,
+    indicators: read.map(({ id, params, interval }) => ({
+      id,
+      params: params ?? {},
+      ...(isHigherInterval(interval) && { interval }),
+    })),
+  });
 }
 
 /** Ticks once a second, so the prices' ages move between events. */

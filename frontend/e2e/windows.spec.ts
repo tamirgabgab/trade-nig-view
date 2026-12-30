@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { clearDrawings, freshStart } from './fixtures.ts';
 
 // DH7 (ADR 0297): the app's windows on one browser. The main one leads; a chart window follows it,
 // and a page's window sends it the symbols clicked there. Real windows, over a real channel.
@@ -34,6 +34,11 @@ async function option(second: Page, name: string): Promise<void> {
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
   await expect(legend(page)).toContainText('Apple Inc.');
+});
+
+test.afterEach(async ({ context }) => {
+  // Another window's page may be closed by the test: one of its own.
+  await clearDrawings(await context.newPage(), 'AAPL');
 });
 
 test('the interval and the crosshair follow when asked, and not before', async ({ page }) => {
@@ -149,4 +154,26 @@ test('a drawing made in one window is in the other at once, and the next edit th
   await page.waitForTimeout(500);
   await draw(page, 0.45);
   await expect.poll(saved).toBe(before + 3);
+  // Undo in the second window takes its own line back, and the main window's two stay.
+  await second.waitForTimeout(500);
+  await second.keyboard.press('Control+z');
+  await expect.poll(saved).toBe(before + 2);
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Control+z');
+  await expect.poll(saved).toBe(before + 1);
+});
+
+test('a symbol sent to the main window waits for its open dialog; its tab opens there', async ({
+  page,
+}) => {
+  const markets = await open(page, '/?window=page#/markets');
+  const region = markets.getByRole('region', { name: 'Markets' });
+  await page.keyboard.press('Alt+a');
+  await expect(page.getByRole('dialog', { name: /alert/i })).toBeVisible();
+  await region.getByRole('button', { name: /^NVDA/ }).first().click();
+  await expect(page.getByText(/^NVDA waits:/)).toBeVisible();
+  await expect(legend(page)).toContainText('Apple Inc.');
+  await page.keyboard.press('Escape');
+  await expect(legend(page)).toContainText('NVIDIA');
+  await expect(region).toBeVisible();
 });

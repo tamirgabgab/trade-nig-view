@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import type { Interval } from '../api/bars.ts';
 import type { Span } from '../chart/syncTime.ts';
 import { useChartStore } from './chartStore.ts';
+import type { IndicatorInstance } from './indicatorStore.ts';
+import type { SidebarTab } from './uiStore.ts';
 
 /**
  * The windows of the app on one browser talk over a BroadcastChannel (DH7, ADR 0297): what the main
@@ -13,11 +15,14 @@ import { useChartStore } from './chartStore.ts';
  * however it did. Of several, the first opened is the main one, and the next takes over from it.
  */
 
-/** Where on the chart to go: an interval, and a day or a bar of it. */
+/** Where on the chart to go: an interval, a day or a bar of it, a side panel's tab, and the
+ *  indicators to add when they are not there. */
 export interface ChartPlace {
   interval?: Interval;
   day?: string;
   bar?: number;
+  tab?: SidebarTab;
+  indicators?: Pick<IndicatorInstance, 'id' | 'params' | 'interval'>[];
 }
 export type Message =
   | { kind: 'ask' }

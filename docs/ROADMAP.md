@@ -1281,6 +1281,6 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
 - [x] DH4 — The whole net worth: loans and other assets, and what it is made of over time (ADR 0294)
 - [x] DH5 — The portfolio's charts: the allocation over time, dividends by month (ADR 0295)
 - [x] DH6 — Today as a home page: the portfolio's chart, what is ahead and the goals, in cards the user picks and orders (ADR 0296)
-- [ ] DH7 — A second window that follows the first
+- [x] DH7 — A second window whose chart follows the first one's symbol, in its own look (ADR 0297)
 - [ ] DH8 — A status page, and a monthly report of the portfolio
 - [ ] DH9 — The close

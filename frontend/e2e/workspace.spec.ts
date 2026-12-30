@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart, reload } from './fixtures.ts';
+import { clearDrawings, freshStart, reload } from './fixtures.ts';
 
 const legend = (page: Page) => page.getByLabel('Price legend');
 const layoutButton = (page: Page) => page.getByRole('button', { name: /^Layout: / });
@@ -25,8 +25,7 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
   // Leave NVDA without drawings for the other tests.
-  const doc = (await (await page.request.get('/api/drawings/NVDA')).json()) as { revision: number };
-  await page.request.put('/api/drawings/NVDA', { data: { revision: doc.revision, drawings: [] } });
+  await clearDrawings(page, 'NVDA');
 });
 
 test("a reload opens this browser's chart before the stored layout is read (ER5)", async ({
@@ -42,6 +41,9 @@ test("a reload opens this browser's chart before the stored layout is read (ER5)
 });
 
 test('a reload keeps the free space right of the last bar (QW7-9)', async ({ page }) => {
+  // A line another spec left where the pull starts would be dragged in place of the chart.
+  await clearDrawings(page, 'AAPL');
+  await reload(page);
   await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
   // The stored layout is read: its view, arriving later, would undo the pull below.
   await expect(layoutButton(page)).toHaveAccessibleName(/, saved$/i);

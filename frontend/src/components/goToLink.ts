@@ -7,9 +7,13 @@ import { chartHere, showOnChart } from './showOnChart.ts';
 export function goToLink(link: InboxLink): void {
   const ui = useUiStore.getState();
   if (link.symbol) {
-    // With a view or a tab after it, the place is this window's.
-    if (link.view || link.tab) chartHere(link.symbol);
-    else showOnChart(link.symbol);
+    // With a view after it, the place is this window's.
+    if (link.view) chartHere(link.symbol);
+    else {
+      const tab = SIDEBAR_TABS.find((t) => t === link.tab);
+      showOnChart(link.symbol, tab === undefined ? {} : { tab });
+      return;
+    }
   }
   const view = VIEW_ORDER.find((v) => v === link.view);
   if (view && link.tab) {

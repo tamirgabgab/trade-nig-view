@@ -78,8 +78,7 @@ export function MarketsPage({ className }: { className: string | undefined }) {
                   <NewsCard
                     news={data.news}
                     onNews={(symbol) => {
-                      showOnChart(symbol);
-                      useUiStore.getState().openSidebar('news');
+                      showOnChart(symbol, { tab: 'news' });
                     }}
                   />
                   <MacroCard />

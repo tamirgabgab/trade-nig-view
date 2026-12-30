@@ -60,18 +60,24 @@ function tell(span: Span | null): void {
   post({ kind: 'hover', span });
 }
 
-/** The charts here mark the main window's bar (DH7). */
-let outside = false;
+/** The time of the main window's crosshair that the charts here mark (DH7); null: none. */
+let outside: Span | null = null;
 
 /** Every chart here marks the bar at that time of the main window's crosshair (DH7), unless the
  *  pointer is on one of them. */
 export function followHover(span: Span | null): void {
   if (pointer !== null) return;
-  outside = span !== null;
-  for (const member of members.values()) {
-    const { starts, length } = member.clock();
-    member.follow(span === null ? null : barAtSpan(starts, length, span));
-  }
+  outside = span;
+  for (const slot of members.keys()) remark(slot);
+  if (span === null) for (const member of members.values()) member.follow(null);
+}
+
+/** Chart `slot` marks that time on the bars it has now (other bars came, another symbol's). */
+export function remark(slot: number): void {
+  const member = members.get(slot);
+  if (outside === null || member === undefined) return;
+  const { starts, length } = member.clock();
+  member.follow(barAtSpan(starts, length, outside));
 }
 
 /** Chart `slot` takes part while it is shown; returns the leave function. */
@@ -89,7 +95,7 @@ export function setPointerChart(slot: number | null): void {
   if (slot === pointer) return;
   pointer = slot;
   following = false;
-  outside = false;
+  outside = null;
   // Every chart starts over: the one entered from its own crosshair, the others from its marks.
   for (const member of members.values()) member.follow(null);
   tell(null);
@@ -99,7 +105,7 @@ export function setPointerChart(slot: number | null): void {
  *  reports its own crosshair: another's own report is the mark it was given, coming back from the
  *  chart a frame late. */
 export function ownsCrosshair(slot: number): boolean {
-  return pointer === slot || !(several() || outside);
+  return pointer === slot || !(several() || outside !== null);
 }
 
 /** Chart `slot`'s crosshair moved to bar `index`: the others mark the bar at that time. */

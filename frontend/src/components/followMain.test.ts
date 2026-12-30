@@ -16,6 +16,7 @@ const main = (symbol: string, interval: '1D' | '1W' = '1D') => {
 const symbol = () => useChartStore.getState().symbol;
 const settle = () => vi.advanceTimersByTimeAsync(SETTLE_MS);
 const ready = vi.fn<(symbol: string) => Promise<void>>(() => Promise.resolve());
+let gone: string;
 let stop: () => void;
 
 beforeEach(() => {
@@ -31,11 +32,12 @@ beforeEach(() => {
   ] as { setState: (s: object, r: true) => void; getInitialState: () => object }[])
     store.setState(store.getInitialState(), true);
   useUiStore.setState({ view: 'chart' });
-  useFollowStore.setState({ interval: false, crosshair: false, waiting: null });
+  useFollowStore.setState({ interval: false, crosshair: false, waiting: null, heard: null });
   setFollowing(true);
   useLayoutStore.setState({ name: 'Second window', status: 'saved', pending: {} });
   ready.mockClear();
-  stop = startFollowing(ready);
+  gone = '';
+  stop = startFollowing(ready, (s) => s === gone);
 });
 afterEach(() => {
   stop();
@@ -155,4 +157,60 @@ test('of a grid the first chart follows, and the others keep their own symbol', 
   await settle();
   expect(useWorkspaceStore.getState().charts[0]?.chart.symbol).toBe('MSFT');
   expect(symbol()).toBe('BTC-USD');
+});
+
+test('a symbol whose list came late is not put over the next one, and its interval is not lost', async () => {
+  useFollowStore.setState({ interval: true });
+  let late: () => void = () => undefined;
+  ready.mockImplementationOnce(
+    () =>
+      new Promise(
+        (done) =>
+          (late = () => {
+            done();
+          }),
+      ),
+  );
+  main('NEW', '1W');
+  await settle();
+  main('NVDA', '1W');
+  await settle();
+  expect(symbol()).toBe('NVDA');
+  late();
+  await settle();
+  expect([symbol(), useChartStore.getState().interval]).toEqual(['NVDA', '1W']);
+});
+
+test('Undo here takes back what was done here, not the symbol that came', async () => {
+  const forget = recordHistory();
+  useChartStore.getState().setInterval('1W');
+  useDrawingStore.getState().load('AAPL', 1, []);
+  useDrawingStore.getState().add({ id: 'a' } as never);
+  main('NVDA');
+  await settle();
+  useHistoryStore.getState().undo();
+  expect([symbol(), useChartStore.getState().interval]).toEqual(['NVDA', '1D']);
+  expect(useFollowStore.getState().on).toBe(true);
+  forget();
+});
+
+test('a symbol that is in no list any more gives way to the main one’s, and it goes on following', async () => {
+  main('MSFT');
+  loadChart({ chart: { ...useChartStore.getState(), symbol: 'OLD' }, instances: [] });
+  gone = 'OLD';
+  useChartStore.getState().setSymbol('AAPL'); // as the start-up does by itself
+  expect(useFollowStore.getState().on).toBe(true);
+  await settle();
+  expect(symbol()).toBe('MSFT');
+});
+
+test('the main window opened again on the same interval is no change of it', async () => {
+  useFollowStore.setState({ interval: true });
+  main('MSFT', '1W');
+  await settle();
+  useChartStore.getState().setInterval('1h');
+  useMainWindow.setState({ main: null });
+  main('MSFT', '1W');
+  await settle();
+  expect(useChartStore.getState().interval).toBe('1h');
 });

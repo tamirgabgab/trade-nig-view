@@ -75,6 +75,36 @@ export function switchHistory(from: number, to: number): void {
   lastAt = 0;
 }
 
+/** The drawings with one step's own change put back, and what another window changed meanwhile kept
+ *  (DH7): from `from` to `to`, on what is there now. */
+function withChange(now: Drawing[], from: Drawing[], to: Drawing[]): Drawing[] {
+  if (now === from) return to;
+  const was = new Map(from.map((d) => [d.id, d]));
+  const will = new Map(to.map((d) => [d.id, d]));
+  const next = now
+    .filter((d) => will.has(d.id) || !was.has(d.id))
+    .map((d) => {
+      const back = will.get(d.id);
+      return back === undefined || back === was.get(d.id) ? d : back;
+    });
+  const there = new Set(next.map((d) => d.id));
+  to.forEach((d, at) => {
+    if (!was.has(d.id) && !there.has(d.id)) next.splice(at, 0, d);
+  });
+  return next;
+}
+
+/** Forget the steps of drawings: another symbol came with no step of its own (DH7), and theirs
+ *  would stand before every step under them. */
+export function forgetDrawingSteps(): void {
+  const rest = ({ past, future }: Pick<HistoryState, 'past' | 'future'>) => ({
+    past: past.filter((e) => e.kind !== 'drawings'),
+    future: future.filter((e) => e.kind !== 'drawings'),
+  });
+  for (const [slot, steps] of kept) kept.set(slot, rest(steps));
+  useHistoryStore.setState(rest);
+}
+
 function apply(entry: HistoryEntry, side: 'before' | 'after'): boolean {
   applying = true;
   try {
@@ -86,7 +116,8 @@ function apply(entry: HistoryEntry, side: 'before' | 'after'): boolean {
     if (entry.kind === 'chart') {
       const { symbol, interval } = entry[side];
       const chart = useChartStore.getState();
-      chart.setSymbol(symbol);
+      // A step of the interval alone leaves the symbol, which may have come since (DH7).
+      if (entry.before.symbol !== entry.after.symbol) chart.setSymbol(symbol);
       if (chart.interval !== interval) chart.setInterval(interval);
       return true;
     }
@@ -102,7 +133,8 @@ function apply(entry: HistoryEntry, side: 'before' | 'after'): boolean {
     const drawings = useDrawingStore.getState();
     // The drawings of a symbol switched back to are still loading: try again in a moment.
     if (drawings.symbol !== entry.symbol) return false;
-    drawings.replaceAll(entry[side]);
+    const from = side === 'before' ? entry.after : entry.before;
+    drawings.replaceAll(withChange(drawings.drawings, from, entry[side]));
     return true;
   } finally {
     applying = false;

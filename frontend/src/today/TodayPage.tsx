@@ -24,7 +24,6 @@ import planner from '../planner/Planner.module.css';
 import { halfText } from '../portfolio/ledgerView.ts';
 import { useBankChecksLeft } from '../portfolio/bankList.ts';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
 import type { TodayCard } from '../store/generalSettings.ts';
@@ -95,8 +94,8 @@ function openProblem(p: Problem): void {
     ui().openSettingsSection('storage');
     return;
   }
-  if (p.symbol !== null) useChartStore.getState().setSymbol(p.symbol);
-  side('quality')();
+  if (p.symbol === null) side('quality')();
+  else showOnChart(p.symbol, { tab: 'quality' });
 }
 
 /** A transaction the ledger got since. */

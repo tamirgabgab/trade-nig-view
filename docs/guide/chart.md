@@ -59,7 +59,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   put their number in front (`(3) …`), as on the bell. It never holds an amount or a holding of yours.
 - **A page on a second screen:** `Ctrl+K`, type **new window** and pick a page (**Open portfolio in a new window**):
   it opens in a window of its own, to be put on another screen, and the chart stays where it was. A symbol clicked on
-  that page opens on the main window's chart, and the page stays; with no main window open it opens there, as usual.
+  that page opens on the main window's chart, and the page stays. While a replay, a drawing or a dialog is on there, the
+  symbol waits for its end, and the main window says so. With no main window open it opens in its own window, as usual,
+  and so does what is of that window's chart alone (an agent's trades, a drawing that Claude proposed).
 - **A chart on a second screen:** `Ctrl+K`, **Open a chart that follows this one in a new window**
   ([below](#a-chart-that-follows)).
 
@@ -72,7 +74,8 @@ here, say. `Ctrl+K`, type **follows** and press Enter. One can be open at a time
 
 - **Its look is its own:** interval, chart type, indicators, compared symbols and side panel. It starts as the main
   window's was, and is kept as the layout **Second window**, so it opens the same next time. The drawings, the alerts and
-  the notes are the symbol's, so both windows show them: a line drawn in one is in the other a moment later.
+  the notes are the symbol's, so both windows show them: a line drawn in one is in the other a moment later. `Ctrl+Z` in a
+  window takes back what was done in it.
 - **Following** (at the top left) says that it follows. A click stops it, and another click follows again. Picking a
   symbol in the second window stops it too: the main window is never changed from there. **Not following** says so.
 - The arrow beside it, **What follows**, has two more: **Its interval too** and **Its crosshair too** (the bar under the

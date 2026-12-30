@@ -2,13 +2,12 @@ import { useLedgerHealth, type LedgerAccount, type LedgerIssue } from '../api/le
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { format, plural } from '../components/formatNumber.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
 import { SHARES_ID, sign } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
 import type { TransactionSeed } from './TransactionDialog.tsx';
+import { showOnChart } from '../components/showOnChart.ts';
 
 /** What the page opens to fix an issue: the symbol's prices, or a transaction to add. */
 export type Fix = { prices: string; currency: 'ILS' | 'USD' } | TransactionSeed;
@@ -38,9 +37,7 @@ function described(
         `${symbol}’s last close is of ${day}.`,
         'Open data quality',
         () => {
-          useChartStore.getState().setSymbol(symbol);
-          useUiStore.getState().setView('chart');
-          useUiStore.getState().openSidebar('quality');
+          showOnChart(symbol, { tab: 'quality' });
         },
       ];
     case 'split':

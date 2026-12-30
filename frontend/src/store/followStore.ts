@@ -12,6 +12,8 @@ interface FollowState {
   crosshair: boolean;
   /** The symbol that waits for a replay, a drawing or a dialog here to end. */
   waiting: string | null;
+  /** The main window's interval as last heard: only another one is a change. */
+  heard: string | null;
 }
 
 const PAUSED = 'chartlab.follow.paused';
@@ -23,15 +25,21 @@ export const useFollowStore = create<FollowState>()(
       interval: false,
       crosshair: false,
       waiting: null,
+      heard: null,
     }),
     {
       name: 'chartlab.follow',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ interval, crosshair }) => ({ interval, crosshair }),
+      partialize: ({ interval, crosshair, heard }) => ({ interval, crosshair, heard }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<FollowState>;
-        return { ...current, interval: p.interval === true, crosshair: p.crosshair === true };
+        return {
+          ...current,
+          interval: p.interval === true,
+          crosshair: p.crosshair === true,
+          heard: typeof p.heard === 'string' ? p.heard : null,
+        };
       },
     },
   ),

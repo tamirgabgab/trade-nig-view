@@ -660,7 +660,7 @@ test('a chart on another screen follows the main window’s symbol, in its own l
       await expect(legend(page)).toContainText('Microsoft');
       await expect(legend(second)).toContainText('Microsoft');
       await expect(region).toBeVisible();
-      await expect(markets.getByText('MSFT is on the main window’s chart')).toBeVisible();
+      await expect(markets.getByText('MSFT sent to the main window’s chart')).toBeVisible();
       await markets.close();
     },
   );

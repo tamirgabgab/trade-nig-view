@@ -1,8 +1,9 @@
 import { useChartStore } from '../store/chartStore.ts';
+import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { listen, useMainWindow } from '../store/windowLink.ts';
 import { followerStorage, roleOf, windowAddress } from '../store/windowRole.ts';
-import { showOnChart } from './showOnChart.ts';
+import { chartHere, showOnChart } from './showOnChart.ts';
 
 const role = vi.hoisted(() => ({ now: 'main' }));
 vi.mock('../store/windowRole.ts', async (original) => {
@@ -45,7 +46,7 @@ test('a page’s own window sends the symbol to the main window and stays', () =
     { kind: 'chart', symbol: 'NVDA', place: { interval: '1W', day: '2026-12-11' } },
   ]);
   expect(here()).toEqual(['AAPL', 'portfolio']);
-  expect(useUiStore.getState().toast?.message).toBe('NVDA is on the main window’s chart');
+  expect(useUiStore.getState().toast?.message).toBe('NVDA sent to the main window’s chart');
 });
 
 test.each([
@@ -64,6 +65,19 @@ test.each([
   expect(sent).toEqual([]);
   expect(here()).toEqual(['NVDA', 'chart']);
   expect(useChartStore.getState().interval).toBe('1W');
+});
+
+test('a side panel’s tab and the indicators go with the symbol, each added once', () => {
+  const ema = { id: 'ema', params: { length: 20 } };
+  showOnChart('NVDA', { tab: 'news', indicators: [ema] });
+  expect(sent).toEqual([
+    { kind: 'chart', symbol: 'NVDA', place: { tab: 'news', indicators: [ema] } },
+  ]);
+  useIndicatorStore.setState({ instances: [] });
+  chartHere('NVDA', { tab: 'news', indicators: [ema] });
+  chartHere('NVDA', { indicators: [ema] });
+  expect(useIndicatorStore.getState().instances.map((i) => i.id)).toEqual(['ema']);
+  expect(useUiStore.getState().sidebarTab).toBe('news');
 });
 
 test('a window’s part is in its address, and anything else is the main one', () => {

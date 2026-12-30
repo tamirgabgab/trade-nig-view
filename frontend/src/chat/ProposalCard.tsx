@@ -20,7 +20,7 @@ import {
   type AgentBody,
 } from './proposals.ts';
 import { ResearchRunCard } from './ResearchRunCard.tsx';
-import { showOnChart } from '../components/showOnChart.ts';
+import { chartHere } from '../components/showOnChart.ts';
 
 const STATE_TEXT = { applied: 'Applied.', dismissed: 'Dismissed.' } as const;
 
@@ -108,7 +108,7 @@ function Card({ proposal: p }: { proposal: ChatProposal }) {
               size="sm"
               variant="primary"
               onClick={() => {
-                showOnChart(symbol);
+                chartHere(symbol); // Apply draws on this window's chart
               }}
             >
               Open {symbolName(symbol)}
