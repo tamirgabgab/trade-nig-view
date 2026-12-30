@@ -53,7 +53,7 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   has seven tabs: **Home**, **Recommendations**, **Ranking**, **Accounts**, **Research agent**, **Paper agents** and
   **Reviews** (the Agents chapter).
 - **Page** (after the views, while one of the rail's pages is open: Today, Calendar, Screener, Watch board, Portfolio
-  or Wall): the open page's icon and name. A click opens a menu of the six pages; the open one is ticked.
+  Wall or Status): the open page's icon and name. A click opens a menu of the seven pages; the open one is ticked.
 - **The window's title:** on the chart, the symbol with its last price and the day's change (`NVDA 834.34 +2.85% ·
   ChartLab`), so the price is seen on the taskbar and in Alt+Tab; on a page, the page's name. Unread notifications
   put their number in front (`(3) …`), as on the bell. It never holds an amount or a holding of yours.
@@ -764,7 +764,9 @@ to each one.
   with **Show**, which goes to its results.
 - **The API dot**, on every view: green when the backend answers (it is named **API**, or **API offline data** when
   it serves the committed fixtures only; its tooltip gives the backend's version), red with the words **API down**
-  when it does not answer. Then a note over the page says so too, with **Retry**
+  when it does not answer, and amber with a number while that many background services are late or do not work. A
+  click opens [the Status page](learn:guide-troubleshooting#the-status-page), which says which and what to do. When
+  the server does not answer, a note over the page says so too, with **Retry**
   ([The server does not answer](learn:guide-troubleshooting#the-server-does-not-answer)).
 - **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
 - **Hide amounts** (`Alt+Shift+M`, on every view, in a dialog too): every amount of yours is written `••••`, so the

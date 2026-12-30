@@ -666,3 +666,96 @@ test('a chart on another screen follows the main window’s symbol, in its own l
   );
   await second.close();
 });
+
+test('a page of what works in the background, and a month of the portfolio on paper (DH8)', async ({
+  page,
+}) => {
+  await seedLedger(page);
+  await reload(page);
+  const status = page.getByRole('region', { name: 'Status', exact: true });
+
+  await demoStep(
+    page,
+    '2369',
+    'The dot in the top bar opens Status: each background service with its state, and where it is set',
+    async () => {
+      await page
+        .getByRole('button', { name: 'Open the status of the background services' })
+        .click();
+      await expect(status.getByText(/^Every background service works/)).toBeVisible();
+      const always = status.getByRole('group', { name: 'All the time' });
+      await expect(always.getByRole('listitem')).toHaveCount(9);
+      await always.getByRole('button', { name: 'Open Settings › Storage' }).click();
+      const settings = page.getByRole('dialog', { name: 'Settings' });
+      await expect(settings.getByRole('button', { name: 'Back up now' })).toBeVisible();
+      await page.keyboard.press('Escape');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2370',
+    'A service that fails (here the test makes News fail): the dot is amber with a count, and the page says why and what to do',
+    async () => {
+      await page.route('**/api/health', async (route) => {
+        const body = (await (await route.fetch()).json()) as object;
+        await route.fulfill({ json: { ...body, attention: 1 } });
+      });
+      await page.route('**/api/status', async (route) => {
+        const body = (await (await route.fetch()).json()) as { services: { id: string }[] };
+        const failed = {
+          state: 'failed',
+          detail: '',
+          error: 'The connection timed out',
+          help: 'It tries again by itself. If it goes on, check the internet connection',
+          since: Date.now() / 1000 - 1200,
+        };
+        const services = body.services.map((s) => (s.id === 'news' ? { ...s, ...failed } : s));
+        await route.fulfill({ json: { ...body, attention: 1, services } });
+      });
+      await expect(
+        page.getByRole('button', { name: /^1 background service needs attention/ }),
+      ).toBeVisible({ timeout: 15_000 });
+      const bad = status.getByRole('group', { name: 'Needs attention' });
+      await expect(bad.getByText('The connection timed out')).toBeVisible({ timeout: 15_000 });
+      await expect(bad.getByText(/check the internet connection/)).toBeVisible();
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    },
+  );
+
+  await demoStep(
+    page,
+    '2371',
+    'Portfolio › Monthly report: a month, the parts ticked, and Print; the ticks are there the next time',
+    async () => {
+      await page
+        .getByRole('navigation', { name: 'Views' })
+        .getByRole('button', { name: 'Chart' })
+        .click();
+      await openTab(page, 'Portfolio');
+      const open = portfolio(page).getByRole('button', { name: 'Monthly report' });
+      await open.click();
+      const dialog = page.getByRole('dialog', { name: 'Monthly report' });
+      await dialog.getByLabel('Month').selectOption('2026-01');
+      await dialog.getByRole('checkbox', { name: 'Goals' }).uncheck();
+      await page.evaluate(() => {
+        window.print = () => {
+          document.body.dataset['printed'] = 'yes';
+        };
+      });
+      await dialog.getByRole('button', { name: 'Print', exact: true }).click();
+      await expect(page.locator('body')).toHaveAttribute('data-printed', 'yes');
+      const sheet = page.locator('article[aria-label="Monthly report"]');
+      await expect(sheet.locator('h1')).toHaveText('January 2026 · every real account');
+      await expect(sheet.locator('table[aria-label="Transactions"] tbody tr')).toHaveCount(4);
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      await expect(sheet).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await open.click();
+      await expect(dialog.getByRole('checkbox', { name: 'Goals' })).not.toBeChecked();
+      await dialog.getByRole('checkbox', { name: 'Goals' }).check(); // as it was
+    },
+  );
+});

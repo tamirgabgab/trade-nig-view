@@ -209,6 +209,65 @@ test('today', async ({ page }) => {
   await page.screenshot(shot('today'));
 });
 
+test('the status page', async ({ page }) => {
+  // DH8: the services of this offline server, as they are with a network and one fault.
+  await freshStart(page);
+  const NOW = Date.now() / 1000;
+  await page.route('**/api/health', async (route) => {
+    const body = (await (await route.fetch()).json()) as object;
+    await route.fulfill({ json: { ...body, offline: false, attention: 1 } });
+  });
+  await page.route('**/api/status', async (route) => {
+    const body = (await (await route.fetch()).json()) as { services: { id: string }[] };
+    const seen: Record<string, object> = {
+      history: { state: 'working', detail: 'Everything asked for is here', last: NOW },
+      news: {
+        state: 'failed',
+        detail: '',
+        error: 'The connection timed out',
+        help: 'It tries again by itself. If it goes on, check the internet connection and Alpaca\u2019s keys',
+        last: NOW - 3000,
+        next: NOW + 240,
+        since: NOW - 1500,
+      },
+      calendar: { state: 'working', detail: '', last: NOW - 40 },
+      halts: { state: 'working', detail: 'Connected', last: NOW },
+      telegram: { state: 'off', detail: 'The bot is not set up (scripts/telegram-setup)' },
+      accounts: { state: 'working', detail: '', last: NOW - 20 },
+      guard: {
+        state: 'working',
+        detail: 'The last session\u2019s closes were checked',
+        last: NOW - 50_000,
+        next: NOW + 38_000,
+      },
+      backups: {
+        state: 'working',
+        detail: 'Here and in the second folder',
+        last: NOW - 30_000,
+        next: NOW + 56_400,
+      },
+    };
+    const services = body.services.map((s) => ({ ...s, ...seen[s.id] }));
+    await route.fulfill({ json: { ...body, attention: 1, services } });
+  });
+  await page.getByRole('button', { name: /^1 background service needs attention/ }).click();
+  await page.getByRole('group', { name: 'Needs attention' }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('status'));
+});
+
+test('the monthly report', async ({ page }) => {
+  await freshStart(page);
+  await seedLedger(page);
+  await reload(page);
+  await openTab(page, 'Portfolio');
+  await page.getByRole('button', { name: 'Monthly report' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Monthly report' });
+  await dialog.getByRole('button', { name: 'Print', exact: true }).waitFor();
+  await dialog.screenshot(shot('monthly-report'));
+  await clearLedger(page);
+});
+
 test('the watcher dialog', async ({ page }) => {
   await freshStart(page);
   await page

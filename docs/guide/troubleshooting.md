@@ -5,6 +5,30 @@ in the app's folder (`cd $HOME\chartlab`).
 
 ## Troubleshooting
 
+### The Status page
+
+![The Status page: News does not work, with why and what to do, over the services that work, wait or are off](img/status.png)
+
+ChartLab works behind its pages: it downloads history, checks alerts, runs the paper accounts, backs your data up.
+**Status** shows each of these services in one list. A click on the dot in the top bar opens it; so do `Ctrl+K` ›
+**Open status** and **Status** in the page chip's menu and in the rail's **More tabs** (right-click the rail to pin it).
+
+- Each row has its state: **Working**; **Waiting** (nothing asks for it now, or its first turn has not ended); **Off**
+  (a setting, a missing key, or offline mode: the row says which); **Late** (it has not worked for longer than its own
+  pace allows); **Not working** (its last turn failed).
+- Beside it: what it does, what it is doing now, when it last worked, when it does next if it has a time, and a button
+  to the page or the setting where it is seen or changed.
+- A service that is late or does not work moves to **Needs attention** at the top, with the failure's own words, what
+  to do, and since when.
+- **Late** is by each service's own pace: headlines are read every few minutes, a backup is due once a day, your
+  portfolio's rules are checked after each New York close. The hours the computer slept are not counted.
+- One symbol that cannot be read is not a fault of the service: its row only counts it. Three in a row with none read
+  between them is.
+- The dot in the top bar turns amber, with the number of services that need attention. When a fault has lasted 15
+  minutes, one message about it goes to the [notification centre](learn:guide-chart#the-notification-centre), under
+  **Background service**; another only after the service worked again. It is not sent to Telegram.
+- The page only shows: nothing is started or stopped from it.
+
 ### Alpaca's data does not show
 
 Symptoms: no live price, minute bars only for the last 30 to 60 days, no seconds, spread, auctions or news.

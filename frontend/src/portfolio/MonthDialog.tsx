@@ -132,7 +132,8 @@ export function MonthDialog({
         <div className={styles.bar}>
           <Button
             variant="primary"
-            disabled={!ready || parts.length === 0 || printing}
+            // Not while it prints: disabled, it would lose the focus Esc and Tab need after it.
+            disabled={!ready || parts.length === 0}
             onClick={() => {
               setPrinting(true);
             }}

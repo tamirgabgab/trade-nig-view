@@ -534,8 +534,15 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await collect('Today');
   // Which cards it shows, and their order (DH6).
   await visit('Today: customize', () => button('Customize').click());
+  // The background services (DH8), from the dot.
+  await button('Open the status of the background services').click();
+  await page
+    .getByRole('region', { name: 'Status', exact: true })
+    .getByRole('group', { name: 'All the time' })
+    .waitFor();
+  await collect('Status');
   // The open page's chip and its menu of the five pages (ER4).
-  await visit('Today: pages', () => button('Page: Today').click());
+  await visit('Status: pages', () => button('Page: Status').click());
 
   // The screener (LP9): the rail's page (the rail is the chart's), its filters, then a run's results.
   await page
@@ -686,6 +693,14 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
       await form.getByRole('combobox', { name: 'Kind' }).selectOption(kind);
       await collect(`Portfolio: add transaction (${kind})`);
     }
+    await page.keyboard.press('Escape');
+    // The monthly report (DH8).
+    await region.getByRole('button', { name: 'Monthly report' }).click();
+    await page
+      .getByRole('dialog', { name: 'Monthly report' })
+      .getByRole('button', { name: 'Print', exact: true })
+      .waitFor();
+    await collect('Portfolio: monthly report');
     await page.keyboard.press('Escape');
     await region.getByRole('button', { name: 'Import CSV' }).click();
     const dialog = page.getByRole('dialog', { name: 'Import CSV' });

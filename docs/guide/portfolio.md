@@ -967,6 +967,33 @@ between them by what each holds. An account in two goals is counted whole in eac
 - The formulas, with a worked example: [Goals and the employer's shares](learn:portfolio-goals).
 - A goal that cannot be computed says why, and the others are still shown.
 
+## The monthly report
+
+![The monthly report's window: the month, the parts to print, and the apartment in the net worth](img/monthly-report.png)
+
+**Monthly report**, at the top of the page, prints a month of the portfolio on up to three A4 pages, or saves it as a
+PDF: choose **Save as PDF** in the browser's own print window.
+
+- **Month:** from the first transaction's to this one. It opens on the last full month; the month that goes on is
+  marked **until today**.
+- **What is in it:** tick the parts. The ticks are kept for the next time.
+  - **Summary:** the value before the month and at its end, what was put in, what it made and returned beside the
+    S&P 500 with its dividends, and what made it: prices, the dollar's move, dividends, interest, fees and tax.
+  - **Chart of the value:** each day's, against the value before the month with what was put in since.
+  - **Net worth:** each part before the month and at its end. **Apartment** chooses which one is in it, as in the
+    [Net worth](#net-worth) tab, and the paper names it.
+  - **Goals:** each goal and its odds as they stand on the day you print, not at the month's end.
+  - **Holdings:** each one's value and weight at the month's end and what it made in it, by price, dollar, dividends
+    and commissions; the ones sold in the month too.
+  - **Transactions:** the month's, by date.
+- The numbers are those of [Performance](#value-and-returns) and [Decisions](#decisions), in the currency chosen there.
+  With an account chosen in the Holdings, Performance or Decisions tab, the report is of that account alone, with no net
+  worth and no goals.
+- What was not known (a holding with no price, a rate that is missing) is written at the end. A report too long for
+  three pages leaves out the smallest holdings and the latest transactions, and says how many.
+- While amounts are hidden ([Hide amounts](learn:guide-chart#the-right-end-of-the-toolbar)) they are dots on paper too.
+- The file holds your amounts: ChartLab does not send it anywhere, and Claude does not read it.
+
 ## The ledger elsewhere
 
 - **The chart:** your trades of the symbol as marks on the bars and a dotted **cost** line per account that holds

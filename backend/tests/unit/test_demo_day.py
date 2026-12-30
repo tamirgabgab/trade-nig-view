@@ -80,6 +80,7 @@ WORTH = "/ledger/net-worth"
 BY_DAY = "/ledger/allocation/days?dimension=holding"
 GROWN = "/ledger/performance?benchmark="
 A_DAY = "/ledger/day?day=2026-01-06"
+MONTH = "/ledger/month?month=2026-01&benchmark="
 DAY_PAGE = "/day?day=2026-01-06"
 SYMBOL_PAGE = "/symbol-page?symbol=CHARTED"
 EXPLAINED = "/ledger/explain?number=value"
@@ -795,7 +796,27 @@ def _good() -> dict[str, Any]:
             "its return comes from.",
             t=1.0,
         ),
-        "/health": (200, {"offline": False}),
+        "/health": (200, {"offline": False, "attention": 0}),
+        "/status": (
+            200,
+            {
+                "services": [
+                    {"name": "News", "state": "working"},
+                    {"name": "Telegram", "state": "off"},
+                ]
+            },
+        ),
+        MONTH: (
+            200,
+            {
+                "end": "2026-01-06",
+                "way": {"start": 100.0, "value": SECRET_AMOUNT},
+                "value": [100.0, SECRET_AMOUNT],
+                "profit": SECRET_AMOUNT - 100.0,
+                "lines": [{"total": SECRET_AMOUNT - 100.0}],
+                "transactions": [{"day": "2026-01-05"}, {"day": "2026-01-06"}],
+            },
+        ),
         "/watchlists": (200, {"watchlists": watchlists}),
         QUOTES: (
             200,
@@ -2316,6 +2337,18 @@ CASES: list[tuple[str, Change, str, str]] = [
         "only up to",
     ),
     ("2344 [DH3]", _set(LUMI_BARS, to=(404, {})), "SKIP", "no daily bars of LUMI.TA"),
+    ("2372 [DH8]", _set("/status", "services", 0, "state", to="late"), "FAIL", "News: not working"),
+    ("2372 [DH8]", _set("/health", "attention", to=1), "FAIL", "dot does not agree"),
+    ("2373 [DH8]", _set(GROWN, "days", to=[]), "SKIP", "no transactions"),
+    ("2373 [DH8]", _set(MONTH, "way", "value", to=1.0), "FAIL", "ends at another value"),
+    ("2373 [DH8]", _set(MONTH, "way", "start", to=1.0), "FAIL", "than its chart"),
+    ("2373 [DH8]", _set(MONTH, "lines", to=[]), "FAIL", "do not add up"),
+    (
+        "2373 [DH8]",
+        _set(MONTH, "transactions", 0, "day", to="2026-01-09"),
+        "FAIL",
+        "out of order",
+    ),
     ("2362 [DH6]", _set(OVERVIEW, "accounts", to={}), "SKIP", "the ledger has no account"),
     ("2362 [DH6]", _set("/today", "upcoming", "end", to="2026-06-01"), "FAIL", "out of place"),
     ("2362 [DH6]", _set("/calendar", "events", to=[]), "FAIL", "are not the calendar's"),

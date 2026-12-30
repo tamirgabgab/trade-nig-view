@@ -1081,6 +1081,41 @@ def _today_home(api: Api) -> str:
     return "the market's two weeks are the calendar's, and the chart ends at the portfolio's value"
 
 
+def _services(api: Api) -> str:
+    """The Status page (DH8): every background service works, waits or is off."""
+    status = api.get("/status")
+    by: dict[str, list[str]] = {}
+    for service in status["services"]:
+        by.setdefault(service["state"], []).append(service["name"])
+    bad = [*by.get("failed", []), *by.get("late", [])]
+    need(not bad, f"{', '.join(bad)}: not working or late; the Status page says what to do")
+    need(api.get("/health")["attention"] == 0, "the top bar's dot does not agree with the page")
+    counts = {k: len(by.get(k, [])) for k in ("working", "waiting", "off")}
+    return "of the background services " + ", ".join(f"{n} {k}" for k, n in counts.items())
+
+
+def _month_report(api: Api) -> str:
+    """The monthly report (DH8) of the last month on Performance is Performance's own."""
+    whole = private(api, "/ledger/performance?benchmark=", "The Performance tab")
+    days = whole["days"]
+    if not days:
+        raise Skip("the ledger has no transactions yet")
+    today = str(datetime.now().astimezone().date())
+    month = max(d for d in days if d <= today)[:7] if days[0] <= today else ""
+    if not month:
+        raise Skip("the ledger's first transaction has not come yet")
+    report = private(api, f"/ledger/month?month={month}&benchmark=", "The monthly report")
+    way = report["way"]
+    at = days.index(report["end"])
+    need(abs(way["value"] - whole["value"][at]) <= 1, "it ends at another value")
+    need(way["start"] == report["value"][0], "it starts at another value than its chart")
+    made = sum(line["total"] for line in report["lines"])
+    need(abs(made - report["profit"]) <= 1, "its holdings do not add up to what it made")
+    dates = [t["day"] for t in report["transactions"]]
+    need(dates == sorted(dates), "its transactions are out of order")
+    return "the month's report ends at Performance's value, and its holdings add up"
+
+
 def _tax_years(api: Api) -> str:
     view = private(api, "/ledger/income", "Income & tax")
     if not view["securities"]:
@@ -2765,6 +2800,8 @@ CHECKS: list[Check] = [
     Check("2351 [DH4]", "Net worth's parts against the accounts and the lists", _net_worth),
     Check("2357 [DH5]", "The allocation by day against its table", _allocation_days),
     Check("2362 [DH6]", "Today's cards against the pages they come from", _today_home),
+    Check("2372 [DH8]", "every background service works, waits or is off", _services),
+    Check("2373 [DH8]", "the monthly report against Performance", _month_report),
 ]
 
 
