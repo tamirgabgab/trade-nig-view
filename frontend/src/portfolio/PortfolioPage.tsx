@@ -48,6 +48,7 @@ import { HoldingsTable } from './HoldingsTable.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
+import { MonthDialog } from './MonthDialog.tsx';
 import { NetWorthTab } from './NetWorthTab.tsx';
 import { ACCOUNT_KINDS, BASKET_KINDS, money, transactionName } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
@@ -69,6 +70,7 @@ import { Warnings } from './Warnings.tsx';
 type Open =
   | { dialog: 'account' }
   | { dialog: 'import' }
+  | { dialog: 'month' }
   | { dialog: 'transaction'; seed: TransactionSeed; edit?: LedgerTransaction }
   | { dialog: 'basket'; account: LedgerAccount }
   | { dialog: 'terms'; account: LedgerAccount }
@@ -194,6 +196,14 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               }}
             >
               Import CSV
+            </Button>
+            <Button
+              disabled={(transactions.data ?? []).length === 0}
+              onClick={() => {
+                setOpen({ dialog: 'month' });
+              }}
+            >
+              Monthly report
             </Button>
           </>
         }
@@ -476,6 +486,16 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
       {open !== null &&
         createPortal(
           <>
+            {open.dialog === 'month' && (
+              <MonthDialog
+                account={chosen ?? null}
+                accounts={list}
+                transactions={transactions.data ?? []}
+                onClose={() => {
+                  setOpen(null);
+                }}
+              />
+            )}
             {open.dialog === 'basket' && (
               <BasketDialog
                 account={open.account}

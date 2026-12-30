@@ -1870,6 +1870,10 @@ class HoldingsView(BaseModel):
     view: Literal["table", "map"] = "table"
 
 
+#: What the monthly report holds (DH8), in its order on paper.
+ReportPart = Literal["summary", "chart", "worth", "goals", "holdings", "transactions"]
+
+
 class PortfolioSettings(BaseModel):
     """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
     its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0216) with
@@ -1930,6 +1934,10 @@ class PortfolioSettings(BaseModel):
     goal_real_pct: float = Field(default=3.0, ge=0, le=20)
     #: Holdings' columns and sort, chosen on the page itself.
     holdings: HoldingsView = Field(default_factory=HoldingsView)
+    #: The monthly report's parts (DH8), ticked in its own dialog.
+    report_parts: Annotated[list[ReportPart], AfterValidator(_once)] = Field(
+        default_factory=lambda: list(get_args(ReportPart))
+    )
 
 
 class AppSettings(BaseModel):

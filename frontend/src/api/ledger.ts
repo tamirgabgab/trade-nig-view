@@ -256,6 +256,27 @@ export const useLedgerPerformance = (
   benchmark: string,
 ) => useQuery(performanceQuery(account, currency, benchmark));
 
+/** One month of an account, or of every real one (DH8): the printed report's. */
+export type LedgerMonthReport = Schemas['LedgerMonthReport'];
+export const useLedgerMonth = (
+  month: string,
+  account: number | null,
+  currency: LedgerCurrency,
+  benchmark: string,
+) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'month', month, account, currency, benchmark],
+    queryFn: ({ signal }) => {
+      const query = new URLSearchParams({ month, currency, benchmark });
+      if (account !== null) query.set('account_id', String(account));
+      return apiGet(
+        `/ledger/month?${query.toString()}`,
+        (b) => checked(b, 'lines', 'month') as LedgerMonthReport,
+        { signal },
+      );
+    },
+  });
+
 export const useLedgerBaskets = () =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'baskets'],

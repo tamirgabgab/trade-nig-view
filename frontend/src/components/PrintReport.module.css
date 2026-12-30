@@ -80,6 +80,38 @@
   break-inside: avoid;
 }
 
+/* The monthly report's tables (DH8) go on to the next page too, a line a row: their rows are counted
+   (portfolio/reportRows.ts), so a long name ends in dots. */
+.report table.long {
+  width: 100%;
+  font-size: 11px; /* whatever the app's text size: the rows are counted */
+  break-inside: auto;
+}
+
+.long tr {
+  break-inside: avoid;
+}
+
+.flow {
+  margin-top: 3mm;
+}
+
+.long th,
+.long td {
+  max-width: 45mm;
+  height: auto;
+  padding: 0.5mm 1mm;
+  overflow: hidden;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.long th:first-child,
+.long td:first-child {
+  padding-left: 0;
+}
+
 .block {
   margin-top: 3mm;
 }

@@ -141,6 +141,7 @@ from app.api import ledger_employer as ledger_employer_api
 from app.api import ledger_explain as ledger_explain_api
 from app.api import ledger_goals as ledger_goals_api
 from app.api import ledger_guard as ledger_guard_api
+from app.api import ledger_month as ledger_month_api
 from app.api import ledger_one_day as ledger_one_day_api
 from app.api import ledger_overview as ledger_overview_api
 from app.api import ledger_papers as ledger_papers_api
@@ -1157,6 +1158,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_costs_api.router,
         ledger_decisions_api.router,
         ledger_guard_api.router,
+        ledger_month_api.router,
         ledger_one_day_api.router,
         ledger_overview_api.router,
         ledger_explain_api.router,

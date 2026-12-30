@@ -377,3 +377,26 @@
   align-items: center;
   margin-bottom: var(--space-1);
 }
+
+/* The monthly report's dialog (DH8). */
+.monthly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 28rem;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.parts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.parts legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--color-text-strong);
+}

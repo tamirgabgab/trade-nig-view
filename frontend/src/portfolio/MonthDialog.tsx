@@ -1,0 +1,144 @@
+import { useCallback, useState } from 'react';
+
+import {
+  useLedgerGoals,
+  useLedgerMonth,
+  type LedgerAccount,
+  type LedgerTransaction,
+} from '../api/ledger.ts';
+import { Button } from '../components/Button.tsx';
+import panel from '../components/IndicatorSettingsPanel.module.css';
+import { localToday, monthName } from '../components/lessonsView.ts';
+import { ModalShell } from '../components/ModalShell.tsx';
+import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
+import { REPORT_PART_IDS, REPORT_PARTS, type ReportPart } from '../store/portfolioSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { Failed } from './Failed.tsx';
+import { DEFAULT_BENCHMARK } from './ledgerView.ts';
+import { MonthReport } from './MonthReport.tsx';
+import { monthsOf } from './reportRows.ts';
+import styles from './Portfolio.module.css';
+import { useEmployerKey } from './useEmployer.ts';
+import { useNetWorth } from './useNetWorth.ts';
+
+/** The parts that are of every account together. */
+const WHOLE: readonly ReportPart[] = ['worth', 'goals'];
+
+/**
+ * The monthly report (DH8, ADR 0298): a month and its parts, printed or saved as PDF through the
+ * browser's own dialog. The ticks are kept for the next time. Of `account`, or (null) every real
+ * one; the net worth and the goals are of all of them only.
+ */
+export function MonthDialog({
+  account,
+  accounts,
+  transactions,
+  onClose,
+}: {
+  account: LedgerAccount | null;
+  accounts: readonly LedgerAccount[];
+  transactions: readonly LedgerTransaction[];
+  onClose: () => void;
+}) {
+  const months = monthsOf(transactions, accounts, account?.id ?? null, localToday());
+  // The last full month, when there was one.
+  const [month, setMonth] = useState(months[1] ?? months[0] ?? localToday().slice(0, 7));
+  const [printing, setPrinting] = useState(false);
+  const portfolio = useSettingsStore((s) => s.portfolio);
+  const currency = usePortfolioScope((s) => s.currency);
+  const { data, error } = useLedgerMonth(month, account?.id ?? null, currency, DEFAULT_BENCHMARK);
+  const net = useNetWorth();
+  const goals = useLedgerGoals([
+    ...useEmployerKey(),
+    portfolio.goal_odds_pct,
+    portfolio.goal_real_pct,
+  ]);
+  const can = (part: ReportPart) => account === null || !WHOLE.includes(part);
+  const parts = portfolio.report_parts.filter(can);
+  const failed =
+    error ??
+    (parts.includes('worth') ? net.error : null) ??
+    (parts.includes('goals') ? goals.error : null);
+  const ready =
+    data !== undefined &&
+    (!parts.includes('worth') || net.worth !== undefined) &&
+    (!parts.includes('goals') || goals.data !== undefined);
+  const printed = useCallback(() => {
+    setPrinting(false);
+  }, [setPrinting]);
+  return (
+    <ModalShell title="Monthly report" onClose={onClose} guide="guide-portfolio#the-monthly-report">
+      <div className={styles.monthly}>
+        <p className={styles.note}>
+          {account === null ? 'Every real account' : account.name}, in {currency}, on up to three A4
+          pages: print it, or save it as a PDF, in the browser’s own window. It holds your amounts.
+        </p>
+        <label className={styles.field}>
+          Month
+          <select
+            value={month}
+            onChange={(e) => {
+              setMonth(e.target.value);
+            }}
+          >
+            {months.map((m, i) => (
+              <option key={m} value={m}>
+                {monthName(m)}
+                {i === 0 ? ' (until today)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <fieldset className={styles.parts}>
+          <legend>What is in it</legend>
+          {REPORT_PART_IDS.map((part) => (
+            <label key={part} className={panel.check}>
+              <input
+                type="checkbox"
+                checked={parts.includes(part)}
+                disabled={!can(part)}
+                onChange={(e) => {
+                  useSettingsStore.getState().set({
+                    portfolio: {
+                      ...portfolio,
+                      report_parts: REPORT_PART_IDS.filter((p) =>
+                        p === part ? e.target.checked : portfolio.report_parts.includes(p),
+                      ),
+                    },
+                  });
+                }}
+              />
+              {REPORT_PARTS[part]}
+              {!can(part) && ' (of all accounts only)'}
+            </label>
+          ))}
+        </fieldset>
+        <Failed error={failed} />
+        <div className={styles.bar}>
+          <Button
+            variant="primary"
+            disabled={!ready || parts.length === 0 || printing}
+            onClick={() => {
+              setPrinting(true);
+            }}
+          >
+            {ready || failed !== null ? 'Print' : 'Reading the month…'}
+          </Button>
+        </div>
+      </div>
+      {printing && data !== undefined && (
+        <MonthReport
+          month={month}
+          data={data}
+          parts={parts}
+          account={account}
+          accounts={accounts}
+          currency={currency}
+          worth={net.worth}
+          goals={goals.data}
+          onDone={printed}
+        />
+      )}
+    </ModalShell>
+  );
+}

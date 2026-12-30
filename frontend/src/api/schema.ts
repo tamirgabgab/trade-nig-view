@@ -5852,6 +5852,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Month Report
+         * @description The month of an account or of every real one.
+         */
+        get: operations["month_report_api_ledger_month_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/day": {
         parameters: {
             query?: never;
@@ -23797,6 +23817,85 @@ export interface components {
             /** Interest Withheld */
             interest_withheld: number;
         };
+        /** LedgerMonthReport */
+        LedgerMonthReport: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Start
+             * Format: date
+             * @description The month's first day, or the portfolio's in it
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Its last, or today
+             */
+            end: string;
+            /**
+             * Over
+             * @description False: the month goes on, and this is up to today
+             */
+            over: boolean;
+            /** @description Null: nothing was held or put in by its end */
+            way: components["schemas"]["LedgerWay"] | null;
+            /**
+             * Profit
+             * @default 0
+             */
+            profit: number;
+            /**
+             * Ret
+             * @description Time-weighted, a fraction
+             */
+            ret?: number | null;
+            /**
+             * Benchmark
+             * @description Its display name
+             */
+            benchmark?: string | null;
+            /** Benchmark Ret */
+            benchmark_ret?: number | null;
+            /**
+             * Days
+             * @description The day before the start, then each day
+             * @default []
+             */
+            days: string[];
+            /**
+             * Value
+             * @description At each day's end
+             * @default []
+             */
+            value: number[];
+            /**
+             * Put
+             * @description The value before the start and what was put in by each day
+             * @default []
+             */
+            put: number[];
+            /**
+             * Lines
+             * @description What each holding, fund and the cash is worth at the end, and made
+             * @default []
+             */
+            lines: components["schemas"]["LedgerContribution"][];
+            /**
+             * Transactions
+             * @description The oldest first
+             * @default []
+             */
+            transactions: components["schemas"]["LedgerTransaction"][];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
         /** LedgerMortgageIn */
         LedgerMortgageIn: {
             /**
@@ -31351,6 +31450,8 @@ export interface components {
              */
             goal_real_pct: number;
             holdings?: components["schemas"]["HoldingsView"];
+            /** Report Parts */
+            report_parts?: ("summary" | "chart" | "worth" | "goals" | "holdings" | "transactions")[];
         };
         /** PortfolioTail */
         PortfolioTail: {
@@ -55001,6 +55102,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerGuardChecked"];
+                };
+            };
+        };
+    };
+    month_report_api_ledger_month_get: {
+        parameters: {
+            query: {
+                /** @description 'YYYY-MM' */
+                month: string;
+                /** @description None: every real account */
+                account_id?: number | null;
+                currency?: "ILS" | "USD";
+                /** @description '': none */
+                benchmark?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerMonthReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

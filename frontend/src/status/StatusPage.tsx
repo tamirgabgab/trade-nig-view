@@ -11,6 +11,7 @@ import { formatBarTime } from '../components/formatClock.ts';
 import { plural } from '../components/formatNumber.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import { serviceLink } from './serviceLink.ts';
 import styles from './Status.module.css';
@@ -88,7 +89,7 @@ export function StatusPage({ className }: { className: string | undefined }) {
   const fault = (s: ServiceRow) => s.state === 'late' || s.state === 'failed';
   const fine = data?.services.filter((s) => !fault(s)) ?? [];
   return (
-    <main className={className} aria-label="Status">
+    <section className={[planner.shell, className].join(' ')} aria-label="Status">
       <PageHeader title="Status" guide="guide-troubleshooting#the-status-page" />
       <div className={styles.body}>
         {data === undefined ? (
@@ -115,6 +116,6 @@ export function StatusPage({ className }: { className: string | undefined }) {
           </>
         )}
       </div>
-    </main>
+    </section>
   );
 }

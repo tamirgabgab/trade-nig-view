@@ -11,7 +11,7 @@ import type { Sort } from '../components/columns.ts';
  * their band, Telegram and the days a typed balance or price holds; and the months until a thesis
  * is due a look (RM9). Every number is a percent but the shekels, the days and the months.
  * `holdings` is no control of Settings: the view, the columns and the sort of Holdings, picked on the page
- * (QW4).
+ * (QW4); nor is `report_parts`, ticked in the monthly report's dialog (DH8).
  */
 export type PortfolioSettings = Omit<Required<Schemas['PortfolioSettings']>, 'holdings'> & {
   holdings: HoldingsView;
@@ -26,10 +26,17 @@ export interface HoldingsView {
 export type TaxBase = PortfolioSettings['tax_base'];
 export type BoughtBack = NonNullable<PortfolioSettings['bought_back']>;
 export type AdvanceLosses = PortfolioSettings['advance_losses'];
+export type ReportPart = PortfolioSettings['report_parts'][number];
 export type GuardRule = PortfolioSettings['guard_rules'][number];
 type Numeric = Exclude<
   keyof PortfolioSettings,
-  'tax_base' | 'bought_back' | 'advance_losses' | 'guard_rules' | 'guard_telegram' | 'holdings'
+  | 'tax_base'
+  | 'bought_back'
+  | 'advance_losses'
+  | 'guard_rules'
+  | 'guard_telegram'
+  | 'holdings'
+  | 'report_parts'
 >;
 
 /** The portfolio's rules by their names, in the order they are shown. */
@@ -63,6 +70,17 @@ export const HOLDING_COLUMNS: Readonly<Record<HoldingColumn, string>> = {
 };
 export const HOLDING_COLUMN_IDS = Object.keys(HOLDING_COLUMNS) as HoldingColumn[];
 
+/** The monthly report's parts (DH8), in their order on paper. */
+export const REPORT_PARTS: Readonly<Record<ReportPart, string>> = {
+  summary: 'Summary',
+  chart: 'Chart of the value',
+  worth: 'Net worth',
+  goals: 'Goals',
+  holdings: 'Holdings',
+  transactions: 'Transactions',
+};
+export const REPORT_PART_IDS = Object.keys(REPORT_PARTS) as ReportPart[];
+
 export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   min_trade_ils: 1000,
   max_fee_pct: 1,
@@ -94,6 +112,7 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
     sort: null,
     view: 'table',
   },
+  report_parts: REPORT_PART_IDS,
 };
 
 /** Each number's range (the backend's), the least excluded where `ABOVE` says. */
@@ -191,6 +210,7 @@ export function sanitizePortfolio(raw: unknown): PortfolioSettings {
     (Object.keys(PORTFOLIO_RANGES) as Numeric[]).map((k) => [k, ranged(k, r[k])]),
   ) as Record<Numeric, number>;
   const rules = r['guard_rules'];
+  const parts = r['report_parts'];
   return {
     ...numbers,
     tax_base: TAX_BASES.find(([id]) => id === r['tax_base'])?.[0] ?? PORTFOLIO_DEFAULTS.tax_base,
@@ -203,5 +223,8 @@ export function sanitizePortfolio(raw: unknown): PortfolioSettings {
       : PORTFOLIO_DEFAULTS.guard_rules,
     guard_telegram: r['guard_telegram'] === true,
     holdings: sanitizeHoldings(r['holdings']),
+    report_parts: Array.isArray(parts)
+      ? REPORT_PART_IDS.filter((id) => parts.includes(id))
+      : PORTFOLIO_DEFAULTS.report_parts,
   };
 }
