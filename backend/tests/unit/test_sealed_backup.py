@@ -7,6 +7,8 @@ import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -207,13 +209,44 @@ def test_a_failed_bars_copy_is_forgotten_once_none_is_asked_for(tmp_path: Path) 
     assert service.status().warning is None
 
 
+class _Recorded(sqlite3.Connection):
+    """Knows that it was closed: Windows refuses to replace a file that is still open, Linux not."""
+
+    closed = False
+
+    def close(self) -> None:
+        super().close()
+        self.closed = True
+
+
+def _recorded(patch: pytest.MonkeyPatch) -> list[_Recorded]:
+    """The connections ``app.storage.documents`` opens from now on."""
+    opened = list[_Recorded]()
+
+    def connect(path: Path, **options: Any) -> sqlite3.Connection:
+        conn = sqlite3.connect(path, factory=_Recorded, **options)
+        opened.append(conn)
+        return conn
+
+    fake = SimpleNamespace(connect=connect, DatabaseError=sqlite3.DatabaseError)
+    patch.setattr("app.storage.documents.sqlite3", fake)
+    return opened
+
+
 def test_a_damaged_app_db_can_be_restored_over(
     scripts: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     made = _taken(scripts)
     app = scripts / "data" / "app.db"
-    app.write_bytes(b"not a database" * 100)
-    assert _cli("restore", "--from", made.path.name, "--yes") == 0
+    sound = app.read_bytes()
+    # Not a database at all, and one that opens and fails at its first table.
+    for damaged in (b"not a database" * 100, sound[:100] + bytes(len(sound) - 100)):
+        app.write_bytes(damaged)
+        with monkeypatch.context() as patch:
+            opened = _recorded(patch)
+            assert _cli("restore", "--from", made.path.name, "--yes") == 0
+        assert opened
+        assert all(conn.closed for conn in opened)
     assert _rows(app) == 3
     assert "app.db cannot be read" in capsys.readouterr().out
     # It opens, and its settings do not read: closed all the same, or Windows would not rename it.

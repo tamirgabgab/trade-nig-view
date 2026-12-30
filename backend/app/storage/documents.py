@@ -49,7 +49,11 @@ def connect(path: Path) -> sqlite3.Connection:
     for a writer) and 30 s for another connection's write to end, not 5 (V4), as the bar cache."""
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, check_same_thread=False, timeout=30.0)
-    conn.execute("PRAGMA journal_mode=WAL")
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+    except sqlite3.DatabaseError:  # a damaged file left open could not be replaced on Windows
+        conn.close()
+        raise
     return conn
 
 
@@ -74,8 +78,12 @@ class DocumentStore:
         self._not_found = not_found
         self._conn = connect(path)
         self._lock = threading.Lock()
-        with self._lock, self._conn:
-            self._conn.execute(SCHEMA.format(table=table))
+        try:
+            with self._lock, self._conn:
+                self._conn.execute(SCHEMA.format(table=table))
+        except sqlite3.DatabaseError:  # as in ``connect``
+            self._conn.close()
+            raise
 
     def get(self, name: str) -> tuple[int, Document, str] | None:
         """``(revision, document, updated_at)``, or ``None`` when ``name`` is not stored."""
