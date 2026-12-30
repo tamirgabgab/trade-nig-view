@@ -1283,4 +1283,4 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
 - [x] DH6 — Today as a home page: the portfolio's chart, what is ahead and the goals, in cards the user picks and orders (ADR 0296)
 - [x] DH7 — A second window whose chart follows the first one's symbol, in its own look (ADR 0297)
 - [x] DH8 — A status page of the background services, and a monthly report of the portfolio to print (ADR 0298)
-- [ ] DH9 — The close
+- [x] DH9 — The close: the rounds read together, the numbers measured again, windows that keep up with each other (ADR 0299, `docs/DH_REVIEW.md`)

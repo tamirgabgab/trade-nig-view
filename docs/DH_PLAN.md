@@ -8,7 +8,8 @@
   [0295](adr/0295-the-allocation-and-the-income-over-time.md)). **DH6 done** (2026-12-30, ADR
   [0296](adr/0296-today-as-a-home-page.md)). **DH7 done** (2026-12-30, ADR
   [0297](adr/0297-a-second-window-that-follows.md)). **DH8 done** (2026-12-30, ADR
-  [0298](adr/0298-what-works-in-the-background-and-a-month-on-paper.md)). The rest is planned.
+  [0298](adr/0298-what-works-in-the-background-and-a-month-on-paper.md)). **DH9 done** (2026-12-30, ADR
+  [0299](adr/0299-the-close-of-phase-dh.md); the review: [DH_REVIEW.md](DH_REVIEW.md)). **The phase is built, and waits for the user's demo.**
 - Asked for by the user on 2026-12-28: a wide review of the interface with proposals in several fields (look, speed, charts, data, security).
   On 2026-12-29 the user took **all** of them.
 - The review: 22 screens on the E2E data with a sample ledger at 1440 × 900, the time and the requests of each, the answer times with 400
@@ -103,6 +104,11 @@
 - **A service that fails or is late:** the dot, and one message in the notification centre; not Telegram.
 - **The report's length:** up to three pages; what does not fit is counted.
 - **What is in it:** everything, by parts that are ticked, and the ticks are kept.
+
+## DH9 — the user's answers (2026-12-30)
+- **Cash already in an account, by currency:** stays as it is.
+- **A wrong number the review finds:** mended and reported, before and after; asked only when there is more than one reasonable answer.
+- **The steps for the eye:** kept as they are, none merged. Two were already done (2334, 2336).
 
 ## Left out
 - **A private repository:** the user's own setting on GitHub. A push takes about 270 minutes of jobs, which a private one counts.

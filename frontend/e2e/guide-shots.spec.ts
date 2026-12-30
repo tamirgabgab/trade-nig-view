@@ -784,6 +784,8 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('radio', { name: 'With sales' }).click();
     await region.getByRole('button', { name: 'Make plan' }).click();
     await region.getByLabel('Plan cost').waitFor();
+    // The plan is under the chart over time: the click on it scrolled the table away.
+    await region.getByRole('region', { name: 'Portfolio value' }).scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-allocation'));
     await region.getByRole('tab', { name: 'Risk' }).click();

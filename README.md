@@ -384,6 +384,7 @@ user's machine.
 - **A month of the portfolio on paper** (DH8): its value, what made it, the holdings and the transactions, the net worth and the goals, printed or saved as a PDF on up to three pages.
 - **A chart on a second screen** (DH7, ADR 0297): a window whose chart follows the main one's symbol, in its own interval and indicators, and its interval and crosshair too when asked. A
   symbol clicked in a page on the second screen opens on the main chart.
+- **Windows that keep up with each other** (DH9, ADR 0299): a setting or a transaction changed in one is in the others at once.
 - **Today as a home page** (DH6, ADR 0296): the portfolio's value with a small chart, the next 14 days of what you hold and of the market, and each goal's odds, above what
   is new since the last look. You pick which cards it shows and in what order.
 - **The portfolio over time** (DH5, ADR 0295): each holding's share of every day, by holding, asset type, sector, currency or account; and the dividends and the

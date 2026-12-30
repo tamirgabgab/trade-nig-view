@@ -759,3 +759,44 @@ test('a page of what works in the background, and a month of the portfolio on pa
     },
   );
 });
+
+test('two windows that keep up with each other (DH9)', async ({ page }) => {
+  await seedLedger(page);
+  await reload(page);
+  const other = await openWindow(page, 'portfolio in a new window');
+  const total = (window: Page) =>
+    portfolio(window).getByRole('region', { name: 'Portfolio value' });
+  await openTab(page, 'Portfolio');
+  await expect(total(other)).toContainText(/₪\d/);
+
+  await demoStep(
+    page,
+    '2376',
+    'Hide amounts here: the portfolio’s window on the other screen hides them at once, and shows them again',
+    async () => {
+      const hide = page.getByRole('button', { name: 'Hide amounts', exact: true });
+      await hide.click();
+      await expect(total(other)).toContainText('••••');
+      await hide.click();
+      await expect(total(other)).toContainText(/₪\d/);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2377',
+    'A deposit typed in one window is in the value of the other, with no reload',
+    async () => {
+      const before = await total(page).innerText();
+      await portfolio(other).getByRole('button', { name: 'Add transaction' }).click();
+      const dialog = other.getByRole('dialog', { name: 'Add transaction' });
+      await dialog.getByRole('combobox', { name: 'Kind' }).selectOption('deposit');
+      await dialog.getByRole('spinbutton', { name: 'Amount', exact: true }).fill('50000');
+      await dialog.getByRole('button', { name: 'Add transaction' }).click();
+      await expect(dialog).toBeHidden();
+      await expect.poll(() => total(page).innerText()).not.toBe(before);
+      expect(await total(page).innerText()).toBe(await total(other).innerText());
+    },
+  );
+  await other.close();
+});
