@@ -84,7 +84,7 @@ Read again before the push; none of these reached the user.
 
 | # | Severity | What | Now | Checked by |
 |---|---|---|---|---|
-| 25 | high | A window that heard of another's settings wrote its older Planner and Equity plans over the ones typed there | **fixed:** only a setting that changed moves a plan, over the newest one | `plansOfWindows.test.ts` |
+| 25 | high | A window that heard of another's settings wrote its older Planner and Equity plans over the ones typed there | **fixed:** only a setting that changed moves a plan, over the newest one, and with no other window nothing is read again | `plansOfWindows.test.ts`, `equityFollow.test.ts` |
 | 26 | medium | A service that mostly waits (Live prices) would not be told of again after it recovered | **fixed** | `test_status.py` |
 | 27 | medium | A second folder just chosen, with older copies in it, was shown as a failure | **fixed:** it gets its copy within the hour | `test_sealed_backup.py` |
 | 28 | medium | A damaged `app.db` that still opens stayed open, so Windows would refuse to replace it | **fixed** | `test_sealed_backup.py` |

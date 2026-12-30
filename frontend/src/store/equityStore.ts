@@ -12,6 +12,7 @@ import {
 import { fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
 import { readFollowing, stillFollowing } from './plannerFollow.ts';
 import { useSettingsStore } from './settingsStore.ts';
+import { takeNewest } from './newestPlan.ts';
 
 export type EquityKind = 'espp' | 'rsu';
 
@@ -414,7 +415,7 @@ useEquityStore.setState((s) => followed(s, settingsNow()));
 useSettingsStore.subscribe((now, before) => {
   if (JSON.stringify(now.equity) === JSON.stringify(before.equity)) return;
   // Another window may have typed a plan since: this one's older copy is not written over it.
-  void useEquityStore.persist.rehydrate();
+  takeNewest(useEquityStore);
   useEquityStore.setState((s) => followed(s, now.equity));
 });
 

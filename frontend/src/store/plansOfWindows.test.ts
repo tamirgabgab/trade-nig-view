@@ -26,3 +26,11 @@ test('a plan typed in another window is not written over when the settings come 
   expect(useEquityStore.getState().salary).toBe(43_210);
   useSettingsStore.setState({ equity });
 });
+
+test('with no other window, a plan never stored apart goes on following its start (DH9)', () => {
+  const { equity } = useSettingsStore.getState();
+  useEquityStore.setState(useEquityStore.getInitialState());
+  useSettingsStore.setState({ equity: { ...equity, start_month: 7 } });
+  expect(useEquityStore.getState().esppPlan.startMonth).toBe(7);
+  useSettingsStore.setState({ equity });
+});

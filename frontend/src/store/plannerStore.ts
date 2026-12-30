@@ -31,6 +31,7 @@ import {
 } from './plannerFollow.ts';
 import { PLANNER_DEFAULTS as P, type PlannerSettings } from './plannerSettings.ts';
 import { useSettingsStore } from './settingsStore.ts';
+import { takeNewest } from './newestPlan.ts';
 
 type Fill = NonNullable<MarketRequest['fill']>;
 type Taxes = NonNullable<MarketRequest['taxes']>;
@@ -1344,6 +1345,6 @@ usePlannerStore.setState((s) => followed(s, settingsNow()));
 useSettingsStore.subscribe((now, before) => {
   if (JSON.stringify(now.planner) === JSON.stringify(before.planner)) return;
   // Another window may have typed a plan since: this one's older copy is not written over it.
-  void usePlannerStore.persist.rehydrate();
+  takeNewest(usePlannerStore);
   usePlannerStore.setState((s) => followed(s, now.planner));
 });
