@@ -1,11 +1,16 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { HoldingMortgageRequest, MortgageRequest } from '../../api/mortgage.ts';
+import type {
+  HoldingMortgageRequest,
+  MortgageMix,
+  MortgageRequest,
+  MortgageSweepRequest,
+} from '../../api/mortgage.ts';
 import { exampleMortgage, useMortgageStore } from '../../store/mortgageStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../../store/plannerStore.ts';
-import { MORTGAGE } from '../../test/mortgageBody.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../../test/render.tsx';
+import { HISTORY, MORTGAGE } from '../../test/mortgageBody.ts';
+import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../../test/render.tsx';
 import { PlannerMortgage } from './PlannerMortgage.tsx';
 import { mortgageStory } from './mortgageWords.ts';
 
@@ -207,5 +212,95 @@ describe('PlannerMortgage', () => {
     const story = mortgageStory({ ...MORTGAGE, options: [{ ...shorter, bar: null }, lower] }, 6);
     expect(story).toContain('no return makes investing equal to a shorter loan');
     expect(story).toContain('₪9,251.00 less than the second');
+  });
+
+  it('compares the tracks, and names the one investing needs the most against', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...LEDGER, [PATH]: { body: MORTGAGE } });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    const table = 'Which track to repay first';
+    expect(
+      await screen.findByText(
+        'Track 3: variable rate, CPI-linked is the hardest to beat: investing needs 5.90% a year against it.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: /3\.25%, as assumed/ })).toBeVisible();
+    expect(cells(table, /^Track 2/)).toEqual([
+      'Track 2: prime',
+      '₪100,000.00',
+      '₪60.00',
+      '4.10%',
+      '5.30%',
+      '6.50%',
+    ]);
+    await user.selectOptions(screen.getByLabelText('Investing against'), 'Repay and lower');
+    expect(cells(table, /^Track 2/).slice(3)).toEqual(['4.06%', '5.26%', '6.46%']);
+  });
+
+  it('moves the loan to every start, and drops the answer when what it was asked changes', async () => {
+    const user = userEvent.setup();
+    const sent: (MortgageSweepRequest & { market?: MortgageMix })[] = [];
+    const keep = (init: RequestInit | undefined) => {
+      sent.push(JSON.parse(init?.body as string) as MortgageSweepRequest);
+    };
+    const mix = [{ symbol: 'SPY', weight_pct: 100, parts: [] }];
+    stubApi({
+      ...LEDGER,
+      [PATH]: { body: MORTGAGE },
+      ...jobRoutes(
+        '/api/planner/mortgage/history/job',
+        '/api/planner/mortgage/history/jobs',
+        HISTORY,
+        keep,
+      ),
+      ...jobRoutes(
+        '/api/ledger/mortgage-history/job',
+        '/api/ledger/mortgage-history/jobs',
+        { ...HISTORY, since: '2000-01-03', mix },
+        keep,
+      ),
+    });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    await user.selectOptions(await screen.findByLabelText('A start every'), '3 months');
+    await user.click(press('Run every start'));
+    // No start of the loan's own 20 years: the shortest there is.
+    expect(await screen.findByText(/^Of 6 loans of 5 years in history/)).toHaveTextContent(
+      'investing left more than a shorter loan in 100.00%; a tenth of them ended below +₪10,000.00. There is no history for 20 years.',
+    );
+    const asked = sent[0];
+    expect(asked).toMatchObject({ step_months: 3, first_start: null, follow_rates: true });
+    expect(asked?.market?.assets.map((a) => a.symbol)).toEqual(['SPY']);
+    expect(asked?.market).not.toHaveProperty('deposits');
+
+    await user.selectOptions(screen.getByLabelText('Loans of'), '10 years');
+    const all = () => screen.getByText(/^All the starts:/, { selector: 'p' }).textContent;
+    expect(all()).toContain('66.67% of the starts are at');
+    expect(screen.getAllByText(/of the starts are/)).toHaveLength(4);
+    expect(cells('Every length', /^10 years/)).toEqual([
+      '10 years',
+      '9',
+      '1.79',
+      '66.67%',
+      '−₪17,000.00',
+      '+₪15,000.00',
+      '+₪47,000.00',
+    ]);
+    expect(cells('Every length', /^20 years \(yours\)/).slice(1, 4)).toEqual(['0', '—', '—']);
+    // In points a start that nothing makes equal is left out.
+    await user.selectOptions(screen.getByLabelText('Against', { exact: true }), 'Repay and lower');
+    await user.selectOptions(
+      screen.getByLabelText('Measured in'),
+      'Yearly return above the needed one, in points',
+    );
+    expect(cells('Every length', /^10 years/)[3]).toBe('50.00%');
+
+    await user.selectOptions(screen.getByLabelText('The money goes into'), 'Today’s portfolio');
+    expect(screen.queryByRole('table', { name: 'Every length' })).toBeNull();
+    await user.click(press('Run every start'));
+    expect(await screen.findByRole('table', { name: 'The portfolio of the sweep' })).toBeVisible();
+    expect(sent[1]).not.toHaveProperty('market');
+    expect(sent[1]).not.toHaveProperty('account_id');
   });
 });

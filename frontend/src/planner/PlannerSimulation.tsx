@@ -1,15 +1,12 @@
-import { useState } from 'react';
-
 import { PlannerStory } from './PlannerStory.tsx';
 import { simulationStory } from './plannerSentence.ts';
 import type { OptionRisk, SimulationResult } from '../api/planner.ts';
 import styles from './Planner.module.css';
 import { CsvButton } from '../components/CsvButton.tsx';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
+import { PlannerDistribution } from './PlannerDistribution.tsx';
 import { inline, percent, shekels } from './plannerFormat.ts';
-import { PlannerHistogram } from './PlannerHistogram.tsx';
 import { PlannerRanking } from './PlannerRanking.tsx';
-import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { datesIn } from '../components/calendar.ts';
@@ -19,13 +16,6 @@ import { METHOD_WORDS } from './worlds.ts';
 import { PlannerSpread } from './PlannerSpread.tsx';
 import { NO_PICK, type ScatterPick } from './plannerCharts.ts';
 
-type Measure = 'wealth_real' | 'wealth' | 'xirr_real' | 'xirr' | 'objective';
-const MEASURES: readonly (readonly [Measure, string])[] = [
-  ['wealth_real', 'End value, real'],
-  ['wealth', 'End value'],
-  ['xirr_real', 'Yearly return, real'],
-  ['xirr', 'Yearly return'],
-];
 const DOMINANCE: Record<SimulationResult['dominance'], (x: string, y: string) => string> = {
   x_first: (x, y) => `${x} over ${inline(y)}, first order`,
   y_first: (x, y) => `${y} over ${inline(x)}, first order`,
@@ -96,11 +86,6 @@ export function PlannerSimulation({
   const [x, y] = names;
   const o = result.objective;
   const scored = o.kind !== 'end_value';
-  // The objective is a fifth measure, shown first when it is not the end value (TY0).
-  const measures: readonly (readonly [Measure, string])[] = scored
-    ? [...MEASURES, ['objective', `By the objective: ${inline(objectiveLabel(o.kind))}`]]
-    : MEASURES;
-  const [measure, setMeasure] = useState<Measure>(scored ? 'objective' : 'wealth_real');
   // At the end value the objective's columns would repeat the real end values: left out.
   const fields = scored ? SAMPLES : SAMPLES.filter((f) => !f.endsWith('_objective'));
   const model = result.market;
@@ -153,13 +138,7 @@ export function PlannerSimulation({
     [x, ([, cell]) => cell(result.x)],
     [y, ([, cell]) => cell(result.y)],
   ];
-  const returns = measure.startsWith('xirr');
   const samples = result.samples;
-  // Every option's scores are the objective's (the real end value when that is the objective).
-  const every =
-    options.length > 2 && (measure === 'objective' || (!scored && measure === 'wealth_real'));
-  // Returns are shown in percent, so the handles and their fields are in percent too.
-  const shown = (values: number[]) => (returns ? values.map((v) => v * 100) : values);
   return (
     <>
       <h2 className={styles.heading}>
@@ -190,27 +169,12 @@ export function PlannerSimulation({
       {options.length > 2 && (
         <PlannerRanking names={options} kind={o.kind} ranking={result.ranking} over="worlds" />
       )}
-      <div className={styles.grid}>
-        <PlannerSelect label="Measure" value={measure} options={measures} onChange={setMeasure} />
-      </div>
-      <PlannerHistogram
-        // New data or another measure: the handles start again at the quartiles.
-        key={`${measure}:${String(run)}`}
-        samples={
-          every
-            ? samples.objectives
-            : [shown(samples[`x_${measure}`]), shown(samples[`y_${measure}`])]
-        }
-        names={every ? options : names}
-        measure={(measures.find(([id]) => id === measure)?.[1] ?? '').toLowerCase()}
-        format={
-          returns
-            ? (v) => format(v, 'percent')
-            : measure === 'objective'
-              ? (v) => objectiveValue(o.kind, v)
-              : shekels
-        }
-        step={returns || (measure === 'objective' && o.kind === 'goal') ? 0.1 : 1000}
+      <PlannerDistribution
+        kind={o.kind}
+        sample={(side, measure) => samples[`${side}_${measure}`]}
+        names={names}
+        every={options.length > 2 ? { names: options, samples: samples.objectives } : null}
+        run={run}
       />
       <p className={styles.note}>
         The interval is the simulation’s own error: it shrinks with more worlds and ignores how

@@ -114,4 +114,26 @@ describe('PlannerHistogram', () => {
     // The handles start at the quartiles of all three pooled: each option has its own chance.
     expect(screen.getByText(/^Market C:/, { selector: 'p' })).toHaveTextContent(/of the worlds/);
   });
+
+  it('counts starts from a value of its own, with no sampling interval', () => {
+    render(
+      <PlannerHistogram
+        samples={[X.map((v) => v - 40)]}
+        names={['All the starts']}
+        measure="money ahead"
+        format={(v) => v.toFixed(0)}
+        step={1}
+        over="starts"
+        from={0}
+      />,
+    );
+    const said = screen.getByText(/^All the starts:/, { selector: 'p' });
+    // −39 .. 60: 61 of them are at 0 or above.
+    expect(said).toHaveTextContent('All the starts: 61.00% of the starts are at 0 or above');
+    expect(said).not.toHaveTextContent('interval');
+    expect(screen.getByRole('slider', { name: 'Lower bound a' })).toHaveAttribute(
+      'aria-valuenow',
+      '0',
+    );
+  });
 });

@@ -13,6 +13,8 @@ import { PlannerHeading } from '../PlannerHeading.tsx';
 import { PlannerSelect } from '../PlannerSelect.tsx';
 import { PlannerStory } from '../PlannerStory.tsx';
 import { PlannerTable, type PlannerColumn } from '../PlannerTable.tsx';
+import { MortgageHistory } from './MortgageHistory.tsx';
+import { MortgageTracks } from './MortgageTracks.tsx';
 import { mortgageStory, WAYS } from './mortgageWords.ts';
 
 const INVEST = 'Invest';
@@ -155,6 +157,7 @@ export function MortgageResults({
       <Button onClick={onDraw} disabled={drawing}>
         {drawing ? 'Drawing…' : 'Draw worlds of the rate and the CPI'}
       </Button>
+      <MortgageTracks result={result} form={form} after={against} />
       <h2 className={styles.heading}>The bank’s fee</h2>
       <PlannerTable
         label="The bank’s fee"
@@ -201,6 +204,7 @@ export function MortgageResults({
           </p>
         </>
       )}
+      <MortgageHistory form={form} />
     </>
   );
 }

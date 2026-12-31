@@ -749,10 +749,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             )}
           {study !== null && (
             <PlannerStudy
+              // As the simulation: another objective has other measures.
+              key={study.summary.objective.kind}
               result={study}
               names={pairNames(shown)}
               options={shown.names}
               pair={pairPlaces}
+              run={shown.run}
               pick={{
                 picked: clicked?.over === 'starts' ? clicked.index : null,
                 error: pickError,

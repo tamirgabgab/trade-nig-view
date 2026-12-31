@@ -23,7 +23,7 @@ import { resetInputs, undoable } from '../scenarioState.ts';
 import { useJob } from '../useJob.ts';
 import own from './Hindsight.module.css';
 import { HindsightCompare } from './HindsightCompare.tsx';
-import type { HindsightRun } from './useAnswer.ts';
+import type { HindsightRun } from './hindsightRun.ts';
 import { HindsightFund } from './HindsightFund.tsx';
 import { HindsightKnown } from './HindsightKnown.tsx';
 import { HindsightMoney } from './HindsightMoney.tsx';

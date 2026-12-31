@@ -3,6 +3,7 @@ import { PlannerStory } from './PlannerStory.tsx';
 import { studyStory } from './plannerSentence.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
+import { PlannerDistribution } from './PlannerDistribution.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { inline, percent, shekels } from './plannerFormat.ts';
 import { PlannerRanking } from './PlannerRanking.tsx';
@@ -21,6 +22,7 @@ export function PlannerStudy({
   names,
   options = [],
   pair,
+  run,
   pick,
 }: {
   result: StudyResult;
@@ -28,6 +30,8 @@ export function PlannerStudy({
   options?: readonly string[];
   /** The places of the pair among `options`, A = 0. */
   pair: readonly [number, number];
+  /** The number of the run that gave `result`: a new one restarts the histogram's handles. */
+  run: number;
   pick: ScatterPick;
 }) {
   const [x, y] = names;
@@ -88,6 +92,29 @@ export function PlannerStudy({
       {options.length > 2 && (
         <PlannerRanking names={options} kind={o.kind} ranking={result.ranking} over="starts" />
       )}
+      <h2 className={styles.heading}>Distribution over the starts</h2>
+      <PlannerDistribution
+        kind={o.kind}
+        sample={(side, measure) => result.windows.flatMap((w) => w[`${side}_${measure}`] ?? [])}
+        names={names}
+        every={
+          options.length > 2
+            ? {
+                names: options,
+                samples: options.map((_, i) =>
+                  result.windows.flatMap((w) => w.objectives[i] ?? []),
+                ),
+              }
+            : null
+        }
+        run={run}
+        over="starts"
+      />
+      <p className={styles.note}>
+        The share of the starts, not a chance: {format(s.windows, 'count')} of them hold only about{' '}
+        {format(s.effective, 'number')} separate terms. Values outside the middle 99% are in the
+        first and the last bar.
+      </p>
       <PlannerSpread
         fan={result.fan}
         options={options.length > 0 ? options : names}

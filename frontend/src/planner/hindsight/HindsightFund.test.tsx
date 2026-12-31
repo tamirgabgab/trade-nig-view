@@ -14,7 +14,7 @@ import { HINDSIGHT } from '../../test/hindsightBody.ts';
 import { jobRoutes, renderWithQuery, stubApi } from '../../test/render.tsx';
 import { HindsightFund } from './HindsightFund.tsx';
 import { HindsightMore } from './HindsightMore.tsx';
-import type { HindsightRun } from './useAnswer.ts';
+import type { HindsightRun } from './hindsightRun.ts';
 
 const RUN: HindsightRun = {
   request: { assets: [{ symbol: 'AAPL', weight: 1 }], end: null } as HindsightRun['request'],

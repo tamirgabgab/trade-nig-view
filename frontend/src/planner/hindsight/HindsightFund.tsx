@@ -18,7 +18,7 @@ import own from './Hindsight.module.css';
 import { HindsightComparison } from './HindsightComparison.tsx';
 import { HindsightGain } from './HindsightGain.tsx';
 import { HindsightTrades } from './HindsightTrades.tsx';
-import type { HindsightRun } from './useAnswer.ts';
+import type { HindsightRun } from './hindsightRun.ts';
 
 const TITLE = 'With a study fund';
 

@@ -3,12 +3,11 @@ import { DateField } from '../../components/DateField.tsx';
 import panel from '../../components/IndicatorSettingsPanel.module.css';
 import { localToday } from '../../components/lessonsView.ts';
 import { useMortgageStore, type MortgageForm } from '../../store/mortgageStore.ts';
-import { TRACK_TYPES } from '../../store/plannerHomeStore.ts';
 import styles from '../Planner.module.css';
 import { PlannerField } from '../PlannerField.tsx';
-import { inline } from '../plannerFormat.ts';
 import { fieldError, useFieldProblem } from '../plannerProblem.tsx';
 import { PlannerSelect } from '../PlannerSelect.tsx';
+import { trackName } from './mortgageWords.ts';
 
 const FEE_WAYS: readonly (readonly [MortgageForm['feeWay'], string])[] = [
   ['dearer', 'The dearer of its two ways'],
@@ -19,7 +18,6 @@ const AVERAGES = [
   ['published', 'The Bank of Israel’s'],
   ['typed', 'Typed'],
 ] as const;
-const TYPES = new Map<string, string>(TRACK_TYPES);
 
 /** What is repaid, from which track and when, and what its fee is computed with. */
 export function MortgageRepaid() {
@@ -35,13 +33,7 @@ export function MortgageRepaid() {
           className={styles.wide}
           label="Repaid from"
           value={String(form.track)}
-          options={form.tracks.map(
-            (t, i) =>
-              [
-                String(i),
-                `Track ${String(i + 1)}: ${inline(TYPES.get(t.type) ?? t.type)}`,
-              ] as const,
-          )}
+          options={form.tracks.map((_, i) => [String(i), trackName(form.tracks, i)] as const)}
           onChange={(index) => {
             update({ track: Number(index) });
           }}

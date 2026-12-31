@@ -25,7 +25,7 @@ from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, Today
 from app.api.ledger_sale import Desk, taxed_whole
 from app.api.ledger_stress import LedgerPathPart, path_part, portfolio_of, saved_stand_ins
 from app.api.mortgage import MortgageOut, MortgageRequest, Needs, Sides, answer, asked, refusal
-from app.api.mortgage_history import JOB, MortgageHistoryOut, SweepRequest, run_history
+from app.api.mortgage_history import JOB, MortgageHistoryOut, MortgageSweepRequest, run_history
 from app.api.planner import filled
 from app.display import fmt
 from app.ledger import stress, tail
@@ -246,7 +246,7 @@ def _portfolio(
 
 @router.post("/mortgage-history/job")
 def mortgage_history_job(
-    body: SweepRequest,
+    body: MortgageSweepRequest,
     store: Store,
     universe: Symbols,
     service: Bars,

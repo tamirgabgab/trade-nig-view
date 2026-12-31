@@ -1010,6 +1010,29 @@ describe('PlannerCompare’s clicks and map ask for the plan as it ran (TY8, TY9
     });
   });
 
+  it('spreads the starts of history by a measure, as the simulation’s worlds', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      '/api/planner/study': { body: STUDY_RESULT },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Run history' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Distribution over the starts' }),
+    ).toBeVisible();
+    // One sentence an option: a share, and no sampling error.
+    const said = screen.getAllByText(/of the starts are/, { selector: 'p' });
+    expect(said).toHaveLength(2);
+    expect(said[0]).not.toHaveTextContent('interval');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Measure' }), 'xirr_real');
+    // 2%, 2.8% and 2.2% beside 4.9%, 2.4% and 3.7%: the axis is in percent.
+    const lower = screen.getByRole('slider', { name: 'Lower bound a' });
+    expect(Number(lower.getAttribute('aria-valuenow'))).toBeCloseTo(2.25, 1);
+  });
+
   it('drops a click still asked when new results come, or after Back', async () => {
     const user = userEvent.setup();
     const windows: ((value: Response) => void)[] = [];

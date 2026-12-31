@@ -16,7 +16,7 @@ import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../../test/re
 import { Timing } from './HindsightCompare.tsx';
 import { HindsightPeriods } from './HindsightPeriods.tsx';
 import { mapRows, spread, strength } from './hindsightPeriod.ts';
-import type { HindsightRun } from './useAnswer.ts';
+import type { HindsightRun } from './hindsightRun.ts';
 
 const FORM = {
   ...DEFAULT_HINDSIGHT,

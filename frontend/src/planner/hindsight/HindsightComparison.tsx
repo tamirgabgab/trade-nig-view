@@ -7,7 +7,8 @@ import styles from '../Planner.module.css';
 import { PlannerError } from '../PlannerError.tsx';
 import { PlannerProgress } from '../PlannerProgress.tsx';
 import own from './Hindsight.module.css';
-import { untilItsEnd, useAnswer, type HindsightRun } from './useAnswer.ts';
+import { useAnswer } from '../useAnswer.ts';
+import { untilItsEnd, type HindsightRun } from './hindsightRun.ts';
 
 /** Something more of a run, computed in the background on a click of its own (MX5, MX6). A new run
  *  drops the answer, and stops one still on its way. */
@@ -36,6 +37,7 @@ export function HindsightComparison<T>({
   children: (got: T) => ReactNode;
 }) {
   const { got, running, problem, job, start } = useAnswer<T, HindsightRun | null>(
+    'hindsight',
     id,
     `Hindsight: ${title}`,
     run,

@@ -20,34 +20,47 @@ const SERIES = [styles.seriesX, styles.seriesY, styles.seriesC, styles.seriesD];
 const STEPS = 100;
 
 interface PlannerHistogramProps {
-  /** The options' samples (two to four), world by world, in the units shown. */
+  /** The samples (up to four), world by world or start by start, in the units shown. */
   samples: readonly (readonly number[])[];
-  /** The names of the options, in the same order. */
+  /** Their names, in the same order. */
   names: readonly string[];
   /** What is measured, for the labels: "end value, real". */
   measure: string;
   format: (value: number) => string;
   /** The step of the two number fields. */
   step: number;
+  /** What a sample is of: a drawn world, or a start in history, which has no sampling error. */
+  over?: 'worlds' | 'starts';
+  /** Handle a's first place, with b on the right end; else the two are on the quartiles. */
+  from?: number;
 }
 
 /**
  * The distributions of the options, one above the other on one axis, with two handles a and b:
- * for each option, the share of the simulated worlds that end between them (a handle on an end
- * of the axis counts the tail beyond it too). The handles are sliders (drag, or the arrow keys);
- * the fields under the chart set them exactly.
+ * for each option, the share of the simulated worlds that end between them, or of the starts (a
+ * handle on an end of the axis counts the tail beyond it too). The handles are sliders (drag, or
+ * the arrow keys); the fields under the chart set them exactly.
  */
-export function PlannerHistogram({ samples, names, measure, format, step }: PlannerHistogramProps) {
+export function PlannerHistogram({
+  samples,
+  names,
+  measure,
+  format,
+  step,
+  over = 'worlds',
+  from: first,
+}: PlannerHistogramProps) {
   const [box, W] = useChartWidth();
   const H = TOP + samples.length * PANEL + (samples.length - 1) * GAP + AXIS;
   const pooled = useMemo(() => samples.flat().sort((p, q) => p - q), [samples]);
   // The outer half percent on each side would flatten everything else: it joins the end bins.
   const lo = quantile(pooled, 0.005);
   const hi = Math.max(quantile(pooled, 0.995), lo + step);
-  const [[a, b], setRange] = useState<[number, number]>(() => [
-    quantile(pooled, 0.25),
-    quantile(pooled, 0.75),
-  ]);
+  const [[a, b], setRange] = useState<[number, number]>(() =>
+    first === undefined
+      ? [quantile(pooled, 0.25), quantile(pooled, 0.75)]
+      : [Math.min(Math.max(first, lo), hi), hi],
+  );
   const svg = useRef<SVGSVGElement>(null);
   /** The handle the current drag moves (null until its first move decides). */
   const dragged = useRef<0 | 1 | null>(null);
@@ -174,7 +187,7 @@ export function PlannerHistogram({ samples, names, measure, format, step }: Plan
                     height={bar(count)}
                     rx={1}
                   >
-                    <title>{`${names[row] ?? ''}: ${formatNumber(count, 'count')} worlds ${span(index, from)}`}</title>
+                    <title>{`${names[row] ?? ''}: ${formatNumber(count, 'count')} ${over} ${span(index, from)}`}</title>
                   </rect>
                 );
               })}
@@ -216,8 +229,10 @@ export function PlannerHistogram({ samples, names, measure, format, step }: Plan
       </div>
       {chances.map((chance, row) => (
         <p key={row} className={styles.chance}>
-          {names[row]}: <strong>{percent(chance.p)}</strong> of the worlds end {where} (95% interval
-          of the simulation: {percent(chance.low)} to {percent(chance.high)})
+          {names[row]}: <strong>{percent(chance.p)}</strong> of the {over}{' '}
+          {over === 'starts' ? 'are' : 'end'} {where}
+          {over === 'worlds' &&
+            ` (95% interval of the simulation: ${percent(chance.low)} to ${percent(chance.high)})`}
         </p>
       ))}
     </figure>

@@ -38,7 +38,8 @@ import {
 } from './hindsightPeriod.ts';
 import { MEASURES, type Measure } from './hindsightRows.ts';
 import { HindsightTrades } from './HindsightTrades.tsx';
-import { untilItsEnd, useAnswer, type HindsightRun } from './useAnswer.ts';
+import { useAnswer } from '../useAnswer.ts';
+import { untilItsEnd, type HindsightRun } from './hindsightRun.ts';
 
 const MAP = 'Other periods: a map';
 const STARTS = 'Every start in history';
@@ -54,6 +55,7 @@ export function HindsightPeriods({ run }: { run: HindsightRun | null }) {
   const [picked, setPicked] = useState<{ run: HindsightRun; period: HindsightPeriod } | null>(null);
   const period = picked?.run === run ? picked.period : null;
   const cell = useAnswer<HindsightCell, HindsightPeriod | null>(
+    'hindsight',
     'period',
     'Hindsight: one period',
     period,

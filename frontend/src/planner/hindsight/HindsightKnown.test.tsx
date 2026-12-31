@@ -14,7 +14,7 @@ import { jobRoutes, renderWithQuery, stubApi } from '../../test/render.tsx';
 import { HindsightKnown } from './HindsightKnown.tsx';
 import { luckText } from './hindsightLuck.ts';
 import { HindsightStocks } from './HindsightStocks.tsx';
-import type { HindsightRun } from './useAnswer.ts';
+import type { HindsightRun } from './hindsightRun.ts';
 
 const RUN: HindsightRun = {
   request: { assets: [{ symbol: 'AAPL', weight: 1 }], end: null } as HindsightRun['request'],

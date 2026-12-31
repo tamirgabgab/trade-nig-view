@@ -1,5 +1,6 @@
 import { savedNow } from '../store/settingsSync.ts';
 import { apiPost, checked, type Schemas } from './client.ts';
+import { runJob, type JobWatch } from './jobs.ts';
 
 /** POST /api/planner/mortgage: a part of a mortgage repaid, or its money invested (MG2). */
 export type MortgageRequest = Schemas['MortgageRequest'];
@@ -20,3 +21,30 @@ export async function runMortgage(
   await savedNow(); // the sale's tax reads Settings › Tax
   return apiPost('/ledger/repay-mortgage', request, read);
 }
+
+/** The repayment from every start there is history for (MG3): POST /api/planner/mortgage/history. */
+export type MortgageSweepRequest = Schemas['MortgageSweepRequest'];
+export type MortgageMix = Schemas['MarketOptionIn'];
+export type MortgageSweep = Schemas['MortgageSweepOut'];
+/** The sweeps by length; with today's portfolio, also what it holds. */
+export type MortgageHistory = Schemas['MortgageHistoryOut'] &
+  Partial<Omit<Schemas['PortfolioMortgageHistory'], keyof Schemas['MortgageHistoryOut']>>;
+
+const readHistory = (body: unknown) =>
+  checked(body, 'sweeps', 'mortgage history') as unknown as MortgageHistory;
+
+/** The money goes into a mix, or (null) into today's portfolio. */
+export const sweepMortgage = (
+  request: MortgageSweepRequest,
+  market: MortgageMix | null,
+  watch?: JobWatch,
+) => {
+  const at = market === null ? '/ledger/mortgage-history' : '/planner/mortgage/history';
+  return runJob(
+    `${at}/job`,
+    market === null ? request : { ...request, market },
+    `${at}/jobs`,
+    readHistory,
+    watch,
+  );
+};

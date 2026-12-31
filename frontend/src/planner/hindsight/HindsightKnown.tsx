@@ -27,7 +27,7 @@ import {
 import { HindsightNames } from './HindsightName.tsx';
 import { HindsightRoutes } from './HindsightRoutes.tsx';
 import { CASH } from './hindsightGraph.ts';
-import type { HindsightRun } from './useAnswer.ts';
+import type { HindsightRun } from './hindsightRun.ts';
 
 const TITLE = 'Could it have been known';
 

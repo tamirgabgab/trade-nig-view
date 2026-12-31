@@ -14,7 +14,7 @@ import { PlannerTable, type PlannerColumn } from '../PlannerTable.tsx';
 import { WaterfallChart } from '../WaterfallChart.tsx';
 import own from './Hindsight.module.css';
 import { HindsightComparison } from './HindsightComparison.tsx';
-import type { HindsightRun } from './useAnswer.ts';
+import type { HindsightRun } from './hindsightRun.ts';
 import { HindsightGain } from './HindsightGain.tsx';
 import {
   COMPARE_FIELDS,

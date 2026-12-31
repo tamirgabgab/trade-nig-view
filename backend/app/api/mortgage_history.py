@@ -64,10 +64,11 @@ STAY = (
     "The rates of the loan and of the fee are today's at every start; prime follows the Bank of "
     "Israel rate"
 )
+TYPED = "An average rate typed for the fee is used for every length"
 BOUGHT = "The mix is bought by its weights and not brought back to them"
 
 
-class SweepRequest(MortgageRequest):
+class MortgageSweepRequest(MortgageRequest):
     """A loan and its repayment, to start at every month of the past."""
 
     first_start: dt.date | None = Field(
@@ -80,11 +81,11 @@ class SweepRequest(MortgageRequest):
     )
 
 
-class MortgageHistoryRequest(SweepRequest):
+class MortgageHistoryRequest(MortgageSweepRequest):
     market: MarketOptionIn = Field(description="Its mix and its fees; its deposits are not read")
 
 
-class SweepWayOut(BaseModel):
+class MortgageSweepWayOut(BaseModel):
     after: After
     fee: float
     ahead: float = Field(
@@ -96,15 +97,15 @@ class SweepWayOut(BaseModel):
     )
 
 
-class SweepWindowOut(BaseModel):
+class MortgageSweepWindowOut(BaseModel):
     start: dt.date
     rate_pct: float = Field(description="The Bank of Israel rate on the day")
-    ways: list[SweepWayOut] = Field(description="Shorter, then lower")
+    ways: list[MortgageSweepWayOut] = Field(description="Shorter, then lower")
 
 
-class SweepOut(BaseModel):
+class MortgageSweepOut(BaseModel):
     months: int = Field(description="Left of each of its loans")
-    windows: list[SweepWindowOut]
+    windows: list[MortgageSweepWindowOut]
     separate: float | None = Field(description="About how many of the starts do not overlap")
     before: str | None = Field(description="Why no earlier start runs; null: none was asked for")
     after: str | None = Field(description="Why no later start does")
@@ -113,10 +114,10 @@ class SweepOut(BaseModel):
 class MortgageHistoryOut(Noted):
     own: int = Field(description="The months left of the loan itself")
     amount: float
-    sweeps: list[SweepOut] = Field(description="By length, the shortest first")
+    sweeps: list[MortgageSweepOut] = Field(description="By length, the shortest first")
 
 
-def _loan(body: SweepRequest, ask: Asked, months: int) -> Loan:
+def _loan(body: MortgageSweepRequest, ask: Asked, months: int) -> Loan:
     """The repaid track with ``months`` left, and the averages of that long."""
     month = ask.loan.month
     track = replace(ask.loan.tracks[body.track], months=month + months)
@@ -143,21 +144,21 @@ def _loan(body: SweepRequest, ask: Asked, months: int) -> Loan:
 
 def _sweep_out(
     months: int, step: int, found: Sequence[Window], skipped: dict[int, str]
-) -> SweepOut:
+) -> MortgageSweepOut:
     if not found:
         # The reason of most: the first starts are before the rate's data whatever the money is in.
         why = Counter(skipped.values()).most_common(1)
         before = why[0][0] if why else "No start is this long before today"
-        return SweepOut(months=months, windows=[], separate=None, before=before, after=None)
+        return MortgageSweepOut(months=months, windows=[], separate=None, before=before, after=None)
     first, last = found[0].shift, found[-1].shift
-    return SweepOut(
+    return MortgageSweepOut(
         months=months,
         windows=[
-            SweepWindowOut(
+            MortgageSweepWindowOut(
                 start=w.day,
                 rate_pct=100 * w.rate,
                 ways=[
-                    SweepWayOut(
+                    MortgageSweepWayOut(
                         after=after,
                         fee=way.fee,
                         ahead=way.ahead,
@@ -176,7 +177,12 @@ def _sweep_out(
 
 
 def run_history(
-    body: SweepRequest, ask: Asked, account: Account, macro: Macro, tick: Tick, notes: list[str]
+    body: MortgageSweepRequest,
+    ask: Asked,
+    account: Account,
+    macro: Macro,
+    tick: Tick,
+    notes: list[str],
 ) -> MortgageHistoryOut:
     """The sweeps of ``body`` (its settings filled), the money going into ``account``, which
     ``notes`` are about."""
@@ -200,7 +206,7 @@ def run_history(
         tick(done / total)
 
     assert body.tax_pct is not None  # noqa: S101 - filled
-    sweeps: list[SweepOut] = []
+    sweeps: list[MortgageSweepOut] = []
     for months, ran in lengths.items():
         found, skipped = sweep(
             _loan(body, ask, months), ran, account, body.tax_pct / 100, macro,
@@ -216,6 +222,7 @@ def run_history(
         warnings=[
             *notes,
             *(Assumption(a) for a in (*ASSUMPTIONS, FOLLOW if body.follow_rates else STAY)),
+            *([Assumption(TYPED)] if (body.average_pct, body.granted_pct) != (None, None) else []),
         ],
     )
 

@@ -460,6 +460,8 @@ class WindowOut(BaseModel):
     y_wealth_real: float
     x_xirr: float | None
     y_xirr: float | None
+    x_xirr_real: float | None = Field(description="After the CPI's rise (MG3)")
+    y_xirr_real: float | None
     x_objective: float
     y_objective: float
     objectives: list[float] = Field(description="Every option's, A to D (TY7)")
@@ -1058,6 +1060,8 @@ def _study(
                 y_wealth_real=w.result.y.wealth_real,
                 x_xirr=w.result.x.xirr,
                 y_xirr=w.result.y.xirr,
+                x_xirr_real=w.result.x.xirr_real,
+                y_xirr_real=w.result.y.xirr_real,
                 x_objective=float(score[0]),
                 y_objective=float(score[1]),
                 objectives=[float(v) for v in all_scores],
