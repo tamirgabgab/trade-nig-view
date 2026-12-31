@@ -215,7 +215,10 @@ def run_history(
         )  # fmt: skip
         sweeps.append(_sweep_out(months, body.step_months, found, skipped))
     if not any(s.windows for s in sweeps):
-        raise PlanError(f"No start can run: {next(s for s in sweeps if s.months == own).before}")
+        # Of the shortest one the loan can have: its grace may be longer than five years.
+        grace = ask.loan.tracks[body.track].grace_months
+        fits = next(s for s in sweeps if s.months == own or month + s.months > grace)
+        raise PlanError(f"No start can run: {fits.before}")
     return MortgageHistoryOut(
         own=own,
         sweeps=sweeps,

@@ -195,6 +195,7 @@ def test_a_wait_after_the_rate_was_set_again_today(client: TestClient) -> None:
     ("track", "new"),
     [
         ({**FIXED, "months": 300, "rate_pct": 5.6}, {"rate_pct": 4.5}),
+        ({**FIXED, "months": 300, "rate_pct": 5.6}, {}),  # an offer at the average of that time
         ({**FIXED, "months": 300, "linked": True}, {"linked": True, "rate_pct": 3}),
         ({**RESET, "months": 300, "reset_years": 7}, {**LINKED, "rate_pct": 3}),
     ],

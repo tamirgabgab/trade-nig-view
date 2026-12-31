@@ -90,10 +90,13 @@ def test_the_starts_asked_for(client: TestClient) -> None:
     )
 
 
-def test_no_start_says_why_of_the_loan_itself(client: TestClient) -> None:
-    """A grace of longer than five years is no reason: the loan's own length is not five years."""
-    track = {**BODY["tracks"][0], "months": 288, "repayment": "grace", "grace_months": 280}
-    detail, _ = refused(client, tracks=[track])
+def test_no_start_says_why_of_the_shortest_loan_it_can_be(client: TestClient) -> None:
+    """The mix is too young for five years, which can be changed; for the loan's own 25 it would
+    be the Bank of Israel's data. A grace longer than five years is no reason."""
+    young = {"market": {"assets": [{"symbol": "ESLT.TA"}]}}
+    assert "ESLT.TA has no data" in refused(client, tracks=[{**TRACK, "months": 348}], **young)[0]
+    grace = {**TRACK, "months": 288, "repayment": "grace", "grace_months": 280}
+    detail, _ = refused(client, tracks=[grace])
     assert detail.startswith("No start can run: ")
     assert "grace" not in detail
 

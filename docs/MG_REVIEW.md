@@ -31,7 +31,7 @@ the printed text have to agree (`tests/unit/planner/test_learn_examples.py`).
 
 | # | Severity | What | Now | Checked by |
 |---|---|---|---|---|
-| 1 | high | **Now, or later** took a later day's fee by the averages for the time left today. In 123 of 1,152 rows the answer to "is it better to wait?" was the wrong one. A fee moved in 707 of them, by ₪2,055 at the median and ₪36,228 at most | **fixed** (ADR 0304, 1) | `test_a_wait_is_the_answer_of_its_own_day` |
+| 1 | high | **Now, or later** took a later day's fee by the averages for the time left today. In 74 of 1,152 rows the answer to "is it better to wait?" was the wrong one, and 486 fees were off, by ₪3,846 at the median and ₪36,228 at most | **fixed** (ADR 0304, 1) | `test_a_wait_is_the_answer_of_its_own_day` |
 | 2 | medium | **Every month in history** held an unlinked variable rate for good, so a loan that loses ₪20,766 gained ₪12,968 as the start of its own day | **fixed** (ADR 0304, 2); a linked rate stays, and the screen says so (3) | `test_the_start_of_the_loans_own_day_is_todays_answer` |
 | 3 | medium | **Every start in history** with the Bank of Israel's moves unticked did not start at today's rate, when a variable rate had already changed: many started at 0% | **fixed** (ADR 0304, 4) | `test_a_rate_that_changed_starts_at_todays_when_the_rates_stay` |
 | 4 | low | An average typed for the fee moved the loan's own rate in **Every month in history** | **fixed** (ADR 0304, 5) | `test_an_average_typed_for_the_fee_leaves_the_loans_rate` |

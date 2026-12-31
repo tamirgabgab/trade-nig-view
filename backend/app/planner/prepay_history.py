@@ -147,10 +147,9 @@ def _window(
         return rate + float(by)
 
     track = replace(loan.track, amount=loan.left)
-    if track.linked:
-        # A real rate: today's to the end, no Bank of Israel point of another time in it.
-        path = path._replace(anchor=np.zeros(len(path.anchor)))
     if track.kind is RateKind.VARIABLE and (track.linked or not follow):
+        if track.linked:  # a real rate: to the end, no point of the Bank of Israel's in it
+            path = path._replace(anchor=np.zeros(len(path.anchor)))
         # Today's rate on the start's day, whatever its changes until then were.
         since = loan.averages.since
         was, then = (a[since] - a[0] for a in (loan.anchor, path.anchor))

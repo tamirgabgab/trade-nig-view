@@ -15,10 +15,14 @@ screen states. Each was measured before and after, and the user approved each on
   today's averages for the time left today. The averages are published in steps of the time left, so a loan that passes a step
   while it waits got the wrong pair, and the wrong price of money with it.
 - Now each later day takes the averages of its own time left, still today's published ones, as the table says that the rates
-  stay. A row is what **Refinance** gives when it is run on that day.
+  stay. An offer left at today's average is by the time left then too; a typed one stays as typed. So a row is what
+  **Refinance** gives when it is run on that day.
 - Measured, ₪1,000,000 fixed at 5.6% for 23 years, taken 34 months ago, waiting two months: the fee ₪22,864 in place of
-  ₪13,054, the gain ₪42,065 in place of ₪51,455, beside ₪49,173 now. So waiting is not better. On 1,152 rows of ordinary loans
-  123 changed which one is better. The example loan of the screen does not move, and no answer of today does.
+  ₪13,054, the gain ₪47,302 in place of ₪51,455, beside ₪49,173 now. So waiting is not better. On 1,152 rows of ordinary fixed
+  loans refinanced at the average, 74 changed which one is better, and 486 fees moved, by ₪3,846 at the median and ₪36,228 at
+  most. The example loan of the screen does not move, and no answer of today does.
+- The user was shown the gain as ₪42,065 and 123 rows, measured before the offer followed the time left. The code review found
+  that; the answer (do not wait) is the same.
 
 ### 2. An unlinked variable rate still changes in history (Every month in history)
 - The answer of the tab changes a variable rate at its next change by the Bank of Israel's move since it was set. The sweep held
@@ -48,7 +52,7 @@ screen states. Each was measured before and after, and the user approved each on
 
 ## Also corrected, no number moved
 A track that ends on the day of the repayment is no longer said to end "before" it. A sweep that no start can run gives the
-reason of the loan's own length and not of the five-year one.
+reason of the shortest length the loan can have, and not a grace longer than five years.
 
 ## Tests
 `test_a_wait_is_the_answer_of_its_own_day`, `test_the_start_of_the_loans_own_day_is_todays_answer`,

@@ -165,6 +165,7 @@ TRACKS = {
     "fixed": FIXED,
     "linked": replace(FIXED, rate=0.032, linked=True),
     "prime": replace(FIXED, kind=RateKind.PRIME, rate=-0.005),
+    "linked prime": replace(FIXED, kind=RateKind.PRIME, rate=-0.005, linked=True),
     "variable": replace(FIXED, kind=RateKind.VARIABLE, reset_months=60),
     "principal": replace(FIXED, repayment=Repayment.EQUAL_PRINCIPAL),
     "real variable": replace(FIXED, kind=RateKind.VARIABLE, rate=0.032, linked=True),
@@ -181,7 +182,7 @@ def test_a_steady_market_is_mg2s_formula(kind: str, yearly: float) -> None:
     of = loan(TRACKS[kind])
     shift = -49 if kind == "low" else SHIFTS[1]
     path = known_path(of.track, add_months(START, shift), AGE, MACRO)
-    if of.track.linked:  # a real rate stays, also when a variable one changes
+    if kind == "real variable":  # it stays, also when it changes
         path = path._replace(anchor=np.zeros(len(path.anchor)))
     dates = [
         day_number(add_months(add_months(START, shift), k)) for k in range(of.track.months + 1)

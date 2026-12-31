@@ -305,8 +305,8 @@ def _offer(
     )
 
     def after(later: int) -> Switch:
-        """The rates do not move: the fee is by today's averages for the time left then, and a
-        rate that was set again until then was granted at today's."""
+        """The rates do not move: the fee, and an offer at the average, are by today's averages for
+        the time left then, and a rate that was set again until then was granted at today's."""
         now, then = averages_of(alone, track, later, ask.day, discounted_months(track, later))
         if cost.averages.now is None or last_set(track, later) != last_set(track, month):
             then = now  # set again, today or until then
@@ -314,7 +314,7 @@ def _offer(
             switch,
             month=later,
             yearly=yearly(later, now),
-            offer=offer if new.months else replace(offer, months=track.months - later),
+            offer=_track_offered(new, track.months - later, ask.day, macro),
         )
         fee = early_fee(
             track,
