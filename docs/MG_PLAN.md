@@ -1,6 +1,6 @@
 # Phase MG — Repay the mortgage early, or invest (plan)
 
-- Status: **MG1 and MG2 are built** (2026-12-31, [ADR 0300](adr/0300-the-early-repayment-fee-and-the-bar.md), [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md)); MG3 to MG5 are planned, one at a time; the questions of each are asked before it.
+- Status: **MG1 to MG3 are built** (2026-12-31, [ADR 0300](adr/0300-the-early-repayment-fee-and-the-bar.md), [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md), [ADR 0302](adr/0302-the-repayment-from-every-start-in-history.md)); MG4 and MG5 are planned, one at a time; the questions of each are asked before it.
 - Asked for by the user on 2026-12-30, as one of four directions: early repayment, refinancing and a shorter term against leaving the money
   invested; linked and unlinked tracks, a variable rate, the fees, the rate a point up or down, and the return at which investing wins, with a proof.
 - **In theory.** The user has no mortgage now. So the phase starts from an example loan that is typed, and a real loan is one more way
@@ -114,7 +114,7 @@ average, or from a fee that is lower by section 3(4). It also says when waiting 
 | MG4 | **Refinancing:** a new rate, a new term, the fee paid in cash or added to the loan; from which rate it pays, and what waiting for the next reduction is worth | M | MG2 |
 | MG5 | **The close:** a learn page with an example solved by hand, a review of the phase, the guide, one demo | M | all |
 
-**MG2 is done** (2026-12-31, [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md)).
+**MG2 is done** (2026-12-31, [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md)), and **MG3** (2026-12-31, [ADR 0302](adr/0302-the-repayment-from-every-start-in-history.md)).
 
 **What each round leaves:** an ADR; the formulas and their proof in the docstring; numbered demo steps, automated in `e2e/demo-mg.spec.ts` with its video; checks of the demo day where real data is read
 (MG2 and MG3: the portfolio's tax and its mix); at most five steps for the eye; the guide.
